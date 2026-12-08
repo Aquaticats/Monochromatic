@@ -31,7 +31,7 @@ use crate::candidate::candidate_object::{
 /// The store the view reads through.
 use crate::candidate::candidate_store::CandidateStore;
 /// The planner's seam and its types.
-use crate::dependent_version::dependent_version_content::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::{
     ContentUnavailable,
     TrackedMode,
     TrackedPath,

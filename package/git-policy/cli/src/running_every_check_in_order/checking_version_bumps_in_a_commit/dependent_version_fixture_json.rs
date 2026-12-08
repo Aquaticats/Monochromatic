@@ -18,7 +18,7 @@
 //! ```
 
 /// Quoting that matches the incumbent's.
-use crate::dependent_version::dependent_version_release::json_quote_units;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_release::json_quote_units;
 /// The crate's JSONC parser reads fixtures.
 use monochromatic_jsonc_edit::{
     JsoncKind,

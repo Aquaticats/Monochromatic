@@ -20,11 +20,11 @@
 
 /// Import the scanners under test,
 /// the manifest reader and the JSONC parser.
-use git_policy_cli::dependent_version::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
-use git_policy_cli::dependent_version::dependent_version_imports::imports_package;
-use git_policy_cli::dependent_version::dependent_version_manifest::read_manifest_facts;
-use git_policy_cli::dependent_version::dependent_version_release::json_quote_units;
-use git_policy_cli::dependent_version::dependent_version_text::replace_manifest_version;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_imports::imports_package;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_manifest::read_manifest_facts;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_release::json_quote_units;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_text::replace_manifest_version;
 /// The JSONC parser reads raw key and value spellings for the completeness invariant.
 use monochromatic_jsonc_edit::{
     JsoncKind,

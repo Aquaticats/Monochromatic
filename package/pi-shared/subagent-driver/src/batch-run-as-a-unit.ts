@@ -16,6 +16,7 @@ import {
   join,
 } from 'node:path';
 import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
+import { OOM_POLICY_OF_A_UNIT, } from './oom-policy-of-a-unit.ts';
 import { POOL_LIMITS_VARIABLE, } from './pool-limits.ts';
 
 /**
@@ -34,6 +35,10 @@ export const BATCH_UNIT_CPU_PERCENT = 400;
  The memory the batch's unit may hold. It was sized while every launcher ran `pnpm install --offline` in the worktree it had
  just made; a launcher now only waits while the wrapper's `git worktree add` copies the checkout's ignored files, so the value
  is kept as it was, and what that copy needs is not measured here. The runs they start are bounded by their own units.
+
+ The swap it may hold is this same value, so the unit's whole allowance is twice what one launcher needs, and a batch's launcher
+ that ran away cannot page this machine out the way the two rounds of 2026-12-08 did (see `swapCapOf` in
+ `unit-command-of-a-run.ts` for that measurement).
  */
 export const BATCH_UNIT_MEMORY = '16G';
 
@@ -200,9 +205,11 @@ export function batchUnitCommandOf(request: BatchUnitRequest,): {
       '--expand-environment=no',
       `--property=RuntimeMaxSec=${String(BATCH_UNIT_SECONDS,)}`,
       `--property=MemoryMax=${BATCH_UNIT_MEMORY}`,
+      `--property=MemorySwapMax=${BATCH_UNIT_MEMORY}`,
       `--property=CPUQuota=${String(BATCH_UNIT_CPU_PERCENT,)}%`,
       `--property=TasksMax=${String(BATCH_UNIT_TASK_COUNT,)}`,
       `--property=IOWeight=${String(BATCH_UNIT_IO_WEIGHT,)}`,
+      `--property=OOMPolicy=${OOM_POLICY_OF_A_UNIT}`,
       `--property=StandardOutput=append:${request.outputFile}`,
       `--property=StandardError=append:${request.outputFile}`,
       `--setenv=PATH=${request.pathOfMiseEnvironment}`,

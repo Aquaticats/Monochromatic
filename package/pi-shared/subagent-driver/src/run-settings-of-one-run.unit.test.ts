@@ -372,9 +372,11 @@ await describe({
               '--expand-environment=no',
               `--property=RuntimeMaxSec=${String(7_200 + UNIT_GRACE_SECONDS,)}`,
               '--property=MemoryMax=12G',
+              '--property=MemorySwapMax=12G',
               '--property=CPUQuota=800%',
               `--property=TasksMax=${String(3_000,)}`,
               `--property=IOWeight=${String(UNIT_IO_WEIGHT,)}`,
+              '--property=OOMPolicy=continue',
               '--setenv=PATH=/mise/bin:/usr/bin',
               '--setenv=HOME=/home/a',
               '/mise/bin/node',
@@ -389,6 +391,71 @@ await describe({
               `--idle-seconds=${String(IDLE_SECONDS_OF_A_RUN,)}`,
               '--turn-cap=400',
             ],);
+          },
+        },),
+        it({
+          name: 'caps the unit\'s swap at the memory value it was given, so the whole allowance is twice that value and no constant decides it',
+          fn: async () => {
+            /**
+             One run's unit words, drawn with the memory value the caller asked for.
+
+             @param memory - the memory the run asked for, as systemd writes a size
+
+             @returns the words the unit is started with
+             */
+            function wordsFor(memory: string,): readonly string[] {
+              return unitCommandOf({
+                runName: 'copy-route',
+                cpuPercent: 800,
+                memory,
+                taskCount: 3_000,
+                wallSeconds: 7_200,
+                pathOfMiseEnvironment: '/mise/bin:/usr/bin',
+                home: '/home/a',
+                node: '/mise/bin/node',
+                driverEntry: '/pkg/src/drive-pi-subagent.ts',
+                runFolder: '/runs/copy-route-4',
+                workingFolder: '/repo/.claude/worktrees/pi-copy-route',
+                promptFile: '/runs/copy-route-prompt.md',
+                scratchFolder: '/home/a/temp/agent/copy-route-scratch',
+                provider: 'neuralwatt',
+                model: 'deepseek-v4.1-flash',
+                idleSeconds: IDLE_SECONDS_OF_A_RUN,
+                turnCap: 400,
+              },).words;
+            }
+            // Two memory values, because a swap cap written as one constant would pass a test that asked for one of them: a unit
+            // whose swap cap did not follow its memory value is a unit whose whole allowance stopped being twice what it asked for.
+            expect(wordsFor('12G',),).toContain('--property=MemorySwapMax=12G',);
+            expect(wordsFor('1G',),).toContain('--property=MemorySwapMax=1G',);
+            // The cap is the memory value's own string: a run given a size systemd reads as a percentage or as bytes gets a swap cap
+            // of the same size, and nothing here parses, rounds or re-renders it.
+            expect(wordsFor('50%',),).toContain('--property=MemorySwapMax=50%',);
+            expect(wordsFor('3145728',),).toContain('--property=MemorySwapMax=3145728',);
+          },
+        },),
+        it({
+          name: 'keeps the unit running when the kernel kills one process of it, so one runaway command costs that command and not the run',
+          fn: async () => {
+            expect(unitCommandOf({
+              runName: 'copy-route',
+              cpuPercent: 800,
+              memory: '12G',
+              taskCount: 3_000,
+              wallSeconds: 7_200,
+              pathOfMiseEnvironment: '/mise/bin:/usr/bin',
+              home: '/home/a',
+              node: '/mise/bin/node',
+              driverEntry: '/pkg/src/drive-pi-subagent.ts',
+              runFolder: '/runs/copy-route-4',
+              workingFolder: '/repo/.claude/worktrees/pi-copy-route',
+              promptFile: '/runs/copy-route-prompt.md',
+              scratchFolder: '/home/a/temp/agent/copy-route-scratch',
+              provider: 'neuralwatt',
+              model: 'deepseek-v4.1-flash',
+              idleSeconds: IDLE_SECONDS_OF_A_RUN,
+              turnCap: 400,
+            },).words,).toContain('--property=OOMPolicy=continue',);
           },
         },),
         it({
