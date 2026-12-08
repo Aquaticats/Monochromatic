@@ -41,7 +41,7 @@ use crate::dependent_version::dependent_version_test_support::{
     unchanged,
     workspace,
 };
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 
 /// The incumbent's two-space manifest with the given fields.
 fn manifest(fields: &str) -> String {

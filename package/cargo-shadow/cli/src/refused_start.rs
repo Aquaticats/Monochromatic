@@ -23,9 +23,8 @@
 //! which no fixture reaches because the `PATH` lookup passes such a candidate over,
 //! and the system's own answer,
 //! which the kernel gives for a program it will not start.
-//! A person meets the same three parts whichever shadow of this repository refuses
-//! (`package/pnpm-shadow/cli/README.md`,
-//! section "The three parts of a refused start").
+//! Each shadow of this repository says what its own refused start prints in its own README;
+//! this module's doc says this crate's alone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -511,10 +510,11 @@ fn the_way_out_of_a_shadow_on_path() -> String {
 /// `126` is the shell's convention for a program that was found and could not be started,
 /// which says nothing about the cargo command a person typed:
 /// a script that read the number as cargo's own decided on a run that never happened.
-/// The words are `pnpm-shadow`'s for the same event
+/// The words follow `pnpm-shadow`'s for the same event
 /// (`package/pnpm-shadow/cli/src/refused_start.rs`,
 /// the format string of `the_message`),
-/// so a person meets the same sentence whichever shadow refuses.
+/// as they stood when this function was written;
+/// what each shadow prints today is in its own README.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

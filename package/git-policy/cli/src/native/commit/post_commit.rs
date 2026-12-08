@@ -27,26 +27,26 @@ use crate::config::config_schema::PolicyConfig;
 use crate::invocation::child_environment::environment_value;
 use crate::invocation::wrapper_controls::Controls;
 /// The failure code and the event kinds the gate emits.
-use crate::policy::diagnostics::EngineFailureCode;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// The linter the Markdown policy finds on,
 /// and runs with,
 /// the invocation's environment.
-use crate::policy::policy_checks::shipped_checks;
-use crate::policy::policy_content::LifecycleContent;
-use crate::policy::policy_engine::{
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::shipped_checks;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     StageEnd,
     StageRequest,
     pass_exit_code,
 };
-use crate::policy::policy_events::PolicyEvent;
-use crate::policy::policy_pass::run_policy_pass;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::run_policy_pass;
 /// The effective severity of a finding,
 /// and the registry row that names a policy the way the person configures it.
-use crate::policy::policy_registry::{
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     Severity,
     policy_descriptor,
 };
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 use crate::repo_read::repository_facts::git_facts;
 /// Owned OS strings for the replayed global options and the child environment.
 use std::ffi::OsString;
@@ -145,7 +145,7 @@ pub fn run_post_commit_gate(request: &PostCommitRequest) -> PostCommitGate {
             None => (
                 vec![PolicyEvent::EngineFailure {
                     code: EngineFailureCode::ContentUnavailable,
-                    hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
                     message: format!("landed commit {} is not an object name", request.landed_oid),
                     trigger: Some(Trigger::PostCommit),
                     policy: None,

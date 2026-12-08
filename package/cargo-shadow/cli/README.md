@@ -171,7 +171,8 @@ The install step:
 - When the step fails for an operational reason (no network,
   a registry lookup that fails,
   a cargo error,
-  an unreadable catalog),
+  an unreadable catalog,
+  a base-revision lockfile the read could not answer for),
   or a frozen step finds a stale lockfile,
   it prints a warning naming what failed and why,
   and then runs your cargo command with `--locked` added (before any `--`) unless you already passed `--locked` or `--frozen`;
@@ -626,6 +627,14 @@ which `rust-catalog.toml` carries with pnpm's name (default false):
   else `HEAD`),
   so the lockfile changes that are not pushed yet are the ones checked.
   A lockfile that did not exist at the base counts as new in full.
+  A base lockfile the read cannot answer for is not judged:
+  `cargo-shadow install --frozen-lockfile` names that crate root,
+  says that no version new since the base was checked against the release-age and trust policy,
+  and ends `1`.
+  A read that stops at its own bound is not that state:
+  it still reads as an absent lockfile at the base,
+  and what it should become is open
+  (`doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`).
   This is the base check the former `rust:verify --base` made,
   now inside the frozen install.
 - `trustLockfile = false`,
@@ -1022,29 +1031,15 @@ in that order:
   which says that the command reports `126` rather than an exit status of cargo's own,
   and that nothing of cargo ran.
 
-The four shadows do not print the same parts.
-`pnpm-shadow` prints these three.
-`search-shadow` prints its repair part only when it has advice for the state,
-so it prints two parts or three.
-`mpm-shadow` prints more for a start its shadow mode meets:
-the command,
-the program,
-the stage,
-the cause,
-what to do,
-the status,
-and a part of its own that begins `what completed:`.
-The second part here follows `pnpm-shadow`'s for the same states,
-and the status part is that program's words with its own name in them
-(`package/pnpm-shadow/cli/README.md`,
-section "The three parts of a refused start").
-`search-shadow` names the tool in backticks in the cause and names the program as well
-(`package/search-shadow/cli/src/refused_start.rs`),
-and `mpm-shadow`'s status sentence ends before this crate's last clause:
-"and nothing of cargo ran" (`package/mpm-shadow/cli/src/start_failure.rs`).
+This page says what `cargo-shadow` prints,
+and nothing of what another shadow of this repository prints.
+Each of the other three says its own parts in its own README:
+`package/pnpm-shadow/cli/README.md`,
+`package/search-shadow/cli/README.md` and `package/mpm-shadow/cli/README.md`.
+A sentence about a sibling's output has no check behind it in this crate,
+so none is kept here.
 Where the kernel's words cannot say which file is missing,
-this crate keeps the kernel's cause and names the file in the repair,
-where `pnpm-shadow` names it in the cause instead.
+this crate keeps the kernel's cause and names the file in the repair.
 `126` is the shell's convention for a program that was found and could not be started,
 and every site of the shadow mode that reports a refused start returns it and prints that part,
 so a script that keys on a status reads a start that did not happen as one

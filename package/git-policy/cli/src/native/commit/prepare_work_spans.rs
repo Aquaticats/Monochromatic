@@ -136,11 +136,11 @@ pub const POLICY_ENTRY_WRITE: &str = "policy entry write";
 /// ```
 pub fn policy_span_name(
     registry_name: &str,
-    trigger: crate::policy::policy_trigger::Trigger,
+    trigger: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger,
 ) -> String {
     return format!(
         "policy {registry_name} at {}",
-        crate::policy::policy_trigger::trigger_name(trigger)
+        crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::trigger_name(trigger)
     );
 }
 

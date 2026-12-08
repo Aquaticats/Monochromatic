@@ -53,8 +53,8 @@ pub use crate::landing::service_prepare_ready_shapes::{
     LandedFirst,
     ReplayConflict,
 };
-use crate::policy::path_bytes::path_message_text;
-use crate::policy::policy_events::PolicyEvent;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
 use std::path::Path;
 
 /// The transform that names the finding a retry ends with,

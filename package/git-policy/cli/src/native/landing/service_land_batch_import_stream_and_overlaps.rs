@@ -129,7 +129,7 @@ pub(crate) fn import_stream(
             bytes.extend(format!("from {old}\n").as_bytes());
         }
         for change in &request.changes {
-            let path: Vec<u8> = quoted(crate::policy::path_bytes::path_bytes_of(
+            let path: Vec<u8> = quoted(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(
                 change.path.as_path(),
             ));
             match &change.blob {
@@ -201,7 +201,7 @@ pub(crate) fn changes_overlap_names(
     for change in &request.changes {
         for name in changed {
             if overlaps(
-                crate::policy::path_bytes::path_bytes_of(change.path.as_path()),
+                crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(change.path.as_path()),
                 name.as_slice(),
             ) {
                 return true;
@@ -228,8 +228,8 @@ pub(crate) fn changes_overlap_members(
     for change in &request.changes {
         for member in &earlier.changes {
             if overlaps(
-                crate::policy::path_bytes::path_bytes_of(change.path.as_path()),
-                crate::policy::path_bytes::path_bytes_of(member.path.as_path()),
+                crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(change.path.as_path()),
+                crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(member.path.as_path()),
             ) {
                 return true;
             }

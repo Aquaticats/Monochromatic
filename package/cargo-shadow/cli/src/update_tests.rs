@@ -2150,6 +2150,23 @@ fn base_holding(text: &str) -> impl Fn() -> Result<crate::install::LockBaseReade
     };
 }
 
+/// A reader of the base lockfile that answers that the read did not answer,
+/// for every crate root.
+/// It is the state a real broken object store gives,
+/// and no lockfile text stands in for it here.
+fn base_nobody_read() -> impl Fn() -> Result<crate::install::LockBaseReader, String> + use<> {
+    // Closure `move ||`: an anonymous function the update holds as the factory of its base reader.
+    return move || {
+        // `Ok(...)`: builds the success or the failure variant of a `Result`.
+        // Constructor `Box::new(`: an empty owned collection or a boxed value.
+        // `as crate::install::LockBaseReader`: the box as the reader type the request names.
+        return Ok(Box::new(|_crate_dir: &str| {
+            // `LockBaseRead::Unreadable`: the read did not answer, and the line beside it says why.
+            return crate::git_base::LockBaseRead::Unreadable;
+        }) as crate::install::LockBaseReader);
+    };
+}
+
 /// Review finding (3c P1-2):
 /// under `trustLockfile` the scope is "not at the base",
 /// so a version the working lockfile already held
@@ -2290,6 +2307,92 @@ fn under_trust_lockfile_a_version_the_base_held_is_trusted() {
 
     // Macro `assert!`: builds or prints text (or a list) from a template.
     assert!(report.written, "{:?}", report.problems);
+}
+
+/// Issue 6555:
+/// an update under `trustLockfile` judges the lockfiles it leaves against the base revision,
+/// and a base lockfile the read cannot answer for stops it instead of checking every version in that lockfile as new.
+/// The control reads what the update returns rather than what a shim prints,
+/// so it holds the update's own mapping of that failure,
+/// and every lockfile is byte for byte what it was.
+#[test]
+fn an_update_over_a_base_lockfile_nobody_read_refuses_and_says_what_was_not_checked() {
+    // Borrow `&lock_with_two`: lends the value without copying or giving it away.
+    let world = world(&lock_with_two("1.0.0", "1.0.1"), "");
+    // Typed binding: `before: String`.
+    let before: String = lock_of(&world);
+    // Borrow `&lock_with`: lends the value without copying or giving it away.
+    // Typed binding: `cargo: FakeCargo`.
+    let cargo: FakeCargo = cargo_resolving(&lock_with("1.0.1"));
+    // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
+    // Typed binding: `registry: FakeRegistry`.
+    let registry: FakeRegistry = FakeRegistry {
+        histories: BTreeMap::from([("dep".to_string(), downgrading_history())]),
+    };
+    // `let mut`: a binding that may change.
+    // Typed binding: `trusting: Settings`.
+    let mut trusting: Settings = settings();
+    trusting.trust_lockfile = true;
+    // Typed binding: `base`: the factory the request holds.
+    let base = base_nobody_read();
+    // Closure `|argument|`: an anonymous function, like a TS arrow function.
+    // `.collect()`: runs the iterator and gathers the items into the bound collection type.
+    // Typed binding: `args: Vec<String>`.
+    let args: Vec<String> = ["update", "-p", "dep@1.0.0"]
+        .iter()
+        .map(|argument| {
+            return argument.to_string();
+        })
+        .collect();
+    // Constructor `RefCell::new(`: an empty owned collection or a boxed value.
+    let syncer = RecordingSyncer {
+        calls: RefCell::new(0),
+    };
+    // Typed binding: `request: UpdateRequest`.
+    let request: UpdateRequest = UpdateRequest {
+        root: world.root.path(),
+        crate_dirs: &world.dirs,
+        dry_run: false,
+        now: now(),
+        settings: &trusting,
+        catalog_path: &world.catalog,
+        runner: &cargo,
+        registry: &registry,
+        forward: &[],
+        syncer: &syncer,
+        prune_catalog: false,
+        // `Some`: the present or the absent value of an `Option`.
+        // Borrow `&base`: lends the value without copying or giving it away.
+        lock_base: Some(&base),
+    };
+
+    // `.expect_err(...)`: takes the failure out of the failure variant, and ends the control when the call succeeded.
+    // Typed binding: `refused: UpdateError`.
+    let refused: UpdateError = update_rust_lockfiles(
+        &request,
+        &UpdateKind::Targeted {
+            cargo_args: &args,
+        },
+    )
+    .expect_err("a base lockfile nobody read refuses the update");
+
+    // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
+    // Typed binding: `message: String`.
+    let message: String = refused.to_string();
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(message.contains(CRATE_DIR), "{message}");
+    assert!(message.contains("could not be read"), "{message}");
+    assert!(
+        message.contains(
+            "no version new since the base was checked against the release-age and trust policy"
+        ),
+        "{message}"
+    );
+    assert_eq!(
+        lock_of(&world),
+        before,
+        "every lockfile is byte for byte what it was"
+    );
 }
 
 /// A syncer that writes bytes that are not UTF-8 into a manifest,

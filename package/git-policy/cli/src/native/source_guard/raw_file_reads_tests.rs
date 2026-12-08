@@ -98,7 +98,11 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
     ("account_companion/companion_settings.rs", 1, "system"),
     ("candidate/candidate_private_index.rs", 1, "own-record"),
     ("commit/conclusion_cleanup.rs", 2, "own-record"),
-    ("dependent_version/policy_added_path.rs", 1, "person-path"),
+    (
+        "running_every_check_in_order/running_policies_and_settling_their_corrections/may_a_fix_change_an_unselected_file.rs",
+        1,
+        "person-path",
+    ),
     (
         "foundation/the_lines_of_a_log_compared_and_appended.rs",
         1,
@@ -136,9 +140,21 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "git-directory",
     ),
-    ("policy/direct_fix_install.rs", 1, "git-directory"),
-    ("policy/direct_fix_install_journal.rs", 2, "own-record"),
-    ("policy/direct_fix_install_judging.rs", 1, "person-path"),
+    (
+        "reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/putting_corrections_into_the_private_index.rs",
+        1,
+        "git-directory",
+    ),
+    (
+        "running_every_check_in_order/the_built_in_policies/direct_fix_install_journal.rs",
+        2,
+        "own-record",
+    ),
+    (
+        "running_every_check_in_order/the_built_in_policies/direct_fix_install_judging.rs",
+        1,
+        "person-path",
+    ),
     (
         "process/holder_identity_parts_and_the_readers_own_facts.rs",
         3,
