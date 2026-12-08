@@ -48,3 +48,21 @@ export {
   type WaitThatEndedAStart,
   writeAStartThatEndedWithoutARun,
 } from './a-start-that-ended-without-a-run.ts';
+
+/**
+ The record a run writes of the Pi session file it keeps, as soon as Pi names it, and the reader a start takes it from: a run whose
+ unit was killed wrote no summary, and this is what a later start continues that conversation from
+ (`the-record-of-a-runs-session-file.ts`, and the section "Continuing a run whose unit was killed" of this package's README).
+ */
+export {
+  SESSION_FILE_RECORD_NAME,
+  type RecordedSessionFile,
+  sessionFileInTheRecordOf,
+  writeTheRecordOfASessionFile,
+  writeTheRecordOrNoteTheProblem,
+} from './the-record-of-a-runs-session-file.ts';
+
+/**
+ The round a run folder belongs to, which is the name its unit carries: `pi-<the round's name>.service`.
+ */
+export { roundNameOfRunFolder, } from './run-folder-of-an-option-value.ts';
