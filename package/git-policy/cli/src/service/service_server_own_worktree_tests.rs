@@ -190,7 +190,7 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
     crate::push::push_retry_store::save(
         world
             .journal
-            .join(crate::push::push_retry_pauses::PLAN_DIRECTORY)
+            .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY)
             .as_path(),
         &plan,
     )
