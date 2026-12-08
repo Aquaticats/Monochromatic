@@ -33,6 +33,9 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
+import type { PlacementRow, } from './the-crate-split-rounds-left-data-shapes.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
 import type { CrateSources, } from './the-crate-split-rounds-left-reading.ts';
 import { roundSeven, } from './the-crate-split-rounds-left-round-seven.ts';
@@ -399,6 +402,14 @@ async function makeFixture(): Promise<string> {
 const fixtureRoot = await makeFixture();
 
 /**
+ What placing one file answers: where the plan puts it, and which of the data's sources placed it.
+ */
+type PlacingOfAFile = {
+  readonly row?: PlacementRow;
+  readonly rule?: string;
+};
+
+/**
  The placing of one file, told the tree the placement guide asks a reading for.
 
  @param pathUnderSource - the file's path under the crate's `src` folder
@@ -409,14 +420,7 @@ const fixtureRoot = await makeFixture();
  */
 async function placedIn({ pathUnderSource, }: {
   readonly pathUnderSource: string;
-},): Promise<{
-  readonly row: {
-    readonly crate: string;
-    readonly folder: string;
-    readonly file: string
-  } | undefined;
-  readonly rule: string | undefined;
-}> {
+},): Promise<PlacingOfAFile> {
   /**
    The crate's sources, walked once for this case.
    */
@@ -440,6 +444,25 @@ async function placedIn({ pathUnderSource, }: {
     },),
   );
   return placements.rowOf(pathUnderSource,);
+}
+
+/**
+ What placing one file refused with, which is the empty text when it placed the file.
+
+ @param pathUnderSource - the file's path under the crate's `src` folder
+
+ @returns the refusal's words, and the empty text for a file the reading placed
+ */
+async function refusalOfAFile({ pathUnderSource, }: {
+  readonly pathUnderSource: string;
+},): Promise<string> {
+  try {
+    await placedIn({ pathUnderSource, },);
+    return '';
+  }
+  catch (error) {
+    return caughtValueText(error,);
+  }
 }
 
 await describe({
@@ -554,20 +577,9 @@ await describe({
         /**
          What the reading answered, which is nothing when it refused instead.
          */
-        let refusal: unknown;
-        try {
-          await placedIn({ pathUnderSource: `${TWICE_FOLDER}/${TWICE_FILE}.rs`, },);
-        }
-        catch (error) {
-          refusal = error;
-        }
-        expect(Error.isError(refusal,),).toBe(true,);
-        /**
-         What the refusal names, which is both standing paths.
-         */
-        const said = Error.isError(refusal,) ? refusal.message : '';
-        expect(said,).toContain(`${LEVEL}/${TWICE_FOLDER}/${TWICE_FILE}.rs`,);
-        expect(said,).toContain(`${TWICE_FOLDER}/${TWICE_FILE}.rs`,);
+        const refusal = await refusalOfAFile({ pathUnderSource: `${TWICE_FOLDER}/${TWICE_FILE}.rs`, },);
+        expect(refusal,).toContain(`${LEVEL}/${TWICE_FOLDER}/${TWICE_FILE}.rs`,);
+        expect(refusal,).toContain(`${TWICE_FOLDER}/${TWICE_FILE}.rs`,);
       },
     },),
 

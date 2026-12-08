@@ -51,10 +51,12 @@ export function levelOfDataPaths({ data, }: {
    The segment each path key of the data begins with.
    */
   const segments = new Set<string>();
-  for (const path of data.decided.keys()) {
+  for (const path of data.decided
+    .keys()) {
     segments.add(firstSegmentOf({ path, },),);
   }
-  for (const folder of data.folderTargets.keys()) {
+  for (const folder of data.folderTargets
+    .keys()) {
     segments.add(firstSegmentOf({ path: folder, },),);
   }
   if (segments.size !== 1)

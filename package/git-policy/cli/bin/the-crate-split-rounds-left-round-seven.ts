@@ -104,15 +104,16 @@ export async function roundSeven({
    Each source's path under the crate's `src` folder, which every path this round prints and compares is, read before the
    walk so the walk can ask whether the tree holds the path a key of the data spells as well as the one it reads.
    */
-  const underOf = new Map(sources.sources.map(function under(file) {
-    return [
+  const underOf = new Map<string, string>();
+  for (const file of sources.sources) {
+    underOf.set(
       file,
       nameInTree({
         root: sourceRoot,
         path: file,
       },),
-    ] as const;
-  },),);
+    );
+  }
   /**
    The release files that stand at the whole path their placement names.
    */
@@ -138,15 +139,19 @@ export async function roundSeven({
   /**
    The paths that stand both under that level and one level up, which a row keyed by one of them would name twice.
    */
-  const standingTwice = [...underSource,]
-    .filter(function standsTwice(under) {
-      return standingTwiceUnder({
-        pathUnderSource: under,
-        level,
-        paths: underSource,
-      },).underTheLevel
-        !== undefined;
+  const standingTwice: string[] = [];
+  for (const under of underSource) {
+    /**
+     The level-bearing path of the same file, when the tree holds it too.
+     */
+    const { underTheLevel, } = standingTwiceUnder({
+      pathUnderSource: under,
+      level,
+      paths: underSource,
     },);
+    if (underTheLevel !== undefined)
+      standingTwice.push(under,);
+  }
   for (const [file, under,] of underOf) {
     if (isOldIndexFile({ pathUnderSource: under, },) || isSidecar({ pathUnderSource: under, },))
       continue;
