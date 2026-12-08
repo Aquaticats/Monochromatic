@@ -27,7 +27,6 @@
 //! ```ts
 //! await appendFile(join(commonDir, 'monochromatic-git-policy-cli-commit-timing.jsonl'), JSON.stringify(timing) + '\n');
 //! ```
-use crate::commit::commit_accounting::Accounting;
 use crate::commit::commit_index_builds::IndexBuild;
 use crate::commit::commit_prepare_part_durations::PreparePart;
 /// Why this commit did not land,
@@ -461,6 +460,45 @@ impl CommitTiming {
             + self.handoff
             + self.closing;
         return total.saturating_sub(covered);
+    }
+}
+
+/// What:
+///  How much of a command's total the record's phases name,
+///  and how much they leave unnamed.
+/// Why:
+///   A reader of a slow commit asks which phase spent the time;
+///  a remainder that is not small says the record cannot answer,
+///  and those are the two figures that say so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Accounting = { named: number; unnamed: number };
+/// ```
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Accounting {
+    /// Time the phases' names cover.
+    pub named: Duration,
+    /// Time no phase covers.
+    pub unnamed: Duration,
+}
+
+impl Accounting {
+    /// What:
+    ///  Whether the record accounts for its own total within the tolerance a control states.
+    /// Why:
+    ///  The tolerance belongs to the control,
+    ///  because only the control knows what its own fixture's remaining file work costs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// accounting.within(TOLERANCE)
+    /// ```
+    pub fn within(
+        &self,
+        tolerance: Duration,
+    ) -> bool {
+        return self.unnamed <= tolerance;
     }
 }
 

@@ -10,9 +10,6 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `commit_accounting.rs`:
-//!   how much of a commit's time its timing record names,
-//!   and how much no phase covers.
 //! - `commit_args_token_bytes.rs`:
 //!   one token of a commit command line,
 //!   read as the bytes it is:
@@ -442,10 +439,6 @@ pub mod commit_timing_record_line;
 /// The one append that writes a timing record to its file,
 /// best effort.
 pub mod commit_timing_record_writing;
-
-/// How much of a commit's time its timing record names,
-/// and how much no phase covers.
-pub mod commit_accounting;
 
 /// What reaching the commit service cost,
 /// as the timing record states it.
