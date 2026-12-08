@@ -29,7 +29,7 @@ use std::process::Command;
 use std::time::Duration;
 
 use super::in_a_fixture_root_taking_any_name;
-use crate::foundation::call_catching_panics::call_catching_panics;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::call_catching_panics::call_catching_panics;
 #[cfg(target_os = "linux")]
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace_within;
 

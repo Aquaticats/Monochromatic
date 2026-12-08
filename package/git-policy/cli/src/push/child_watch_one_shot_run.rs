@@ -345,7 +345,7 @@ pub fn output_watched_within_for_a_stop(
                 watch.end();
                 return Err(std::io::Error::other(format!(
                     "{waiting_for} was started but {}",
-                    crate::foundation::scoped_start::refused_thread_sentence("wait for it", &error)
+                    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::refused_thread_sentence("wait for it", &error)
                 )));
             }
             match receiver.recv_timeout(after.saturating_add(extra)) {

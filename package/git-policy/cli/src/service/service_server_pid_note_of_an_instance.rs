@@ -966,7 +966,7 @@ fn remove_the_note_when_a_stop_is_told(note: Arc<TheNoteOfThisRun>) {
     // ```ts
     // runtime.spawn(async () => {
     // ```
-    let _started = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+    let _started = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
         // What: `stop_told().await` resolves once the shutdown has told every waiter that the stop came.
         // Why: the note must stay while the service still answers, and go before the process does.
         //

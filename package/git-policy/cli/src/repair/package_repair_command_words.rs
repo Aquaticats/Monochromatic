@@ -25,7 +25,7 @@
 use crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
 /// Import the write that gives up at a ceiling,
 /// because a stream whose reader stopped draining waits in the kernel until it resumes.
-use crate::foundation::work_awaited_within_a_ceiling::write_within;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within;
 /// Import the command and the bounds one run is asked for,
 /// which the notice and the quiet gap's name both read.
 use crate::repair::package_repair_command_answers::{

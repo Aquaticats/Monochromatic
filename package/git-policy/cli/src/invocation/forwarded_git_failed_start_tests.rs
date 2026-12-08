@@ -382,11 +382,11 @@ fn a_coordinated_forward_whose_git_cannot_start_ends_with_status_two_and_its_wor
 /// ```
 #[test]
 fn a_child_of_this_test_reads_no_chain_record_another_test_made() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_child_of_this_test_reads_no_chain_record_another_test_made",
         || {
-            crate::testing::process_wide_state_child_test_support::refuse_outside_the_child(
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::refuse_outside_the_child(
                 "the chain record this process plants",
             );
             // What: the test process's record closed here, so the one record this body makes is the one its child finds.

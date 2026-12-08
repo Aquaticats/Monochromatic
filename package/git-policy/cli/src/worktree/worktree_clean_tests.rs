@@ -25,7 +25,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     age,
     remove,
 };
-use crate::testing::parallel_test_support::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,
     hold_the_only_place,
@@ -872,7 +872,7 @@ fn the_cursor_answers_like_a_lookup_of_each_path_alone() {
 /// ```
 #[test]
 fn the_tracked_files_are_proven_as_a_job_of_the_processs_blocking_pool() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_tracked_files_are_proven_as_a_job_of_the_processs_blocking_pool",
         || {
@@ -883,7 +883,7 @@ fn the_tracked_files_are_proven_as_a_job_of_the_processs_blocking_pool() {
             // Why:      a process whose bound has more than one place cannot show that the work waited for one: the control
             //           holds one place of several, and the work under test takes another and starts at once.
             assert_eq!(
-                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 ONE_PLACE,
                 "this control is the first to ask for this child's places, so its bound is the one place it holds; in a process where another test's jobs asked first the bound keeps that process's number of places, and the work under test then starts at once"
             );

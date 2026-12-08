@@ -829,7 +829,7 @@ fn a_configured_hook_for_every_event_does_not_run_in_the_native_commit() {
 /// the person's work is as it was and the same command can be run again.
 #[test]
 fn a_scratch_commit_that_outlasts_its_ceiling_is_stopped_and_changes_nothing() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_scratch_commit_that_outlasts_its_ceiling_is_stopped_and_changes_nothing",
         || {
@@ -1266,7 +1266,7 @@ fn an_x509_program_from_an_exact_gitdir_include_reaches_the_shadow() {
 #[cfg(unix)]
 #[test]
 fn a_scratch_commit_whose_notice_thread_was_refused_is_stopped_at_its_ceiling() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_scratch_commit_whose_notice_thread_was_refused_is_stopped_at_its_ceiling",
         || {

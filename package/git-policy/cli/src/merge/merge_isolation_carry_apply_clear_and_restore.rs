@@ -23,7 +23,7 @@
 //! ```
 
 /// The entry of the process runtime that a synchronous caller takes.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The line that says a path written after the capture was left as it is.
 use crate::merge::merge_isolation_carry_notice::note_left_alone;
 /// The person's work as the capture recorded it.

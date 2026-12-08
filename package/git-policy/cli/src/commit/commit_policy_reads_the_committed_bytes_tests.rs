@@ -400,7 +400,7 @@ fn the_file() -> Vec<OsString> {
 /// draws no finding from the commit that commits it.
 #[test]
 fn a_staged_new_file_that_ends_with_one_line_feed_draws_no_finding() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_staged_new_file_that_ends_with_one_line_feed_draws_no_finding",
         || {
@@ -425,7 +425,7 @@ fn a_staged_new_file_that_ends_with_one_line_feed_draws_no_finding() {
 ///  and the same file without its line feed draws the finding.
 #[test]
 fn a_new_file_the_commit_names_and_nothing_staged_is_read_from_the_worktree() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_new_file_the_commit_names_and_nothing_staged_is_read_from_the_worktree",
         || {
@@ -464,7 +464,7 @@ fn a_new_file_the_commit_names_and_nothing_staged_is_read_from_the_worktree() {
 ///  and the index's bytes for a commit of the whole index.
 #[test]
 fn a_file_written_again_after_it_was_staged_is_read_as_the_commit_writes_it() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_file_written_again_after_it_was_staged_is_read_as_the_commit_writes_it",
         || {
@@ -522,7 +522,7 @@ fn a_file_written_again_after_it_was_staged_is_read_as_the_commit_writes_it() {
 /// A file added with intent only is read for the bytes the commit records for it.
 #[test]
 fn an_intent_to_add_file_is_read_for_the_bytes_the_commit_records() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "an_intent_to_add_file_is_read_for_the_bytes_the_commit_records",
         || {
@@ -541,7 +541,7 @@ fn an_intent_to_add_file_is_read_for_the_bytes_the_commit_records() {
 /// A repository whose attributes convert line ends is read for the bytes Git records.
 #[test]
 fn a_repository_that_converts_line_ends_is_read_for_the_bytes_git_records() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_repository_that_converts_line_ends_is_read_for_the_bytes_git_records",
         || {
@@ -568,7 +568,7 @@ fn a_repository_that_converts_line_ends_is_read_for_the_bytes_git_records() {
 ///  and tells the person to edit the file.
 #[test]
 fn the_add_that_stages_a_new_file_names_only_bytes_without_one_line_feed() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_add_that_stages_a_new_file_names_only_bytes_without_one_line_feed",
         || {

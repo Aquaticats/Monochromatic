@@ -89,7 +89,7 @@ fn a_call_from_inside_the_runtime_is_refused_and_starts_no_child() {
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-refused-inside-the-runtime");
     let marker: std::path::PathBuf = root.join("started");
     let line: String = format!("touch '{}'", marker.display());
-    let inner: std::io::Result<Output> = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let inner: std::io::Result<Output> = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         return output_watched(
             &mut shell(line.as_str()),
             "a step started from inside the runtime",
@@ -114,12 +114,12 @@ fn a_call_from_inside_the_runtime_is_refused_and_starts_no_child() {
 ///  open here would keep the reader from ever seeing the end of the output.
 ///  The table `/proc/self/fd` lists is every thread's,
 /// so this control's body runs in a child of its own
-///  (`crate::testing::process_wide_state_child_test_support`),
+///  (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),
 /// where no other control's thread opens or closes a descriptor beside the count
 /// (issue 6511).
 #[test]
 fn a_run_leaves_no_descriptor_open() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_run_leaves_no_descriptor_open",
         || {

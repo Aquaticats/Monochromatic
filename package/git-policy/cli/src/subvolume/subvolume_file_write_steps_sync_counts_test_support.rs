@@ -86,7 +86,7 @@ pub(crate) fn note_directory_sync(skipped: bool) {
 /// const made = madeCount.swap(0); const skipped = skippedCount.swap(0); return { made, skipped };
 /// ```
 pub(crate) fn take_sync_counts() -> SyncCounts {
-    crate::testing::process_wide_state_child_test_support::refuse_outside_the_child(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::refuse_outside_the_child(
         "the count of the durability syncs this process made",
     );
     return SyncCounts {

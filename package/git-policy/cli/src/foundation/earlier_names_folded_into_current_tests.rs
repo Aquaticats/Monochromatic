@@ -25,7 +25,7 @@ use crate::foundation::wrapper_names_old_and_new::{
 use crate::service::service_instance::instance_of;
 /// Starting a control's body in a child of its own,
 /// for the controls whose subject is the one lock of a fold.
-use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use std::path::PathBuf;
 
 /// One empty fixture folder for a control.

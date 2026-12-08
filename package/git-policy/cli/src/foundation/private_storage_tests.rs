@@ -399,7 +399,7 @@ fn a_named_pipe_where_a_record_is_expected_is_refused_without_waiting() {
 #[cfg(unix)]
 #[test]
 fn the_durability_answer_decides_whether_a_file_is_flushed() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_durability_answer_decides_whether_a_file_is_flushed",
         || {

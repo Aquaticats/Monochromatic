@@ -36,6 +36,18 @@ shadow_unrelated = "deny"
 name = "monochromatic_parallel_work_within_a_budget"
 path = "src/lib.rs"
 
+# The switch a build of a test target turns on, and no release does: two modules of this crate are test support that
+# another crate's tests call, and three terms of the bound on blocking jobs answer a control rather than a machine
+# (`process_wide_state_child_test_support`, `parallel_test_support`, `room_for_blocking_jobs_in_a_control`,
+# `jobs_waiting_for_a_place` and `the_answer_a_control_states`). A `cfg(test)` alone cannot carry them across the
+# crate boundary: a `#[cfg(test)]` module of a dependency is not compiled when the depending crate builds its tests,
+# so the program's own test target turns this on from its dev-dependency line
+# (`package/git-policy/cli/Cargo.toml`), the way its own `test-only-switches` feature does for its variables
+# (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`). No such variable is read here: what the
+# switch compiles is a thread's own stated answer and a process-wide count, which no environment can arm.
+[features]
+test-only-switches = []
+
 [dependencies]
 # The parallel runner, the budget on blocking jobs and the wait within a ceiling are the runtime's own terms, so the
 # runtime is the crate's dependency and no other crate of ours brings it in

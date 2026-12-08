@@ -23,7 +23,7 @@
 //! finish(job);
 //! ```
 
-use crate::foundation::line_sink::LineSink;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
 use crate::foundation::plain_file::GIT_FILE_LIMIT;
 use crate::foundation::plain_file::read_plain_file;
 /// A name another program chose,

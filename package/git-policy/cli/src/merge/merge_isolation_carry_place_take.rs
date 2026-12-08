@@ -27,7 +27,7 @@
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Blocking files,
 /// fsync and the runtime's own shutdown").
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// One rename that never replaces,
 /// and what it answered.
 use crate::foundation::rename_that_never_replaces::{

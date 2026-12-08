@@ -47,7 +47,7 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
 use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// Import the blocked job a plan's step runs as,
 /// and the answer it gives.
-use crate::foundation::blocking_jobs_within_the_budget::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_once_awaited_no_longer_than,
 };

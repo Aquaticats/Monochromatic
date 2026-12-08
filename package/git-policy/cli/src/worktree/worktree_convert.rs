@@ -29,7 +29,7 @@
 //! const verdict = await convertWorktree({ platform, path, options, interrupt, say });
 //! ```
 
-use crate::foundation::line_sink::LineSink;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
 use crate::lock::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,

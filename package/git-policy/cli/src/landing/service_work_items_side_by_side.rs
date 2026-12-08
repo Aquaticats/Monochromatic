@@ -37,13 +37,13 @@
 //! for (const wave of wavesOfWorktrees(items, width)) await Promise.all(wave.map(run)); for (const item of wave) settle(item);
 //! ```
 
-use crate::foundation::parallel_budget::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     BudgetRequest,
     HostResources,
     TheHostOfABatch,
     worker_budget,
 };
-use crate::foundation::side_by_side_on_the_current_task::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_on_the_current_task::{
     AnAnswer,
     AnswersAsTheyCome,
 };

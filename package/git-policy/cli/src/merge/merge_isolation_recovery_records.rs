@@ -21,9 +21,9 @@
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Blocking files,
 /// fsync and the runtime's own shutdown").
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 use crate::foundation::diagnostic_log::debug;
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// What:
 ///  The reader that opens a record as a plain file,
 ///  and the bound it reads to.
@@ -195,7 +195,7 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     let records_of: PathBuf = git_dir.to_path_buf();
     let read: Result<
         Result<Vec<(PathBuf, Vec<u8>)>, RecoveryError>,
-        crate::foundation::blocking_job::BlockingJobError,
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError,
     > = run_blocking_job_within_the_budget(move || {
         let mut kept: Vec<(PathBuf, Vec<u8>)> = Vec::new();
         for record in list_merge_intents(records_of.as_path())? {

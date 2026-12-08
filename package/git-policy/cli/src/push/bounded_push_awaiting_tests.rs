@@ -120,12 +120,12 @@ fn the_wait_for_a_running_query_lets_other_tasks_run() {
 /// and the shutdown finds nothing left unfinished.
 /// The stop and the pipe the handler wakes the shutdown through belong to the whole process,
 /// so this control runs its body in a child of its own
-/// (`crate::testing::process_wide_state_child_test_support`),
+/// (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),
 /// as issue 6530 found.
 #[cfg(unix)]
 #[test]
 fn a_push_running_when_the_service_is_stopped_is_ended_and_queued() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_push_running_when_the_service_is_stopped_is_ended_and_queued",
         || {
@@ -137,7 +137,7 @@ fn a_push_running_when_the_service_is_stopped_is_ended_and_queued() {
             let began: std::time::Instant = std::time::Instant::now();
             let environment = scratch_environment();
             let (attempt, settled): (Result<PushAttempt, SingleFlightError>, Settled) =
-                crate::foundation::lazy_runtime::run_on_runtime(async {
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
                     return tokio::join!(
                         run_bounded_push_awaiting(
                             shell("exec sleep 60"),
@@ -172,12 +172,12 @@ fn a_push_running_when_the_service_is_stopped_is_ended_and_queued() {
 /// and is queued the same way.
 /// The stop belongs to the whole process,
 /// so this control runs its body in a child of its own
-/// (`crate::testing::process_wide_state_child_test_support`),
+/// (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),
 /// as issue 6530 found.
 #[cfg(unix)]
 #[test]
 fn a_push_that_would_begin_after_the_stop_is_not_started_and_is_queued() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_push_that_would_begin_after_the_stop_is_not_started_and_is_queued",
         || {
@@ -190,7 +190,7 @@ fn a_push_that_would_begin_after_the_stop_is_not_started_and_is_queued() {
             let marker: std::path::PathBuf =
                 crate::testing::test_support::fixture_root().join("refused-push-ran");
             let attempt: Result<PushAttempt, SingleFlightError> =
-                crate::foundation::lazy_runtime::run_on_runtime(run_bounded_push_awaiting(
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(run_bounded_push_awaiting(
                     shell(format!("touch '{}'", marker.display()).as_str()),
                     Patience::Fixed(Duration::from_secs(60)),
                     Duration::from_secs(1),
@@ -213,19 +213,19 @@ fn a_push_that_would_begin_after_the_stop_is_not_started_and_is_queued() {
 /// and the caller is told the stop did it.
 /// The stop and the pipe the handler wakes the shutdown through belong to the whole process,
 /// so this control runs its body in a child of its own
-/// (`crate::testing::process_wide_state_child_test_support`),
+/// (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),
 /// as issue 6530 found.
 #[cfg(unix)]
 #[test]
 fn a_query_running_when_the_service_is_stopped_is_ended_and_says_the_stop_did_it() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_query_running_when_the_service_is_stopped_is_ended_and_says_the_stop_did_it",
         || {
             use crate::process::stop_of_the_service_noticed_by_its_children::prepare_to_notice;
             prepare_to_notice().expect("the wake pipe");
             let environment = scratch_environment();
-            let (output, _settled) = crate::foundation::lazy_runtime::run_on_runtime(async {
+            let (output, _settled) = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
                 return tokio::join!(
                     crate::push::bounded_query::run_bounded_query_awaiting(
                         shell("exec sleep 60"),

@@ -444,7 +444,7 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         members: vec![String::from("tiny")],
     };
     let steps: StepTimesMeasured = StepTimesMeasured::default();
-    let done: Done = crate::foundation::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
+    let done: Done = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
         &tool,
         &workspace,
         worktree.as_path(),
@@ -536,7 +536,7 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
     let git_directory: PathBuf = root.join("git-directory");
     std::fs::create_dir_all(git_directory.as_path()).expect("the fixture's Git directory");
     let steps: StepTimesMeasured = StepTimesMeasured::default();
-    let done: Done = crate::foundation::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
+    let done: Done = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
         &tool,
         &workspace,
         worktree.as_path(),
@@ -718,7 +718,7 @@ fn the_manifest_listing_answers_from_the_top_under_the_callers_prefix_and_modes(
         std::ffi::OsString::from("GIT_NOGLOB_PATHSPECS"),
         std::ffi::OsString::from("1"),
     ));
-    let directories: Vec<PathBuf> = crate::foundation::lazy_runtime::run_on_runtime(
+    let directories: Vec<PathBuf> = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting(
             &context,
             destination.as_path(),
@@ -752,13 +752,13 @@ fn the_manifest_listing_answers_from_the_top_under_the_callers_prefix_and_modes(
 ///  and then the bound this control states changes nothing (issue 6477).
 #[test]
 fn the_manifest_directories_are_read_as_a_job_of_the_pool() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_manifest_directories_are_read_as_a_job_of_the_pool",
         || {
-            crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(1);
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::hold_the_blocking_jobs_to(1);
             assert_eq!(
-                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 1,
                 "this control is the first to ask for the process's places, so the bound is the one it states"
             );
@@ -772,10 +772,10 @@ fn the_manifest_directories_are_read_as_a_job_of_the_pool() {
                 &["add", "--", MANIFEST, "member/Cargo.toml"],
             );
             let (_given_back, finished) =
-                crate::testing::parallel_test_support::hold_the_only_place();
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::hold_the_only_place();
             let git = git_context();
             let destination: PathBuf = worktree.clone();
-            let reading = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+            let reading = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
                 return manifest_directories_awaiting(&git, destination.as_path()).await;
             });
             assert!(
@@ -783,7 +783,7 @@ fn the_manifest_directories_are_read_as_a_job_of_the_pool() {
                 "this process's runtime has a worker of its own"
             );
             let asked: bool = finished
-                .recv_timeout(crate::testing::parallel_test_support::PATIENCE)
+                .recv_timeout(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE)
                 .expect("the control that holds the only place answered");
             remove(&root);
             assert!(

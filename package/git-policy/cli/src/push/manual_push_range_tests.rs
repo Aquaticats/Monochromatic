@@ -183,9 +183,9 @@ fn collecting_the_published_tips_looks_at_each_name_once() {
         expected.push(commit);
     }
     let tracking: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let tips: BTreeMap<String, Vec<String>> = published_tips(updates.as_slice(), &prior, &tracking);
-    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert_eq!(
         tips.get("origin"),
         Some(&expected),

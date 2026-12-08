@@ -2146,7 +2146,7 @@ fn a_bound_slots_slot_commands_behind_an_alias_in_the_environment_are_refused() 
             std::ffi::OsStr::new("!git worktree prune"),
         ),
     ];
-    crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own(
         module_path!(),
         control,
         environment.as_slice(),
@@ -3179,7 +3179,7 @@ fn a_git_that_never_answers_where_an_alias_runs(root: &Path) {
 #[test]
 fn a_slot_command_the_wrapper_could_not_place_is_refused_at_the_command() {
     let control: &str = "a_slot_command_the_wrapper_could_not_place_is_refused_at_the_command";
-    crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own(
         module_path!(),
         control,
         &[(

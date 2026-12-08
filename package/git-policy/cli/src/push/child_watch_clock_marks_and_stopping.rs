@@ -434,7 +434,7 @@ pub(crate) async fn after_the_stop_of(
     let Some(the_action) = after_the_stop else {
         return;
     };
-    if let Err(error) = crate::foundation::blocking_job::run_blocking_job(move || {
+    if let Err(error) = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job(move || {
         the_action.after_the_stop();
     })
     .await

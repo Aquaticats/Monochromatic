@@ -13,7 +13,7 @@
 //! const leftover = await abandonLeftoverStageSeamed(platform, path, reason, say, afterScan);
 //! ```
 
-use crate::foundation::line_sink::LineSink;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the parentheses that line puts around it.

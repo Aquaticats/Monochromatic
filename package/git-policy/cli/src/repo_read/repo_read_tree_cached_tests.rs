@@ -20,7 +20,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     fixture,
     remove,
 };
-use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 /// What:
 ///  `real_git_within` owns the start,
 ///  the input,

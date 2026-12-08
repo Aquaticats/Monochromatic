@@ -208,7 +208,7 @@ pub(crate) fn resolve_after(
         AttributeSource::Invocation
     };
     // The pass and the write of its files await every Git start they make, so the person's command reaches them through one entry of the runtime.
-    let parts: SecondPassParts = match crate::foundation::lazy_runtime::run_on_runtime(
+    let parts: SecondPassParts = match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         second_pass_parts(
             &runner,
             conflicts.as_slice(),
@@ -243,7 +243,7 @@ pub(crate) fn resolve_after(
         .saturating_sub(installed.len());
     // Every conflicted file resolved: end the operation the way a clean run does, if the options say how.
     let planned = if remaining == 0 {
-        match crate::foundation::lazy_runtime::run_on_runtime(branch_merge_options(
+        match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(branch_merge_options(
             &runner,
             layout.git_dir.as_path(),
             &forward.command,

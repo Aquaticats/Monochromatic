@@ -20,12 +20,12 @@
 
 /// The blocking pool,
 /// for the sweep that reads directories.
-use crate::foundation::blocking_job::run_blocking_job;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
 /// The diagnostic log of the wrapper.
 use crate::foundation::diagnostic_log::debug;
 /// The process's runtime,
 /// for the task that sweeps after the child ends.
-use crate::foundation::lazy_runtime::spawn_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 /// The lock files a stopped push leaves,
 /// and the ledger that finds them.
 use crate::lock::stopped_git_locks::LockLedger;

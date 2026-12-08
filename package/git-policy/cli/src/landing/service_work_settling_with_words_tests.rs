@@ -1,7 +1,7 @@
 //! Controls of the words a kind that answers with words is settled with:
 //! what each verdict leaves behind in the queue.
 
-use crate::foundation::parallel_budget::TheHostOfABatch;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_claim_renewal_running::Renewal;
 use crate::landing::service_work::CLAIM_LEASE;
@@ -140,7 +140,7 @@ fn drained(queued: &Queued) {
         changes: Vec::new(),
         plans: None,
     };
-    crate::foundation::lazy_runtime::run_on_runtime(drain_pending_awaiting(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(drain_pending_awaiting(
         queued.common.as_path(),
         &queued.handlers,
         &ClaimTime::read(),
@@ -418,7 +418,7 @@ fn drained_once(
         changes: Vec::new(),
         plans: None,
     };
-    crate::foundation::lazy_runtime::run_on_runtime(drain_pending_awaiting(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(drain_pending_awaiting(
         common,
         handlers,
         &ClaimTime::read(),

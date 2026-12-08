@@ -16,7 +16,7 @@ fn the_sweep_waits_for_the_tree_no_longer_than_the_ceiling_of_a_stop() {
         !running.is_empty(),
         "this process is a member of its own tree"
     );
-    let never: bool = crate::foundation::lazy_runtime::run_on_runtime(wait_until_gone(
+    let never: bool = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(wait_until_gone(
         running.as_slice(),
         Duration::ZERO,
     ))
@@ -27,7 +27,7 @@ fn the_sweep_waits_for_the_tree_no_longer_than_the_ceiling_of_a_stop() {
     );
     // The control: the same wait answers at once for a tree that is gone, so the ceiling above is what ended it.
     let at_once: bool =
-        crate::foundation::lazy_runtime::run_on_runtime(wait_until_gone(&[], Duration::ZERO))
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(wait_until_gone(&[], Duration::ZERO))
             .expect("the runtime runs the wait");
     assert!(at_once, "a tree that is already gone ends the wait");
 }
@@ -59,7 +59,7 @@ fn the_sweep_gives_up_on_a_child_the_kernel_does_not_release() {
         sweep_after_exit(child, Vec::new(), locks).expect("the runtime has a worker to sweep with");
     let began: std::time::Instant = std::time::Instant::now();
     let ended: Result<(), tokio::time::error::Elapsed> =
-        crate::foundation::lazy_runtime::run_on_runtime(async move {
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
             return tokio::time::timeout(Duration::from_secs(10), sweeping)
                 .await
                 .map(|_joined| {});
@@ -100,7 +100,7 @@ fn a_child_left_behind_is_collected_by_a_later_round() {
     let locks: LockLedger = LockLedger::before_start(&std::process::Command::new("true"));
     let sweeping: tokio::task::JoinHandle<()> =
         sweep_after_exit(child, Vec::new(), locks).expect("the runtime has a worker to sweep with");
-    crate::foundation::lazy_runtime::run_on_runtime(async move {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
         let _ended: Result<Result<(), tokio::task::JoinError>, tokio::time::error::Elapsed> =
             tokio::time::timeout(Duration::from_secs(10), sweeping).await;
     })
@@ -217,7 +217,7 @@ fn both_stops_of_a_child_s_tree_end_the_same_processes_within_the_same_grace() {
             i32::try_from(leader.id()).expect("a process number of the leader");
         // How long this arm's stop took, which both stops bound by the same graces.
         let began: std::time::Instant = std::time::Instant::now();
-        crate::foundation::lazy_runtime::run_on_runtime(async move {
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
             if arm == "the program stop" {
                 stop_push(adopt(leader), grace, LockLedger::none()).await;
             } else {

@@ -12,7 +12,7 @@ use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_roo
 /// The point several threads of a control must all reach,
 /// which gives up after its own patience instead of waiting
 /// for ever.
-use crate::testing::parallel_test_support::Rendezvous;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::Rendezvous;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;

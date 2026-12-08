@@ -39,22 +39,6 @@
 //! - `an_engine_failure_exit_code.rs`:
 //!   the status a usage,
 //!   configuration or wrapper failure ends with.
-//! - `a_panic_that_ends_one_item.rs`:
-//!   one item's work awaited with a panic in it kept as that item's answer,
-//!   so one item's failure ends that item and not the task that ran the wave.
-//! - `call_catching_panics.rs`:
-//!   a call turned into a value when it panics,
-//!   for the places that guard a function and its state,
-//!   and the count of calls whose panic their caller reports itself.
-//! - `blocking_job.rs`:
-//!   a blocking call on tokio's blocking pool,
-//!   with "no thread to start" as an error value instead of a panic.
-//! - `call_catching_panics_awaiting.rs`:
-//!   a future awaited with the panic of any one of its polls as an error value,
-//!   for the places that guard work that awaits.
-//! - `collected_elements_looked_at.rs`:
-//!   the collected elements a pass over unbounded input has looked at,
-//!   counted for the controls of the passes that must stay linear.
 //! - `shown_so_it_cannot_rewrite_the_line.rs`:
 //!   a name another program chose,
 //!   shown so that no byte of it can move a terminal's cursor,
@@ -84,15 +68,8 @@
 //!   one text value inside one object of a JSONC document.
 //! - `lexical_path.rs`:
 //!   lexical path normalization.
-//! - `line_sink.rs`:
-//!   where one line of progress goes,
-//!   as a trait a struct can implement.
 //! - `name_held_while_one_thread_publishes_it.rs`:
 //!   the in-memory claim on a file name that one thread of this process is publishing by the checked rename.
-//! - `parallel_budget.rs`:
-//!   how many workers independent items may use together,
-//!   from the CPUs allowed,
-//!   the memory free and a measured ceiling.
 //! - `path_bytes_in_records.rs`:
 //!   a path kept as text in a record,
 //!   with its bytes in hexadecimal beside the plain text.
@@ -118,15 +95,6 @@
 //! - `a_path_inside_a_printed_command.rs`:
 //!   a path as the one word a shell reads back,
 //!   for a command this program prints for a person to paste.
-//! - `runtime_limits.rs`:
-//!   what is left of the limits a process that starts threads lives under:
-//!   address space,
-//!   `RLIMIT_NPROC` and `pids.max`.
-//! - `runtime_plan.rs`:
-//!   how many workers and blocking threads a runtime gets from the budget and the limits.
-//! - `scoped_start.rs`:
-//!   a scoped thread,
-//!   or the work done in turn where the system cannot start one.
 //! - `the_queue_and_its_thread.rs`:
 //!   the queue a line waits in and the thread that writes it:
 //!   the value both ends of one queue share,
@@ -151,16 +119,6 @@
 //! - `shared_notice_stream.rs`:
 //!   one stream of a command's notices,
 //!   written whole line by whole line by two threads through one small lock.
-//! - `side_by_side_on_the_current_task.rs`:
-//!   futures the caller lends,
-//!   run beside each other on the task that awaits them,
-//!   for the items a drain knows only when it runs and whose work is awaited rather than run as a job.
-//! - `side_by_side_threads.rs`:
-//!   jobs on scoped threads beside each other or beside the calling thread,
-//!   each a function and the state it reads.
-//! - `parallel_runner.rs`:
-//!   independent items on a bounded number of threads,
-//!   reported in input order with no lock.
 //! - `standard_error_descriptor.rs`:
 //!   the process's own standard error descriptor,
 //!   written without the lock the standard library's shared handle takes.
@@ -201,61 +159,9 @@
 //!   the one place this crate reads this session's runtime directory and its session-bus address,
 //!   which a build made for tests takes from what a control handed in and never from the environment
 //!   the test process inherited.
-//! - `what_a_built_runtime_is.rs`:
-//!   the runtime a build made,
-//!   how its build came out,
-//!   the time that build took,
-//!   and why a future could not be run on it.
-//! - `the_build_of_the_process_runtime.rs`:
-//!   the process's multi-thread runtime built on a helper thread under a deadline,
-//!   and the runtime a build that missed that deadline keeps.
-//! - `lazy_runtime.rs`:
-//!   the process's one tokio runtime:
-//!   built on the first need,
-//!   sized from the budget and the limits,
-//!   bounded by a deadline.
-//! - `runtime_probe.rs`:
-//!   the test-only entry that builds the runtime and runs a blocking job,
-//!   for the controls that start the executable under limits.
-//! - `the_claim_a_job_takes_before_running_it.rs`:
-//!   a claim that decides,
-//!   once,
-//!   whether the work of a job runs or its reporter may say it never did.
-//! - `the_place_of_one_blocking_job.rs`:
-//!   the place one blocking job holds of the process's bound,
-//!   shared between the frame that waits for it and the job itself.
-//! - `blocking_jobs_within_the_budget.rs`:
-//!   the most blocking jobs this process runs at once,
-//!   one bound for the whole process,
-//!   taken by each job and given back when it ends.
-//! - `what_a_failed_run_says_to_a_person.rs`:
-//!   why a run of independent items on the runtime did not finish every item,
-//!   in the words a person reads for each reason.
-//! - `parallel_runner_on_the_runtime.rs`:
-//!   independent items as blocking jobs of the process's runtime,
-//!   under the process's bound on blocking jobs,
-//!   reported in the same input order.
-//! - `parallel_runner_on_the_runtime_awaiting.rs`:
-//!   independent items as tasks of the process's runtime,
-//!   for work that awaits a Git child rather than blocking on it,
-//!   reported in the same input order.
-//! - `side_by_side_on_the_runtime.rs`:
-//!   jobs of the blocking pool beside each other or beside the calling task's own work,
-//!   each a function and the state it owns,
-//!   under the process's bound on blocking jobs.
-//! - `time_spent_outside_the_phases.rs`:
-//!   the two costs a command pays outside the phases of its timing record,
-//!   and the writer that measures what it prints.
 //! - `unix_socket_connect_within_a_deadline.rs`:
 //!   a connection to a unix socket that is made within one deadline,
 //!   so a socket whose program stopped costs its caller a bounded wait.
-//! - `work_awaited_within_a_ceiling.rs`:
-//!   a blocking job on a thread of its own,
-//!   awaited no longer than a ceiling,
-//!   because a file system call can wait in the kernel with no end.
-//! - `worst_delay_seen_on_this_host.rs`:
-//!   the longest delay measured on this host and the owner's multiple of it,
-//!   which the held-name wait and the wait before a forced stop use.
 //! - `a_record_or_folder_the_account_alone_may_read_and_write.rs`:
 //!   the permission bits that keep a file or a folder to the account that made it,
 //!   the folders the wrapper creates with them,
@@ -486,10 +392,6 @@ pub mod diagnostic_lines_off_the_calling_thread;
 /// removed by the first command that meets them.
 pub mod earlier_push_programs_record;
 
-/// The two costs a command pays outside the phases of its timing record,
-/// and the writer that measures what it prints.
-pub mod time_spent_outside_the_phases;
-
 /// UTC timestamps in the exact form of JavaScript's `toISOString`.
 pub mod iso_time;
 
@@ -514,71 +416,9 @@ pub mod ref_name;
 /// for a command this program prints for a person to paste.
 pub mod a_path_inside_a_printed_command;
 
-/// How many workers independent items may use together,
-/// from the CPUs allowed,
-/// the memory free and a measured ceiling.
-pub mod parallel_budget;
-
-/// Where one line of progress goes,
-/// as a trait a struct can implement.
-pub mod line_sink;
-
 /// One stream of a command's notices,
 /// written whole line by whole line by two threads through one small lock.
 pub mod shared_notice_stream;
-
-/// Independent items on a bounded number of threads,
-/// reported in input order with no lock.
-pub mod parallel_runner;
-
-/// Why a run of independent items on the runtime did not finish every item,
-/// in the words a person reads for each reason.
-pub mod what_a_failed_run_says_to_a_person;
-
-/// Independent items as blocking jobs of the process's runtime,
-/// under the process's bound on blocking jobs,
-/// reported in the same input order.
-pub mod parallel_runner_on_the_runtime;
-
-/// Independent items as tasks of the process's runtime,
-/// for work that awaits a Git child rather than blocking on it,
-/// reported in the same input order.
-pub mod parallel_runner_on_the_runtime_awaiting;
-
-/// A claim that decides,
-/// once,
-/// whether the work of a job runs or its reporter may say it never did.
-pub mod the_claim_a_job_takes_before_running_it;
-
-/// The place one blocking job holds of the process's bound,
-/// shared between the frame that waits for it and the job itself.
-pub mod the_place_of_one_blocking_job;
-
-/// A call turned into a value when it panics,
-/// for the places that guard a function and its state.
-pub mod call_catching_panics;
-
-/// A future awaited with the panic of any one of its polls as an error value,
-/// for the places that guard work that awaits.
-pub mod call_catching_panics_awaiting;
-
-/// A scoped thread,
-/// or the work done in turn where the system cannot start one.
-pub mod scoped_start;
-
-/// Jobs on scoped threads beside each other or beside the calling thread,
-/// each a function and the state it reads.
-pub mod side_by_side_threads;
-
-/// Jobs of the blocking pool beside each other or beside the calling task's own work,
-/// each a function and the state it owns,
-/// under the process's bound on blocking jobs.
-pub mod side_by_side_on_the_runtime;
-
-/// Futures the caller lends,
-/// run beside each other on the task that awaits them,
-/// for the items a drain knows only when it runs and whose work is awaited rather than run as a job.
-pub mod side_by_side_on_the_current_task;
 
 /// The record a run keeps of the write it is inside when that write is never ended,
 /// the detail that says what the write does,
@@ -602,10 +442,6 @@ pub mod the_holders_a_forced_removal_hands_over;
 /// The status a usage,
 /// configuration or wrapper failure ends with.
 pub mod an_engine_failure_exit_code;
-
-/// One item's work awaited with a panic in it kept as that item's answer,
-/// so one item's failure ends that item and not the task that ran the wave.
-pub mod a_panic_that_ends_one_item;
 
 /// The names this program answers to and keeps on disk,
 ///  each as the current spelling and the one an earlier release used.
@@ -667,44 +503,6 @@ pub mod earlier_folder_entries_moved_into_current_folder;
 /// Every kept name that exists under both spellings folded into the current one when no earlier program writes it.
 pub mod earlier_names_folded_into_current;
 
-/// What is left of the limits a process that starts threads lives under:
-/// address space,
-/// `RLIMIT_NPROC` and `pids.max`.
-pub mod runtime_limits;
-
-/// How many workers and blocking threads a runtime gets from the budget and the limits.
-pub mod runtime_plan;
-
-/// What a build made of a runtime:
-/// the runtime itself,
-/// how its build came out,
-/// the time that build took,
-/// and why a future could not be run on it.
-pub mod what_a_built_runtime_is;
-
-/// The process's multi-thread runtime built on a helper thread under a deadline,
-/// and the runtime a build that missed that deadline keeps.
-pub mod the_build_of_the_process_runtime;
-
-/// The process's one tokio runtime:
-/// built on the first need,
-/// sized from the budget and the limits,
-/// bounded by a deadline.
-pub mod lazy_runtime;
-
-/// A blocking call on tokio's blocking pool,
-/// with "no thread to start" as an error value instead of a panic.
-pub mod blocking_job;
-
-/// The most blocking jobs this process runs at once,
-/// one bound for the whole process,
-/// taken by each job and given back when it ends.
-pub mod blocking_jobs_within_the_budget;
-
-/// The test-only entry that builds the runtime and runs a blocking job,
-/// for the controls that start the executable under limits.
-pub mod runtime_probe;
-
 /// The one read of every test-only switch,
 /// which a build the release ships holds not at all.
 pub mod test_only_switches;
@@ -717,23 +515,10 @@ pub mod session_runtime_directory_and_bus_address;
 /// The in-memory claim on a file name that one thread of this process is publishing by the checked rename.
 pub mod name_held_while_one_thread_publishes_it;
 
-/// The longest delay measured on this host and the owner's multiple of it,
-/// which the held-name wait and the wait before a forced stop use.
-pub mod worst_delay_seen_on_this_host;
-
-/// The collected elements a pass over unbounded input has looked at,
-/// counted for the controls of the passes that must stay linear.
-pub mod collected_elements_looked_at;
-
 /// A name another program chose,
 /// shown so that no byte of it can move a terminal's cursor,
 /// end the line or speak as this program.
 pub mod shown_so_it_cannot_rewrite_the_line;
-
-/// A blocking job on a thread of its own,
-/// awaited no longer than a ceiling,
-/// because a file system call can wait in the kernel with no end.
-pub mod work_awaited_within_a_ceiling;
 
 /// The process's own standard error descriptor,
 /// written without the lock the standard library's shared handle takes.

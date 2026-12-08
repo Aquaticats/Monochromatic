@@ -47,7 +47,7 @@
 // The answer is the shared one: `is_nul_byte`.
 use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
-use crate::foundation::work_awaited_within_a_ceiling::work_within;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within;
 #[cfg(unix)]
 use crate::landing::earlier_service_command_line_read::{
     CommandLine,
