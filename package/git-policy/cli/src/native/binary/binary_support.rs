@@ -15,8 +15,10 @@
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::service_runtime;
 use crate::support_native_git_command::direct;
 use crate::support_native_git_command::native_git_output;
+use crate::support_observation_waiting_for_the_after_commit_work::settle_service_work;
 use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
 use crate::support_program_names_and_time_bound::REAL_GIT;
 use crate::support_program_names_and_time_bound::TIME_BOUND_SECONDS;

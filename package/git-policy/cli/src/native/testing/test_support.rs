@@ -71,6 +71,10 @@ pub(crate) mod fixture_repository_makers;
 pub(crate) mod fixture_git_commands;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 
+/// The owner helper the shared writer starts its child through: a private `use`, not a re-export,
+/// so the file both crates compile reaches it as `super::spawn_owned`.
+use crate::testing::test_process_owner::spawn_owned;
+
 #[path = "fixture_executable.rs"]
 pub(crate) mod fixture_executable;
 

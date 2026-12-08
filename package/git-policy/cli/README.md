@@ -11330,7 +11330,8 @@ each with its sidecar test file.
   and a name inside that module is reached through the module that defines it:
   no file outside a folder's `mod.rs` and the root re-exports a name of another file,
   or every name of a module,
-  in the library target, the executable's or either test target,
+  in the library target,
+  the executable's or either test target,
   so an import names the file the name is declared in.
   A statement whose names come from a module written inside its own file re-exports nothing of another file,
   which is what `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` write for a build this platform does not compile;

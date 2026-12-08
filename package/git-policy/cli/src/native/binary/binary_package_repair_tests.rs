@@ -29,7 +29,6 @@
 /// Import the shared fixtures and bounded process helpers.
 use super::commit::remove_settled;
 use super::support::{
-    SERVICE_WORK_PATIENCE,
     bounded,
     link_real_git,
     wrapped,
@@ -51,6 +50,7 @@ use crate::support_observation::{
     observe,
     observe_without_waiting_for_the_after_commit_work,
 };
+use crate::support_observation_waiting_for_the_after_commit_work::SERVICE_WORK_PATIENCE;
 use crate::support_observation_waiting_for_the_after_commit_work::settle_service_work;
 use crate::support_package_filling::{
     a_filling_that_did_not_run_to_its_end,

@@ -226,6 +226,10 @@ pub fn remove(fixture: &Fixture) {
     remove_the_fixture(&fixture.root);
 }
 
+/// The owner helper the shared writer starts its child through: a private `use`, not a re-export,
+/// so the file both crates compile reaches it as `super::spawn_owned`.
+use crate::test_process_owner::spawn_owned;
+
 /// The one writer of executable fixture files,
 /// shared with the unit tests.
 #[path = "../testing/fixture_executable.rs"]
