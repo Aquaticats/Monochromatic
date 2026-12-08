@@ -21,12 +21,8 @@
 use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
 /// Import exclusive,
 /// synced,
-/// private files and directories,
-/// and the mode a private file is made with.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
-    PRIVATE_FILE_MODE,
-    create_private_directory_all,
-};
+/// private files and directories.
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 /// Import the names a copy of one lock is written under.
 use crate::repair::package_repair_cargo_lock_names::{
     LOCK_FILE,
@@ -48,74 +44,46 @@ use std::path::{
 const STAGED_SUFFIX: &str = ".partial";
 
 /// What:
-///  An exclusive,
-///  private,
-///  link-refusing open of a staging name.
-///  `&Path` lends the name,
-///  and `std::fs::File` is the handle the published crate fills.
-/// Why:
-///   `create_new` makes a second writer fail instead of sharing the name,
-///  `O_NOFOLLOW` refuses a planted link,
-///  and mode `0600` keeps the bytes private from the moment the file exists.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const openExclusively = (staged: string) => openSync(staged, O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW, 0o600);
-/// ```
-fn open_exclusively(staged: &Path) -> std::io::Result<std::fs::File> {
-    // What: `OpenOptions` is the standard library's open call, `OpenOptionsExt::mode` sets a new file's mode, and
-    //  `OpenOptionsExt::custom_flags` adds the flags it does not name.
-    // Why: the published crate makes the staging name with this call, and only these settings keep it private and
-    //  unfollowed while it is written.
-    // In TS: `openSync(staged, O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW, 0o600)`
-    use std::os::unix::fs::OpenOptionsExt;
-    return std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(PRIVATE_FILE_MODE)
-        .custom_flags(libc::O_NOFOLLOW)
-        .open(staged);
-}
-
-/// What:
 ///  `bytes` at `path`,
 ///  written into a staging name and published whole,
 ///  or the operating system's refusal.
+///  `&Path` lends the name and `&[u8]` borrows the bytes.
 /// Why:
 ///   The published calls take every step:
-///  `tempfile::Builder` makes the staging name,
+///  `tempfile::Builder` makes the staging name with `create_new` and mode `0600` beside the copy,
 ///  the file is synced itself,
 ///  and `persist_noclobber` publishes it with `renameat2` and `RENAME_NOREPLACE`,
 ///  falling back to a hard link where the kernel has neither,
 ///  so a name that is taken answers `AlreadyExists` and nothing is written over it.
+///  `create_new` is `O_EXCL`,
+///  which refuses a link at the last component and creates nothing through it,
+///  so a planted link at the staging name is refused rather than written through.
 ///  A kill or a full disk therefore leaves `path` whole or absent.
-///  The checked rename the program's own publisher falls back to on a filesystem with neither remains the program's,
-///  and this reader reports that refusal to the caller instead.
+///  The checked rename the program's own publisher falls back to on a filesystem with neither stays the program's,
+///  and this reader reports that refusal to its caller instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const publishExclusively = (path: string, bytes: Uint8Array) => { const staged = tempfileIn(dirname(path), `.${basename(path)}.`, '.partial'); writeAll(staged, bytes); fsync(staged); try { persistNoClobber(staged, path); } catch (error) { throw error; } };
+/// const publishExclusively = (path: string, bytes: Uint8Array) => { const staged = tempfileIn(dirname(path), `.${basename(path)}.`, '.partial'); writeAll(staged, bytes); fsync(staged); persistNoClobber(staged, path); };
 /// ```
 fn publish_exclusively(
     path: &Path,
     bytes: &[u8],
 ) -> std::io::Result<()> {
-    // What: `file_name()` is the last part of the path as a borrowed `OsStr`.
+    // What: `file_name()` is the last part of the path as a borrowed `OsStr`, and `OsString` is an owned file name whose
+    //  borrowed sibling is `OsStr`.
     // Why: the staging name is made from the name the copy will have, so a person listing the directory reads it.
-    // In TS: `const name = basename(path)`
+    // In TS: `const prefix = `.${basename(path)}.``
     let Some(name) = path.file_name() else {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
             format!("{} names no file", path.display()),
         ));
     };
-    // What: `OsString` is an owned file name whose borrowed sibling is `OsStr`, and `push` appends text to it.
-    // Why: the prefix is `.` and the target's own name and `.`, so the staging file sits beside the copy unseen.
-    // In TS: `const prefix = `.${name}.``
     let mut prefix: std::ffi::OsString = std::ffi::OsString::from(".");
     prefix.push(name);
     prefix.push(".");
-    // What: `parent()` is the folder the name stands in, and the empty path stands for the current folder.
+    // What: `parent()` is the folder the name stands in, and an empty path stands for the current folder.
     // Why: a staging file is written in the folder it is published in, so the publish never crosses a file system.
     // In TS: `const directory = dirname(path) || '.'`
     let directory: &Path = match path.parent() {
@@ -123,13 +91,14 @@ fn publish_exclusively(
         _ => Path::new("."),
     };
     // What: `tempfile::Builder` names a staging file with a prefix, a suffix and six random characters, and
-    //  `make_in` makes it in `directory` with the call it is given.
-    // Why: the published crate owns the random name, so a second writer of this copy cannot choose the same one.
+    //  `tempfile_in` makes it in `directory` exclusively with mode `0600`.
+    // Why: the published crate owns the random name and the exclusive, private creation, so a second writer of this copy
+    //  cannot share the name and a person cannot read the half-written bytes.
     // In TS: `const staged = tempfileIn(directory, prefix, '.partial')`
     let mut staged: tempfile::NamedTempFile = tempfile::Builder::new()
         .prefix(prefix.as_os_str())
         .suffix(STAGED_SUFFIX)
-        .make_in(directory, open_exclusively)?;
+        .tempfile_in(directory)?;
     // What: `write_all` writes every byte or answers the error, and `as_file_mut` lends the handle it writes to.
     // Why: the copy's bytes are what the person reads, so a short write is the caller's to hear about.
     // In TS: `writeAll(staged, bytes)`
@@ -145,17 +114,17 @@ fn publish_exclusively(
         THE_PUBLISH_IS_REFUSED.with(|flag| return flag.set(false));
         return Err(std::io::Error::from_raw_os_error(libc::ENOTSUP));
     }
-    // What: `persist_noclobber` publishes the staging file at `path` and answers the file or a `PersistError` holding
-    //  the operating system's error and the staging file.
+    // What: `persist_noclobber` publishes the staging file at `path`, and answers either the published file or a
+    //  `PersistError` holding the operating system's error and the staging file.
     // Why: this is the one step that makes the name appear, and it refuses a name another writer took.
-    // In TS: `try { persistNoClobber(staged, path); } catch (error) { throw error; }`
+    // In TS: `const published = persistNoClobber(staged, path)`
     return match staged.persist_noclobber(path) {
-        // What: the published file at `path`, which this caller does not need and drops.
+        // What: the published file at `path`, which this caller does not need.
         // Why: the copy's name is what the caller answers with, and the handle has nothing left to write.
         // In TS: `return;`
         Ok(_published) => Ok(()),
-        // What: `refusal.error` is the operating system's own error, and the staging file it also holds is removed
-        //  when this value drops.
+        // What: `refusal.error` is the operating system's own error, and the staging file it also holds is removed when
+        //  this value drops.
         // Why: `AlreadyExists` is how a second displacement of one lock finds its next name, and every other refusal is
         //  the caller's to report.
         // In TS: `throw error;`
