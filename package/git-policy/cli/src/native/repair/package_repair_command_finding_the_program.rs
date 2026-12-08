@@ -32,17 +32,20 @@ use std::path::PathBuf;
 /// An entry without a leading slash names a directory of the directory this lookup happens in,
 /// and every repair starts its tool in the worktree,
 /// so the file is named where it was found rather than with a path the child would read from its own directory.
+/// That directory arrives as a value its caller read once where the program begins,
+/// as a path or as the operating system's own words for why there is none,
+/// so this file reads no directory of its own.
 /// A directory of this process that cannot be read names no file to start,
 /// which is the same answer as a program the search path does not hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function findProgram(name: string, searchPath?: string): string | undefined;
+/// function findProgram(name: string, searchPath: string | undefined, start: string | Error): string | undefined;
 /// ```
 pub fn find_program(
     name: &str,
     search_path: Option<&OsStr>,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &Result<PathBuf, String>,
 ) -> Option<PathBuf> {
     use std::os::unix::fs::PermissionsExt;
     let search: &OsStr = search_path?;
@@ -53,10 +56,10 @@ pub fn find_program(
         }
         // A name that is already absolute is kept as the person wrote it; only a relative one needs the directory this
         //  command was started in, which is where the person's own shell would read it.
-        let candidate: PathBuf = match start.path() {
-            Some(started_in) => started_in.join(&directory).join(name),
-            None if directory.is_absolute() => directory.join(name),
-            None => return None,
+        let candidate: PathBuf = match start.as_deref() {
+            Ok(started_in) => started_in.join(&directory).join(name),
+            Err(_) if directory.is_absolute() => directory.join(name),
+            Err(_) => return None,
         };
         let runnable: bool = match std::fs::metadata(&candidate) {
             Ok(found) => found.is_file() && found.permissions().mode() & 0o111 != 0,

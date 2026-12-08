@@ -29,6 +29,7 @@ use crate::foundation::diagnostic_log::debug;
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::repair::package_repair_pnpm::repair_pnpm_awaiting;
+use crate::repair::package_repair_prewarm_job::the_environment_of_this_process;
 use crate::repair::package_repair_relink_job_worktree_proof::{
     HeldWorktree,
     refusal_of_a_replaced_or_unregistered_worktree,
@@ -88,7 +89,7 @@ async fn relink_one(
 /// async function relinkAwaiting(item): Promise<Verdict>;
 /// ```
 pub async fn relink_awaiting(item: &WorkItem) -> Verdict {
-    let environment: RepairEnvironment = RepairEnvironment::from_process();
+    let environment: RepairEnvironment = the_environment_of_this_process();
     return relink_with(item, &environment).await;
 }
 

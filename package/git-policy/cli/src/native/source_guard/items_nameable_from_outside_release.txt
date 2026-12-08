@@ -6678,6 +6678,9 @@ repair::package_repair_command_answers field ToolCommand::arguments
 repair::package_repair_command_answers field ToolCommand::directory
 repair::package_repair_command_answers field ToolCommand::set
 repair::package_repair_command_answers field ToolLimits::ceiling
+repair::package_repair_command_answers field ToolLimits::notice_after
+repair::package_repair_command_answers field ToolLimits::notice_write_ceiling
+repair::package_repair_command_answers field ToolLimits::start
 repair::package_repair_command_answers field ToolLimits::window
 repair::package_repair_command_answers field ToolRun::end
 repair::package_repair_command_answers field ToolRun::millis
@@ -6757,8 +6760,11 @@ repair::package_repair_report fn render
 repair::package_repair_report struct Finding
 repair::package_repair_report struct WhatTheRepairDid
 repair::package_repair_request field RepairEnvironment::ceiling
+repair::package_repair_request field RepairEnvironment::notice_after
+repair::package_repair_request field RepairEnvironment::notice_write_ceiling
 repair::package_repair_request field RepairEnvironment::quiet_window
 repair::package_repair_request field RepairEnvironment::search_path
+repair::package_repair_request field RepairEnvironment::start_ceiling
 repair::package_repair_request field RepairEnvironment::start_directory
 repair::package_repair_request field RepairEnvironment::workers
 repair::package_repair_request field RepairRequest::common_directory
@@ -6770,7 +6776,6 @@ repair::package_repair_request field RepairRequest::source
 repair::package_repair_request field RepairRequest::switch
 repair::package_repair_request field RepairSwitch::no_checkout
 repair::package_repair_request field RepairSwitch::quiet
-repair::package_repair_request fn RepairEnvironment::from_process
 repair::package_repair_request fn RepairEnvironment::limits
 repair::package_repair_request fn RepairEnvironment::path
 repair::package_repair_request fn RepairSwitch::from_arguments

@@ -78,7 +78,20 @@ use crate::repair::package_repair_prewarm::{
 /// Import what one refusal of a worktree's registration settles this item as.
 use crate::repair::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
 /// Import what the process offers a filling.
-use crate::repair::package_repair_request::RepairEnvironment;
+use crate::repair::package_repair_request::{
+    PATH_VARIABLE,
+    REPAIR_TOOL_CEILING,
+    RepairEnvironment,
+    TOOL_QUIET_WINDOW,
+    workers_for,
+};
+/// Import the five bounds a tool of a repair runs under;
+/// this module reads three of them from here.
+use crate::service::wait_ceilings::{
+    REPAIR_NOTICE_WRITE_CEILING,
+    REPAIR_TOOL_NOTICE_AFTER,
+    REPAIR_TOOL_START_CEILING,
+};
 /// Import the proof that a directory is still one of this repository's registrations.
 use crate::worktree::worktree_registration_proof::registration_of;
 /// Import native paths.
@@ -164,7 +177,66 @@ fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> O
 /// async function prewarmAwaiting(item): Promise<Verdict>;
 /// ```
 pub async fn prewarm_awaiting(item: &WorkItem) -> Verdict {
-    return prewarm_awaiting_with(item, &RepairEnvironment::from_process()).await;
+    return prewarm_awaiting_with(item, &the_environment_of_this_process()).await;
+}
+
+/// What:
+///  The environment this process hands every repair it starts:
+///  the person's search path,
+///  the five bounds a tool of a repair runs under,
+///  the most threads the repairs use together,
+///  and the directory this process was started in.
+/// Why:
+///   The values are the process's,
+///  so the whole of them is read here,
+///  where a command of this program begins,
+///  and every repair that command starts is handed the one value:
+///  no file of the repair reads the process's directory,
+///  and no file of the repair names a ceiling,
+///  so the library they are placed in stands alone
+///  (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  "Round 5's rest:
+///  the uses no change of the plan names,
+///  decided").
+///  The ceilings the program owns come from `wait_ceilings.rs`,
+///  and the two the repair owns come from its own request file,
+///  so each number keeps one owner.
+///  The directory arrives as the two outcomes `PathBuf` and `String` carry
+///  rather than as `foundation/start_directory.rs`'s own type,
+///  because a library may name no file of the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theEnvironmentOfThisProcess = () => ({
+///   searchPath: process.env.PATH,
+///   quietWindow: TOOL_QUIET_WINDOW,
+///   ceiling: REPAIR_TOOL_CEILING,
+///   noticeAfter: REPAIR_TOOL_NOTICE_AFTER,
+///   startCeiling: REPAIR_TOOL_START_CEILING,
+///   noticeWriteCeiling: REPAIR_NOTICE_WRITE_CEILING,
+///   workers: workersFor(hardwareConcurrency()),
+///   startDirectory: cwdOrError(),
+/// });
+/// ```
+pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
+    // What: how many threads this process may run, which the standard library reads from the CPU quota of the control group.
+    // Why:  a capped session gets its own share, and a host that reports nothing still runs one worker.
+    let available: usize =
+        std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+    // What: the directory this process was started in, read once, or the operating system's own words for why there is none.
+    // Why:  a relative entry of the person's search path names a directory of it, and one read serves every repair below.
+    let start: crate::foundation::start_directory::StartDirectory =
+        crate::foundation::start_directory::StartDirectory::read_from_the_process();
+    return RepairEnvironment {
+        search_path: std::env::var_os(PATH_VARIABLE),
+        quiet_window: TOOL_QUIET_WINDOW,
+        ceiling: REPAIR_TOOL_CEILING,
+        notice_after: REPAIR_TOOL_NOTICE_AFTER,
+        start_ceiling: REPAIR_TOOL_START_CEILING,
+        notice_write_ceiling: REPAIR_NOTICE_WRITE_CEILING,
+        workers: workers_for(available),
+        start_directory: start.into_outcome(),
+    };
 }
 
 /// What:
