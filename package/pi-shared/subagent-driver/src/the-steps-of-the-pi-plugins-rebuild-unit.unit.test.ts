@@ -82,6 +82,77 @@ const HELD_PATH_LINE = `${PATH_UNIT_NAME} loaded active waiting Start the rebuil
 const HELD_SERVICE_LINE = `${SERVICE_UNIT_NAME} loaded active start start Rebuild the built files Pi loads, for the commit main of`
   + ' /repo stands at';
 
+/**
+ The record of a user manager reading a unit file only when it first loads that unit, which the check cites when the manager holds older
+ words than the file.
+ */
+const READS_THE_FILE_RECORD_PATH
+  = 'doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md';
+
+/**
+ The two units a check reads where every setting their files make is one the manager also answers, so that a case can compare the copy
+ the manager holds with the file on disk, written as this package renders them.
+ */
+const SERVICE_WITH_SETTINGS_TEXT = `[Unit]
+Description=Rebuild the built files Pi loads, for the commit main of /repo stands at
+
+[Service]
+WorkingDirectory=/repo
+ExecStart=/usr/bin/node /repo/refresh.ts --repository /repo
+TimeoutStartSec=360s
+CPUQuota=400%
+MemoryMax=3G
+MemorySwapMax=3G
+TasksMax=1024
+OOMPolicy=continue
+`;
+
+/**
+ The path unit beside it, with the description, the file it watches and the service it starts.
+ */
+const PATH_WITH_SETTINGS_TEXT = `[Unit]
+Description=Start the rebuild of Pi's built plugin files when main of /repo moves
+
+[Path]
+PathChanged=/repo/.git/logs/refs/heads/main
+Unit=pi-plugins-refresh.service
+
+[Install]
+WantedBy=paths.target
+`;
+
+/**
+ What the manager answers about the path unit's copy when that copy is the file above, copied from the container's own answer of
+ 2026-12-08 with this fixture's words in it.
+ */
+const THE_FILES_WORDS_OF_THE_PATH = 'Description=Start the rebuild of Pi\'s built plugin files when main of /repo moves\n'
+  + 'Paths=/repo/.git/logs/refs/heads/main (PathChanged)\n'
+  + 'Unit=pi-plugins-refresh.service\n';
+
+/**
+ What the manager answers about the service's copy when that copy is the file above: the `ExecStart` struct is the container's own
+ answer of 2026-12-08 with this fixture's words in it, and the sizes are the bytes the manager writes for the file's suffixes.
+ */
+const THE_FILES_WORDS_OF_THE_SERVICE = 'Description=Rebuild the built files Pi loads, for the commit main of /repo stands at\n'
+  + 'ExecStart={ path=/usr/bin/node ; argv[]=/usr/bin/node /repo/refresh.ts --repository /repo ; ignore_errors=no ;'
+  + ' start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\n'
+  + 'MemoryMax=3221225472\n'
+  + 'MemorySwapMax=3221225472\n'
+  + 'OOMPolicy=continue\n'
+  + 'TasksMax=1024\n';
+
+/**
+ The same answer about a copy the manager read before the file changed: the description is the file's, which is what the incident met,
+ and the program, the swap cap, the task cap and the OOM policy are the ones the older copy holds.
+ */
+const THE_OLDER_WORDS_OF_THE_SERVICE = 'Description=Rebuild the built files Pi loads, for the commit main of /repo stands at\n'
+  + 'ExecStart={ path=/usr/bin/node ; argv[]=/usr/bin/node /repo/refresh-now.ts --repository /repo ; ignore_errors=no ;'
+  + ' start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\n'
+  + 'MemoryMax=3221225472\n'
+  + 'MemorySwapMax=2147483648\n'
+  + 'OOMPolicy=stop\n'
+  + 'TasksMax=512\n';
+
 //endregion
 
 //region What one case is given
@@ -130,6 +201,9 @@ type Fixture = {
  The words that decide which answer a command line gets, the longest first so `list-units` is read before `units`.
  */
 const QUESTION_WORDS: readonly string[] = [
+  // The two questions about the words the manager holds come first, so that the broader `show` below does not answer them.
+  '--property=PathChanged',
+  '--property=MemorySwapMax',
   'list-units',
   'reset-failed',
   'daemon-reload',
@@ -139,6 +213,7 @@ const QUESTION_WORDS: readonly string[] = [
   'enable',
   'verify',
   'show',
+  'start',
   'stop',
 ];
 
@@ -170,6 +245,15 @@ async function makeFixture(
       'is-enabled': [{ status: 0, stdout: 'enabled\n', },],
       'is-active': [{ status: 0, stdout: 'active\n', },],
       'show': [{ status: 0, stdout: 'success\n', },],
+      // The manager holds the two files' own words for every setting the check compares with the files the cases write.
+      '--property=PathChanged': [{ status: 0, stdout: 'Paths=/repo/.git/logs/refs/heads/main (PathChanged)\n', },],
+      '--property=MemorySwapMax': [
+        {
+          status: 0,
+          stdout: 'ExecStart={ path=/usr/bin/node ; argv[]=/usr/bin/node /repo/refresh.ts ; ignore_errors=no ;'
+            + ' start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\n',
+        },
+      ],
       'enable': [{ status: 0, stdout: '', },],
       'disable': [{ status: 0, stdout: '', },],
       'stop': [{ status: 0, stdout: '', },],
@@ -373,10 +457,10 @@ await describe({
           },
         },),
         it({
-          name: 'starts nothing and names the reload as the person\'s own choice when the manager will not let go',
+          name: 'starts the watch again on the words the manager holds when it will not let go, and says when the file is read',
           fn: async () => {
             await using fixture = await makeFixture({
-              // Every question answers the same, which is a service run that is going: its unit stays loaded until it ends.
+              // Every question answers the same, which is the manager keeping the copies it read: another loaded unit references them.
               'list-units': [{ status: 0, stdout: `${HELD_PATH_LINE}\n${HELD_SERVICE_LINE}\n`, },],
             },);
             const exitCode = await installTheUnits({
@@ -388,15 +472,48 @@ await describe({
               },
             },);
             expect(exitCode,).toBe(1,);
-            // The line names what the manager holds, in the manager's own words.
+            // The watch the install stopped is started again, and that start is the last thing asked for: the machine is never left
+            // worse than the install found it.
+            expect(fixture.commands,).toContain(`systemctl --user --no-ask-password stop ${PATH_UNIT_NAME}`,);
+            expect(fixture.commands.at(-1,),).toBe(`systemctl --user --no-ask-password start ${PATH_UNIT_NAME}`,);
+            // One sentence says which words run, which are not the file's, and when the file counts.
+            expect(fixture.reported.at(-1,),).toContain('the watch runs again, with the OLDER words the manager holds',);
             expect(fixture.reported.at(-1,),).toContain(HELD_SERVICE_LINE,);
+            expect(fixture.reported.at(-1,),).toContain('a login or a boot',);
             expect(fixture.reported.at(-1,),).toContain('systemctl --user daemon-reload',);
             expect(fixture.reported.at(-1,),).toContain(RELOAD_RECORD_PATH,);
-            // Nothing was started with words the manager holds instead of the files'.
+            // Nothing was enabled on words the manager holds instead of the files'.
             expect(fixture.commands.some(function enables(command,) {
               return command.includes('enable',);
             },),).toBe(false,);
             expect(await namesIn(fixture.unitDirectory,),).toEqual([PATH_UNIT_NAME, SERVICE_UNIT_NAME,].toSorted(),);
+          },
+        },),
+        it({
+          name: 'says the watch does not run when the manager refuses to start it again',
+          fn: async () => {
+            await using fixture = await makeFixture({
+              'list-units': [{ status: 0, stdout: `${HELD_PATH_LINE}\n${HELD_SERVICE_LINE}\n`, },],
+              'start': [{ status: 1, stdout: '', stderr: 'Failed to start pi-plugins-refresh.path: Unit is masked.\n', },],
+            },);
+            const exitCode = await installTheUnits({
+              unitDirectory: fixture.unitDirectory,
+              units: unitsFor(),
+              run: runnerFor({ fixture, }),
+              report: function report(line,) {
+                fixture.reported.push(line,);
+              },
+            },);
+            expect(exitCode,).toBe(1,);
+            // The one line says what a start that failed leaves standing, which is the state a person has to mend by hand.
+            expect(fixture.reported.at(-1,),).toContain(`the start of ${PATH_UNIT_NAME} with the words the manager holds failed`,);
+            expect(fixture.reported.at(-1,),).toContain('the watch is stopped',);
+            expect(fixture.reported.at(-1,),).toContain('no move of main starts a rebuild',);
+            expect(fixture.reported.at(-1,),).toContain('Unit is masked',);
+            // A machine whose watch could not be started again gets no sentence about running.
+            expect(fixture.reported.some(function saysItRuns(line,) {
+              return line.includes('the watch runs again',);
+            },),).toBe(false,);
           },
         },),
         it({
@@ -643,6 +760,90 @@ await describe({
             expect(exitCode,).toBe(0,);
             expect(fixture.reported,).toHaveLength(1,);
             expect(fixture.reported[0],).toContain('the rebuild on a move of main stands',);
+          },
+        },),
+        it({
+          name: 'says the watch runs with the OLDER words the manager holds, naming the setting that differs',
+          fn: async () => {
+            await using fixture = await makeFixture({
+              '--property=PathChanged': [{ status: 0, stdout: THE_FILES_WORDS_OF_THE_PATH, },],
+              // The manager read this unit before the file changed: its description is the file's and its program, swap cap, task cap
+              // and OOM policy are the older copy's, which is the state a merge that changes those settings leaves.
+              '--property=MemorySwapMax': [{ status: 0, stdout: THE_OLDER_WORDS_OF_THE_SERVICE, },],
+            },);
+            const units = new Map([
+              [SERVICE_UNIT_NAME, SERVICE_WITH_SETTINGS_TEXT,],
+              [PATH_UNIT_NAME, PATH_WITH_SETTINGS_TEXT,],
+            ],);
+            for (const [unitName, unitText,] of units) {
+              await writeFile(join(fixture.unitDirectory, unitName,), unitText, 'utf8',);
+            }
+            const reflog = join(fixture.unitDirectory, 'main',);
+            await writeFile(reflog, '', 'utf8',);
+            const exitCode = await checkTheUnits({
+              unitDirectory: fixture.unitDirectory,
+              units,
+              reflog,
+              program: await writtenProgram(fixture),
+              run: runnerFor({ fixture, }),
+              report: function report(line,) {
+                fixture.reported.push(line,);
+              },
+            },);
+            expect(exitCode,).toBe(1,);
+            expect(fixture.reported,).toHaveLength(1,);
+            expect(fixture.reported[0],).toContain(`${PATH_UNIT_NAME} runs with OLDER words`,);
+            // The setting that differs is named with both sides, and the description, which the file kept, is not one of them.
+            expect(fixture.reported[0],).toContain('MemorySwapMax is 2147483648 as the manager holds it',);
+            expect(fixture.reported[0],).toContain('sets 3G',);
+            expect(fixture.reported[0],).toContain('OOMPolicy is stop as the manager holds it',);
+            expect(fixture.reported[0],).toContain('TasksMax is 512 as the manager holds it',);
+            expect(fixture.reported[0],).not.toContain('Description is',);
+            // It says when the file counts, and which step does not make the manager read it.
+            expect(fixture.reported[0],).toContain('your next login or a boot',);
+            expect(fixture.reported[0],).toContain('systemctl --user daemon-reload',);
+            expect(fixture.reported[0],).toContain(READS_THE_FILE_RECORD_PATH,);
+            expect(fixture.reported[0],).toContain(INSTALL_COMMAND,);
+          },
+        },),
+        it({
+          name: 'says the words the manager holds are the file\'s, naming every setting it compared',
+          fn: async () => {
+            await using fixture = await makeFixture({
+              '--property=PathChanged': [{ status: 0, stdout: THE_FILES_WORDS_OF_THE_PATH, },],
+              '--property=MemorySwapMax': [{ status: 0, stdout: THE_FILES_WORDS_OF_THE_SERVICE, },],
+            },);
+            const units = new Map([
+              [SERVICE_UNIT_NAME, SERVICE_WITH_SETTINGS_TEXT,],
+              [PATH_UNIT_NAME, PATH_WITH_SETTINGS_TEXT,],
+            ],);
+            for (const [unitName, unitText,] of units) {
+              await writeFile(join(fixture.unitDirectory, unitName,), unitText, 'utf8',);
+            }
+            const reflog = join(fixture.unitDirectory, 'main',);
+            await writeFile(reflog, '', 'utf8',);
+            const exitCode = await checkTheUnits({
+              unitDirectory: fixture.unitDirectory,
+              units,
+              reflog,
+              program: await writtenProgram(fixture),
+              run: runnerFor({ fixture, }),
+              report: function report(line,) {
+                fixture.reported.push(line,);
+              },
+            },);
+            expect(exitCode,).toBe(0,);
+            expect(fixture.reported,).toHaveLength(1,);
+            expect(fixture.reported[0],).toContain('the words the manager holds are the file\'s',);
+            // The settings compared are named, so a reader knows what the sentence covers and what it does not.
+            for (const setting of [ 'Description', 'ExecStart', 'MemoryMax', 'MemorySwapMax', 'OOMPolicy', 'PathChanged',
+              'TasksMax', 'Unit', ]) {
+              expect(fixture.reported[0],).toContain(setting,);
+            }
+            // The sizes are compared as bytes, so `3G` in the file and the manager's count are one value.
+            expect(fixture.reported.some(function callsItOlder(line,) {
+              return line.includes('OLDER words',);
+            },),).toBe(false,);
           },
         },),
         it({
