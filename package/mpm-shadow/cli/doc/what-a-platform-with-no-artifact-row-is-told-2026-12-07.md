@@ -109,7 +109,7 @@ The `os` example that arm prints takes the platform's own family,
 not its platform id:
 for a Linux host whose CPU the lock never records it shows `"os": ["macos"]`,
 so the entry leaves every Linux machine that reads that plan
-and stays for the machines it is for.
+and stays only for the hosts whose family that list names.
 
 ## The repetition a host the lock never records meets
 
