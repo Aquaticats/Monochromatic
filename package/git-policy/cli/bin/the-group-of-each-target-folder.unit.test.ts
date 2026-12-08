@@ -74,7 +74,7 @@ const PLANTED_FAULTS: ReadonlyMap<string, string> = new Map([
   ['a target folder with no sentence', 'holds no sentence saying what it holds'],
   ['a target folder whose sentence is empty', 'holds no sentence saying what it holds'],
   ['a target folder whose sentence is more than one', 'more than one sentence'],
-  ['a target folder whose sentence only repeats its name', 'only repeats the folder\'s name'],
+  ['a target folder whose sentence only repeats its name', 'only repeat the folder\'s name'],
 ],);
 
 /**
