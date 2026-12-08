@@ -19,8 +19,8 @@
 //! const pushed = await pushTheBranchesAwaiting(held, workDir, gitDir, handlers, pushes, host, replanning) // HeldClaims | null
 //! ```
 
-use crate::foundation::parallel_budget::TheHostOfABatch;
-use crate::foundation::side_by_side_on_the_current_task::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_on_the_current_task::{
     AnAnswer,
     AnswersAsTheyCome,
 };

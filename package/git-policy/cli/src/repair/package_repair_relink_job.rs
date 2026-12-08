@@ -25,7 +25,7 @@
 //! await relinkAwaiting(item); // for each tool of the record: run its own frozen install in the worktree
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::repair::package_repair_pnpm::repair_pnpm_awaiting;

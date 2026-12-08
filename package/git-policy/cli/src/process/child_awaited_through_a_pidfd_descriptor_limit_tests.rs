@@ -14,7 +14,7 @@
 //! no child).
 
 use super::*;
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::testing::descriptor_limit_child_test_support::{
     started_this_test_in_a_child,
     this_process_is_the_child,

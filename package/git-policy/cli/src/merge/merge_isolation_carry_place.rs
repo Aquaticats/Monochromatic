@@ -38,10 +38,10 @@
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Blocking files,
 /// fsync and the runtime's own shutdown").
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// One rename that never replaces,
 /// and what it answered.
-use crate::foundation::rename_that_never_replaces::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::{
     TheAnswerOfARename,
     rename_noreplace_on_the_blocking_pool,
 };
@@ -134,7 +134,7 @@ async fn remove_judged_awaiting(
         // Nothing stood there when the write looked, so an entry that is there now came after it.
         let looked_at: PathBuf = location.to_path_buf();
         // The look at the entry is a call that can wait on a disk, so a job of the blocking pool makes it.
-        let stands: Result<bool, crate::foundation::blocking_job::BlockingJobError> =
+        let stands: Result<bool, crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError> =
             run_blocking_job_within_the_budget(move || {
                 return match std::fs::symlink_metadata(looked_at.as_path()) {
                     // The path is free, so there is nothing for this write to do.

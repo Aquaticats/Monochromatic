@@ -47,7 +47,7 @@
 //! - `transaction_phase.rs`:
 //!   test-only transaction phase markers,
 //!   whose call stands in the release executable and the read of the variable does not
-//!   (`foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature).
+//!   (`waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature).
 //! - `transaction_git_awaiting.rs`:
 //!   running real Git for a caller that is itself a task of the runtime.
 //! - `the_git_facts_a_package_repair_is_given.rs`:
@@ -116,5 +116,5 @@ pub mod recovery_files;
 
 /// Test-only transaction phase markers,
 /// whose call stands in the release executable and the read of the variable does not
-/// (`foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature).
+/// (`waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature).
 pub mod transaction_phase;

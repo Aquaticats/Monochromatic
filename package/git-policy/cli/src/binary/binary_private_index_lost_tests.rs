@@ -47,7 +47,7 @@ use crate::support_observation::{
     observe,
 };
 use crate::support_running_a_command_and_reading_the_answer::git;
-use git_policy_cli::foundation::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::path::{
     Path,

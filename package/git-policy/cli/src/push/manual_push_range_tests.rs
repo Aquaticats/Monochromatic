@@ -167,7 +167,7 @@ fn prior_destination_values_join_the_published_tips() {
 ///  which an input of distinct prior commits reaches.
 ///  The seam counts the collected names a question looked at,
 ///  which is one per update when a set answers and every earlier name when a scan does
-///  (`foundation/collected_elements_looked_at_tests.rs` proves the count separates the two).
+///  (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/collected_elements_looked_at_tests.rs` proves the count separates the two).
 #[test]
 fn collecting_the_published_tips_looks_at_each_name_once() {
     let count: usize = 4096;
@@ -183,9 +183,9 @@ fn collecting_the_published_tips_looks_at_each_name_once() {
         expected.push(commit);
     }
     let tracking: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let tips: BTreeMap<String, Vec<String>> = published_tips(updates.as_slice(), &prior, &tracking);
-    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert_eq!(
         tips.get("origin"),
         Some(&expected),

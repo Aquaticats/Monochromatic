@@ -23,10 +23,10 @@
 //! await wakeTheService({ context, gitDir });
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use crate::foundation::iso_time::now_iso;
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 use crate::landing::service_messages::render;
 use crate::landing::service_route::{
     Route,

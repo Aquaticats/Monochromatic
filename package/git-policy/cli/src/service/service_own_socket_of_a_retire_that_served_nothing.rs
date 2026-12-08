@@ -65,12 +65,12 @@ pub fn stop_own_socket_before_serving_anything(instance: &str) -> bool {
     // const runtime = session.runtimeDirectory(); if (!runtime) return false;
     // ```
     let Some(runtime_dir) =
-        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::runtime_directory()
     else {
         return false;
     };
     let address: Option<String> =
-        crate::foundation::session_runtime_directory_and_bus_address::bus_address();
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::bus_address();
     let Some(socket) = session_bus_path(address.as_deref(), Some(runtime_dir.as_path())) else {
         crate::service_warn!(
             "this commit service of {instance} was retired before it served anything, but no session bus was found to stop its socket, so a connection starts it again"

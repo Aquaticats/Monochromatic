@@ -22,7 +22,7 @@
 //! await copyPhase(platform, job, interrupt, say);
 //! ```
 
-use crate::foundation::line_sink::LineSink;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
 use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,

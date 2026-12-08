@@ -94,7 +94,7 @@ fn pass(
         os_arguments(values),
         candidates,
         Vec::<ToolCacheDirectory>::new(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     let result: PassResult = run_policy_pass(stage, &mut checks);
     // The pass never changes the arguments the checks read.

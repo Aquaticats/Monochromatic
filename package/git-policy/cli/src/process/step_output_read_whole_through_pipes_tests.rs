@@ -55,7 +55,7 @@ const READS: usize = 64;
 #[test]
 fn end_of_file_wins_over_a_drain_that_is_ready_at_the_same_poll() {
     let answers: Vec<std::io::Result<Vec<u8>>> =
-        crate::foundation::lazy_runtime::run_on_runtime(async {
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
             let mut answers: Vec<std::io::Result<Vec<u8>>> = Vec::new();
             for _read in 0..READS {
                 let (reader, mut writer) = std::io::pipe().expect("a pipe");
@@ -84,7 +84,7 @@ fn end_of_file_wins_over_a_drain_that_is_ready_at_the_same_poll() {
             Ok(bytes) => read.extend(bytes),
             Err(error) => {
                 failures = failures.saturating_add(1);
-                crate::foundation::diagnostic_log::warn(
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                     "stepOutput",
                     format!("a read whose end of file was ready failed: {error}").as_str(),
                 );

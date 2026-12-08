@@ -214,7 +214,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     ///  a `!` alias reads its shell's directory from there,
     ///  and a `worktree add` or `remove` reads its destination from there.
     ///  A caller that starts elsewhere names that directory instead.
-    pub start_directory: crate::foundation::start_directory::StartDirectory,
+    pub start_directory: crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
     /// The branches the push's destination reported,
     ///  when this invocation discovered the push's updates;
     ///  the LFS upload plan answers the tracking refs' question from them,
@@ -246,7 +246,7 @@ pub fn shipped_checks<F: RepositoryFacts>(
     arguments: Vec<OsString>,
     candidates: LifecycleContent,
     allowed_worktree_dirs: Vec<ToolCacheDirectory>,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 ) -> ShippedChecks<F> {
     return ShippedChecks {
         can_apply_patches: false,

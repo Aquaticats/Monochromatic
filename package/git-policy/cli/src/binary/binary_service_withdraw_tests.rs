@@ -148,7 +148,7 @@ fn request_for(
         repository: repo.to_path_buf(),
         common_dir: git_dir.clone(),
         git_dir: git_dir.clone(),
-        reference: git_policy_cli::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: git_policy_cli::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         base: git_text(fixture, repo, &["rev-parse", "HEAD"])
             .trim()
             .to_string(),

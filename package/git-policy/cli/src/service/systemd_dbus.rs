@@ -43,7 +43,7 @@
 //! and I suppose the lack of a blocking api can be worked around."):
 //!  `zbus` 6 has no blocking client,
 //! so the calls of this synchronous face enter the process's runtime
-//!  (`foundation/lazy_runtime.rs`),
+//!  (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/lazy_runtime.rs`),
 //! which builds on the first need,
 //! until their callers are asynchronous (plan step T11).
 //! A
@@ -123,7 +123,7 @@ where
     F: std::future::Future<Output = Result<T, CallError>>,
 {
     let left: Duration = remaining(deadline)?;
-    let outcome = crate::foundation::lazy_runtime::run_on_runtime(async move {
+    let outcome = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
         return match tokio::time::timeout(left, work).await {
             Ok(result) => result,
             Err(_elapsed) => Err(CallError::TimedOut),

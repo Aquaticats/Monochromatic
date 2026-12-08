@@ -220,7 +220,7 @@ fn this_process_mounts() -> Vec<MountFacts> {
     let text: Vec<u8> = match std::fs::read(MOUNTINFO_PATH) {
         Ok(text) => text,
         Err(error) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 TAG,
                 format!("the mount table {MOUNTINFO_PATH} could not be read ({error})").as_str(),
             );

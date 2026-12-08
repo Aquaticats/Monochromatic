@@ -26,7 +26,7 @@
 
 /// The folder names a claim file's first line is spelled with,
 ///  the current release's first.
-use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER;
 
 /// The first line of every claim file.
 const CLAIM_HEADER: &str = "monochromatic-git-policy-cli owner-claim v1";

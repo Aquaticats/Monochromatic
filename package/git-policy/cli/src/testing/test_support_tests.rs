@@ -688,7 +688,7 @@ fn lowering_the_soft_limit_outside_a_child_of_the_controls_own_is_refused() {
     // The room a child would leave itself, which must never reach this process.
     let room: u64 = u64::try_from(open_descriptors()).expect("a count of descriptors") + 1;
     let caught: std::thread::Result<rustix::process::Rlimit> =
-        crate::foundation::call_catching_panics::call_catching_panics(room, set_soft_limit);
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::call_catching_panics::call_catching_panics(room, set_soft_limit);
     // What:     `expect_err` takes the panic out of the `Result` and answers it; a limit that came back instead means
     //           the refusal is gone.
     // Why:      the words of the refusal are the whole point: they name the helper that lowers the limit safely.

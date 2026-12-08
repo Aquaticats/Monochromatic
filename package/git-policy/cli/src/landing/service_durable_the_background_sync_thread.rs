@@ -19,13 +19,13 @@
 //! export const handToTheBackground = (batch: Pending[]): Pending[] | undefined => ...;
 //! ```
 
-use crate::foundation::blocking_job::run_blocking_job;
-use crate::foundation::lazy_runtime::spawn_on_runtime;
-use crate::foundation::scoped_start::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::{
     Started,
     start_or_run_with,
 };
-use crate::foundation::side_by_side_threads::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::{
     ScopeBody,
     in_thread_scope,
 };

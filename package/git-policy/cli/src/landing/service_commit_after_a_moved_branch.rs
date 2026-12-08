@@ -21,7 +21,7 @@ use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
 };
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::landing::service_amend_replayed::amended_fields;
 use crate::landing::service_amend_replayed_the_commit_made_again::AmendedCommit;
 use crate::landing::service_branch_shows::branch_moved;

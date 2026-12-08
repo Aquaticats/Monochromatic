@@ -1,6 +1,3 @@
-/// Running Git for the settle,
-/// on the runtime the caller runs on.
-use crate::foundation::lazy_runtime::run_on_runtime;
 /// Whether a merge another command left open stands in this checkout,
 /// which no saved merge may be installed under.
 use crate::merge::merge_isolation_a_merge_that_is_open::a_merge_is_open_in;
@@ -56,6 +53,9 @@ use crate::merge::merge_isolation_recovery_the_evidence_of_an_install::{
 #[cfg(test)]
 use crate::merge::merge_isolation_take_asides_finish::finish_asides;
 use crate::merge::merge_isolation_the_merges_paths_judged::Standing;
+/// Running Git for the settle,
+/// on the runtime the caller runs on.
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The fail-closed recovery failure.
 use crate::transaction::recovery_error::RecoveryError;
 /// Writing the notices of what recovery did.

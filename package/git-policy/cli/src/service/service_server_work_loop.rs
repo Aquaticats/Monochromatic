@@ -55,7 +55,7 @@ pub fn work_loop(
     push_retries: PushRetries,
     watch: ClaimWatch,
 ) {
-    if let Err(refusal) = crate::foundation::lazy_runtime::run_on_runtime(work_loop_awaiting(
+    if let Err(refusal) = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(work_loop_awaiting(
         receiver,
         handlers,
         busy,

@@ -375,7 +375,7 @@ fn is_a_listed_program(name: &str) -> bool {
 /// nameOf('/proc/4242') // 'kscreenlocker_greet'
 /// ```
 fn name_of(entry: &Path) -> String {
-    let Ok(text) = crate::foundation::plain_file::read_plain_text_at(
+    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at(
         entry.join("comm").as_path(),
         PROCESS_NAME_FILE_LIMIT,
     ) else {

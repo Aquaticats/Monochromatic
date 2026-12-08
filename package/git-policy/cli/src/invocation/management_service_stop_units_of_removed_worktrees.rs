@@ -368,7 +368,7 @@ pub(crate) fn stop_units_action(folders: &UnitFolders<'_>) -> Action {
 ///   The files that name a service live under the user's runtime directory,
 /// so a missing one is a refusal with its remedy,
 /// and nothing is ended by any other means.
-///   The one place this command acts under comes through `foundation/session_runtime_directory_and_bus_address.rs`
+///   The one place this command acts under comes through `what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/session_runtime_directory_and_bus_address.rs`
 /// and not from the environment the entry handed in:
 /// a build made for tests answers it only from what a control handed in,
 /// so no control reaches this account's runtime directory by handing this process's whole environment
@@ -384,7 +384,7 @@ pub(crate) fn stop_units_action(folders: &UnitFolders<'_>) -> Action {
 /// ```
 pub(crate) fn plan_stop_units_of_removed_worktrees(environment: &[(OsString, OsString)]) -> Action {
     let Some(runtime_dir) =
-        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::runtime_directory()
     else {
         return refused(
             "XDG_RUNTIME_DIR is not set, so there is no user runtime directory whose services could be looked at; run it from a login session",

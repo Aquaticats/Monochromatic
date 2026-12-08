@@ -63,7 +63,7 @@
 //! ```
 
 /// The diagnostic log of the wrapper.
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// How reference locks are judged.
 use crate::lock::stale_ref_lock_judge::Judge;
 /// The judgement and conditional removal of the reference locks below some Git directories.

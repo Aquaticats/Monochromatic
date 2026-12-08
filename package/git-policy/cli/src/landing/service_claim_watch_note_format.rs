@@ -21,7 +21,7 @@
 //! const watchName = (gitDir, attempt) => `${fnvHex(encode(gitDir))}-${attempt}.watch`
 //! ```
 
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,
     read_regular_file,
 };
@@ -141,7 +141,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<PathBuf, String> {
 /// so that any path is kept as it is.
 pub(crate) fn encode(git_dir: &Path) -> String {
     // The crate's one encoder spells the path's bytes (`hexadecimal_of_bytes.rs`).
-    let hex: String = crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+    let hex: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
         git_dir.as_os_str().as_bytes(),
     );
     return format!("{FORMAT_PREFIX}{hex}\n");

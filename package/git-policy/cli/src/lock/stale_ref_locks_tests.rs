@@ -19,7 +19,7 @@
 //! ```
 #![cfg(unix)]
 
-use crate::foundation::wrapper_names_old_and_new::PROGRAM;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::PROGRAM;
 
 /// The bytes of a command name that `/proc/<pid>/comm` keeps.
 const KERNEL_COMMAND_NAME_BYTES: usize = 15;

@@ -16,7 +16,7 @@
 //! releaseWriteEnds(command);
 //! ```
 
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use std::os::fd::OwnedFd;
 use std::process::{
     Command,

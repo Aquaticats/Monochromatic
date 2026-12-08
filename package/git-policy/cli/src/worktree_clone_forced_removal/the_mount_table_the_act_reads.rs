@@ -120,8 +120,8 @@ pub fn topmost_at(
 ///  not the handler's,
 ///  which is what makes the read-after a fact about the namespace it changed.
 pub(super) fn read_the_table() -> Result<String, std::io::Error> {
-    return crate::foundation::plain_file::read_plain_text_at(
+    return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at(
         Path::new(MOUNTINFO_PATH),
-        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::MOUNT_TABLE_LIMIT,
     );
 }

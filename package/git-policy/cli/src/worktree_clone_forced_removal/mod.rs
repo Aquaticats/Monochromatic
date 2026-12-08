@@ -36,7 +36,7 @@
 //!  A person's command reaches that caller,
 //!  because the crate root builds the arm and threads it down every frame of the removal's own command path,
 //!  and the seam's shapes live in `foundation`
-//!  (`foundation/the_holders_a_forced_removal_hands_over.rs`):
+//!  (`the_parts_that_run_as_root_and_the_scans_they_make/finding_who_holds_a_zfs_clone_folder/the_holders_a_forced_removal_hands_over.rs`):
 //!  the removal's folder may not use this one,
 //!  because this one already uses the removal's folder for its plan's shapes,
 //!  and the crate's folder-uses rule tolerates that loop,

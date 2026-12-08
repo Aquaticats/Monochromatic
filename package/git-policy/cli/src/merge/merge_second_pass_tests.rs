@@ -227,7 +227,7 @@ pub(crate) fn merge_tree_of(world: &World) -> (String, Vec<Conflict>) {
 ///   Every start of the pass is awaited,
 /// so a task of the runtime is the caller these controls must prove the folder serves.
 pub(crate) fn await_it<Output>(work: impl std::future::Future<Output = Output>) -> Output {
-    return crate::foundation::lazy_runtime::run_on_runtime(work)
+    return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(work)
         .expect("the runtime runs the work");
 }
 

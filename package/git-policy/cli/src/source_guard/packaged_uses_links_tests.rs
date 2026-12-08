@@ -111,11 +111,13 @@ fn the_package_carries_no_copy_of_the_tree_under_a_uses_link() {
 /// so the control above is able to fail.
 #[test]
 fn a_listed_path_under_a_uses_folder_is_found() {
-    let planted: &str = "Cargo.toml\nsrc/lib.rs\nsrc/worktree_clone_mount/uses/foundation/diagnostic_log.rs\nsrc/worktree_clone_mount/uses/subvolume/fs_beneath.rs\n";
+    let planted: &str = "Cargo.toml\nsrc/lib.rs\nsrc/worktree_clone_mount/uses/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/debug_and_warning_lines_on_standard_error.rs\nsrc/worktree_clone_mount/uses/subvolume/fs_beneath.rs\n";
     assert_eq!(
         uses_entries(planted),
         vec![
-            String::from("src/worktree_clone_mount/uses/foundation/diagnostic_log.rs"),
+            String::from(
+                "src/worktree_clone_mount/uses/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/debug_and_warning_lines_on_standard_error.rs"
+            ),
             String::from("src/worktree_clone_mount/uses/subvolume/fs_beneath.rs"),
         ]
     );

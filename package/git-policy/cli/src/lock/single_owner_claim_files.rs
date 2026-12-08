@@ -175,7 +175,7 @@ pub(crate) fn publish_new(
 /// or an error when it is not a claim of this command.
 pub(crate) fn read_record(path: &Path) -> Result<Option<ClaimRecord>, MigrateError> {
     let bytes: Vec<u8> =
-        match crate::foundation::plain_file::read_plain_file(path, SMALL_RECORD_LIMIT) {
+        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(path, SMALL_RECORD_LIMIT) {
             Ok(found) => found,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(MigrateError::io("read the claim", path, &error)),

@@ -22,8 +22,6 @@
 //! await clear({ context, root, changes, capture }); await restore({ context, root, gitDir, changes, capture });
 //! ```
 
-/// The entry of the process runtime that a synchronous caller takes.
-use crate::foundation::lazy_runtime::run_on_runtime;
 /// The line that says a path written after the capture was left as it is.
 use crate::merge::merge_isolation_carry_notice::note_left_alone;
 /// The person's work as the capture recorded it.
@@ -58,6 +56,8 @@ use crate::merge::merge_isolation_changes::{
 /// The entries a killed step left under a private name,
 /// which go back before a path is judged.
 use crate::merge::merge_isolation_take_asides::put_back_stranded_takes_awaiting;
+/// The entry of the process runtime that a synchronous caller takes.
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The Git context a read and a write take.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// A path of the worktree.

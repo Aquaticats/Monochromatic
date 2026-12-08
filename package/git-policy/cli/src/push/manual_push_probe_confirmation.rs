@@ -17,7 +17,7 @@
 //! ```
 
 /// The diagnostic log of the wrapper.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Removes userinfo from text that may name a remote.
 use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 /// The probe's Git runner,
@@ -131,7 +131,7 @@ pub fn confirm_group(
     let listed: HashMap<&str, &str> = oids_by_ref(listing.as_str());
     let mut confirmed: Vec<PushUpdate> = Vec::new();
     for (update, local) in updates {
-        crate::foundation::collected_elements_looked_at::note_looked_at(1);
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
         let authoritative: Option<String> =
             listed.get(update.to.as_str()).copied().map(str::to_owned);
         let changed: bool = match &update.before {

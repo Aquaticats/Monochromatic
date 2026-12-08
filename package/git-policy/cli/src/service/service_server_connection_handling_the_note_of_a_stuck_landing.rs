@@ -15,7 +15,7 @@
 //! class StuckNotice { board; request; last; async note() { ... } }
 //! ```
 
-use crate::foundation::blocking_job::run_blocking_job;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
 use crate::service::service_busy::LandingBoard;
 use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
 use crate::service::service_reply::NoteSource;
@@ -75,7 +75,7 @@ pub(crate) fn stuck_notice(
 /// ```
 type NoteFromTheBoard = Result<
     (Option<ServiceMessage>, Option<String>),
-    crate::foundation::blocking_job::BlockingJobError,
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError,
 >;
 
 /// What:

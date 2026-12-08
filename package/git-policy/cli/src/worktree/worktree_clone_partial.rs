@@ -38,8 +38,8 @@
 //! const part = cloneTheUnchanged({ context, source, destination, admin, adminPath, fence }); // throws the reason Git's checkout is needed
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::parallel_budget::HostResources;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 #[cfg(test)]
 use crate::transaction::transaction_git::run_git;

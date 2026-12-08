@@ -42,7 +42,7 @@
 //  and a named function keeps that pass free of closures.
 //
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 // What:
 //  Whether a byte of a `-z` answer ends a record.
@@ -52,7 +52,7 @@ use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_fe
 //  a closure that captures nothing.
 //
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 use crate::conflict::discard_audit_facts::AuditFact;
 use crate::health::hooks_path_values::{

@@ -443,7 +443,7 @@ fn read_text(path: &Path) -> Option<String> {
     // const bytes = readRegularFile(path, LONGEST_NOTE_BYTES); if (!bytes) return;
     // ```
     let bytes: Vec<u8> =
-        crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
             path,
             LONGEST_NOTE_BYTES,
         )
@@ -966,7 +966,7 @@ fn remove_the_note_when_a_stop_is_told(note: Arc<TheNoteOfThisRun>) {
     // ```ts
     // runtime.spawn(async () => {
     // ```
-    let _started = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+    let _started = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
         // What: `stop_told().await` resolves once the shutdown has told every waiter that the stop came.
         // Why: the note must stay while the service still answers, and go before the process does.
         //

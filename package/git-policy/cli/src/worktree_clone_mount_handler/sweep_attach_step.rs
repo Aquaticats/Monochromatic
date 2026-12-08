@@ -47,7 +47,7 @@ use super::sweep_attach_step_answers::{
     TAG,
     the_step_of_a_walk_refusal,
 };
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
 use crate::worktree_clone_mount::{
     AttachOutcome,

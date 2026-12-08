@@ -34,8 +34,8 @@
 use crate::commit::capture_invocation::InvocationCapture;
 use crate::commit::commit_transaction::TransactionStop;
 use crate::commit::private_index_request::CaptureIndexes;
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::private_storage::write_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::TransactionMode;
 use std::path::{
@@ -85,7 +85,7 @@ pub fn write(owed: &Owed) -> Option<PathBuf> {
     //  identical record is left as it is and anything else goes before the new one is published.
     let text: String = encode(owed);
     // A record that is a named pipe is not the record this batch wrote, and it answers at once rather than waiting on.
-    let unchanged: bool = match crate::foundation::plain_file::read_plain_text(path.as_path()) {
+    let unchanged: bool = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(path.as_path()) {
         Ok(existing) => existing == text,
         Err(_) => false,
     };

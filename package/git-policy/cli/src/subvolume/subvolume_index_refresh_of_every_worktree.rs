@@ -20,21 +20,21 @@
 //! const count = await refreshAllIndexes(root, lock, references, say);
 //! ```
 
-use crate::foundation::blocking_job::BlockingJobError;
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::foundation::lazy_runtime::run_on_runtime;
-use crate::foundation::line_sink::LineSink;
-use crate::foundation::parallel_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     BudgetRequest,
     HostResources,
     worker_budget,
 };
-use crate::foundation::parallel_runner::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::running_jobs_side_by_side::{
     Event,
     OrderedEvents,
 };
-use crate::foundation::parallel_runner_on_the_runtime::LinesToTheConsumer;
-use crate::foundation::parallel_runner_on_the_runtime_awaiting::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime::LinesToTheConsumer;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime_awaiting::{
     OrderedAwaitingWork,
     OrderedRunOfAwaitingOwned,
     run_ordered_awaiting_on_the_runtime,

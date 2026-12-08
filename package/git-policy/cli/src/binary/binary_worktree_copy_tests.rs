@@ -35,7 +35,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
-use git_policy_cli::foundation::current_step_record::CurrentStepRecord;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use git_policy_cli::transaction::transaction_git_request_and_reply_types::GitContext;
 use git_policy_cli::worktree_copying::worktree_copy_journal::{
     create_journal_for,

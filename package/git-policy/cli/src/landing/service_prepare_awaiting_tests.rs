@@ -122,7 +122,7 @@ fn the_awaited_base_tree_answers_what_the_synchronous_one_answers() {
     let tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
     let synchronous: String =
         base_tree_of(&context, repo.as_path(), "HEAD").expect("the base tree");
-    let awaited: String = crate::foundation::lazy_runtime::run_on_runtime(base_tree_of_awaiting(
+    let awaited: String = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(base_tree_of_awaiting(
         &context,
         repo.as_path(),
         "HEAD",
@@ -155,7 +155,7 @@ fn the_awaited_base_tree_answers_what_the_synchronous_one_answers() {
         "the synchronous face cannot start its Git from inside the runtime, which is why a task asks the awaited face"
     );
     // A base that names no commit is Git's to refuse, in Git's own words, through either face.
-    let missing: Result<String, TransactionStop> = crate::foundation::lazy_runtime::run_on_runtime(
+    let missing: Result<String, TransactionStop> = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         base_tree_of_awaiting(&context, repo.as_path(), "refs/heads/does-not-exist"),
     )
     .expect("the runtime");
@@ -287,7 +287,7 @@ fn a_commit_with_no_unmerged_file_starts_no_staging() {
     };
     stage_the_unmerged_files(&nowhere, repo.as_path(), &indexes, &[])
         .expect("nothing is staged, so nothing is started");
-    let awaited: Result<(), TransactionStop> = crate::foundation::lazy_runtime::run_on_runtime(
+    let awaited: Result<(), TransactionStop> = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         stage_the_unmerged_files_awaiting(&nowhere, repo.as_path(), &indexes, &[]),
     )
     .expect("the runtime");

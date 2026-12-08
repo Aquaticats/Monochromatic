@@ -108,7 +108,7 @@ pub(crate) fn oids_by_ref(listing: &str) -> HashMap<&str, &str> {
         let Some((oid, name)) = line.split_once('\t') else {
             continue;
         };
-        crate::foundation::collected_elements_looked_at::note_looked_at(1);
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
         by_ref.entry(name).or_insert(oid);
     }
     return by_ref;
@@ -215,7 +215,7 @@ pub fn published_tips(
             && let Some(commit) = prior_commits.get(prior)
         {
             // One collected name looked at per question; the set answers it by naming that one.
-            crate::foundation::collected_elements_looked_at::note_looked_at(1);
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
             if seen.insert(commit.clone()) {
                 entry.push(commit.clone());
             }

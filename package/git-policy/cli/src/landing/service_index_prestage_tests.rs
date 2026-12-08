@@ -1281,14 +1281,14 @@ fn evicting_a_marker_that_never_got_a_thread_makes_no_file_and_waits_for_nothing
         module_path!(),
         "evicting_a_marker_that_never_got_a_thread_makes_no_file_and_waits_for_nothing",
         || {
-            crate::foundation::lazy_runtime::cap_workers(1);
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(1);
             crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
                 let (root, index) = index_in("prestage-evict-queued");
                 FLUSHES.store(0, Ordering::SeqCst);
                 THE_POOL_IS_OCCUPIED.store(false, Ordering::SeqCst);
                 THE_OCCUPATION_IS_OVER.store(false, Ordering::SeqCst);
-                let occupied = crate::foundation::lazy_runtime::spawn_on_runtime(
-                    crate::foundation::blocking_job::run_blocking_job(|| {
+                let occupied = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(
+                    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job(|| {
                         THE_POOL_IS_OCCUPIED.store(true, Ordering::SeqCst);
                         let held: Instant = Instant::now();
                         while !THE_OCCUPATION_IS_OVER.load(Ordering::SeqCst)
@@ -1319,7 +1319,7 @@ fn evicting_a_marker_that_never_got_a_thread_makes_no_file_and_waits_for_nothing
                     "the start waited for a marker queued behind the occupying job"
                 );
                 THE_OCCUPATION_IS_OVER.store(true, Ordering::SeqCst);
-                let _ended = crate::foundation::lazy_runtime::run_on_runtime(occupied);
+                let _ended = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(occupied);
                 discard();
                 assert!(leftovers(&index).is_empty(), "{:?}", leftovers(&index));
                 remove(root.as_path());

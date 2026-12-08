@@ -70,7 +70,7 @@ fn the_awaited_reset_installs_what_the_synchronous_one_installs() {
         "the index starts behind the commit"
     );
     let awaited: Result<(), FailureCode> =
-        crate::foundation::lazy_runtime::run_on_runtime(reset_entries_awaiting(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(reset_entries_awaiting(
             &git_context(),
             awaited_repo.as_path(),
             Some(awaited_repo.join(".git/index").as_path()),
@@ -122,7 +122,7 @@ fn the_awaited_derived_names_are_the_ones_the_synchronous_face_reads() {
         let synchronous: Vec<u8> =
             derived_names(&git_context(), repo.as_path(), old, second.as_str())
                 .expect("the names the batch changed");
-        let awaited: Vec<u8> = crate::foundation::lazy_runtime::run_on_runtime(
+        let awaited: Vec<u8> = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             derived_names_awaiting(&git_context(), repo.as_path(), old, second.as_str()),
         )
         .expect("the runtime")
@@ -165,7 +165,7 @@ fn a_refused_reset_is_classified_as_the_synchronous_face_classifies_it() {
         names.as_slice(),
     );
     let awaited: Result<(), FailureCode> =
-        crate::foundation::lazy_runtime::run_on_runtime(reset_entries_awaiting(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(reset_entries_awaiting(
             &context,
             repo.as_path(),
             Some(repo.join(".git/index").as_path()),

@@ -142,7 +142,7 @@ impl<'a> ProbeMode<'a> {
         self.place
             .prepare()
             .map_err(|refusal: RecordFileRefusal| return refusal.message())?;
-        let time: String = crate::foundation::iso_time::now_iso();
+        let time: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
         self.place
             .publish(started_text(&fingerprint, time.as_str()).as_str())
             .map_err(|refusal| return refusal.message())?;

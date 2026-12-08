@@ -20,8 +20,8 @@
 //! expect(answer.removedTheRegistration).toBe(true);
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::private_storage::write_private_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file;
 use crate::subvolume::fs_beneath_identity::identity_of;
 use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_binding_record::binding_encoding::{

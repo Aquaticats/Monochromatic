@@ -300,7 +300,7 @@ pub fn service_commit<F: RepositoryFacts>(
         //  Both bounds of that wait, the renewed directory and the notices a terminal which stopped draining cannot hold, are
         //  in `service_commit_waiting_notices.rs`.
         // This attempt gets its own copy of the client configuration, so the line that submits reads exactly as the control of the
-        //  waiting notices pins it (`foundation/notice_stream_that_does_not_hold_its_writer.rs`).
+        //  waiting notices pins it (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/notice_stream_that_does_not_hold_its_writer.rs`).
         let config: ClientConfig = the.config.clone();
         let mut submitted: Result<Submitted, ClientFailure> = submit_saying_where_it_stands(
             &config,

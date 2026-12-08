@@ -41,13 +41,13 @@ use crate::conflict::discard_audit_record::{
     DecidedForm,
     audit_line,
 };
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::log_generations_kept_to_a_bound::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
     LOG_HISTORY_BYTES,
     LogRetention,
 };
-use crate::foundation::log_lines_appended_without_a_lock::append_line;
-use crate::foundation::wrapper_names_old_and_new::DISCARD_AUDIT_LOG;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DISCARD_AUDIT_LOG;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;

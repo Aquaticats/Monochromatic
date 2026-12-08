@@ -14,7 +14,7 @@
 
 /// The renewal under control.
 use super::ScratchRenewal;
-use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

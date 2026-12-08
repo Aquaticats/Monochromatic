@@ -19,7 +19,7 @@
 //! const removal = await clearAfterAFailedLandingAwaiting(context, requests, seq)
 //! ```
 
-use crate::foundation::blocking_jobs_within_the_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
 };

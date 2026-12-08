@@ -18,7 +18,7 @@
 
 // Whether one byte is the NUL that ends each field of Git's `-z` output.
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// The capture's own record of one index entry,
 /// which is the shape its reading answers with.

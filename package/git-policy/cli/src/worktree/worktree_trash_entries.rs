@@ -23,27 +23,27 @@
 //! const left = await removeEntries({ inside, trash, manifest, host, remove }); // one reason per entry that stays
 //! ```
 
-use crate::foundation::blocking_jobs_within_the_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::{
     places_a_round_may_take,
     run_a_slow_job_within_the_budget,
 };
-use crate::foundation::lazy_runtime::run_on_runtime;
-use crate::foundation::parallel_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     BudgetRequest,
     HostResources,
     worker_budget,
 };
-use crate::foundation::parallel_runner::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::running_jobs_side_by_side::{
     Event,
     OrderedEvents,
 };
-use crate::foundation::parallel_runner_on_the_runtime::LinesToTheConsumer;
-use crate::foundation::parallel_runner_on_the_runtime_awaiting::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime::LinesToTheConsumer;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime_awaiting::{
     OrderedAwaitingWork,
     OrderedRunOfAwaitingOwned,
     run_ordered_awaiting_on_the_runtime,
 };
-use crate::foundation::what_a_built_runtime_is::RuntimeError;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::RuntimeError;
 use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     entry_name,

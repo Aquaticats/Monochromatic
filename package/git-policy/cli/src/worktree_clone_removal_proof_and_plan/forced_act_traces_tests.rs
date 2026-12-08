@@ -120,7 +120,7 @@ fn the_answer_and_the_lines_read_back_as_what_was_written() {
     .expect("the record home");
     let traces: ForcedActTraces = ForcedActTraces::home(common.as_path());
     crate::worktree_clone_forced_removal::forced_receipt::file_the_receipt(
-        crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace {
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::TheForcedActsTrace {
             receipt: Box::leak(traces.receipt_path(a_dataset()).into_boxed_path()),
             lines: Box::leak(traces.lines_path(a_dataset()).into_boxed_path()),
             nonce: "00112233445566778899aabbccddeeff",

@@ -21,8 +21,8 @@
 //! const pending = await readPendingWorktreeCopyJournals(commonDir);
 //! ```
 
-use crate::foundation::json_record::quote;
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 use crate::worktree_copying::worktree_copy_atomic_write::write_atomic_unsynced;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,

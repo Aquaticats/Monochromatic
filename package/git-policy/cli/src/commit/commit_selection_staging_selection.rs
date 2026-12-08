@@ -99,7 +99,7 @@ pub(crate) fn selection_elements(selection: &IndexSelection) -> Option<Vec<OsStr
         return Some(selection.pathspecs.to_vec());
     };
     let bytes: Vec<u8> =
-        crate::foundation::plain_file::read_plain_file(file, PATHSPEC_FILE_LIMIT).ok()?;
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(file, PATHSPEC_FILE_LIMIT).ok()?;
     return pathspecs_of_file(bytes.as_slice(), selection.pathspec_file_nul);
 }
 
@@ -125,7 +125,7 @@ pub(crate) fn selection_items(selection: &IndexSelection) -> Selected {
         return Selected::Items(selection.pathspecs.to_vec());
     };
     let bytes: Vec<u8> =
-        match crate::foundation::plain_file::read_plain_file(file, ITEMS_BYTES_LIMIT) {
+        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(file, ITEMS_BYTES_LIMIT) {
             Ok(read) => read,
             // A file past the bound is handed to Git as a file; any other refusal is one this reader cannot take.
             Err(error) if error.kind() == std::io::ErrorKind::InvalidData => return Selected::File,

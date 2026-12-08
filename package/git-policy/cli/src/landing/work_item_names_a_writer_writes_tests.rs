@@ -114,7 +114,7 @@ fn a_relink_s_record_names_no_path_and_answers_nothing() {
         repo.join(".git").as_path(),
         root.join("wt").as_path(),
         &entry,
-        &crate::foundation::start_directory::StartDirectory::at(root.as_path()),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(root.as_path()),
     )
     .expect("the record a relink is queued as");
     assert_eq!(

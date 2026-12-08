@@ -921,7 +921,7 @@ fn git_that_lists_every_ref_asked_for(root: &Path) -> PathBuf {
 ///  is quadratic in them.
 ///  The seam counts the collected records a question looks at,
 ///  which is one per record and one per update when a map answers
-///  (`foundation/collected_elements_looked_at_tests.rs` proves the count separates the two).
+///  (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/collected_elements_looked_at_tests.rs` proves the count separates the two).
 #[test]
 fn confirming_a_destination_reads_each_listed_ref_once() {
     let root = fixture("mp-probe-confirm-once");
@@ -951,11 +951,11 @@ fn confirming_a_destination_reads_each_listed_ref_once() {
             Some(format!("{number:040x}")),
         ));
     }
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let confirmed = confirm_group(&coordinator, "origin", "origin", updates.as_slice())
         .expect("confirms")
         .updates;
-    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert_eq!(confirmed.len(), width);
     for (index, update) in confirmed.iter().enumerate() {
         assert_eq!(

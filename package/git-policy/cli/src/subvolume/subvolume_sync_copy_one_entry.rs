@@ -219,7 +219,7 @@ impl Pass<'_> {
         // ```ts
         // const input = openWithoutBlocking(source); // O_NONBLOCK | O_NOFOLLOW
         // ```
-        let mut input: File = match crate::foundation::plain_file::open_without_blocking(&source) {
+        let mut input: File = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::open_without_blocking(&source) {
             Ok(opened) => opened,
             Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
                 self.stats.unreadable.push(relative.to_path_buf());

@@ -89,7 +89,7 @@ fn a_call_from_inside_the_runtime_is_refused_and_starts_no_child() {
         crate::testing::disposable_test_folders::fixture("child-watch-refused-inside-the-runtime");
     let marker: std::path::PathBuf = root.join("started");
     let line: String = format!("touch '{}'", marker.display());
-    let inner: std::io::Result<Output> = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let inner: std::io::Result<Output> = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         return output_watched(
             &mut shell(line.as_str()),
             "a step started from inside the runtime",

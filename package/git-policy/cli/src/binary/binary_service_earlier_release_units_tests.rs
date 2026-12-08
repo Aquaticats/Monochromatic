@@ -245,7 +245,7 @@ fn batches_this_release_landed(
     let journal: PathBuf =
         git_policy_cli::service::service_journal_folder_of_an_instance::journal_of(
             state
-                .join(git_policy_cli::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current)
+                .join(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current)
                 .as_path(),
             instance,
         );

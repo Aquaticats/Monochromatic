@@ -172,7 +172,7 @@ pub fn the_plain_add_began(
     began: Instant,
 ) {
     let Ok(mut standing) = STANDING.lock() else {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "addStandingNotice",
             "the plain route of the add could not be published for the notice",
         );
@@ -207,7 +207,7 @@ fn publish(
     began: Instant,
 ) {
     let Ok(mut standing) = STANDING.lock() else {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "addStandingNotice",
             "the step of the add could not be published for the notice",
         );
@@ -352,8 +352,8 @@ fn say_nothing(_line: String) {}
 /// ```
 fn write_to_standard_error(line: String) {
     // Terminal output error: a notice is advisory and must never fail the add it describes.
-    let mut stream: crate::foundation::standard_error_descriptor::StandardErrorDescriptor =
-        crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
+    let mut stream: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::standard_error_descriptor::StandardErrorDescriptor =
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::standard_error_descriptor::StandardErrorDescriptor;
     let _written = writeln!(stream, "{line}");
 }
 

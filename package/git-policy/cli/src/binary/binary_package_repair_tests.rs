@@ -537,7 +537,7 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
             common.as_path(),
             one.as_path(),
             &entry,
-            &git_policy_cli::foundation::start_directory::StartDirectory::unknown(),
+            &git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::unknown(),
         )
         .expect("the record an add of this worktree writes");
     assert_eq!(

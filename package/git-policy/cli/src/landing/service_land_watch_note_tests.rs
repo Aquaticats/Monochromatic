@@ -152,7 +152,7 @@ impl HeldNoteWrite {
     fn wait_until_written(&mut self) {
         let reached: tokio::sync::oneshot::Receiver<()> =
             self.reached.take().expect("the hold was armed");
-        let waited = crate::foundation::lazy_runtime::run_on_runtime(async move {
+        let waited = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
             return tokio::time::timeout(PATIENCE, reached).await;
         });
         assert!(
@@ -284,7 +284,7 @@ fn after_the_gate(
         config: client(serving, PATIENCE, PATIENCE),
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         parent: String::from(parent),
     };
     promote_the_push(&handoff, landed).expect("the push the landing held is promoted");

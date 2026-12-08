@@ -16,7 +16,6 @@
 //! const installed = await installEntries({ place, root, changes, judgements, stderr });
 //! ```
 
-use crate::foundation::lazy_runtime::run_on_runtime;
 use crate::merge::merge_isolation_changes::{
     Change,
     worktree_path,
@@ -40,6 +39,7 @@ use crate::merge::merge_isolation_the_merges_paths_judged::{
     Judged,
     Standing,
 };
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::transaction::recovery_error::RecoveryError;
 use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 use crate::transaction::transaction_git_request_and_reply_types::GitRequest;

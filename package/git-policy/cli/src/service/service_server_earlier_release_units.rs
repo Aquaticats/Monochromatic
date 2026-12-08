@@ -79,7 +79,7 @@ const TAG: &str = "serviceEarlierReleaseUnits";
 /// ```ts
 /// import { SERVICE_UNIT } from '../foundation/wrapper_names_old_and_new.js';
 /// ```
-use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT;
 /// What:
 ///  The one connection a client makes,
 ///  the one line it reads,
@@ -470,7 +470,7 @@ fn earlier_unit_files(
         // ```ts
         // if (statSync(path).isFile() && carriesOwnMarker(readFileSync(path, 'utf8'))) marked.push(path);
         // ```
-        if let Ok(text) = crate::foundation::plain_file::read_plain_text(&path)
+        if let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(&path)
             && carries_own_marker(text.as_str())
         {
             marked.push(path);
@@ -580,7 +580,7 @@ fn the_earlier_releases_note_of_this_instance(
     // ```ts
     // const text = readFileSync(path, 'utf8'); return isAGitDirectoryRecord(text) ? [path] : [];
     // ```
-    let Ok(text) = crate::foundation::plain_file::read_plain_text(&path) else {
+    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(&path) else {
         return Vec::new();
     };
     return if is_a_git_directory_record(text.as_str()) {
@@ -607,7 +607,7 @@ fn the_earlier_releases_note_of_this_instance(
 fn is_a_git_directory_record(text: &str) -> bool {
     let without_the_line_feed: &str = text.strip_suffix('\n').unwrap_or(text);
     if let Some(hexadecimal) = without_the_line_feed
-        .strip_prefix(crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX)
+        .strip_prefix(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::GITDIR_HEX_PREFIX)
     {
         return !hexadecimal.is_empty()
             && hexadecimal.len() % 2 == 0
@@ -643,7 +643,7 @@ fn remove_what_this_program_wrote(paths: Vec<PathBuf>) -> Vec<PathBuf> {
     for path in paths {
         match remove_settled(path.as_path()) {
             Ok(()) => removed.push(path),
-            Err(_refused) => crate::foundation::diagnostic_log::warn(
+            Err(_refused) => crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 TAG,
                 format!(
                     "{} is a file of an earlier release and could not be removed, so the next command meets it again",

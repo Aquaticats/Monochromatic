@@ -15,9 +15,9 @@
 //! removalOf(gitDir, snapshot) // 'done' | 'refused' | 'undecided'
 //! ```
 
-use crate::foundation::diagnostic_log::warn;
-use crate::foundation::path_bytes_in_records as path_bytes;
-use crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records as path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::GITDIR_HEX_PREFIX;
 use crate::process::process_identity::process_birth_identity;
 use crate::worktree::worktree_removal_snapshot_promotion::{
     files_of,
@@ -90,9 +90,9 @@ fn attempt_file_may_be_running(path: &Path) -> bool {
     };
     // A plain file, so a name that holds a named pipe counts as a command that may still be running rather than a wait
     //  with no end.
-    let Ok(bytes) = crate::foundation::plain_file::read_plain_file(
+    let Ok(bytes) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
         path,
-        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
     ) else {
         return true;
     };
@@ -121,9 +121,9 @@ fn attempt_file_may_be_running(path: &Path) -> bool {
 /// nothing when the Git directory does not say.
 pub(super) fn checkout_present(git_dir: &Path) -> Option<bool> {
     // Git writes this file itself, as the bytes of the checkout's `.git`, so it is read as bytes and never as text.
-    let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+    let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
         git_dir.join("gitdir").as_path(),
-        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
     )
     .ok()?;
     // Git ends the file with one line break, and a checkout's path may hold one of its own:

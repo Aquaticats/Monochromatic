@@ -60,7 +60,7 @@ pub struct RecoveryPlace {
 ///  and the repository's common one is where every worktree of it keeps what they share.
 ///  A linked worktree's own Git directory lives under the main repository's `worktrees` directory,
 ///  and only its `commondir` file names the repository's own
-///  (`foundation/common_directory_of_a_git_directory.rs`),
+///  (`reading_what_git_saved_on_disk/finding_the_git_folders/common_directory_of_a_git_directory.rs`),
 ///  so filling the common field with the worktree's directory would point every reader of it
 ///  at a directory that goes away with the worktree.
 ///  The context carries the invocation's common directory;
@@ -82,7 +82,7 @@ impl RecoveryPlace {
         let common_dir: PathBuf = match git.common_dir.as_ref() {
             Some(found) => found.clone(),
             None => {
-                crate::foundation::common_directory_of_a_git_directory::common_directory_of(git_dir)
+                crate::reading_what_git_saved_on_disk::finding_the_git_folders::common_directory_of_a_git_directory::common_directory_of(git_dir)
             }
         };
         return RecoveryPlace {

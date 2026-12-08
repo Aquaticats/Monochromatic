@@ -6,7 +6,7 @@
 //! Why:
 //!  A drain that waits on a pipe is a service that runs no record at all,
 //!  and the files it waits on are ones any process that may write the Git directory can put a pipe at
-//!  (`crate::foundation::plain_file`;
+//!  (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file`;
 //! issue 6415 for the same shape at the wrapper's own records).
 
 /// The rules under test.

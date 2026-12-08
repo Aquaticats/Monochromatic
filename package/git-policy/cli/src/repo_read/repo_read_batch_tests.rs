@@ -6,7 +6,7 @@
 //! and a name the store lacks is left to Git.
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
 use crate::testing::disposable_test_folders::{
     fixture,

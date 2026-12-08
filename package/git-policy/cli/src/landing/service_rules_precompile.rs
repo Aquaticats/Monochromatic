@@ -36,10 +36,10 @@ use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_
 use crate::config::config_file::load_repository_config;
 /// The blocking pool,
 /// for the compile.
-use crate::foundation::blocking_job::run_blocking_job;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
 /// The process's runtime,
 /// for the task that waits for the pool.
-use crate::foundation::lazy_runtime::spawn_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 use std::path::{
     Path,
     PathBuf,

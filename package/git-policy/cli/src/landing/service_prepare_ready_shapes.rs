@@ -22,15 +22,15 @@
 
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
-use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::commit::capture_invocation::InvocationCapture;
 use crate::commit::commit_transaction::TransactionResult;
-use crate::foundation::scratch_entry_removal::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
     Removal,
     SCRATCH_REMOVAL_CEILING,
     remove_within,
 };
-use crate::foundation::scratch_location::prepare_commit_scratch;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_commit_scratch;
 use crate::lfs::lfs_pre_push::uses_lfs;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::service::service_protocol_messages_and_name_checks::{Change, Cleanup};
@@ -224,7 +224,8 @@ pub struct Ready {
     /// or `HEAD` for a detached head.
     /// The branch reference,
     /// by the bytes Git printed for its name.
-    pub reference: crate::foundation::ref_name::RefName,
+    pub reference:
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName,
     /// The commit prepared against;
     /// the all-zero name for a branch that does not exist yet.
     pub base: String,
@@ -332,7 +333,8 @@ pub(crate) struct ReadyShape {
     pub(crate) commit_index: PathBuf,
     /// The branch reference the preparation announced,
     /// by the bytes Git printed for its name.
-    pub(crate) reference: crate::foundation::ref_name::RefName,
+    pub(crate) reference:
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName,
     /// The base the preparation announced.
     pub(crate) announced_base: String,
     /// The conclusion state to remove after the landing.

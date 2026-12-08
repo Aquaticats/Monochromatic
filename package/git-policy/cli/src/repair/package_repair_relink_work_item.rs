@@ -20,7 +20,7 @@
 //! ```
 
 /// Import the moment a record is stamped with.
-use crate::foundation::iso_time::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 /// Import the queue's item and the kind of work a relink is.
 use crate::landing::work_item_record::WorkItem;
@@ -72,7 +72,7 @@ pub fn object_name_of(
     text.push(b'\n');
     text.extend_from_slice(queued_at.as_bytes());
     let digest: [u8; 32] = crate::subvolume::subvolume_sha::sha256(text.as_slice());
-    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(&digest[..20]);
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(&digest[..20]);
 }
 
 /// What:
@@ -96,7 +96,7 @@ pub fn object_name_of(
 /// and a search path that cannot be written back.
 fn entry_with_an_absolute_search_path(
     entry: &RelinkEntry,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 ) -> Result<RelinkEntry, String> {
     let SearchPathOfTheAdd::Set(search_path) = &entry.search_path else {
         return Ok(entry.clone());
@@ -195,7 +195,7 @@ pub fn item_of(
     common_dir: &Path,
     destination: &Path,
     entry: &RelinkEntry,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 ) -> Result<WorkItem, String> {
     let created: String = now_iso();
     let recorded: RelinkEntry = entry_with_an_absolute_search_path(entry, start)?;

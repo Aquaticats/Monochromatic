@@ -23,7 +23,7 @@
 //! const proof = requestTheMount({ clone, cloneGuid, slotPath }); // the answer's verified fields
 //! ```
 
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::the_zfs_kernel_gate::LiveGate;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::{
     MountIntent,

@@ -26,7 +26,7 @@
 
 /// One thread per draw,
 /// which the system may refuse.
-use crate::foundation::scoped_start::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::{
     refused_thread_sentence,
     spawn_named,
 };
@@ -263,7 +263,7 @@ fn draw_one(
     let Some(tree) = draw(context, &template)? else {
         return Ok(());
     };
-    crate::foundation::diagnostic_log::debug(
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "shadowDrawn",
         format!("drew {} ahead of a commit", tree.display()).as_str(),
     );

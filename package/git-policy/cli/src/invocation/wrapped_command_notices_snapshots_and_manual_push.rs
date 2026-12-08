@@ -32,14 +32,14 @@ use crate::conflict::discard_audit_record::DecidedForm;
 ///  and a reader of standard error that stopped draining waits in the kernel with no end;
 ///  a notice is a line a person can live without,
 ///  and the exit status carries the result
-///  (`foundation/standard_error_off_the_calling_thread.rs`;
+///  (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_off_the_calling_thread.rs`;
 ///  issue 6421).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const notices = new StandardErrorOffTheCallingThread();
 /// ```
-use crate::foundation::standard_error_off_the_calling_thread::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
@@ -215,7 +215,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     // Why:  Nothing writes or reads it any more (`earlier_push_programs_record`), so removing it is the only way it leaves the disk;
     //  a command whose output a program reads removes it all the same, because a value another program can read is no notice.
     if let Some(git_dir) = checks.facts.known_git_dir() {
-        crate::foundation::earlier_push_programs_record::remove_what_an_earlier_branch_wrote(
+        crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::earlier_push_programs_record::remove_what_an_earlier_branch_wrote(
             git_dir.as_path(),
         );
     }
@@ -224,7 +224,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  words the kernel threw away, and the record is the person's only statement that the commit is not on the remote.
     //  The held records are not a notice, and the state they settle is not the command's to keep from the repository.
     let silent: bool = is_machine_read(command_word(stripped), command_region(stripped))
-        || !crate::foundation::standard_error_a_reader_can_read::standard_error_carries_its_words();
+        || !crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_a_reader_can_read::standard_error_carries_its_words();
     // The records are the worktree's own, so a notice shows in the worktree whose push failed.
     let Some(git_dir) = checks.facts.known_git_dir() else {
         return;
@@ -546,7 +546,7 @@ pub(crate) fn show_held_commits<F: RepositoryFacts>(
         let _written = writeln!(
             notes,
             "{}: {line}",
-            crate::foundation::wrapper_names_old_and_new::PROGRAM.current
+            crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::PROGRAM.current
         );
     }
     let _flushed = notes.flush();
@@ -685,7 +685,7 @@ pub(crate) fn snapshot_before_worktree_removal<F: RepositoryFacts>(
             let _written = writeln!(
                 notes,
                 "{}: {said}",
-                crate::foundation::wrapper_names_old_and_new::PROGRAM.current
+                crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::PROGRAM.current
             );
         }
         let _flushed = notes.flush();
@@ -696,7 +696,7 @@ pub(crate) fn snapshot_before_worktree_removal<F: RepositoryFacts>(
                 stderr.push_str(
                     format!(
                         "{}: {refused}\n",
-                        crate::foundation::wrapper_names_old_and_new::PROGRAM.current
+                        crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::PROGRAM.current
                     )
                     .as_str(),
                 );

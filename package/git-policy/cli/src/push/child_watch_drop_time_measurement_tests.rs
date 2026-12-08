@@ -45,7 +45,7 @@ const STOP_TAIL_MARGIN: u32 = 20;
 /// The longest delay seen of a check and a rename,
 /// in microseconds,
 /// on which the owner's margin below is applied to a stop
-///  (`foundation/private_storage_hold_time_measurement_tests.rs`,
+///  (`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/private_storage_hold_time_measurement_tests.rs`,
 /// `LONGEST_HOLD_SEEN_MICROS`).
 const LONGEST_DELAY_SEEN_MICROS: u64 = 6_031_986;
 

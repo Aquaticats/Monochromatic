@@ -21,7 +21,7 @@
 
 use super::TheReadBeforeTheUnmount;
 use super::the_refusals_of_one_read;
-use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderTheScanNamed;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::AHolderTheScanNamed;
 use crate::testing::disposable_test_folders::fixture;
 use crate::testing::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;

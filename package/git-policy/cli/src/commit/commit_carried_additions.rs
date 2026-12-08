@@ -41,7 +41,7 @@ use crate::commit::prepare_work_spans::{
     note_span,
 };
 /// The one read of a private file.
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// The whole file of an index,
 /// read into entries and written back:
 /// every entry with its stat data,

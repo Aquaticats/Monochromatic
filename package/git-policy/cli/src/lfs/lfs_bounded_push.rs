@@ -23,7 +23,7 @@
 //! ```
 
 /// What to upload and the bounded run of it.
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// Narrows the plan to the objects the push introduces.
 use crate::lfs::lfs_object_plan::narrow_plan;
 use crate::lfs::lfs_pre_push::plan_failed_message;

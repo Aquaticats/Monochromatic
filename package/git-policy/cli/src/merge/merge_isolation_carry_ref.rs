@@ -16,10 +16,10 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Real Git,
 /// on the runtime that may already be entered.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// One run of Git whose arguments carry bytes that need not be text.
 use crate::merge::merge_isolation_carry_objects::run_bytes_awaiting;
 /// The captured work,
@@ -253,10 +253,10 @@ pub(crate) fn another_record_still_needs_the_capture(
             continue;
         }
         // A record that is a pipe is no record this command can read, so it is no claim on the ref and the
-        //  read answers at once rather than waiting for a writer (`crate::foundation::plain_file`).
-        let Ok(bytes) = crate::foundation::plain_file::read_plain_file(
+        //  read answers at once rather than waiting for a writer (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file`).
+        let Ok(bytes) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
             record.as_path(),
-            crate::foundation::plain_file::SMALL_FILE_LIMIT,
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
         ) else {
             continue;
         };

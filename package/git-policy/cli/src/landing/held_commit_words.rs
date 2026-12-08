@@ -45,7 +45,9 @@ pub fn counted(count: usize) -> String {
 
 /// The branch as a person reads it,
 /// without the `refs/heads/` every branch carries.
-fn branch_of(reference: &crate::foundation::ref_name::RefName) -> String {
+fn branch_of(
+    reference: &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName
+) -> String {
     // The words name the branch as a shell word, so a name that is not text is shown in the form a person can type.
     return reference.short().spoken();
 }

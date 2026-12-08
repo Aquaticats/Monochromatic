@@ -94,7 +94,7 @@ fn the_awaited_settle_answers_what_the_synchronous_one_answers() {
     .expect("intent");
     let mut awaited_said: Vec<u8> = Vec::new();
     let awaited_action: MergeRecoveryAction =
-        crate::foundation::lazy_runtime::run_on_runtime(async {
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
             return settle_failed_merge_awaiting(
                 &place(&awaited),
                 awaited_record.as_path(),
@@ -158,7 +158,7 @@ fn the_awaited_settle_answers_what_the_synchronous_one_answers() {
             .as_slice(),
     )
     .expect("intent");
-    let refused: MergeRefusal = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let refused: MergeRefusal = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         let mut said: Vec<u8> = Vec::new();
         return settle_failed_merge(
             &place(&refused_world),

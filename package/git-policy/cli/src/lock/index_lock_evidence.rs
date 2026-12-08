@@ -322,9 +322,9 @@ fn is_missing(error: &std::io::Error) -> bool {
 /// parsePidFileText('pid 42\n') // 42
 /// ```
 pub fn parse_pid_file_text(text: &str) -> Option<i64> {
-    let trimmed: &str = crate::foundation::js_text::trim_javascript_end(text);
+    let trimmed: &str = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript_end(text);
     let digits: &str = trimmed.strip_prefix("pid ")?;
-    return crate::foundation::js_text::decimal_attempt(digits);
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::decimal_attempt(digits);
 }
 
 /// What:
@@ -401,9 +401,9 @@ pub fn read_pid_file_evidence(
     pid_path: &Path,
     resolve: fn(i64) -> PidProcess,
 ) -> PidFile {
-    let text: String = match crate::foundation::plain_file::read_plain_file(
+    let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
         pid_path,
-        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
     ) {
         Ok(bytes) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
         Err(error) if is_missing(&error) => return PidFile::Absent,
@@ -638,7 +638,7 @@ fn gather_when(
     if let PidFile::Owner(pid, process) = &pid_file
         && process.names_git()
     {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "gatherIndexLockEvidence",
             format!("PID file proves live owner {pid}").as_str(),
         );

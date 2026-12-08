@@ -188,7 +188,7 @@ export function isAbove({
 /**
  The module one `crate::` path names: the first name of it the plan places.
 
- `crate::foundation::private_storage` names the module `private_storage` in the folder `foundation`, and `crate::lock`
+ `crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files` names the module `private_storage` in the folder `foundation`, and `crate::lock`
  names the folder's own module, so a path is read name by name and the first one the data knows is the module.
 
  @param segments - the path's names, in the order the text writes them

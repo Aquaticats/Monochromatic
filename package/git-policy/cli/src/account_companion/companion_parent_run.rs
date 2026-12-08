@@ -123,7 +123,7 @@ pub(super) fn run_the_check(
     let mut mount_table: Vec<u8> =
         vec![
             0;
-            usize::try_from(crate::foundation::plain_file::MOUNT_TABLE_LIMIT).unwrap_or(1 << 22)
+            usize::try_from(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::MOUNT_TABLE_LIMIT).unwrap_or(1 << 22)
         ];
     let child: libc::pid_t =
         match start_the_child(&buffers, &writing, switch, mount_table.as_mut_slice()) {

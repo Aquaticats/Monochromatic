@@ -241,7 +241,7 @@ fn request(
         repository: root.to_path_buf(),
         common_dir,
         git_dir: git_dir.to_path_buf(),
-        reference: git_policy_cli::foundation::ref_name::RefName::from_text(
+        reference: git_policy_cli::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             format!("refs/heads/{branch}").as_str(),
         ),
         base: query(&["rev-parse", "HEAD"]),

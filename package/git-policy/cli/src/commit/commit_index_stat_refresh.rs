@@ -192,7 +192,7 @@ pub fn refresh_named_stat_data(
         Err(error) => return without_the_refresh(index, error.to_string().as_str()),
     };
     if output.code.is_some_and(keeps_the_refresh) {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "refreshStatData",
             format!(
                 "{} holds the stat data of {} paths now",
@@ -235,7 +235,7 @@ pub fn refresh_stat_data(
         Err(error) => return without_the_refresh(index, error.to_string().as_str()),
     };
     if output.code.is_some_and(keeps_the_refresh) {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "refreshStatData",
             format!("{} holds the worktree's stat data now", index.display()).as_str(),
         );
@@ -262,7 +262,7 @@ fn without_the_refresh(
     index: &Path,
     why: &str,
 ) -> bool {
-    crate::foundation::diagnostic_log::debug(
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "refreshStatData",
         format!("the refresh of {} was not kept: {why}", index.display()).as_str(),
     );

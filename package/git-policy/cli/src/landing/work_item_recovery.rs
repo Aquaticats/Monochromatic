@@ -15,7 +15,7 @@
 //! for (const stale of claimed.filter(expired)) requeue(stale)
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::work_item_ids_and_names::is_valid_id;
 use crate::landing::work_item_record::WorkItem;
@@ -452,10 +452,10 @@ fn recover(
     }
     // A record that cannot be read after it was taken is settled like one that cannot be decoded: leaving it in `recovering`
     //  would have every later pass take it, fail the same way, and keep the service waiting on it for good.
-    //  A named pipe at its name answers as unreadable at once (`crate::foundation::plain_file::read_plain_text`), where a plain read would
+    //  A named pipe at its name answers as unreadable at once (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text`), where a plain read would
     //  wait for a writer that may never come.
     let failed_folder: PathBuf = state_directory(work_dir, FAILED);
-    let Ok(text) = crate::foundation::plain_file::read_plain_text(owned.as_path()) else {
+    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(owned.as_path()) else {
         // The folder is made first, as the queue's own writer makes it, so a queue whose `failed` folder was removed still
         //  settles the record instead of taking it again every pass.
         return (create_private_directory_all(failed_folder.as_path()).is_ok()

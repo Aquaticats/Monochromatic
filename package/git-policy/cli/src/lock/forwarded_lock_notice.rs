@@ -20,7 +20,7 @@
 //! const notice = forwardedLockNotice({ word: 'fetch', globalPrefix, environment, judge }); process.stderr.write(notice);
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::invocation::child_environment::environment_value;
 use crate::lock::stale_ref_lock_judge::Judge;
 use crate::lock::stale_ref_locks::clear_stale_ref_locks;

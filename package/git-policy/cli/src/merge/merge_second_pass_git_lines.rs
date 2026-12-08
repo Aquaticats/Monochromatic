@@ -108,7 +108,7 @@ pub(super) async fn merge_with_git_lines(
     // The labels are made unguessable for every merge, because Git does not escape the markers it writes: a line of the
     // file that looks like a marker of its own cannot be told from a region by the count alone, and Git's status stops
     // counting at `CONFLICT_STATUS_CEILING`.
-    let nonce: String = match crate::foundation::random_id::random_uuid() {
+    let nonce: String = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid() {
         Ok(made) => made,
         Err(error) => {
             return Err(format!(

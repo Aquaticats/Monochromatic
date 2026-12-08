@@ -16,7 +16,7 @@
 //! const foreign = await isForeign(shared, gitDir); // true | false | undefined
 //! ```
 
-use crate::foundation::blocking_job::run_blocking_job;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
 use crate::service::service_instance::instance_of;
 use crate::service::service_protocol_messages_and_name_checks::{
     FailureCode,

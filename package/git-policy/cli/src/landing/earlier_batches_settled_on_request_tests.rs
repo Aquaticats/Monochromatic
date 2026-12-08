@@ -22,8 +22,8 @@ use super::tests::{
     request,
 };
 use super::*;
-use crate::foundation::what_a_fold_is_given_and_what_it_answers::earlier_journals_folder;
-use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::what_a_fold_is_given_and_what_it_answers::earlier_journals_folder;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::landing::earlier_service_journal_adopted::{
     RequestedSettlement,
     UnansweredBatch,

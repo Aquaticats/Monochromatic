@@ -193,7 +193,7 @@ mod statement {
 /// const THE_WAIT_FOR_A_HELD_STREAM_OWES = BUILD_DEADLINE + OUTPUT_DRAIN_AFTER_EXIT + PROCESS_SCAN_CEILING; // 4 s
 /// const A_CONTROLS_WINDOW = THE_WAIT_FOR_A_HELD_STREAM_OWES * 2; // 8 s
 /// ```
-const THE_WAIT_FOR_A_HELD_STREAM_OWES: Duration = crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE
+const THE_WAIT_FOR_A_HELD_STREAM_OWES: Duration = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE
     .saturating_add(crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT)
     .saturating_add(crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING);
 
@@ -932,7 +932,7 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
         "the wait for a step whose output a program it started held open did not answer inside the window this control \
          gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step ended of \
          {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
-        crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE,
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE,
         crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
         crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
     );
@@ -996,7 +996,7 @@ fn a_step_whose_standard_error_is_held_open_returns_its_answer() {
         "the wait for a step whose output a program it started held open did not answer inside the window this control \
          gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step ended of \
          {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
-        crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE,
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE,
         crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
         crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
     );
@@ -1027,8 +1027,8 @@ fn a_step_whose_watch_had_no_task_ends_at_its_ceiling_and_says_so() {
         module_path!(),
         "a_step_whose_watch_had_no_task_ends_at_its_ceiling_and_says_so",
         || {
-            let refused: crate::foundation::lazy_runtime::RefusalForTheControl =
-                crate::foundation::lazy_runtime::a_control_refuses_every_task();
+            let refused: crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::RefusalForTheControl =
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::a_control_refuses_every_task();
             let sink: SharedSink = SharedSink::default();
             let mut command: Command = Command::new("sleep");
             command.arg("6").stdin(Stdio::null());
@@ -1226,14 +1226,14 @@ fn processes_of_this_control_group() -> (u64, Option<u64>) {
 /// the round that ran the gate read that line as the failure's cause and could not tell which limit refused
 ///  the thread (issue 6590).
 /// No limit did.
-/// The refusal is `crate::foundation::lazy_runtime::a_control_refuses_every_task`,
+/// The refusal is `crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::a_control_refuses_every_task`,
 /// the stand-in a control
 ///  arms for a system that cannot make another thread,
 /// and that gate's own suite container held 504 to 576 of its 1,024 processes
 ///  while the line was said.
 /// So a reader who meets the sentence in a log knows a control may have said it,
 /// while a release that a
-///  real limit refuses says the sentence `crate::foundation::scoped_start::refused_thread_sentence` words,
+///  real limit refuses says the sentence `crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::refused_thread_sentence` words,
 /// with the system's own error beside it (issue 6476).
 ///  This control reads the three limits that sentence sends a person to,
 /// in the process the stand-in stands in,
@@ -1248,8 +1248,8 @@ fn the_thread_a_watch_is_refused_is_no_limit_this_process_reached() {
         module_path!(),
         "the_thread_a_watch_is_refused_is_no_limit_this_process_reached",
         || {
-            let refused: crate::foundation::lazy_runtime::RefusalForTheControl =
-                crate::foundation::lazy_runtime::a_control_refuses_every_task();
+            let refused: crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::RefusalForTheControl =
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::a_control_refuses_every_task();
             // What:     every figure below is read while the stand-in stands, which is the state a watch is refused in.
             // Why:      a limit read after the stand-in was dropped would answer for a state no watch met.
             //
@@ -1257,7 +1257,7 @@ fn the_thread_a_watch_is_refused_is_no_limit_this_process_reached() {
             // ```ts
             // const aTaskCanRun = tasksCanRun(); const tasks = tasksByOwner(); const limits = limitsOfThisProcess();
             // ```
-            let a_task_can_run: bool = crate::foundation::lazy_runtime::tasks_can_run();
+            let a_task_can_run: bool = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::tasks_can_run();
             let (of_this_account, of_this_machine): (u64, u64) =
                 tasks_of_this_account_and_this_machine();
             let max_processes: Option<u64> = soft_limit_of("Max processes");
@@ -2116,8 +2116,8 @@ fn a_step_that_finishes_inside_its_ceiling_is_answered() {
         module_path!(),
         "a_step_that_finishes_inside_its_ceiling_is_answered",
         || {
-            let refused: crate::foundation::lazy_runtime::RefusalForTheControl =
-                crate::foundation::lazy_runtime::a_control_refuses_every_task();
+            let refused: crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::RefusalForTheControl =
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::a_control_refuses_every_task();
             let sink: SharedSink = SharedSink::default();
             let mut command: Command = Command::new("sh");
             // The helper holds the standard error alone, and the step finishes at once with its whole answer on the standard output.
@@ -2152,7 +2152,7 @@ fn a_step_that_finishes_inside_its_ceiling_is_answered() {
                  control gives it, {A_CONTROLS_WINDOW:?}: twice the build of the runtime's {:?}, the drain after the step \
                  ended of {:?} and the scan of the process table that names the holder of {:?}. It took {waited:?}, and no \
                  watch ran for it, because this control refused every task as a system that refuses a thread does",
-                crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE,
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE,
                 crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
                 crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
             );
@@ -2211,7 +2211,7 @@ fn a_watched_step_that_finished_inside_its_ceiling_is_answered() {
         "the wait for a watched step whose output a program it started held open did not answer inside the window this \
          control gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step \
          ended of {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
-        crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE,
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE,
         crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
         crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
     );
@@ -2384,7 +2384,7 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
         "the control's child ended, so its pin must report it gone"
     );
     let answering: Result<Result<(), tokio::task::JoinError>, tokio::time::error::Elapsed> =
-        crate::foundation::lazy_runtime::run_on_runtime(async move {
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
             let sink: SharedSink = SharedSink::default();
             let flags: WatchFlags = WatchFlags {
                 expired: Arc::new(AtomicBool::new(false)),
@@ -2458,8 +2458,8 @@ fn a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_w
         module_path!(),
         "a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_with_it",
         || {
-            let refused: crate::foundation::lazy_runtime::RefusalForTheControl =
-                crate::foundation::lazy_runtime::a_control_refuses_every_task();
+            let refused: crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::RefusalForTheControl =
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::a_control_refuses_every_task();
             let directory: PathBuf =
                 crate::testing::disposable_test_folders::fixture("child-watch-tree-at-the-ceiling");
             let helper_file: PathBuf = directory.join("helper");

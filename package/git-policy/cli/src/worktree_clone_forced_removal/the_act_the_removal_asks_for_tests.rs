@@ -30,7 +30,7 @@ use super::{
     make_the_act_of_one_requester,
     refuse_the_holders_no_arm_ends,
 };
-use crate::foundation::the_holders_a_forced_removal_hands_over::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::{
     AHeldMount,
     AHolderTheScanNamed,
     TheActToMake,
@@ -337,7 +337,7 @@ fn a_holder_that_left_on_its_own_is_named_as_having_left_and_the_ended_one_keeps
             AHolderTheActWeighed {
                 at: String::from("namespace mnt:[4026532001] holds it at /srv/first"),
                 namespace: String::from("mnt:[4026532001]"),
-                mounts: vec![crate::foundation::the_holders_a_forced_removal_hands_over::AHeldMount {
+                mounts: vec![crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::AHeldMount {
                     mount_id: 1,
                     mount_point: PathBuf::from("/srv/first"),
                 }],
@@ -352,7 +352,7 @@ fn a_holder_that_left_on_its_own_is_named_as_having_left_and_the_ended_one_keeps
             AHolderTheActWeighed {
                 at: String::from("namespace mnt:[4026532002] holds it at /srv/second"),
                 namespace: String::from("mnt:[4026532002]"),
-                mounts: vec![crate::foundation::the_holders_a_forced_removal_hands_over::AHeldMount {
+                mounts: vec![crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::AHeldMount {
                     mount_id: 2,
                     mount_point: PathBuf::from("/srv/second"),
                 }],

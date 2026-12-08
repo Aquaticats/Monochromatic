@@ -57,7 +57,7 @@ fn a_git_that_cannot_read_the_repository_is_no_answer_about_the_head() {
             root.as_path(),
             root.join("no-git-dir").as_path(),
             root.join("no-common").as_path(),
-            &crate::foundation::ref_name::RefName::from_text(reference),
+            &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(reference),
         );
         assert_eq!(asked, Err(FailureCode::Unavailable), "{reference}");
     }
@@ -66,7 +66,7 @@ fn a_git_that_cannot_read_the_repository_is_no_answer_about_the_head() {
         root.as_path(),
         root.join("no-git-dir").as_path(),
         root.join("no-common").as_path(),
-        &crate::foundation::ref_name::RefName::from_text("HEAD"),
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("HEAD"),
         "0".repeat(40).as_str(),
     );
     assert_eq!(moved, Err(FailureCode::Unavailable));
@@ -85,7 +85,7 @@ fn a_head_attached_after_the_last_look_stays_attached() {
     git(world.repo.as_path(), &["checkout", "--quiet", "--detach"]);
     git(world.repo.as_path(), &["branch", "attached", base.as_str()]);
     let mut built: CommitRequest = built_request(&world, "loose", "loose.txt", &[base.as_str()]);
-    built.reference = crate::foundation::ref_name::RefName::from_text("HEAD");
+    built.reference = crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("HEAD");
     let commit: String = built.commit.clone().unwrap_or_default();
     let repo: PathBuf = world.repo.clone();
     hooks::set(

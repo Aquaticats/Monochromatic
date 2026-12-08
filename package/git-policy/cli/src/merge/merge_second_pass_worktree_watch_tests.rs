@@ -138,7 +138,7 @@ const THE_MOST_THE_CALL_MAY_HOLD: u64 = THE_FILES_BYTES / 16;
 ///  Its siblings are `/proc/self/stat`,
 ///  the scheduler's own record of the process,
 ///  and `/proc/self/status`'s `VmSize`,
-///  which `foundation/runtime_limits.rs` reads for the mappings' size.
+///  which `parallel_work_within_a_budget/running_independent_jobs_side_by_side/runtime_limits.rs` reads for the mappings' size.
 /// Why:
 ///  The peak is the figure a read of a large file moves,
 ///  and the kernel keeps it for the process that read.

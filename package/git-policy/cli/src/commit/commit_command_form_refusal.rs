@@ -46,7 +46,7 @@ use crate::commit::rule_commit_region_git_refuses::{
     GitRefusedForm,
     form_git_refuses,
 };
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The transaction Git wrapper,
 ///  whose context the question runs in.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

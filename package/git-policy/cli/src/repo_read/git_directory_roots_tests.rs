@@ -6,7 +6,7 @@
 //! Why:
 //!  The sweep of a stopped child's locks reads these two files when Git has just failed,
 //!  so a pipe at either name would hold every wrapped command in such a repository for ever
-//!  (`crate::foundation::plain_file`;
+//!  (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file`;
 //! issue 6415 for the same shape at the wrapper's own records).
 
 /// The rules under test.

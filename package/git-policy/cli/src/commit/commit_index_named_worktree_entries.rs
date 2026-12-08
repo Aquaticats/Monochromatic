@@ -73,9 +73,9 @@ use crate::commit::commit_index_named_worktree_entries_plain_files::{
 /// and the patterns the selection's pathspec mode makes literal.
 use crate::commit::commit_selection_staging_element_words::pattern_characters_are_literal;
 /// The one read of a private file.
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// The encoder of object-name bytes as hexadecimal digits.
-use crate::foundation::path_bytes_in_records::hex_of_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_bytes;
 /// The whole index file this rewrites:
 /// every entry with its stat data,
 /// and the extensions Git keeps.

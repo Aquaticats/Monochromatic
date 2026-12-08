@@ -34,7 +34,7 @@ fn intent(seq: u64) -> Intent {
         seq,
         repository: PathBuf::from("/work/repo"),
         common_dir: PathBuf::from("/work/repo/.git"),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         old: String::from("a".repeat(40)),
         new: String::from("b".repeat(40)),
         ids: vec![String::from("id-1"), String::from("id-2")],
@@ -240,7 +240,7 @@ fn an_intent_of_an_earlier_release_is_still_read() {
     assert!(read.cleanup.is_none(), "an empty cleanup field names none");
     assert_eq!(
         read.reference,
-        crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main")
     );
 }
 
@@ -268,7 +268,7 @@ fn a_path_that_holds_a_line_break_cannot_add_a_line() {
     let read: Intent = parse_intent(text.as_str()).expect("reads");
     assert_eq!(
         read.reference,
-        crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main")
     );
     assert_eq!(read.repository, sent.repository);
 }
@@ -368,7 +368,7 @@ fn a_damaged_field_of_bytes_is_no_intent_and_never_another_index() {
     let sent: Intent = intent(11);
     let text: String = intent_text(&sent);
     let hexadecimal: String =
-        crate::foundation::path_bytes_in_records::hex_of_path(sent.index.as_path());
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_path(sent.index.as_path());
     let damaged: String = text.replace(
         format!("indexHex={hexadecimal}").as_str(),
         format!("indexHex={}", &hexadecimal[1..]).as_str(),
@@ -399,7 +399,7 @@ fn a_damaged_cleanup_is_no_intent() {
         reftable: false,
     });
     let text: String = intent_text(&sent);
-    let hexadecimal: String = crate::foundation::path_bytes_in_records::hex_of_path(
+    let hexadecimal: String = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_path(
         sent.cleanup.as_ref().expect("a cleanup").git_dir.as_path(),
     );
     let damaged: String = text.replace(

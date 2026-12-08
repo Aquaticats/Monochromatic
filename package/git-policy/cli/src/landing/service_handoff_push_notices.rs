@@ -216,9 +216,9 @@ pub fn held_push_notices(
         };
         // A record that cannot be read still names its commit through its own file name, and its branch is unknown: the line is
         //  said with the branch the record would have carried when it can be read, and without a branch otherwise.
-        //  A named pipe at its name answers as unreadable at once (`crate::foundation::plain_file::read_plain_text`) instead of waiting on.
+        //  A named pipe at its name answers as unreadable at once (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text`) instead of waiting on.
         let text: Option<String> =
-            crate::foundation::plain_file::read_plain_text(&entry.path()).ok();
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(&entry.path()).ok();
         let item: Option<WorkItem> = text.clone().and_then(work_item_of);
         let branch: String = item.as_ref().map_or_else(String::new, branch_of);
         if !branch.is_empty() && record.on_the_remote(branch.as_str(), commit) == OnTheRemote::There
@@ -318,7 +318,7 @@ fn settle_where_a_push_that_was_made_is_kept(
         work_dir,
         crate::landing::work_item_state_directories_and_claim_names::DONE,
     );
-    if crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(done.as_path()).is_err() {
+    if crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(done.as_path()).is_err() {
         return;
     }
     let _settled: std::io::Result<()> =
@@ -476,7 +476,7 @@ pub fn queued_push_notices(
         )
         .join(name.as_str());
         let (commit, reference): (String, String) =
-            match crate::foundation::plain_file::read_plain_text(&path)
+            match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(&path)
                 .ok()
                 .and_then(work_item_of)
             {

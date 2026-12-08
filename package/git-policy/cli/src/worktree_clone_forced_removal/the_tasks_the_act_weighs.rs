@@ -39,13 +39,13 @@
 //! // one entry per task something shows to hold the clone, or a refusal sentence
 //! ```
 
-use crate::foundation::the_holders_a_forced_removal_hands_over::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::{
     AHeldMount,
     AHolderItCannotEnd,
     AHolderTheScanNamed,
 };
 
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };

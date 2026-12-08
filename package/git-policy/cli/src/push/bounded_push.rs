@@ -40,16 +40,16 @@
 //! const { exitCode, output } = await nanoSpawn(gitPath, pushArgs, { cwd, signal: AbortSignal.timeout(deadlineMs) });
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Starts that ride out a short shortage of processes.
 /// The anonymous output file of the push,
 /// made in the per-user scratch directory.
-use crate::foundation::scratch_location::scratch_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::scratch_file;
 /// The diagnostic log of the wrapper.
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
-use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::lock::stopped_git_locks::LockLedger;
 use crate::process::child_awaited_through_a_pidfd::{
     OwnedChild,
@@ -102,7 +102,7 @@ use std::time::Duration;
 const TAG: &str = "monochromatic-git-policy-cli";
 /// The words this program's own notices begin with,
 ///  which the library that builds them takes from here.
-use crate::foundation::wrapper_names_old_and_new::MESSAGE_PREFIX;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::MESSAGE_PREFIX;
 use crate::push::stop_cause_and_words::PUSH_QUEUED_LINE;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::push::stop_cause_and_words::StopCause;

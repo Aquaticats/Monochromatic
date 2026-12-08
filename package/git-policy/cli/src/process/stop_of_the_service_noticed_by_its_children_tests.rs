@@ -17,7 +17,7 @@
 //! so the gate never showed it.
 
 use super::*;
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 
 /// The stop signal the controls record.
 const SIGNAL: libc::c_int = libc::SIGTERM;

@@ -159,7 +159,7 @@ fn fold(
 fn stamps_by_commit(landed: &[LandedCapture]) -> HashMap<&str, u64> {
     let mut stamps: HashMap<&str, u64> = HashMap::with_capacity(landed.len());
     for entry in landed {
-        crate::foundation::collected_elements_looked_at::note_looked_at(1);
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
         stamps.insert(entry.commit.as_str(), entry.captured);
     }
     return stamps;
@@ -271,7 +271,7 @@ fn note_history(
         rest = after;
         if path_next {
             path_next = false;
-            crate::foundation::collected_elements_looked_at::note_looked_at(1);
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
             if let Some(state) = states.get_mut(field) {
                 let Some(known) = commit else {
                     state.unknown = true;
@@ -482,7 +482,7 @@ pub async fn capture_order_of_each_awaiting(
 fn decisions(states: &BTreeMap<Vec<u8>, OrderSoFar>) -> BTreeMap<Vec<u8>, CaptureOrderDecision> {
     let mut decided: BTreeMap<Vec<u8>, CaptureOrderDecision> = BTreeMap::new();
     for (path, state) in states {
-        crate::foundation::collected_elements_looked_at::note_looked_at(1);
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
         decided.insert(path.clone(), decide(*state));
     }
     return decided;

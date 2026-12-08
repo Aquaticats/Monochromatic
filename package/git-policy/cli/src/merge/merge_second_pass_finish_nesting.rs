@@ -35,14 +35,14 @@ use std::path::Path;
 /// The commands of a todo file:
 /// its lines that are neither blank nor comments.
 ///  The file is read as a plain one and to a bound
-///  (`crate::foundation::plain_file::SMALL_FILE_LIMIT`,
+///  (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT`,
 /// one line per commit,
 /// so a list past it is more than 13,000 commits),
 /// because a named pipe at a todo file holds the finish for ever otherwise.
 fn todo_commands(path: &Path) -> usize {
-    let Ok(text) = crate::foundation::plain_file::read_plain_text_at(
+    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at(
         path,
-        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
     ) else {
         return 0;
     };

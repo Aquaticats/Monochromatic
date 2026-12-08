@@ -28,7 +28,7 @@ use crate::commit::capture_invocation_git_questions::{
 /// The one configuration read the invocation's consumers share.
 use crate::config::config_snapshot::ConfigSnapshot;
 /// A reference name as the bytes Git printed it.
-use crate::foundation::ref_name::RefName;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName;
 /// The empty tree's name per object format,
 /// known without a Git process.
 use crate::shadow::empty_tree::empty_tree_name;

@@ -27,17 +27,17 @@
 // `&u8` borrows the byte,
 // as `split` hands it over.
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// The one file look of each read handed to the blocking pool,
 /// so a disk that makes it wait holds no worker of the runtime
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Blocking files,
 /// fsync and the runtime's own shutdown").
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The process's one runtime,
 /// entered once by each synchronous face.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 /// Running real Git for a blob hash,
 /// on either face.
@@ -486,7 +486,7 @@ pub fn the_repository_records_file_modes(
         Ok(found) => found,
         // A read the runtime refused proves nothing, so the strict answer is kept.
         Err(refusal) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "theRepositoryRecordsFileModes",
                 format!("core.filemode could not be read, so it counts as recorded: {refusal}")
                     .as_str(),

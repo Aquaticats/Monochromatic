@@ -42,16 +42,16 @@
 //! const later = await settleRemovals(commonDir); // on the next command
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
-use crate::foundation::path_bytes_in_records as path_bytes;
-use crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX;
-use crate::foundation::plain_file::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records as path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::GITDIR_HEX_PREFIX;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use crate::foundation::private_storage::write_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::landing::work_item_claim_taking::find_claim;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WORK_DIRECTORY;

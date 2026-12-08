@@ -509,7 +509,7 @@ fn a_capture_ref_a_lock_blocked_is_deleted_by_the_next_call() {
     let mut locked: RecoveryPlace = place(&world);
     locked.git.real_git = shim;
     let run_cleanup = |place: RecoveryPlace, kept_record: PathBuf, kept_intent: MergeIntent| {
-        return crate::foundation::lazy_runtime::run_on_runtime(async move {
+        return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
             return crate::merge::merge_isolation_recovery_cleanup::drop_the_records_refs_then_the_record(
                 &place,
                 place.cwd.as_path(),

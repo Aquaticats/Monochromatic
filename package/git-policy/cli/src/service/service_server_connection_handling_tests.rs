@@ -291,7 +291,7 @@ fn a_request_at(
         repository: PathBuf::from("/nowhere"),
         common_dir: PathBuf::from("/nowhere/.git"),
         git_dir: git_dir.to_path_buf(),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         base: "a".repeat(40),
         changes: Vec::new(),
         message: String::from("m\n"),
@@ -970,7 +970,7 @@ async fn hold_every_place(places: usize) -> Arc<std::sync::Barrier> {
         entered.push(said_waits);
         let held_by_this_job: Arc<std::sync::Barrier> = Arc::clone(&gate);
         let _holding = tokio::spawn(async move {
-            let _held = crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+            let _held = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                 move || {
                     let _said = said.send(());
                     // What: the job holds its place until the caller lets every place go, under the file's window.
@@ -1031,7 +1031,7 @@ fn a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held() {
                 a_request_at(Path::new("/srv/repo/gitdir"), "held-pool"),
             )));
             request_line.push('\n');
-            let outcome = crate::foundation::lazy_runtime::run_on_runtime(async move {
+            let outcome = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
         let gate: Arc<std::sync::Barrier> = hold_every_place(places).await;
         // The client connects and sends a commit that names this worktree's own Git directory, which is the shape every
         //  commit of a service that knows its worktree has: the check of whose the request is asks no thread.

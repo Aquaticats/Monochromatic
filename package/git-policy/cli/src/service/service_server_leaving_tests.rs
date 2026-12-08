@@ -151,7 +151,7 @@ fn hold_before_a_batch_is_synced() -> (tokio::sync::oneshot::Sender<()>, Arc<Ato
     // ```ts
     // spawn(async () => { await reachedWait; told.value = true; });
     // ```
-    let _watching = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+    let _watching = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
         let _said = reached_wait.await;
         told.store(true, Ordering::SeqCst);
     })

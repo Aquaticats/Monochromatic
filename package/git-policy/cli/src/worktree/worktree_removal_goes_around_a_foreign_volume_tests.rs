@@ -696,7 +696,7 @@ fn a_left_in_place_record_that_is_a_named_pipe_is_answered_at_once() {
 ///   The record is removed only once its line is known written,
 ///  and the write itself answers before the line is written:
 ///  the thread's answer is what tells the two apart
-///  (`foundation/standard_error_off_the_calling_thread.rs`).
+///  (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_off_the_calling_thread.rs`).
 ///  No later command in that worktree would ever show anything,
 ///  so a line nobody could read is the only statement the path still taken has.
 #[test]

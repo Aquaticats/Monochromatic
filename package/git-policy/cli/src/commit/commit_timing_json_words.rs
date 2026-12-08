@@ -15,7 +15,7 @@
 //! ```
 
 /// The one quote every name in a record is written with.
-use crate::foundation::json_record::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 /// The landing figures a service of this release answers with.
 use crate::service::service_protocol_messages_and_name_checks::LandingFigures;
 /// `Duration` is an elapsed stretch of time from the monotonic clock.

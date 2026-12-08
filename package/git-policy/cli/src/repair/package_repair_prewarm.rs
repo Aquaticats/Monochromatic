@@ -27,8 +27,8 @@
 //! handOverPrewarm({ realGit, commonDir, destination, entries, notices }); // enqueue one `prewarm` item, wake the service
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::iso_time::now_iso_never_the_same_twice;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice;
 use crate::landing::service_commit_input_notes_and_embedded_commit::managed_client_config;
 use crate::landing::service_messages::render;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
@@ -291,7 +291,7 @@ pub fn object_name_of(
     text.push(b'\n');
     text.extend_from_slice(queued_at.as_bytes());
     let digest: [u8; 32] = crate::subvolume::subvolume_sha::sha256(text.as_slice());
-    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(&digest[..20]);
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(&digest[..20]);
 }
 
 /// What:

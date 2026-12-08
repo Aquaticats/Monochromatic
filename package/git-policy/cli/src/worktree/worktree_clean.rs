@@ -38,9 +38,9 @@
 //! const clean = await checkClean({ root, gitDir, commonDir }); // { headCommit, headTree } or throws a reason
 //! ```
 
-use crate::foundation::blocking_job::BlockingJobError;
-use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::worktree::worktree_clean_stat_verdicts::CleanRefusal;
@@ -245,7 +245,7 @@ pub fn check_clean(
     return match run_on_runtime(check_clean_awaiting(context, root, git_dir, common_dir)) {
         Ok(verdict) => verdict,
         Err(refusal) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "checkClean",
                 format!(
                     "the tracked files and the untracked scan run one after another ({refusal})"

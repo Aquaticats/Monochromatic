@@ -32,7 +32,7 @@
 //   `split` takes this function by path where a closure would otherwise stand.
 //
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 use crate::commit::commit_index_selection::IndexSelection;
 use crate::commit::commit_selection_staging::pathspec_base;
@@ -45,7 +45,7 @@ use crate::commit::commit_selection_staging_selection::{
     selection_items,
 };
 use crate::commit::private_index_request::indexed_request;
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,
     read_regular_file,
 };

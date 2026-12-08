@@ -17,7 +17,7 @@
 
 /// The status a usage,
 /// configuration or wrapper failure ends with.
-use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The announced query's own answer,
 /// printed after Git answered.
 use crate::invocation::announced_query::printable_after;

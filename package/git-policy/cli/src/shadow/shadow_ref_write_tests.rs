@@ -2,7 +2,7 @@
 //! on both ref backends.
 
 use super::*;
-use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::shadow::shadow_refs::{
     SnapshotSources,
     list_real_refs,
@@ -125,7 +125,7 @@ fn packed_refs_skip_the_target_and_symbolic_refs() {
     assert_eq!(
         format_packed_refs(
             &refs,
-            &crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+            &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main")
         ),
         b"# pack-refs with: sorted \n2222222222222222222222222222222222222222 refs/tags/v1\n"
             .to_vec()
@@ -186,8 +186,8 @@ fn files_shadow_snapshots_refs_and_points_head_at_the_branch() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/main",
         )),
         &Base::Commit(head.clone()),
@@ -236,8 +236,8 @@ fn a_files_snapshot_writes_every_ref_without_a_git_start() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/main",
         )),
         &Base::Commit(head.clone()),
@@ -285,7 +285,7 @@ fn a_files_detached_head_is_written_where_git_reads_it() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         &SymbolicHead::Detached,
         &Base::Commit(head.clone()),
     )
@@ -323,8 +323,8 @@ fn a_files_target_that_is_a_symbolic_ref_is_written_at_the_end_of_its_chain() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/alias"),
-        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/alias"),
+        &SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/alias",
         )),
         &Base::Commit(head.clone()),
@@ -366,8 +366,8 @@ fn the_files_snapshot_is_not_synced() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/main",
         )),
         &Base::Commit(head),
@@ -394,7 +394,7 @@ fn detached_shadow_head_is_the_base() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::foundation::ref_name::RefName::from_text("HEAD"),
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("HEAD"),
         &SymbolicHead::Detached,
         &Base::Commit(head.clone()),
     )
@@ -430,7 +430,7 @@ fn detached_without_a_base_fails() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::foundation::ref_name::RefName::from_text("HEAD"),
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("HEAD"),
         &SymbolicHead::Detached,
         &Base::Unborn,
     )
@@ -459,8 +459,8 @@ fn unborn_branch_has_no_target_ref() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/main",
         )),
         &Base::Unborn,
@@ -515,8 +515,8 @@ fn reftable_shadow_snapshots_refs_in_one_transaction() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Reftable),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/main",
         )),
         &Base::Commit(head.clone()),
@@ -654,8 +654,8 @@ fn the_files_snapshot_keeps_a_name_that_is_not_text() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/main",
         )),
         &Base::Commit(head.clone()),
@@ -685,8 +685,8 @@ fn the_reftable_snapshot_keeps_a_name_that_is_not_text() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Reftable),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/main",
         )),
         &Base::Commit(head.clone()),
@@ -761,8 +761,8 @@ fn a_snapshot_of_many_refs_starts_no_git_child() {
             repo.as_path(),
             shadow.as_path(),
             &sources_of(repo.as_path(), RefFormat::Files),
-            &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-            &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
+            &SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
                 "refs/heads/main",
             )),
             &Base::Commit(head.clone()),
@@ -816,8 +816,8 @@ fn a_ref_name_the_reader_declines_asks_git_for_the_whole_listing() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/main",
         )),
         &Base::Commit(head.clone()),
@@ -881,8 +881,8 @@ fn a_linked_worktree_keeps_its_own_namespaces_without_a_git_child() {
             RefFormat::Files,
             "sha1",
         ),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/side"),
-        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/side"),
+        &SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/side",
         )),
         &Base::Commit(head.clone()),

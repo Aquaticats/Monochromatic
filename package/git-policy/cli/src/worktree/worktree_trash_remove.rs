@@ -230,7 +230,7 @@ fn make_writable(
         return;
     }
     if let Err(error) = dir.set_permissions(std::fs::Permissions::from_mode(mode | 0o700)) {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             TAG,
             format!("{} keeps its mode ({error})", shown.path().display()).as_str(),
         );

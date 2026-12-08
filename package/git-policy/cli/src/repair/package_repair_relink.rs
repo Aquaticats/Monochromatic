@@ -37,7 +37,7 @@
 //!   and the add's own directories a relative search path is read from.
 
 /// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the client configuration every session of this wrapper reaches a service with.
 use crate::landing::service_commit_input_notes_and_embedded_commit::managed_client_config;
 use crate::landing::service_messages::render;
@@ -120,7 +120,7 @@ pub fn hand_over_to_the_service(
     common_dir: &Path,
     destination: &Path,
     entry: &RelinkEntry,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 ) -> Result<WrittenRecord, NotTaken> {
     return hand_over_with(
         real_git,
@@ -154,7 +154,7 @@ pub fn hand_over_with(
     destination: &Path,
     entry: &RelinkEntry,
     reach: &Reach<'_>,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 ) -> Result<WrittenRecord, NotTaken> {
     let item: WorkItem = item_of(common_dir, destination, entry, start).map_err(not_written)?;
     let work_dir: PathBuf = work_directory(common_dir);
@@ -417,7 +417,7 @@ pub(super) type TheHandOver = (
     PathBuf,
     PathBuf,
     RelinkEntry,
-    crate::foundation::start_directory::StartDirectory,
+    crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 );
 
 /// Relink controls stay out of the release executable.

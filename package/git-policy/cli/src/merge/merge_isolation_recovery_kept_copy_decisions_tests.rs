@@ -74,7 +74,7 @@ fn a_copy_an_earlier_release_left_of_the_merges_own_file_is_put_back() {
     .expect("the copy");
     std::fs::remove_file(location.as_path()).expect("the path a killed take emptied");
     let mut said: Vec<u8> = Vec::new();
-    crate::foundation::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
         &place(&world).git,
         world.repo.as_path(),
         world.git_dir.as_path(),
@@ -135,7 +135,7 @@ fn a_copy_an_earlier_release_left_of_newer_bytes_stays_and_is_recorded() {
     std::fs::write(aside.as_path(), b"the person's own newer bytes\n").expect("the copy");
     std::fs::remove_file(location.as_path()).expect("the path a killed take emptied");
     let mut said: Vec<u8> = Vec::new();
-    crate::foundation::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
         &place(&world).git,
         world.repo.as_path(),
         world.git_dir.as_path(),
@@ -197,7 +197,7 @@ fn a_copy_the_persons_file_holds_again_is_removed() {
     std::fs::write(aside.as_path(), b"mine\n").expect("the copy");
     std::fs::write(location.as_path(), b"mine\n").expect("the person's file holds the same bytes");
     let mut said: Vec<u8> = Vec::new();
-    crate::foundation::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
         &place(&world).git,
         world.repo.as_path(),
         world.git_dir.as_path(),
@@ -245,7 +245,7 @@ fn a_kept_copy_is_decided_once_more_and_ends_when_the_file_holds_its_bytes() {
     let kept: &[u8] = b"the person's own newer bytes\n";
     std::fs::write(aside.as_path(), kept).expect("the copy");
     let mut said: Vec<u8> = Vec::new();
-    crate::foundation::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
         &place(&world).git,
         world.repo.as_path(),
         world.git_dir.as_path(),

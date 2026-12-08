@@ -183,7 +183,7 @@ fn held_batch(world: &World) -> Held {
         seq: SEQ,
         repository: repo.clone(),
         common_dir: git_dir.clone(),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         old: base,
         new: held_commit.clone(),
         ids: vec![String::from("request-1")],

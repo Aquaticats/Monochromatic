@@ -22,8 +22,8 @@
 
 /// How the wrapper names its own data folder inside a Git directory,
 ///  and whether an identifier is one of its transaction names.
-use crate::foundation::random_id::is_canonical_uuid;
-use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER;
 /// The absent hooks directory the wrapper's own overrides use.
 use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
 /// The two names the wrapper's shadow hooks-off path spells.

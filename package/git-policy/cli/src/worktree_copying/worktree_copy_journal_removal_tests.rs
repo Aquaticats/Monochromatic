@@ -31,8 +31,8 @@ fn a_walk_queued_before_its_start_was_refused_never_deletes_data_written_after_t
             // The runtime is built while threads are allowed, and the refusal that follows is this control's own.
             let_threads_start_again().expect("threads start again while the runtime is built");
             // One blocking place, so the one job that starts after the refusal has the queued walk to run.
-            crate::foundation::lazy_runtime::cap_workers(1);
-            crate::foundation::lazy_runtime::run_on_runtime(async {}).expect("the runtime builds");
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(1);
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {}).expect("the runtime builds");
             let root: PathBuf = fixture("journal-removal-queued-walk");
             let stage: PathBuf = root.join("stage");
             std::fs::create_dir_all(stage.as_path()).expect("stage");
@@ -49,8 +49,8 @@ fn a_walk_queued_before_its_start_was_refused_never_deletes_data_written_after_t
                 .expect("a later writer's file");
 
             let_threads_start_again().expect("a thread becomes free for the queued walk");
-            let drained = crate::foundation::lazy_runtime::run_on_runtime(
-                crate::foundation::blocking_job::run_blocking_job(|| ()),
+            let drained = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job(|| ()),
             );
             assert!(
                 matches!(drained, Ok(Ok(()))),

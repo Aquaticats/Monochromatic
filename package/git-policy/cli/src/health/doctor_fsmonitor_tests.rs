@@ -9,8 +9,8 @@
 //! and every home and global file is a fixture.
 
 use super::*;
-use crate::foundation::a_finished_command::Finished;
 use crate::health::doctor::doctor_action;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::a_finished_command::Finished;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -28,7 +28,7 @@ fn fsmonitor_of(
     context: &GitContext,
     cwd: &Path,
 ) -> String {
-    return crate::foundation::lazy_runtime::run_on_runtime(fsmonitor_report(context, cwd))
+    return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(fsmonitor_report(context, cwd))
         .expect("the runtime");
 }
 

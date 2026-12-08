@@ -19,7 +19,7 @@
 //! const quietStatus = checkoutLikeGitWith({ plan, bound, runGit }, indexPath, true);
 //! ```
 
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::worktree::worktree_add_binding::{
     Bound,
     verify_association,

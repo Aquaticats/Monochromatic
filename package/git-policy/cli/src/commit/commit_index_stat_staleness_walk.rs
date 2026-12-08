@@ -25,13 +25,13 @@ use crate::commit::commit_index_stat_staleness_worktree_file::{
 };
 /// The threads an independent set of items may use,
 ///  as the neighbouring file-tree jobs derive them.
-use crate::foundation::parallel_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     BudgetRequest,
     HostResources,
     SLICE_MEMORY,
     worker_budget,
 };
-use crate::foundation::side_by_side_threads::run_all_side_by_side;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_all_side_by_side;
 /// An entry of the whole index,
 ///  and what one slice of the walk needs.
 use crate::index::index_full::FullEntry;

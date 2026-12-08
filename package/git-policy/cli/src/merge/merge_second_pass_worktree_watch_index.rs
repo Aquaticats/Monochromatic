@@ -36,7 +36,7 @@
 //! const holds: boolean = indexHoldsConflictStages('.git/index', ObjectFormat.Sha1, INDEX_LIMIT_BYTES);
 //! ```
 
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::open_regular_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file;
 use crate::repo_read::repo_read_index::INTENT_TO_ADD;
 use crate::repo_read::repo_read_object::name_length;
 use crate::repo_read::repo_read_object_format::ObjectFormat;

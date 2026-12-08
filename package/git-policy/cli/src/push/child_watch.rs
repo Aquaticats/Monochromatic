@@ -56,7 +56,7 @@
 
 /// The watcher task,
 /// started on the process's runtime.
-use crate::foundation::lazy_runtime::spawn_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 /// The longest quiet gap of each step,
 /// kept for the timing records.
 use crate::process::quiet_ledger;
@@ -200,7 +200,7 @@ impl ChildWatch {
             terms,
             after_the_stop,
             stop,
-            crate::foundation::lazy_runtime::tasks_can_run(),
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::tasks_can_run(),
         );
     }
 
@@ -291,7 +291,7 @@ impl ChildWatch {
             true => None,
             false => {
                 let refusal: String = no_watcher_text(waiting_for);
-                crate::foundation::diagnostic_log::warn("childWatch", refusal.as_str());
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("childWatch", refusal.as_str());
                 Some(refusal)
             }
         };
@@ -488,7 +488,7 @@ impl ChildWatch {
     /// the very task that
     ///  would end them cannot run,
     /// so every watch of a round pays the whole bound.
-    /// Measured on 2026-11-08 (`foundation/parallel_runner_on_the_runtime_awaiting_tests.rs`,
+    /// Measured on 2026-11-08 (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/parallel_runner_on_the_runtime_awaiting_tests.rs`,
     /// `an_item_may_await_a_git_child`):
     /// four awaited Git steps took 38.2 s with the drop and 10.8 ms with this call,
     /// and one awaited step alone took 19.1 s

@@ -14,9 +14,9 @@
 //! }
 //! ```
 
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::foundation::parallel_runner_on_the_runtime::LinesToTheConsumer;
-use crate::foundation::parallel_runner_on_the_runtime_awaiting::OrderedAwaitingWork;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime::LinesToTheConsumer;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime_awaiting::OrderedAwaitingWork;
 use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,

@@ -383,7 +383,7 @@ fn stage_from_the_pack(
             correction.after.as_ref(),
             format,
         );
-        blobs.push(crate::foundation::path_bytes_in_records::hex_of_bytes(
+        blobs.push(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_bytes(
             name.as_slice(),
         ));
     }

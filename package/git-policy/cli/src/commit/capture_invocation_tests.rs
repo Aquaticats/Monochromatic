@@ -16,7 +16,7 @@ use crate::commit::git_report_answers::{
 /// The count of answers the one layout query prints,
 ///  read by the control that hands the report reader its own answers.
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::repo_read::ref_files::tests::{
     Probe,
     probe,
@@ -69,7 +69,7 @@ fn branch_layout_names_the_branch_and_the_store() {
         capture_invocation_layout(&git_context(), repo.as_path(), false).expect("layout");
     assert_eq!(
         layout.symbolic_head,
-        SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/main"
         ))
     );
@@ -144,7 +144,7 @@ fn a_plain_head_starts_no_symbolic_ref() {
         capture_invocation_layout(&context, repo.as_path(), false).expect("layout");
     assert_eq!(
         branch.symbolic_head,
-        SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/main"
         ))
     );
@@ -187,7 +187,7 @@ fn a_declined_head_falls_back_to_git() {
         capture_invocation_layout(&context, repo.as_path(), false).expect("layout");
     assert_eq!(
         layout.symbolic_head,
-        SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/main"
         ))
     );
@@ -217,7 +217,7 @@ fn a_declined_head_falls_back_to_git() {
     assert_eq!(reftable.ref_format, RefFormat::Reftable);
     assert_eq!(
         reftable.symbolic_head,
-        SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+        SymbolicHead::Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
             "refs/heads/trunk"
         ))
     );
@@ -253,7 +253,7 @@ fn a_head_rewritten_after_the_capture_is_seen_by_the_next_call() {
     assert_eq!(
         resolve_symbolic_head(&context, repo.as_path(), &ref_files),
         Ok(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/other")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/other")
         ))
     );
     remove(root.as_path());

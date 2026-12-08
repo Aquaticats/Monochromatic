@@ -35,10 +35,10 @@
 
 /// The one job of the blocking pool that makes the step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime.
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The same rename as a job of the blocking pool,
 /// and what it came to.
-use crate::foundation::rename_that_never_replaces::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::{
     TheAnswerOfARename,
     rename_noreplace_on_the_blocking_pool,
 };

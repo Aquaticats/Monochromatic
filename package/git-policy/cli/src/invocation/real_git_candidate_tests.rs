@@ -21,7 +21,7 @@ use super::{
     is_wrapper_launcher,
     record_names_this_wrapper,
 };
-use crate::foundation::wrapper_names_old_and_new::PROGRAM;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::PROGRAM;
 /// What:
 ///  `output_of_within_bound` runs a command this control built and answers its output,
 ///  waiting on this thread for no longer than the ceiling it is given;

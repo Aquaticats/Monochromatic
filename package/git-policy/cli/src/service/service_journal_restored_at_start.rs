@@ -78,7 +78,7 @@ pub fn restored_within(
         instance.clone(),
     );
     let restored =
-        crate::foundation::work_awaited_within_a_ceiling::work_within(ceiling, move || {
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within(ceiling, move || {
             // A control holds this read on the thread that runs it, which is this read's own and not the thread that set the hold.
             #[cfg(test)]
             {

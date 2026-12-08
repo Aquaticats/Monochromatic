@@ -183,10 +183,10 @@ impl RealLinkProbe {
             let text: Vec<u8> = match &self.table_text {
                 Some(given) => given.clone(),
                 // The table's length is the system's state: a container's namespace can hold tens of thousands of mounts,
-                //  and a table past the bound is not read (`crate::foundation::plain_file::MOUNT_TABLE_LIMIT`).
-                None => crate::foundation::plain_file::read_plain_file(
+                //  and a table past the bound is not read (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::MOUNT_TABLE_LIMIT`).
+                None => crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
                     Path::new(MOUNTINFO_PATH),
-                    crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
+                    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::MOUNT_TABLE_LIMIT,
                 )
                 .unwrap_or_default(),
             };

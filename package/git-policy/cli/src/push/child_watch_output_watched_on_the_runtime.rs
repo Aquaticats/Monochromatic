@@ -33,7 +33,7 @@
 
 /// Whether a task can run on this process's runtime at all,
 /// which is the question the rest of this run asks.
-use crate::foundation::lazy_runtime::tasks_can_run;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::tasks_can_run;
 /// The child the wrapper adopted and the pidfd its end is awaited through.
 use crate::process::child_awaited_through_a_pidfd::adopt;
 /// The captured output of a step that is never ended,
@@ -124,7 +124,7 @@ async fn output_of_a_step_left_running(
     let finished: std::io::Result<ExitStatus> = if waiting {
         // The child moves to a task that waits for it and is reaped there, so this command can stop waiting and the child goes on.
         let (sender, receiver) = tokio::sync::oneshot::channel::<std::io::Result<ExitStatus>>();
-        let handed_over = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+        let handed_over = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
             let status: std::io::Result<ExitStatus> = owned.wait().await;
             // The command may have stopped waiting; a closed channel is that case, and there is nobody to tell.
             let _abandoned = sender.send(status);

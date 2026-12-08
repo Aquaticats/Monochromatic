@@ -20,11 +20,11 @@
 //! await installLeaves({ stageRoot, destinationRoot, entries, leaves, created });
 //! ```
 
-use crate::foundation::parallel_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     HostResources,
     sliced_workers,
 };
-use crate::foundation::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
@@ -75,7 +75,7 @@ use std::sync::Arc;
 /// const PARALLEL_INSTALL_MIN_LEAVES = PARALLEL_BREAK_EVEN_ENTRIES;
 /// ```
 pub(crate) const PARALLEL_INSTALL_MIN_LEAVES: usize =
-    crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES;
 
 /// What:
 ///  Install one staged entry unless something is already at its destination.
@@ -205,7 +205,7 @@ pub(crate) fn install_leaves(
     leaves: &[usize],
     created: &mut Vec<InstalledPath>,
 ) -> Result<(), WorktreeCopyError> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(install_leaves_awaiting(stage_root, destination_root, entries, leaves)) {
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(install_leaves_awaiting(stage_root, destination_root, entries, leaves)) {
         Ok((made, stopped)) => {
             // Rollback must know every path that exists, including those created before a failure.
             created.extend(made);
@@ -267,7 +267,7 @@ async fn install_leaves_awaiting(
     for answer in run_all_side_by_side_on_the_runtime(states, install_a_slice_of).await {
         results.push(match answer {
             Ok(done) => done,
-            Err(crate::foundation::blocking_job::BlockingJobError::Panicked) => (
+            Err(crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError::Panicked) => (
                 Vec::new(),
                 Some(failure_with_cause(
                     "monochromatic-git-policy-cli: an install worker panicked.",

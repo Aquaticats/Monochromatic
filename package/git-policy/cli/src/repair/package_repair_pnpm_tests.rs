@@ -37,7 +37,7 @@ fn scene(name: &str) -> (PathBuf, PathBuf, PathBuf, RepairEnvironment) {
         connected_window: std::time::Duration::from_millis(150_000),
         ceiling: Duration::from_secs(600),
         workers: 1,
-        start_directory: crate::foundation::start_directory::StartDirectory::at(root.as_path()),
+        start_directory: crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(root.as_path()),
     };
     return (root, destination, bin, environment);
 }

@@ -281,7 +281,7 @@ fn a_readable_tree_leaves_nothing_out() {
 fn the_clone_threshold_is_the_measured_break_even() {
     assert_eq!(
         PARALLEL_MIN_ENTRIES,
-        crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES
     );
 }
 
@@ -330,7 +330,7 @@ fn a_clone_takes_the_places_slow_work_may_take_and_leaves_one_free_for_a_person(
         || {
             crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(2);
             assert_eq!(
-                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 2,
                 "this control is the first to ask for the process's places, so the bound is the two it states"
             );
@@ -344,7 +344,7 @@ fn a_clone_takes_the_places_slow_work_may_take_and_leaves_one_free_for_a_person(
             runtime.block_on(async move {
         let (holding, held) = tokio::sync::oneshot::channel::<()>();
         let holder = tokio::spawn(async move {
-            let _outcome = crate::foundation::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget(move || {
+            let _outcome = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget(move || {
                 let _told = holding.send(());
                 std::thread::sleep(HELD_SLOW);
             })
@@ -359,7 +359,7 @@ fn a_clone_takes_the_places_slow_work_may_take_and_leaves_one_free_for_a_person(
         );
         // The place kept free of slow work is still free while the clone waits.
         assert!(
-            matches!(tokio::time::timeout(A_MOMENT, crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(|| ())).await, Ok(Ok(()))),
+            matches!(tokio::time::timeout(A_MOMENT, crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(|| ())).await, Ok(Ok(()))),
             "a place of the process's bound stayed free of the clone"
         );
         let cloned: Cloned = cloning.await.expect("the clone task ends").expect("the clone is made");

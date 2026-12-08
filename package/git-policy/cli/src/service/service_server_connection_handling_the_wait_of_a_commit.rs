@@ -13,7 +13,7 @@
 //! await Promise.all([writeUntilAnswered(socket, messages, stuckNotice), decide().then(queueOrRefuse)]);
 //! ```
 
-use crate::foundation::blocking_job::run_blocking_job;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
 use crate::service::service_busy::LandingBoard;
 use crate::service::service_busy_answers_and_name_checks::EarlyAnswer;
 use crate::service::service_protocol_messages_and_name_checks::{

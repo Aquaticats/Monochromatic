@@ -19,7 +19,7 @@
 //! ```
 
 /// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the staging suffix the add and this job share and the record's entry.
 use crate::repair::package_repair_prewarm::{
     PrewarmEntry,
@@ -131,7 +131,7 @@ Both are the wrapper's own and are removed or published when the filling ends.\n
 /// ```
 pub(super) fn marker_claims(marker: &Path) -> bool {
     let limit: u64 = (MARKER_TEXT.len() as u64).saturating_add(1);
-    return matches!(crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(marker, limit), Ok(text) if text == MARKER_TEXT);
+    return matches!(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(marker, limit), Ok(text) if text == MARKER_TEXT);
 }
 
 /// What:
@@ -290,7 +290,7 @@ pub(crate) enum TheMarkersAnswer {
 /// A marker that cannot be written,
 /// because what the names might hold can then no longer be told from somebody's work.
 pub(crate) fn write_marker(marker: &Path) -> Result<TheMarkersAnswer, String> {
-    return match crate::foundation::private_storage::write_private_file_unsynced(
+    return match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced(
         marker,
         MARKER_TEXT,
     ) {

@@ -23,7 +23,7 @@
 
 /// Import the bounded read of one plain file,
 /// which is how the `.git` file and the registration are read.
-use crate::foundation::plain_file::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::{
     read_plain_file,
     read_plain_text,
 };
@@ -102,7 +102,7 @@ pub fn inspect(path: &Path) -> Result<Candidate, String> {
     // Git's own rule for the pointer: the eight bytes `gitdir: `, then the rest with only the line ends at the file's end
     //  taken off, on bytes because such a directory's name may be no UTF-8 text (`git_directory_of_a_pointer_file`).
     let Some(named_admin): Option<PathBuf> =
-        crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+        crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::git_directory_of_a_pointer_file::directory_named_by(
             real.as_path(),
             git_file.as_slice(),
         )
@@ -128,7 +128,7 @@ pub fn inspect(path: &Path) -> Result<Candidate, String> {
     //  (`get_common_dir_noenv`, `setup.c`), so a worktree whose name ends in a space is named whole.
     let recorded_path: PathBuf = recorded_path(
         admin.as_path(),
-        crate::foundation::git_directory_of_a_pointer_file::without_the_line_ends(
+        crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::git_directory_of_a_pointer_file::without_the_line_ends(
             recorded.as_slice(),
         ),
     );
@@ -151,7 +151,7 @@ pub fn inspect(path: &Path) -> Result<Candidate, String> {
     // The `commondir` record Git wrote names a directory whose own name may end in a space, and Git takes only the line
     //  ends off it.
     let common_named: PathBuf = admin.join(std::ffi::OsStr::from_bytes(
-        crate::foundation::git_directory_of_a_pointer_file::without_the_line_ends(
+        crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::git_directory_of_a_pointer_file::without_the_line_ends(
             common_text.as_bytes(),
         ),
     ));

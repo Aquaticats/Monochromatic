@@ -98,7 +98,7 @@ const BRANCH_DIGEST_LENGTH: usize = 16;
 /// ```
 pub(crate) fn digest_of(text: &str) -> String {
     let full: [u8; 32] = sha256(text.as_bytes());
-    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
         &full[..BRANCH_DIGEST_LENGTH / 2],
     );
 }

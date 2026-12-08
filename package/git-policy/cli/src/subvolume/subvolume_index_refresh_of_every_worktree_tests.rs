@@ -3,7 +3,7 @@
 //! and one that took the claim first makes the report say its result is not known.
 
 use super::*;
-use crate::foundation::parallel_runner_on_the_runtime::LinesToTheConsumer;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime::LinesToTheConsumer;
 use crate::testing::no_threads_child_test_support::{
     let_threads_start_again,
     refuse_threads_again,
@@ -43,7 +43,7 @@ fn an_index_rewrite_reported_as_never_started_does_not_run_afterwards() {
         || {
             // A runtime with workers of its own, built while a thread may start.
             let_threads_start_again().expect("the process limit rises");
-            crate::foundation::lazy_runtime::run_on_runtime(async {}).expect("the runtime");
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {}).expect("the runtime");
             // Every thread this process starts is refused now, so the rewrite is queued and cannot start.
             refuse_threads_again().expect("the process limit falls");
             let ran: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
@@ -69,9 +69,9 @@ fn an_index_rewrite_reported_as_never_started_does_not_run_afterwards() {
                 references: Vec::new(),
             };
             let (sender, _receiver) = tokio::sync::mpsc::unbounded_channel::<
-                crate::foundation::parallel_runner::Message<String>,
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::running_jobs_side_by_side::Message<String>,
             >();
-            let line: String = crate::foundation::lazy_runtime::run_on_runtime(async {
+            let line: String = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
                 return item
                     .run(0, &target, LinesToTheConsumer::new(&sender, 0))
                     .await;
@@ -98,9 +98,9 @@ fn an_index_rewrite_reported_as_never_started_does_not_run_afterwards() {
             let_threads_start_again().expect("the process limit rises again");
             let after_the_queue: Result<
                 Result<(), BlockingJobError>,
-                crate::foundation::what_a_built_runtime_is::RuntimeError,
-            > = crate::foundation::lazy_runtime::run_on_runtime(async {
-                return crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::RuntimeError,
+            > = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
+                return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                     || (),
                 )
                 .await;

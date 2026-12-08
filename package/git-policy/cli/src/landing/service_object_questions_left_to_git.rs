@@ -203,7 +203,7 @@ fn a_named_object_is_gone(
     let output: GitOutput = match run_git(scoped, &request) {
         Ok(output) => output,
         Err(error) => {
-            crate::foundation::diagnostic_log::warn(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 TAG,
                 format!(
                     "Git was not asked whether the request's own objects are gone ({error}), so the walk answers \
@@ -340,7 +340,7 @@ fn asked_or_logged(asked: std::io::Result<GitOutput>) -> Option<GitOutput> {
     return match asked {
         Ok(output) => Some(output),
         Err(error) => {
-            crate::foundation::diagnostic_log::warn(TAG, format!("the objects Git cannot read were not asked about ({error}): nothing is said about whether any of them is gone").as_str());
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(TAG, format!("the objects Git cannot read were not asked about ({error}): nothing is said about whether any of them is gone").as_str());
             None
         }
     };

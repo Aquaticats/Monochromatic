@@ -1,7 +1,7 @@
 //! What:
 //!  The ban on a release file reading this session's runtime directory or its session-bus address
 //!  outside the one place that reads them:
-//!  `foundation/session_runtime_directory_and_bus_address.rs`.
+//!  `what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/session_runtime_directory_and_bus_address.rs`.
 //! Why:
 //!  Both names reach places outside any fixture,
 //!  and a test process shares this machine's account with the commits of every other session.
@@ -40,7 +40,7 @@ const THE_PLACES: &[&str] = &["XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"];
 /// The one release file that reads them,
 /// which a release build reads from the process's own environment
 /// and a build made for tests reads from what a control handed in.
-const THE_ONE_PLACE: &str = "foundation/session_runtime_directory_and_bus_address.rs";
+const THE_ONE_PLACE: &str = "what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/session_runtime_directory_and_bus_address.rs";
 
 /// The files that name one of the places in the words a person reads alone,
 /// with why.
@@ -369,9 +369,9 @@ fn no_release_source_places_a_session_outside_the_one_place() {
     assert!(
         found.is_empty(),
         "this session's runtime directory and session-bus address are read in \
-         `foundation/session_runtime_directory_and_bus_address.rs` alone, which a build made for tests answers \
+         `what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/session_runtime_directory_and_bus_address.rs` alone, which a build made for tests answers \
          from what a control handed in and never from the environment the test process inherited (issue 6586); \
-         take the name through `crate::foundation::session_runtime_directory_and_bus_address`:\n{}",
+         take the name through `crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address`:\n{}",
         found.join("\n")
     );
 }

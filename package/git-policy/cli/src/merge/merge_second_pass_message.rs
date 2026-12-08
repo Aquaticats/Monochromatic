@@ -29,7 +29,7 @@
 
 /// The reader and the writer of a plain file,
 /// which open without blocking and bound what they read.
-use crate::foundation::plain_file::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
     write_plain_file,
@@ -235,7 +235,7 @@ pub(crate) fn cut_the_conflict_hint(git_dir: &Path) {
         write_plain_file(message_at.as_path(), cut.as_slice())
     };
     if let Err(error) = written {
-        crate::foundation::diagnostic_log::warn(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "wordMergeMessage",
             format!(
                 "the conflict hint could not be cut from {}: {error}",
@@ -285,7 +285,7 @@ pub(crate) fn prepare_the_message(
         return;
     }
     if let Err(reason) = add_the_block_to_the_message(git_dir, lines) {
-        crate::foundation::diagnostic_log::warn("wordMergeMessage", reason.as_str());
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("wordMergeMessage", reason.as_str());
     }
 }
 

@@ -31,7 +31,7 @@
 
 /// One job of the process's bound on blocking work,
 /// for the filesystem lookups a task may not make.
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The invocation's environment values,
 /// merged with the overlay its children run under.
 use crate::invocation::child_environment::{
@@ -429,7 +429,7 @@ pub async fn run_upload_bounded_awaiting(
 /// SingleFlightError.Start(new Error(refusal.message));
 /// ```
 pub(crate) fn refused_job(
-    refusal: crate::foundation::blocking_job::BlockingJobError
+    refusal: crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError
 ) -> SingleFlightError {
     return SingleFlightError::Start(std::io::Error::other(refusal.to_string()));
 }

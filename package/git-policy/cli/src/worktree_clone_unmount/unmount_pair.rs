@@ -235,7 +235,7 @@ pub(super) fn log_rolled_back(
     request: &UnmountRequest<'_>,
     mount_id: u64,
 ) {
-    crate::foundation::diagnostic_log::debug(
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "worktreeCloneUnmount",
         format!(
             "the clone `{}` whose mount {mount_id} landed on a stacked mount is back at slot `{}`",

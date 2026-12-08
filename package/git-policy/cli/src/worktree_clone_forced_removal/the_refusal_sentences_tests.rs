@@ -29,7 +29,7 @@ use super::{
     what_the_removal_has_changed,
     why_no_count_ends_it,
 };
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };

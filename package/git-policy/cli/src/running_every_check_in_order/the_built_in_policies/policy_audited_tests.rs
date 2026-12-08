@@ -100,7 +100,7 @@ fn an_audited_form_is_never_refused() {
         os_arguments(&["worktree", "remove", "../topic"]),
         crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent::None,
         Vec::<crate::invocation::effective_target::ToolCacheDirectory>::new(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         checks.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),

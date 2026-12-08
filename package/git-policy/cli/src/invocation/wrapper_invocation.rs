@@ -54,7 +54,7 @@ use crate::command::command_worktree::changes_worktree_registrations;
 /// Both spellings of the namespace word:
 /// `current` is `monochromatic-git-policy-cli`,
 /// `earlier` the retired `cli-git`.
-use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::invocation::global_arguments::{
     GlobalLayout,
     GlobalOutcome,

@@ -103,7 +103,7 @@ fn the_record_the_program_writes(
 /// afterTheStagingFileIsWritten = seam;
 /// ```
 fn arm_the_seam(seam: impl Fn() -> std::io::Result<()> + 'static) {
-    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(seam));
     });
 }
@@ -111,7 +111,7 @@ fn arm_the_seam(seam: impl Fn() -> std::io::Result<()> + 'static) {
 /// Take the seam above away again,
 /// so no later write of this thread meets it.
 fn take_the_seam_away() {
-    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
 }
@@ -259,7 +259,7 @@ fn a_kept_notice_that_is_a_named_pipe_is_answered_at_once() {
 ///   The record is removed only once its line is known written,
 ///  and the write itself answers before the line is written:
 ///  the thread's answer is what tells the two apart
-///  (`foundation/standard_error_off_the_calling_thread.rs`).
+///  (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_off_the_calling_thread.rs`).
 ///  The kept worktree stands until a person decides about it,
 ///  so a line nobody could read is the whole of what that decision has.
 #[test]
@@ -534,7 +534,7 @@ fn a_name_that_cannot_be_read_as_a_record_is_left_as_it_is() {
         "and the words this removal would have recorded: {refused}"
     );
     assert!(
-        crate::foundation::plain_file::read_plain_text(written.as_path()).is_err(),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(written.as_path()).is_err(),
         "the pipe is still a pipe, and nothing was written at its name"
     );
 }

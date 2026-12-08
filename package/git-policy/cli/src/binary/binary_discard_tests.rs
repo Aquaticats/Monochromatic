@@ -44,7 +44,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     stderr_of,
 };
 use git_policy_cli::command::the_guarded_commands::GuardedCommand;
-use git_policy_cli::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use git_policy_cli::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use std::ffi::OsStr;
 use std::path::PathBuf;
@@ -3500,7 +3500,7 @@ fn a_deletion_of_a_branch_name_that_is_not_utf8_records_its_commit() {
     reference_bytes.extend_from_slice(name.as_encoded_bytes());
     let exact: String = format!(
         "\"referenceHex\":\"{}\"",
-        git_policy_cli::foundation::path_bytes_in_records::hex_of_bytes(reference_bytes.as_slice())
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_bytes(reference_bytes.as_slice())
     );
     assert!(line.contains(exact.as_str()), "{exact} missing from {line}");
     // The text field beside it is the display name, which holds replacement characters and restores nothing.

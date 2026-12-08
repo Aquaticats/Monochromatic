@@ -21,7 +21,7 @@
 //! ```ts
 //! // process.on('uncaughtException', () => process.stderr.write('monochromatic-git-policy-cli: internal error ...\n'));
 //! ```
-use crate::foundation::call_catching_panics::panics_are_expected_here;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::call_catching_panics::panics_are_expected_here;
 
 /// What:
 ///  `Write` adds `write_all` to the standard error stream.

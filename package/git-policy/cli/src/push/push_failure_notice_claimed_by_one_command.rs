@@ -89,7 +89,7 @@ impl ClaimToken {
     pub fn of_this_command() -> ClaimToken {
         let number: u32 = std::process::id();
         let started: u64 = member_of(i32::try_from(number).unwrap_or(0)).map_or(0, started_at);
-        let part: String = match crate::foundation::random_id::random_uuid() {
+        let part: String = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid() {
             Ok(id) => id.chars().take(8).collect(),
             // A command with no random source still claims under its number and start time alone.
             Err(_) => String::from("command"),
@@ -284,7 +284,7 @@ pub fn give_back(
     if let Err(error) = move_without_replacing(claim, record)
         && error.kind() != std::io::ErrorKind::AlreadyExists
     {
-        crate::foundation::diagnostic_log::debug("monochromatic-git-policy-cli", format!("a notice whose words could not be written could not go back to its own name: {error}").as_str());
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("monochromatic-git-policy-cli", format!("a notice whose words could not be written could not go back to its own name: {error}").as_str());
     }
     // A name that is taken keeps its own statement, so this claim stays where it is and is taken over once this command is
     //  gone: that costs a repeat of an older statement and loses nothing.

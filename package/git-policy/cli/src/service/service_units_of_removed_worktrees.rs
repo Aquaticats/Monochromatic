@@ -63,7 +63,7 @@
 //! if (worktreeIsGone(await worktreeOf(folders, instance))) await endTheServiceTheNoteNames(folders, instance);
 //! removeJournalOfAStoppedInstance(folders, instance, serviceIsGone(folders, instance));
 //! ```
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::service::service_instance::SOCKET_DIRECTORY;
 use crate::service::service_is_gone_after_a_stop::service_is_gone;
 use std::path::PathBuf;

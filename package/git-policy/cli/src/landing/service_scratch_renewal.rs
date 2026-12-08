@@ -27,9 +27,9 @@
 //! ```
 
 /// The span between two renewals.
-use crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 /// The call that sets an entry's modification time to now.
-use crate::foundation::scratch_location_renewal::renew;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
 /// A path.
 use std::path::{
     Path,
@@ -124,7 +124,7 @@ impl ScratchRenewal {
                 }
             });
         if let Err(error) = started {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "monochromatic-git-policy-cli",
                 format!(
                     "the scratch tree {} is not renewed while this command lives: {error}",

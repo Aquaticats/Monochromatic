@@ -87,7 +87,7 @@ pub fn merge_tree(
     staged_work: bool,
     carrying: bool,
 ) -> Result<(String, Vec<Merged>), Bail> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(merge_tree_awaiting(
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(merge_tree_awaiting(
         session,
         shape,
         ends,

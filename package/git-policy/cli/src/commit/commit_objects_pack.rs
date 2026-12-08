@@ -540,7 +540,7 @@ impl Pack {
         // The pack's own checksum is its last bytes, and its name in the folder.
         let sum_at: usize = pack.len() - name_length(self.format);
         let pack_sum: String =
-            crate::foundation::path_bytes_in_records::hex_of_bytes(&pack[sum_at..]);
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_bytes(&pack[sum_at..]);
         let index: Vec<u8> = index_of(packed, &pack[sum_at..], hash);
         if std::fs::create_dir_all(self.folder.as_path()).is_err() {
             return false;

@@ -36,7 +36,7 @@
 //! if (about) await endTheServiceAfterRemoval(about, folders);
 //! ```
 
-use crate::foundation::diagnostic_log::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
@@ -238,7 +238,7 @@ pub fn stop_units_of_removed_worktree(about: &WorktreeAboutToGo) {
     // const runtime = session.runtimeDirectory(); if (!runtime) return;
     // ```
     let Some(runtime_dir) =
-        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::runtime_directory()
     else {
         return;
     };

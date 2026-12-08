@@ -82,7 +82,7 @@ fn finds_the_first_executable_in_search_order() {
         find_program(
             "tool",
             Some(search.as_os_str()),
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/"))
         ),
         Some(first.join("tool"))
     );
@@ -106,7 +106,7 @@ fn a_relative_search_entry_names_the_file_the_lookup_found() {
     let found: Option<PathBuf> = find_program(
         "tool",
         Some(std::ffi::OsStr::new("bin")),
-        &crate::foundation::start_directory::StartDirectory::at(root.as_path()),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(root.as_path()),
     );
     let named: PathBuf = found.expect("the program the relative entry names");
     assert!(
@@ -129,7 +129,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "absent",
             Some(search.as_os_str()),
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/"))
         ),
         None
     );
@@ -137,7 +137,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "plain",
             Some(search.as_os_str()),
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/"))
         ),
         None
     );
@@ -145,7 +145,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "plain",
             None,
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/"))
         ),
         None
     );

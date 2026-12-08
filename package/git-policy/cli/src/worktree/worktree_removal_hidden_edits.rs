@@ -229,7 +229,7 @@ fn hidden_edits_in_one(
     };
     // One open file gives both the bytes and the time, so the time belongs to the bytes that were read.
     let index_path: std::path::PathBuf = admin.join("index");
-    let index_file: std::fs::File = crate::foundation::a_record_read_with_the_reason_it_was_refused::open_regular_file(index_path.as_path())
+    let index_file: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(index_path.as_path())
         .map_err(|refusal| {
             return format!(
                 "the index of {} cannot be read as one plain file ({}), so no marked entry can be compared with its file",
@@ -329,19 +329,19 @@ fn hidden_edits_in_one(
 /// function refusalWords(refusal): string;
 /// ```
 fn refusal_words(
-    refusal: &crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal
+    refusal: &crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal
 ) -> String {
     return match refusal {
-        crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing => {
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing => {
             String::from("nothing exists at that name")
         }
-        crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::NotRegular => {
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::NotRegular => {
             String::from("it is not a plain file (a named pipe, a device or a directory)")
         }
-        crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::TooLarge => {
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::TooLarge => {
             format!("it holds more than {INDEX_LIMIT} bytes")
         }
-        crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Io(error) => {
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Io(error) => {
             format!("the file system refused the read ({error})")
         }
     };

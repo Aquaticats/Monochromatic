@@ -33,9 +33,9 @@
 //! for (const notice of keptWorktreeNotices(commonDir)) notice.show(stderr);
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
-use crate::foundation::private_storage::write_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::push::auto_push_branch_key::fnv_hex;
 use crate::push::push_failure_notice_claimed_by_one_command::{
     ClaimToken,
@@ -214,7 +214,7 @@ fn settle_over_the_record_at(
     branch: &str,
     why: &str,
 ) -> Result<(), String> {
-    let theirs: String = match crate::foundation::plain_file::read_plain_text(path) {
+    let theirs: String = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(path) {
         Ok(text) => text,
         Err(error) => {
             return Err(format!(
@@ -365,7 +365,7 @@ pub fn kept_worktree_notices(common_dir: &Path) -> Vec<Notice> {
 /// ```
 fn parsed_file(path: &Path) -> Option<(PathBuf, String, String)> {
     // A named pipe at a notice's name answers as unreadable at once instead of holding the command that shows notices.
-    let text: String = crate::foundation::plain_file::read_plain_text(path).ok()?;
+    let text: String = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(path).ok()?;
     return parse_record(text.as_str());
 }
 
@@ -382,7 +382,7 @@ fn parsed_file(path: &Path) -> Option<(PathBuf, String, String)> {
 /// const notice = noticeAt(claimed); // Notice | undefined
 /// ```
 fn notice_at(claimed: &Path) -> Option<Notice> {
-    let text: String = crate::foundation::plain_file::read_plain_text(claimed).ok()?;
+    let text: String = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(claimed).ok()?;
     let (worktree, branch, why) = parse_record(text.as_str())?;
     let record: PathBuf = claimed.with_file_name(record_of_claim(
         claimed.file_name()?.to_string_lossy().as_ref(),

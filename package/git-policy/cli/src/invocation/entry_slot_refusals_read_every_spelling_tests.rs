@@ -41,7 +41,7 @@ use crate::command::rule_require_root::{
 use crate::config::config_file::CONFIG_FILE_NAME;
 /// The private mode the wrapper gives every file it creates alone and the routine that sets a mode outright,
 ///  which is the mode the crate's own rule states for a binding record.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{PRIVATE_FILE_MODE, protect_path};
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{PRIVATE_FILE_MODE, protect_path};
 use crate::invocation::action::Action;
 use crate::invocation::child_environment::invocation_overlay;
 use crate::invocation::forwarded_command::{

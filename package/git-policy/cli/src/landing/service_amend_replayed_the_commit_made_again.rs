@@ -24,8 +24,8 @@ use crate::commit::commit_transaction::{
     TransactionStop,
     failed,
 };
-use crate::foundation::diagnostic_log::warn;
-use crate::foundation::private_storage::write_private_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file;
 use crate::landing::service_amend::split_author;
 use crate::transaction::transaction_git::run_git_checked;
 use crate::transaction::transaction_git_request_and_reply_types::{

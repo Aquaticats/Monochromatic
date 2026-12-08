@@ -23,7 +23,7 @@
 //! const machine = machine('units-survey'); // { root, runtime, state, folders() }
 //! ```
 
-use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT;
 use crate::landing::service_claim_watch::WATCH_DIRECTORY;
 use crate::service::service_instance::{
     SOCKET_DIRECTORY,
@@ -99,7 +99,7 @@ pub fn write_a_claim_watch_note(
     let folder: PathBuf = journal.join(WATCH_DIRECTORY);
     std::fs::create_dir_all(&folder).expect("claim watch folder");
     // The bytes of the Git directory, as the note spells them.
-    let hex: String = crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+    let hex: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
         git_dir.as_os_str().as_bytes(),
     );
     std::fs::write(

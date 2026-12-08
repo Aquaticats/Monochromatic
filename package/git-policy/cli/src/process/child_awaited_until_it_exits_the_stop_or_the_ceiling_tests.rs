@@ -117,7 +117,7 @@ fn a_step_that_ends_by_itself_is_reported_with_no_ceiling_stop() {
     let step: Child =
         crate::testing::test_process_owner::spawn_owned(&mut command).expect("a child that ends");
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             wait_until_it_exits_the_stop_or_the_ceiling(
                 adopt(step),
                 None,
@@ -159,7 +159,7 @@ fn a_step_that_outlasts_its_ceiling_is_ended_and_reaped_here() {
     let ceiling: Duration = Duration::from_millis(200);
     let began: Instant = Instant::now();
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             wait_until_it_exits_the_stop_or_the_ceiling(
                 adopt(step),
                 None,
@@ -213,7 +213,7 @@ fn a_step_that_outlasts_its_ceiling_is_ended_and_reaped_here() {
 #[test]
 fn a_step_that_ended_before_the_signal_is_reported_by_its_own_status() {
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(async {
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
             // The step ends by itself well after the ceiling, and was adopted inside the runtime so the wait holds its
             //  descriptor, which is what the control looks at.
             let mut command: Command = Command::new("sh");
@@ -281,7 +281,7 @@ fn a_program_the_kernel_refused_to_signal_is_recorded_in_the_stop() {
     let owned: OwnedChild = adopt(step);
     crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             wait_until_it_exits_the_stop_or_the_ceiling(
                 owned,
                 None,
@@ -343,7 +343,7 @@ fn the_ceiling_asks_the_look_its_caller_handed_it() {
         let step: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
             .expect("a step that ends by itself");
         let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-            crate::foundation::lazy_runtime::run_on_runtime(
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
                 wait_until_it_exits_the_stop_or_the_ceiling(
                     adopt(step),
                     None,
@@ -372,7 +372,7 @@ fn the_ceiling_asks_the_look_its_caller_handed_it() {
     let not_held: ALookAControlStates = ALookAControlStates::not_held();
     {
         let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-            crate::foundation::lazy_runtime::run_on_runtime(
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
                 wait_until_it_exits_the_stop_or_the_ceiling(
                     adopt(a_step_that_never_answers()),
                     None,
@@ -421,7 +421,7 @@ fn the_ceiling_reads_the_decision_its_caller_made() {
     {
         let undecided: ADecisionNothingIsDecidedAbout = ADecisionNothingIsDecidedAbout;
         let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-            crate::foundation::lazy_runtime::run_on_runtime(
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
                 wait_until_it_exits_the_stop_or_the_ceiling(
                     adopt(a_step_that_never_answers()),
                     None,
@@ -451,7 +451,7 @@ fn the_ceiling_reads_the_decision_its_caller_made() {
     };
     {
         let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-            crate::foundation::lazy_runtime::run_on_runtime(
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
                 wait_until_it_exits_the_stop_or_the_ceiling(
                     adopt(a_step_that_never_answers()),
                     None,
@@ -523,7 +523,7 @@ fn a_program_the_step_started_is_ended_with_it() {
         line.trim().parse::<i32>().expect("a process number")
     };
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             wait_until_it_exits_the_stop_or_the_ceiling(
                 adopt(step),
                 None,
@@ -581,7 +581,7 @@ fn a_stop_of_the_service_ends_the_step_before_its_ceiling() {
             let result: (
                 std::io::Result<(ChildOutcome, Option<CeilingStop>)>,
                 Settled,
-            ) = crate::foundation::lazy_runtime::run_on_runtime(async {
+            ) = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
                 // The count is held until the wait answers, as the relay holds it, so the shutdown sees this step as work in
                 //  flight and nothing else.
                 let (unfinished, stop): (
@@ -659,7 +659,7 @@ fn a_step_the_kernel_holds_past_its_ceiling_lands_when_it_ends() {
     let held: ALookAControlStates = ALookAControlStates::holding(number, "git");
     let began: Instant = Instant::now();
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             wait_until_it_exits_the_stop_or_the_ceiling(
                 adopt(step),
                 None,
@@ -722,7 +722,7 @@ fn a_step_the_kernel_never_releases_is_ended_at_the_bound_it_is_waited_for() {
     let held: ALookAControlStates = ALookAControlStates::holding(number, "git");
     let began: Instant = Instant::now();
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             wait_until_it_exits_the_stop_or_the_ceiling(
                 adopt(step),
                 None,
@@ -772,7 +772,7 @@ fn a_step_the_kernel_never_releases_is_ended_at_the_bound_it_is_waited_for() {
 #[test]
 fn a_step_the_kernel_holds_that_ends_after_the_bound_is_reported_by_its_own_status() {
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(async {
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
             let mut command: Command = Command::new("sh");
             command
                 .arg("-c")
@@ -848,7 +848,7 @@ fn a_step_the_kernel_holds_whose_look_failed_is_waited_for() {
     let held: ALookWhoseFirstLookFails = ALookWhoseFirstLookFails::then_holding(number, "git");
     let began: Instant = Instant::now();
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             wait_until_it_exits_the_stop_or_the_ceiling(
                 adopt(step),
                 None,

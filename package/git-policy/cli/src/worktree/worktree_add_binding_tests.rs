@@ -6,7 +6,7 @@
 //! replaced or edited object stops the step.
 
 use super::*;
-use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::testing::disposable_test_folders::{
     fixture,
@@ -181,7 +181,7 @@ fn the_proof_of_who_made_a_registration_flushes_nothing() {
         "a second command reads the token the first one wrote"
     );
     let control: PathBuf = admin.join("durable-control");
-    crate::foundation::private_storage::write_private_file(control.as_path(), b"control")
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(control.as_path(), b"control")
         .expect("control");
     assert!(
         !take_file_syncs().is_empty(),

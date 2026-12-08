@@ -21,7 +21,7 @@
 //! await claim.release();
 //! ```
 
-use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
 use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
@@ -366,7 +366,7 @@ impl StageClaim {
         let Some(child) =
             crate::worktree_copying::worktree_copy_owner::copy_owner_of_process(child_pid)
         else {
-            crate::foundation::diagnostic_log::debug("worktreeCopyStageClaim", format!("the Git of {} was started and its identity cannot be read; the record stays unnamed", destination.display()).as_str());
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("worktreeCopyStageClaim", format!("the Git of {} was started and its identity cannot be read; the record stays unnamed", destination.display()).as_str());
             return;
         };
         // The copy this add owes survives the rewriting: the name of its Git is written beside the source, not instead of it.
@@ -380,7 +380,7 @@ impl StageClaim {
             .as_bytes(),
             "destination record",
         ) {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "worktreeCopyStageClaim",
                 format!(
                     "the Git of {} could not be named in its record ({}); the record stays unnamed",

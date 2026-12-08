@@ -42,7 +42,7 @@ use std::path::PathBuf;
 pub fn find_program(
     name: &str,
     search_path: Option<&OsStr>,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 ) -> Option<PathBuf> {
     use std::os::unix::fs::PermissionsExt;
     let search: &OsStr = search_path?;

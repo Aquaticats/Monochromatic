@@ -20,8 +20,8 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::foundation::lazy_runtime::spawn_on_runtime;
-use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
 use crate::landing::service_claim_watch::{
     ClaimWatch,
     WATCH_DIRECTORY,

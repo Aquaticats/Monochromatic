@@ -181,7 +181,7 @@ fn a_planted_name_is_a_finding_only_where_the_plan_places_the_file_in_a_lifted_l
     ];
     let plan: ThePlan = ThePlan::of(planning, lifted, crate_folder.as_path(), files.as_slice())
         .expect("the planted documents");
-    let planted: &str = "let text: String = crate::foundation::plain_file::read_plain_text_at(path, 4096)?;\n// a comment naming `private_storage` is no use\n";
+    let planted: &str = "let text: String = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at(path, 4096)?;\n// a comment naming `private_storage` is no use\n";
     let sources: Vec<(String, String)> = files
         .iter()
         .map(|relative| return (relative.clone(), String::from(planted)))

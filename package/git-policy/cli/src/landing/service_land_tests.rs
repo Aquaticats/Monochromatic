@@ -146,7 +146,7 @@ pub(super) fn request(
         repository: world.repo.clone(),
         common_dir: world.repo.join(".git"),
         git_dir: world.repo.join(".git"),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         base: git_text(world.repo.as_path(), &["rev-parse", "HEAD"]),
         changes: vec![Change {
             path: PathBuf::from(path),
@@ -662,7 +662,7 @@ fn an_amend_of_a_root_commit_and_of_a_merge_keeps_their_parents() {
         ],
     );
     let mut amend: CommitRequest = amend_request(&world, "root", "r.txt", "r\n");
-    amend.reference = crate::foundation::ref_name::RefName::from_text("refs/heads/fresh");
+    amend.reference = crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/fresh");
     let outcomes = land_batch(&world.context, 1, &[amend]).expect("landed");
     assert!(
         matches!(outcomes[0], Outcome::Landed { .. }),
@@ -1587,7 +1587,7 @@ fn a_branch_write_that_outlasts_the_step_ceiling_is_not_ended() {
                 crate::service::wait_ceilings::NEVER_ENDED_STEP_SLOW_AFTER,
             );
         context.git.step_record =
-            crate::foundation::current_step_record::CurrentStepRecord::in_the_landing_at(
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord::in_the_landing_at(
                 board.directory.clone(),
             );
         crate::transaction::transaction_git_step_bounds::EXTRA_WAIT_FOR_THIS_THREAD.with(|cell| {
@@ -1758,7 +1758,7 @@ fn a_mixed_batch_is_refused() {
     let world: World = world("service-land-mixed");
     let one: CommitRequest = request(&world, "one", "one.txt", "1\n");
     let mut other: CommitRequest = request(&world, "two", "two.txt", "2\n");
-    other.reference = crate::foundation::ref_name::RefName::from_text("refs/heads/other");
+    other.reference = crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/other");
     assert_eq!(
         land_batch(&world.context, 1, &[one, other]),
         Err(FailureCode::Rejected)
@@ -2326,7 +2326,7 @@ fn a_commit_on_a_branch_that_does_not_exist_lands_once_and_never_over_a_branch_t
     let world: World = world("service-land-unborn");
     let zero: String = "0".repeat(40);
     let mut first: CommitRequest = built_request(&world, "root", "root.txt", &[]);
-    first.reference = crate::foundation::ref_name::RefName::from_text("refs/heads/fresh");
+    first.reference = crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/fresh");
     first.base = zero;
     let commit: String = first.commit.clone().unwrap_or_default();
     let mut raced: CommitRequest = first.clone();
@@ -2371,7 +2371,7 @@ fn a_detached_head_is_moved_by_a_compare_that_does_not_follow_a_branch() {
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     git(world.repo.as_path(), &["checkout", "--quiet", "--detach"]);
     let mut built: CommitRequest = built_request(&world, "loose", "loose.txt", &[base.as_str()]);
-    built.reference = crate::foundation::ref_name::RefName::from_text("HEAD");
+    built.reference = crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("HEAD");
     let commit: String = built.commit.clone().unwrap_or_default();
     // The head became a branch after the commit was prepared: the compare fails and the branch stays where it was.
     git(world.repo.as_path(), &["checkout", "--quiet", "main"]);
@@ -2541,7 +2541,7 @@ fn a_linked_worktrees_head_is_read_from_its_own_git_directory() {
         );
         return CommitRequest {
             repository: linked.clone(),
-            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/wt"),
+            reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/wt"),
             base: git_text(linked.as_path(), &["rev-parse", "HEAD"]),
             changes: vec![Change {
                 path: PathBuf::from(format!("{id}.txt")),
@@ -2870,7 +2870,7 @@ fn request_of_a_name_that_is_not_text(
         repository: world.repo.clone(),
         common_dir: world.repo.join(".git"),
         git_dir: world.repo.join(".git"),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         base: git_text(world.repo.as_path(), &["rev-parse", "HEAD"]),
         changes: vec![Change {
             path: name.clone(),

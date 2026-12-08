@@ -23,7 +23,7 @@ use crate::source_guard::source_scan_tests::{
 
 /// The call whose presence is a finding.
 /// A control that wants the code under test to start in a fixture passes the fixture's path
-/// (`crate::foundation::start_directory::StartDirectory::at`),
+/// (`crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at`),
 /// which changes nobody's directory.
 const CHANGING_THE_PROCESS_DIRECTORY: &str = "set_current_dir(";
 
@@ -104,7 +104,7 @@ fn no_source_changes_the_process_directory() {
     assert!(
         found.is_empty(),
         "the directory belongs to the whole process, and a crate's tests run as threads of it, so a control passes its \
-         fixture as an input (`crate::foundation::start_directory::StartDirectory::at`) and never moves the process:\n{}",
+         fixture as an input (`crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at`) and never moves the process:\n{}",
         found.join("\n")
     );
 }

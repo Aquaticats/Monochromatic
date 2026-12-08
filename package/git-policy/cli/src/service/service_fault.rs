@@ -97,7 +97,7 @@ pub fn reach(point: &str) {
     #[cfg(test)]
     hooks::run(point);
     // The armed point a control named, which a release build never reads.
-    let armed: Option<String> = crate::foundation::test_only_switches::text(FAULT_VARIABLE);
+    let armed: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::text(FAULT_VARIABLE);
     // What:     `.as_deref()` lends the `Option<String>` as an `Option<&str>`: the owned text stays where it is and the
     //           comparison sees a borrowed view of it.
     // Why:      `point` is a `&str`, so the equality compares borrowed text and no copy is made.
@@ -176,7 +176,7 @@ pub fn stall(point: &str) {
     // ```ts
     // const armed: string | undefined = testOnlyText('CLI_GIT_TEST_ONLY_SERVICE_STALL');
     // ```
-    let armed: Option<String> = crate::foundation::test_only_switches::text(STALL_VARIABLE);
+    let armed: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::text(STALL_VARIABLE);
     // What:     `.as_deref()` lends the `Option<String>` as an `Option<&str>` so the comparison sees borrowed text.
     // Why:      An unarmed stall, or one armed for another point, ends here and changes nothing.
     //
@@ -196,7 +196,7 @@ pub fn stall(point: &str) {
     // const milliseconds: number | undefined = Number.parseInt(testOnlyText('CLI_GIT_TEST_ONLY_SERVICE_STALL_MS') ?? '', 10) || undefined;
     // ```
     let milliseconds: Option<u64> =
-        crate::foundation::test_only_switches::text(STALL_MILLISECONDS_VARIABLE).and_then(|text| {
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::text(STALL_MILLISECONDS_VARIABLE).and_then(|text| {
             return text.parse::<u64>().ok();
         });
     // What:     `let Some(holding) = milliseconds else { return; }` takes the number out of the `Option` and ends
@@ -317,7 +317,7 @@ fn file_name_character(character: char) -> char {
 /// ```
 pub fn queued(id: &str) {
     // The directory a control reads the queue from, which a release build never reads.
-    let Some(directory) = crate::foundation::test_only_switches::value(QUEUED_DIRECTORY_VARIABLE)
+    let Some(directory) = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::value(QUEUED_DIRECTORY_VARIABLE)
     else {
         return;
     };
@@ -351,7 +351,7 @@ pub const FIRST_BATCH_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_FIRST_BATCH";
 /// const pinned = Number(process.env.CLI_GIT_TEST_ONLY_SERVICE_FIRST_BATCH) // undefined when unset or not a number
 /// ```
 pub fn pinned_first_batch() -> Option<u64> {
-    return match crate::foundation::test_only_switches::text(FIRST_BATCH_VARIABLE) {
+    return match crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::text(FIRST_BATCH_VARIABLE) {
         Some(text) => text.parse::<u64>().ok(),
         None => None,
     };

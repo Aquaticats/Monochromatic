@@ -33,8 +33,8 @@
 //! const child = detach(handed, reread, (held) => makeTheChildsAnswer(request, dataset, held));
 //! ```
 
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheRestOfTheAct;
-use crate::foundation::the_holders_a_forced_removal_hands_over::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::TheRestOfTheAct;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     ThePlanToReread,
     WhereTheActWasMade,

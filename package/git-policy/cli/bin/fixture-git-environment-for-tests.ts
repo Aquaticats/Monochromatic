@@ -15,7 +15,7 @@
  them either: a wrapper that found its way back onto a fixture's `PATH` would then have no route to this account's
  manager, and would refuse the commit in the open instead of handing it to a service.
 
- The Rust controls reach the same two places through `foundation/session_runtime_directory_and_bus_address.rs`, which
+ The Rust controls reach the same two places through `what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/session_runtime_directory_and_bus_address.rs`, which
  reads them only from what a control hands in (`doc/how-to-write-this-packages-code-and-tests.md`, "Nothing a test changes
  may be process-wide").
 
@@ -53,7 +53,7 @@ export const standingGitSearchPath = '/usr/bin:/bin';
  inherits.
 
  They are the two facts a commit's route to its service is chosen from
- (`src/foundation/session_runtime_directory_and_bus_address.rs`), and an inherited pair names this account's
+ (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/session_runtime_directory_and_bus_address.rs`), and an inherited pair names this account's
  manager whatever `HOME` or `TMPDIR` a fixture hands its child.
  */
 export const sessionPlaceNames: readonly string[] = [

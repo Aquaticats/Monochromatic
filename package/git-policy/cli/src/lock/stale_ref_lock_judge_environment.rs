@@ -61,7 +61,7 @@ const SYSTEM_STAT_BYTES_AT_MOST: u64 = 4 << 20;
 /// the `btime` line of `/proc/stat`,
 /// in whole seconds since the epoch.
 pub fn boot_time() -> Option<SystemTime> {
-    let text: String = crate::foundation::plain_file::read_plain_text_at(
+    let text: String = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at(
         Path::new("/proc/stat"),
         SYSTEM_STAT_BYTES_AT_MOST,
     )

@@ -262,7 +262,7 @@ pub fn output_watched_within_for_a_stop(
                 Err(current) if current == cell.abandoned => {
                     // SAFETY: `published` is the id `spawn_retrying` just returned, so the child exists and is this process's.
                     let _ = unsafe { libc::kill(published, libc::SIGKILL) };
-                    crate::foundation::diagnostic_log::debug("childWatch", format!("{waiting_for} was abandoned before its child was published, so child {published} is ended at publication").as_str());
+                    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("childWatch", format!("{waiting_for} was abandoned before its child was published, so child {published} is ended at publication").as_str());
                 }
                 Err(_published_by_somebody_else) => {}
             }
@@ -345,7 +345,7 @@ pub fn output_watched_within_for_a_stop(
                 watch.end();
                 return Err(std::io::Error::other(format!(
                     "{waiting_for} was started but {}",
-                    crate::foundation::scoped_start::refused_thread_sentence("wait for it", &error)
+                    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::refused_thread_sentence("wait for it", &error)
                 )));
             }
             match receiver.recv_timeout(after.saturating_add(extra)) {

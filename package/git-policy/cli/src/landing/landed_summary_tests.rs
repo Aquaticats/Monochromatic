@@ -23,7 +23,7 @@ const NAME: &str = "30b2211a4c";
 fn the_line_words_the_branch_the_root_and_the_detached_head_as_git_does() {
     assert_eq!(
         summary_line(
-            &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+            &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
             "abc",
             NAME,
             "subject"
@@ -32,7 +32,7 @@ fn the_line_words_the_branch_the_root_and_the_detached_head_as_git_does() {
     );
     assert_eq!(
         summary_line(
-            &crate::foundation::ref_name::RefName::from_text("refs/heads/feature/x"),
+            &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/feature/x"),
             "abc",
             NAME,
             "s"
@@ -41,7 +41,7 @@ fn the_line_words_the_branch_the_root_and_the_detached_head_as_git_does() {
     );
     assert_eq!(
         summary_line(
-            &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+            &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
             "",
             NAME,
             "s"
@@ -51,7 +51,7 @@ fn the_line_words_the_branch_the_root_and_the_detached_head_as_git_does() {
     let zero: String = "0".repeat(40);
     assert_eq!(
         summary_line(
-            &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+            &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
             zero.as_str(),
             NAME,
             "s"
@@ -60,7 +60,7 @@ fn the_line_words_the_branch_the_root_and_the_detached_head_as_git_does() {
     );
     assert_eq!(
         summary_line(
-            &crate::foundation::ref_name::RefName::from_text("HEAD"),
+            &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("HEAD"),
             "abc",
             NAME,
             "s"

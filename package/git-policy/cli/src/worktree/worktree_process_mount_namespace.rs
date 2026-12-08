@@ -156,9 +156,9 @@ struct WrittenTable {
 /// theTableTheKernelWrote('/proc/4242/mountinfo') // { text, mounts } | undefined
 /// ```
 fn the_table_the_kernel_wrote(table: &Path) -> Option<WrittenTable> {
-    let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+    let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
         table,
-        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::MOUNT_TABLE_LIMIT,
     )
     .ok()?;
     let mounts: Vec<MountFacts> = parse_mount_table(bytes.as_slice());

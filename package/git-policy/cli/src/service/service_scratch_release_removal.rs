@@ -35,12 +35,12 @@
 
 /// One step of blocking work,
 /// off the runtime's threads.
-use crate::foundation::blocking_job::run_blocking_job;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
 /// The service's own runtime,
 /// which runs the removal beside the landing loop.
-use crate::foundation::lazy_runtime::spawn_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 /// The bounded removal and what it came to.
-use crate::foundation::scratch_entry_removal::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
     Removal,
     SCRATCH_REMOVAL_CEILING,
     remove_within,
@@ -103,7 +103,7 @@ pub fn start(path: PathBuf) {
 /// with a line when it does not finish.
 async fn remove(path: PathBuf) {
     let named: String = path.display().to_string();
-    let outcome: Result<Removal, crate::foundation::blocking_job::BlockingJobError> =
+    let outcome: Result<Removal, crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError> =
         run_blocking_job(move || {
             return remove_within(path.as_path(), SCRATCH_REMOVAL_CEILING);
         })

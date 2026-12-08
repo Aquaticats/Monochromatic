@@ -19,7 +19,7 @@
 //! ```
 
 /// Import the runtime entry the late reaper of a stopped leader runs on.
-use crate::foundation::lazy_runtime::spawn_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 /// Import a child owned until it is reaped,
 /// and awaiting it on the runtime through its pidfd.
 use crate::process::child_awaited_through_a_pidfd::{

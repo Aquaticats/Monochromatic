@@ -21,7 +21,7 @@
 
 use crate::conflict::discard_audit_facts::AuditFact;
 /// The bytes of a name as the record keeps them beside their text.
-use crate::foundation::path_bytes_in_records::hex_of_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_bytes;
 use crate::repo_read::git_metadata::run_metadata_git;
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

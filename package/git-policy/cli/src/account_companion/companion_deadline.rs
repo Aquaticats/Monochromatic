@@ -80,7 +80,7 @@ pub fn the_deadline(test_switch_is_set: bool) -> Duration {
         return COMPANION_DEADLINE;
     }
     // The deadline a control named, which a release build never reads.
-    let Some(word) = crate::foundation::test_only_switches::text(TEST_DEADLINE_VARIABLE) else {
+    let Some(word) = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::text(TEST_DEADLINE_VARIABLE) else {
         return COMPANION_DEADLINE;
     };
     return match word.trim().parse::<u64>() {

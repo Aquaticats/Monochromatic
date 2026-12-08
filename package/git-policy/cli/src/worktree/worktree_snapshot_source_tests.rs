@@ -39,7 +39,7 @@ use crate::worktree::worktree_snapshot_source_changed_paths::changed_paths;
 ///  The bound is made once for the whole process and is never resized,
 ///  so a hold that comes after another test's blocking job decides nothing,
 ///  and this body runs in a child of its own
-///  (`foundation/blocking_jobs_within_the_budget.rs`,
+///  (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`,
 ///  issue 6477).
 #[test]
 fn btrfs_the_checks_of_the_source_take_a_place_of_the_processs_bound() {

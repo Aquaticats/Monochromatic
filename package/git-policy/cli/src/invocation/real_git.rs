@@ -621,7 +621,7 @@ pub fn host_platform() -> Platform {
 /// ```
 pub fn process_resolution_inputs(
     environment: &[(OsString, OsString)],
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 ) -> std::io::Result<ResolutionInputs> {
     let platform: Platform = host_platform();
     // A trailing `?` returns the OS error to our caller, or unwraps the value.

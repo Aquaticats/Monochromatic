@@ -64,7 +64,7 @@ pub enum Base {
 pub enum SymbolicHead {
     /// `HEAD` is symbolic to this ref,
     /// by the bytes Git printed for its name.
-    Branch(crate::foundation::ref_name::RefName),
+    Branch(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName),
     /// `HEAD` is detached.
     Detached,
 }

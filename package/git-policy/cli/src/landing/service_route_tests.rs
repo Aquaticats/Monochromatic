@@ -5,9 +5,9 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
-use crate::foundation::start_directory::StartDirectory;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory;
 use crate::invocation::real_git::process_resolution_inputs;
 use crate::landing::service_route_what_the_status_answers::StatusReport;
 use crate::landing::service_route_what_the_status_answers::service_status;
@@ -34,7 +34,7 @@ const GIT: &str = "/usr/bin/git";
 
 /// What:
 ///  The variable one control of this file states the worktree's Git directory in,
-///  whose siblings are the two switches `foundation/session_runtime_directory_and_bus_address.rs` reads.
+///  whose siblings are the two switches `what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/session_runtime_directory_and_bus_address.rs` reads.
 /// Why:
 ///  A child makes fixtures of its own,
 ///  so a control whose route must name the socket another process made hands that directory over

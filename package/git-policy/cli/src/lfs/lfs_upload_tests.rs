@@ -1063,7 +1063,7 @@ fn the_awaited_upload_answers_what_the_synchronous_upload_answers() {
 /// The bound is made once for the whole process and is never resized,
 /// so a hold that comes after another test's blocking job decides nothing,
 /// and this body runs in a child of its own
-/// (`foundation/blocking_jobs_within_the_budget.rs`,
+/// (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`,
 /// issue 6477).
 #[test]
 fn the_awaited_upload_asks_for_a_place_of_the_processs_bound_before_it_reads_the_path() {
@@ -1078,7 +1078,7 @@ fn the_awaited_upload_asks_for_a_place_of_the_processs_bound_before_it_reads_the
             let context: PushGit = push_git_through(bin.as_path(), root.as_path());
             let (given_back, finished) =
                 crate::testing::parallel_test_support::hold_the_only_place();
-            let started = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+            let started = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
                 return run_upload_bounded_awaiting(&context, &plan()).await;
             });
             assert!(
@@ -1096,7 +1096,7 @@ fn the_awaited_upload_asks_for_a_place_of_the_processs_bound_before_it_reads_the
             let answered = std::thread::scope(|scope| {
                 return scope
                     .spawn(|| {
-                        return crate::foundation::lazy_runtime::run_on_runtime(async move {
+                        return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
                             return match started {
                                 Some(handle) => handle.await.expect("the upload ran"),
                                 None => panic!("the runtime has workers"),

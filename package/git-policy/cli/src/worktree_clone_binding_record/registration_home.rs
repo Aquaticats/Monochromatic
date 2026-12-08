@@ -23,7 +23,7 @@
 //! const record = join(home, `${slot}.binding`);
 //! ```
 
-use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -341,7 +341,7 @@ pub fn claim_generation_of(
 /// A parent cannot be made or the home folder cannot be opened.
 pub fn open_or_create_home(common_dir: &Path) -> std::io::Result<std::fs::File> {
     let home: PathBuf = home_folder(common_dir);
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(&home)?;
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(&home)?;
     return std::fs::File::open(home);
 }
 

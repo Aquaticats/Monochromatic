@@ -18,10 +18,10 @@
 //   A line of the log counts only once its line feed was written.
 //
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
-use crate::foundation::json_record::quote;
-use crate::foundation::path_bytes_in_records::{
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::{
     list_fragment,
     read_path_list,
 };
@@ -209,7 +209,7 @@ fn parse_line(
 fn read_complete_records(path: &Path) -> Result<(InstallLogRecords, u64, u64), WorktreeCopyError> {
     assert_private_path(path, Role::JournalFile)?;
     let mut opened: std::fs::File =
-        crate::foundation::plain_file::open_plain_file(path).map_err(raw_failure_of)?;
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::open_plain_file(path).map_err(raw_failure_of)?;
     let mut content: Vec<u8> = Vec::new();
     std::io::Read::read_to_end(&mut opened, &mut content).map_err(raw_failure_of)?;
     let complete_length: usize = match content.iter().rposition(is_line_feed_byte) {

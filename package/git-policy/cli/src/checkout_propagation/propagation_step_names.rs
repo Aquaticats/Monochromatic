@@ -102,7 +102,7 @@ impl PropagationPlaces {
     /// # Errors
     /// This boot's identifier could not be read.
     pub fn live() -> Result<Self, String> {
-        let boot: String = crate::foundation::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH)).map_err(|error| {
+        let boot: String = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH)).map_err(|error| {
             return format!(
                 "this boot's identifier could not be read from {BOOT_ID_PATH} ({error}), so a propagation record would name no boot"
             );

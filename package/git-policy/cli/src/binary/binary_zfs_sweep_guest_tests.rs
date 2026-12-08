@@ -59,7 +59,7 @@
 //! await unloadKey(encrypted); await sweep('two'); await loadKey(encrypted); await sweep('two'); // item 5
 //! ```
 
-use git_policy_cli::foundation::lazy_runtime::run_on_runtime;
+use git_policy_cli::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use git_policy_cli::start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,

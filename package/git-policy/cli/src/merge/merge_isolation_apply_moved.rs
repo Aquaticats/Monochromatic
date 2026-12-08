@@ -28,8 +28,6 @@
 //! const ending = carryAndSettle({ session, plan, reference, intent, changes, landed, transactionId });
 //! ```
 
-/// The entry of the process runtime that a synchronous caller takes.
-use crate::foundation::lazy_runtime::run_on_runtime;
 /// The words a carry that could not write now prints,
 /// and the line a step of the merge that stopped prints.
 use crate::merge::merge_isolation_apply_findings::a_carry_that_stopped;
@@ -64,6 +62,8 @@ use crate::merge::merge_isolation_recovery_reads::is_ancestor_awaiting;
 use crate::merge::merge_isolation_recovery_reads::resolve_commit_awaiting;
 /// The merge as one round resolved it.
 use crate::merge::merge_isolation_run_types::Plan;
+/// The entry of the process runtime that a synchronous caller takes.
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 

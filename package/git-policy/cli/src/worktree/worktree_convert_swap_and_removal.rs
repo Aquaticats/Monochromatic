@@ -23,12 +23,12 @@
 //! finish(job);
 //! ```
 
-use crate::foundation::line_sink::LineSink;
-use crate::foundation::plain_file::read_plain_file;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the parentheses that line puts around it.
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };

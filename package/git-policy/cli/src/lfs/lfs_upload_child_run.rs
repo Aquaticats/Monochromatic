@@ -18,14 +18,14 @@
 //! const { ended, relayed } = await runWithCapturedStderr(command);
 //! ```
 
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The anonymous file the captured standard error goes to.
-use crate::foundation::scratch_location::scratch_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::scratch_file;
 /// The process's runtime,
 /// which this synchronous face enters.
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
-use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// The invocation's environment values.
 use crate::invocation::child_environment::environment_value;
 /// How a child ended,

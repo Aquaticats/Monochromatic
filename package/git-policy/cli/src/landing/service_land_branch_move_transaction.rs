@@ -17,7 +17,7 @@
 //! ```
 
 /// A reference name as the bytes Git printed it.
-use crate::foundation::ref_name::RefName;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName;
 /// One command line is made of operating-system strings.
 use std::ffi::OsString;
 

@@ -28,7 +28,7 @@
 
 use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::rules_source;
 use crate::config::config_file::load_repository_config;
-use crate::foundation::plain_file::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file_through_links,
 };

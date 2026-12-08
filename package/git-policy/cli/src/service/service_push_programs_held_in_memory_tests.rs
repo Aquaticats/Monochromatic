@@ -330,7 +330,7 @@ fn the_debug_output_of_a_list_names_the_variables_and_never_a_value() {
             repository: PathBuf::from("/work/repo"),
             common_dir: PathBuf::from("/work/repo/.git"),
             git_dir: PathBuf::from("/work/repo/.git"),
-            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+            reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
             base: String::from("0123456789abcdef0123456789abcdef01234567"),
             changes: Vec::new(),
             message: String::from("subject\n"),

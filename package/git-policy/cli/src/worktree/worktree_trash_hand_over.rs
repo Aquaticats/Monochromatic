@@ -41,8 +41,8 @@
 //! await handOverTrash({ context, trash, reach }); // enqueue the trash item in the common work dir; start(); wake(commonDir)
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::iso_time::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::landing::service_messages::render;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::landing::service_route::{

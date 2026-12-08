@@ -6,7 +6,7 @@
 //!  keeps the commit's scratch directory fresh,
 //! so a terminal whose reader stopped draining must never hold it:
 //! the lines go to
-//!  `foundation/notice_stream_that_does_not_hold_its_writer.rs`,
+//!  `waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/notice_stream_that_does_not_hold_its_writer.rs`,
 //! which drops a line the writer still holds and gives the last one
 //!  `WARNING_WRITE_CEILING` to reach the reader.
 //!
@@ -16,8 +16,8 @@
 //! ```
 
 use crate::commit::commit_timing_submit::SubmitTrace;
-use crate::foundation::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter;
-use crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 /// The bound this program gives one warning line to reach a reader,
 ///  which the stream of a command's notices waits for its last line.
@@ -70,7 +70,7 @@ pub(crate) fn submit_saying_where_it_stands(
     //  which the library hands no further.
     let mut notices: NoticeStreamThatDoesNotHoldItsWriter =
         NoticeStreamThatDoesNotHoldItsWriter::start(
-            Box::new(crate::foundation::standard_error_descriptor::StandardErrorDescriptor),
+            Box::new(crate::fix_packages_after_copying_a_folder::repairing_installed_packages::standard_error_descriptor::StandardErrorDescriptor),
             WARNING_WRITE_CEILING,
         );
     let answered: Result<Submitted, ClientFailure> =

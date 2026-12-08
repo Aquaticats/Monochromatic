@@ -24,9 +24,6 @@
 
 /// The decision and its error type.
 use crate::config::config_snapshot::ConfigSnapshot;
-/// Diagnostics on standard error,
-/// switched like the incumbent's console sink.
-use crate::foundation::diagnostic_log;
 use crate::landing::maintenance_decision::{
     MAINTENANCE_CONFIG_PATTERN,
     MaintenanceDecision,
@@ -43,6 +40,9 @@ use crate::transaction::transaction_git_request_and_reply_types::{
     GitOutput,
     GitRequest,
 };
+/// Diagnostics on standard error,
+/// switched like the incumbent's console sink.
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error;
 /// Where Git's words go now that the run carries no `--quiet`.
 use crate::worktree::inner_git_words::record_words;
 /// Ordered map of the maintenance keys to their canonical text.
@@ -325,7 +325,7 @@ pub fn run_auto_maintenance_with(
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
 ///   The landing round of the service runs as tasks of the runtime
-/// (`foundation/parallel_runner_on_the_runtime_awaiting.rs`),
+/// (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/parallel_runner_on_the_runtime_awaiting.rs`),
 /// and the synchronous faces of a Git step enter the runtime and are refused from inside it,
 /// so a round
 ///  that ran maintenance after a landing could not call them.

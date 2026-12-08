@@ -27,7 +27,7 @@ use std::path::Path;
 /// byte === '/'.charCodeAt(0)
 /// ```
 pub fn is_slash(byte: &u8) -> bool {
-    return crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash(byte);
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_slash(byte);
 }
 
 /// What:

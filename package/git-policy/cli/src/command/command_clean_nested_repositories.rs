@@ -35,10 +35,10 @@
 //  and a named function keeps that pass free of a closure that captures nothing.
 //
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 /// `read_plain_file` reads a repository's `HEAD` to this bound.
-use crate::foundation::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
 /// The answer Git gave one dry run,
 ///  and what a failed one means.
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;

@@ -75,7 +75,7 @@ pub fn pid_file_beside(lock: &Path) -> PathBuf {
 /// readPlainFile(path, PID_FILE_LIMIT) // throws on anything but a plain file this command reads
 /// ```
 pub(crate) fn pid_file_contents(path: &Path) -> Option<Vec<u8>> {
-    return crate::foundation::plain_file::read_plain_file(path, PID_FILE_LIMIT).ok();
+    return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(path, PID_FILE_LIMIT).ok();
 }
 
 /// The number the bytes of a pid file name,

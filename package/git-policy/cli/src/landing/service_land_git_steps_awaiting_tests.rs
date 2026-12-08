@@ -46,7 +46,7 @@ fn a_request(
         repository: repository.to_path_buf(),
         common_dir: common.clone(),
         git_dir: common.clone(),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         base: base.to_string(),
         changes: vec![
             crate::service::service_protocol_messages_and_name_checks::Change {
@@ -93,7 +93,7 @@ fn both_run(
     Result<GitOutput, FailureCode>,
 ) {
     let synchronous: Result<GitOutput, FailureCode> = run(context, repo, arguments, None);
-    let awaited: Result<GitOutput, FailureCode> = crate::foundation::lazy_runtime::run_on_runtime(
+    let awaited: Result<GitOutput, FailureCode> = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         run_awaiting(context, repo, arguments, None),
     )
     .expect("the runtime");
@@ -142,7 +142,7 @@ fn the_awaited_steps_run_what_the_synchronous_ones_run() {
         None,
     )
     .expect("the branch");
-    let awaited_text: String = crate::foundation::lazy_runtime::run_on_runtime(checked_awaiting(
+    let awaited_text: String = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(checked_awaiting(
         &context,
         repo.as_path(),
         &["symbolic-ref", "--quiet", "HEAD"],
@@ -157,7 +157,7 @@ fn the_awaited_steps_run_what_the_synchronous_ones_run() {
     let listing: Vec<&str> = vec!["log", "-1", "--format=%H"];
     let synchronous_bytes: Vec<u8> =
         checked_bytes(&context, repo.as_path(), listing.as_slice(), None).expect("the listing");
-    let awaited_bytes: Vec<u8> = crate::foundation::lazy_runtime::run_on_runtime(
+    let awaited_bytes: Vec<u8> = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         checked_bytes_awaiting(&context, repo.as_path(), listing.as_slice(), None),
     )
     .expect("the runtime")
@@ -200,7 +200,7 @@ fn a_step_git_cannot_run_is_the_answer_both_faces_give() {
     let synchronous_checked: Result<String, FailureCode> =
         checked(&context, repo.as_path(), &["rev-parse", "HEAD"], None);
     let awaited_checked: Result<String, FailureCode> =
-        crate::foundation::lazy_runtime::run_on_runtime(checked_awaiting(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(checked_awaiting(
             &context,
             repo.as_path(),
             &["rev-parse", "HEAD"],
@@ -260,7 +260,7 @@ fn the_awaited_requests_that_land_are_the_ones_the_synchronous_face_chooses() {
     let synchronous: Vec<(usize, &CommitRequest)> =
         requests_that_land(&context, repo.as_path(), requests.as_slice(), tip.as_str())
             .expect("the landing requests");
-    let awaited: Vec<(usize, &CommitRequest)> = crate::foundation::lazy_runtime::run_on_runtime(
+    let awaited: Vec<(usize, &CommitRequest)> = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         requests_that_land_awaiting(&context, repo.as_path(), requests.as_slice(), tip.as_str()),
     )
     .expect("the runtime")

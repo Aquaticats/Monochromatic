@@ -31,7 +31,7 @@ const rustSource = readFileSync(
 const namesSource = readFileSync(
   resolve(
     import.meta.dirname,
-    '../src/foundation/wrapper_names_old_and_new.rs',
+    '../src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before/wrapper_names_old_and_new.rs',
   ),
   'utf8',
 );

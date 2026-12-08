@@ -15,7 +15,7 @@
 //! ```
 
 use super::*;
-use crate::foundation::parallel_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     HostResources,
     TheHostOfABatch,
 };
@@ -539,7 +539,7 @@ fn start_the_loop(
         tokio::sync::mpsc::UnboundedReceiver<Wake>,
     ) = tokio::sync::mpsc::unbounded_channel::<Wake>();
     let running: tokio::task::JoinHandle<()> =
-        crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
             let mut receiver = taken;
             work_loop_awaiting(
                 &mut receiver,
@@ -595,7 +595,7 @@ fn hold_inside_a_trash(trash: &WorkItem) -> HeldTrash {
     );
     let arrived: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let told: Arc<AtomicBool> = Arc::clone(&arrived);
-    let _watching = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+    let _watching = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
         let _said = reached_wait.await;
         told.store(true, Ordering::SeqCst);
     })

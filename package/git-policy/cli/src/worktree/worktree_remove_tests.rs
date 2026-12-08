@@ -1299,14 +1299,14 @@ fn btrfs_a_resume_writes_no_warning_that_its_pass_is_not_recorded() {
     for tracked in ["tracked.txt", ".gitignore"] {
         std::fs::remove_file(worktree.join(tracked)).expect("an entry the pass removed");
     }
-    let _ = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    let _ = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     let outcome: RemoveOutcome = remove_subvolume_worktree(&RemoveRequest {
         context: &git_context(),
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
     });
-    let written: String = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+    let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert!(
         matches!(outcome, RemoveOutcome::RemovedAround(_)),
         "the resume finishes the removal: {outcome:?}"

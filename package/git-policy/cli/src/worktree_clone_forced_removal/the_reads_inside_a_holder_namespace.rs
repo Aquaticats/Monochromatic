@@ -34,11 +34,11 @@ use super::the_tasks_a_holder_namespace_has::{
     NAMESPACES_FOLDER,
 };
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
-use crate::foundation::plain_file::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::{
     MOUNT_TABLE_LIMIT,
     read_plain_text_at,
 };
-use crate::foundation::the_holders_a_forced_removal_hands_over::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::{
     AHeldMount,
     AHolderTheScanNamed,
 };

@@ -23,7 +23,7 @@
 //! export function wasRejectedAsStale(output: string): boolean;
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The synchronous push of the fetch,
 /// which only the control that compares the two faces still asks,
 /// and which clears a stale reference lock before it runs.

@@ -31,8 +31,8 @@
 //! const verdict = snapshotAhead(item); // names the folder, makes one snapshot of item.repository, or says why not
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::subvolume::fs_btrfs_ioctl::snapshot_create_at;
@@ -96,12 +96,12 @@ fn git_directory_of_worktree(root: &Path) -> Option<PathBuf> {
         return Some(pointer);
     }
     // A `.git` pointer that is a named pipe is no pointer, and it answers at once rather than waiting for a writer.
-    let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+    let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
         pointer.as_path(),
-        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
     )
     .ok()?;
-    return crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+    return crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::git_directory_of_a_pointer_file::directory_named_by(
         root,
         bytes.as_slice(),
     );

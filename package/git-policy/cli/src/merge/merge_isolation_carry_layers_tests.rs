@@ -223,7 +223,7 @@ fn a_text_both_sides_changed_is_merged_or_kept_between_markers() {
     let base: String = blob(repo.as_path(), "a.txt", b"one\ntwo\nthree\n");
     let ours: String = blob(repo.as_path(), "b.txt", b"ONE\ntwo\nthree\n");
     let theirs: String = blob(repo.as_path(), "c.txt", b"one\ntwo\nTHREE\n");
-    let clean: Decision = crate::foundation::lazy_runtime::run_on_runtime(decide(
+    let clean: Decision = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(decide(
         &runner,
         b"a.txt",
         &Layer {
@@ -244,7 +244,7 @@ fn a_text_both_sides_changed_is_merged_or_kept_between_markers() {
     );
     let same_line: String = blob(repo.as_path(), "d.txt", b"one\nTWO-by-the-person\nthree\n");
     let other_line: String = blob(repo.as_path(), "e.txt", b"one\nTWO-by-the-merge\nthree\n");
-    let conflicted: Decision = crate::foundation::lazy_runtime::run_on_runtime(decide(
+    let conflicted: Decision = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(decide(
         &runner,
         b"a.txt",
         &Layer {
@@ -286,7 +286,7 @@ fn a_binary_both_sides_changed_is_kept_and_named() {
     let base: String = blob(repo.as_path(), "b.bin", b"\x00\x01\x02base");
     let ours: String = blob(repo.as_path(), "c.bin", b"\x00\x01\x02the-person");
     let theirs: String = blob(repo.as_path(), "d.bin", b"\x00\x01\x02the-merge");
-    let decided: Decision = crate::foundation::lazy_runtime::run_on_runtime(decide(
+    let decided: Decision = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(decide(
         &runner,
         b"b.bin",
         &Layer {
@@ -339,7 +339,7 @@ fn a_merge_side_link_keeps_the_persons_regular_file_and_its_mode() {
         theirs: link(&theirs),
     };
     let decided: Decision =
-        crate::foundation::lazy_runtime::run_on_runtime(decide(&runner, b"a.txt", &layer))
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(decide(&runner, b"a.txt", &layer))
             .expect("the runtime")
             .expect("the layer is decided");
     assert_eq!(decided.outcome, Outcome::Kept(NOT_TEXT));
@@ -402,7 +402,7 @@ fn two_added_links_keep_the_persons_link() {
         theirs: link(&theirs),
     };
     let decided: Decision =
-        crate::foundation::lazy_runtime::run_on_runtime(decide(&runner, b"a.txt", &layer))
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(decide(&runner, b"a.txt", &layer))
             .expect("the runtime")
             .expect("the layer is decided");
     assert_eq!(decided.outcome, Outcome::Kept(NOT_TEXT));

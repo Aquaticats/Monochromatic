@@ -47,7 +47,7 @@ pub(super) fn push(
     handlers: &GitHandlers,
     items: &[WorkItem],
 ) -> Verdict {
-    return match crate::foundation::lazy_runtime::run_on_runtime(handlers.push_awaiting(items)) {
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(handlers.push_awaiting(items)) {
         Ok(verdict) => verdict,
         // The work did not happen, so the item is tried again rather than reported as a push that failed.
         Err(refusal) => Verdict::Retry(format!("the push could not run: {refusal}")),

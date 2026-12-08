@@ -104,7 +104,7 @@ fn the_line_states_who_ran_what_where_and_what_was_decided() {
     );
     assert_eq!(
         value["gitDirHex"],
-        crate::foundation::path_bytes_in_records::hex_of_path(Path::new("/r/.git/worktrees/w"))
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_path(Path::new("/r/.git/worktrees/w"))
     );
     assert_eq!(
         value["argumentsHex"],
@@ -169,7 +169,7 @@ fn a_cwd_and_arguments_that_are_not_text_keep_their_bytes() {
     let first_value: serde_json::Value = one(first.as_slice());
     let second_value: serde_json::Value = one(second.as_slice());
     let expected_cwd = |bytes: &[u8]| -> String {
-        return crate::foundation::path_bytes_in_records::hex_of_path(Path::new(
+        return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_path(Path::new(
             std::ffi::OsStr::from_bytes(bytes),
         ));
     };
@@ -201,7 +201,7 @@ fn a_cwd_and_arguments_that_are_not_text_keep_their_bytes() {
         "the bytes are not the replacement text's"
     );
     let expected_argument: String =
-        crate::foundation::path_bytes_in_records::hex_of_path(Path::new(arguments[0].as_os_str()));
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_path(Path::new(arguments[0].as_os_str()));
     assert_eq!(
         first_value["argumentsHex"],
         serde_json::Value::from(vec![expected_argument]),

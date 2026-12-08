@@ -33,9 +33,9 @@
 /// The table-driven read of a push's options.
 use crate::command::command_push::stackable_option_tokens;
 /// The command a step hands the top level to run next.
-use crate::foundation::a_command_to_run_next::NextCommand;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::a_command_to_run_next::NextCommand;
 /// The diagnostic log of the wrapper.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::push::auto_push_reconcile_awaiting::enter_the_runtime;
 /// What every line a run adds begins with,
 /// which the line about a push that sent nothing repeats.
@@ -436,7 +436,7 @@ pub(crate) fn stacking_step(
     state: StackingState,
     answered: Option<i32>,
     stderr: &mut dyn Write,
-    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> StackingStep {
     return match state {
         StackingState::TheCommandItself(forward) => {

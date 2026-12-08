@@ -19,7 +19,7 @@ export const NAME_SEPARATOR = '::';
 /**
  The characters that separate one module of a chain from the next, which are the ones a path separates names with.
 
- A chain is keyed as one text, so a reading of modules asks for `foundation::private_storage` rather than for a run of
+ A chain is keyed as one text, so a reading of modules asks for `waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files` rather than for a run of
  names it has to search a list for.
  */
 export const CHAIN_SEPARATOR: string = NAME_SEPARATOR;
@@ -115,7 +115,7 @@ export const LINE_END = '\n';
 
  @example
  ```ts
- const end = nameRunEnd({ text: 'foundation::private_storage;', from: 0 });
+ const end = nameRunEnd({ text: 'waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files;', from: 0 });
  ```
  */
 function nameRunEnd({

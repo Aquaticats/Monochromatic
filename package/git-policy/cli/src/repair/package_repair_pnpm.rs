@@ -144,7 +144,7 @@ fn prepare_relink(
 ) -> PnpmRepair {
     let modules: PathBuf = destination.join(MODULES);
     if !destination.join(LOCKFILE).is_file() || !modules.is_dir() {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "packageRepairPnpm",
             format!(
                 "{}: no lockfile or no node_modules, nothing to relink",
@@ -157,7 +157,7 @@ fn prepare_relink(
     // A copied `node_modules` can be a link to the source checkout's, and an install here would rewrite that directory's
     //  files in the checkout this repair does not serve.
     if !is_inside_the_worktree(destination, modules.as_path()) {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "packageRepairPnpm",
             format!("{}: node_modules is a link that leaves the worktree, so the relink would rewrite another directory's files and nothing was started", destination.display()).as_str(),
         );
@@ -250,7 +250,7 @@ fn relink_finding(
     destination: &Path,
     run: &ToolRun,
 ) -> Finding {
-    crate::foundation::diagnostic_log::debug(
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "packageRepairPnpm",
         format!(
             "{}: {} ended {:?} after {} ms",
@@ -295,7 +295,7 @@ pub fn repair_pnpm(
         PnpmRepair::Relink(work) => {
             let started: Instant = Instant::now();
             let run: ToolRun =
-                match crate::foundation::lazy_runtime::run_on_runtime(relink_awaiting(&work)) {
+                match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(relink_awaiting(&work)) {
                     Ok(run) => run,
                     // No relink was made, and the runtime's own reason is what the person is told.
                     Err(refusal) => run_refused(work.program.as_path(), started, &refusal),

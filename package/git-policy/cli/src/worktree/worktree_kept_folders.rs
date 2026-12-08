@@ -31,7 +31,7 @@
 //! const kept = keptFolders(stage); // every <stage>/.claude/cli-git-trash/.cli-git-worktree-kept-*
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_trash_set_aside::Trash;
@@ -143,7 +143,7 @@ pub(crate) fn kept_folders(stage: &Path) -> Vec<PathBuf> {
 /// const keptName = () => `.cli-git-worktree-kept-${randomHex(32)}`;
 /// ```
 fn kept_name() -> Result<String, String> {
-    let made: String = match crate::foundation::random_id::random_uuid() {
+    let made: String = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid() {
         Ok(uuid) => uuid,
         Err(error) => {
             return Err(format!(

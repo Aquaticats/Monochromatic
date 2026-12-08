@@ -386,7 +386,7 @@ fn moved_head_holds_its_own_entry(
     beyond: &HashMap<&[u8], &Change>,
     path: &[u8],
 ) -> bool {
-    crate::foundation::collected_elements_looked_at::note_looked_at(1);
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
     return beyond.contains_key(path);
 }
 

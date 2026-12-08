@@ -2906,7 +2906,7 @@ fn a_second_pass_command_whose_input_thread_cannot_start_is_stopped_and_reported
     let positive = await_it(runner.run(&["hash-object", "--stdin"], Some(b"x".as_slice()), None))
         .expect("positive control: the command runs with a thread");
     assert_eq!(positive.code, Some(0));
-    let _refused = crate::foundation::scoped_start::RefusedStarts::here();
+    let _refused = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::RefusedStarts::here();
     let reported: String =
         await_it(runner.run(&["hash-object", "--stdin"], Some(b"x".as_slice()), None))
             .expect_err("no thread to give it its input");
@@ -3350,7 +3350,7 @@ fn the_awaited_advance_of_the_branch_moves_it_from_a_task() {
     let target = fetched_remote_tip(&s);
     let tip = text_of(&s.local, &["rev-parse", "refs/heads/main"]);
     // The positive control: the synchronous face inside the runtime is refused, not silently run.
-    let refused = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let refused = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         return crate::push::auto_push_reconcile_branch_advance::advance_local_branch(
             &push_git(&s.local),
             "refs/heads/main",
@@ -3467,7 +3467,7 @@ fn the_awaited_reconcile_publishes_and_moves_what_the_synchronous_one_does() {
         output: String::from(" ! [rejected] main -> main (fetch first)"),
     };
     let remote_before: String = text_of(&s.remote, &["rev-parse", "main"]);
-    let refused = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let refused = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         return reconcile_divergent_push(
             &push_git(&s.local),
             "refs/heads/main",

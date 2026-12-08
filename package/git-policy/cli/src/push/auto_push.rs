@@ -20,7 +20,7 @@
 //! ```
 
 /// The diagnostic log of the wrapper.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The reconcile of a push that a moved remote branch rejected,
 /// and the lines it adds to the output.
 use crate::push::auto_push_reconcile_basics_and_limits::{

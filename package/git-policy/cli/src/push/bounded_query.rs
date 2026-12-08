@@ -29,7 +29,7 @@
 //! ```
 
 /// The entry into the runtime a synchronous face makes.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::push::bounded_query_run_of_one_command::QueryOutput;
 /// One read-only command run to its end,
 /// which every face below names.

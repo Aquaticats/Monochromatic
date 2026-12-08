@@ -275,7 +275,7 @@ fn the_next_command_makes_the_copy_an_interrupted_add_owed() {
         b"payload"
     );
     let shown: String =
-        crate::foundation::json_record::quote(destination.to_string_lossy().as_ref());
+        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(destination.to_string_lossy().as_ref());
     assert!(
         said.contains("finished the ignored-state copy an interrupted `git worktree add` owed")
             && said.contains(shown.as_str()),
@@ -815,7 +815,7 @@ fn a_command_in_another_worktree_leaves_the_copy_to_the_worktree_it_fills() {
         "and it starts no copy: {said}"
     );
     let shown: String =
-        crate::foundation::json_record::quote(destination.to_string_lossy().as_ref());
+        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(destination.to_string_lossy().as_ref());
     assert!(
         said.contains(shown.as_str()),
         "the line names the worktree that is short of files: {said}"
@@ -853,7 +853,7 @@ fn the_worktrees_own_command_says_what_it_waits_for_before_it_starts() {
     let said: String = told_in(repo.join(".git").as_path(), destination.as_path());
     let first: &str = said.lines().next().expect("a line");
     let shown: String =
-        crate::foundation::json_record::quote(destination.to_string_lossy().as_ref());
+        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(destination.to_string_lossy().as_ref());
     assert!(
         first.contains("finishing the ignored-state copy an interrupted `git worktree add` owed"),
         "{said}"
@@ -1291,7 +1291,7 @@ fn a_stage_a_dead_copy_left_is_removed_by_a_command_in_another_worktree() {
     let (container, _owner): (PathBuf, Option<String>) = read_claim(claim_path.as_path())
         .expect("a claim that reads")
         .expect("one claim");
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("the stage the dead copy had filled");
     std::fs::write(container.join("payload-data"), b"what the copy had staged").expect("staged");
     let said: String = told_in(common.as_path(), other.as_path());

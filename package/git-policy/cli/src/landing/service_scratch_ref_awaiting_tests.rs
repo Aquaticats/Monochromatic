@@ -5,7 +5,7 @@
 //! and a task can clear a dropped batch where the synchronous face cannot.
 
 use super::*;
-use crate::foundation::blocking_jobs_within_the_budget::a_controls_answer::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::a_controls_answer::{
     AStatesAnswer,
     state_the_answer,
 };
@@ -116,7 +116,7 @@ fn a_request_for(repo: &Path) -> CommitRequest {
         repository: repo.to_path_buf(),
         common_dir: common.clone(),
         git_dir: common.clone(),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         base: "0".repeat(40),
         changes: Vec::new(),
         message: String::from("a control\n"),
@@ -156,7 +156,7 @@ fn the_awaited_clearing_answers_what_the_synchronous_one_answers() {
     let synchronous_kept: RefValue = kept_after(&context, repo.as_path());
     let (awaited_root, awaited_repo, _awaited_journal, awaited_context, awaited_head) =
         a_repository_with_a_dropped_batch("scratch-ref-faces-awaited");
-    let awaited: ScratchRefRemoval = crate::foundation::lazy_runtime::run_on_runtime(
+    let awaited: ScratchRefRemoval = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         clear_after_dropped_batch_awaiting(&awaited_context, awaited_repo.as_path(), THE_BATCH),
     )
     .expect("the runtime");
@@ -228,7 +228,7 @@ fn a_kept_reference_another_batch_holds_leaves_the_scratch_reference_through_bot
             awaited_elsewhere.as_str(),
         ],
     );
-    let awaited: ScratchRefRemoval = crate::foundation::lazy_runtime::run_on_runtime(
+    let awaited: ScratchRefRemoval = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         clear_after_dropped_batch_awaiting(&awaited_context, awaited_repo.as_path(), THE_BATCH),
     )
     .expect("the runtime");
@@ -275,7 +275,7 @@ fn a_look_at_an_intent_that_gives_no_answer_sets_no_removal_in_motion() {
     let landing: LandContext = the_landing_context(&context, journal.as_path());
     let requests: Vec<CommitRequest> = vec![a_request_for(repo.as_path())];
     let _stated = state_the_answer(AStatesAnswer::NoAnswer);
-    let removal: ScratchRefRemoval = crate::foundation::lazy_runtime::run_on_runtime(
+    let removal: ScratchRefRemoval = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         clear_after_a_failed_landing_awaiting(&landing, requests.as_slice(), THE_BATCH),
     )
     .expect("the runtime");

@@ -53,6 +53,6 @@ pub(crate) const BEFORE_THE_INSTALLATION: &str = "before-the-installation";
 /// const stoppedHere = ceiling.reached() || theBoundHasPassedBeforeTheInstallation();
 /// ```
 pub fn the_bound_has_passed_before_the_installation() -> bool {
-    return crate::foundation::test_only_switches::text(BOUND_HAS_PASSED_VARIABLE).as_deref()
+    return crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::text(BOUND_HAS_PASSED_VARIABLE).as_deref()
         == Some(BEFORE_THE_INSTALLATION);
 }

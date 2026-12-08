@@ -20,7 +20,7 @@
 //! const naming = registrationNaming(commonDir, destination); // { named } | none | unknown
 //! ```
 
-use crate::foundation::plain_file::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };

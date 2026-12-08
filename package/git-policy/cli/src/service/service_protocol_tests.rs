@@ -41,7 +41,7 @@ fn request() -> CommitRequest {
         repository: PathBuf::from("/work/repo"),
         common_dir: PathBuf::from("/work/repo/.git"),
         git_dir: PathBuf::from("/work/repo/.git"),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         base: String::from(BLOB),
         changes: vec![
             Change {

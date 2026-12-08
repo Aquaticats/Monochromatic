@@ -35,7 +35,7 @@
 //   `position` takes this function by path where a closure would otherwise stand.
 //
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 // What:
 //  Whether one byte is the NUL byte that ends each name of `git diff-tree -z`.
@@ -45,7 +45,7 @@ use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_fe
 //   `split` takes this function by path where a closure would otherwise stand.
 //
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 use crate::standards_review::standards_review_input::{
     ChangedPath,

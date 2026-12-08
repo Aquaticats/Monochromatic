@@ -23,10 +23,10 @@
 //! const ignored = ignoredUntrackedAmong(context, root, touched); // only the paths the merge writes survive
 //! ```
 
-/// The entry of the process runtime a synchronous caller takes.
-use crate::foundation::lazy_runtime::run_on_runtime;
 /// One path spelled for a Git argument.
 use crate::merge::merge_isolation_carry_reads::path_argument;
+/// The entry of the process runtime a synchronous caller takes.
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::push::auto_push_dirty_paths::diff_paths;
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// Real Git,

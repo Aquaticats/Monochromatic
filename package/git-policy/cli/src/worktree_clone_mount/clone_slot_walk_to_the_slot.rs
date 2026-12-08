@@ -43,7 +43,7 @@ use super::clone_slot_walk_refusals::{
 };
 use super::clone_slot_walk_to_the_parent::walk_to_the_parent;
 use super::slot_identity_store::SlotIdentityStore;
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::subvolume::fs_beneath_identity::{
     ObjectId,
     device_of,

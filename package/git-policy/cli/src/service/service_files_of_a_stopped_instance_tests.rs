@@ -6,8 +6,8 @@
 //! which an earlier release loaded.
 
 use super::*;
-use crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX;
-use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::GITDIR_HEX_PREFIX;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_claim_watch::{
     ClaimWatch,
@@ -381,7 +381,7 @@ fn a_landed_batch(
         seq: 7,
         repository: PathBuf::from("/nowhere/repository"),
         common_dir: PathBuf::from("/nowhere/repository/.git"),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         old: "2".repeat(40),
         new: String::from(commit),
         ids: vec![String::from(request)],
@@ -854,7 +854,7 @@ fn the_sweep_clears_a_journal_of_a_removed_worktree_that_no_note_or_socket_names
         format!(
             "seq=1\n{}{}\n",
             GITDIR_HEX_PREFIX,
-            crate::foundation::path_bytes_in_records::hex_of_path(gone.as_path())
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_path(gone.as_path())
         ),
     )
     .expect("a landed batch that names the Git directory");
@@ -1113,8 +1113,8 @@ fn a_note_that_is_a_named_pipe_is_written_over_at_once() {
         std::fs::read_to_string(note.as_path()).expect("the note"),
         format!(
             "{}{}\n",
-            crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX,
-            crate::foundation::path_bytes_in_records::hex_of_path(git_dir.as_path())
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::GITDIR_HEX_PREFIX,
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_path(git_dir.as_path())
         )
     );
     remove(root.as_path());

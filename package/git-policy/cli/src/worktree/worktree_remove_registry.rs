@@ -442,7 +442,7 @@ pub fn registered_worktree(
     let line: &[u8] = pointer.as_slice();
     // Git's own rule for the pointer, so the directory this reads is the one Git names: the eight bytes `gitdir: `,
     //  then everything before the last carriage return or line feed (`git_directory_of_a_pointer_file`).
-    let Some(named) = crate::foundation::git_directory_of_a_pointer_file::the_bytes_it_names(line)
+    let Some(named) = crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::git_directory_of_a_pointer_file::the_bytes_it_names(line)
     else {
         return Err(format!(
             "{} does not start with `gitdir: `",
@@ -488,7 +488,7 @@ pub fn registered_worktree(
         Err(refusal) => return Err(refusal.into_words()),
     };
     let recorded: PathBuf = PathBuf::from(OsStr::from_bytes(
-        crate::foundation::git_directory_of_a_pointer_file::without_the_line_ends(
+        crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::git_directory_of_a_pointer_file::without_the_line_ends(
             gitdir_text.as_slice(),
         ),
     ));

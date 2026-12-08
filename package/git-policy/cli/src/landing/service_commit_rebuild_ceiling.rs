@@ -15,7 +15,7 @@
 //! ```
 
 /// Standard error as a stream whose lines a thread of their own writes.
-use crate::foundation::standard_error_off_the_calling_thread::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };

@@ -46,7 +46,7 @@ export type Declaration = {
 
  @example
  ```ts
- const module = moduleOf({ pathUnderSource: 'native/foundation/private_storage.rs' });
+ const module = moduleOf({ pathUnderSource: 'native/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/saving_private_files.rs' });
  ```
  */
 export function moduleOf({ pathUnderSource, }: {
@@ -131,7 +131,7 @@ export function isSidecar({ pathUnderSource, }: {
 
  @example
  ```ts
- const chain = moduleChainOf({ pathUnderSource: 'native/foundation/private_storage_tests.rs', subjects: new Map() });
+ const chain = moduleChainOf({ pathUnderSource: 'native/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/saving_private_files_tests.rs', subjects: new Map() });
  ```
  */
 export function moduleChainOf({
@@ -287,7 +287,7 @@ export function crateAndPathOf({
 
  @example
  ```ts
- const folder = folderOf({ pathUnderSource: 'native/foundation/private_storage.rs' });
+ const folder = folderOf({ pathUnderSource: 'native/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/saving_private_files.rs' });
  ```
  */
 export function folderOf({ pathUnderSource, }: {

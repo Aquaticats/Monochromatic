@@ -292,7 +292,7 @@ fn own_lines_between_landed_lines_need_both_ends_anchored() {
 ///  is quadratic in the two hunk counts.
 ///  The seam counts the collected hunks a question looks at,
 ///  which is one per skipped prepared hunk and one per landed hunk when the walk is ordered
-///  (`foundation/collected_elements_looked_at_tests.rs` shows a walk over the whole list counts
+///  (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/collected_elements_looked_at_tests.rs` shows a walk over the whole list counts
 ///  every one of them).
 #[test]
 fn a_wide_landed_change_reads_each_hunk_once() {
@@ -327,10 +327,10 @@ fn a_wide_landed_change_reads_each_hunk_once() {
             ],
         ));
     }
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let contained: bool =
         contains_landed_change(landed.as_slice(), prepared.as_slice(), lines.as_slice());
-    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert!(contained, "every landed hunk is the prepared one's prefix");
     let allowed: u64 = (landed.len() + prepared.len()) as u64;
     assert!(looked > 0, "the decision looked at the hunks");

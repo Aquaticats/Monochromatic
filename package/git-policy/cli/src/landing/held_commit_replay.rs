@@ -28,7 +28,7 @@
 
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
-use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::invocation::child_environment::environment_with_overlay;
 use crate::landing::held_commit_record::Held;
 use crate::landing::service_amend_replayed::stored_commit_fields;
@@ -271,7 +271,7 @@ pub fn onto(
     common_dir: &Path,
 ) -> Replay {
     let Ok(scratch) =
-        crate::foundation::scratch_location::prepare_repository_scratch(common_dir, SCRATCH_PLACES)
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_repository_scratch(common_dir, SCRATCH_PLACES)
     else {
         return Replay::Cannot {
             because: String::from("the repository's scratch directory cannot be written"),

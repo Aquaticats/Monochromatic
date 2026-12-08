@@ -180,14 +180,14 @@ pub(super) fn preflight_the_add(
     )) {
         Ok(reasons) if reasons.is_empty() => {}
         Ok(reasons) => {
-            crate::foundation::diagnostic_log::debug("addPreflight", format!("the route declines a source its own restore cannot prove ({} reasons, the first {:?})", reasons.len(), reasons.first()).as_str());
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("addPreflight", format!("the route declines a source its own restore cannot prove ({} reasons, the first {:?})", reasons.len(), reasons.first()).as_str());
             // What: `Answered::Declined(..)` hands the runner the decline and the line a person reads for it, ...
             return Ok(Answered::Declined(
                 Decline::a_source_the_restore_cannot_prove(reasons),
             ));
         }
         Err(reason) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "addPreflight",
                 format!("the route declines a source whose shapes it could not read ({reason})")
                     .as_str(),

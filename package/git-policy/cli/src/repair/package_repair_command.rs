@@ -49,7 +49,7 @@
 
 /// Import the process's runtime,
 /// which the synchronous face enters.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Import a child owned until it is reaped,
 /// and awaiting it on the runtime through its pidfd.
 use crate::process::child_awaited_through_a_pidfd::{
@@ -178,7 +178,7 @@ pub fn run_tool(
 pub fn run_refused(
     program: &Path,
     started: Instant,
-    refusal: &crate::foundation::what_a_built_runtime_is::RuntimeError,
+    refusal: &crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::RuntimeError,
 ) -> ToolRun {
     return ToolRun {
         end: ToolEnd::Failed(format!("{} could not be run: {refusal}", program.display())),

@@ -16,7 +16,7 @@
 //! const output = await nanoSpawn(gitPath, args, { cwd, env });
 //! ```
 
-use crate::foundation::js_text::trim_javascript;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
 use crate::push::bounded_query::{
     query_window,
     run_bounded_query,
@@ -238,7 +238,7 @@ pub fn run_query(
 /// Why:
 ///   The synchronous face enters the runtime for the child's wait and is refused from inside it,
 /// and the landing round
-///  runs its items as tasks (`foundation/parallel_runner_on_the_runtime_awaiting.rs`).
+///  runs its items as tasks (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/parallel_runner_on_the_runtime_awaiting.rs`).
 /// The in-process answer,
 /// the command line,
 /// the quiet window and the grace are the synchronous face's,

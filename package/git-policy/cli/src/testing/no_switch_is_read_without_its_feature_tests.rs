@@ -32,14 +32,14 @@ use crate::account_companion::companion_test_switch::{
     TEST_SWITCH_VARIABLE as COMPANION_SWITCH_VARIABLE,
     from_environment as the_companion_switch_from_environment,
 };
-use crate::foundation::runtime_probe::is_requested;
-use crate::foundation::session_runtime_directory_and_bus_address::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::runtime_probe::is_requested;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::{
     BUS_ADDRESS_SWITCH,
     RUNTIME_DIRECTORY_SWITCH,
     bus_address,
     runtime_directory,
 };
-use crate::foundation::the_build_of_the_process_runtime::the_pause_a_control_asks_for;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::the_pause_a_control_asks_for;
 use crate::invocation::entry::RUNTIME_BUILD_PAUSE_VARIABLE;
 use crate::invocation::entry::RUNTIME_PROBE_VARIABLE;
 use crate::lock::lock_birth_times::{
@@ -222,7 +222,7 @@ fn the_answers_a_build_without_the_feature_gives() {
     let probe_environment: Vec<(OsString, OsString)> =
         vec![(OsString::from(RUNTIME_PROBE_VARIABLE), OsString::from("1"))];
     assert!(
-        !is_requested(crate::foundation::test_only_switches::value_in(
+        !is_requested(crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::value_in(
             probe_environment.as_slice(),
             RUNTIME_PROBE_VARIABLE
         )),

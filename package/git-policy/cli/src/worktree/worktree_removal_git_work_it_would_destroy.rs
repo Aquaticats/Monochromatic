@@ -17,7 +17,7 @@
 //! const why = gitWorkItWouldDestroy(context, commonDir, target, admin); // the sentence, or undefined
 //! ```
 
-// What:     `use crate::foundation::current_step_record::CurrentStepRecord;` imports the record of the step a run is inside.
+// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;` imports the record of the step a run is inside.
 // Why:      A Git this question starts carries that record, so a step's bound and its announcement are read from the
 //           context every face of the removal is handed.
 //
@@ -25,7 +25,7 @@
 // ```ts
 // import { CurrentStepRecord } from '../current_step_record';
 // ```
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 // What:     `use crate::transaction::transaction_git::GitContext;` imports how a Git is started.
 // Why:      Both readings start Git, so the caller's context travels into them.
 //

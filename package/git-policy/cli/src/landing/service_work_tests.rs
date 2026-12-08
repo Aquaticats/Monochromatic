@@ -2,7 +2,7 @@
 //! with handlers that record what they are asked.
 
 use super::*;
-use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
 use crate::landing::service_claim_renewal::{
     RENEWALS_PER_LEASE,
     renewal_interval,
@@ -2732,7 +2732,7 @@ fn the_record_of_a_terminal_failure_is_written_before_the_plans_file_goes() {
 ///  work that ran on the worker itself never asks.
 ///  The bound is made once for the whole process and is never resized,
 ///  so this body runs in a child of its own
-///  (`foundation/blocking_jobs_within_the_budget.rs`,
+///  (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`,
 ///  issue 6477).
 ///
 /// In TS you'd write (pseudocode):
@@ -2799,7 +2799,7 @@ fn keeping_a_plan_writes_it_as_a_job_of_the_blocking_pool() {
 ///  so the ask is the proof that the removal took a place.
 ///  The bound is made once for the whole process and is never resized,
 ///  so this body runs in a child of its own
-///  (`foundation/blocking_jobs_within_the_budget.rs`,
+///  (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`,
 ///  issue 6477).
 ///
 /// In TS you'd write (pseudocode):
@@ -2922,7 +2922,7 @@ fn the_after_commit_work_of_a_repository_whose_path_is_not_utf8_runs() {
         },
         repository: repository.clone(),
         git_dir: common.clone(),
-        reference: crate::foundation::ref_name::RefName::from_text(BRANCH),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(BRANCH),
         parent: String::new(),
     };
     let mut notices: Vec<u8> = Vec::new();
@@ -3259,7 +3259,7 @@ fn a_round_that_has_spent_its_housekeeping_leaves_the_rest_for_a_later_round() {
     //  reaches.
     let mut looked_again: Option<Duration> = None;
     let said: Vec<String> = journal_of(|| {
-        looked_again = crate::foundation::lazy_runtime::run_on_runtime(
+        looked_again = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             crate::landing::service_work_drain_pending_claims::drain_pending_awaiting(
                 repo.common.as_path(),
                 &recorder,
@@ -3336,7 +3336,7 @@ fn a_round_with_its_housekeeping_share_unspent_runs_what_it_finds() {
         changes: Vec::new(),
         plans: None,
     };
-    let looked_again: Option<Duration> = crate::foundation::lazy_runtime::run_on_runtime(
+    let looked_again: Option<Duration> = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         crate::landing::service_work_drain_pending_claims::drain_pending_awaiting(
             repo.common.as_path(),
             &recorder,
@@ -4122,7 +4122,7 @@ fn drain_with(
     };
     let common: PathBuf = repo.common.clone();
     let look_again: Option<Duration> =
-        crate::foundation::lazy_runtime::run_on_runtime(async move {
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
             return crate::landing::service_work_drain_pending_claims::drain_pending_awaiting(
                 common.as_path(),
                 handler,
@@ -4363,7 +4363,7 @@ fn a_round_whose_claim_step_got_no_place_asks_to_be_looked_at_again() {
                 ONE_PLACE,
             );
             assert_eq!(
-                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 ONE_PLACE,
                 "this control is the only holder of the process's one place"
             );
@@ -4375,9 +4375,9 @@ fn a_round_whose_claim_step_got_no_place_asks_to_be_looked_at_again() {
             enqueue_all(&repo, &[item(&repo, WorkKind::Push, OID, BRANCH)]);
             // A job of the process's bound holds the only place while the round asks for it.
             let (holding, held) = std::sync::mpsc::channel::<()>();
-            let place = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+            let place = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
                 let _held =
-                    crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                         move || {
                             let _told = holding.send(());
                             std::thread::sleep(ONE_ITEM_TAKES.mul_f32(4.0));

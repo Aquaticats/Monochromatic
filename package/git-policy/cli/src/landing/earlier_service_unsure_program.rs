@@ -22,7 +22,7 @@
 //! The words that are kept are masked with the
 //!  shared masker (`lfs_output_mask.rs`) for URL userinfo before the text exists as a `String`,
 //! and the sentence that shows them escapes them for its own wrapping
-//! (`foundation/shown_so_it_cannot_rewrite_the_line.rs`),
+//! (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/shown_so_it_cannot_rewrite_the_line.rs`),
 //! so one program's words can neither start a second line of the message,
 //! move the terminal's cursor,
 //! nor end the backticks the sentence puts around the name.

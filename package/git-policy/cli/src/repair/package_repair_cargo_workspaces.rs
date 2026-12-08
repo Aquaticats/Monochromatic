@@ -18,7 +18,7 @@
 
 /// Entering the runtime,
 /// for the synchronous face beside each awaited one.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::repair::package_repair_command::run_tool_awaiting;
 /// The tool runner and its result words,
 /// for the face that awaits and the one that enters the runtime.

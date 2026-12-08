@@ -21,7 +21,7 @@
 
 /// The word this program's notices begin with,
 ///  which the watcher takes from this file because a library names no program.
-use crate::foundation::wrapper_names_old_and_new::MESSAGE_PREFIX;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::MESSAGE_PREFIX;
 /// The watched run that announces a step that takes long and stops it at the bound.
 use crate::push::child_class::class_of;
 use crate::push::child_class::{

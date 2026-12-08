@@ -2889,7 +2889,7 @@ the migration reads its journal,
 its list of unreadable files,
 an index,
 the repository's configuration and every registration's `gitdir` through the one plain-file
-reader (`foundation/plain_file.rs`),
+reader (`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs`),
 which opens without waiting and without following a link and takes the type from the open
 handle,
 so a named pipe at any of them ends that run with the file named instead of waiting for a writer
@@ -2912,7 +2912,7 @@ The conversion reads a worktree's `.git` file and a registration's `gitdir` up t
 `GIT_FILE_LIMIT` (64 KiB),
 as it did before this work.
 The name a worktree's `.git` file holds is read by Git's own rule for that file
-(`foundation/git_directory_of_a_pointer_file.rs`):
+(`running_the_real_git_program/what_the_wrapper_asks_git_about_a_repository/git_directory_of_a_pointer_file.rs`):
 the eight bytes `gitdir: `,
 then everything before the last carriage return or line feed,
 so a registration whose name ends in a space is that registration and a name that holds a newline is whole.
@@ -7544,7 +7544,7 @@ and sends the person to the wrapper's own holder scan;
 a build whose `T_release` is unset stops before the first ask with `RemovalStop::TheReAskBoundHasNoValue`.
 The two numbers are the act's own and the removal's folder may not name the folder that holds them,
 so the arm the crate root threads down answers them
-(`src/foundation/the_holders_a_forced_removal_hands_over.rs`),
+(`src/the_parts_that_run_as_root_and_the_scans_they_make/finding_who_holds_a_zfs_clone_folder/the_holders_a_forced_removal_hands_over.rs`),
 and a control answers the same question with an arm of its own.
 A removal with no force reaches the same destroy and the same re-ask:
 where the two numbers come from is the act's seam,
@@ -7948,7 +7948,7 @@ so the crate's folder-uses rule holds the two folders in one loop it tolerates,
 and that rule lets a round remove a use and never add one.
 The executable therefore builds the arm itself and threads it down every frame of the removal's command path,
 and the seam it travels by lives in `foundation`
-(`src/foundation/the_holders_a_forced_removal_hands_over.rs`),
+(`src/the_parts_that_run_as_root_and_the_scans_they_make/finding_who_holds_a_zfs_clone_folder/the_holders_a_forced_removal_hands_over.rs`),
 which every one of those frames already names.
 The count reaches the arm in three places,
 and only two forces reach it at all:
@@ -8390,7 +8390,7 @@ The journal carries `destinationRootHex`,
 `sourceRootHex`,
 `stageContainerHex` and `stageRootHex`,
 each the root's bytes in lowercase hexadecimal,
-under the `Hex` suffix of `foundation/path_bytes_in_records.rs`;
+under the `Hex` suffix of `waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/path_bytes_in_records.rs`;
 a reader takes the bytes field when it is there and the text field when it is not.
 A path that text spells with no replacement character is written both ways,
 so the release installed before the bytes fields still reads the journal.
@@ -11971,7 +11971,7 @@ the write of the line answers as soon as the queue has it,
 and a line still waiting when the command gave up is answered as one that did not reach the person,
 so a reader that stopped draining costs the command the one `WARNING_WRITE_CEILING` it owes that reader and never the
 record
-(`src/foundation/standard_error_off_the_calling_thread.rs`).
+(`src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_off_the_calling_thread.rs`).
 A line answered so belongs to the thread that writes it until that thread ends,
 so a reader that starts draining again before the command ends may still take it,
 and the next command then shows the record a second time:
@@ -11982,7 +11982,7 @@ the kernel answers every byte as written while nothing keeps it,
 so a record taken there is one no person read and no later command can show.
 What a command can tell apart is the null device,
 by the device number the kernel reports for it and never by its name
-(`src/foundation/standard_error_a_reader_can_read.rs`):
+(`src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_a_reader_can_read.rs`):
 a terminal is a person reading,
 a pipe or a socket is read by a program or by a person,
 and a regular file is read afterwards,
@@ -12844,7 +12844,7 @@ which replaced the pipe with a plain file and left `git status` empty.
 No worktree read ever opens one:
 the bytes of a captured path come from a handle that can only be a plain file,
 and a name swapped for a pipe between the type check and the open is refused
-(`crate::foundation::plain_file`,
+(`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file`,
 `src/merge/merge_isolation_carry.rs`).
 The move the auto-push makes after a published reconcile merge names its branch instead,
 because `git merge --ff-only` moves whichever branch `HEAD` names at the instant it runs:
@@ -14298,7 +14298,7 @@ A step whose watcher cannot exist says so,
 and still ends at its ceiling.
 The watcher is a task of the runtime,
 and a task needs a worker thread of its own
-(`src/foundation/lazy_runtime.rs`).
+(`src/parallel_work_within_a_budget/running_independent_jobs_side_by_side/lazy_runtime.rs`).
 When the runtime has none (the current-thread stand-in,
 or a build the system refused),
 nothing announces the wait,
@@ -14320,7 +14320,7 @@ because the refusal means no task may be reachable;
 it is one line per step.
 
 Two questions about the process's workers are read as one
-(`the_worker_answers` in `src/foundation/lazy_runtime.rs`):
+(`the_worker_answers` in `src/parallel_work_within_a_budget/running_independent_jobs_side_by_side/lazy_runtime.rs`):
 whether a task can run now,
 and whether a build that outlasted `BUILD_DEADLINE` is still on its way.
 Asked one after the other they can describe two moments,
@@ -15655,7 +15655,7 @@ now inside these bounds:
   and a notice of a write that never ends came past its client's ceiling that way
   (`doc/troubleshooting/git-policy-cli-the-stuck-write-notice-rides-on-a-beat-that-outlives-it.md`).
   A trash's entry removals take every place of that pool but one (`places_a_round_may_take`,
-  `foundation/blocking_jobs_within_the_budget.rs`),
+  `parallel_work_within_a_budget/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`),
   so the steps that answer a client run beside a round:
   the check of which instance a commit belongs to,
   a
@@ -15896,7 +15896,7 @@ and
   since 0.5.28:
   on the service's thread it took the service down and the commit could not land).
   A scoped start
-  (`src/foundation/scoped_start.rs`,
+  (`src/parallel_work_within_a_budget/running_independent_jobs_side_by_side/starting_a_job_on_a_helper_thread.rs`,
   `start_or_run`) runs the work on the calling thread when the thread is refused,
   and logs
   it once for the syncs of a landing;
@@ -18647,7 +18647,7 @@ the backslash is escaped,
 and every control character,
 every character outside printable ASCII and every line separator
 is written as an escape
-(`foundation/shown_so_it_cannot_rewrite_the_line.rs`,
+(`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/shown_so_it_cannot_rewrite_the_line.rs`,
 the one function that writes such a name into a line,
 and `source_guard/every_sentence_that_names_a_process_shows_it_tests.rs`
 holds every sentence of this program that shows a name to it).
@@ -18658,7 +18658,7 @@ A record this program writes as data is not such a line:
 a name in a record written as JSON,
 such as the commit timing record's `below[].name`,
 is escaped by JSON's own rule
-(`foundation/json_record.rs`'s `quote`,
+(`waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/compact_json_records.rs`'s `quote`,
 which is `serde_json`'s):
 the string's quote,
 the backslash and the control characters below U+0020 are escaped,
@@ -19760,7 +19760,7 @@ The step:
   (`<git-dir>/monochromatic-git-policy-cli/push-programs.json` and `.push-programs.json.<random>.partial`)
   is removed by the first command that meets it,
   never what a link of that name points at
-  (`src/foundation/earlier_push_programs_record.rs`).
+  (`src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names/earlier_push_programs_record.rs`).
   If the upload exits non-zero or is ended by a signal,
   the wrapper prints,
   after the program's own output,
@@ -20598,8 +20598,8 @@ so no caller waits for a reader,
 and a line longer than the room the stream has at that moment reaches the reader up to what fitted,
 while the rest of it is dropped and counted as a line the queue could not say
 (issue 6476;
-`src/foundation/the_line_a_refused_thread_writes_where_it_is_said.rs`,
-which the queue in `src/foundation/the_queue_and_its_thread.rs` hands a line to once its thread is refused).
+`src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_line_a_refused_thread_writes_where_it_is_said.rs`,
+which the queue in `src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_queue_and_its_thread.rs` hands a line to once its thread is refused).
 It is written to the standard error descriptor itself and not through the standard library's shared handle,
 whose lock every synchronous write to standard error takes,
 so a worker left at the ceiling holds no lock the commit's own writes would wait for.
@@ -21394,9 +21394,9 @@ each with its reason in the code and here:
   no file and no other lock,
   so a commit's question is answered from memory and never waits for a volume.
 - The mutex and the condition of a queue of lines written by a thread of their own
-  (`foundation/the_queue_and_its_thread.rs`,
+  (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_queue_and_its_thread.rs`,
   which the service's own log lines and the command's diagnostic lines are both made of,
-  through the caller's side in `foundation/lines_written_by_a_thread.rs`):
+  through the caller's side in `waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/lines_written_by_a_thread.rs`):
   a caller hands a line and goes on,
   and one thread takes lines and may wait on the stream as long as the reader takes,
   so the hand and the take are the two ends of one queue;
@@ -21813,7 +21813,7 @@ never after the slowest of the wave:
 a push refused at once is on record at once and its notice is written then,
 which is what matters when a silent server holds its sibling for the push deadline or the connected push's quiet window
 (`wait_ceilings.rs`).
-A panic in one item is kept as that item's answer (`foundation/a_panic_that_ends_one_item.rs`):
+A panic in one item is kept as that item's answer (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/a_panic_that_ends_one_item.rs`):
 its record is settled as failed with what happened,
 its siblings finish and are settled,
 and the lane that ran it goes on looking at repositories.
@@ -23028,7 +23028,7 @@ so a branch whose name holds a byte that is not UTF-8 is captured,
 recorded,
 prepared and moved as that name,
 and every message shows it in the word the crate's one quoter spells for a shell
-(`src/foundation/ref_name.rs`).
+(`src/reading_what_git_saved_on_disk/finding_the_git_folders/ref_name.rs`).
 The same holds for the arguments of the command:
 a message,
 a message file's name or a `--pathspec-from-file` name reaches real Git with the bytes the person typed
@@ -23406,7 +23406,7 @@ the commits a reference lock keeps off their branch,
 and the records a removal settled or queued),
 and the hand-off's notices),
 is handed to the thread that writes standard error
-(`foundation/standard_error_off_the_calling_thread.rs`)
+(`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_off_the_calling_thread.rs`)
 and is never written by the commit's own thread:
 a reader that stopped draining costs the first such note the `WARNING_WRITE_CEILING` of
 `service/wait_ceilings.rs` (250 ms) and every later note nothing,
@@ -23597,7 +23597,7 @@ and never in the worktree's own Git directory as releases before this one made i
 The attempt's number is in the name because the service removes the tree of an attempt once that attempt's landing is over,
 and the next attempt of the same command must not be the directory that removal is taking.
 Code:
-`src/foundation/scratch_location.rs`,
+`src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/private_scratch_places.rs`,
 `src/landing/service_prepare_ready_shapes.rs`,
 `src/landing/service_scratch_abandonment.rs`,
 `src/landing/service_scratch_renewal.rs`,
@@ -23629,7 +23629,7 @@ which is the first commit of a repository,
 so every later commit proves it in the one call that reads it.
 Code:
 `proved_or_made_private` and `prepare_commit_scratch`
-in `src/foundation/scratch_location.rs`.
+in `src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/private_scratch_places.rs`.
 
 Who removes it,
 and how long anyone waits:
@@ -25338,7 +25338,7 @@ with a line of its own naming it
 (`src/merge/merge_second_pass_worktree_unchanged.rs`).
 The type is judged on the open handle,
 which is opened with `O_NONBLOCK` and `O_NOFOLLOW`
-(`src/foundation/plain_file.rs`),
+(`src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs`),
 because opening a named pipe for reading waits for a writer that may never come,
 and a writer that holds one open without writing moves that wait into the read,
 which no byte limit bounds either.
@@ -26545,7 +26545,7 @@ A claim by an earlier release whose id is not a kind and an object name is moved
 since this release's names for it would not fit.
 
 Every file this wrapper reads from its own record folders is opened as a plain file
-(`foundation/plain_file.rs`):
+(`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs`):
 without blocking and without following a link,
 refused when the open handle is not a regular file,
 and never read past `SMALL_FILE_LIMIT` (1 MiB).
@@ -26583,18 +26583,18 @@ where nothing runs it again.
 and reads with a call that can wait,
 so a waiting read this folder gains again fails there.
 
-Every file this wrapper reads from a Git directory is opened as a plain file (`foundation/plain_file.rs`) too:
+Every file this wrapper reads from a Git directory is opened as a plain file (`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs`) too:
 opening a pipe for reading waits for a writer that may never come,
 and a person or another program can put one at any name beside a checkout.
 That covers a Git directory's `commondir`
-(read by `foundation/common_directory_of_a_git_directory.rs`,
+(read by `reading_what_git_saved_on_disk/finding_the_git_folders/common_directory_of_a_git_directory.rs`,
 which is the one reader of it,
 and which names the directory by the bytes the file holds,
 so a directory whose name is no UTF-8 text is still the one named),
 its `HEAD`,
 the `.git` pointer file a linked worktree or a partially filled clone holds,
 whose name is read by Git's own rule for that file
-(`foundation/git_directory_of_a_pointer_file.rs`:
+(`running_the_real_git_program/what_the_wrapper_asks_git_about_a_repository/git_directory_of_a_pointer_file.rs`:
 the eight bytes `gitdir: `,
 then everything before the last carriage return or line feed,
 so a directory whose name ends in a space is that directory,
@@ -26610,7 +26610,7 @@ a head cannot answer so Git is asked,
 a pull or a merge runs through native Git,
 a todo list asks for no editor,
 and a configuration that cannot be read leaves its answer to Git.
-`source_guard`'s `raw_file_reads_tests` fails a release file outside `foundation/plain_file.rs` that reads a file
+`source_guard`'s `raw_file_reads_tests` fails a release file outside `waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs` that reads a file
 with `std::fs::read` or `std::fs::read_to_string`,
 and the sites that stay are on a list of exact counts that may only shrink,
 each under the class whose reason keeps it:
@@ -26621,7 +26621,7 @@ a path the person's own project holds,
 or a file a control's stand-in process writes.
 A record a command's own start reads is never the own-record class:
 a pipe at such a name holds every command,
-so it is read through `foundation/plain_file.rs` and named in `records_read_without_blocking_tests` rather than kept here.
+so it is read through `waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs` and named in `records_read_without_blocking_tests` rather than kept here.
 
 Limits:
 machines cloned with one machine ID cannot be told apart,
@@ -27100,7 +27100,7 @@ never on the path of the command that rotated the log,
 because it was measured at a median of 369 ms and a 99th percentile of 432 ms where every generation
 pinned,
 against 385 us and 580 us for the rotation that schedules it
-(`foundation/log_rotation_cost_measurement_tests.rs`).
+(`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/log_rotation_cost_measurement_tests.rs`).
 The audit measurement,
 the derivation of the 32 MiB and the choice
 (a pick the coordinator made under the owner's delegation,

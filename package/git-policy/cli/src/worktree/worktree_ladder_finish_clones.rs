@@ -15,8 +15,8 @@
 //! const line = serveClones(source, fence, plan, bound, runGit, context); // throws the reason
 //! ```
 
-use crate::foundation::diagnostic_log::warn;
-use crate::foundation::parallel_budget::HostResources;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::add_timing_steps::{
     begin_step,

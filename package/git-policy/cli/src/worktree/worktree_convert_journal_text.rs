@@ -208,7 +208,7 @@ pub fn now_milliseconds() -> i64 {
 
 /// The lowercase hexadecimal form of some bytes.
 fn hex(bytes: &[u8]) -> String {
-    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// The bytes a hexadecimal string names.

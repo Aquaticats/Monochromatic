@@ -24,7 +24,7 @@
 //! const plan = readPlan(commonDir, cloneGuid);
 //! ```
 
-use crate::foundation::plain_file::open_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::open_plain_file;
 use crate::worktree_clone_binding_record::plan_folder_read::is_canonical_guid_name;
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;

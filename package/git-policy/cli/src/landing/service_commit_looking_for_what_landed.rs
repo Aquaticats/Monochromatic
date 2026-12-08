@@ -21,8 +21,8 @@
 //! const commit = await lookingForWhatLanded({ context, cwd, journal, id, wait });
 //! ```
 
-use crate::foundation::scratch_location::state_directory;
-use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::state_directory;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::landing::held_commit_record::Held;
 use crate::landing::service_branch_shows::what_the_branch_shows;
 use crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows;

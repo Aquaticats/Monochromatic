@@ -19,7 +19,7 @@
 // Whether one byte is NUL,
 //  the terminator Git writes after each field of a `-z` listing.
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// Import the module under test.
 use super::{

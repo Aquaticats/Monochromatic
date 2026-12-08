@@ -2,7 +2,7 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -232,7 +232,7 @@ fn real_git_supplies_blobs() {
 ///  quadratic in the paths one commit touches.
 ///  The seam counts the collected names a question looks at,
 ///  which is one per name when a set answers and every earlier name when a scan does
-///  (`foundation/collected_elements_looked_at_tests.rs` proves the count separates the two).
+///  (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/collected_elements_looked_at_tests.rs` proves the count separates the two).
 #[test]
 fn preparing_a_batch_looks_at_each_object_name_once() {
     let count: usize = 4096;
@@ -243,9 +243,9 @@ fn preparing_a_batch_looks_at_each_object_name_once() {
     // Every name once, and then every name a second time: a repeated request is one line either way.
     let mut twice: Vec<String> = asked.clone();
     twice.extend(asked.iter().cloned());
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let once: Vec<String> = requested_object_names(&twice);
-    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert_eq!(once, asked, "first-seen order, each name once");
     assert_eq!(
         looked,

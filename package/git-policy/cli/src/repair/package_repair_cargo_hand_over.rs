@@ -12,8 +12,8 @@
 //! const handedOver = async (request, entries) => { const told = await handOverWithinTheBudget(request.gitProgram, await commonDirectory(request.destination), request.destination, entries); return repaired(told); };
 //! ```
 
-use crate::foundation::blocking_job::BlockingJobError;
-use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::repair::package_repair_prewarm::{
     PrewarmEntry,

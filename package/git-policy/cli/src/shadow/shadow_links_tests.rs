@@ -7,7 +7,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     PRIVATE_INDEX_PREFIX,
     STAGING_SUFFIX,
 };
-use crate::foundation::wrapper_names_old_and_new::{
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::{
     REPOSITORY_SCRATCH,
     SHADOW_POOL_FOLDER,
 };

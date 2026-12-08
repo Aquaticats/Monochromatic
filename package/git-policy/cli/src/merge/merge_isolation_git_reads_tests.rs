@@ -4,7 +4,7 @@
 //! which must answer at once.
 //! Why:
 //!  A pull or a merge that reads `FETCH_HEAD` with a call that waits is held for ever by a pipe at that name,
-//!  after `git fetch` has already written it (`crate::foundation::plain_file`;
+//!  after `git fetch` has already written it (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file`;
 //! issue 6415 for the same shape elsewhere).
 
 /// The rule under test.

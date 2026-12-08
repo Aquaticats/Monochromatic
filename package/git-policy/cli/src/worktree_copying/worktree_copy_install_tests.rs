@@ -454,7 +454,7 @@ const FULL_BATCHES_OF_FILES: usize = 2;
 /// The bound is made once for the whole process and is never resized,
 /// so a hold that comes after another test's blocking job decides nothing,
 /// and this body runs in a child of its own
-/// (`foundation/blocking_jobs_within_the_budget.rs`,
+/// (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`,
 /// issue 6477).
 #[test]
 fn the_install_slices_take_places_of_the_processs_bound() {
@@ -474,7 +474,7 @@ fn the_install_slices_take_places_of_the_processs_bound() {
             let root: PathBuf = fixture("install-the-bound");
             let stage: PathBuf = root.join("stage");
             std::fs::create_dir_all(stage.join("cache")).expect("stage tree");
-            for index in 0..crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES + 40 {
+            for index in 0..crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES + 40 {
                 std::fs::write(stage.join(format!("cache/file-{index:05}")), b"payload")
                     .expect("file");
             }
@@ -710,7 +710,7 @@ fn retained_paths_are_named_in_the_failure() {
 fn the_install_threshold_is_the_measured_break_even() {
     assert_eq!(
         PARALLEL_INSTALL_MIN_LEAVES,
-        crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES
     );
 }
 

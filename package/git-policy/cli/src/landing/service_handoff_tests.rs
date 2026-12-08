@@ -48,7 +48,7 @@ fn handoff(
         },
         repository: root.join("worktree"),
         git_dir: root.join("common"),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         parent: PARENT.to_string(),
     };
 }
@@ -443,37 +443,37 @@ fn the_verdict_a_commit_records_flushes_nothing() {
     // The positive control: the recorders do report the flushes of the writer that keeps them.
     let probe: std::path::PathBuf = root.join("probe.json");
     std::fs::write(probe.as_path(), b"before\n").expect("a record to replace");
-    crate::foundation::private_storage_replacing_a_record::replace_private_file(
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file(
         probe.as_path(),
         b"after\n",
     )
     .expect("the synced writer");
     assert_eq!(
-        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
         vec![probe.clone()],
         "the synced writer flushes the record"
     );
     assert_eq!(
-        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs().len(),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs().len(),
         1,
         "and its directory once"
     );
-    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
-    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
     );
     crate::landing::work_item_holding::hold(work.as_path(), &item, "1/2/3")
         .expect("the push is held");
-    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
-    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
     );
     promote_the_push(&handoff, OID).expect("the gate approved the backup");
     assert_eq!(
-        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
         Vec::<std::path::PathBuf>::new(),
         "a pass is written without a flush"
     );
     assert_eq!(
-        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(),
         Vec::<std::path::PathBuf>::new(),
         "and its directory is not flushed either"
     );
@@ -1342,8 +1342,8 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
         work.as_path(),
         crate::landing::work_item_holding_the_verdicts_and_the_promotion::BLOCKED,
     );
-    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
-    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
     );
 
     let _reported = forget_the_push(
@@ -1354,9 +1354,9 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
     );
 
     let files: Vec<std::path::PathBuf> =
-        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     let directories: Vec<std::path::PathBuf> =
-        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
     assert!(
         files.contains(&held_dir.join(item.id())),
         "the refusal in the record is flushed: {files:?}"
@@ -1475,19 +1475,19 @@ fn a_record_that_is_a_named_pipe_is_answered_at_once() {
         work.as_path(),
         crate::landing::work_item_state_directories_and_claim_names::HELD,
     );
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(held.as_path()).expect("held");
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(held.as_path()).expect("held");
     let name: String = format!("{}-{OID}", WorkKind::Push.name());
     let held_pipe: std::path::PathBuf = held.join(name.as_str());
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(held_pipe.as_path(), 0o600)
         .expect("a pipe where a held record goes");
     let pending: std::path::PathBuf = state_directory(work.as_path(), PENDING);
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(pending.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(pending.as_path())
         .expect("pending");
     let pending_pipe: std::path::PathBuf =
         pending.join(format!("{}-{PARENT}", WorkKind::Push.name()));
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pending_pipe.as_path(), 0o600)
         .expect("a pipe where a pending record goes");
-    crate::foundation::plain_file::open_without_blocking(pending_pipe.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::open_without_blocking(pending_pipe.as_path())
         .expect("the pipe opens without a writer")
         .set_modified(
             std::time::SystemTime::now()

@@ -38,8 +38,8 @@ use crate::commit::commit_transaction::{
     failed,
 };
 use crate::commit::private_index_request::CaptureIndexes;
-use crate::foundation::ref_name::RefName;
-use crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::standard_error_descriptor::StandardErrorDescriptor;
 use crate::health::external_hooks::warn_external_hooks;
 use crate::health::traditional_hook_warning::warn_traditional_hooks;
 use crate::landing::service_prepare_changes_config_and_pathspec_steps::{
@@ -143,7 +143,7 @@ pub(crate) fn read_the_setup(
     let layout = capture_invocation_layout(context, cwd, region.amend)?;
     if first {
         // The descriptor itself, not the standard library's shared handle: a worker left at the ceiling holds no lock this
-        //  command's own writes would wait for (`foundation/standard_error_descriptor.rs`).
+        //  command's own writes would wait for (`fix_packages_after_copying_a_folder/repairing_installed_packages/standard_error_descriptor.rs`).
         warn_traditional_hooks(layout.config_snapshot.as_ref(), StandardErrorDescriptor);
         warn_external_hooks(layout.config_snapshot.as_ref(), StandardErrorDescriptor);
     }

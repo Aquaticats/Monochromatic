@@ -26,8 +26,8 @@
 //! const asked = await runPlannedRound(host, directories, handlers, retries, now);
 //! ```
 
-use crate::foundation::parallel_budget::TheHostOfABatch;
-use crate::foundation::what_a_failed_run_says_to_a_person::OrderedRunError;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_failed_run_says_to_a_person::OrderedRunError;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_round::{
     Assignment,

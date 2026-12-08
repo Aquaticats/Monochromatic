@@ -72,7 +72,7 @@ use crate::conflict::discarded_store::Store;
 /// The folder of saved copies inside a Git directory.
 use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
 /// Whether the audit record can take the line a removal is about to write.
-use crate::foundation::log_lines_appended_without_a_lock::check_appendable;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::check_appendable;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,

@@ -162,7 +162,7 @@ fn a_file_a_process_holds_open_is_kept_when_a_carry_replaces_it() {
     drop(holder);
     let mut held: Vec<PathBuf> = Vec::new();
     let mut unproven: Vec<PathBuf> = Vec::new();
-    let placed = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let placed = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         let mut set_asides: SetAsides<'_> = SetAsides {
             held_open: &mut held,
             unproven: &mut unproven,
@@ -265,7 +265,7 @@ fn a_file_a_process_holds_open_is_kept_when_a_carry_deletes_it() {
     drop(holder);
     let mut held: Vec<PathBuf> = Vec::new();
     let mut unproven: Vec<PathBuf> = Vec::new();
-    let placed = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let placed = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         let mut set_asides: SetAsides<'_> = SetAsides {
             held_open: &mut held,
             unproven: &mut unproven,

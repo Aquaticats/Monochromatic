@@ -213,7 +213,7 @@ pub(crate) fn the_command_filling_the_stage(
         // A marker is a file this wrapper wrote, and it is read through the plain reader so a pipe at its name cannot
         // wait: the same reason the take above reads its own markers that way.
         let token: Option<String> =
-            match crate::foundation::plain_file::read_plain_text(mark.as_path()) {
+            match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(mark.as_path()) {
                 Ok(text) => Some(text.trim().to_string()),
                 Err(_unreadable) => None,
             };

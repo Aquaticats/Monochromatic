@@ -263,7 +263,7 @@ pub struct RepairEnvironment {
     ///  read once there;
     ///  a relative search path entry of a tool names a directory of it.
     ///  A control names the fixture its repair happens in.
-    pub start_directory: crate::foundation::start_directory::StartDirectory,
+    pub start_directory: crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 }
 
 impl RepairEnvironment {
@@ -287,7 +287,7 @@ impl RepairEnvironment {
             ceiling: REPAIR_TOOL_CEILING,
             workers: workers_for(available),
             start_directory:
-                crate::foundation::start_directory::StartDirectory::read_from_the_process(),
+                crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::read_from_the_process(),
         };
     }
 

@@ -46,9 +46,9 @@
 //! endTheRecord({ commonDir, slot });                                 // the add
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::iso_time::now_iso;
-use crate::foundation::private_storage_replacing_a_record::replace_private_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::record_publication::{
     RecordRefusalAtTheFile,
@@ -432,7 +432,7 @@ fn read_the_record(
     slot: &str,
 ) -> Result<Option<AHandedOnRemoval>, String> {
     let path: PathBuf = the_record_path(common_dir, slot);
-    let text: String = match crate::foundation::plain_file::read_plain_text_at(
+    let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at(
         path.as_path(),
         HANDED_ON_RECORD_LIMIT,
     ) {

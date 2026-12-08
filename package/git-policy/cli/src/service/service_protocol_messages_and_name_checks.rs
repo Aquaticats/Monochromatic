@@ -14,9 +14,9 @@
 //! // protocol/types.ts: export type CommitRequest, ClientMessage, ServiceMessage; export function isObjectName(), isPlainPath()
 //! ```
 
-use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
-use crate::foundation::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
-use crate::foundation::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::common_directory_of_a_git_directory::common_directory_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes;
 use crate::service::service_review_key::ReviewKey;
 use serde_json::Value;
@@ -222,7 +222,8 @@ pub struct CommitRequest {
     pub git_dir: PathBuf,
     /// Full name of the branch the commit goes on,
     /// by the bytes Git printed for its name.
-    pub reference: crate::foundation::ref_name::RefName,
+    pub reference:
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName,
     /// The commit the client prepared against.
     pub base: String,
     /// The paths to change.
@@ -707,7 +708,7 @@ pub fn is_object_name(text: &str) -> bool {
 fn is_plain_part(part: &[u8]) -> bool {
     return !part.is_empty() && part != b"." && part != b".." && part != b".git";
 }
-use crate::foundation::wrapper_names_old_and_new::is_identity_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::is_identity_byte;
 
 /// What:
 ///  Whether one component of a directory path is a normal step:

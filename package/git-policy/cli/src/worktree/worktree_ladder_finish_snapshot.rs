@@ -22,7 +22,7 @@
 //! const result = finishSnapshot(args); // falls back to Git's checkout
 //! ```
 
-use crate::foundation::diagnostic_log::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };

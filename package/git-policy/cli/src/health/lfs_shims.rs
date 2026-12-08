@@ -25,7 +25,7 @@
 
 /// The job of such a read,
 /// run on a thread of its own.
-use crate::foundation::work_awaited_within_a_ceiling::work_within;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within;
 /// The ceiling of each file system read of the report.
 use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
 /// `ErrorKind` tells a read that gave no answer from one that failed.

@@ -17,7 +17,7 @@
 //! const copied = await installSnapshot({ snapshot, destinationRoot, journalState, priorCreations });
 //! ```
 
-use crate::foundation::json_record::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::worktree_copying::worktree_copy_compare_entry_match::entry_matches;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
@@ -512,7 +512,7 @@ fn install_all(
     // What: the modes go on every staged file the worktree does not hold itself.
     // Why: an entry the copy kept is the worktree's own, so its mode is as the program that wrote it left it.
     apply_entry_modes(destination_root, entries, preflight.kept.as_slice())?;
-    crate::foundation::diagnostic_log::debug(
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "worktreeCopyInstall",
         format!(
             "installed {} entries: preflight {} ms, create and record {} ms, modes {} ms",

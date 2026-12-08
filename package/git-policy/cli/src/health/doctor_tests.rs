@@ -67,7 +67,7 @@ fn located(
     context: &GitContext,
     cwd: &Path,
 ) -> Result<HooksLocation, String> {
-    return crate::foundation::lazy_runtime::run_on_runtime(locate_hooks(context, cwd))
+    return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(locate_hooks(context, cwd))
         .expect("the runtime");
 }
 
@@ -515,7 +515,7 @@ fn the_two_faces_of_the_report_agree() {
     executable(repo.join(".git/hooks/pre-commit").as_path(), b"#!/bin/sh\n");
     let context: GitContext = git_context();
     let here: (i32, String, String) = exit_parts(doctor_action(&context, repo.as_path()));
-    let awaited: (i32, String, String) = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let awaited: (i32, String, String) = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         return exit_parts(
             doctor_action_with_section(&context, repo.as_path(), None, &no_filesystem_section)
                 .await,
@@ -540,7 +540,7 @@ fn the_synchronous_face_of_the_report_is_refused_from_inside_the_runtime() {
     let root: PathBuf = fixture("doctor-sync-refused");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
-    let refused: (i32, String, String) = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let refused: (i32, String, String) = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         return exit_parts(doctor_action(&context, repo.as_path()));
     })
     .expect("the runtime");
@@ -577,7 +577,7 @@ fn the_report_is_built_on_the_runtime_it_is_awaited_on() {
     context
         .overlay
         .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
-    let (code, stdout, stderr) = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let (code, stdout, stderr) = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         return exit_parts(
             doctor_action_with_section(&context, repo.as_path(), None, &no_filesystem_section)
                 .await,
@@ -745,17 +745,17 @@ fn the_doctor_changes_nothing_and_still_reports_an_earlier_releases_folder() {
     // A save and a log line an earlier release wrote under the earlier spelling, and a log line of the current spelling
     //  beside it, which settling would have folded into the earlier one.
     let save: PathBuf = common
-        .join(crate::foundation::wrapper_names_old_and_new::DATA_FOLDER.earlier)
+        .join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER.earlier)
         .join("discarded")
         .join("2026-11-01T00-00-00");
     std::fs::create_dir_all(save.as_path()).expect("the earlier save directory");
     std::fs::write(save.join("f.txt"), b"a saved copy\n").expect("the copy");
     let earlier_log: PathBuf =
-        common.join(crate::foundation::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.earlier);
+        common.join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.earlier);
     std::fs::write(earlier_log.as_path(), b"a line an earlier release wrote\n")
         .expect("the earlier log");
     let current_log: PathBuf =
-        common.join(crate::foundation::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.current);
+        common.join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.current);
     std::fs::write(current_log.as_path(), b"a line this release wrote\n").expect("the current log");
     // The window the whole gate met once, met every time (issue 6351):
     // a maintenance run holds this file while it works and removes it as it ends.
@@ -1254,7 +1254,7 @@ fn the_checkout_is_the_one_git_names_and_its_layout_is_gits_answer() {
     let context: GitContext = git_context();
     let reported = |cwd: &Path| -> (Option<PathBuf>, CheckoutLayout) {
         let location: HooksLocation = located(&context, cwd).expect("locate");
-        return crate::foundation::lazy_runtime::run_on_runtime(checkout_of(
+        return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(checkout_of(
             &context, cwd, &location,
         ))
         .expect("the runtime");
@@ -1299,7 +1299,7 @@ fn a_bare_repository_has_no_checkout_and_a_separate_git_directory_keeps_its_work
     let context: GitContext = git_context();
     let reported = |cwd: &Path| -> (Option<PathBuf>, CheckoutLayout) {
         let location: HooksLocation = located(&context, cwd).expect("locate");
-        return crate::foundation::lazy_runtime::run_on_runtime(checkout_of(
+        return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(checkout_of(
             &context, cwd, &location,
         ))
         .expect("the runtime");
@@ -1615,7 +1615,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         filesystem: &filesystem_section,
         route: &route_section,
     };
-    let finished: Finished = crate::foundation::lazy_runtime::run_on_runtime(
+    let finished: Finished = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         doctor_action_with_sections(&context, repo.as_path(), None, sections),
     )
     .expect("the runtime");

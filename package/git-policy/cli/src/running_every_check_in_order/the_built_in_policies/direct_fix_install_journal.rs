@@ -107,7 +107,7 @@ pub(crate) struct JournalRecord {
 /// The hexadecimal text of `bytes`,
 ///  in lower case.
 fn to_hex(bytes: &[u8]) -> String {
-    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// The bytes a hexadecimal text names,

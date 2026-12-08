@@ -25,7 +25,7 @@
 //! const notices = await reapAbandonedStages(commonDir);
 //! ```
 
-use crate::foundation::path_bytes_in_records::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::{
     hex_of_path,
     text_in_one_line,
 };
@@ -264,7 +264,7 @@ fn claim_stage_for_writing(
     // report of that folder and never a byte of anyone's (`worktree_copy_stage_maker_record.rs`). A record whose
     // identity cannot be spelled is written not at all, and the claim's own owner line decides.
     if let Err(error) = record_stage_maker(path.as_path(), container.as_path(), owner) {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "worktreeCopyStageClaim",
             format!(
                 "the process that made the stage {} could not be recorded ({}); the claim's own owner line decides whether it is gone",

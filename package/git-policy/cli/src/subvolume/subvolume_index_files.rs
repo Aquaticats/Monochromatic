@@ -50,7 +50,7 @@
 //! `subvolume_index_file_options` holds what a refresh is told and how it ended,
 //! and `subvolume_index_file_rewrite_and_install` rewrites one index and installs the result.
 
-use crate::foundation::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
 use crate::subvolume::subvolume_index_file_options::IndexLock;
 use crate::subvolume::subvolume_index_file_options::RefreshOptions;
 use crate::subvolume::subvolume_index_file_options::RefreshReport;

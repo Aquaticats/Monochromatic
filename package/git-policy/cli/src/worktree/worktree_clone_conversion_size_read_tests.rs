@@ -2059,7 +2059,7 @@ fn a_refused_thread_start_reads_where_it_stands() {
             let repo: PathBuf = a_clean_source(root.as_path(), "refused-start");
             let context: GitContext = git_context();
             let identity: WorktreeIdentity = main_identity(repo.as_path());
-            let refused = crate::foundation::scoped_start::RefusedStarts::here();
+            let refused = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::RefusedStarts::here();
             let started: Option<SizeReadBesideTheCheck> =
                 start_beside_the_check(&context, &identity);
             assert!(
@@ -2131,7 +2131,7 @@ fn a_read_and_the_fence_complete_on_the_current_thread_stand_in() {
             // ```ts
             // stateThePause(thePauseAControlStates());
             // ```
-            crate::foundation::the_build_of_the_process_runtime::state_the_pause(
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::state_the_pause(
                 crate::invocation::entry::the_pause_a_control_states(),
             );
             let context: GitContext = git_context();
@@ -2158,8 +2158,8 @@ fn a_read_and_the_fence_complete_on_the_current_thread_stand_in() {
                 "the stand-in decides the same paths"
             );
             assert_eq!(
-                crate::foundation::lazy_runtime::built_flavor(),
-                Some(crate::foundation::what_a_built_runtime_is::BuiltFlavor::CurrentThreadAfterDeadline),
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::built_flavor(),
+                Some(crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::BuiltFlavor::CurrentThreadAfterDeadline),
                 "the process ran on the stand-in"
             );
             remove(root.as_path());

@@ -218,7 +218,7 @@ pub fn relay_when_ssh_carries(
             // debug('typedNetworkCommandRelay', 'not one of the four network commands'); return undefined;
             // ```
             None => {
-                crate::foundation::diagnostic_log::debug(
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "typedNetworkCommandRelay",
                     "not one of the four typed network commands, so the process replacement it has stays",
                 );
@@ -235,7 +235,7 @@ pub fn relay_when_ssh_carries(
     let read: RemoteRead<'_> = match remote_read_for(command, region) {
         Some(named) => named,
         None => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "typedNetworkCommandRelay",
                 "the command's remote could not be read from its words, so the process replacement it has stays",
             );
@@ -252,19 +252,19 @@ pub fn relay_when_ssh_carries(
     let url: String = match remote_url(command, &read, prefix, real_git, overlay) {
         Some(read_url) => read_url,
         None => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "typedNetworkCommandRelay",
                 "Git answered no URL for this command's remote, so the process replacement it has stays",
             );
             return None;
         }
     };
-    crate::foundation::diagnostic_log::debug(
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "typedNetworkCommandRelay",
         format!("the remote is {url}").as_str(),
     );
     if !ssh_carries(url.as_str()) {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "typedNetworkCommandRelay",
             "ssh does not carry this remote, so the process replacement it has stays",
         );
@@ -280,7 +280,7 @@ pub fn relay_when_ssh_carries(
     let target: Target = match target_of(url.as_str()) {
         Some(named) => named,
         None => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "typedNetworkCommandRelay",
                 "the remote names no host a sentence may print, so the process replacement it has stays",
             );
@@ -298,7 +298,7 @@ pub fn relay_when_ssh_carries(
     let guard: SignalGuard = match SignalGuard::install() {
         Ok(installed) => installed,
         Err(error) => {
-            crate::foundation::diagnostic_log::warn(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 "typedNetworkCommandRelay",
                 format!("no signal relay could be installed ({error}), so this command keeps the process replacement it had").as_str(),
             );

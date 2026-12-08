@@ -14,8 +14,8 @@
 //! const found = await Promise.race([runInPool(() => scan(look)), sleep(ceiling).then(() => whenUnanswered())]);
 //! ```
 
-use crate::foundation::blocking_job::run_blocking_job;
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use std::path::{
     Path,
     PathBuf,

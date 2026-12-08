@@ -11,7 +11,7 @@
 //!  (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`):
 //!  the Cargo feature decides what is compiled,
 //!  never a check after the read,
-//!  and `foundation/test_only_switches.rs` answers nothing in a build without it.
+//!  and `waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs` answers nothing in a build without it.
 //!  A reader meets a module doc before the code,
 //!  so a sentence saying the executable holds the armed wait describes a program the release does not ship.
 //!  The round on issue 6814 corrected one such module doc and held the README to the walk's own verdict
@@ -84,7 +84,7 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const thePlacesThatSayWhatTheBuildDoes = [
-///   ['foundation/the_build_of_the_process_runtime.rs', 1],
+///   ['parallel_work_within_a_budget/running_independent_jobs_side_by_side/the_build_of_the_process_runtime.rs', 1],
 ///   ['service/service_warm_request_control_window.rs', 1],
 ///   ['service/wait_ceilings.rs', 1],
 ///   ['transaction/transaction_phase.rs', 1],
@@ -92,7 +92,10 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 /// ];
 /// ```
 const THE_SOURCES_THAT_SAY_IT: &[(&str, usize)] = &[
-    ("foundation/the_build_of_the_process_runtime.rs", 1),
+    (
+        "parallel_work_within_a_budget/running_independent_jobs_side_by_side/the_build_of_the_process_runtime.rs",
+        1,
+    ),
     ("service/service_warm_request_control_window.rs", 1),
     ("service/wait_ceilings.rs", 1),
     ("transaction/transaction_phase.rs", 1),
@@ -386,7 +389,7 @@ fn no_document_says_a_marker_is_compiled_into_the_release_executable() {
         found.is_empty(),
         "these lines say a test-only marker is compiled into the release executable, and the build does no such \
          thing: the call stands in the release executable and the read of the variable does not \
-         (`foundation/test_only_switches.rs` answers nothing without the `test-only-switches` feature):\n{}",
+         (`waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs` answers nothing without the `test-only-switches` feature):\n{}",
         found.join("\n")
     );
 }

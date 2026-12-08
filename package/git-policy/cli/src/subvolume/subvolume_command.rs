@@ -27,8 +27,8 @@
 //! const code = await execute({ platform, args, root, interrupt, say });
 //! ```
 
-use crate::foundation::a_finished_command::Finished;
-use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::a_finished_command::Finished;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::lock::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,
@@ -123,9 +123,9 @@ pub fn main_checkout_root(start: &Path) -> Result<PathBuf, String> {
 fn common_root_of_gitfile(gitfile: &Path) -> Result<PathBuf, String> {
     // Both reads go through the plain-file reader, which opens without waiting and never follows a link: a named pipe at
     // either name must end discovery with a reason instead of waiting for a writer that never comes.
-    let pointer: Vec<u8> = match crate::foundation::plain_file::read_plain_file(
+    let pointer: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
         gitfile,
-        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
     ) {
         Ok(read) => read,
         Err(error) => return Err(format!("cannot read {}: {error}", gitfile.display())),
@@ -134,7 +134,7 @@ fn common_root_of_gitfile(gitfile: &Path) -> Result<PathBuf, String> {
     // Git's own rule for the pointer, so the administrative directory this reads is the one Git uses: the eight bytes
     //  `gitdir: `, then the rest with only the line ends at the file's end taken off (`git_directory_of_a_pointer_file`).
     let Some(admin): Option<PathBuf> =
-        crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+        crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::git_directory_of_a_pointer_file::directory_named_by(
             base,
             pointer.as_slice(),
         )
@@ -144,7 +144,7 @@ fn common_root_of_gitfile(gitfile: &Path) -> Result<PathBuf, String> {
             gitfile.display()
         ));
     };
-    let common_text: String = match crate::foundation::plain_file::read_plain_text(
+    let common_text: String = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(
         admin.join("commondir").as_path(),
     ) {
         Ok(read) => read,
@@ -159,7 +159,7 @@ fn common_root_of_gitfile(gitfile: &Path) -> Result<PathBuf, String> {
     // Git takes only the line ends off a record it reads (`get_common_dir_noenv`, `setup.c`), so a common directory
     //  whose name ends in a space is that directory.
     let common_named: PathBuf = admin.join(std::ffi::OsStr::from_bytes(
-        crate::foundation::git_directory_of_a_pointer_file::without_the_line_ends(
+        crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::git_directory_of_a_pointer_file::without_the_line_ends(
             common_text.as_bytes(),
         ),
     ));

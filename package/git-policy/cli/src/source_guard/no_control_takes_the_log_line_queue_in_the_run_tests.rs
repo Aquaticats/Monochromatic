@@ -6,7 +6,7 @@
 //!  starts a child of its own first.
 //! Why:
 //!  The service's log lines and the command's diagnostic lines are each written by one thread of the process
-//! (`foundation/lines_written_by_a_thread.rs`),
+//! (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/lines_written_by_a_thread.rs`),
 //!  and `give_the_thread` puts a control's stream in the one place that thread writes.
 //!  `cargo test` runs a crate's tests as threads of one process,
 //!  so a control that gives the queue a stream replaces the stream a control beside it just gave it,
@@ -119,7 +119,7 @@ const THE_LOG_LINE_QUEUE: Requirement = Requirement {
     required: WHAT_A_CONTROL_MUST_DO,
     files: &[
         (
-            "foundation/diagnostic_lines_off_the_calling_thread_tests.rs",
+            "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/diagnostic_lines_off_the_calling_thread_tests.rs",
             "the controls that ask how the one queue of the process takes, drops and waits for lines",
         ),
         (

@@ -1,7 +1,7 @@
 //! Controls of the words a kind that answers with words is settled with:
 //! what each verdict leaves behind in the queue.
 
-use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_claim_renewal_running::Renewal;
 use crate::landing::service_work::CLAIM_LEASE;
@@ -140,7 +140,7 @@ fn drained(queued: &Queued) {
         changes: Vec::new(),
         plans: None,
     };
-    crate::foundation::lazy_runtime::run_on_runtime(drain_pending_awaiting(
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(drain_pending_awaiting(
         queued.common.as_path(),
         &queued.handlers,
         &ClaimTime::read(),
@@ -351,7 +351,7 @@ fn a_given_up_relink_leaves_a_notice_naming_the_command() {
         git_dir.as_path(),
         worktree.as_path(),
         &entry,
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the record");
     assert!(
@@ -418,7 +418,7 @@ fn drained_once(
         changes: Vec::new(),
         plans: None,
     };
-    crate::foundation::lazy_runtime::run_on_runtime(drain_pending_awaiting(
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(drain_pending_awaiting(
         common,
         handlers,
         &ClaimTime::read(),
@@ -481,7 +481,7 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
         common.as_path(),
         worktree.as_path(),
         &entry,
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the record");
     let work: PathBuf = work_directory(common.as_path());
@@ -701,7 +701,7 @@ fn given_up_relink_scene(name: &str) -> RelinkScene {
         common.as_path(),
         worktree.as_path(),
         &entry,
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the record");
     let work: PathBuf = work_directory(common.as_path());

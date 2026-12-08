@@ -18,7 +18,7 @@
 // `&u8` borrows the byte,
 // as `split` hands it over.
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// The merge messages.
 use crate::merge::merge_isolation_message::fetch_head_merge_heads;
@@ -316,9 +316,9 @@ pub fn unsaved_paths(session: &Session) -> Result<Vec<Vec<u8>>, Bail> {
 /// ```
 pub fn read_fetch_head(git_dir: &Path) -> Result<(String, String), Bail> {
     // A missing, unreadable or over-long file is native Git's to report.
-    let Ok(text) = crate::foundation::plain_file::read_plain_text_at(
+    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at(
         git_dir.join("FETCH_HEAD").as_path(),
-        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
     ) else {
         return Err(Bail::Forward(None));
     };

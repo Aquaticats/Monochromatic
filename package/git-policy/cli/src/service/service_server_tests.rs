@@ -2,7 +2,7 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::service::service_server_batch_and_idle_limits::BATCH_COST_KNEE;
 use crate::service::service_server_batch_and_idle_limits::IDLE_EXIT;
 use crate::service::service_server_batch_and_idle_limits::MAX_BATCH;
@@ -282,7 +282,7 @@ fn a_restart_says_each_batch_it_settled() {
         seq: 41,
         repository: worktree.clone(),
         common_dir: git_dir.clone(),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         old: head,
         new: built,
         ids: vec![String::from("r")],

@@ -33,7 +33,7 @@
 
 // Whether a byte is the NUL that ends each name in Git's `-z` output.
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 use crate::command::command_clean_nested_repositories::repositories_beneath;
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
@@ -88,7 +88,7 @@ pub fn reasons_the_restore_cannot_prove(
     let mut kept: Vec<String> = repositories_the_clean_keeps_untracked((context, source))?;
     reasons.append(&mut kept);
     for reason in &reasons {
-        crate::foundation::diagnostic_log::debug(TAG, reason.as_str());
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(TAG, reason.as_str());
     }
     return Ok(reasons);
 }

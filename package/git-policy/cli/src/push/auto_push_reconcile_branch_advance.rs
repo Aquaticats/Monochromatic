@@ -17,15 +17,15 @@
 /// Import the paths of a dirty worktree and of a fast-forward,
 /// and their overlap.
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 /// Import the diagnostic log of the wrapper.
-use crate::foundation::diagnostic_log::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
 /// Import the clock and the identifier a record is written under.
-use crate::foundation::iso_time::now_iso;
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// Import the record that says a fast-forward is about to happen,
 /// and the steps that write and remove it.
 use crate::merge::merge_isolation_journal::{
@@ -227,7 +227,7 @@ pub(crate) fn advance_local_branch(
     local: &str,
     merge_oid: &str,
 ) -> Result<Result<bool, String>, SingleFlightError> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(advance_local_branch_awaiting(
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(advance_local_branch_awaiting(
         git, branch_ref, local, merge_oid,
     )) {
         Ok(moved) => moved,
