@@ -185,6 +185,16 @@ which is why the count fell from 53 to 49 when the subject of a sidecar came fro
   a comment that names `crate::thing` is counted,
   because a reading that skipped comments would count the same use in one file and nothing of it in another.
   Nineteen `crate::` and five `super::` mentions of the library files stand on a comment line.
+- A string literal's own text:
+  a `/*` a string writes opens a block comment to this reading,
+  and a `//` inside a string ends a line comment,
+  because the reading asks the text and never the compiler.
+  Four of the crate's 4,572 source files hold one:
+  a fixture's `.gitattributes` text writes `/*.md merge=union`,
+  and the comment the reading takes from that marker runs to the next `*/` the file writes.
+  No list of those files stands inside one,
+  so no path of the tree is read short by it,
+  and a file that wrote a `use` list across such a marker would have that list read to the marker.
 - A path whose names a line break separates:
   `super::` and the name after it are read on one line,
   which is how rustfmt writes them;
