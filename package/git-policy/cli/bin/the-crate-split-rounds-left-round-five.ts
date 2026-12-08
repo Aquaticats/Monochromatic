@@ -299,11 +299,17 @@ export async function roundFive({
       chain.join(CHAIN_SEPARATOR,),
       row.crate,
       );
-    known.chainsByName
-      .set(
-      moduleOf({ pathUnderSource: under, },),
-      chain,
-      );
+    /**
+     The name this file's module is read by, which the reading keeps the first answer for, as it always has: two files of
+     two folders may declare one module name, and a `crate::` path names the first of them the walk reaches.
+     */
+    if (!known.chainsByName
+      .has(moduleOf({ pathUnderSource: under, },),))
+      known.chainsByName
+        .set(
+        moduleOf({ pathUnderSource: under, },),
+        chain,
+        );
   }
   /**
    What the reading found: the uses it counts, the uses the plan lets stand, and the paths it cannot place, each counted for
