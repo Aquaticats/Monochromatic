@@ -86,25 +86,49 @@ so no placement row is added.
 
 ## What the command printed after the change
 
-The same command prints eleven loops between files at this branch's tip and twelve on `main`,
-each read from its own tree after the merge that lifted the `native/` level:
-the tip holds 100 release files in a loop and `main` 103,
+The same command was read once from this branch's tree and once from `main`'s,
+each after the two merges a later round's landing needed:
+the one that lifted the `native/` level,
+and the one that took the last re-exports outside index files out of the crate.
+The tip prints ten loops between files and `main` eleven,
+holding 95 release files in a loop at the tip and 98 on `main`,
 and the loop the tip no longer prints is the three-file one above,
 now spelled `worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`,
 `worktree/worktree_removal_git_work_it_would_destroy.rs` and `worktree/worktree_removal_second_look.rs`.
 Every other loop is one both trees hold,
 with the same uses inside it,
-and no loop either tree prints holds any of these three files twice over.
+and neither tree prints a loop holding any of these three files.
+
+The pairs of target folders that use each other are the same 105 on both trees,
+and every direction of a pair names the same number of uses,
+2,478 uses inside pairs on both.
+One direction names three other paths,
+and they are the three names this round moved.
+`main` keeps them in `crate::worktree::worktree_removal_second_look`,
+as `nested_worktree_reason`,
+`nested_worktree_reason_of_every_registration`
+and `worktrees_inside`;
+the tip keeps the same three names in `crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one`.
+Two of the 105 pairs change the word that ends them,
+from `CODE` to `ROW`,
+and they are the two whose file loop is the one this round cut:
+`cli/making_a_worktree_quickly` with `cli/removing_a_linked_worktree`,
+and `cli/removing_a_linked_worktree` with `cli/the_snapshots_a_removal_takes_before_it_goes`.
+`main` reads 77 pairs ended by a change of code and 28 by a row,
+the tip 75 and 30;
+no pair is new and no use inside a pair is new,
+so nothing rises here except that word,
+which rises because the loop that held those two pairs is gone.
+
 The rest of both readings is the same:
 4,573 source files,
 2,575 the build compiles,
-24,723 uses followed,
-105 pairs of target folders that use each other,
+24,471 uses followed,
 78 files at no placed path,
 8 uses the reading cannot follow,
 one folder loop and one group loop.
 The command still exits 1,
-because the other eleven loops between files and the folder loop and the group loop stand,
+because the other loops between files and the folder loop and the group loop stand,
 and none of those is this round's to end.
 
 ## The ledger, and the control that reads it
@@ -125,74 +149,59 @@ Every build,
 clippy run and test ran on a rented machine,
 never on the workstation,
 and each ran in its own `systemd-run --user --scope --slice=agent-work.slice` scope here.
+The runs below are the ones made after the last commit that changes Rust,
+on the tip that holds `main`'s two landings:
+the level `native/` left and the last re-exports outside index files.
 
-- `native:rented:check`:
-  exit 0
-- `native:rented:clippy`:
-  exit 0
+- `native:rented:check`,
+  which is `cargo check --all-targets`:
+  exit 0,
+  with two `Finished` lines and no warning and no error.
+- `native:rented:clippy`,
+  which denies warnings:
+  exit 0.
+- `format:rust -- --check`:
+  exit 0,
+  printing nothing.
 - the whole library target,
   `native:rented:test` with no filter:
   exit 0,
-  `12578 tests run: 12578 passed (1 slow), 61 skipped` before the last merge of `main`,
-  and `12585 tests run: 12585 passed (1 slow), 61 skipped` after it
+  `12587 tests run: 12587 passed (1 slow), 61 skipped`,
+  which is a whole run and holds the four controls of the nested-worktree question
+  and the `73` of the five modules whose files this round touches.
+- the whole `source_guard` module,
+  `native:rented:test -- 'source_guard::'`:
+  exit 0,
+  `292 tests run: 292 passed, 12356 skipped`,
+  with `source_guard::nothing_becomes_nameable_from_outside_tests::the_list_of_published_names_holds_every_published_name_and_no_other`
+  passing by name.
 - the whole executable target,
-  `native:rented:test:binary` with no filter,
-  once before the last merge and once after it:
-  exit 100 both times.
-  The first,
+  `native:rented:test:binary` with no filter:
+  exit 100,
   `1557 tests run: 1551 passed (4 slow), 6 failed, 4 skipped`,
-  failed these six by name:
-  `budget::a_warm_commit_stays_within_its_budget`,
+  and the six by name:
+  `fault_trace::a_service_killed_at_each_openat_leaves_a_recoverable_repository`,
   `fault_trace::a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository`,
-  `fault_trace::a_service_killed_at_each_rename_leaves_a_recoverable_repository`,
+  `fault_trace::storage_that_fails_during_a_commit_leaves_a_recoverable_repository`,
   `service_pruned::content_removed_before_landing_fails_plainly_beside_a_replace_ref`,
   `service_pruned::content_removed_before_landing_fails_plainly_without_reading_the_worktree_again`,
   `service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again`.
-  The second,
-  `1557 tests run: 1553 passed (5 slow), 4 failed, 4 skipped`,
-  failed these four by name:
-  `fault_trace::a_service_killed_at_each_renameat2_leaves_a_recoverable_repository`,
-  and the same three `service_pruned` controls.
-  The two `fault_trace` controls differ between the runs,
-  and the `budget` one passed in the second,
-  which is the same code in both trees:
-  each of those three verdicts is a `garbage` count over Git's own temporary pack files
-  (`binary_commit_tests.rs:235`,
-  `binary_fault_trace_tests.rs:702`),
-  which a control loses to another process writing a pack beside it.
-- `worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::`:
-  4 tests,
-  all passing
-- the modules `worktree::worktree_removal_second_look::`,
-  `worktree::worktree_kept_notices::`
-  and `worktree::worktree_remove_hand_over::`:
-  `73 tests run: 73 passed, 12573 skipped`
-- `worktree_removal_git_work::` in the executable's target:
-  `7 tests run: 7 passed, 1554 skipped`
-- `source_guard::`:
-  `290 tests run: 290 passed, 12356 skipped`
-- `format:rust -- --check`:
-  exit 0,
-  printing nothing
-- on the last commit `e68e78bec4`,
-  after the last merge of `main`:
-  `native:rented:check` exit 0,
-  `source_guard::` `290 tests run: 290 passed, 12356 skipped`,
-  the four controls of the nested-worktree question,
-  the `73` controls of the five modules above,
-  and the `7` of the executable's target,
-  which are the same figures the merged tip answered because the crate's Rust did not change between them
+  Each of the three `fault_trace` verdicts is a `garbage` count over Git's own temporary pack files,
+  which is the class a later round's page names as `main`'s own,
+  and the three `service_pruned` controls are named there too.
+  Every one of the six is a state this round's files cannot reach:
+  they build a sentence out of the registrations a removal read,
+  and none of them writes a pack,
+  a record or a landing.
 
-The reds above are the ones the brief names as `main`'s own,
-and one more of that class:
-the three `service_pruned` controls were red on `main`'s own tip in a whole run of the same target there,
-beside two `fault_trace` members that neither of this branch's runs failed
-(`fault_trace::a_service_killed_at_each_rename_leaves_a_recoverable_repository` and
-`fault_trace::a_service_killed_at_each_unlink_leaves_a_recoverable_repository`).
-Three whole runs,
-three different `fault_trace` members,
-one `budget` control red once and green twice:
-that is what says these verdicts vary between runs of the same code rather than following a tree.
+An earlier whole run of the same target,
+on the tip before those two merges,
+failed six controls in the same classes,
+and one of them was `budget::a_warm_commit_stays_within_its_budget`,
+whose verdict was also a `garbage` count over Git's own temporary pack files;
+it passed in every run after,
+which is the same code read by the same controls,
+so that family of verdicts varies between runs of one tree and not with this round's change.
 
 ## The machine, and what this round left behind
 
