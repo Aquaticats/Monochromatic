@@ -12,7 +12,7 @@ use super::*;
 use crate::foundation::plain_file::take_reads;
 use crate::landing::held_push_release_wakes_the_service::WakeTheService;
 use crate::landing::service_work_acceptable_records_and_claims::work_directory;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

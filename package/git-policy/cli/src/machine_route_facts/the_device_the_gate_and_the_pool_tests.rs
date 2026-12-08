@@ -26,7 +26,7 @@ use super::{
     the_pools_name,
 };
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts::CHECKOUT_DATASET;
+use crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT_DATASET;
 /// The device's state and the pool's facts.
 use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
     DeviceFacts,
@@ -36,7 +36,7 @@ use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
 /// What a pool read answered.
 use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// One fixture folder of this call's own.
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 /// The three names a layout holds.
 use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
 /// One dataset's facts,

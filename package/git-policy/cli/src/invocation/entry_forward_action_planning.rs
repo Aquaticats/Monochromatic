@@ -26,15 +26,8 @@ use crate::invocation::action::{
     Action,
     failure_after,
 };
-use crate::invocation::forwarded_command::{
-    ResolvedCommand,
-    Route,
-    creates_worktrees,
-    resolve_forwarded_command,
-    the_command_git_runs,
-    the_directory_a_commands_operands_are_read_from,
-    without_autocorrection,
-};
+use crate::invocation::forwarded_command::{ResolvedCommand, Route, creates_worktrees, resolve_forwarded_command, the_command_git_runs, the_directory_a_commands_operands_are_read_from};
+use crate::invocation::forwarded_command_without_autocorrection::without_autocorrection;
 use crate::lock::index_writer_commands::is_index_writer;
 use crate::lock::index_writer_forward::CoordinatedForward;
 /// The linter the executable gives the Markdown policy.

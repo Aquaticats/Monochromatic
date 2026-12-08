@@ -9,8 +9,8 @@ use super::*;
 use crate::landing::service_claim_watch::{
     ClaimWatch,
     WATCH_DIRECTORY,
-    next_service_note_point,
 };
+use crate::landing::service_claim_watch_writing_a_note::next_service_note_point;
 use crate::landing::work_item_record::WORK_DIRECTORY;
 use crate::service::service_fault::hooks::{
     HoldOnAnyThread,

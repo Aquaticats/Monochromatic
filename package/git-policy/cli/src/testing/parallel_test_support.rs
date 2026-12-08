@@ -299,7 +299,7 @@ pub(crate) fn hold_the_only_place() -> (
     //  sign of work rather than on a clock.
     assert!(
         crate::foundation::lazy_runtime::tasks_can_run()
-            || crate::testing::test_support::wait_until(&|| {
+            || crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
                 return crate::foundation::lazy_runtime::tasks_can_run();
             }),
         "this process's runtime came up {:?}, so it has no worker to hold a place of its blocking pool, and a build that arrived late never did: the system left no room for one",

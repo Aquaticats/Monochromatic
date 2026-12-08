@@ -85,16 +85,12 @@ const INDEX_PAUSE: std::time::Duration = std::time::Duration::from_millis(100);
 /// kept in a file of their own to stay under the file-size limit.
 #[path = "service_land_follow_index_reset.rs"]
 pub mod index_reset;
+use self::index_reset::reset_once;
+use crate::landing::service_land_follow::index_reset::IndexPaths;
 /// The awaited derived names,
 /// read by the control that compares both faces of the reset.
 #[cfg(test)]
-use self::index_reset::derived_names_awaiting;
-use self::index_reset::reset_once;
-pub(crate) use self::index_reset::{
-    classify,
-    derived_names,
-};
-use crate::landing::service_land_follow::index_reset::IndexPaths;
+use crate::landing::service_land_follow_index_reset_paths::derived_names_awaiting;
 
 /// What:
 ///  Updates the index entries of the commit's paths to the commit `new`,

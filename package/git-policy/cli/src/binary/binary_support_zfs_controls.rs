@@ -28,11 +28,11 @@
 //! // if (!onZfsOrAcknowledged(fixture, 'the_control')) return;
 //! ```
 
-use super::support::{
-    Fixture,
+use super::support::wrapped;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
     Observed,
     observe,
-    wrapped,
 };
 use git_policy_cli::subvolume::fs_kind::{
     FilesystemKind,

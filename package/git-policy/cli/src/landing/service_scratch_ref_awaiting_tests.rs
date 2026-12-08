@@ -9,13 +9,15 @@ use crate::foundation::blocking_jobs_within_the_budget::a_controls_answer::{
     AStatesAnswer,
     state_the_answer,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
     git_context,
     git_text,
-    remove,
-    repository,
 };
 
 /// The batch every control here names.

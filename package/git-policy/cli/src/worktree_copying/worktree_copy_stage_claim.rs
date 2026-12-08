@@ -52,7 +52,6 @@ use crate::worktree_copying::worktree_copy_owner::{
 };
 use crate::worktree_copying::worktree_copy_repository_path::by_js_order;
 use crate::worktree_copying::worktree_copy_stage::new_stage_container;
-pub(crate) use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::COMPLETE_SUFFIX;
 use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::worktree_copying::worktree_copy_stage_claim_record::{
     CONTAINER_HEX_PREFIX,

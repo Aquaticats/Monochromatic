@@ -27,13 +27,8 @@
 //! ```
 
 use super::{
-    AChildHeld,
     THE_NOTHING_SAID_STEP,
-    THE_OUTSIDE_DIRECTORY,
     TheDetachRefused,
-    TheHandedRequest,
-    ThePlanToReread,
-    a_child_held,
     detach,
     the_session_the_line_names,
 };
@@ -45,7 +40,7 @@ use crate::lock::single_owner_claim::{
     BusyOwner,
     plant_claim_for_tests,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::testing::the_destruction_plan_a_control_plants::{
     ACloneAPlanNames,
     APlanAControlPlants,
@@ -67,7 +62,16 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     parse_process_record,
     read_process_record,
 };
+use crate::worktree_clone_forced_removal::the_acts_the_child_makes::{
+    THE_OUTSIDE_DIRECTORY,
+    TheHandedRequest,
+    ThePlanToReread,
+};
 use crate::worktree_clone_forced_removal::the_childs_report::ChildRefusal;
+use crate::worktree_clone_forced_removal::the_holds_a_control_plants_for_the_child::{
+    AChildHeld,
+    a_child_held,
+};
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::{
     MAXIMUM_SESSION_LINE_BYTES,
     THE_CHILD_STOPPED_STEP,

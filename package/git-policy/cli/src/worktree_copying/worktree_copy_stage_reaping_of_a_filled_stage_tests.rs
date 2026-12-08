@@ -8,16 +8,17 @@
 
 use super::*;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
-use crate::testing::test_support::{
-    dead_copy_owner,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
 use crate::worktree_copying::worktree_copy_journal::journal_root;
 use crate::worktree_copying::worktree_copy_owed_taking::take_the_copy;
 use crate::worktree_copying::worktree_copy_owner::CopyOwner;
 use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
 use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim_swept_files::remove_records_nothing_claims;
 use std::os::unix::fs::{
     PermissionsExt,
     symlink,
@@ -127,7 +128,8 @@ fn a_stage_another_live_process_is_filling_is_kept() {
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg(THE_HOLD_SECONDS);
     let mut filler: std::process::Child =
-        crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a filler process");
+        crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+            .expect("a filler process");
     let filler_pid: i64 = i64::from(filler.id());
     let owner: CopyOwner =
         crate::worktree_copying::worktree_copy_owner::copy_owner_of_process(filler.id())
@@ -373,7 +375,10 @@ fn a_stage_reached_through_a_link_above_it_is_kept_and_what_it_holds_stands() {
 #[test]
 fn a_journaled_stage_of_an_add_is_kept_and_says_nothing() {
     let (root, common, destination) = scene("reap-journaled-add-stage");
-    let source: PathBuf = crate::testing::test_support::repository(root.as_path(), "source");
+    let source: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+        root.as_path(),
+        "source",
+    );
     std::fs::write(source.join(".gitignore"), b"cache/\n").expect("gitignore");
     std::fs::create_dir_all(source.join("cache")).expect("cache");
     std::fs::write(source.join("cache/data"), b"payload").expect("data");
@@ -567,7 +572,10 @@ fn a_release_of_a_claim_whose_stage_folder_is_gone_removes_its_records() {
 #[test]
 fn a_release_of_a_claim_a_journal_names_removes_its_records_while_the_folder_stands() {
     let (root, common, destination) = scene("release-over-a-journaled-stage");
-    let source: PathBuf = crate::testing::test_support::repository(root.as_path(), "source");
+    let source: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+        root.as_path(),
+        "source",
+    );
     std::fs::write(source.join(".gitignore"), b"cache/\n").expect("gitignore");
     std::fs::create_dir_all(source.join("cache")).expect("cache");
     std::fs::write(source.join("cache/data"), b"payload").expect("data");

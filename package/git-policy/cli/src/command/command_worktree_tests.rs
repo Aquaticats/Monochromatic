@@ -14,13 +14,15 @@
 /// The fact under test and the real-Git fixture helpers.
 use super::changes_worktree_registrations;
 use crate::command::command_test_support::os_arguments;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    remove,
-    repository,
 };
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 use std::process::Output;
 

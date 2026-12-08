@@ -16,5 +16,11 @@
     "folder": "checking_version_bumps_in_a_commit",
     "file": "dependent_version_fixture_output",
     "why": "It is test-only and renders the planner's results as the incumbent's texts, which are the check's own findings, so it stands with the check."
+  },
+  "native/running_every_check_in_order/checking_version_bumps_in_a_commit/policy_dependent_version_outcomes.rs": {
+    "crate": "cli",
+    "folder": "checking_version_bumps_in_a_commit",
+    "file": "policy_dependent_version_outcomes",
+    "why": "It holds the outcomes, failures and corrections one dependent-version check answers with, and the check that answers them stands in `checking_version_bumps_in_a_commit`."
   }
 }

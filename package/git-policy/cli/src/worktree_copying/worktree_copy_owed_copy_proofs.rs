@@ -21,10 +21,8 @@
 use crate::worktree::worktree_add_binding::bind_registration;
 use crate::worktree::worktree_add_binding_record::Binding;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copying::worktree_copy_interrupted_add_settlement::{
-    add_is_finished,
-    registration_directory,
-};
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::registration_directory;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::add_is_finished;
 use crate::worktree_copying::worktree_copy_journal_names_and_shapes::TEMPORARY_SUFFIX;
 use crate::worktree_copying::worktree_copy_journal_removal::remove_stage;
 use crate::worktree_copying::worktree_copy_private_path::{

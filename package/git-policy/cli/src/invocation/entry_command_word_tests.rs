@@ -32,11 +32,11 @@ use crate::invocation::action::{
 };
 use crate::invocation::management_arguments::MANAGEMENT_HELP;
 use crate::invocation::real_git::ResolutionInputs;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,
