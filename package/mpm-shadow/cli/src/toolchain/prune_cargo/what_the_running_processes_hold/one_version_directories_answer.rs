@@ -1,7 +1,7 @@
 //! What:
 //! The answer one read of this account's processes gives,
-//! and the one question a version directory asks of it:
-//! whether this pass keeps that directory.
+//! the one question a version directory asks of it,
+//! and the one line a run says about the processes it could not read.
 //! Why:
 //! A version a running process holds stays,
 //! and a process that hides what it runs keeps a version unless that process started before the version existed
@@ -16,6 +16,9 @@
 //! are placed on one clock by the boot moment `/proc/stat` records.
 //! Everything this run cannot read keeps the version,
 //! because a record that was not read is not evidence of an earlier time.
+//! A run that keeps a copy for a process it could not read says one line about it,
+//! naming how many processes it could not read and which of the two reasons each is,
+//! because a keep nobody is told about reads as a pass that found nothing to keep.
 //! A caller imports from `what_the_running_processes_hold` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
@@ -24,6 +27,7 @@
 //! export type WhatTheRunningProcessesHold = {
 //!   pathsAProcessHolds: string[];
 //!   startsOfTheProcessesThisRunCannotDescribe: (number | undefined)[];
+//!   theProcessesThisRunCannotRead: TheProcessesThisRunCannotRead;
 //!   theBootMoment: number | undefined;
 //! };
 //! // theAnswer.keeps(join(root, 'cargo', 'fd-find', '10.2.0')) // boolean
@@ -46,6 +50,18 @@ use rustix::fs::{
     StatxFlags,
     statx,
 };
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+/// Why:
+/// The one line this file says names the store,
+/// and a folder whose name holds a newline or a control character would otherwise be printed as two lines or as
+/// text a person cannot read back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shownInASentence } from '../../a-path-in-a-printed-line.ts';
+/// ```
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// Imports what this file uses from `std::path`:
 /// the borrowed version directory a question names,
 /// and the owned paths the answer carries.
@@ -77,8 +93,84 @@ use std::path::{
 pub(in crate::toolchain) const THE_SECOND_THE_BOOT_MOMENT_IS_COUNTED_IN: i64 = 1;
 
 /// What:
+/// The processes of this account this run could not read,
+/// one number for each of the two reasons it could not.
+/// Why:
+/// The starts the comparison reads are held in a list that also carries one entry for a store this run cannot place,
+/// one for an account number it cannot read and one for a process table it cannot list,
+/// because each of those keeps every version as well;
+/// none of the three is a process,
+/// so the count a run's line names is taken here and nowhere else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheProcessesThisRunCannotRead = {
+///   whoseStartThisRunCouldTell: number;
+///   whoseStartThisRunCouldNotTell: number;
+/// };
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub(in crate::toolchain) struct TheProcessesThisRunCannotRead {
+    /// The processes whose own record this account may not read and whose start this run could tell,
+    /// which is what a program that hid its own records leaves on a machine that still answers its `stat`.
+    pub(in crate::toolchain) whose_start_this_run_could_tell: usize,
+    /// The processes whose own record this account may not read and whose start this run could not tell,
+    /// which is what a process table that hides a record leaves beside it.
+    pub(in crate::toolchain) whose_start_this_run_could_not_tell: usize,
+}
+
+/// The methods of `TheProcessesThisRunCannotRead`.
+impl TheProcessesThisRunCannotRead {
+    /// What:
+    /// No process of this account at all.
+    /// Why:
+    /// The walk begins with nothing counted,
+    /// and the answers it gives before it reads any process count nothing either.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static none(): TheProcessesThisRunCannotRead { return { whoseStartThisRunCouldTell: 0, whoseStartThisRunCouldNotTell: 0 }; }
+    /// ```
+    pub(in crate::toolchain) const fn none() -> Self {
+        return Self {
+            whose_start_this_run_could_tell: 0,
+            whose_start_this_run_could_not_tell: 0,
+        };
+    }
+
+    /// What:
+    /// How many processes this is, both reasons together.
+    /// Why:
+    /// The line a run says names one number for the processes and then the same number split by reason,
+    /// so the whole and its parts cannot disagree.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// count(): number { return this.whoseStartThisRunCouldTell + this.whoseStartThisRunCouldNotTell; }
+    /// ```
+    pub(in crate::toolchain) const fn count(&self) -> usize {
+        return self.whose_start_this_run_could_tell + self.whose_start_this_run_could_not_tell;
+    }
+
+    /// What:
+    /// Whether this run read every process of this account it looked at.
+    /// Why:
+    /// A run that did owes no line about a process,
+    /// and a line about none of them would name nothing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isEmpty(): boolean { return this.count() === 0; }
+    /// ```
+    pub(in crate::toolchain) const fn is_empty(&self) -> bool {
+        return self.count() == 0;
+    }
+}
+
+/// What:
 /// What the one read of this account's processes found,
-/// in the two shapes one version directory's question is answered from.
+/// in the shapes one version directory's question is answered from
+/// and the counts a run's line is made of.
 /// Why:
 /// The pass reads the table once and asks about each candidate afterwards,
 /// so the answers travel together,
@@ -91,6 +183,7 @@ pub(in crate::toolchain) const THE_SECOND_THE_BOOT_MOMENT_IS_COUNTED_IN: i64 = 1
 /// type WhatTheRunningProcessesHold = {
 ///   pathsAProcessHolds: string[];
 ///   startsOfTheProcessesThisRunCannotDescribe: (number | undefined)[];
+///   theProcessesThisRunCannotRead: TheProcessesThisRunCannotRead;
 ///   theBootMoment: number | undefined;
 /// };
 /// ```
@@ -100,11 +193,20 @@ pub(in crate::toolchain) struct WhatTheRunningProcessesHold {
     /// each of them something a process runs from,
     /// stands in or has open or mapped.
     pub(in crate::toolchain::prune_cargo) paths_a_process_holds: Vec<PathBuf>,
-    /// The start of every process this run could not describe,
+    /// One entry for everything this run could not read,
+    /// which keeps every version it would judge:
+    /// the start of a process it could not describe,
     /// in whole seconds since the boot,
-    /// or nothing for one whose start could not be read either.
+    /// or nothing for one whose start could not be read either,
+    /// and one entry of nothing for a store this run cannot place,
+    /// for an account number it cannot read and for a process table it cannot list.
     pub(in crate::toolchain::prune_cargo) starts_of_the_processes_this_run_cannot_describe:
         Vec<Option<i64>>,
+    /// The processes of this account this run could not read,
+    /// counted by reason,
+    /// which is what a run's line about them names and what no entry of the list above can tell.
+    pub(in crate::toolchain::prune_cargo) the_processes_this_run_cannot_read:
+        TheProcessesThisRunCannotRead,
     /// The moment the machine booted,
     /// in whole seconds of the wall clock,
     /// or nothing when the machine's table could not be read.
@@ -280,6 +382,85 @@ impl WhatTheRunningProcessesHold {
 }
 
 /// What:
+/// The one line a run says when it could not read a process of this account,
+/// or nothing when it read every process it looked at.
+/// Why:
+/// A run that keeps a copy for a process it could not read says so,
+/// because a keep nobody is told about reads as a pass that found nothing to keep;
+/// the sentence a run that found nothing to delete prints lists four reasons and none of them is this one,
+/// so a person reading it is told something false about why nothing was deleted.
+/// The line names the store,
+/// how many processes this run could not read,
+/// which of the two reasons each of them is,
+/// and what a person can do,
+/// and it goes to standard error through the notice writer,
+/// so the report on standard output keeps its lines.
+/// It is said whether or not the store holds a copy this run would judge,
+/// because the processes are read before this run knows what it would delete,
+/// and it says what stays unjudged rather than claiming that a copy stayed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLineAboutTheProcessesThisRunCannotRead(store: string, processes: TheProcessesThisRunCannotRead): string | undefined
+/// ```
+pub(super) fn the_line_about_the_processes_this_run_cannot_read(
+    toolchain_root: &Path,
+    processes: &TheProcessesThisRunCannotRead,
+) -> Option<String> {
+    // What: the two reasons, each as its own clause, and only the ones this run met.
+    // Why: a line about a reason no process of this run was in names a state the reader's machine is not in, and
+    //  a reason whose count is zero would say nothing about this run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reasons: string[] = [];
+    // ```
+    let mut reasons: Vec<String> = Vec::new();
+    if processes.whose_start_this_run_could_tell > 0 {
+        reasons.push(format!(
+            "for {} of them this run could tell when it started, and every copy born before or in the whole second \
+             such a process started in stays",
+            processes.whose_start_this_run_could_tell
+        ));
+    }
+    if processes.whose_start_this_run_could_not_tell > 0 {
+        reasons.push(format!(
+            "for {} of them this run could not tell when it started, so every copy such a process might hold stays",
+            processes.whose_start_this_run_could_not_tell
+        ));
+    }
+    // What: nothing at all for a run that read every process of this account it looked at.
+    // Why: a line about no process would name a state this run is not in, and a run that read them all owes no word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (reasons.length === 0) return undefined;
+    // ```
+    if processes.is_empty() {
+        return None;
+    }
+    // What: the one line, naming the store, the count, each reason, and the three ways a person can answer them.
+    // Why: the count is the processes alone and not the entries of the list that carries a store, an account number
+    //  and a process table, and the three remedies are the ones a reader can act on: wait for the next pass, let the
+    //  process end or stop hiding its records, or change how the process table is mounted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `mpm-shadow: this run could not read ${processes.count()} of this account's processes, ...`;
+    // ```
+    return Some(format!(
+        "mpm-shadow: this run could not read {} of this account's processes, so it cannot tell which copies under {} \
+         they are using: {}. A copy left unjudged is judged again by the next pass, which deletes it once no process \
+         holds it and no other rule keeps it. A process that hides what it runs holds the copies it may be using until \
+         it ends, or until it stops hiding what it runs; a start record this run cannot read comes from how the \
+         process table is mounted, which this machine's owner decides.",
+        processes.count(),
+        shown_in_a_sentence(toolchain_root),
+        reasons.join("; ")
+    ));
+}
+
+/// What:
 /// One answer for a whole pass,
 /// built by a control that names the processes instead of reading this machine's table.
 /// Why:
@@ -288,25 +469,32 @@ impl WhatTheRunningProcessesHold {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function aScanAControlNamed(paths: string[], starts: (number | undefined)[], bootMoment: number | undefined, birth: number | undefined): WhatTheRunningProcessesHold
+/// function aScanAControlNamed(paths: string[], starts: (number | undefined)[], withAStartThisRunCouldTell: number, withNoStartThisRunCouldNotTell: number, bootMoment: number | undefined, birth: number | undefined): WhatTheRunningProcessesHold
 /// ```
 #[cfg(test)]
 pub(in crate::toolchain) fn a_scan_a_control_named(
     paths_a_process_holds: Vec<PathBuf>,
     starts_of_the_processes_this_run_cannot_describe: Vec<Option<i64>>,
+    with_a_start_this_run_could_tell: usize,
+    with_no_start_this_run_could_not_tell: usize,
     the_boot_moment: Option<i64>,
     the_birth_a_control_forced: Option<Option<i64>>,
 ) -> WhatTheRunningProcessesHold {
     // What: the answer a control named, in the shape the read gives it.
-    // Why: the pass asks this value the same questions it asks a read of the real table.
+    // Why: the pass asks this value the same questions it asks a read of the real table,
+    //  and a line about the processes a control names comes from the counts it states beside them.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { pathsAProcessHolds: paths, startsOfTheProcessesThisRunCannotDescribe: starts, theBootMoment: bootMoment, theBirthAControlForced: birth };
+    // return { pathsAProcessHolds: paths, startsOfTheProcessesThisRunCannotDescribe: starts, theProcessesThisRunCannotRead: { whoseStartThisRunCouldTell: a, whoseStartThisRunCouldNotTell: b }, theBootMoment: bootMoment, theBirthAControlForced: birth };
     // ```
     return WhatTheRunningProcessesHold {
         paths_a_process_holds,
         starts_of_the_processes_this_run_cannot_describe,
+        the_processes_this_run_cannot_read: TheProcessesThisRunCannotRead {
+            whose_start_this_run_could_tell: with_a_start_this_run_could_tell,
+            whose_start_this_run_could_not_tell: with_no_start_this_run_could_not_tell,
+        },
         the_boot_moment,
         the_birth_a_control_forced,
     };
@@ -338,6 +526,8 @@ pub(in crate::toolchain) fn a_scan_that_holds_nothing() -> WhatTheRunningProcess
     return a_scan_a_control_named(
         paths_a_process_holds,
         starts_of_the_processes_this_run_cannot_describe,
+        0,
+        0,
         None,
         None,
     );

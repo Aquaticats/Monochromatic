@@ -23,6 +23,9 @@
 //! so the two are compared in one spelling;
 //! a store this run cannot resolve keeps every version it would judge and says one line about it,
 //! because a path nobody can place is no evidence that a process is not using it.
+//! The processes this run could not read are said in one line as well,
+//! naming how many of them there are and which of the two reasons each is,
+//! because a copy kept for one of them in silence reads as a pass that found nothing to keep.
 //! A caller imports from `what_the_running_processes_hold` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
@@ -63,13 +66,18 @@ use super::super::super::archive_staging::{
     start_time_of,
 };
 /// Imports the answer this walk gives,
-/// which is where the paths it found and the starts it could not place are held.
+/// which is where the paths it found, the starts it could not place
+/// and the processes it could not read are held.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { WhatTheRunningProcessesHold } from './one-version-directories-answer.ts';
+/// import type { TheProcessesThisRunCannotRead, WhatTheRunningProcessesHold } from './one-version-directories-answer.ts';
 /// ```
-use super::one_version_directories_answer::WhatTheRunningProcessesHold;
+use super::one_version_directories_answer::{
+    TheProcessesThisRunCannotRead,
+    WhatTheRunningProcessesHold,
+    the_line_about_the_processes_this_run_cannot_read,
+};
 /// Imports the facts this machine states about itself that the walk is made of:
 /// the boot moment and the ticks a second holds,
 /// which turn a process's start into the seconds the comparison reads,
@@ -242,15 +250,19 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     // const held = new Set<string>();
     // ```
     let mut held: BTreeSet<PathBuf> = BTreeSet::new();
-    // What: the starts of the processes this run cannot describe, one entry per such process.
-    // Why: each of them is a time compared with a version's birth, and an entry of nothing is a process whose start
-    //  could not be read either.
+    // What: the starts of everything this run cannot read, one entry per such thing, and the processes among them
+    //  counted by reason.
+    // Why: each entry is a time compared with a version's birth, and an entry of nothing is either a process whose
+    //  start could not be read or a store, an account number or a table this run could not read at all;
+    //  the count is taken apart from those entries because a line names processes and none of those three is one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const starts: (number | undefined)[] = [];
+    // let processes: TheProcessesThisRunCannotRead = TheProcessesThisRunCannotRead.none();
     // ```
     let mut starts: Vec<Option<i64>> = Vec::new();
+    let mut processes: TheProcessesThisRunCannotRead = TheProcessesThisRunCannotRead::none();
     // What: the machine's own boot moment and the clock ticks one second holds, read once for the whole pass.
     // Why: every comparison below needs both, and two reads of either could fall on either side of a change.
     //
@@ -292,9 +304,9 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
                 toolchain_root,
                 &why,
             ));
-            // What: one entry of nothing, which is a process whose start cannot be read either.
-            // Why: such an entry keeps every version, and a store this run cannot place is no evidence that a
-            //  process is not using one.
+            // What: one entry of nothing, which stands for no process at all.
+            // Why: a store this run cannot place keeps every version it would judge, and a store is no process of
+            //  this account, so the line about processes counts nothing here.
             starts.push(None);
             TheStoreThePathIsIn {
                 as_the_account_spells_it: toolchain_root.to_path_buf(),
@@ -304,7 +316,8 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     };
     // What: no process of this account can be told from another without that number, so nothing may be concluded.
     // Why: reading every process as another account's would delete the version a process of this account holds,
-    //  which is the loss this read exists to prevent; one entry of nothing keeps every version.
+    //  which is the loss this read exists to prevent; one entry of nothing keeps every version,
+    //  and an account number is no process, so the line about processes counts nothing here.
     if account.is_none() {
         starts.push(None);
     }
@@ -327,10 +340,14 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     let entries = match fs::read_dir(&table) {
         Ok(found) => found,
         Err(_) => {
+            // What: one entry of nothing, which stands for no process at all.
+            // Why: a table this run cannot list keeps every version any process might hold, and the table is no
+            //  process, so the line about processes counts nothing here.
             starts.push(None);
             return WhatTheRunningProcessesHold {
                 paths_a_process_holds: Vec::new(),
                 starts_of_the_processes_this_run_cannot_describe: starts,
+                the_processes_this_run_cannot_read: processes,
                 the_boot_moment: boot_moment,
                 #[cfg(test)]
                 the_birth_a_control_forced: None,
@@ -386,13 +403,31 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
                 //  pass.
                 StartTime::At {
                     moment,
-                } => starts.push(the_seconds_since_the_boot(moment, ticks_in_a_second)),
+                } => {
+                    // What: that moment as the whole seconds since the boot the comparison reads, or nothing when this
+                    //  machine does not report the ticks a second holds.
+                    // Why: a machine that reports neither leaves this process with no time either, which keeps every
+                    //  copy it might hold, and the line about processes then counts it under that reason.
+                    match the_seconds_since_the_boot(moment, ticks_in_a_second) {
+                        Some(seconds) => {
+                            starts.push(Some(seconds));
+                            processes.whose_start_this_run_could_tell += 1;
+                        }
+                        None => {
+                            starts.push(None);
+                            processes.whose_start_this_run_could_not_tell += 1;
+                        }
+                    }
+                }
                 // What: the process ended between the read of its record and the read of its start.
                 // Why: nothing it held is held any more, which is the answer the arm above gives.
                 StartTime::Gone => continue,
                 // What: the record that names the start could not be read.
                 // Why: an unreadable record is no earlier start, so every version this process might hold stays.
-                StartTime::Unreadable => starts.push(None),
+                StartTime::Unreadable => {
+                    starts.push(None);
+                    processes.whose_start_this_run_could_not_tell += 1;
+                }
             },
         }
     }
@@ -401,11 +436,12 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { pathsAProcessHolds: [...held], startsOfTheProcessesThisRunCannotDescribe: starts, theBootMoment: bootMoment };
+    // return { pathsAProcessHolds: [...held], startsOfTheProcessesThisRunCannotDescribe: starts, theProcessesThisRunCannotRead: processes, theBootMoment: bootMoment };
     // ```
     let answer: WhatTheRunningProcessesHold = WhatTheRunningProcessesHold {
         paths_a_process_holds: held.into_iter().collect(),
         starts_of_the_processes_this_run_cannot_describe: starts,
+        the_processes_this_run_cannot_read: processes,
         the_boot_moment: boot_moment,
         #[cfg(test)]
         the_birth_a_control_forced: None,
@@ -413,10 +449,27 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     // What: what a control named instead of this machine's process table, when one is armed for this test thread.
     // Why: a process that hides its record, and a start on either side of a version's birth,
     //  are states no disposable fixture can make on a machine this run may not change,
-    //  so a control names them through the answer the read gives.
+    //  so a control names them through the answer the read gives,
+    //  and the line below is about this machine's own processes and so is not said for a control's answer.
     #[cfg(test)]
     if let Some(forced) = what_a_control_named() {
         return forced;
+    }
+    // What: one line on standard error about the processes this run could not read, and nothing when it read them all.
+    // Why: a copy kept for such a process is kept in silence otherwise, and the sentence a run that found nothing to
+    //  delete prints names four reasons and none of them is this one, so a person would be told something false about
+    //  why nothing was deleted; the line changes no decision, and it is said here because the walk is the one read of
+    //  the table, made by a dry run and a real run alike, before either deletes anything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = theLineAboutTheProcessesThisRunCannotRead(toolchainRoot, answer.theProcessesThisRunCannotRead);
+    // if (line !== undefined) say(line);
+    // ```
+    if let Some(line) =
+        the_line_about_the_processes_this_run_cannot_read(toolchain_root, &answer.the_processes_this_run_cannot_read)
+    {
+        crate::notices::say(&line);
     }
     return answer;
 }
