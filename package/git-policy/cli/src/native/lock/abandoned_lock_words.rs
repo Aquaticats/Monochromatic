@@ -2,6 +2,10 @@
 //!  The two lines the person reads about a lock:
 //!  the one that says what was cleared and why,
 //!  and the one that says what stands and why nothing was removed.
+//!  A lock a live Git wrote itself is said in neither:
+//!  Git writes its own number into the PID file beside the lock it took,
+//!  so that lock is that Git's own until it ends,
+//!  and no person has anything to do about it.
 //! Why:
 //!  A command that clears a lock must say which file went and what proved its holder gone,
 //!  so no other command is needed to understand it;
@@ -72,14 +76,45 @@ pub fn clearance_line(clearance: &Clearance) -> String {
 }
 
 /// What:
+///  Whether the process a PID file names is one this crate calls Git's,
+///  which is what makes that PID file the lock's own holder.
+/// Why:
+///  Git writes its own number into the PID file beside a lock it takes,
+///  so a running process whose command name starts with `git` is the holder,
+///  and the lock is that Git's own until it ends.
+///  The evidence about a foreign `index.lock` asks this same question,
+///  in `index_lock_evidence.rs` (`PidProcess::names_git`),
+///  so one reading serves both.
+///  A number whose process is not named like Git keeps its line:
+///  it may be a later program that took the number,
+///  and nothing then proves the lock is its own write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// aLiveGitProcessHas(42) // readFileSync(`/proc/42/comm`, 'utf8').trim().startsWith('git')
+/// ```
+fn a_live_git_process_has(pid: i64) -> bool {
+    // What: the process this number names now, with the command name the kernel reports for it.
+    // Why:  that name is the rule for telling Git's own PID file from a later program that took the number.
+    let holder: crate::lock::index_lock_evidence::PidProcess =
+        crate::lock::index_lock_evidence::host_pid_process(pid);
+    // What: whether it runs and its name starts with `git`; `namesGit` of the evidence about a foreign lock.
+    // Why:  Git's own PID file names a process called like Git and no other program writes one, so this is the holder.
+    return holder.names_git();
+}
+
+/// What:
 ///  The line for a lock that stands and cannot be proved abandoned,
-///  when its PID file names a number a live process has now,
+///  when its PID file names a number a live process that is not named like Git has now,
 ///  or a number no process has and which no record of this boot explains.
 /// Why:
 ///  Those are the two states a person meets as a lock that cannot release itself:
 ///  a number in use means the lock may be a live program's,
 ///  and nothing here may prove it is not;
 ///  a number no record explains is a lock the wrapper did not take.
+///  A number a live process called like Git has is a third state and is said in nothing:
+///  Git writes its own number there,
+///  so that lock is the Git's own until it ends and its own command clears it.
 ///  The line names the lock,
 ///  what is known about the holder,
 ///  and the one action that clears it.
@@ -139,9 +174,17 @@ pub(crate) fn standing_lock_line_against(
         crate::process::process_identity::process_birth_identity(pid),
         Ok(Some(_running))
     );
+    // What: a live process whose command name starts with `git` is this lock's own writer.
+    // Why:  Git writes its own number into the PID file beside the lock it took, so that process is the holder and the
+    //  lock is its own until it ends; nothing about it is a person's to hear, and a command that removed nothing says
+    //  nothing.
+    if live && a_live_git_process_has(pid) {
+        return None;
+    }
     let held: bool = crate::lock::abandoned_lock_proving::a_writer_holds_it_open(lock);
     let why: &str = match (standing, live, recorded, held) {
-        // Nothing is claimed about a live number: the lock may be that program's, and its own command ends by itself.
+        // Nothing is claimed about a live number that is not named like Git: the lock may be that program's, and its own
+        //  command ends by itself.
         (_, true, _, _) => {
             "which a live process has now, so nothing here proves the lock is not its own write"
         }

@@ -24,11 +24,11 @@ use git_policy_cli::config::config_schema::{
     RulesFileEntry,
     markdown_rule_name,
 };
-use git_policy_cli::policy::diagnostics::{
+use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
     EngineFailureCode,
     render_engine_failure,
 };
-use git_policy_cli::policy::policy_registry::{
+use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyId,
     Severity,

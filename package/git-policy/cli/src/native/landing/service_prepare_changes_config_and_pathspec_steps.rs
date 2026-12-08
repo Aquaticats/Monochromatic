@@ -40,7 +40,7 @@ use crate::landing::service_land_follow::{
     update_index,
 };
 use crate::landing::service_prepare_ready_shapes::Prepared;
-use crate::policy::policy_events::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
 use crate::service::service_protocol::{
     ALLOWED_MODES,
     Change,
@@ -120,7 +120,7 @@ pub fn changes_of(
         } else {
             u32::from_str_radix(new_mode, 8).unwrap_or(0)
         };
-        let path: PathBuf = PathBuf::from(crate::policy::path_bytes::os_from_path_bytes(named));
+        let path: PathBuf = PathBuf::from(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(named));
         if !is_plain_path(path.as_path())
             || !ALLOWED_MODES.contains(&mode)
             || (!deletion && !is_object_name(new_name))
@@ -258,7 +258,7 @@ fn names_a_file(
     value: crate::command::command_options::OptionValue,
 ) -> PathBuf {
     let bytes: &[u8] = crate::command::command_options_query::value_bytes(arguments, value);
-    return PathBuf::from(crate::policy::path_bytes::os_from_path_bytes(bytes));
+    return PathBuf::from(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(bytes));
 }
 
 /// What:

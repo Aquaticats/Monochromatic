@@ -24,7 +24,6 @@ use crate::merge::merge_second_pass_tree::{
     attribute_tree_variables,
     resolve_tree,
 };
-use crate::policy::path_bytes::path_message_text;
 use crate::push::auto_push_reconcile_basics_and_limits::argv;
 /// The ceiling each command of the pass is bounded by,
 ///  which the runner asks for before it runs one.
@@ -50,6 +49,7 @@ use crate::push::bounded_query::{
     run_bounded_git_awaiting,
 };
 use crate::push::push_deadline_and_patience_settings::merge_ceiling;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 use std::path::{
     Path,
     PathBuf,

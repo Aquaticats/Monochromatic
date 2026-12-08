@@ -131,7 +131,7 @@ pub(super) fn checkout_present(git_dir: &Path) -> Option<bool> {
     let recorded: &[u8] = bytes
         .strip_suffix(b"\n".as_slice())
         .unwrap_or(bytes.as_slice());
-    let marker: PathBuf = PathBuf::from(crate::policy::path_bytes::os_from_path_bytes(recorded));
+    let marker: PathBuf = PathBuf::from(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(recorded));
     if marker.as_os_str().is_empty() {
         return None;
     }

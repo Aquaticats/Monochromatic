@@ -44,7 +44,7 @@ use crate::control_tables::{
     CONTROL_TOKENS,
     WRAPPER_SPELLINGS,
 };
-use git_policy_cli::policy::policy_registry::POLICY_REGISTRY;
+use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::POLICY_REGISTRY;
 use git_policy_cli::invocation::wrapper_controls::{
     CONTROL_SPELLINGS,
     control_meaning,

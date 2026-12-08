@@ -6675,8 +6675,8 @@
         "programs_holding_a_file_open"
       ],
       "index_lock_holders_accounts": [
-        "cli",
-        "finding_who_holds_a_lock_file",
+        "starting-and-watching-programs",
+        "which_programs_are_running_and_since_when",
         "index_lock_holders_accounts"
       ],
       "index_lock_wait": [
@@ -10765,8 +10765,8 @@
         "clearing_all_stale_reference_locks"
       ],
       "standard_error_descriptor": [
-        "text-time-and-log-line-formats",
-        "lines_printed_for_the_person",
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
         "standard_error_descriptor"
       ],
       "standard_error_off_the_calling_thread": [
