@@ -7887,6 +7887,26 @@ The library's own controls hand in a plain copy of their own,
 and one control shows that the tree placing calls the function it was handed and no other.
 The lift's brief (`git-policy-cli-split-lift-fix-packages-after-copying-a-folder`) carries this in place of the older step.
 
+Amended by the coordinating session at 2026-12-08T06:22:58-05:00,
+with the owner's veto open:
+the repair is handed the program's exclusive write the same way.
+
+The lock repair writes two files through the program's `write_exclusive_synced`,
+and behind that call stands a fallback the owner chose to keep on 2026-11-07,
+for a disk that has neither a rename that refuses to replace nor hard links
+("Keep the fallback (Recommended)",
+recorded above `settle_exclusive_publish` in `foundation/private_storage.rs`).
+A round that took the program's file-saving names out of the repair's files replaced those two writes with a write of the library's own,
+which refuses on such a disk.
+A first read found it.
+The owner's answer stands,
+so the round puts the fallback back:
+the program hands the repair its exclusive write on the request,
+a function that takes the target and the bytes and answers the operating system's own error,
+and the two writes call what they were handed.
+The library names no function of the program,
+and its own controls hand in a plain write and one that refuses.
+
 ### The `native` level leaves the tree with the tool's third round, and its merge waits for the commands to read that
 
 Decided by the coordinating session at 2026-12-08T02:24:16-05:00,

@@ -8,14 +8,14 @@ use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `mkfifo` this file starts.
 use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_context,
     remove,
-    repository,
 };
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::worktree_copying::worktree_copy_repository_path::assert_safe_repository_path;
 use crate::worktree_copying::worktree_copy_repository_path::filesystem_path;
 use crate::worktree_copying::worktree_copy_repository_path::join_repository_path;

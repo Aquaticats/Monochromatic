@@ -30,15 +30,6 @@
 
 /// The entry into the runtime a synchronous face makes.
 use crate::foundation::lazy_runtime::run_on_runtime;
-/// The writer of a command's request,
-/// the steps a control holds it by,
-/// and the bound its own result is waited for under.
-#[cfg(test)]
-pub(crate) use crate::push::bounded_query_input::{
-    InputWriter,
-    WRITER_SETTLE_CEILING,
-    feed_standard_input,
-};
 use crate::push::bounded_query_run_of_one_command::QueryOutput;
 /// One read-only command run to its end,
 /// which every face below names.
@@ -47,27 +38,12 @@ use crate::push::bounded_query_run_of_one_command::run_bounded_git_held;
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// The deadline a push may show nothing for.
 use crate::push::push_deadline_and_patience_settings::push_deadline;
-/// The clock a wait is judged by,
-/// which a control of this module names.
-#[cfg(test)]
-pub(crate) use crate::push::push_progress::Clock;
 /// The cap of the output a query keeps.
 use crate::push::push_wait_until_done::MAX_PUSH_OUTPUT;
-/// The stop a finished wait names,
-/// which a control of this module names.
-#[cfg(test)]
-pub(crate) use crate::push::stop_cause_and_words::StopCause;
 /// Owned OS strings of the child environment.
 use std::ffi::OsString;
 /// `Command` describes the query.
 use std::process::Command;
-/// `Child` is a child a control starts;
-/// `Stdio` connects its streams.
-#[cfg(test)]
-pub(crate) use std::process::{
-    Child,
-    Stdio,
-};
 /// Time spans.
 use std::time::Duration;
 

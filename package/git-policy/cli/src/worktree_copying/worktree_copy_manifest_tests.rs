@@ -13,11 +13,11 @@ use crate::subvolume::fs_mount_options::{
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `mkfifo` this file starts.
 use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 
 /// A manifest entry shorthand for expected values.
 fn entry(

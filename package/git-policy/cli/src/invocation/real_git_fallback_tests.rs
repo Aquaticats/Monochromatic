@@ -23,21 +23,21 @@
 use super::{
     Platform,
     RealGitNotFound,
+    RecordedGit,
     ResolutionInputs,
     SearchedCandidate,
     process_resolution_inputs,
 };
 use crate::invocation::real_git_candidate::CandidateKind;
 use crate::invocation::real_git_resolution::{
-    RecordedGit,
     ResolvedGit,
     resolve_real_git,
 };
-use crate::testing::test_support::{
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::fixture_executable::executable;
 use std::ffi::OsString;
 use std::path::{
     Path,

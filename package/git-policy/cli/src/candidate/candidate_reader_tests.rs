@@ -30,13 +30,13 @@ use crate::candidate::candidate_object::{
     parse_object_id,
 };
 use crate::repo_read::git_metadata::strip_git_line;
-use crate::testing::test_support::{
-    REAL_GIT,
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
-    repository,
 };
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,

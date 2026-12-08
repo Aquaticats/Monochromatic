@@ -8,6 +8,10 @@
 use super::*;
 use crate::subvolume::fs_beneath_identity::identity_at;
 use crate::subvolume::fs_beneath_open::open_root;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,
@@ -15,10 +19,6 @@ use crate::testing::parallel_test_support::{
     finished_within_at,
     hold_the_only_place,
     room_for,
-};
-use crate::testing::test_support::{
-    fixture,
-    remove,
 };
 use crate::worktree::worktree_trash_remove::remove_tree_beneath;
 use std::path::PathBuf;
@@ -500,7 +500,7 @@ fn a_trash_removal_leaves_one_place_for_a_step_that_answers_a_client() {
             });
             // A removal has started, so the round holds the places it is allowed to take.
             assert!(
-                crate::testing::test_support::wait_until(&|| {
+                crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
                     return entered.load(Ordering::SeqCst) > 0;
                 }),
                 "no removal of the trash started"

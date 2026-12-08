@@ -6,12 +6,14 @@
 //! with the remote-tracking ref Git's own push updates.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{
     git_context,
     git_text,
-    remove,
 };
 use std::path::{
     Path,

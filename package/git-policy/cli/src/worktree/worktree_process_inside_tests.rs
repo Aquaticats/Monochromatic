@@ -22,13 +22,13 @@ use crate::testing::child_test_process::{
     ChildTest,
     started as start_the_test_binary,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     fixture,
     saying_its_program_is,
-    spawn_owned,
-    wait_until,
 };
+use crate::testing::test_process_owner::spawn_owned;
+use crate::testing::test_support::test_support_wait_bounds::wait_until;
 use crate::worktree::worktree_process_inside_answers::{
     WorkingFolder,
     WorkingProcess,

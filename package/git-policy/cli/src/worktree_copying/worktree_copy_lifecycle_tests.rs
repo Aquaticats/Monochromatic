@@ -15,26 +15,30 @@ use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `sleep` this file starts.
 use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 /// The one way a control runs its body in a child of its own,
 /// with an environment of the fixture's naming.
 #[cfg(target_os = "linux")]
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::testing::test_support::dead_copy_owner;
-use crate::testing::test_support::{
-    fixture,
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
-    git_context,
     git_output,
-    remove,
-    repository,
 };
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
+use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
 /// The trash a snapshot leaves in a new worktree.
-#[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 /// What is left to do once a created worktree holds its ignored state.
 use crate::worktree_copying::worktree_copy_after_lock::AfterLock;
+/// The hand-over of a snapshot's trash and the package repairs that follow the copy.
+#[cfg(target_os = "linux")]
+use crate::worktree_copying::worktree_copy_after_lock::finish_trash_and_repair;
 /// The entry point of the lifecycle and the creating command it hands its work to,
 /// each written in the file that holds it.
 use crate::worktree_copying::worktree_copy_creation_settlement::settle_creation;
@@ -49,9 +53,6 @@ use crate::worktree_copying::worktree_copy_registry::{
     WorktreeCopyObservation,
     observe_copy_source,
 };
-/// The hand-over of a snapshot's trash and the package repairs that follow the copy.
-#[cfg(target_os = "linux")]
-use crate::worktree_copying::worktree_copy_settles_one_invocation::finish_trash_and_repair;
 /// The words of the lifecycle's own failures.
 use crate::worktree_copying::worktree_copy_settles_one_invocation::run_with_worktree_copy;
 use std::process::Output;
@@ -1449,8 +1450,9 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
                 &creation_from(main.as_path(), common.as_path(), Some(topic.as_path())),
                 &mut |_step: &GitStep<'_>| {
                     // Read in the middle of the settlement: the journal is written and the copy is not installed yet.
-                    faithful_in_the_settlement
-                        .push(crate::foundation::private_storage::syncing_is_faithful());
+                    faithful_in_the_settlement.push(
+                        crate::foundation::a_record_made_durable_with_a_sync::syncing_is_faithful(),
+                    );
                     return Ok(run_real(
                         main.as_path(),
                         add_arguments("topic", topic.as_path()).as_slice(),
@@ -1460,8 +1462,8 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
             )
             .expect("settled");
             let synced_directories: Vec<PathBuf> =
-                crate::foundation::private_storage::take_directory_syncs();
-            let synced_files: Vec<PathBuf> = crate::foundation::private_storage::take_file_syncs();
+                crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
+            let synced_files: Vec<PathBuf> = crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
             assert_eq!(
                 exit_code(&settlement),
                 0,
@@ -1516,7 +1518,7 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
 ///  and the switch refuses anywhere else (issue 6498):
 ///  a control that skipped the syncs of the shared process turned every later control's sync into a no-op.
 fn keep_the_durability_writes_in_the_page_cache() {
-    crate::foundation::private_storage::skip_the_durability_syncs_here();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
 }
 
 /// The arguments of a quiet `git worktree add -b <name> <destination>`.
@@ -2178,7 +2180,8 @@ impl LiveProcess {
         let mut command: std::process::Command = std::process::Command::new("sleep");
         command.arg(seconds);
         let child: std::process::Child =
-            crate::testing::test_support::spawn_owned(&mut command).expect("the owner starts");
+            crate::testing::test_process_owner::spawn_owned(&mut command)
+                .expect("the owner starts");
         // What: `Some(child)` is the present variant of `Option`, holding the started process.
         // Why:  the struct keeps the child until its own `Drop` hands it to a bounded wait.
         //

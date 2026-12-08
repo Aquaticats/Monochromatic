@@ -92,7 +92,7 @@ use crate::worktree_clone_forced_removal::forced_removal_words::{
     FORCE_PROPERTY,
 };
 use crate::worktree_clone_forced_removal::the_act_the_removal_asks_for::make_the_act;
-use crate::worktree_clone_forced_removal::the_detached_child::THE_RECORDS_ROOT;
+use crate::worktree_clone_forced_removal::the_acts_the_child_makes::THE_RECORDS_ROOT;
 use crate::worktree_clone_forced_removal::the_holders_the_arm_ends_before_the_plan::{
     TheQuestionTheArmIsAsked,
     the_endings_after_the_last_refusal,

@@ -44,19 +44,13 @@ use crate::merge::merge_isolation_carry_parts::{
 };
 /// The worktree path of one path Git names.
 use crate::merge::merge_isolation_changes::worktree_path;
+use crate::merge::merge_isolation_worktree_entry::WorktreeEntry;
+use crate::merge::merge_isolation_worktree_entry::not_one_edit_a_merge_can_carry;
+use crate::merge::merge_isolation_worktree_entry::worktree_entry_at;
 /// Real Git.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
-
-/// What stands at one worktree path,
-/// as a merge reads it,
-/// in the file that reads it.
-pub(crate) use crate::merge::merge_isolation_worktree_entry::{
-    WorktreeEntry,
-    not_one_edit_a_merge_can_carry,
-    worktree_entry_at,
-};
 
 /// The Git mode a symbolic link is recorded with,
 /// which a capture compares a path's mode with.

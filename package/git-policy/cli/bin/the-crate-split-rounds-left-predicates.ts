@@ -58,7 +58,8 @@ export async function readEveryRound(context: ReadingContext,): Promise<readonly
    */
   const sources = await readCrateSources(context,);
   /**
-   The readings that need nothing but the code each, taken together so one refusal cannot hide another.
+   The readings that walk the code, taken together so one refusal cannot hide another: round 6's reads the lifted
+   packages beside the crate, and the other three read the crate alone.
    */
   const [
     fromTheCode1,
@@ -83,8 +84,11 @@ export async function readEveryRound(context: ReadingContext,): Promise<readonly
     guarded({
       number: 6,
       round: 'split-flat-re-exports',
-      read: function six() {
-        return roundSix({ sources, },);
+      read: async function six() {
+        return await roundSix({
+          root: context.root,
+          sources,
+        },);
       },
     },),
     guarded({
@@ -179,7 +183,10 @@ export async function readEveryRound(context: ReadingContext,): Promise<readonly
       number: 13,
       round: 'split-program-leftovers',
       read: async function thirteen() {
-        return await roundThirteen(context,);
+        return await roundThirteen({
+          ...context,
+          sources,
+        },);
       },
     },),
   ],);

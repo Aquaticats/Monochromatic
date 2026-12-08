@@ -19,14 +19,14 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     state_directory,
 };
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::parallel_test_support::{
     PATIENCE,
     Rendezvous,
     SERIAL_PATIENCE,
-};
-use crate::testing::test_support::{
-    fixture,
-    remove,
 };
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -271,20 +271,23 @@ fn repositories_are_drained_side_by_side() {
             return repository.common.clone();
         })
         .collect();
-    let ran = crate::testing::test_support::finished_within_at(PATIENCE, move || {
-        let assignments: Vec<Assignment> = directories
-            .iter()
-            .map(|directory: &PathBuf| {
-                return Assignment::plain(directory.clone());
-            })
-            .collect();
-        return drain_directories(&RoundDrain {
-            directories: assignments.as_slice(),
-            handlers: shared,
-            now: &ClaimTime::read(),
-            host: TheHostOfABatch::Stated(LARGE_HOST),
-        });
-    });
+    let ran = crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+        PATIENCE,
+        move || {
+            let assignments: Vec<Assignment> = directories
+                .iter()
+                .map(|directory: &PathBuf| {
+                    return Assignment::plain(directory.clone());
+                })
+                .collect();
+            return drain_directories(&RoundDrain {
+                directories: assignments.as_slice(),
+                handlers: shared,
+                now: &ClaimTime::read(),
+                host: TheHostOfABatch::Stated(LARGE_HOST),
+            });
+        },
+    );
     assert!(
         ran.is_some(),
         "the round brought every repository to the point within {PATIENCE:?}, so its lanes ran side by side"
@@ -1016,7 +1019,8 @@ impl WorkHandlers for PanicsOn {
 #[test]
 fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
     let root: PathBuf = fixture("round-git-inside-a-job");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let context = crate::testing::test_support::git_context();
     let request: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
         crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(
@@ -1042,7 +1046,7 @@ fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
         refused.to_string().contains("inside itself"),
         "the refusal names the runtime that was asked for from inside itself: {refused}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -1137,7 +1141,7 @@ fn a_common_directory_that_is_a_named_pipe_gives_no_answer_and_holds_no_worker()
         vec![git_dir],
         "a pipe at `commondir` says nothing, so the directory's own lane is the lane of the round"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -1198,7 +1202,7 @@ fn a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step()
                         )
                         .await;
                         // The drain's first storage step, given the same ceiling here so the control reaches its bound in a moment.
-                        let step = crate::landing::service_work_storage_awaited::claim_all_within_awaiting(
+                        let step = crate::landing::service_work_storage_claims_awaited::claim_all_within_awaiting(
                             THE_STEPS_CEILING,
                             work_dir.as_path(),
                             crate::landing::service_work_kinds_and_a_wake::SERVICE_KINDS,
@@ -1231,7 +1235,7 @@ fn a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step()
                 said.contains("no place"),
                 "the step names the place it waited for: {said}"
             );
-            crate::testing::test_support::remove(measured.as_path());
+            crate::testing::disposable_test_folders::remove(measured.as_path());
         },
     );
 }

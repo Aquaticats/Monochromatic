@@ -50,6 +50,9 @@
 //! if (!exists(stored)) { await copy(built, partial); try { await link(partial, stored); } catch (AlreadyExists) {} await unlink(partial); }
 //! ```
 
+use crate::support_wrapper_store_waiting_for_a_publisher::PARTIAL_PREFIX;
+use crate::support_wrapper_store_waiting_for_a_publisher::WaitEnd;
+use crate::support_wrapper_store_waiting_for_a_publisher::wait_for_publisher;
 /// Native path and file types.
 use std::path::{
     Path,
@@ -65,20 +68,6 @@ use std::sync::atomic::{
 };
 /// Ages.
 use std::time::Duration;
-
-/// What:
-///  The wait one caller makes for a copy another caller is writing,
-///  and the words and limits it reads,
-///  in a file of their own because this one is over the per-file line budget.
-/// Why:
-///  A caller that named one of them through this module goes on working,
-///  and the file that holds them describes the waiting rather than the store.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './binary_support_wrapper_store_waiting_for_a_publisher.rs';
-/// ```
-pub(crate) use crate::support_wrapper_store_waiting_for_a_publisher::*;
 
 /// The directory of a fixture root that holds the stored copies.
 pub const STORE_DIRECTORY: &str = "wrapper-store";
@@ -282,7 +271,7 @@ pub fn shared_copy_named(
         return Ok(stored);
     }
     let partial: PathBuf = reserve_partial(store.as_path(), &PARTIALS_STARTED)?;
-    super::support::copy_executable(built, partial.as_path());
+    crate::support_fixture_directories::copy_executable(built, partial.as_path());
     // `cp` into an existing file keeps that file's mode, so the build's mode is applied after the copy.
     std::fs::set_permissions(&partial, std::fs::metadata(built)?.permissions())?;
     if content_name(partial.as_path())? != name {

@@ -18,12 +18,12 @@ use super::*;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a Git that never answers fails this control instead of holding the run.
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     FIXTURE_GIT_BOUND,
     fixture,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 use std::process::Output;
 

@@ -1,6 +1,7 @@
 /**
  The plan's placement data, read once for the rounds that need it: the rows of the planning data, the folder each source
- folder becomes, and the rows the coordinating session decided under `layout-placement/decided/`.
+ folder becomes, the rows the coordinating session decided under `layout-placement/decided/`, and the roots of the crate's
+ test targets, which the program's own manifest names.
 
  The data is a goal and never a status. It names the crate, the target folder and the file name a finished split has, and
  no row of it says whether a file has moved, so a reading compares the tree with it and never reads an answer out of it.
@@ -10,27 +11,39 @@
  `the-crate-split-rounds-left-placements.ts`.
 
  The two parts of the goal a reading of a path needs beside a row are read by modules of their own, which this file
- joins into the one answer the rounds share: the group each target folder of the program stands under
- (`the-crate-split-rounds-left-groups-of-program-folders.ts`) and the decision about which libraries the split lifts
- (`the-crate-split-rounds-left-lifted-libraries.ts`).
+ joins into the one answer the rounds share: the shelf each target folder stands under after the move, read from the file
+ the project decides it in (`the-crate-split-rounds-left-where-each-target-folder-stands.ts`), and the decision about
+ which libraries the split lifts (`the-crate-split-rounds-left-lifted-libraries.ts`).
+
+ The shelf is read from the project's own file and from nowhere else. The older group map
+ `after_adopted_crates.program_groups` of the planning data names a group for some program folders and for no library,
+ spells no crate name as a folder, and gives no interim place to a folder of a folded library, so a tree the tool that
+ moves folders has moved by the newer file cannot be read as done by it. That map still stands in the planning data as
+ the record of the move the project made, and no reading of this command asks it anything.
  */
 import { join, } from 'node:path';
 
 import { decidedRowsOf, } from './the-crate-split-rounds-left-decided-rows.ts';
-import { groupsOfProgramFolders, } from './the-crate-split-rounds-left-groups-of-program-folders.ts';
-import { liftedLibrariesIn, } from './the-crate-split-rounds-left-lifted-libraries.ts';
 import {
   type PlacementData,
   type PlacementRow,
+  type WhereEachTargetFolderStands,
   isAnObject,
   memberOf,
   rowOf,
 } from './the-crate-split-rounds-left-data-shapes.ts';
+import { liftedLibrariesIn, } from './the-crate-split-rounds-left-lifted-libraries.ts';
+import { testTargetsOf, } from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
+import { whereEachTargetFolderStandsOf, } from './the-crate-split-rounds-left-where-each-target-folder-stands.ts';
 import {
   PLACEMENT_DATA,
+  PROGRAM_MANIFEST,
   type ReadingContext,
 } from './the-crate-split-rounds-left-reading.ts';
-import { readText, } from './the-crate-split-rounds-left-sources.ts';
+import {
+  exists,
+  readText,
+} from './the-crate-split-rounds-left-sources.ts';
 
 /**
  One map of the plan's data, read into the rows it holds.
@@ -138,6 +151,34 @@ function folderTargetsIn(holder: object,): ReadonlyMap<string, readonly string[]
 }
 
 /**
+ The roots of the crate's test targets, as their paths under `src/`, and none when the tree holds no program manifest.
+
+ A reading is handed the repository root, and a fixture tree of a reading's own holds the placement data it needs and no
+ manifest of the program: such a tree has no test target either, so the reading goes on without one rather than refusing the
+ whole tree.
+
+ @param context - repository root whose program manifest is read
+
+ @returns the path under `src/` of each test target's root, and no path when the tree holds no manifest
+
+ @example
+ ```ts
+ const targets = await testTargetsIn({ root: '/repo' });
+ ```
+ */
+async function testTargetsIn(context: ReadingContext,): Promise<ReadonlySet<string>> {
+  /**
+   Whether the program's manifest stands in that tree.
+   */
+  const stands: boolean = await exists({ path: join(
+    context.root,
+    PROGRAM_MANIFEST,
+  ), },);
+  if (!stands) return new Set();
+  return testTargetsOf({ root: context.root, },);
+}
+
+/**
  Read the plan's placement data and the decided rows as the maps a reading of one file needs.
 
  @param context - repository root the data is read from
@@ -169,14 +210,23 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
   const after = parsed.after_the_reformat;
   if (!isAnObject(after,))
     throw new Error(`${PLACEMENT_DATA} holds no after_the_reformat object`,);
+  /**
+   Where each target folder stands after the move, and the refusal when the file that names it could not be read.
+   */
+  const stands: {
+    readonly stands?: WhereEachTargetFolderStands;
+    readonly problem?: string
+  } = await whereEachTargetFolderStandsOf(context,);
   return {
     placements: rowsIn({
       holder: after,
       name: 'placements',
     },),
     folderTargets: folderTargetsIn(after,),
-    groups: groupsOfProgramFolders({ data: parsed, },),
+    ...(stands.stands === undefined ? {} : { stands: stands.stands, }),
+    ...(stands.problem === undefined ? {} : { standsProblem: stands.problem, }),
     decided: await decidedRowsOf(context,),
+    testTargets: await testTargetsIn(context,),
     ...await liftedLibrariesIn(context,),
   };
 }

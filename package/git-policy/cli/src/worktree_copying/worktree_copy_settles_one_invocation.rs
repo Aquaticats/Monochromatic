@@ -44,9 +44,7 @@ use crate::worktree_copying::worktree_copy::{
     Settlement,
     exit_code,
 };
-/// The hand-over of a snapshot's trash and the package repairs that follow the copy,
-/// re-exported so the lifecycle and its controls name one module for them.
-pub(crate) use crate::worktree_copying::worktree_copy_after_lock::finish_trash_and_repair;
+use crate::worktree_copying::worktree_copy_after_lock::finish_trash_and_repair;
 use crate::worktree_copying::worktree_copy_creation_settlement::settle_creation;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,

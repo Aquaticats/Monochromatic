@@ -182,7 +182,7 @@ impl HeldJournal {
         self.file.seek(SeekFrom::End(0))?;
         self.file.write_all(line.as_slice())?;
         // A control whose subject is not what a crash leaves skips the flush, which on a bad disk costs a second and more.
-        if crate::foundation::private_storage::syncing_is_faithful() {
+        if crate::foundation::a_record_made_durable_with_a_sync::syncing_is_faithful() {
             self.file.sync_all()?;
         }
         return Ok(());
@@ -198,7 +198,7 @@ impl HeldJournal {
     pub(crate) fn clear(&mut self) -> std::io::Result<()> {
         self.file.set_len(0)?;
         self.file.seek(SeekFrom::Start(0))?;
-        if crate::foundation::private_storage::syncing_is_faithful() {
+        if crate::foundation::a_record_made_durable_with_a_sync::syncing_is_faithful() {
             self.file.sync_all()?;
         }
         return Ok(());
