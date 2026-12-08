@@ -14,6 +14,8 @@ use crate::shadow::shadow_git::{
     SHADOW_NO_HOOKS_NAME,
     SHADOW_ROOT_NAME,
 };
+/// `Path` is a borrowed filesystem path a control probes.
+use std::path::Path;
 use crate::testing::test_support::SharedSink;
 
 /// A transaction identifier in the registry's spelling.
