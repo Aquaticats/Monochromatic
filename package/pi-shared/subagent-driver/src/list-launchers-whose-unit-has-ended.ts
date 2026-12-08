@@ -259,11 +259,24 @@ const past = await launchersPastTheirUnits({
     // A newer attempt than the one that holds a summary is a run that is going: its launcher is no launcher that outlived its run, and
     // ending it would take that run's launcher from under it. The record of an attempt that ended says nothing about an attempt that
     // started after it.
-    if (!(await isThere(join(
+    /**
+     The newest attempt's own summary, which a run that is going has not written yet.
+     */
+    const newestAttemptFolder = attempts[0]?.folder;
+    const newestAttempt = newestAttemptFolder ?? '';
+    /**
+     The path that summary would be at.
+     */
+    const newestSummary = join(
       runsFolder,
-      attempts[0]?.folder ?? '',
+      newestAttempt,
       SUMMARY_FILE_NAME,
-    ),))) {
+    );
+    /**
+     Whether that summary is there, which it is not while the attempt that would write it is going.
+     */
+    const newestAttemptEnded = await isThere(newestSummary,);
+    if (!newestAttemptEnded) {
       return NO_RUN_RECORD;
     }
     /**

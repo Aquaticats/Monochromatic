@@ -43,29 +43,28 @@ import {
 } from './worktree-of-a-run.ts';
 import {
   OWN_WORK_NAMED_IN_A_NOTE,
-  WOKEN_ABOUT_FILE_NAME,
   type WakeOutcome,
   type WakeResumeAnswer,
-  processesAtTheirFolders,
-  processesStillWorkingFor,
   wakeIfItsOwnWorkOutlivesItsTurn,
-  wakePromptOf,
   wakeResumeWordsOf,
   workWaitMillisecondsOf,
-  wokenAboutRecordOf,
 } from './wake-a-run-whose-work-outlives-its-turn.ts';
 import {
   type LookAtTheRunsWork,
   type OwnWorkProcess,
-  describeOwnWorkProcess,
+  NO_CLOCK,
   lookAtTheRunsWork,
+  processesAtTheirFolders,
+  processesStillWorkingFor,
   uptimeSecondsIn,
 } from './own-work-of-a-run.ts';
-
-/**
- The code the operating system gives a path that is not there, which a launch no wake started answers for the record a wake leaves.
- */
-const MISSING_PATH_CODE = 'ENOENT';
+import {
+  WOKEN_ABOUT_FILE_NAME,
+  describeOwnWorkProcess,
+  wakePromptOf,
+  wokenAboutIn,
+  wokenAboutRecordOf,
+} from './the-words-of-a-wake.ts';
 
 /**
  End reasons whose cause only Pi's own words give: Pi left the run, whether it had taken the prompt (`pi-exited`) or left before it
@@ -184,8 +183,11 @@ export type FinishRequest = {
   /**
    The clock the machine booted at, as it read when this run's launcher asked its unit to start: the boot clock every process's
    start is on, which tells the work this run started from the work that merely stands where it worked.
+
+   The sentinel {@link NO_CLOCK} means the clock could not be read, and then every process standing in the run's folders reads as
+   the run's own.
    */
-  readonly runStartedSecondsAfterBoot?: number;
+  readonly runStartedSecondsAfterBoot?: number | typeof NO_CLOCK;
 
   /**
    The prompt file this launch was given, which for a launch resumed by a wake is the note of the run before it: the note's own folder
@@ -246,83 +248,8 @@ async function ownWorkStillRunning(request: FinishRequest,): Promise<LookAtTheRu
     },),
     processFolder: request.processFolder,
     uptimeSeconds: await uptimeSecondsIn({ processFolder: request.processFolder, },),
-    runStartedSecondsAfterBoot: request.runStartedSecondsAfterBoot,
+    runStartedSecondsAfterBoot: request.runStartedSecondsAfterBoot ?? NO_CLOCK,
   },);
-}
-
-/**
- Reads the processes an earlier wake of this launch's chain named, from the note that launch was started with.
-
- A wake writes its note into the run folder of the run before it, and it names every process it was about. The launch that continues
- that note holds it as its own prompt file, so the note's folder is where this reads them: a process named there has had its one wake.
-
- @param promptFile - the prompt file this launch was given, when it was given one
-
- @returns the processes that wake named, and none when this launch was not started by a wake
-
- @example
- ```ts
- const named = await wokenAboutIn({ promptFile: '/runs/a-1/wake-prompt.md', });
- ```
- */
-async function wokenAboutIn({
-  promptFile,
-}: {
-  readonly promptFile?: string;
-},): Promise<readonly OwnWorkProcess[]> {
-  if (promptFile === undefined) {
-    return [];
-  }
-  /**
-   The record that wake left beside its note.
-   */
-  const file = join(
-    dirname(promptFile,),
-    WOKEN_ABOUT_FILE_NAME,
-  );
-  try {
-    /**
-     What the record holds: one process per line, as its number and the boot clock it started on.
-     */
-    const shown = await readFile(
-      file,
-      'utf8',
-    );
-    return shown.split('\n',)
-      .filter(function isALine(line,) {
-        return line.trim() !== '';
-      },)
-      .flatMap(function asProcess(line,): readonly OwnWorkProcess[] {
-        /**
-         The two numbers the line carries.
-         */
-        const [pid, started] = line.trim()
-          .split(' ',);
-        /**
-         The process number, and when it started.
-         */
-        const number = Number(pid,);
-        const startedSecondsAfterBoot = Number(started,);
-        if ((!Number.isFinite(number,)) || (!Number.isFinite(startedSecondsAfterBoot,))) {
-          return [];
-        }
-        return [{
-          pid: number,
-          command: '',
-          commandHead: '',
-          ageSeconds: 0,
-          unitName: '',
-          startedSecondsAfterBoot,
-        },];
-      },);
-  }
-  catch (error) {
-    // A launch that no wake started has no such record, which is the empty answer; any other refusal would hide what that wake said.
-    if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-      return [];
-    }
-    throw error;
-  }
 }
 
 /**
@@ -469,7 +396,7 @@ export async function finishTheRun(request: FinishRequest,): Promise<FinishedRun
       wait: request.wait,
       now: request.now,
       // The processes an earlier wake of this launch's chain named, which have had their one wake and are never woken about again.
-      wokenAbout: await wokenAboutIn({ ...((request.promptFile === undefined) ? {} : { promptFile: request.promptFile }) },),
+      wokenAbout: await wokenAboutIn({ promptFile: request.promptFile, },),
       resume: async function resume({ stillWorking, waitedSeconds, },): Promise<WakeResumeAnswer> {
         return await resumeTheSession({
           request,
@@ -500,6 +427,10 @@ export async function finishTheRun(request: FinishRequest,): Promise<FinishedRun
   // report, the logs and the measurements a reader of the report needs, and a run that is resumed finds them because its `keep/`
   // was never touched.
   /**
+   What the run's own work still runs, read again for the two steps below.
+   */
+  const runStartedByTheRun = (await ownWorkStillRunning(request,)).startedByTheRun;
+  /**
    What became of the run's scratch folder.
    */
   const scratch = await clearScratchFolderOfARun({
@@ -510,7 +441,7 @@ export async function finishTheRun(request: FinishRequest,): Promise<FinishedRun
     unitEnded: request.unitEnded,
     // Read here rather than taken from the wake above: the wake weighs a run's own work only for one that finished its turn, and a
     // run that ended on a cap or an error may still have a build in the folder that writes into its scratch by absolute path.
-    ownWorkStillRuns: (await ownWorkStillRunning(request,)).startedByTheRun.length > 0,
+    ownWorkStillRuns: runStartedByTheRun.length > 0,
     processFolder: request.processFolder,
   },);
   request.report(`${request.runName}: ${scratch.line}`,);

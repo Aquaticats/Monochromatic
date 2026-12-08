@@ -51,7 +51,7 @@ import {
   type RunCommand,
   runCommandWithChildProcess,
 } from './run-command.ts';
-import { processesAtTheirFolders, } from './wake-a-run-whose-work-outlives-its-turn.ts';
+import { processesAtTheirFolders, } from './own-work-of-a-run.ts';
 import { wholeLinesOf, } from './whole-lines-of-a-feed.ts';
 
 /**

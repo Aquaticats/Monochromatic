@@ -459,11 +459,11 @@ function readsRefusingTheRecord({
 
  @example
  ```ts
- const process = anOwnWorkProcess({ pid: 3475704 });
+ const process = anOwnWorkProcess({ pid: 3_475_704 });
  ```
  */
 function anOwnWorkProcess({
-  pid = 3475704,
+  pid = 3_475_704,
   command = 'node-MainThread',
   commandHead = 'node --input-type=commonjs -e',
   ageSeconds = 2_700,
@@ -861,7 +861,7 @@ await describe({
              The process the note is about.
              */
             const aProcessThatStands = anOwnWorkProcess({
-              pid: 3475704,
+              pid: 3_475_704,
               ageSeconds: 9_900,
               unitName: 'run-p1-i2.scope',
             });
@@ -1045,7 +1045,7 @@ await describe({
              The process a test of the round before this run left standing in this run's worktree.
              */
             const olderThanTheRun = anOwnWorkProcess({
-              pid: 3475704,
+              pid: 3_475_704,
               ageSeconds: 10_146,
               unitName: 'run-p1234-i5678.scope',
             });
@@ -1084,7 +1084,7 @@ await describe({
             /**
              The run's own process, which ends during the wait.
              */
-            const theRunsOwn = anOwnWorkProcess({ pid: 4321, command: 'cargo', commandHead: 'cargo build', unitName: 'pi-a.service', },);
+            const theRunsOwn = anOwnWorkProcess({ pid: 4_321, command: 'cargo', commandHead: 'cargo build', unitName: 'pi-a.service', },);
             /**
              What each look answers, one after another.
              */
@@ -1145,7 +1145,7 @@ await describe({
             /**
              The process of the run's own that never ends, which is what a test of a round leaves behind when it dies first.
              */
-            const neverEnds = anOwnWorkProcess({ pid: 3475704, ageSeconds: 600, },);
+            const neverEnds = anOwnWorkProcess({ pid: 3_475_704, ageSeconds: 600, },);
             /**
              How the wait passes time, and what the step was asked to resume with.
              */
@@ -1193,7 +1193,7 @@ await describe({
             /**
              The process one earlier wake of this launch's chain was about.
              */
-            const alreadyWoken = anOwnWorkProcess({ pid: 3475704, ageSeconds: 900, },);
+            const alreadyWoken = anOwnWorkProcess({ pid: 3_475_704, ageSeconds: 900, },);
             expect(await wakeIfItsOwnWorkOutlivesItsTurn({
               runName: 'a',
               wallSeconds: 600,
@@ -1224,8 +1224,8 @@ await describe({
             /**
              Two processes of the run's own: one that has had its wake, and one that has not.
              */
-            const theFirst = anOwnWorkProcess({ pid: 3475704, ageSeconds: 900, },);
-            const theSecond = anOwnWorkProcess({ pid: 3475799, ageSeconds: 800, },);
+            const theFirst = anOwnWorkProcess({ pid: 3_475_704, ageSeconds: 900, },);
+            const theSecond = anOwnWorkProcess({ pid: 3_475_799, ageSeconds: 800, },);
             /**
              How the wait passes time, and what each wake was asked about.
              */
@@ -1301,7 +1301,7 @@ await describe({
             /**
              The run's own process, which never ends in either half of this case.
              */
-            const neverEnds = anOwnWorkProcess({ pid: 4321, command: 'cargo', commandHead: 'cargo build', },);
+            const neverEnds = anOwnWorkProcess({ pid: 4_321, command: 'cargo', commandHead: 'cargo build', },);
             /**
              What the step answers for a run woken as often as it may be.
              */
@@ -1376,8 +1376,8 @@ await describe({
           fn: async () => {
             expect(wokenAboutRecordOf({
               processes: [
-                anOwnWorkProcess({ pid: 3475704, startedSecondsAfterBoot: 189_800, },),
-                anOwnWorkProcess({ pid: 3475799, startedSecondsAfterBoot: 190_000, },),
+                anOwnWorkProcess({ pid: 3_475_704, startedSecondsAfterBoot: 189_800, },),
+                anOwnWorkProcess({ pid: 3_475_799, startedSecondsAfterBoot: 190_000, },),
               ],
             },),).toBe('3475704 189800\n3475799 190000\n',);
             expect(WOKEN_ABOUT_FILE_NAME,).toBe('own-work-woken.txt',);

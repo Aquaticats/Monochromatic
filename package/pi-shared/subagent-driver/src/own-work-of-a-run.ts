@@ -16,10 +16,13 @@
 
 import { join, } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
+import { entriesOrNothingIn, } from './newest-finished-run-of-a-name.ts';
+import { PROCESS_ENDED_CODES, } from './process-ended-codes.ts';
 import {
   type ReadsOfAProcessFolder,
   READS_OF_A_PROCESS_FOLDER,
 } from './reads-of-a-process-folder.ts';
+import { isDigitsOnly, } from './text-of-an-option.ts';
 
 /**
  How many ticks of the boot clock one second holds: `/proc/<pid>/stat`'s `starttime` and `/proc/uptime` are in `USER_HZ`, which the
@@ -33,9 +36,40 @@ export const USER_HZ = 100;
 const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
+ Seconds in one minute, and minutes in one hour, which turn a process's age into the words a line carries.
+ */
+const SECONDS_PER_MINUTE = 60;
+
+/**
+ Minutes in one hour.
+ */
+const MINUTES_PER_HOUR = 60;
+
+/**
+ Hours in one day.
+ */
+const HOURS_PER_DAY = 24;
+
+/**
+ The position of `starttime` among the fields a `stat` record holds after its command: `state` is the first of them, and
+ `starttime` is the twenty-second field of the record.
+ */
+const STARTTIME_FIELD_AFTER_THE_COMMAND = 19;
+
+/**
  The code the operating system gives a path that is not there.
  */
 const MISSING_PATH_CODE = 'ENOENT';
+
+/**
+ The answer for a clock that could not be read: no boot clock, or no start on it, so nothing can be placed in time.
+ */
+export const NO_CLOCK: unique symbol = Symbol('the clock this reading needs could not be read',);
+
+/**
+ The answer for a record a process's folder does not keep, or that a process took with it when it ended.
+ */
+export const NO_RECORD: unique symbol = Symbol('the process folder keeps no such record',);
 
 /**
  How many words of a process's command line a line or a note names. A longer head stops being read in a line, and the whole of it is
@@ -119,7 +153,7 @@ export async function uptimeSecondsIn({
 }: {
   readonly processFolder: string;
   readonly reads?: ReadsOfAProcessFolder;
-},): Promise<number | undefined> {
+},): Promise<number | typeof NO_CLOCK> {
   try {
     /**
      The first field of the record, which is the time since the boot with hundredths of a second.
@@ -134,11 +168,11 @@ export async function uptimeSecondsIn({
      */
     const shown = Number(seconds,);
     // A record that holds no number is no clock, so a caller that cannot tell when a process started reads no work as this run's.
-    return Number.isFinite(shown,) ? shown : undefined;
+    return Number.isFinite(shown,) ? shown : NO_CLOCK;
   }
   catch (error) {
     if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-      return undefined;
+      return NO_CLOCK;
     }
     throw error;
   }
@@ -152,7 +186,7 @@ export async function uptimeSecondsIn({
 
  @param stat - the process's `stat` record
 
- @returns seconds since the boot, or nothing when the record holds no such field
+ @returns seconds since the boot, or {@link NO_CLOCK} when the record holds no such field
 
  @example
  ```ts
@@ -163,25 +197,28 @@ export function startedSecondsAfterBootIn({
   stat,
 }: {
   readonly stat: string;
-},): number | undefined {
+},): number | typeof NO_CLOCK {
   /**
    Where the command's own parentheses end, which is where the counted fields begin.
    */
   const close = stat.lastIndexOf(')',);
-  if (close < 0) {
-    return undefined;
+  if (close === (-1)) {
+    return NO_CLOCK;
   }
   /**
    The fields after the command, of which `starttime` is the twentieth.
    */
   const fields = stat.slice(close + 1,)
     .trim()
-    .split(/\s+/,);
+    .split(' ',)
+    .filter(function isAField(field,) {
+      return field !== '';
+    },);
   /**
    The field itself, as a number of ticks.
    */
-  const ticks = Number(fields[19],);
-  return Number.isFinite(ticks,) ? (ticks / USER_HZ) : undefined;
+  const ticks = Number(fields[STARTTIME_FIELD_AFTER_THE_COMMAND],);
+  return Number.isFinite(ticks,) ? (ticks / USER_HZ) : NO_CLOCK;
 }
 
 /**
@@ -209,10 +246,14 @@ export function unitNameIn({
    */
   const names = cgroup.split('\n',)
     .map(function lastComponentOf(line,) {
-      return line.trim()
+      /**
+       The path this hierarchy names, which is the last field of the line.
+       */
+      const path = line.trim()
         .split(':',)
         .at(-1,)
-        ?.split('/')
+        ?? '';
+      return path.split('/')
         .filter(function isAName(component,) {
           return component !== '';
         },)
@@ -248,20 +289,27 @@ export function commandHeadIn({
   const words = cmdline.split('\0',)
     .filter(function isAWord(word,) {
       return word !== '';
-    },)
-    .slice(
-      0,
-      COMMAND_WORDS_NAMED,
-    );
+    },);
+  /**
+   The first words, which are what a line names.
+   */
+  const named = words.slice(
+    0,
+    COMMAND_WORDS_NAMED,
+  );
   /**
    The words as one line, cut to what a line of a log holds.
    */
-  const shown = words.join(' ',);
+  const shown = named.join(' ',);
+  /**
+   The head, cut to what one line of a log holds.
+   */
+  const head = shown.slice(
+    0,
+    COMMAND_CHARACTERS_NAMED,
+  );
   return (shown.length > COMMAND_CHARACTERS_NAMED)
-    ? `${shown.slice(
-      0,
-      COMMAND_CHARACTERS_NAMED,
-    )}…`
+    ? `${head}…`
     : shown;
 }
 
@@ -272,23 +320,26 @@ export function commandHeadIn({
 
  @param reads - how one record is read, which a test replaces
 
- @returns the text the record holds, or nothing when the process is gone
+ @returns the text the record holds, or {@link NO_RECORD} when the process is gone
 
  @example
  ```ts
- const stat = await recordOrNothingIn('/proc/12/stat');
+ const stat = await recordOrNothingIn({ path: '/proc/12/stat', reads: READS_OF_A_PROCESS_FOLDER });
  ```
  */
-async function recordOrNothingIn(
-  path: string,
-  reads: ReadsOfAProcessFolder,
-): Promise<string | undefined> {
+async function recordOrNothingIn({
+  path,
+  reads,
+}: {
+  readonly path: string;
+  readonly reads: ReadsOfAProcessFolder;
+},): Promise<string | typeof NO_RECORD> {
   try {
     return await reads.text(path,);
   }
   catch (error) {
     if (SKIPPED_PROCESS_CODES.has(errorCodeOf(error,),)) {
-      return undefined;
+      return NO_RECORD;
     }
     throw error;
   }
@@ -307,87 +358,19 @@ const SKIPPED_PROCESS_CODES: ReadonlySet<string> = new Set<string>([
 ]);
 
 /**
- Says how long a process has been running, in the words a line or a note carries: seconds below a minute, then the largest whole
- unit that fits.
-
- @param seconds - how long it has run
-
- @returns the duration, such as `47 s`, `12 min`, `3 h 5 min` or `2 d 4 h`
-
- @example
- ```ts
- const shown = durationOf({ seconds: 10_146 }); // '2 h 49 min'
- ```
- */
-export function durationOf({ seconds, }: { readonly seconds: number },): string {
-  /**
-   The whole seconds it has run, never fewer than none.
-   */
-  const whole = Math.max(
-    0,
-    Math.round(seconds,),
-  );
-  if (whole < 60) {
-    return `${String(whole,)} s`;
-  }
-  /**
-   The whole minutes it has run.
-   */
-  const minutes = Math.floor(whole / 60,);
-  if (minutes < 60) {
-    return `${String(minutes,)} min`;
-  }
-  /**
-   The whole hours it has run, and the minutes left over.
-   */
-  const hours = Math.floor(minutes / 60,);
-  if (hours < 24) {
-    const left = minutes % 60;
-    return (left === 0)
-      ? `${String(hours,)} h`
-      : `${String(hours,)} h ${String(left,)} min`;
-  }
-  /**
-   The whole days it has run, and the hours left over.
-   */
-  const days = Math.floor(hours / 24,);
-  const leftHours = hours % 24;
-  return (leftHours === 0)
-    ? `${String(days,)} d`
-    : `${String(days,)} d ${String(leftHours,)} h`;
-}
-
-/**
- Says one process as the words a line or a note names it with: its number, how long it has run, the unit or scope it is in, and the
- head of its command line.
-
- @param process - the process
-
- @returns the words, which stand inside a sentence
-
- @example
- ```ts
- const named = describeOwnWorkProcess({ process }); // 'process 3475704, running 2 h 49 min, in scope run-p1-i2.scope, first words "node --input-type=commonjs"'
- ```
- */
-export function describeOwnWorkProcess({ process, }: {
-  readonly process: OwnWorkProcess;
-},): string {
-  /**
-   What the words say about the unit or scope, which a process whose cgroup could not be read leaves out.
-   */
-  const where = (process.unitName === '')
-    ? ''
-    : `, in ${process.unitName.endsWith('.service',) ? 'unit' : 'scope'} ${process.unitName}`;
-  return `process ${String(process.pid,)}, running ${durationOf({ seconds: process.ageSeconds, },)}${where}, first words "${process.commandHead}"`;
-}
-
-/**
  Reads one process's records into the words a line or a note carries.
 
- @param request - the folder holding one entry per process, the process's entry, how long it has run, and the kernel's short name for it
+ @param processFolder - the folder holding one entry per process
 
- @returns the process as a reader meets it, or nothing for one that is gone
+ @param entry - the process's entry in that folder
+
+ @param ageSeconds - how long it has run, when the caller already knows
+
+ @param command - the kernel's short name for the program it runs
+
+ @param reads - how one record is read, which a test replaces
+
+ @returns the process as a reader meets it, or {@link NO_RECORD} for one that is gone
 
  @example
  ```ts
@@ -406,43 +389,56 @@ export async function ownWorkProcessIn({
   readonly ageSeconds: number;
   readonly command: string;
   readonly reads?: ReadsOfAProcessFolder;
-},): Promise<OwnWorkProcess | undefined> {
+},): Promise<OwnWorkProcess | typeof NO_RECORD> {
   /**
    Every record this module reads of the process, each read on its own: a record a process's folder does not keep leaves that one
    answer empty rather than dropping the process, because a process that is really there and cannot be placed is read as this run's
    own rather than as no work at all.
    */
-  const stat = await recordOrNothingIn(
-    join(
+  /**
+   The process's `stat` record, whose `starttime` places it on the boot clock.
+   */
+  const stat = await recordOrNothingIn({
+    path: join(
       processFolder,
       entry,
       'stat',
     ),
     reads,
-  );
-  const cgroup = await recordOrNothingIn(
-    join(
+  },);
+  /**
+   The process's `cgroup` record, which names the unit or scope it is in.
+   */
+  const cgroup = await recordOrNothingIn({
+    path: join(
       processFolder,
       entry,
       'cgroup',
     ),
     reads,
-  );
-  const cmdline = await recordOrNothingIn(
-    join(
+  },);
+  /**
+   The process's `cmdline` record, whose head a line or a note names.
+   */
+  const cmdline = await recordOrNothingIn({
+    path: join(
       processFolder,
       entry,
       'cmdline',
     ),
     reads,
-  );
+  },);
+  /**
+   When it started on the boot clock, which is nothing the clock could say when its record is missing.
+   */
+  const started = ((typeof stat) === 'symbol') ? NO_CLOCK : startedSecondsAfterBootIn({ stat, },);
   return {
     pid: Number(entry,),
     command,
-    commandHead: commandHeadIn({ cmdline: cmdline ?? '', },),
+    commandHead: commandHeadIn({ cmdline: ((typeof cmdline) === 'symbol') ? '' : cmdline, },),
     ageSeconds,
-    unitName: unitNameIn({ cgroup: cgroup ?? '', },),
-    startedSecondsAfterBoot: ((stat === undefined) ? 0 : (startedSecondsAfterBootIn({ stat, },) ?? 0)),
+    unitName: unitNameIn({ cgroup: ((typeof cgroup) === 'symbol') ? '' : cgroup, },),
+    startedSecondsAfterBoot: ((typeof started) === 'symbol') ? 0 : started,
   };
 }
 
@@ -477,16 +473,19 @@ export async function lookAtTheRunsWork({
   runStartedSecondsAfterBoot,
   reads = READS_OF_A_PROCESS_FOLDER,
 }: {
-  readonly matching: readonly { readonly pid: number; readonly command: string }[];
+  readonly matching: readonly {
+    readonly pid: number;
+    readonly command: string
+  }[];
   readonly processFolder: string;
-  readonly uptimeSeconds: number | undefined;
-  readonly runStartedSecondsAfterBoot: number | undefined;
+  readonly uptimeSeconds: number | typeof NO_CLOCK;
+  readonly runStartedSecondsAfterBoot: number | typeof NO_CLOCK;
   readonly reads?: ReadsOfAProcessFolder;
 },): Promise<LookAtTheRunsWork> {
   /**
    Each matching process, read all at once: one process's records wait on nothing another's do.
    */
-  const read = await Promise.all(matching.map(async function ofProcess(process,) {
+  const read = await Promise.all(matching.map(async function ofProcess(process,): Promise<OwnWorkProcess | typeof NO_RECORD> {
     return await ownWorkProcessIn({
       processFolder,
       entry: String(process.pid,),
@@ -499,29 +498,315 @@ export async function lookAtTheRunsWork({
    The processes that are there now, each aged from its own start on the boot clock.
    */
   const present = read.filter(function isThere(process,): process is OwnWorkProcess {
-    return process !== undefined;
+    return (typeof process) !== 'symbol';
   },)
-    .map(function aged(process,) {
+    .map(function aged(process: Readonly<OwnWorkProcess>,) {
+      /**
+       How long the process has run, which is nothing the clock can say when either end of it is missing.
+       */
+      const ageSeconds = (((typeof uptimeSeconds) === 'symbol') || (process.startedSecondsAfterBoot === 0))
+        ? 0
+        : Math.max(
+          0,
+          uptimeSeconds - process.startedSecondsAfterBoot,
+        );
       return {
         ...process,
-        ageSeconds: ((uptimeSeconds === undefined) || (process.startedSecondsAfterBoot === 0))
-          ? 0
-          : Math.max(
-            0,
-            uptimeSeconds - process.startedSecondsAfterBoot,
-          ),
+        ageSeconds,
       };
     },);
   return {
-    startedByTheRun: present.filter(function isTheRunsOwn(process,) {
+    startedByTheRun: present.filter(function isTheRunsOwn(process: Readonly<OwnWorkProcess>,) {
       return (process.startedSecondsAfterBoot === 0)
-        || (runStartedSecondsAfterBoot === undefined)
+        || ((typeof runStartedSecondsAfterBoot) === 'symbol')
         || (process.startedSecondsAfterBoot >= runStartedSecondsAfterBoot);
     },),
-    olderThanTheRun: present.filter(function stoodThereBefore(process,) {
+    olderThanTheRun: present.filter(function stoodThereBefore(process: Readonly<OwnWorkProcess>,) {
       return (process.startedSecondsAfterBoot !== 0)
-        && (runStartedSecondsAfterBoot !== undefined)
+        && ((typeof runStartedSecondsAfterBoot) !== 'symbol')
         && (process.startedSecondsAfterBoot < runStartedSecondsAfterBoot);
     },),
   };
+}
+
+/**
+ The starts a review's run name carries: this package's own `review-`, and the `kimi-review-` of the scratch runs it replaced.
+ Each names the review and not the code the review reads, and a review keeps its scratch folder under that name.
+ */
+const REVIEW_STARTS: readonly string[] = [
+  'review-',
+  'kimi-review-',
+];
+
+/**
+ The starts an audit's run name carries, which name the audit and not the code it reads.
+ */
+const AUDIT_STARTS: readonly string[] = [
+  'kimi-audit-',
+];
+
+/**
+ One process that works somewhere, read from the folder of process entries.
+ */
+export type ProcessAtAFolder = {
+  /**
+   The process number.
+   */
+  readonly pid: number;
+
+  /**
+   The folder it works in.
+   */
+  readonly folder: string;
+
+  /**
+   The program it runs, as the kernel's own name for it.
+   */
+  readonly command: string;
+};
+
+/**
+ Reads the name the run's own folders carry, which is the run's name without the review or audit part it starts with.
+
+ @param runName - the run's name
+
+ @returns the component a folder of the run's own work carries
+
+ @example
+ ```ts
+ const component = ownComponentOf({ runName: 'kimi-review-a-round-1', },);
+ ```
+ */
+export function ownComponentOf({ runName, }: { readonly runName: string },): string {
+  /**
+   The start this run name carries, if it carries one.
+   */
+  const start = [
+    ...REVIEW_STARTS,
+    ...AUDIT_STARTS,
+  ].find(function isTheStart(candidate,) {
+    return runName.startsWith(candidate,);
+  },);
+  return (start === undefined)
+    ? runName
+    : runName.slice(start.length,);
+}
+
+/**
+ Says whether a working folder is one of the run's own.
+
+ @param folder - the folder a process works in
+
+ @param ownFolders - the run's worktree and run folder, which are its own however they are named
+
+ @param ownComponent - the component a folder of the run's own work carries
+
+ @returns whether the folder is the run's own work
+
+ @example
+ ```ts
+ const own = isOwnFolder({ folder: '/repo/.claude/worktrees/pi-a', ownFolders: ['/repo/.claude/worktrees/pi-a'], ownComponent: 'a', },);
+ ```
+ */
+export function isOwnFolder({
+  folder,
+  ownFolders,
+  ownComponent,
+}: {
+  readonly folder: string;
+  readonly ownFolders: readonly string[];
+  readonly ownComponent: string;
+},): boolean {
+  /**
+   The folder's own components, so a folder whose name merely holds the run's name is no match.
+   */
+  const components = folder.split('/',);
+  return ownFolders.some(function isTheWholeFolder(own,) {
+    return (own !== '') && ((folder === own) || folder.startsWith(`${own}/`,));
+  },)
+    || ((ownComponent !== '') && components.includes(ownComponent,));
+}
+
+/**
+ Reads the folder every process of this user works in, and the program each runs.
+
+ The process folder is the seam: a test writes its own entries and never reads this machine's process table.
+
+ The reads are the other seam: a test hands over a read that answers what a process that ended gives, which is the one failure a
+ folder of files cannot produce.
+
+ @param processFolder - the folder holding one entry per process, `/proc` here
+
+ @param reads - how one record of a process is read, which a test replaces
+
+ @returns one entry per process whose working folder could be read
+
+ @example
+ ```ts
+ const processes = await processesAtTheirFolders({ processFolder: '/proc', },);
+ ```
+ */
+export async function processesAtTheirFolders({
+  processFolder,
+  reads = READS_OF_A_PROCESS_FOLDER,
+}: {
+  readonly processFolder: string;
+  readonly reads?: ReadsOfAProcessFolder;
+},): Promise<readonly ProcessAtAFolder[]> {
+  /**
+   The entries of the process folder, of which a folder that is not there holds none: no process can be read, which is no work
+   this run can claim rather than a failure that ends a run.
+   */
+  const entries = await entriesOrNothingIn(processFolder,);
+  /**
+   What each process works in, read all at once: one process's answer waits on nothing another's does.
+   */
+  const read = await Promise.all(entries.map(async function ofEntry(entry: string,): Promise<readonly ProcessAtAFolder[]> {
+    if (!isDigitsOnly(entry,)) {
+      return [];
+    }
+    try {
+      /**
+       The folder the process works in.
+       */
+      const folder = await reads.link(join(
+        processFolder,
+        entry,
+        'cwd',
+      ),);
+      /**
+       The kernel's name for the program it runs, which a process that ended before this read leaves unknown.
+       */
+      const command = await commandNameIn({
+        processFolder,
+        entry,
+        reads,
+      },);
+      return [{
+        pid: Number(entry,),
+        folder,
+        command,
+      },];
+    }
+    catch (error) {
+      // Another user's process, one that ended between the listing and the read, or one whose folder this account may not read,
+      // works in no folder this run owns. A process list always holds such entries, and the first of them is process 1: on
+      // 2026-11-11 remove-finished-worktrees ended at once because reading process 1's folder was refused.
+      if (SKIPPED_PROCESS_CODES.has(errorCodeOf(error,),)) {
+        return [];
+      }
+      throw error;
+    }
+  },));
+  return read.flat();
+}
+
+/**
+ The failures that mean a process is none of this run's business: its folder is gone, is not a folder, or may not be read by this
+ account.
+
+ A process that ended mid-scan arrives here as one of those. {@link commandNameIn} reads the `ESRCH` of a `comm` the kernel
+ released as a program unknown, so it never reaches this set, while a `cwd` link that ever answered `ESRCH` is left out here
+ exactly as the `ENOENT` Linux answers for a task it released, which the scan already counted as gone.
+ */
+/**
+ Reads the kernel's name for the program one process runs.
+
+ @param processFolder - the folder holding one entry per process
+
+ @param entry - the process's entry in that folder
+
+ @param reads - how one record of a process is read, which a test replaces
+
+ @returns the program's name, or `?` when the process ended before this read
+
+ @example
+ ```ts
+ const command = await commandNameIn({ processFolder: '/proc', entry: '12', reads: READS_OF_A_PROCESS_FOLDER, },);
+ ```
+ */
+async function commandNameIn({
+  processFolder,
+  entry,
+  reads,
+}: {
+  readonly processFolder: string;
+  readonly entry: string;
+  readonly reads: ReadsOfAProcessFolder;
+},): Promise<string> {
+  try {
+    return (await reads.text(join(
+      processFolder,
+      entry,
+      'comm',
+    ),)).trim();
+  }
+  catch (error) {
+    /**
+     The code the operating system gave the read.
+     */
+    const code = errorCodeOf(error,);
+    // A process that ended between the listing and this read is gone, exactly as one whose folder is already gone is: the kernel
+    // answers `ESRCH` from a record whose task it released, which is no read that failed.
+    if (PROCESS_ENDED_CODES.has(code,) || (code === 'ENOTDIR')) {
+      return '?';
+    }
+    throw error;
+  }
+}
+
+/**
+ Reads what the run's own processes still run.
+
+ @param runName - the run's name
+
+ @param worktree - the worktree the run works in, which is its own however it is named
+
+ @param runFolder - the run's folder
+
+ @param processes - the processes read from the process folder
+
+ @param excludingPid - the process number not to count, which is the launcher's own
+
+ @returns one `pid command` entry per process still working for this run
+
+ @example
+ ```ts
+ const working = processesStillWorkingFor({ runName: 'a', worktree: '/w/a', runFolder: '/runs/a-1', processes, excludingPid: 12, },);
+ ```
+ */
+export function processesStillWorkingFor({
+  runName,
+  worktree,
+  runFolder,
+  processes,
+  excludingPid,
+}: {
+  readonly runName: string;
+  readonly worktree: string;
+  readonly runFolder: string;
+  readonly processes: readonly ProcessAtAFolder[];
+  readonly excludingPid: number;
+},): readonly string[] {
+  /**
+   The run's own folders, which are its own however they are named.
+   */
+  const ownFolders = [
+    worktree,
+    runFolder,
+  ];
+  /**
+   The component a folder of the run's own work carries.
+   */
+  const ownComponent = ownComponentOf({ runName, },);
+  return processes.filter(function isTheRunsWork(process,) {
+    return (process.pid !== excludingPid) && isOwnFolder({
+      folder: process.folder,
+      ownFolders,
+      ownComponent,
+    },);
+  },)
+    .map(function described(process,) {
+      return `${String(process.pid,)} ${process.command}`;
+    },);
 }

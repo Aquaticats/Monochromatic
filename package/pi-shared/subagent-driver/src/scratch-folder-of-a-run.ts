@@ -60,7 +60,7 @@ import {
 } from './the-paths-a-runs-report-names.ts';
 import { folderSomeProcessWorksIn, } from './finished-worktrees.ts';
 import { attemptsOfARun, } from './newest-finished-run-of-a-name.ts';
-import { processesAtTheirFolders, } from './wake-a-run-whose-work-outlives-its-turn.ts';
+import { processesAtTheirFolders, } from './own-work-of-a-run.ts';
 
 //region The folder
 

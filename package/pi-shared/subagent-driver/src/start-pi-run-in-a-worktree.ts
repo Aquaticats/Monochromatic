@@ -16,7 +16,6 @@
  @module
  */
 
-import { spawn, } from 'node:child_process';
 import { join, } from 'node:path';
 import {
   argv,
@@ -52,22 +51,17 @@ import { requiredOutputOf, } from './required-output-of-a-command.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
-import {
-  UNIT_WAIT_GRACE_SECONDS,
-  waitForUnitToEnd,
-} from './wait-for-a-unit-to-end.ts';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
 import { turnCapOfAStart, } from './turn-cap-of-finished-runs.ts';
 import { unitCommandOf, } from './unit-command-of-a-run.ts';
-import { unitNameOfGiven, } from './running-pi-units.ts';
 import { sayWhatEveryRunGoingNowHoldsOpen, } from './overdue-calls-of-running-runs.ts';
-import {
-  launcherEndedLineOf,
-  unitStateNow,
-} from './the-line-a-launcher-ends-with.ts';
 import { makeWorktree, } from './worktree-of-a-run.ts';
 import { relinkQueueLineOf, } from './the-line-a-launcher-prints-about-a-relinks-queue-state.ts';
 import { makeScratchFolderOfAStart, } from './making-the-scratch-folder-of-a-run.ts';
+import {
+  followTheUnitToItsEnd,
+  waitBetweenLooks,
+} from './follow-the-unit-to-its-end.ts';
 import { uptimeSecondsIn, } from './own-work-of-a-run.ts';
 import { AGENT_SCRATCH_FOLDER_PARTS, } from './scratch-folder-of-a-run.ts';
 
@@ -192,20 +186,6 @@ const runFolderOfTheNumberRead = await theRunFolderOfTheNumberAStartReads({
   runName: options.name,
   ...((options.runNumber === undefined) ? {} : { runNumber: options.runNumber }),
 },);
-
-/**
- Waits between two looks at the unit's state, which is what keeps this command up while the run works.
-
- @param milliseconds - how long to wait
-
- @example
- ```ts
- await waitBetweenLooks(60_000);
- ```
- */
-async function waitBetweenLooks(milliseconds: number,): Promise<void> {
-  await wait(milliseconds,);
-}
 
 /**
  The `PATH` the session's own processes get, which a systemd unit does not inherit from the shell that started this command.
@@ -443,50 +423,16 @@ await refreshLines.writeTo(runFolder,);
 const bootClockBeforeTheUnit = await uptimeSecondsIn({ processFolder, },);
 
 /**
- The process that follows the unit, which this launcher ends once the unit has ended rather than waiting on the manager's own
- signals.
+ What the step after the unit ended answered: how the wait for the unit ended, the status this command ends with, and the line it
+ printed about it.
  */
-const waiter = spawn(
-  unit.command,
-  [...unit.words,],
-  {
-    stdio: 'inherit',
-    env,
-  },
-);
-/**
- What ended the wait for the unit.
- */
-const waited = await waitForUnitToEnd({
-  run: runCommandWithChildProcess,
-  unitName: unitNameOfGiven({ name: options.name, },),
-  deadline: Date.now() + ((placed.wallSeconds + UNIT_WAIT_GRACE_SECONDS) * MILLISECONDS_PER_SECOND),
-  wait: waitBetweenLooks,
-  now: Date.now,
-  endWaiter: function endWaiter() {
-    // Only the waiter is ended: the unit is the manager's, and it ends on its own terms or at its own RuntimeMaxSec.
-    waiter.kill('SIGTERM',);
-  },
-  waiterIsGone: function waiterIsGone() {
-    return (waiter.exitCode !== null) || (waiter.signalCode !== null);
-  },
-},);
-/**
- The status this command answers with: the unit's own when its waiter ended in time, and a failure when the wait gave up.
- */
-const status = (waited.ended === 'the-unit-ended') ? (waiter.exitCode ?? 0) : 1;
-console.log(launcherEndedLineOf({
+const followed = await followTheUnitToItsEnd({
+  unit,
   runName: options.name,
-  unitName: unitNameOfGiven({ name: options.name, },),
-  unitState: await unitStateNow({
-    run: runCommandWithChildProcess,
-    unitName: unitNameOfGiven({ name: options.name, },),
-  },),
-  ended: waited.ended,
-  status,
+  wallSeconds: placed.wallSeconds,
   runFolder,
   worktree,
-},),);
+});
 
 /**
  What finishing the run answered, which is the status this command exits with.
@@ -505,15 +451,15 @@ const finished = await finishTheRun({
   wakesSoFar: Number(env.PI_RUN_WAKES ?? '0',),
   // The clock this run started on, so the step after its unit ended can tell the work this run started from the work that merely
   // stands where it worked: a process older than this run is no work of its (`own-work-of-a-run.ts`).
-  ...((bootClockBeforeTheUnit === undefined) ? {} : { runStartedSecondsAfterBoot: bootClockBeforeTheUnit }),
+  runStartedSecondsAfterBoot: bootClockBeforeTheUnit,
   // The prompt file this launch was given, which for a launch resumed by a wake is the note of the run before it: its own folder is
   // where that wake recorded the processes it was about, so no process is woken about twice.
   promptFile: options.promptFile,
   environment: env,
-  unitStatus: status,
+  unitStatus: followed.status,
   // A run whose unit is still going is no run whose scratch folder may be cleared: this launcher's own wait gave up, and the
   // folder of a run that is still working is the folder a removal would take from under it.
-  unitEnded: waited.ended === 'the-unit-ended',
+  unitEnded: followed.unitEnded,
   agentScratchFolder,
   git,
   run: runCommandWithChildProcess,
