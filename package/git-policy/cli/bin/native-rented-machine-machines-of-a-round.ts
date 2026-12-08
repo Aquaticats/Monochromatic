@@ -46,7 +46,7 @@ const PREFIX_END = '-';
  isALowerCaseLetter({ character: 'J' }); // false
  ```
  */
-function isALowerCaseLetter({ character, }: { readonly character: string; },): boolean {
+export function isALowerCaseLetter({ character, }: { readonly character: string; },): boolean {
   if (character.length !== 1)
     return false;
   return (character >= 'a') && (character <= 'z');
@@ -93,7 +93,7 @@ export function prefixOfTheMachinesName({ name, }: { readonly name: string; },):
     && (end === PREFIX_END);
   if (!beginsWithAPrefix) {
     throw new RentedMachineError(
-      `'${name}' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine as 'zh-r1' does.`,
+      `'${name}' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents.`,
     );
   }
   return `${letters}${PREFIX_END}`;
@@ -168,6 +168,28 @@ function deleteLinesOf({
 }
 
 /**
+ Every name of a list as a person reads it, quoted and separated by commas.
+
+ A sentence that names machines gives each name in quotes, because a machine's name is what a person types and what an
+ `mvm` command takes: a name written bare reads as part of the sentence, and a reader cannot tell where it ends.
+
+ @param names - the machines a sentence names, in the listing's own order
+
+ @returns those names, each quoted, separated by commas
+
+ @example
+ ```ts
+ quotedNamesOf({ names: ['jl-r2', 'jl-r3'] }); // "'jl-r2', 'jl-r3'"
+ ```
+ */
+function quotedNamesOf({ names, }: { readonly names: readonly string[]; },): string {
+  return names.map(function quoted(name: string,): string {
+    return `'${name}'`;
+  },)
+    .join(', ',);
+}
+
+/**
  The refusal a create reads when a machine of the round's prefix already stands under another name.
 
  One round keeps one machine at a time, so a second machine beside a standing one is refused before a provider is asked
@@ -199,10 +221,7 @@ export function refusalOfAMachineOfThePrefixStanding({
   /**
    Every standing machine's name as a person reads it, quoted and separated by commas.
    */
-  const standing = names.map(function quoted(name: string,): string {
-    return `'${name}'`;
-  },)
-    .join(', ',);
+  const standing = quotedNamesOf({ names, },);
   /**
    The line that ends each standing machine, which `mvm destroy` gives one per machine name.
    */
@@ -297,36 +316,30 @@ export function lineOfMachinesStillStanding({
 
  The call goes on to the names after the one that failed, because a name later in the listing stands as much as the one
  that failed and a stop would leave both, so the failure is said where it happened and the call's end status says the
- call did not do what it was asked. The reason is whatever the step's own error said, which names the recipe or the
- provider and never a value a person has to look up, and the line repeats no clause of the line printed before that step
- started.
+ call did not do what it was asked. The line gives no command of its own: whether the machine it names is gone or still
+ bills is what the listing read after the steps says, and that listing prints the one line a round acts on. The reason is
+ whatever the step's own error said, which names the recipe or the provider and never a value a person has to look up, and
+ the line repeats no clause of the line printed before that step started.
 
  @param name - the machine whose destroy step failed
 
  @param reason - what the failed step said, as its own error carried it
 
- @param removeWords - the words that select the machine's backend on an `mvm` command
-
  @returns the line a person reads about one machine that did not end
 
  @example
  ```ts
- lineOfAMachineThatFailedToEnd({ name: 'jl-r2', reason: "the guest recipe's destroy step exited 1", removeWords: ['--backend', 'ovh'] });
+ lineOfAMachineThatFailedToEnd({ name: 'jl-r2', reason: "the guest recipe's destroy step exited 1" });
  ```
  */
 export function lineOfAMachineThatFailedToEnd({
   name,
   reason,
-  removeWords,
 }: {
   readonly name: string;
   readonly reason: string;
-  readonly removeWords: readonly string[];
 },): string {
-  return `git-policy rented machine: ending '${name}' failed and said: ${reason}; this call goes on to the names after it and ends nonzero, so end it with: ${deleteLinesOf({
-    names: [name,],
-    removeWords,
-  },)}`;
+  return `git-policy rented machine: ending '${name}' failed and said: ${reason}; this call goes on to the names after it and ends nonzero, and the listing it reads after them says which machines of the prefix stand and the command that ends each`;
 }
 
 /**
@@ -351,6 +364,55 @@ export function lineOfNothingOfThePrefixLeft({
   readonly ended: number;
 },): string {
   return `git-policy rented machine: nothing of the prefix '${prefix}' is left standing: ${String(ended,)} ended, and the listing read again named none`;
+}
+
+/**
+ The last line a destroy prints when a machine's own destroy step failed and the listing read after the steps named none.
+
+ A step that fails on a machine the next listing no longer names is said as what it is: the machine is gone, and the
+ failure is no reason to run the call again, because the listing that decides which machines stand named none. The line
+ is the call's last, so it is the one a round reads, and it names every machine whose step failed rather than only the
+ first, because each one's step failed for itself. It says nothing of ending a machine: none stands.
+
+ @param prefix - the round's prefix, read from this call's machine's name
+
+ @param failed - the machines whose own destroy step failed, in the listing's own order
+
+ @param ended - how many machines of the prefix this call's own destroy steps ended
+
+ @returns the line that ends a destroy whose failed steps left no machine behind
+
+ @example
+ ```ts
+ lineOfNothingLeftAfterAStepThatFailed({ prefix: 'jl-', failed: [{ name: 'jl-r2', },], ended: 1 });
+ ```
+ */
+export function lineOfNothingLeftAfterAStepThatFailed({
+  prefix,
+  failed,
+  ended,
+}: {
+  readonly prefix: string;
+  readonly failed: readonly { readonly name: string }[];
+  readonly ended: number;
+},): string {
+  /**
+   The machines whose own destroy step failed, as a person reads their names.
+   */
+  const names = quotedNamesOf({ names: failed.map(function nameOf(entry: { readonly name: string },): string {
+    return entry.name;
+  },), },);
+  /**
+   The word the sentence names how many steps failed with, which follows how many machines failed.
+   */
+  const stepWord = (failed.length === 1) ? 'step' : 'steps';
+  /**
+   What the sentence says of those machines, which follows how many of them there are.
+   */
+  const goneWords = (failed.length === 1)
+    ? 'so it is gone and that failure is no reason to run this call again'
+    : 'so they are gone and those failures are no reason to run this call again';
+  return `git-policy rented machine: nothing of the prefix '${prefix}' is left standing: the listing read again named none after ${String(ended,)} ended, and ${String(failed.length,)} ${stepWord} failed for ${names}, which the listing no longer names, ${goneWords}`;
 }
 
 //endregion The sentences a call prints about the round's machines
