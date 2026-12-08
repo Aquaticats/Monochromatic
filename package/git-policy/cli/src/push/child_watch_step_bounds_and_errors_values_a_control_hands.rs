@@ -43,8 +43,12 @@ use crate::push::child_watch_step_bounds_and_errors::{
     WhatTheLookSays,
 };
 /// The last process a control's words were told about,
-/// kept where a control reads it once the wait has said its line.
-use std::sync::Mutex;
+/// kept where a control reads it once the wait has said its line,
+/// and the buffer a sink shares with the control that reads the notices.
+use std::sync::{
+    Arc,
+    Mutex,
+};
 /// The count of looks a control made,
 /// which shows the watcher asked the look it was handed.
 use std::sync::atomic::{
@@ -414,3 +418,169 @@ impl TheLinesAboutAStep for NoWordsAControlReads {
 /// const NO_WORDS: TheLinesAboutAStep = new NoWordsAControlReads();
 /// ```
 pub(crate) static NO_WORDS: NoWordsAControlReads = NoWordsAControlReads;
+
+//region The sinks a control reads a notice from
+
+/// What:
+///  A buffer a control reads after the watcher wrote its notices to a clone of it,
+///  which is the control's own.
+/// Why:
+///   The watcher's notice sink is a `Box<dyn Write + Send>` its caller hands over,
+///  so a control of the watcher needs a sink that another thread may write while the control reads;
+///  the program's own sink names the program's release stream,
+///  and a file of this library may name no part of a program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ASharedSink { bytes: Uint8Array = new Uint8Array(); text() { return new TextDecoder().decode(this.bytes) } }
+/// ```
+#[derive(Clone, Default)]
+pub(crate) struct ASharedSink(pub(crate) Arc<Mutex<Vec<u8>>>);
+
+/// What:
+///  Everything written to this sink and to its clones so far,
+///  as text.
+/// Why:
+///   A control reads the notices the watcher wrote once the wait it watches has answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = () => new TextDecoder().decode(sink.bytes)
+/// ```
+impl ASharedSink {
+    /// What:
+    ///  The bytes written so far,
+    ///  read as text.
+    /// Why:
+    ///  A control judges the sentence a wait said, and the sentence is text.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const text = () => new TextDecoder().decode(bytes)
+    /// ```
+    pub(crate) fn text(&self) -> String {
+        let bytes: Vec<u8> = self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        return String::from_utf8_lossy(bytes.as_slice()).into_owned();
+    }
+}
+
+/// What:
+///  A write to this sink appends to the buffer every clone reads.
+/// Why:
+///  The watcher writes from its own task while the control reads from the test's thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sink.write = (bytes) => { sink.bytes.push(...bytes); return bytes.length }
+/// ```
+impl std::io::Write for ASharedSink {
+    /// Append the bytes.
+    fn write(
+        &mut self,
+        bytes: &[u8],
+    ) -> std::io::Result<usize> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .extend_from_slice(bytes);
+        return Ok(bytes.len());
+    }
+
+    /// Nothing is buffered.
+    fn flush(&mut self) -> std::io::Result<()> {
+        return Ok(());
+    }
+}
+
+/// What:
+///  A sink that keeps what is written in a shared buffer and runs an action once,
+///  when the `after`th line is finished,
+///  which is the control's own.
+/// Why:
+///   A control of a repeated notice ends the wait it watches from inside the notice that counts:
+///  the wait stops on that event and not on a timer,
+///  so the count of notices holds however slowly a loaded host runs the waiting thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AnActionSink { constructor(shared, after, action) {...} }
+/// ```
+pub(crate) struct AnActionSink {
+    /// The buffer the control reads.
+    shared: ASharedSink,
+    /// How many lines were finished.
+    lines: usize,
+    /// The line after which the action runs.
+    after: usize,
+    /// The action,
+    /// until it has run.
+    action: Option<Box<dyn FnOnce() + Send>>,
+}
+
+/// What:
+///  The one way a control makes such a sink.
+/// Why:
+///  The count and the action are the control's, and the buffer is shared with the reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const counted = new AnActionSink(shared, 2, () => done())
+/// ```
+impl AnActionSink {
+    /// A sink that copies into `shared` and runs `action` once the `after`th line is finished.
+    pub(crate) fn new(
+        shared: &ASharedSink,
+        after: usize,
+        action: impl FnOnce() + Send + 'static,
+    ) -> Self {
+        return Self {
+            shared: shared.clone(),
+            lines: 0,
+            after,
+            action: Some(Box::new(action)),
+        };
+    }
+}
+
+/// What:
+///  A write is copied, and the action runs when the counted line is finished.
+/// Why:
+///  The notice that counts is the event the wait ends on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sink.write = (bytes) => { shared.write(bytes); lines += countOf('\n'); if (lines >= after) runOnce() }
+/// ```
+impl std::io::Write for AnActionSink {
+    /// Append the bytes,
+    /// count finished lines,
+    /// run the action at the counted one.
+    fn write(
+        &mut self,
+        bytes: &[u8],
+    ) -> std::io::Result<usize> {
+        std::io::Write::write(&mut self.shared, bytes)?;
+        self.lines += bytes
+            .iter()
+            .filter(|byte| {
+                return **byte == b'\n';
+            })
+            .count();
+        if self.lines >= self.after
+            && let Some(action) = self.action.take()
+        {
+            action();
+        }
+        return Ok(bytes.len());
+    }
+
+    /// Nothing is buffered.
+    fn flush(&mut self) -> std::io::Result<()> {
+        return Ok(());
+    }
+}
+//endregion

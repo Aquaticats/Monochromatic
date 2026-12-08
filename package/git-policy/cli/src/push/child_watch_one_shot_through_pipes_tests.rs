@@ -9,11 +9,9 @@
 
 use super::*;
 use crate::process::output_capture::STEP_OUTPUT_LIMIT;
-use crate::push::child_class::ChildClass;
 use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
-use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
 use std::process::{
     Command,
     Output,
@@ -24,10 +22,37 @@ use std::process::{
 /// so a run that kept only a tail would show.
 const BEYOND_THE_KEPT_TAIL: usize = STEP_OUTPUT_LIMIT + STEP_OUTPUT_LIMIT / 4;
 
-/// Terms of the Git-question class:
-/// its window is far longer than any control here runs.
+/// The quiet window a control states:
+/// far longer than any run here takes,
+/// so no run below is ended by it.
+const A_LONG_WINDOW: Duration = Duration::from_secs(3600);
+
+/// The ceiling a control states:
+/// longer than every run here,
+/// so a run that ends by itself is never cut by it.
+const A_CEILING: Duration = Duration::from_secs(60);
+
+/// The name of the variable that would change the window,
+/// which the control states rather than reading the program's own.
+const THE_WINDOW_VARIABLE: &str = "MONOCHROMATIC_TEST_CHILD_WAIT_SECONDS";
+
+/// Terms a control states:
+/// a window and a connected window far longer than any run here,
+/// no notice kept anywhere,
+/// because the watcher's terms are the caller's and this file names no part of the program.
 fn long_window_terms() -> WatchTerms {
-    return crate::transaction::transaction_git::watch_terms_of(ChildClass::Object, false);
+    return WatchTerms {
+        limit: A_LONG_WINDOW,
+        cadence: crate::push::wait_progress::Cadence {
+            grace: Duration::from_millis(60),
+            interval: Duration::from_millis(60),
+        },
+        notices: Box::new(std::io::sink()),
+        on_a_landing: false,
+        connected_window: A_LONG_WINDOW,
+        window_variable: THE_WINDOW_VARIABLE,
+        message_prefix: "monochromatic-git-policy-cli",
+    };
 }
 
 /// A shell command line as a command with no input.
@@ -59,7 +84,7 @@ fn a_step_that_writes_far_more_than_the_kept_tail_returns_every_byte_of_both_str
         &mut shell(line.as_str()),
         "a loud step",
         long_window_terms(),
-        StepBound::EndAt(OBJECT_STEP_CEILING),
+        StepBound::EndAt(A_CEILING),
     )
     .expect("the step ran to its end");
     assert_eq!(output.status.code(), Some(3));
@@ -94,7 +119,7 @@ fn a_call_from_inside_the_runtime_is_refused_and_starts_no_child() {
             &mut shell(line.as_str()),
             "a step started from inside the runtime",
             long_window_terms(),
-            StepBound::EndAt(OBJECT_STEP_CEILING),
+            StepBound::EndAt(A_CEILING),
         );
     })
     .expect("the runtime");
@@ -128,7 +153,7 @@ fn a_run_leaves_no_descriptor_open() {
                 &mut shell("exit 0"),
                 "the warm-up",
                 long_window_terms(),
-                StepBound::EndAt(OBJECT_STEP_CEILING),
+                StepBound::EndAt(A_CEILING),
             )
             .expect("the warm-up ran");
             let before: usize = open_descriptors();
@@ -137,29 +162,27 @@ fn a_run_leaves_no_descriptor_open() {
                     &mut shell("printf out; printf err >&2"),
                     "a run to its end",
                     long_window_terms(),
-                    StepBound::EndAt(OBJECT_STEP_CEILING),
+                    StepBound::EndAt(A_CEILING),
                 )
                 .expect("the run");
             }
-            let sink: crate::testing::test_support::fixture_notice_sinks::SharedSink =
-                crate::testing::test_support::fixture_notice_sinks::SharedSink::default();
             let terms: WatchTerms = WatchTerms {
                 limit: Duration::from_millis(300),
                 cadence: crate::push::wait_progress::Cadence {
                     grace: Duration::from_millis(60),
                     interval: Duration::from_millis(60),
                 },
-                notices: Box::new(sink),
+                notices: Box::new(std::io::sink()),
                 on_a_landing: false,
-                connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-                window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
+                connected_window: A_LONG_WINDOW,
+                window_variable: THE_WINDOW_VARIABLE,
                 message_prefix: "monochromatic-git-policy-cli",
             };
             output_watched(
                 &mut shell("sleep 30"),
                 "a run ended at its window",
                 terms,
-                StepBound::EndAt(OBJECT_STEP_CEILING),
+                StepBound::EndAt(A_CEILING),
             )
             .expect_err("a silent step is ended");
             assert_eq!(open_descriptors(), before);
@@ -224,7 +247,7 @@ fn the_run_ends_a_child_the_caller_abandoned_with_the_word_that_caller_gave_it()
             "an abandoned step",
             long_window_terms(),
             true,
-            StepBound::EndAt(OBJECT_STEP_CEILING),
+            StepBound::EndAt(A_CEILING),
             false,
             None,
             Some(TheChildACallerWatches {
@@ -246,7 +269,7 @@ fn the_run_ends_a_child_the_caller_abandoned_with_the_word_that_caller_gave_it()
         "a kept step",
         long_window_terms(),
         true,
-        StepBound::EndAt(OBJECT_STEP_CEILING),
+        StepBound::EndAt(A_CEILING),
         false,
         None,
         Some(TheChildACallerWatches {

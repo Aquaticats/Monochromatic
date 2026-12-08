@@ -514,3 +514,91 @@ fn a_lock_whose_pid_file_went_first_stays_and_is_named() {
     assert!(lock.exists());
     remove(repo.root.as_path());
 }
+
+//region The sweep timed in a repository of forty branches
+
+/// What:
+///  The lock sweep of a stopped step, timed in a repository of forty branches,
+///  which is the figure `WATCHER_END_BOUND` cites.
+/// Why:
+///   The sweep is this program's (`stopped_git_locks`),
+///  so its measurement stands beside it and not in the watcher's library,
+///  which may name no program file
+///  (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  "Tests that name a higher crate").
+///  Run it with:
+///  `mise run //package/git-policy/cli:native:test:host -- --run-ignored only --no-capture measure_how_long_a_lock_sweep_takes`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const repo = makeRepository(); for (n of 40) git(repo, ['branch', `b${n}`]); timeEachSweep(300)
+/// ```
+use crate::testing::test_support::fixture_repository_makers::repository;
+use std::time::Instant;
+
+/// How many sweeps are timed,
+/// which is the count the watcher's own measurement times its drops with.
+const SWEEPS: usize = 300;
+
+/// Prints the spread of `micros`:
+/// how many,
+/// the middle,
+/// the 99th and 99.9th percentile and the largest,
+/// in microseconds.
+#[cfg(test)]
+fn print_spread(
+    label: &str,
+    mut micros: Vec<u128>,
+) {
+    micros.sort_unstable();
+    let at = |per_thousand: usize| -> u128 {
+        return micros[(micros.len() * per_thousand / 1000).min(micros.len() - 1)];
+    };
+    println!(
+        "{label}: n={} median={}us p99={}us p99.9={}us max={}us",
+        micros.len(),
+        at(500),
+        at(990),
+        at(999),
+        micros.last().copied().unwrap_or(0)
+    );
+}
+
+/// What:
+///  How long one sweep of the lock files of a stopped step takes,
+///  in a repository of forty branches.
+/// Why:
+///   `WATCHER_END_BOUND` adds a multiple of this figure to a stop's own bound,
+///  so the drop a watch pays is covered by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // measure the sweep 300 times and print the percentiles
+/// ```
+#[test]
+#[ignore = "a measurement for the handover, not a control"]
+fn measure_how_long_a_lock_sweep_takes() {
+    let root: PathBuf = fixture("drop-time-measurement");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    for number in 0..40 {
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+            repo.as_path(),
+            &["branch", format!("b{number}").as_str()],
+        );
+    }
+    let mut sweeps: Vec<u128> = Vec::new();
+    for _ in 0..SWEEPS {
+        let mut command: Command = Command::new("git");
+        command.current_dir(repo.as_path());
+        let ledger: LockLedger = LockLedger::before_start(&command);
+        let started: Instant = Instant::now();
+        ledger.sweep();
+        sweeps.push(started.elapsed().as_micros());
+    }
+    print_spread(
+        "the lock sweep alone, in a repository of forty branches",
+        sweeps,
+    );
+    remove(root.as_path());
+}
+//endregion

@@ -15,66 +15,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use std::os::unix::fs::MetadataExt;
 use std::process::Command;
-
-/// What:
-///  A sleeping process that stands in for a live wrapper or Git process,
-///  stopped and reaped when the test ends.
-/// Why:
-///   A control of "a live process holds this" needs a real process number that exists,
-///  and a failed assertion must not leave the sleeper running.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await using sleeper = spawnSleeper({ cwd, stdin });
-/// ```
-#[cfg(unix)]
-struct Sleeper(std::process::Child);
-
-/// Starting a sleeper.
-#[cfg(unix)]
-impl Sleeper {
-    /// What:
-    ///  Start `sleep` with a working directory and a file as its standard input.
-    /// Why:
-    ///   The working directory and the open descriptor are the two ways the scan sees a process use a path.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// spawn('sleep', ['120'], { cwd, stdio: [openSync(file), 'ignore', 'ignore'] })
-    /// ```
-    fn start(
-        directory: &Path,
-        held: Option<&Path>,
-    ) -> Sleeper {
-        let mut command: Command = Command::new("sleep");
-        command
-            .arg("120")
-            .current_dir(directory)
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null());
-        match held {
-            Some(file) => command.stdin(std::fs::File::open(file).expect("the file to hold open")),
-            None => command.stdin(std::process::Stdio::null()),
-        };
-        return Sleeper(spawn_owned(&mut command).expect("the sleeper starts"));
-    }
-
-    /// The sleeper's process number.
-    fn pid(&self) -> i64 {
-        return i64::from(self.0.id());
-    }
-}
-
-/// Stopping a sleeper.
-#[cfg(unix)]
-impl Drop for Sleeper {
-    /// Kill and reap the process.
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
-}
-
 /// A process whose working directory lies inside the directory is found,
 /// and a process elsewhere is not.
 #[cfg(target_os = "linux")]
@@ -253,66 +193,6 @@ fn a_descriptor_is_matched_by_device_and_inode() {
             .expect("read"),
         "a record that names another inode is not resolved"
     );
-    remove(root.as_path());
-}
-
-/// Two files of two btrfs subvolumes that share an inode number on one mount are two files:
-/// a process holding one is not a user of the other,
-/// and the same scan does find that process when it is asked about the file it holds
-/// (audit of 2026-11-09,
-/// finding 4).
-#[cfg(target_os = "linux")]
-#[test]
-fn two_subvolumes_that_share_an_inode_number_are_two_files() {
-    let Some(root) = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(
-        "process-use-subvolumes",
-    ) else {
-        return;
-    };
-    let first: PathBuf = root.join("sv-a");
-    let second: PathBuf = root.join("sv-b");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(first.as_path())
-        .expect("the first subvolume");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(second.as_path())
-        .expect("the second subvolume");
-    let lock: PathBuf = first.join("index.lock");
-    let held: PathBuf = second.join("held");
-    std::fs::write(&lock, b"").expect("lock");
-    std::fs::write(&held, b"x").expect("the file the other subvolume holds");
-    let lock_metadata: std::fs::Metadata = std::fs::metadata(&lock).expect("lock metadata");
-    let held_metadata: std::fs::Metadata = std::fs::metadata(&held).expect("held metadata");
-    assert_eq!(
-        lock_metadata.ino(),
-        held_metadata.ino(),
-        "the two subvolumes number their first file alike"
-    );
-    assert_ne!(
-        lock_metadata.dev(),
-        held_metadata.dev(),
-        "and give it a device number of its own"
-    );
-    let holder: Sleeper = Sleeper::start(root.as_path(), Some(held.as_path()));
-    let own: UseScan = processes_using(&UseTarget::File {
-        device: held_metadata.dev(),
-        inode: held_metadata.ino(),
-    });
-    assert!(
-        own.users.iter().any(|user| {
-            return user.pid == holder.pid();
-        }),
-        "the scan finds the process that holds the file: {own:?}"
-    );
-    let lock_users: UseScan = processes_using(&UseTarget::File {
-        device: lock_metadata.dev(),
-        inode: lock_metadata.ino(),
-    });
-    assert!(
-        !lock_users.users.iter().any(|user| {
-            return user.pid == holder.pid();
-        }),
-        "a process holding another subvolume's file is no user of the lock: {lock_users:?}"
-    );
-    drop(holder);
     remove(root.as_path());
 }
 

@@ -19,13 +19,35 @@ use std::process::Stdio;
 /// so a run that kept only a tail would show.
 const BEYOND_THE_KEPT_TAIL: usize = STEP_OUTPUT_LIMIT + STEP_OUTPUT_LIMIT / 4;
 
-/// Terms of the Git-question class:
-/// its window is far longer than any control here runs.
+/// The quiet window a control states:
+/// far longer than any run here takes,
+/// so no run below is ended by it.
+const A_LONG_WINDOW: Duration = Duration::from_secs(3600);
+
+/// The ceiling a control states:
+/// longer than every run here,
+/// so a run that ends by itself is never cut by it.
+const A_CEILING: Duration = Duration::from_secs(60);
+
+/// The name of the variable that would change the window,
+/// which the control states rather than reading the program's own.
+const THE_WINDOW_VARIABLE: &str = "MONOCHROMATIC_TEST_CHILD_WAIT_SECONDS";
+
+/// Terms a control states,
+/// because the watcher's terms are its caller's and this file names no part of the program.
 fn long_window_terms() -> WatchTerms {
-    return crate::transaction::transaction_git::watch_terms_of(
-        crate::push::child_class::ChildClass::Object,
-        false,
-    );
+    return WatchTerms {
+        limit: A_LONG_WINDOW,
+        cadence: crate::push::wait_progress::Cadence {
+            grace: Duration::from_millis(60),
+            interval: Duration::from_millis(60),
+        },
+        notices: Box::new(std::io::sink()),
+        on_a_landing: false,
+        connected_window: A_LONG_WINDOW,
+        window_variable: THE_WINDOW_VARIABLE,
+        message_prefix: "monochromatic-git-policy-cli",
+    };
 }
 
 /// A shell command line as a command with no input.
@@ -51,7 +73,7 @@ fn a_step_awaited_on_the_runtime_returns_every_byte_of_both_streams() {
     let line: String = format!(
         "head -c {BEYOND_THE_KEPT_TAIL} /dev/zero | tr '\\0' a; head -c {BEYOND_THE_KEPT_TAIL} /dev/zero | tr '\\0' b >&2; exit 3"
     );
-    let bound: StepBound = StepBound::EndAt(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
+    let bound: StepBound = StepBound::EndAt(A_CEILING);
     let output: Output = crate::foundation::lazy_runtime::run_on_runtime(async {
         return output_watched_within_for_a_stop_awaiting(
             &mut shell(line.as_str()),
@@ -95,7 +117,7 @@ fn a_step_awaited_on_the_runtime_returns_every_byte_of_both_streams() {
 ///  one it claims.
 #[test]
 fn the_synchronous_face_of_the_same_step_is_refused_from_inside_the_runtime() {
-    let bound: StepBound = StepBound::EndAt(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
+    let bound: StepBound = StepBound::EndAt(A_CEILING);
     let refused: std::io::Result<Output> = crate::foundation::lazy_runtime::run_on_runtime(async {
         return crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop(
             &mut shell("exit 0"),
@@ -155,7 +177,7 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
         "a_step_awaited_on_the_runtime_leaves_no_descriptor_open",
         || {
             let bound: StepBound =
-                StepBound::EndAt(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
+                StepBound::EndAt(A_CEILING);
             // The first run builds the runtime and its reactor, whose own descriptors stay for the life of the process.
             crate::foundation::lazy_runtime::run_on_runtime(async {
                 return output_watched_within_for_a_stop_awaiting(
@@ -210,7 +232,7 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
 fn a_step_on_a_directory_of_its_own_runs_and_leaves_its_marker() {
     let root: PathBuf = fixture("child-watch-awaiting-unstartable");
     let marker: PathBuf = root.join("started");
-    let bound: StepBound = StepBound::EndAt(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
+    let bound: StepBound = StepBound::EndAt(A_CEILING);
     let line: String = format!("touch '{}'", marker.display());
     let mut command: Command = Command::new("/bin/sh");
     command.arg("-c").arg(line.as_str()).stdin(Stdio::null());

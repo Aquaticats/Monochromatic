@@ -5,23 +5,17 @@
 //! sweeps
 //!  the lock files of the stopped step).
 //! `WATCHER_END_BOUND` cites its result.
+//!  The sweep's own half of this measurement stands beside the sweep,
+//!  in `lock/stopped_git_locks_tests.rs` (`measure_how_long_a_lock_sweep_takes`),
+//!  because the sweep is the program's and this file is the library's.
 //!  Run:
 //! `mise run //package/git-policy/cli:native:test:host -- --run-ignored only --no-capture measure_how_long_dropping_a_watch`.
 #![cfg(unix)]
 
 use super::*;
-use crate::lock::stopped_git_locks::LockLedger;
 use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
-use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
-    remove,
-};
-use crate::testing::test_support::fixture_notice_sinks::SharedSink;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use std::path::PathBuf;
 use std::process::{
     Command,
     Stdio,
@@ -102,21 +96,34 @@ fn print_spread(
     );
 }
 
-/// Terms with a long window and a quick cadence.
-fn terms(
-    limit: Duration,
-    sink: &SharedSink,
-) -> WatchTerms {
+/// The ceiling a control states:
+/// longer than every stop here,
+/// so a stop is ended by its own window and never by this bound.
+const A_CEILING: Duration = Duration::from_secs(60);
+
+/// The connected window a control states:
+/// longer than any stop here,
+/// so no stop is read as a stall of a silent connection.
+const A_CONNECTED_WINDOW: Duration = Duration::from_secs(3600);
+
+/// The name of the variable that would change the window,
+/// which the control states rather than reading the program's own.
+const THE_WINDOW_VARIABLE: &str = "MONOCHROMATIC_TEST_CHILD_WAIT_SECONDS";
+
+/// Terms with a long window and a quick cadence,
+/// which are the control's own,
+/// because the watcher's terms are its caller's and this file names no part of the program.
+fn terms(limit: Duration) -> WatchTerms {
     return WatchTerms {
         limit,
         cadence: crate::push::wait_progress::Cadence {
             grace: Duration::from_millis(60),
             interval: Duration::from_millis(60),
         },
-        notices: Box::new(sink.clone()),
+        notices: Box::new(std::io::sink()),
         on_a_landing: false,
-        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-        window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
+        connected_window: A_CONNECTED_WINDOW,
+        window_variable: THE_WINDOW_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };
 }
@@ -132,14 +139,13 @@ fn measure_how_long_dropping_a_watch_takes() {
         Command::new("sleep").arg("120").stdin(Stdio::null()),
     )
     .expect("a child to name");
-    let sink: SharedSink = SharedSink::default();
     let mut idle: Vec<u128> = Vec::new();
     let mut in_a_wait: Vec<u128> = Vec::new();
     for _ in 0..DROPS {
         let idle_watch: ChildWatch = ChildWatch::start(
             "an idle watch",
             child.id(),
-            terms(Duration::from_secs(3600), &sink),
+            terms(Duration::from_secs(3600)),
         );
         // The task is started on a worker; let it reach its first wait for a mark.
         std::thread::sleep(Duration::from_millis(2));
@@ -149,7 +155,7 @@ fn measure_how_long_dropping_a_watch_takes() {
         let waiting_watch: ChildWatch = ChildWatch::start(
             "a watch in a wait",
             child.id(),
-            terms(Duration::from_secs(3600), &sink),
+            terms(Duration::from_secs(3600)),
         );
         waiting_watch.begin();
         std::thread::sleep(Duration::from_millis(80));
@@ -171,8 +177,8 @@ fn measure_how_long_dropping_a_watch_takes() {
         output_watched(
             Command::new("sleep").arg("120").stdin(Stdio::null()),
             "a silent step",
-            terms(window, &sink),
-            StepBound::EndAt(OBJECT_STEP_CEILING),
+            terms(window),
+            StepBound::EndAt(A_CEILING),
         )
         .expect_err("ended");
         overshoot.push(started.elapsed().saturating_sub(window).as_micros());
@@ -181,26 +187,4 @@ fn measure_how_long_dropping_a_watch_takes() {
         "a stopped step: time past its window until the call returns (signal, grace, lock sweep, drop)",
         overshoot,
     );
-    let root: PathBuf = fixture("drop-time-measurement");
-    let repo: PathBuf = repository(root.as_path(), "repo");
-    for number in 0..40 {
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
-            repo.as_path(),
-            &["branch", format!("b{number}").as_str()],
-        );
-    }
-    let mut sweeps: Vec<u128> = Vec::new();
-    for _ in 0..DROPS {
-        let mut command: Command = Command::new("git");
-        command.current_dir(repo.as_path());
-        let ledger: LockLedger = LockLedger::before_start(&command);
-        let started: Instant = Instant::now();
-        ledger.sweep();
-        sweeps.push(started.elapsed().as_micros());
-    }
-    print_spread(
-        "the lock sweep alone, in a repository of forty branches",
-        sweeps,
-    );
-    remove(root.as_path());
 }

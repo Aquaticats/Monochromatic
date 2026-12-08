@@ -150,3 +150,102 @@ fn the_object_class_is_the_more_patient_one_and_every_notice_precedes_its_bound(
 fn the_classes_have_different_labels() {
     assert_ne!(ChildClass::Plumbing.label(), ChildClass::Object.label());
 }
+
+//region The class's figures as the watcher reads them
+
+/// What:
+///  The four controls below read a class's own limit, label, grace and terms,
+///  so they stand beside the classes they read.
+/// Why:
+///  A file the placement data gives `starting-and-watching-programs` may name no program file,
+///  and these read this program's `child_class` and `transaction_git`,
+///  so they are the program's
+///  (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  "Tests that name a higher crate").
+use crate::push::child_watch_step_bounds_and_errors::grace_for;
+use crate::push::child_watch_step_bounds_and_errors::watched_timeout_text;
+use crate::transaction::transaction_git::{
+    reader_subject,
+    watch_terms_of,
+};
+
+/// What:
+///  A step's own kind, as the watcher's `WatchTerms` carries it,
+///  which the terms of a class are read for.
+/// Why:
+///  The two controls below ask each class for its terms;
+///  the type is the library's and the values are this program's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WatchTerms } from '../child-watch'
+/// ```
+use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
+
+/// The sentence for a stopped wait names it,
+/// the window,
+/// the variable and what to do next.
+#[test]
+fn the_timeout_sentence_names_the_wait_the_bound_and_the_next_step() {
+    let limit: Duration = ChildClass::Object.default_limit();
+    let subject: String = format!("git add -- a.md, {}", ChildClass::Object.label());
+    let text: String = watched_timeout_text(subject.as_str(), limit, CHILD_WAIT_VARIABLE);
+    assert!(
+        text.starts_with(format!("{subject} showed no sign of work for ").as_str()),
+        "{text}"
+    );
+    assert!(
+        text.contains(format!("for {} seconds and was stopped", limit.as_secs()).as_str()),
+        "{text}"
+    );
+    assert!(
+        text.contains(format!("{CHILD_WAIT_VARIABLE}=").as_str()),
+        "the raise hint spells the variable: {text}"
+    );
+    assert!(text.contains("run the command again"), "{text}");
+    assert!(text.contains("`ps`"), "{text}");
+}
+
+/// The object reader names itself with its class,
+/// like every other step.
+#[test]
+fn the_reader_subject_names_the_command_and_its_class() {
+    let subject: String = reader_subject();
+    assert!(subject.starts_with("git cat-file --batch"), "{subject}");
+    assert!(subject.ends_with(ChildClass::Object.label()), "{subject}");
+}
+
+/// The terms of a class carry its bound,
+/// and a grace that never passes the interval or the bound.
+#[test]
+fn the_terms_of_a_class_carry_its_bound_and_a_grace_inside_it() {
+    for class in [ChildClass::Plumbing, ChildClass::Object] {
+        let terms: WatchTerms = watch_terms_of(class, false);
+        assert_eq!(terms.limit, class.limit(), "{class:?}");
+        assert!(terms.cadence.grace <= class.notice_grace(), "{class:?}");
+        assert!(terms.cadence.grace <= terms.cadence.interval, "{class:?}");
+        assert!(terms.cadence.grace < terms.limit, "{class:?}");
+    }
+}
+
+/// A bound set below a class's grace still gets its first notice before the step is stopped,
+///  and a bound above the grace leaves the grace alone.
+#[test]
+fn a_short_bound_pulls_the_first_notice_inside_it() {
+    for class in [ChildClass::Plumbing, ChildClass::Object] {
+        let interval: Duration = class.notice_grace() * 2;
+        let short: Duration = class.notice_grace() / 2;
+        assert!(
+            grace_for(class.notice_grace(), interval, short) < short,
+            "{class:?}"
+        );
+        assert_eq!(
+            grace_for(class.notice_grace(), interval, class.default_limit()),
+            class.notice_grace(),
+            "{class:?}"
+        );
+    }
+}
+
+
+//endregion
