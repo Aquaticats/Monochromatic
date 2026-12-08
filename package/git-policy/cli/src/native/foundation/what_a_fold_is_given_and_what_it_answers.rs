@@ -10,26 +10,31 @@
 //!  the fold itself (`earlier_names_folded_into_current.rs`)
 //!  and the lines it says (`what_a_fold_says_to_a_person.rs`),
 //!  so they live here,
-//!  in a file that uses no other file of this folder.
+//!  in a file that reads only the names of `wrapper_names_old_and_new.rs`,
+//!  which reads no other file of this folder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type KeptKind = 'log' | 'folder';
 //! type KeptName = { name: RenamedName; kind: KeptKind };
-//! type FoldSurroundings = { stateDir?: string; procRoot: string };
+//! type FoldSurroundings = { earlierJournalsFolder?: string; procRoot: string };
 //! type Outcome = 'nothing' | 'folded' | 'leftForALaterCommand' | 'busy' | { left: string[] } | { failed: string } | { stopped: string };
 //! type FoldReport = { held?: Hold; outcomes: [RenamedName, Outcome][] };
 //! ```
 
+/// The folder below the state folder that the earlier release kept one journal per worktree in.
+use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
 /// The pair of spellings of one kept name:
 /// the current one and the one an earlier release used.
 use crate::foundation::wrapper_names_old_and_new::RenamedName;
 /// The reason a look at an earlier program can hold a fold back,
 /// which a report carries when it did.
 use crate::landing::earlier_service_process_look_answers::Hold;
+/// The folder under a state folder that holds the service journals of every worktree.
+use crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
 /// The OS string an environment variable holds.
 use std::ffi::OsString;
-/// The state folder and the process table a fold reads.
+/// The owned paths a fold reads: the earlier journals folder and the process table.
 use std::path::PathBuf;
 
 /// What kind of thing a kept name is,
@@ -56,9 +61,10 @@ pub struct KeptName {
 /// What the look at the earlier program needs from the process around it.
 #[derive(Clone, Debug)]
 pub struct FoldSurroundings {
-    /// The user's state folder,
-    /// where the earlier commit service kept its journals.
-    pub state_dir: Option<PathBuf>,
+    /// The folder an earlier release kept the commit service's journals in,
+    /// one journal per worktree in the folder named below it by that worktree's instance,
+    /// or nothing when the state folder that holds it is not known.
+    pub earlier_journals_folder: Option<PathBuf>,
     /// The process table to look at.
     pub proc_root: PathBuf,
 }
@@ -73,8 +79,9 @@ fn non_empty_environment_path(name: &str) -> Option<PathBuf> {
     return Some(PathBuf::from(value));
 }
 
-/// The state folder under the home folder,
-/// or nothing when no home is set.
+/// What:
+///  The state folder under the home folder,
+///  or nothing when no home is set.
 fn home_state_dir() -> Option<PathBuf> {
     let home: PathBuf = non_empty_environment_path("HOME")?;
     return Some(home.join(".local").join("state"));
@@ -86,8 +93,11 @@ impl FoldSurroundings {
     pub fn of_this_process() -> Self {
         let named: Option<PathBuf> = non_empty_environment_path("XDG_STATE_HOME");
         let state_dir: Option<PathBuf> = named.or_else(home_state_dir);
+        // The folder an earlier release kept one journal per worktree in, under that state folder, or nothing.
+        let earlier_journals_folder: Option<PathBuf> =
+            state_dir.map(|state| state.join(DATA_FOLDER.earlier).join(JOURNAL_FOLDER));
         return FoldSurroundings {
-            state_dir,
+            earlier_journals_folder,
             proc_root: PathBuf::from("/proc"),
         };
     }

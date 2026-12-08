@@ -103,7 +103,7 @@ fn world(name: &str) -> World {
     return World {
         git_dir,
         surroundings: FoldSurroundings {
-            state_dir: None,
+            earlier_journals_folder: None,
             proc_root,
         },
     };
@@ -316,18 +316,13 @@ fn an_earlier_program_whose_journal_word_a_removed_link_no_longer_resolves_holds
     let root: PathBuf = world.git_dir.parent().expect("root").to_path_buf();
     let instance: String = instance_of(world.git_dir.as_path());
     let state: PathBuf = root.join("state");
-    let per_instance: PathBuf =
-        crate::landing::earlier_service_journal_adopted::earlier_journals_in_state(
-            state.as_path(),
-            instance.as_str(),
-        )
-        .per_instance;
+    // The folder an earlier release kept one journal per worktree in, under that state folder.
+    let shared: PathBuf = state
+        .join(DATA_FOLDER.earlier)
+        .join(crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER);
+    let per_instance: PathBuf = shared.join(instance.as_str());
     std::fs::create_dir_all(per_instance.as_path()).expect("the earlier journal");
-    world.surroundings.state_dir = Some(state);
-    let shared: PathBuf = per_instance
-        .parent()
-        .expect("the shared journal")
-        .to_path_buf();
+    world.surroundings.earlier_journals_folder = Some(shared.clone());
     let link: PathBuf = root.join("a-link-to-the-state-folder");
     std::os::unix::fs::symlink(shared.as_path(), link.as_path())
         .expect("the link the program starts with");
@@ -717,7 +712,7 @@ fn a_name_that_exists_once_costs_no_look() {
     std::fs::create_dir_all(root.join(WORKTREE_COPY_RECORD_FOLDER.current)).expect("current only");
     // A process table that cannot be read would hold the fold if the look were made.
     let surroundings: FoldSurroundings = FoldSurroundings {
-        state_dir: None,
+        earlier_journals_folder: None,
         proc_root: root.join("no-such-proc"),
     };
     let names: [KeptName; 1] = [KeptName {
