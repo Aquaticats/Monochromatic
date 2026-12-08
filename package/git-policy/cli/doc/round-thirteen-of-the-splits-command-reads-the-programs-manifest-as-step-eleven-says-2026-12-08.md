@@ -70,11 +70,13 @@ and every one of the 27 is written as a crate path by at least one file of `pack
 The reading demands the removal of none of them:
 it answers no owed line and no line to lose.
 
-The one crate a lifted library's file alone would take is `sysinfo`:
-one file of the crate writes `sysinfo::`,
-`parallel_budget.rs` in the crate's `foundation` folder,
-and the placing gives that file to the program,
-so the line stands.
+The one crate a lifted library's own file is placed to write is `sysinfo`:
+`parallel_budget.rs` in the crate's `foundation` folder writes `sysinfo::`,
+and the placing gives that file to `parallel-work-within-a-budget`,
+by the planning row of its module `parallel_budget`.
+The line stands all the same,
+because the file still stands inside the crate until the lift carries it out,
+and the rule keeps a line a file the crate still holds writes.
 
 ## What rounds 11 and 13 answer on the fixtures of this round's cases
 
