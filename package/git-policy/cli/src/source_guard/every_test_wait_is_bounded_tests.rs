@@ -17,7 +17,20 @@
 //!
 //! Scope:
 //!  every file the module tree classifies as compiled for tests only
-//!  (the classification `test_children_owned_tests.rs` uses).
+//!  (the classification `test_children_owned_tests.rs` uses),
+//!  in this crate
+//!  and in each library the split lifts whose package stands.
+//!  The lifted libraries are the ones
+//!  `layout-placement/the-libraries-the-split-lifts.json` names as lifted,
+//!  read at run time,
+//!  so no list of packages is typed in here
+//!  and a package that does not stand is not read at all.
+//!  A library the same file folds into the program is no place of its own,
+//!  so its files stay under this crate's `src` and are read as the program's.
+//!  A ledger line names a file by the path the file stands at:
+//!  from this crate's `src` for a program file,
+//!  and from the repository's top level for a lifted one,
+//!  so one wait is found whichever crate holds it now.
 //!  A file would be missed by moving out of that classification:
 //!  a wait that a release file holds is read by `blocking_code_off_the_runtime_tests.rs`,
 //!  whose `unretried-start` rule refuses `.spawn()` and `.output()` in any function of a release file that builds a
@@ -90,6 +103,21 @@
 //! expect(unboundedWaitsIn(testSources)).toEqual(ledgerSites());   // fewer sites every round
 //! ```
 
+// What:
+//  `use serde_json::Value;` brings the JSON reader the decision file of the lifted libraries is read with into this
+//  file, under the short name `Value` (siblings the crate also links:
+//  `serde_json::Map`, the object a document may be;
+//  `serde_json::from_str`, the call that reads a text into one).
+// Why:
+//  The one place the five lifted libraries are named is that JSON file, and a reader of it is what keeps this guard
+//  from holding a second list of package names that could drift from the decision.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { JsonValue } from './json-value.ts'
+// ```
+use serde_json::Value;
+
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::path::PathBuf;
@@ -100,14 +128,47 @@ use super::every_test_wait_is_bounded_scan_tests::{
     item_a_line_declares,
     unbounded_starts,
 };
+// What:
+//  `use super::no_lifted_library_file_names_a_program_text_helper_tests::{THE_LIFTED_KEY, THE_LIFTED_LIST};` borrows the
+//  two names the guard beside this one already holds for the decision file and for the key its libraries stand under
+//  (siblings a reader might expect:
+//  a second pair of constants written here, which would be a second spelling of one path;
+//  a constant for each library's name, which would be the typed list the decision file replaces).
+// Why:
+//  One spelling of where the decision file stands and of what its list is called, so a round that moves either one
+//  moves it in one place.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { THE_LIFTED_KEY, THE_LIFTED_LIST } from './no-lifted-library-file-names-a-program-text-helper-tests.ts'
+// ```
+use super::no_lifted_library_file_names_a_program_text_helper_tests::{
+    THE_LIFTED_KEY,
+    THE_LIFTED_LIST,
+};
 use super::test_children_owned_tests::{
     test_root,
     test_source_paths,
     test_sources_in,
 };
-use crate::source_guard::source_scan_tests::tree::CrateRoot;
+// What:
+//  `CrateRoot` is one file the compiler starts from, and `manifest_roots` is the reader that takes them out of a
+//  manifest with the source prefix that manifest's paths are written under.
+// Why:
+//  Every tree this guard reads is read with the roots its own manifest lists, so a new target is covered the moment
+//  the manifest has it and no second list of targets is kept here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { CrateRoot } from './source-scan-tree-tests.ts'
+// import { manifestRoots } from './source-scan-tree-tests.ts'
+// ```
+use crate::source_guard::source_scan_tests::tree::{
+    CrateRoot,
+    manifest_roots,
+};
 use crate::source_guard::source_scan_tests::{
-    real_roots,
+    SOURCE_PREFIX,
     source_root,
     write_tree,
 };
@@ -127,6 +188,22 @@ use crate::source_guard::source_scan_tests::{
 /// and it is a file of the folder this guard passes over:
 /// its lines are prose and no entry.
 const LEDGER_FOLDER: &str = "source_guard/test_waits_not_yet_bounded";
+
+/// The folder a lifted library's crate stands in,
+/// inside its package.
+///  `package/<the job>/core-rust` is where a lift writes the library's `Cargo.toml` and its `src`,
+/// and it is the folder this guard looks for before it reads anything of the package.
+/// Why a constant and not a word in each message:
+///  The folder's name is one of the project's own (every Rust crate of a package stands in a `core-rust` folder),
+/// so a round that renamed it would otherwise have to find every place this guard spells it.
+const LIFTED_CRATE_FOLDER: &str = "core-rust";
+
+/// The level of a file's path that says the file stands in a package beside this crate rather than in it.
+/// Why the guard needs no test for it:
+///  A lifted file's identity begins at this level and a program file's begins at `src`,
+/// and this crate's `src` holds no folder named `package`,
+/// so one spelling never stands for two files.
+const PACKAGE_LEVEL: &str = "package";
 
 /// What:
 ///  `fn ledger_texts(root) -> Result<Vec<(String, String)>, String>` is every ledger file this guard reads under `root`:
@@ -221,7 +298,10 @@ const REPAIR: &str = "give the wait a bound of its own: a query of real Git goes
 /// ```
 struct Harness {
     /// The file that holds the site,
-    /// `/`-separated and relative to `src`.
+    /// `/`-separated:
+    /// from this crate's `src` for a program file,
+    /// and from the repository's top level for a file a lift moved into a library,
+    /// which is where each file stands (`test_waits_not_yet_bounded/README.md` says what the field means).
     file: &'static str,
     /// The function the wait stands in,
     /// as its `fn` declaration names it.
@@ -279,8 +359,269 @@ const HELPERS_IN_SCOPE: &[&str] = &[
 ];
 
 /// What:
-///  `fn sites_in(root, roots) -> Result<BTreeMap<String, Vec<Site>>, String>` maps each test source of the crate to the
-///  unbounded child waits in it.
+///  `struct SourceTree { ... }` is one source tree this guard reads:
+///  the folder its walk starts in,
+///  the text every identity of its files begins with,
+///  and the roots its build starts from.
+///  `PathBuf` is an owned file-system path (sibling:
+///  `&Path`,
+///  a borrowed one, which cannot outlive the line that made it);
+///  `String` is an owned text buffer (sibling:
+///  `&str`,
+///  a borrowed view);
+///  `Vec<CrateRoot>` is a growable list of roots (sibling:
+///  `&[CrateRoot]`,
+///  a borrowed view of one).
+/// Why:
+///  The scope is more than one crate now,
+///  and the three facts a tree's files are named and reached by differ per tree,
+///  while the reading of one file is the same wherever it stands.
+///  The prefix is what lets one spelling of a ledger line's first field serve both places:
+///  a program file is named from `src`,
+///  and a lifted file from the repository's top level,
+///  which is where each stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SourceTree = { root: string; prefix: string; roots: CrateRoot[] }
+/// ```
+#[derive(Debug)]
+struct SourceTree {
+    /// The folder the walk starts in,
+    /// which is the tree's own `src`.
+    root: PathBuf,
+    /// The text each of the tree's identities begins with:
+    /// empty for this crate's own `src`,
+    /// and `package/<the job>/core-rust/src/` for a lifted library,
+    /// which is the path one of its files stands at from the repository's top level.
+    prefix: String,
+    /// The roots the tree's build starts from,
+    /// `/`-separated and relative to its `src`.
+    roots: Vec<CrateRoot>,
+}
+
+/// What:
+///  `fn the_crate_folder() -> PathBuf` is the folder this crate's `Cargo.toml` stands in.
+///  `env!("CARGO_MANIFEST_DIR")` is a compile-time text the build fills in with that folder.
+/// Why:
+///  The manifest and the decision file are read from it and `src` is found below it,
+///  so one place names the folder the crate's own reading starts at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theCrateFolder = (): string => process.env.CARGO_MANIFEST_DIR!
+/// ```
+fn the_crate_folder() -> PathBuf {
+    return PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+}
+
+/// What:
+///  `fn the_repository(crate_folder) -> Result<PathBuf, String>` is the top level of the tree this crate stands in,
+///  proved to be that level before it is handed back.
+///  `Result<PathBuf, String>` is "the folder or one text saying why not" (sibling:
+///  `Option<PathBuf>`,
+///  which cannot say why).
+/// Why:
+///  A lifted library's package stands under `package/` at that level,
+///  and the ledger names a lifted file from it,
+///  so a wrong answer would look for packages where none stand, read none of them, and pass every tree.
+///  The three `..` steps are how this crate's folder reaches it,
+///  and the check is what turns a wrong count into a failure with the folder named (sibling spelling:
+///  the guard beside this one makes the same three steps to read the planning data).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRepository(crateFolder: string): string  // throws Error
+/// ```
+fn the_repository(crate_folder: &Path) -> Result<PathBuf, String> {
+    let repository: PathBuf = crate_folder.join("..").join("..").join("..");
+    let proof: PathBuf = repository
+        .join(PACKAGE_LEVEL)
+        .join("git-policy")
+        .join("cli")
+        .join("Cargo.toml");
+    if !proof.is_file() {
+        return Err(format!(
+            "{} holds no `package/git-policy/cli`, so it is not the repository this crate stands in, and its lifted \
+             libraries cannot be found",
+            repository.display()
+        ));
+    }
+    return Ok(repository);
+}
+
+/// What:
+///  `fn the_program_tree(crate_folder) -> Result<SourceTree, String>` is this crate's own sources:
+///  its `src`,
+///  the empty prefix,
+///  and the roots its own manifest lists.
+/// Why:
+///  The program's files are named from `src` and read with the crate's own targets,
+///  and a fixture hands in another crate folder to be read the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theProgramTree(crateFolder: string): SourceTree  // throws Error
+/// ```
+fn the_program_tree(crate_folder: &Path) -> Result<SourceTree, String> {
+    let manifest: PathBuf = crate_folder.join("Cargo.toml");
+    let text: String = std::fs::read_to_string(manifest.as_path())
+        .map_err(|error| return format!("cannot read {}: {error}", manifest.display()))?;
+    let roots: Vec<CrateRoot> = manifest_roots(text.as_str(), SOURCE_PREFIX)
+        .map_err(|error| return format!("{}: {error}", manifest.display()))?;
+    // What: `String::new()` is the empty text, and it is the prefix of a program file's identity (sibling:
+    //       `String::from("x")`, a text with something in it).
+    // Why:  A program file's path is already relative to `src`, which is the level the ledger names it from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { root: join(crateFolder, 'src'), prefix: '', roots }
+    // ```
+    return Ok(SourceTree {
+        root: crate_folder.join("src"),
+        prefix: String::new(),
+        roots,
+    });
+}
+
+/// What:
+///  `fn lifted_source_trees(crate_folder, repository) -> Result<Vec<SourceTree>, String>` is one tree for each library
+///  the split's decision names as lifted whose package stands:
+///  the package's `src`, the roots its manifest lists, and the prefix its files are named by.
+/// Why:
+///  That decision file is the one place the lifted libraries are named,
+///  so the guard reads it at run time and keeps no list of its own:
+///  a library whose package does not stand is not read at all,
+///  and the day a lift lands its test sources are read with no edit here.
+///  A manifest that stands but names no target under its `src` stops the reading with its own path,
+///  because a package the guard found and could not read would excuse every wait in it in silence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function liftedSourceTrees(crateFolder: string, repository: string): SourceTree[]  // throws Error
+/// ```
+fn lifted_source_trees(
+    crate_folder: &Path,
+    repository: &Path,
+) -> Result<Vec<SourceTree>, String> {
+    let decision_file: PathBuf = crate_folder.join(THE_LIFTED_LIST);
+    let decision: String = std::fs::read_to_string(decision_file.as_path())
+        .map_err(|error| return format!("cannot read {}: {error}", decision_file.display()))?;
+    let document: Value = serde_json::from_str(decision.as_str())
+        .map_err(|error| return format!("{} is not JSON: {error}", THE_LIFTED_LIST))?;
+    let libraries: &Vec<Value> = document
+        .get(THE_LIFTED_KEY)
+        .and_then(|held| return held.as_array())
+        .ok_or_else(|| {
+            return format!("{} holds no list under `{THE_LIFTED_KEY}`", THE_LIFTED_LIST);
+        })?;
+    let mut trees: Vec<SourceTree> = Vec::new();
+    for library in libraries {
+        // What: the library's folder name under `package/`; a list entry that is not text stops the reading.
+        // Why:  the folder is the only way to the package, and a number or an object there names none.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const job = typeof library === 'string' ? library : throwError(`${THE_LIFTED_LIST} names no library here`)
+        // ```
+        let job: &str = library.as_str().ok_or_else(|| {
+            return format!("{THE_LIFTED_LIST} names a lifted library that is no text: {library}");
+        })?;
+        // What: the folder the library's crate stands in, which is `package/<the job>/core-rust` under the repository's
+        //       top level.
+        // Why:  that folder is where a lift writes the library's manifest and its `src`, so it is what says whether
+        //       the package stands.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const packageFolder = join(repository, PACKAGE_LEVEL, job, LIFTED_CRATE_FOLDER)
+        // ```
+        let package: PathBuf = repository
+            .join(PACKAGE_LEVEL)
+            .join(job)
+            .join(LIFTED_CRATE_FOLDER);
+        let manifest: PathBuf = package.join("Cargo.toml");
+        // What: the package is read only when its manifest is a file; a library the decision names and no lift has
+        //       reached yet stands nowhere.
+        // Why:  reading a package that does not stand would fail the guard on a library the split has not lifted.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!existsSync(manifest)) continue
+        // ```
+        if !manifest.is_file() {
+            continue;
+        }
+        let text: String = std::fs::read_to_string(manifest.as_path())
+            .map_err(|error| return format!("cannot read {}: {error}", manifest.display()))?;
+        let roots: Vec<CrateRoot> = manifest_roots(text.as_str(), SOURCE_PREFIX)
+            .map_err(|error| return format!("{}: {error}", manifest.display()))?;
+        // What: the prefix a lifted file's identity begins with, which is the path its package's `src` stands at from
+        //       the repository's top level.
+        // Why:  the ledger names a file the way a reader finds it, and a lifted file is found from the top of the tree
+        //       rather than from this crate's `src`, which no longer holds it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const prefix = `package/${job}/${LIFTED_CRATE_FOLDER}/${SOURCE_PREFIX}`
+        // ```
+        let prefix: String = format!("{PACKAGE_LEVEL}/{job}/{LIFTED_CRATE_FOLDER}/{SOURCE_PREFIX}");
+        trees.push(SourceTree {
+            root: package.join("src"),
+            prefix,
+            roots,
+        });
+    }
+    return Ok(trees);
+}
+
+/// What:
+///  `fn trees_of(crate_folder, repository) -> Result<Vec<SourceTree>, String>` is every tree this guard reads in a tree:
+///  this crate's own `src` first, then each lifted library whose package stands.
+/// Why:
+///  One list answers the scope sentence, and every reader below asks its question of that one list,
+///  so a file of a lifted library is read by the same walk, the same classification and the same scan as a program
+///  file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function treesOf(crateFolder: string, repository: string): SourceTree[]  // throws Error
+/// ```
+fn trees_of(
+    crate_folder: &Path,
+    repository: &Path,
+) -> Result<Vec<SourceTree>, String> {
+    let mut trees: Vec<SourceTree> = vec![the_program_tree(crate_folder)?];
+    trees.extend(lifted_source_trees(crate_folder, repository)?);
+    return Ok(trees);
+}
+
+/// What:
+///  `fn every_tree() -> Vec<SourceTree>` is every tree this guard reads here:
+///  this crate's own `src` and each lifted library whose package stands.
+/// Why:
+///  The control over the real tree and the control that an excuse still names a wait ask their questions of the same
+///  scope, so the scope is named once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const everyTree = (): SourceTree[] => treesOf(theCrateFolder(), theRepository(theCrateFolder()))
+/// ```
+fn every_tree() -> Vec<SourceTree> {
+    let crate_folder: PathBuf = the_crate_folder();
+    return trees_of(
+        crate_folder.as_path(),
+        the_repository(crate_folder.as_path())
+            .expect("the repository this crate stands in")
+            .as_path(),
+    )
+    .expect("the crate's own sources and the lifted libraries that stand");
+}
+
+/// What:
+///  `fn sites_in(trees) -> Result<BTreeMap<String, Vec<Site>>, String>` maps each test source of every tree to the
+///  unbounded child waits in it,
+///  named by the identity the ledger spells.
 ///  `BTreeMap<String, Vec<Site>>` is a map from text to a list kept in key order (TS:
 ///  `Map`,
 ///  iterated sorted).
@@ -288,25 +629,56 @@ const HELPERS_IN_SCOPE: &[&str] = &[
 ///  The ledger is read one place at a time,
 ///  and a file that holds no such wait is absent rather than present with an empty list,
 ///  so a ledger line for it is reported as one whose site is gone.
+///  Every tree is read through the same walk and the same classification,
+///  because a lifted library's test sources are the same kind of source in a package of their own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sitesIn(root: string, roots: CrateRoot[]): Map<string, Site[]>  // throws Error
+/// function sitesIn(trees: SourceTree[]): Map<string, Site[]>  // throws Error
 /// ```
-fn sites_in(
-    root: &Path,
-    roots: &[CrateRoot],
-) -> Result<BTreeMap<String, Vec<Site>>, String> {
+fn sites_in(trees: &[SourceTree]) -> Result<BTreeMap<String, Vec<Site>>, String> {
     let mut found: BTreeMap<String, Vec<Site>> = BTreeMap::new();
-    for file in test_sources_in(root, roots)? {
-        let text: String = std::fs::read_to_string(root.join(file.path.as_str()))
-            .map_err(|error| return format!("cannot read {}: {error}", file.path))?;
-        let sites: Vec<Site> = unbounded_starts(text.as_str())
-            .map_err(|error| return format!("{}: {error}", file.path))?;
-        if sites.is_empty() {
-            continue;
+    for tree in trees {
+        for file in test_sources_in(tree.root.as_path(), tree.roots.as_slice())? {
+            // What: the identity the ledger names this file by: the tree's prefix and the file's path below its `src`.
+            // Why:  a message and a ledger line must spell one file one way, wherever the file stands.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const identity = `${tree.prefix}${file.path}`
+            // ```
+            let identity: String = format!("{}{}", tree.prefix, file.path);
+            let text: String = std::fs::read_to_string(tree.root.join(file.path.as_str()))
+                .map_err(|error| return format!("cannot read {identity}: {error}"))?;
+            let sites: Vec<Site> = unbounded_starts(text.as_str())
+                .map_err(|error| return format!("{identity}: {error}"))?;
+            if sites.is_empty() {
+                continue;
+            }
+            found.insert(identity, sites);
         }
-        found.insert(file.path, sites);
+    }
+    return Ok(found);
+}
+
+/// What:
+///  `fn test_source_paths_in(trees) -> Result<Vec<String>, String>` is the identity of every test-only file of every
+///  tree.
+/// Why:
+///  The ledger names files by that identity,
+///  so a line that names anything else has outlived the file it was written for,
+///  and a lifted file's line has to be answered exactly as a program file's is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function testSourcePathsIn(trees: SourceTree[]): string[]  // throws Error
+/// ```
+fn test_source_paths_in(trees: &[SourceTree]) -> Result<Vec<String>, String> {
+    let mut found: Vec<String> = Vec::new();
+    for tree in trees {
+        for path in test_source_paths(tree.root.as_path(), tree.roots.as_slice())? {
+            found.push(format!("{}{path}", tree.prefix));
+        }
     }
     return Ok(found);
 }
@@ -457,7 +829,9 @@ struct Debt {
     /// `/`-separated and relative to the crate's source root.
     ledger: String,
     /// The file that holds the site,
-    /// `/`-separated and relative to `src`.
+    /// `/`-separated and named as the ledger's first field names it:
+    /// from `src` for a program file,
+    /// and from the repository's top level for a lifted one.
     file: String,
     /// The function the wait stands in,
     /// as its `fn` declaration names it.
@@ -597,7 +971,9 @@ fn debts_in(ledgers: &[(String, String)]) -> Result<Vec<Debt>, String> {
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct WhereAWaitStands {
     /// The file the wait is written in,
-    /// `/`-separated and relative to `src`.
+    /// `/`-separated and named as the ledger's first field names it:
+    /// from `src` for a program file,
+    /// and from the repository's top level for a lifted one.
     file: String,
     /// The function the wait stands in,
     /// as its `fn` declaration names it.
@@ -799,34 +1175,34 @@ fn unexplained_by_the_ledger(
 }
 
 /// What:
-///  `fn findings_in(root, roots, ledgers, excused) -> Result<Vec<String>, String>` is every way the tree's unbounded waits,
+///  `fn findings_in(trees, ledgers, excused) -> Result<Vec<String>, String>` is every way the trees' unbounded waits,
 ///  the excused entries and `ledgers` disagree,
-///  read from the sources under `root`.
+///  read from the sources of every tree.
 ///  `ledgers` is every ledger file this guard read,
 ///  each with its own text,
 ///  and `excused` the sites the harness bounds,
 ///  so a control can hand in a planted pair.
 /// Why:
 ///  The control over the real tree and the control over a planted tree ask the same question,
-///  so only the tree and the two lists differ between them.
+///  so only the trees and the two lists differ between them,
+///  and a lifted library's files are answered by the same sentences as the program's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function findingsIn(root: string, roots: CrateRoot[], ledgers: [string, string][], excused: Harness[]): string[]  // throws Error
+/// function findingsIn(trees: SourceTree[], ledgers: [string, string][], excused: Harness[]): string[]  // throws Error
 /// ```
 fn findings_in(
-    root: &Path,
-    roots: &[CrateRoot],
+    trees: &[SourceTree],
     ledgers: &[(String, String)],
     excused: &[&Harness],
 ) -> Result<Vec<String>, String> {
-    let sites: BTreeMap<String, Vec<Site>> = sites_in(root, roots)?;
+    let sites: BTreeMap<String, Vec<Site>> = sites_in(trees)?;
     let mut found: Vec<String> = harness_findings(&sites, excused);
     let left: BTreeMap<String, Vec<Site>> = without_the_harness_bound(&sites, excused);
     let read: Vec<Debt> = debts_in(ledgers)?;
     found.extend(unexplained_by_the_ledger(
         &left,
-        test_source_paths(root, roots)?.as_slice(),
+        test_source_paths_in(trees)?.as_slice(),
         read.as_slice(),
     ));
     return Ok(found);
@@ -838,23 +1214,21 @@ fn excused_by_the_harness() -> Vec<&'static Harness> {
     return BOUNDED_BY_THE_HARNESS.iter().collect();
 }
 
-/// The findings in this crate's own test sources,
+/// The findings in this crate's own test sources and in the lifted libraries' test sources,
 /// read against every file of the crate's own ledger folder.
 fn findings() -> Vec<String> {
-    let root: PathBuf = source_root();
     let ledgers: Vec<(String, String)> =
-        ledger_texts(root.as_path()).expect("the crate's own ledger folder");
+        ledger_texts(source_root().as_path()).expect("the crate's own ledger folder");
     return findings_in(
-        root.as_path(),
-        real_roots().as_slice(),
+        every_tree().as_slice(),
         ledgers.as_slice(),
         excused_by_the_harness().as_slice(),
     )
-    .expect("the crate's own sources");
+    .expect("the crate's own sources and the lifted libraries that stand");
 }
 
 /// What:
-///  `fn missing_helpers(root, roots) -> Result<Vec<String>, String>` is every file of `HELPERS_IN_SCOPE` the scope no longer
+///  `fn missing_helpers(trees) -> Result<Vec<String>, String>` is every file of `HELPERS_IN_SCOPE` the scope no longer
 ///  reads.
 /// Why:
 ///  A scan that reached nothing would pass every tree,
@@ -862,13 +1236,10 @@ fn findings() -> Vec<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function missingHelpers(root: string, roots: CrateRoot[]): string[]  // throws Error
+/// function missingHelpers(trees: SourceTree[]): string[]  // throws Error
 /// ```
-fn missing_helpers(
-    root: &Path,
-    roots: &[CrateRoot],
-) -> Result<Vec<String>, String> {
-    let paths: Vec<String> = test_source_paths(root, roots)?;
+fn missing_helpers(trees: &[SourceTree]) -> Result<Vec<String>, String> {
+    let paths: Vec<String> = test_source_paths_in(trees)?;
     return Ok(HELPERS_IN_SCOPE
         .iter()
         .filter(|file| {
@@ -876,6 +1247,32 @@ fn missing_helpers(
         })
         .map(|file| return String::from(*file))
         .collect());
+}
+
+/// What:
+///  `fn planted_trees(root, roots) -> Vec<SourceTree>` is the one tree a control's fixture holds:
+///  the folder the control wrote its files in,
+///  the roots that make them test sources,
+///  and the empty prefix,
+///  because a fixture's files are named as this crate's own are.
+/// Why:
+///  A control's fixture stands where a crate's `src` would stand,
+///  so the reading that takes a list of trees is handed one and the control asserts on the identities its own files
+///  have.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plantedTrees = (root: string, roots: CrateRoot[]): SourceTree[] => [{ root, prefix: '', roots }]
+/// ```
+fn planted_trees(
+    root: PathBuf,
+    roots: Vec<CrateRoot>,
+) -> Vec<SourceTree> {
+    return vec![SourceTree {
+        root,
+        prefix: String::new(),
+        roots,
+    }];
 }
 
 /// What:
@@ -938,8 +1335,8 @@ fn every_test_wait_is_bounded() {
 /// so a guard that reached nothing fails here instead of passing every tree.
 #[test]
 fn the_scope_still_reaches_the_bounded_helpers() {
-    let missing: Vec<String> = missing_helpers(source_root().as_path(), real_roots().as_slice())
-        .expect("the crate's own sources");
+    let missing: Vec<String> = missing_helpers(every_tree().as_slice())
+        .expect("the crate's own sources and the lifted libraries that stand");
     assert!(
         missing.is_empty(),
         "these files are no test source any more, so this guard reads none of the code its repair names:\n{}",
@@ -951,9 +1348,8 @@ fn the_scope_still_reaches_the_bounded_helpers() {
 /// so an excuse that outlived its line fails here.
 #[test]
 fn every_excused_site_is_still_a_wait() {
-    let sites: BTreeMap<String, Vec<Site>> =
-        sites_in(source_root().as_path(), real_roots().as_slice())
-            .expect("the crate's own sources");
+    let sites: BTreeMap<String, Vec<Site>> = sites_in(every_tree().as_slice())
+        .expect("the crate's own sources and the lifted libraries that stand");
     let stale: Vec<String> = harness_findings(&sites, excused_by_the_harness().as_slice());
     assert!(stale.is_empty(), "{}", stale.join("\n"));
 }
@@ -967,9 +1363,10 @@ fn the_scan_finds_a_planted_wait_and_passes_a_bounded_one() {
         crate::testing::disposable_test_folders::fixture("source-guard-test-wait-bounds");
     let planted: String = PLANTED_WAITS.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
-    let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
+    let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
+    let trees: Vec<SourceTree> = planted_trees(root.as_path(), roots);
     let sites: BTreeMap<String, Vec<Site>> =
-        sites_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
+        sites_in(trees.as_slice()).expect("the fixture sources");
     let found: Vec<usize> = lines_of(&sites, "planted_tests.rs");
     crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
@@ -997,9 +1394,10 @@ fn a_planted_start_through_the_bounded_helper_is_not_reported() {
     ];
     let text: String = planted.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", text.as_str())]);
-    let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
+    let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
+    let trees: Vec<SourceTree> = planted_trees(root.as_path(), roots);
     let sites: BTreeMap<String, Vec<Site>> =
-        sites_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
+        sites_in(trees.as_slice()).expect("the fixture sources");
     let found: Vec<usize> = lines_of(&sites, "planted_tests.rs");
     crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
@@ -1027,9 +1425,10 @@ fn a_planted_wait_with_a_duration_the_scan_sees_is_not_reported() {
     ];
     let text: String = planted.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", text.as_str())]);
-    let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
+    let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
+    let trees: Vec<SourceTree> = planted_trees(root.as_path(), roots);
     let sites: BTreeMap<String, Vec<Site>> =
-        sites_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
+        sites_in(trees.as_slice()).expect("the fixture sources");
     let found: Vec<usize> = lines_of(&sites, "planted_tests.rs");
     crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
@@ -1084,9 +1483,10 @@ fn a_planted_wait_with_a_duration_beside_it_that_it_is_not_given_is_reported() {
         crate::testing::disposable_test_folders::fixture("source-guard-test-wait-beside");
     let planted: String = PLANTED_WAITS_BESIDE_A_BOUND.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
-    let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
+    let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
+    let trees: Vec<SourceTree> = planted_trees(root.as_path(), roots);
     let sites: BTreeMap<String, Vec<Site>> =
-        sites_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
+        sites_in(trees.as_slice()).expect("the fixture sources");
     let found: Vec<usize> = lines_of(&sites, "planted_tests.rs");
     crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
@@ -1136,14 +1536,15 @@ fn a_ledger_entry_in_a_second_file_of_the_ledger_folder_is_read() {
             ),
         ],
     );
-    let roots: [CrateRoot; 2] = [
+    let roots: Vec<CrateRoot> = vec![
         test_root("first/planted_tests.rs"),
         test_root("second/planted_tests.rs"),
     ];
+    let trees: Vec<SourceTree> = planted_trees(root.as_path(), roots);
     let ledgers: Vec<(String, String)> =
         ledger_texts(root.as_path()).expect("the fixture ledger folder");
-    let found: Vec<String> = findings_in(root.as_path(), roots.as_slice(), ledgers.as_slice(), &[])
-        .expect("the fixture sources");
+    let found: Vec<String> =
+        findings_in(trees.as_slice(), ledgers.as_slice(), &[]).expect("the fixture sources");
     // What: the second reading leaves the second file naming a function its own source no longer holds.
     // Why:  a sentence about a line sends its reader to the ledger file that holds it, which one file of the folder
     //       cannot do.
@@ -1161,13 +1562,8 @@ fn a_ledger_entry_in_a_second_file_of_the_ledger_folder_is_read() {
     );
     let stale_ledgers: Vec<(String, String)> =
         ledger_texts(root.as_path()).expect("the fixture ledger folder");
-    let stale: Vec<String> = findings_in(
-        root.as_path(),
-        roots.as_slice(),
-        stale_ledgers.as_slice(),
-        &[],
-    )
-    .expect("the fixture sources");
+    let stale: Vec<String> =
+        findings_in(trees.as_slice(), stale_ledgers.as_slice(), &[]).expect("the fixture sources");
     crate::testing::disposable_test_folders::remove(root.as_path());
     assert!(
         found.is_empty(),
@@ -1207,17 +1603,13 @@ fn a_ledger_line_whose_site_is_gone_is_reported() {
     ];
     let text: String = planted.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", text.as_str())]);
-    let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
+    let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
+    let trees: Vec<SourceTree> = planted_trees(root.as_path(), roots);
     let stale: &str = "planted_tests.rs | unbounded | .wait( | one site, not moved yet\nplanted_tests.rs | unbounded | \
                        .wait( | a second site the file no longer holds\nmoved_away_tests.rs | gone | .wait( | a site of a \
                        file that is gone\n";
-    let found: Vec<String> = findings_in(
-        root.as_path(),
-        roots.as_slice(),
-        one_ledger(stale).as_slice(),
-        &[],
-    )
-    .expect("the fixture sources");
+    let found: Vec<String> = findings_in(trees.as_slice(), one_ledger(stale).as_slice(), &[])
+        .expect("the fixture sources");
     crate::testing::disposable_test_folders::remove(root.as_path());
     assert!(
         found
@@ -1252,9 +1644,9 @@ fn a_new_site_the_ledger_does_not_name_is_reported() {
     ];
     let text: String = planted.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", text.as_str())]);
-    let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
-    let found: Vec<String> =
-        findings_in(root.as_path(), roots.as_slice(), &[], &[]).expect("the fixture sources");
+    let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
+    let trees: Vec<SourceTree> = planted_trees(root.as_path(), roots);
+    let found: Vec<String> = findings_in(trees.as_slice(), &[], &[]).expect("the fixture sources");
     crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found.len(),
@@ -1319,10 +1711,10 @@ fn a_wait_in_another_function_of_a_listed_file_is_reported() {
         crate::testing::disposable_test_folders::fixture("source-guard-test-wait-ledger-place");
     let planted: String = PLANTED_WAITS_IN_TWO_FUNCTIONS.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
-    let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
+    let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
+    let trees: Vec<SourceTree> = planted_trees(root.as_path(), roots);
     let found: Vec<String> = findings_in(
-        root.as_path(),
-        roots.as_slice(),
+        trees.as_slice(),
         one_ledger(LEDGER_OF_ONE_FUNCTION).as_slice(),
         &[],
     )
@@ -1357,10 +1749,10 @@ fn a_ledger_line_that_names_no_wait_call_is_an_error() {
         crate::testing::disposable_test_folders::fixture("source-guard-test-wait-ledger-misspelt");
     let planted: String = PLANTED_WAITS_IN_TWO_FUNCTIONS.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
-    let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
+    let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
+    let trees: Vec<SourceTree> = planted_trees(root.as_path(), roots);
     let outcome: Result<Vec<String>, String> = findings_in(
-        root.as_path(),
-        roots.as_slice(),
+        trees.as_slice(),
         one_ledger("planted_tests.rs | first | .waited( | a call the scan does not read\n")
             .as_slice(),
         &[],
@@ -1376,6 +1768,319 @@ fn a_ledger_line_that_names_no_wait_call_is_an_error() {
 fn a_file_with_an_unterminated_literal_is_an_error() {
     let outcome = unbounded_starts("fn a() {\n    let text = \"starts and never ends;\n");
     assert!(outcome.is_err(), "{outcome:?}");
+}
+
+/// What:
+///  The one library this file's two controls have lifted,
+///  and the one whose package does not stand.
+///  `&str` is borrowed text (sibling:
+///  `String`,
+///  an owned buffer,
+///  which a `format!` would have to make).
+/// Why:
+///  One name is the package a wait is planted in and the other is the package the same wait is written in and never
+///  read,
+///  so one tree proves both halves of the scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_LIFTED_LIBRARY = 'a-lifted-library'
+/// const A_LIBRARY_WHOSE_PACKAGE_DOES_NOT_STAND = 'a-library-whose-package-does-not-stand'
+/// ```
+const A_LIFTED_LIBRARY: &str = "a-lifted-library";
+const A_LIBRARY_WHOSE_PACKAGE_DOES_NOT_STAND: &str = "a-library-whose-package-does-not-stand";
+
+/// What:
+///  The function one planted wait stands in,
+///  so a control that reads the wait's place names the function the ledger would name.
+/// Why:
+///  A site is named by its function and its call and never by its line,
+///  and the control holds a ledger line to the same two names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_FUNCTION_THAT_WAITS = 'the_function_that_waits'
+/// ```
+const THE_FUNCTION_THAT_WAITS: &str = "the_function_that_waits";
+
+/// What:
+///  The wait every fixture of this file's two controls plants,
+///  one entry per line so the line a control asserts on is the file's own.
+/// Why:
+///  A text folded across the source's own lines would put the wait on whichever line the folding chose,
+///  and the control asserts on a line the plant never meant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_WAIT_IN_A_LIFTED_PACKAGE = ['fn the_function_that_waits() -> std::process::ExitStatus {', '    return child.wait().expect("the child ends");', '}']
+/// ```
+const A_WAIT_IN_A_LIFTED_PACKAGE: &[&str] = &[
+    "fn the_function_that_waits() -> std::process::ExitStatus {",
+    "    return child.wait().expect(\"the child ends\");",
+    "}",
+];
+
+/// What:
+///  The one test source a fixture package's library root declares,
+///  written with `#[cfg(test)]` so the module tree classifies it as test-only.
+/// Why:
+///  The guard reads a package's test sources through that package's own manifest and module tree,
+///  so a fixture file the root does not declare is one the walk would refuse as unreached.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_LIBRARY_ROOT_DECLARING_ONE_TEST_MODULE = '//! A fixture library root.\n#[cfg(test)]\nmod planted_tests;\n'
+/// ```
+const A_LIBRARY_ROOT_DECLARING_ONE_TEST_MODULE: &str = "//! A fixture library root, which declares one module the test build compiles.\n#[cfg(test)]\nmod planted_tests;\n";
+
+/// What:
+///  The manifest a fixture package stands with:
+///  one library target, whose path is written under the package's `src`.
+/// Why:
+///  A target path is what the guard's manifest reader turns into a root,
+///  and without one there is no tree to read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_LIBRARY_MANIFEST = '[package]\nname = "a-lifted-library"\nversion = "0.0.0"\nedition = "2024"\n\n[lib]\nname = "a_lifted_library"\npath = "src/lib.rs"\n'
+/// ```
+const A_LIBRARY_MANIFEST: &str = concat!(
+    "[package]\n",
+    "name = \"a-lifted-library\"\n",
+    "version = \"0.0.0\"\n",
+    "edition = \"2024\"\n",
+    "\n",
+    "[lib]\n",
+    "name = \"a_lifted_library\"\n",
+    "path = \"src/lib.rs\"\n",
+);
+
+/// What:
+///  The one test source of the crate the fixture reads,
+///  which holds no wait at all.
+/// Why:
+///  The program's tree is read through its own manifest in the fixture too,
+///  and a tree whose root file held a wait would add a second finding to the one a control counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_PROGRAM_TEST_SOURCE_WITH_NO_WAIT = 'fn nothing_here() -> u8 {\n    return 1;\n}\n'
+/// ```
+const A_PROGRAM_TEST_SOURCE_WITH_NO_WAIT: &str = "fn nothing_here() -> u8 {\n    return 1;\n}\n";
+
+/// What:
+///  `fn a_tree_with_a_lifted_package(name) -> (PathBuf, Vec<SourceTree>)` writes the fixture tree this file's two
+///  controls read:
+///  a program crate of one test source,
+///  the decision that lifts two libraries,
+///  the first library's package with its manifest and its one test source,
+///  and the second library's `src` holding the same test source with no manifest above it.
+///  `PathBuf` is an owned path (sibling:
+///  `&Path`,
+///  a borrow of one), and the pair is what the caller needs:
+///  the folder to remove and the trees to read.
+/// Why:
+///  One tree answers both questions the scope raises:
+///  a wait under a lifted package's `src` is read from that package,
+///  and the same wait under a package whose manifest declares nothing is not read at all,
+///  because nothing says the package stands.
+///  The program's tree is in the fixture as well,
+///  so the reading is asked of two trees at once and not only of the lifted one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aTreeWithALiftedPackage(name: string): [string, SourceTree[]]  // throws Error
+/// ```
+fn a_tree_with_a_lifted_package(name: &str) -> (PathBuf, Vec<SourceTree>) {
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let wait: String = A_WAIT_IN_A_LIFTED_PACKAGE.join("\n");
+    // What: the decision file's own text, which names the two libraries in the order the real one names its five.
+    // Why:  the guard reads that list at run time, so the fixture hands it the same shape of document.
+    let decision: String = format!(
+        "{{\n  \"{THE_LIFTED_KEY}\": [\n    \"{A_LIFTED_LIBRARY}\",\n    \"{A_LIBRARY_WHOSE_PACKAGE_DOES_NOT_STAND}\"\n  ]\n}}\n"
+    );
+    // What: where the decision file stands in the fixture, under the fixture crate's own folder.
+    // Why:  the guard looks for it in the crate's folder and nowhere else, so the fixture puts it there.
+    let decision_file: String = format!("crate/{THE_LIFTED_LIST}");
+    // What: the manifest of the one package that stands, at the path a lift writes it at.
+    // Why:  that path is what the guard's own reading looks for: `package/<the job>/core-rust/Cargo.toml`.
+    let standing_manifest: String =
+        format!("{PACKAGE_LEVEL}/{A_LIFTED_LIBRARY}/{LIFTED_CRATE_FOLDER}/Cargo.toml");
+    // What: the library root of the package that stands, with the module its test build compiles.
+    // Why:  the package's module tree starts at the root its manifest names, and the test source is reached only
+    // through a `mod` declaration under a test gate.
+    let standing_root: String =
+        format!("{PACKAGE_LEVEL}/{A_LIFTED_LIBRARY}/{LIFTED_CRATE_FOLDER}/src/lib.rs");
+    let standing_wait: String =
+        format!("{PACKAGE_LEVEL}/{A_LIFTED_LIBRARY}/{LIFTED_CRATE_FOLDER}/src/planted_tests.rs");
+    // What: the same two files under the library whose package has no manifest.
+    // Why:  that is the state a library the decision names sits in before its lift lands, and the guard must read none
+    // of it.
+    let absent_root: String = format!(
+        "{PACKAGE_LEVEL}/{A_LIBRARY_WHOSE_PACKAGE_DOES_NOT_STAND}/{LIFTED_CRATE_FOLDER}/src/lib.rs"
+    );
+    let absent_wait: String = format!(
+        "{PACKAGE_LEVEL}/{A_LIBRARY_WHOSE_PACKAGE_DOES_NOT_STAND}/{LIFTED_CRATE_FOLDER}/src/planted_tests.rs"
+    );
+    write_tree(
+        root.as_path(),
+        &[
+            (
+                "crate/src/planted_tests.rs",
+                A_PROGRAM_TEST_SOURCE_WITH_NO_WAIT,
+            ),
+            ("crate/Cargo.toml", A_PROGRAM_MANIFEST),
+            (decision_file.as_str(), decision.as_str()),
+            (standing_manifest.as_str(), A_LIBRARY_MANIFEST),
+            (
+                standing_root.as_str(),
+                A_LIBRARY_ROOT_DECLARING_ONE_TEST_MODULE,
+            ),
+            (standing_wait.as_str(), wait.as_str()),
+            (
+                absent_root.as_str(),
+                A_LIBRARY_ROOT_DECLARING_ONE_TEST_MODULE,
+            ),
+            (absent_wait.as_str(), wait.as_str()),
+        ],
+    );
+    let trees: Vec<SourceTree> = trees_of(root.join("crate").as_path(), root.as_path())
+        .expect("the fixture's program and the one library whose package stands");
+    return (root, trees);
+}
+
+/// What:
+///  The manifest of the fixture's program crate:
+///  one library target and one test target, both written under the crate's `src`,
+///  whose test source holds no wait.
+/// Why:
+///  The program's own reading takes its roots from a manifest,
+///  and one test target is what makes a fixture file a test source at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_PROGRAM_MANIFEST = '[package]\nname = "a-program"\nversion = "0.0.0"\nedition = "2024"\n\n[lib]\nname = "a_program"\npath = "src/lib.rs"\n\n[[test]]\nname = "planted"\npath = "src/planted_tests.rs"\n'
+/// ```
+const A_PROGRAM_MANIFEST: &str = concat!(
+    "[package]\n",
+    "name = \"a-program\"\n",
+    "version = \"0.0.0\"\n",
+    "edition = \"2024\"\n",
+    "\n",
+    "[lib]\n",
+    "name = \"a_program\"\n",
+    "path = \"src/lib.rs\"\n",
+    "\n",
+    "[[test]]\n",
+    "name = \"planted\"\n",
+    "path = \"src/planted_tests.rs\"\n",
+);
+
+/// A wait given no bound under a lifted package's `src` is reported,
+/// the same wait under a package whose manifest declares nothing is not read at all,
+/// and the program's own test source yields nothing,
+/// so the scope reaches a package the moment that package's manifest stands.
+#[test]
+fn a_wait_of_a_lifted_packages_test_source_is_read_and_a_package_that_does_not_stand_is_not() {
+    let (root, trees) = a_tree_with_a_lifted_package("source-guard-test-wait-lifted-package");
+    let found: Vec<String> = findings_in(trees.as_slice(), &[], &[]).expect("the fixture sources");
+    let identities: Vec<String> =
+        test_source_paths_in(trees.as_slice()).expect("the fixture sources");
+    let ledger: Vec<(String, String)> = ledger_texts(root.join("crate").join("src").as_path())
+        .expect("the fixture's ledger folder");
+    crate::testing::disposable_test_folders::remove(root.as_path());
+    assert_eq!(
+        identities,
+        vec![
+            String::from("planted_tests.rs"),
+            format!(
+                "{PACKAGE_LEVEL}/{A_LIFTED_LIBRARY}/{LIFTED_CRATE_FOLDER}/src/planted_tests.rs"
+            ),
+        ],
+        "the program's test target and the standing package's test module are the two test sources read, and the \
+         package whose manifest declares nothing contributes none"
+    );
+    assert_eq!(
+        found.len(),
+        1,
+        "the standing package's wait is the one finding: {found:?}"
+    );
+    assert!(
+        found[0].starts_with(
+            format!(
+                "{PACKAGE_LEVEL}/{A_LIFTED_LIBRARY}/{LIFTED_CRATE_FOLDER}/src/planted_tests.rs"
+            )
+            .as_str()
+        ),
+        "the finding opens at the lifted file's own identity and its line: {found:?}"
+    );
+    assert!(
+        !found.iter().any(|each| {
+            return each.contains(A_LIBRARY_WHOSE_PACKAGE_DOES_NOT_STAND);
+        }),
+        "no finding names a library whose package does not stand: {found:?}"
+    );
+    assert!(
+        ledger.is_empty(),
+        "the fixture holds no ledger file, which is the state a tree of one finding is read in"
+    );
+}
+
+/// A ledger line whose file stands in a lifted package names that file where it stands,
+/// and the same line is reported once the package's file holds no such wait,
+/// so a line of a lifted file is found by the reading that read the file and not by an empty one.
+#[test]
+fn a_ledger_line_of_a_lifted_packages_test_source_names_it_where_it_stands() {
+    let (root, trees) = a_tree_with_a_lifted_package("source-guard-test-wait-ledger-of-a-package");
+    let lifted_file: String =
+        format!("{PACKAGE_LEVEL}/{A_LIFTED_LIBRARY}/{LIFTED_CRATE_FOLDER}/src/planted_tests.rs");
+    // What: the one ledger line a round for a lifted folder writes: the file from the repository's top level, the
+    //       function, the call and the reason.
+    // Why:  that is the whole shape the first field's other spelling has to be matched by.
+    let line: String = format!(
+        "{lifted_file} | {THE_FUNCTION_THAT_WAITS} | .wait( | the library is lifted and the wait is not paid yet\n"
+    );
+    let trees_of_the_fixture: Vec<SourceTree> = trees;
+    let named: Vec<String> = findings_in(
+        trees_of_the_fixture.as_slice(),
+        one_ledger(line.as_str()).as_slice(),
+        &[],
+    )
+    .expect("the fixture sources");
+    // What: the second reading, taken after the package's own test source is written again holding no wait.
+    // Why:  the same line must then be reported, or the first reading would also have passed had the guard read no
+    //       file of that package at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeTree({ root, files: [[liftedFile, A_PROGRAM_TEST_SOURCE_WITH_NO_WAIT]] })
+    // ```
+    write_tree(
+        root.as_path(),
+        &[(lifted_file.as_str(), A_PROGRAM_TEST_SOURCE_WITH_NO_WAIT)],
+    );
+    let stale: Vec<String> = findings_in(
+        trees_of_the_fixture.as_slice(),
+        one_ledger(line.as_str()).as_slice(),
+        &[],
+    )
+    .expect("the fixture sources");
+    crate::testing::disposable_test_folders::remove(root.as_path());
+    assert!(
+        named.is_empty(),
+        "a line naming a lifted file where it stands is no finding, and a guard that read only the crate reports it \
+         as stale: {named:?}"
+    );
+    assert_eq!(
+        stale.len(),
+        1,
+        "the line the package's file no longer holds is the one finding: {stale:?}"
+    );
+    assert!(
+        stale[0].contains("still names 1 `.wait(` wait(s)")
+            && stale[0].contains(THE_FUNCTION_THAT_WAITS),
+        "the line is reported with the function it names and as one to remove: {stale:?}"
+    );
 }
 
 /// What:
@@ -1465,9 +2170,10 @@ fn findings_of_a_planted_tree(
 ) -> Vec<String> {
     let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture(name);
     write_tree(root.as_path(), &[("planted_tests.rs", text)]);
-    let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
+    let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
+    let trees: Vec<SourceTree> = planted_trees(root.as_path(), roots);
     let found: Vec<String> =
-        findings_in(root.as_path(), roots.as_slice(), &[], excused).expect("the fixture sources");
+        findings_in(trees.as_slice(), &[], excused).expect("the fixture sources");
     crate::testing::disposable_test_folders::remove(root.as_path());
     return found;
 }
