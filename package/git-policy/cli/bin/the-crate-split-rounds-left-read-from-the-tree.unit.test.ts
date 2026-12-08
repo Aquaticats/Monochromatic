@@ -214,12 +214,21 @@ const FIXTURE_PLACEMENT_ROWS: Readonly<Record<string, readonly [string, string, 
 const SPELLED_FIXTURE_LIBRARY = 'parallel_work_within_a_budget';
 
 /**
- The fixture's group file: the shelf of every target folder its tree stands a file in.
+ The folder the fixture's test-folders library stands under until its lift, spelled as that file's own name spells it.
+ */
+const SPELLED_TEST_FOLDERS_LIBRARY = 'disposable_test_folders';
+
+/**
+ The fixture's group file: the shelf of every target folder its trees stand files in.
 
  Round 7 reads the whole path of a file from this file and from nothing else, so the fixture holds one. It carries the rows
  of the folders its tree stands files in, which is what the reading asks it; a fixture's group file needs no row for a
  folder nothing stands in, and the check that asks for one runs on this checkout alone
  (`bin/the-group-of-each-target-folder.unit.test.ts`).
+
+ The test-folders library's folder has its row and its library entry too, because the fixture's placement data names a
+ module of that library: a library the split lifts stands under the folder its own row spells, and a tree whose group file
+ left that row out would be one round 7 reads not done.
  */
 const FIXTURE_GROUP_FILE = `${JSON.stringify(
   {
@@ -252,6 +261,13 @@ const FIXTURE_GROUP_FILE = `${JSON.stringify(
         why: 'The fixture\'s library stands under its spelled folder until its lift.',
         what_it_holds: 'The fixture\'s jobs that run side by side.',
       },
+      [`${TEST_FOLDERS_LIBRARY}/${TEST_FOLDERS_LIBRARY_FOLDER}`]: {
+        crate: TEST_FOLDERS_LIBRARY,
+        folder: TEST_FOLDERS_LIBRARY_FOLDER,
+        stands_under: SPELLED_TEST_FOLDERS_LIBRARY,
+        why: 'The fixture\'s test-folders library stands under its spelled folder until its lift.',
+        what_it_holds: 'The fixture\'s folders, children and sinks a test throws away.',
+      },
     },
     libraries: {
       [FIXTURE_LIBRARY]: {
@@ -259,6 +275,12 @@ const FIXTURE_GROUP_FILE = `${JSON.stringify(
         stands: 'lifted',
         holds_target_folders: true,
         why: 'The fixture\'s library stands under its spelled folder until its lift.',
+      },
+      [TEST_FOLDERS_LIBRARY]: {
+        spelled_as: SPELLED_TEST_FOLDERS_LIBRARY,
+        stands: 'lifted',
+        holds_target_folders: true,
+        why: 'The fixture\'s test-folders library stands under its spelled folder until its lift.',
       },
     },
   },

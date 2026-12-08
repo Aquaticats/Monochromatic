@@ -976,5 +976,51 @@ await describe({
     },),
 
     //endregion The whole fixture
+
+    //region The crate's root, and the level the data spells
+
+    it({
+      name: 'a row that spells the level `native/` above the crate\'s root files keeps the line not done while one of them '
+        + 'stands there, and the line says how many files stand under that level',
+      async fn() {
+        /**
+         The reading of a copy whose data spells the level above the crate's root module and whose tree has no level.
+         */
+        const reading = await withPlantedTree({
+          name: 'round-seven-whole-path-a-root-file-under-the-level-',
+          plant: async function planted(root) {
+            await writeFixtureFile({
+              root,
+              path: 'package/git-policy/cli/layout-placement/decided/native__root.json',
+              text: `${JSON.stringify(
+                {
+                  'native/lib.rs': {
+                    crate: 'cli',
+                    folder: '',
+                    file: 'lib',
+                    why: 'The fixture\'s crate root module keeps the row it was written with, level and all.',
+                  },
+                },
+                undefined,
+                2,
+              )}\n`,
+            },);
+            await writeFixtureFile({
+              root,
+              path: 'package/git-policy/cli/src/native/lib.rs',
+              text: '//! The crate root module, left under the level the row spells.\n\npub const ROOT: u8 = 1;\n',
+            },);
+          },
+          read: readRoundSeven,
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('1 of 6 release files stand at another path than the whole path their '
+          + 'placement names: native/lib.rs',);
+        expect(reading.reason,).toContain('1 of them stand under the level native/ the plan\'s data spells its paths '
+          + 'with, and were compared with the path one level up',);
+      },
+    },),
+
+    //endregion The crate's root, and the level the data spells
   ],
 },);
