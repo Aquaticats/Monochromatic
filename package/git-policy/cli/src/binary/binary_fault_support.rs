@@ -36,7 +36,6 @@ use super::commit::COMMIT_BOUND_SECONDS;
 use super::commit::{
     assert_nothing_left_with_the_packs_before,
     keep_maintenance_in_the_foreground,
-    run_commit,
 };
 use super::strace::strace_program;
 use super::support::{
