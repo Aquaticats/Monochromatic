@@ -74,8 +74,7 @@ and the service's log held the step it was held in:
 monochromatic-git-policy-cli-service: test stall at worktree-removal-before-git for 65000 ms at_ms=...
 ```
 
-The log that holds that line is
-`run1-red-the-named-control-with-the-service-held-65000ms-before-git.log`.
+The log that holds that line is `run1-red-the-named-control-with-the-service-held-65000ms-before-git.log`.
 That run armed the point where it then stood:
 the instant before Git's own removal of the worktree,
 which is the place the round's first commit gave it.
