@@ -14,7 +14,7 @@
 
 /// The failure a case may end in,
 /// and the modes a fixture names.
-use crate::dependent_version::dependent_version_content::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::{
     PlanError,
     TrackedMode,
 };
@@ -40,19 +40,19 @@ use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dep
     policy_output,
 };
 /// The dependency walk under test.
-use crate::dependent_version::dependent_version_graph::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_graph::{
     PlannedBump,
     WorkspaceNode,
     plan_dependent_bumps,
 };
 /// The specifier scan under test.
-use crate::dependent_version::dependent_version_imports::imports_package;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_imports::imports_package;
 /// The manifest reader under test.
-use crate::dependent_version::dependent_version_manifest::read_manifest_facts;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_manifest::read_manifest_facts;
 /// The source path rule under test.
-use crate::dependent_version::dependent_version_paths::is_non_test_source_path;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_paths::is_non_test_source_path;
 /// The workspace plan under test.
-use crate::dependent_version::dependent_version_plan::plan_workspace_bumps;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_plan::plan_workspace_bumps;
 /// The policy under test and its request.
 use crate::dependent_version::dependent_version_policy::{
     Candidate,
@@ -61,20 +61,20 @@ use crate::dependent_version::dependent_version_policy::{
     find_dependent_bumps,
 };
 /// The configuration reader under test.
-use crate::dependent_version::dependent_version_publishable::read_publishable_names;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_publishable::read_publishable_names;
 /// The release bump under test and the incumbent's quoting.
-use crate::dependent_version::dependent_version_release::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_release::{
     json_quote_units,
     patch_bump_version,
     unsupported_message,
 };
 /// The in-memory workspace the cases read.
-use crate::dependent_version::dependent_version_test_support::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_test_support::{
     MemoryFile,
     MemoryWorkspace,
 };
 /// The version rewrite under test.
-use crate::dependent_version::dependent_version_text::replace_manifest_version;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_text::replace_manifest_version;
 /// The lifecycle point a workspace case names.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// The parsed fixture value.

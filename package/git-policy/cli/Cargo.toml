@@ -113,6 +113,11 @@ test-only-switches = []
 monochromatic-zfs-request-to-openzfs-kernel-device = { path = "../../zfs/request-to-openzfs-kernel-device", version = "=0.1.0-alpha.1" }
 # The native tool uses the already adopted comment-preserving JSONC foundation.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.1.3" }
+# The dependent-version planner the `mono/dependent-version-bump` check reads: the policy-bound lifecycle, decision
+# and commit path stay in this crate, and the planning of a dependent's bump is round 11's third lift
+# (`doc/planning/cli-git-source-layout-target-tree.md`, "Which libraries are lifted"). The program's own test modules
+# read its in-memory workspace, so the dependency is not test-only.
+monochromatic-dependent-version-bump-check = { path = "../../dependent-version-bump-check/core-rust", version = "=0.1.0" }
 # The pure catalog specifier rule behind the `mono/catalog-specifiers` policy: manifest bytes in, findings out.
 # The pnpm wrapper shares it, so the policy never re-implements the grammar (doc/handover/catalog-specifier-policy.md).
 monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }

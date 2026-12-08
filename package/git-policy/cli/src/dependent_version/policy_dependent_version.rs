@@ -41,7 +41,7 @@
 /// The candidate and version types.
 use crate::candidate::candidate_version::CandidateVersion;
 /// The planner's messages.
-use crate::dependent_version::dependent_version_content::plan_error_message;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::plan_error_message;
 /// The planner's view of the candidate state.
 use crate::dependent_version::dependent_version_lifecycle::{
     LifecycleWorkspace,

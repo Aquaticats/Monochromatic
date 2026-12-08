@@ -15,7 +15,7 @@
 //! ```
 
 /// The content seam this provider implements.
-use crate::dependent_version::dependent_version_content::{
+use crate::planning_version_bumps_of_dependents::dependent_version_content::{
     ContentUnavailable,
     TrackedMode,
     TrackedPath,

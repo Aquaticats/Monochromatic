@@ -78,6 +78,27 @@
       },
     },
   },
+  // Round 11 lifted the dependent-version bump planner out of the wrapper's crate into a package of its own, so its
+  // files carry the same two layout rules in a block of their own, with allow lists of their own that may only shrink
+  // (doc/planning/cli-git-source-layout-target-tree.md, "What the split's command reads once a library has left the
+  // crate": "Each lifted package gets the two layout rules, with allow lists of its own, written by the round that
+  // lifts it."). Each list holds only a finding the linter prints for this package's own files after the move.
+  {
+    "name": "layout-dependent-version-bump-check",
+    "files": [
+      "package/dependent-version-bump-check/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
   // The IDE has no finding left, so it holds the line at error severity.
   {
     "name": "closure-check-ide",

@@ -27,7 +27,7 @@
 //! ```
 
 /// The line-level reader this file builds on.
-use crate::dependent_version::dependent_version_yaml_lines::{
+use crate::planning_version_bumps_of_dependents::dependent_version_yaml_lines::{
     GENERATED_ITEM_GAP,
     YamlLine,
     YamlProblem,
@@ -36,7 +36,8 @@ use crate::dependent_version::dependent_version_yaml_lines::{
     read_lines,
     split_key,
 };
-use crate::dependent_version::dependent_version_yaml_lines_scalar::read_scalar;
+/// The scalar reader a line value is read with.
+use crate::planning_version_bumps_of_dependents::dependent_version_yaml_lines_scalar::read_scalar;
 /// `HashSet` holds the keys of one mapping for the duplicate check.
 use std::collections::HashSet;
 
@@ -71,15 +72,26 @@ const ITEM_KEY_INDENT: usize = 1 + GENERATED_ITEM_GAP;
 /// type YamlNode = { kind: 'scalar'; text: string } | { kind: 'sequence'; items: YamlNode[] } | { kind: 'mapping'; entries: [string, YamlNode][] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum YamlNode {
+pub(crate) enum YamlNode {
     /// A leaf value,
-    /// with its quotes and escapes read.
-    Scalar(String),
+    Scalar(
+        /// The text of the leaf,
+        /// with its quotes and escapes read.
+        String,
+    ),
     /// A block of `- ` items.
-    Sequence(Vec<YamlNode>),
+    Sequence(
+        /// The items of the block,
+        /// in document order.
+        Vec<YamlNode>,
+    ),
     /// A block of `key: value` entries,
     /// in document order.
-    Mapping(Vec<(String, YamlNode)>),
+    Mapping(
+        /// Each key with the node its value reads as,
+        /// in document order.
+        Vec<(String, YamlNode)>,
+    ),
 }
 
 /// What:
@@ -99,7 +111,7 @@ impl YamlNode {
     /// and nothing when this node is not a mapping
     /// or
     /// names no such key.
-    pub fn entry(
+    pub(crate) fn entry(
         &self,
         key: &str,
     ) -> Option<&YamlNode> {
@@ -116,7 +128,7 @@ impl YamlNode {
 
     /// The items of a sequence,
     /// and nothing when this node is not one.
-    pub fn items(&self) -> Option<&[YamlNode]> {
+    pub(crate) fn items(&self) -> Option<&[YamlNode]> {
         let YamlNode::Sequence(items) = self else {
             return None;
         };
@@ -125,7 +137,7 @@ impl YamlNode {
 
     /// The text of a scalar,
     /// and nothing when this node is not one.
-    pub fn text(&self) -> Option<&str> {
+    pub(crate) fn text(&self) -> Option<&str> {
         let YamlNode::Scalar(text) = self else {
             return None;
         };
@@ -145,7 +157,7 @@ impl YamlNode {
 /// ```ts
 /// function parseYamlDocument(text: string): YamlNode;
 /// ```
-pub fn parse_yaml_document(text: &str) -> Result<YamlNode, YamlProblem> {
+pub(crate) fn parse_yaml_document(text: &str) -> Result<YamlNode, YamlProblem> {
     let lines: Vec<YamlLine<'_>> = read_lines(text)?;
     let Some(first) = lines.first() else {
         return Ok(YamlNode::Mapping(Vec::new()));

@@ -38,15 +38,15 @@
 /// type YamlLine = { number: number; indent: number; content: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct YamlLine<'text> {
+pub(crate) struct YamlLine<'text> {
     /// Its place in the file,
     /// counted from one.
-    pub number: usize,
+    pub(crate) number: usize,
     /// How many spaces precede its content.
-    pub indent: usize,
+    pub(crate) indent: usize,
     /// Its content without indentation,
     /// trailing spaces or a comment line.
-    pub content: &'text str,
+    pub(crate) content: &'text str,
 }
 
 /// What:
@@ -61,13 +61,13 @@ pub struct YamlLine<'text> {
 /// type YamlProblem = { line: number; reason: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct YamlProblem {
+pub(crate) struct YamlProblem {
     /// The line the reader stopped at,
     /// counted from one.
-    pub line: usize,
+    pub(crate) line: usize,
     /// What is wrong with it,
     /// in one clause without a final period.
-    pub reason: String,
+    pub(crate) reason: String,
 }
 
 /// What:
@@ -81,7 +81,7 @@ pub struct YamlProblem {
 /// ```
 impl YamlProblem {
     /// The problem at `line` for `reason`.
-    pub fn new(
+    pub(crate) fn new(
         line: usize,
         reason: &str,
     ) -> YamlProblem {
@@ -93,9 +93,9 @@ impl YamlProblem {
 }
 
 /// The quoted-scalar reader `split_key` shares with the scalar reader.
-use crate::dependent_version::dependent_version_yaml_lines_scalar::read_quoted;
+use crate::planning_version_bumps_of_dependents::dependent_version_yaml_lines_scalar::read_quoted;
 /// The spacing test and the indicator test a line and its scalar both ask.
-use crate::dependent_version::dependent_version_yaml_lines_scalar::{
+use crate::planning_version_bumps_of_dependents::dependent_version_yaml_lines_scalar::{
     is_space_or_tab,
     refused_indicator,
 };
@@ -113,7 +113,7 @@ use crate::dependent_version::dependent_version_yaml_lines_scalar::{
 /// ```ts
 /// const GENERATED_ITEM_GAP = 1;
 /// ```
-pub const GENERATED_ITEM_GAP: usize = 1;
+pub(crate) const GENERATED_ITEM_GAP: usize = 1;
 
 /// What:
 /// The deepest indentation the generated configuration writes.
@@ -211,7 +211,7 @@ fn item_gap_problem(content: &str) -> Option<String> {
 /// ```ts
 /// function readLines(text: string): YamlLine[] | YamlProblem;
 /// ```
-pub fn read_lines(text: &str) -> Result<Vec<YamlLine<'_>>, YamlProblem> {
+pub(crate) fn read_lines(text: &str) -> Result<Vec<YamlLine<'_>>, YamlProblem> {
     let mut lines: Vec<YamlLine<'_>> = Vec::new();
     for (index, raw) in text.split('\n').enumerate() {
         let number: usize = index + 1;
@@ -289,7 +289,7 @@ pub fn read_lines(text: &str) -> Result<Vec<YamlLine<'_>>, YamlProblem> {
 /// ```ts
 /// const isItem = (content: string) => content === '-' || /^- [^ \t]/.test(content);
 /// ```
-pub fn is_item(content: &str) -> bool {
+pub(crate) fn is_item(content: &str) -> bool {
     if content == "-" {
         return true;
     }
@@ -315,7 +315,7 @@ pub fn is_item(content: &str) -> bool {
 /// ```ts
 /// const itemContent = (content: string) => content.replace(/^- /, '');
 /// ```
-pub fn item_content(content: &str) -> &str {
+pub(crate) fn item_content(content: &str) -> &str {
     if content == "-" {
         return "";
     }
@@ -340,7 +340,7 @@ pub fn item_content(content: &str) -> &str {
 /// ```ts
 /// function splitKey(content: string): [string, string] | undefined;
 /// ```
-pub fn split_key(content: &str) -> Result<Option<(String, &str)>, String> {
+pub(crate) fn split_key(content: &str) -> Result<Option<(String, &str)>, String> {
     if content.starts_with('\'') || content.starts_with('"') {
         let (key, rest): (String, &str) = read_quoted(content)?;
         let unspaced: &str = rest.trim_start_matches(is_space_or_tab);
