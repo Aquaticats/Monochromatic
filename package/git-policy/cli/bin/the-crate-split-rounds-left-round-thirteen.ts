@@ -11,9 +11,11 @@ import {
   libraryManifestOf,
   namedInTree,
 } from './the-crate-split-rounds-left-library-and-folder-readings.ts';
-import { libraryCratesOf, } from './the-crate-split-rounds-left-placement-readings.ts';
+import { placementsIn, } from './the-crate-split-rounds-left-placements.ts';
+import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
 import {
   PACKAGE_NAME_PREFIX,
+  PROGRAM_CRATE,
   PROGRAM_MANIFEST,
   type ReadingContext,
   type RoundReading,
@@ -103,7 +105,11 @@ export async function roundThirteen(context: ReadingContext,): Promise<RoundRead
   /**
    The libraries the plan names.
    */
-  const libraries = await libraryCratesOf(context,);
+  const libraries = placementsIn(await placementDataOf(context,),)
+    .crates
+    .filter(function isALibrary(crate) {
+      return crate !== PROGRAM_CRATE;
+    },);
   /**
    The program's manifest as a line names it, which every refusal of this reading prints.
    */
