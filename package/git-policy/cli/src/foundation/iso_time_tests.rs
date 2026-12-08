@@ -118,7 +118,7 @@ fn locked_version<'a>(
 #[test]
 fn the_lock_no_longer_holds_jiff_at_the_release_kept_while_the_trust_policy_refused_the_newer_ones()
 {
-    let lock: &str = include_str!("../../../Cargo.lock");
+    let lock: &str = include_str!("../../Cargo.lock");
     let version: &str = locked_version(lock, "jiff").expect("jiff is locked");
     assert_ne!(
         version, "0.2.24",

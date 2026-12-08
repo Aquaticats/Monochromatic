@@ -1232,6 +1232,12 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       },),
       bareFolder: !path.endsWith('.ts',),
     },);
+    if (levelTake) {
+      next = dropOneParent({
+        text: next,
+        path: pathUnderCrate,
+      },);
+    }
     if (pathUnderCrate === crateRootFile) {
       next = crateRootText({
         text: next,
@@ -1434,6 +1440,45 @@ function manifestText({ text, sourceRoot, }: {
   readonly sourceRoot: string;
 },): string {
   return text.split(`src/${sourceRoot}/`,).join('src/',);
+}
+
+/**
+ One Rust file's text with every `include_str!`, `include_bytes!`, `include!` and `#[path]` that reaches outside `src/`
+ brought back one level.
+
+ A file under the source root moves up one level with every other file there, so a relative path to a file that also moves
+ stays right and a relative path that leaves `src/` reaches one folder too high. The count of `../` such a path carries is
+ compared with the number of segments between `src/` and the file's own folder: a path with that many, or more, leaves the
+ source root, and loses one.
+
+ @param options - the file's text and its path under the crate's root before the move
+
+ @returns the text with each such path one `../` shorter
+
+ @example
+ ```ts
+ dropOneParent({ text: 'include_str!("../../../README.md")', path: 'src/native/foundation/x_tests.rs' }); // 'include_str!("../../README.md")'
+ ```
+ */
+function dropOneParent({ text, path, }: {
+  readonly text: string;
+  readonly path: string;
+},): string {
+  /**
+   The number of segments between `src/` and the file's own folder, which is also the count of `../` that stands at `src/`.
+   */
+  const depth: number = dirname(path,).split('/',).length;
+  return text.replace(
+    /(include_(?:str|bytes)!\s*\(\s*"|include!\s*\(\s*"|#\[path = ")((?:\.\.\/)+)/gu,
+    function oneLevelShorter(whole, head: string, ups: string): string {
+      /**
+       The count of `../` the path carries.
+       */
+      const count: number = ups.split('../',).length - 1;
+      if (count < depth) return whole;
+      return `${head}${ups.slice('../'.length,)}`;
+    },
+  );
 }
 
 /**

@@ -188,8 +188,23 @@ async function main(): Promise<void> {
      The folders the data places, in the order the plan's "Move order" gives: every folder of the source root that holds
      Rust files, and every folder the data's folder table names.
      */
+    /**
+     The folders standing under the source root, which a data key is resolved against.
+     */
+    const standing: readonly string[] = await foldersStanding({
+      crateRoot: options.values['crate-root'],
+      sourceRoot: layout.sourceFolder,
+    },);
+    /**
+     The data's own folder keys, each as the folder it names stands in this tree: a key is a path under `src/` of the
+     tree the data was written for, and a move that took the source root's own level left the folder one level up.
+     */
+    const resolved: { readonly folders: readonly string[]; readonly missing: readonly string[]; } = resolvedSourceFolders({
+      keys: [...data.folderPlacement.keys(),],
+      standing,
+    },);
     const queued: readonly string[] = foldersPlaced({
-      folders: [...data.folderPlacement.keys(),],
+      folders: resolved.folders,
       sourceFolders: await foldersHoldingPlacedRust({
         crateRoot: options.values['crate-root'],
         sourceRoot: layout.sourceFolder,
@@ -210,10 +225,7 @@ async function main(): Promise<void> {
      that said "nothing left" while one stood would hide folders nothing placed.
      */
     const unnamed: readonly string[] = unnamedFolders({
-      standing: await foldersStanding({
-        crateRoot: options.values['crate-root'],
-        sourceRoot: layout.sourceFolder,
-      },),
+      standing,
       named: foldersNamed({
         queued,
         targets: named,
@@ -322,6 +334,7 @@ async function main(): Promise<void> {
         else throw error;
       }
     }
+    missing.push(...resolved.missing,);
     printSweep({
       attempted,
       missing,
@@ -538,6 +551,56 @@ export async function folderUses({ crateRoot, sourceRoot, folders, }: {
 }
 
 /**
+ The folders a data key names in this tree, and the keys this tree holds no folder for.
+
+ A `folder_placement` key is a path under `src/` of the tree the data was written for. A move that takes the source root's
+ own level lifts every folder one level, and a folder a later move regrouped stands under a shelf, so the key's path no
+ longer names it: the folder of that name that stands under the source root is the one the key is about, and a name two
+ folders share takes the one with the fewest segments.
+
+ @param options - the data's keys and every folder standing under the source root
+
+ @returns the folders found, and the keys no folder answers
+
+ @example
+ ```ts
+ resolvedSourceFolders({ keys: ['native/lock'], standing: ['lock'] }); // { folders: ['lock'], missing: [] }
+ ```
+ */
+export function resolvedSourceFolders({ keys, standing, }: {
+  readonly keys: readonly string[];
+  readonly standing: readonly string[];
+},): { readonly folders: readonly string[]; readonly missing: readonly string[]; } {
+  /**
+   The folder each name stands for, which is the one with the fewest segments when two share a name.
+   */
+  const byName: Map<string, string> = new Map();
+  for (const folder of standing) {
+    const name: string = folder.slice(folder.lastIndexOf('/',) + 1,);
+    const known: string | undefined = byName.get(name,);
+    if (known === undefined || folder.split('/',).length < known.split('/',).length) byName.set(name, folder,);
+  }
+  /**
+   The folders found, and the keys nothing answers.
+   */
+  const folders: string[] = [];
+  const missing: string[] = [];
+  for (const key of keys) {
+    const name: string = key.slice(key.lastIndexOf('/',) + 1,);
+    const found: string | undefined = standing.includes(key,) ? key : byName.get(name,);
+    if (found === undefined) {
+      missing.push(key,);
+      continue;
+    }
+    if (!folders.includes(found,)) folders.push(found,);
+  }
+  return {
+    folders: folders.toSorted(),
+    missing,
+  };
+}
+
+/**
  Every folder a move may put a file in, as the whole path each stands at after the move.
 
  A target the data names stands under the shelf the group file gives it, a shelf is a folder of its own, and a lifted
@@ -714,10 +777,16 @@ export async function foldersStanding({
         entry.name,
         child.name,
       ), { withFileTypes: true, },);
-      return holdsRust({ entries: inside, },) ? [`${sourceRoot}/${entry.name}/${child.name}`,] : [];
+      return holdsRust({ entries: inside, },) ? [underSourceRoot({
+        sourceFolder: sourceRoot,
+        path: `${entry.name}/${child.name}`,
+      },),] : [];
     },),);
     return [
-      ...holdsRust({ entries: children, },) ? [`${sourceRoot}/${entry.name}`,] : [],
+      ...holdsRust({ entries: children, },) ? [underSourceRoot({
+        sourceFolder: sourceRoot,
+        path: entry.name,
+      },),] : [],
       ...deeper.flat(),
     ];
   },),);
@@ -886,7 +955,10 @@ export async function foldersHoldingPlacedRust({ crateRoot, sourceRoot, placemen
           -'.rs'.length,
         ),);
     },);
-    if (placed) folders.push(`${sourceRoot}/${entry.name}`,);
+    if (placed) folders.push(underSourceRoot({
+      sourceFolder: sourceRoot,
+      path: entry.name,
+    },),);
   }
   return folders.toSorted();
 }

@@ -456,7 +456,7 @@ fn each_intent_gets_its_own_alternative() {
 /// in the same words.
 #[test]
 fn the_readme_documents_what_the_texts_recommend() {
-    let readme: &str = include_str!("../../../README.md");
+    let readme: &str = include_str!("../../README.md");
     assert!(readme.contains("### Discarding commands"));
     for (command, phrase) in [
         (GuardedCommand::Stash, "git worktree add -b <branch> <path>"),

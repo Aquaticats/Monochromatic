@@ -526,7 +526,7 @@ fn the_finding_code_names_the_shared_setting() {
 ///  as it documents every other rejection's alternatives.
 #[test]
 fn the_readme_documents_what_the_refusal_recommends() {
-    let readme: &str = include_str!("../../../README.md");
+    let readme: &str = include_str!("../../README.md");
     assert!(readme.contains("### The remote settings every worktree shares"));
     let message: String = shared_remote_settings_message(
         &SharedRemoteWrite::RemoteSubcommand("set-url"),

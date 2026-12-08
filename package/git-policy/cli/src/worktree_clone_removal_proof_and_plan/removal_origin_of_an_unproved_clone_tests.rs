@@ -614,7 +614,7 @@ fn the_sentence_the_spec_quotes_is_the_one_this_code_prints() {
 fn the_quote_of_the_pinned_snapshot() -> String {
     // The first line of the quotation, which is what finds it in the record: it holds the placeholder's own spelling.
     const THE_QUOTATION_OPENS: &str = "\"the snapshot `<the snapshot>` the destroyed clone's origin property named is still there:";
-    let spec: &str = include_str!("../../../SPEC.md");
+    let spec: &str = include_str!("../../SPEC.md");
     let opens: usize = spec
         .find(THE_QUOTATION_OPENS)
         .expect("SPEC.md quotes the sentence of a snapshot another clone pins");

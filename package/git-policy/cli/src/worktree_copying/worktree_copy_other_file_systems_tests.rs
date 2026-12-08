@@ -674,7 +674,7 @@ fn the_readmes_left_out_list_names_no_state_this_rule_copies() {
     // ```ts
     // import readme from '../../../README.md?raw';
     // ```
-    let readme: &str = include_str!("../../../README.md");
+    let readme: &str = include_str!("../../README.md");
     let heading_count: usize = readme.matches(THE_PASSAGE_HEADING).count();
     assert_eq!(
         heading_count, 1,

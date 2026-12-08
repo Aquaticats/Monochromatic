@@ -366,9 +366,9 @@ fn findings_in_the_files_below_the_end_to_end_folder() -> Vec<String> {
 fn findings() -> Vec<String> {
     let mut found: Vec<String> =
         findings_in_a_source_tree(&source_root(), &real_roots()).expect("the crate's sources");
-    let readme: &str = include_str!("../../../README.md");
+    let readme: &str = include_str!("../../README.md");
     found.extend(findings_in_a_text("README.md", readme));
-    let spec: &str = include_str!("../../../SPEC.md");
+    let spec: &str = include_str!("../../SPEC.md");
     found.extend(findings_in_a_text("SPEC.md", spec));
     found.extend(findings_in_the_files_below_the_end_to_end_folder());
     return found;
