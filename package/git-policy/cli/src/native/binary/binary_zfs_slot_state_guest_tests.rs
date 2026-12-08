@@ -188,7 +188,8 @@ const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::service::wait_ceiling
 ///  (`push::child_watch_clock_marks_and_stopping::STOP_GRACE`,
 ///  `package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs:79`),
 ///  five seconds.
-///  A `SIGKILL`ed child is reaped at once, so the window covers the kernel and the scheduler alone.
+///  A `SIGKILL`ed child is reaped at once,
+///  so the window covers the kernel and the scheduler alone.
 const A_SWEEPERS_END_CEILING: Duration =
     git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 

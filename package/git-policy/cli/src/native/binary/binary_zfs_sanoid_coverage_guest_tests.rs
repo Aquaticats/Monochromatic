@@ -128,15 +128,20 @@ const SUBTREES: &[(&str, bool)] = &[
 
 /// How long one program this arm runs is given to answer.
 /// Why the crate's own backstop:
-///  each call is one `zfs`, `zpool`, `truncate` or `perl` of the fixture,
+///  each call is one `zfs`,
+///  `zpool`,
+///  `truncate` or `perl` of the fixture,
 ///  and the crate's bound for one command is the supervisor's shared backstop
 ///  (`supervisor_limits::SHARED.backstop`,
 ///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`),
-///  ten minutes, which is the figure `NATIVE_GIT_BOUND_SECONDS` names
+///  ten minutes,
+///  which is the figure `NATIVE_GIT_BOUND_SECONDS` names
 ///  (`binary/binary_support_program_names_and_time_bound.rs:93`).
-///  A Sanoid run reads and writes a handful of datasets of a `1G` image, so it lands far inside that,
+///  A Sanoid run reads and writes a handful of datasets of a `1G` image,
+///  so it lands far inside that,
 ///  and the driver gives the whole arm twenty minutes
-///  (`e2e/sanoid-coverage-guest.ts:130`, `ARM_TIMEOUT_MS = 1_200_000`),
+///  (`e2e/sanoid-coverage-guest.ts:130`,
+///  `ARM_TIMEOUT_MS = 1_200_000`),
 ///  so one command of it that spends this window is hung rather than slow.
 const A_COMMAND_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 

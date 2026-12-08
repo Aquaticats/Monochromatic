@@ -120,7 +120,8 @@ const A_PERSONS_WORDS: &str = "held by a person";
 ///  and the crate's bound for one such command is the supervisor's shared backstop
 ///  (`supervisor_limits::SHARED.backstop`,
 ///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`),
-///  ten minutes, which is the figure `NATIVE_GIT_BOUND_SECONDS` names
+///  ten minutes,
+///  which is the figure `NATIVE_GIT_BOUND_SECONDS` names
 ///  (`binary/binary_support_program_names_and_time_bound.rs:93`).
 ///  So the figure is the crate's own and not a number this arm picks,
 ///  and a Git that never answers fails the arm by name instead of holding the guest run.

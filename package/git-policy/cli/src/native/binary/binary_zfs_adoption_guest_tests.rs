@@ -76,7 +76,9 @@ use std::time::Duration;
 /// How long the handler's adoption mode is given to answer.
 /// Why the crate's own backstop:
 ///  the mode opens the store folder under root control and writes one record there,
-///  which is one `openat`, one `linkat`, one `unlink` and the folder's `fsync`,
+///  which is one `openat`,
+///  one `linkat`,
+///  one `unlink` and the folder's `fsync`,
 ///  and the longest a command of this crate may run is the supervisor's shared backstop
 ///  (`supervisor_limits::SHARED.backstop`,
 ///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`),

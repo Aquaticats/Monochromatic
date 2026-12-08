@@ -140,7 +140,11 @@ use std::time::Duration;
 
 /// How long one program this arm installs with is given to answer.
 /// Why the crate's own backstop:
-///  each call is one `zfs`, `zpool`, `truncate`, `chown`, `mount` or `mv` that answers at once once the pool is made,
+///  each call is one `zfs`,
+///  `zpool`,
+///  `truncate`,
+///  `chown`,
+///  `mount` or `mv` that answers at once once the pool is made,
 ///  and ten minutes is the longest a command of this crate may run
 ///  (`supervisor_limits::SHARED.backstop`,
 ///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`).

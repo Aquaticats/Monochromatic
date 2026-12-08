@@ -52,7 +52,8 @@ use std::time::Duration;
 ///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`),
 ///  which is ten minutes and the figure `NATIVE_GIT_BOUND_SECONDS` names
 ///  (`binary/binary_support_program_names_and_time_bound.rs:93`,
-///  whose doc says why a slow host must land inside it: issue 6479).
+///  whose doc says why a slow host must land inside it:
+///  issue 6479).
 ///  So the figure is the crate's and not a number this arm picks,
 ///  and a Git that never answers ends the arm by name instead of holding the whole guest run.
 const A_GIT_QUERY_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
