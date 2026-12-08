@@ -19,15 +19,15 @@
 //! // lfs-upload-explanations.ts: failedMessage, stoppedWords, loginNeeded, captureFailed, guardFailed, explained
 //! ```
 
-use crate::lfs::lfs_output_mask::mask_url_secrets_text;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
 /// The masks and the hosts a destination or a failure names.
-use crate::lfs::lfs_output_mask_url_parts::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::{
     host_of,
     hosts_in,
 };
 /// The texts of a failed or refused upload,
 /// and the reading that says a login was needed.
-use crate::lfs::lfs_pre_push::{
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::{
     LFS_PROGRAM,
     failed_message,
     login_needed_message,
@@ -35,12 +35,12 @@ use crate::lfs::lfs_pre_push::{
     reads_as_a_login_failure,
     start_failed_message,
 };
-use crate::lfs::lfs_pre_push_host_key_refusal::{
+use crate::uploading_large_files::lfs_pre_push_host_key_refusal::{
     host_key_not_known_sentence,
     reads_as_unknown_host_key,
 };
 /// The folders searched and the refusal that names them.
-use crate::lfs::lfs_program_search::{
+use crate::uploading_large_files::lfs_program_search::{
     ProgramSearch,
     missing_program_message,
 };

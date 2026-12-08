@@ -4,7 +4,7 @@
 //! Why:
 //!  A crate's tests run as threads of one process.
 //!  A child no test thread owns outlives the run that started it:
-//!  `lfs::lfs_upload`'s stand-in ran 45 minutes after its run ended.
+//!  `uploading_large_files::running_the_large_file_upload`'s stand-in ran 45 minutes after its run ended.
 //!  A signal a test aims at its own process reaches every thread of the run,
 //!  and where no handler is installed at that instant its default action ends the whole test binary
 //!  (issue 6463,

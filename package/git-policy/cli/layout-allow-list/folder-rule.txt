@@ -166,13 +166,13 @@ missing-link src/index -> src/waits_logs_names_and_checksums_used_everywhere/sav
 missing-link src/index -> src/waits_logs_names_and_checksums_used_everywhere/syncing_files_off_the_waiting_path
 missing-link src/index -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/index -> src/worktree
-missing-link src/invocation/typed_network_command_relay -> src/lfs
 missing-link src/invocation/typed_network_command_relay -> src/lock
 missing-link src/invocation/typed_network_command_relay -> src/process
 missing-link src/invocation/typed_network_command_relay -> src/push
 missing-link src/invocation/typed_network_command_relay -> src/service
 missing-link src/invocation/typed_network_command_relay -> src/understanding_the_git_command_you_typed/reading_options_the_way_git_does
 missing-link src/invocation/typed_network_command_relay -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
+missing-link src/invocation/typed_network_command_relay -> src/uploading_large_files
 missing-link src/invocation/typed_network_command_relay -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 missing-link src/kept_references -> src
 missing-link src/kept_references -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
@@ -184,19 +184,6 @@ missing-link src/kept_references -> src/waits_logs_names_and_checksums_used_ever
 missing-link src/kept_references -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
 missing-link src/kept_references -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/kept_references -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
-missing-link src/lfs -> src/commit
-missing-link src/lfs -> src/lock
-missing-link src/lfs -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
-missing-link src/lfs -> src/process
-missing-link src/lfs -> src/push
-missing-link src/lfs -> src/repo_read
-missing-link src/lfs -> src/running_the_real_git_program/git_settings_read_once
-missing-link src/lfs -> src/service
-missing-link src/lfs -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
-missing-link src/lfs -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
-missing-link src/lfs -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
-missing-link src/lfs -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/lfs -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/lock -> src/merge
 missing-link src/lock -> src/process
 missing-link src/lock -> src/push
@@ -259,7 +246,7 @@ missing-link src/merge -> src/worktree
 missing-link src/merge -> src/worktree_copying
 missing-link src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names -> src/service
 missing-link src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names -> src/the_background_commit_helper/finishing_what_an_earlier_commit_service_left_open
-missing-link src/names_kept_from_the_earlier_release/telling_whether_an_earlier_commit_service_still_runs -> src/lfs
+missing-link src/names_kept_from_the_earlier_release/telling_whether_an_earlier_commit_service_still_runs -> src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files
 missing-link src/process -> src/commit
 missing-link src/process -> src/lock
 missing-link src/process -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
@@ -272,7 +259,6 @@ missing-link src/process -> src/what_the_wrapper_and_the_commit_helper_say_to_ea
 missing-link src/push -> src
 missing-link src/push -> src/asking_the_commit_service_to_save_a_commit
 missing-link src/push -> src/invocation/typed_network_command_relay
-missing-link src/push -> src/lfs
 missing-link src/push -> src/lock
 missing-link src/push -> src/merge
 missing-link src/push -> src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names
@@ -292,7 +278,9 @@ missing-link src/push -> src/the_parts_that_run_as_root_and_the_scans_they_make/
 missing-link src/push -> src/transaction
 missing-link src/push -> src/understanding_the_git_command_you_typed/reading_options_the_way_git_does
 missing-link src/push -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
+missing-link src/push -> src/uploading_large_files
 missing-link src/push -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
+missing-link src/push -> src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files
 missing-link src/push -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 missing-link src/push -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
 missing-link src/push -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
@@ -403,7 +391,6 @@ missing-link src/saving_copies_of_what_a_command_would_throw_away -> src/worktre
 missing-link src/service -> src
 missing-link src/service -> src/asking_the_commit_service_to_save_a_commit
 missing-link src/service -> src/commit
-missing-link src/service -> src/lfs
 missing-link src/service -> src/lock
 missing-link src/service -> src/names_kept_from_the_earlier_release/telling_whether_an_earlier_commit_service_still_runs
 missing-link src/service -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
@@ -424,6 +411,7 @@ missing-link src/service -> src/transaction
 missing-link src/service -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
 missing-link src/service -> src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service
 missing-link src/service -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
+missing-link src/service -> src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files
 missing-link src/service -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 missing-link src/service -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
 missing-link src/service -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
@@ -476,7 +464,6 @@ missing-link src/subvolume -> src/worktree
 missing-link src/subvolume -> src/worktree_copying
 missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/invocation/typed_network_command_relay
 missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/kept_references
-missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/lfs
 missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/lock
 missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/merge
 missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names
@@ -491,6 +478,7 @@ missing-link src/the_background_commit_helper/after_commit_work_of_the_service -
 missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/subvolume
 missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/transaction
 missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
+missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/uploading_large_files
 missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
 missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 missing-link src/the_background_commit_helper/after_commit_work_of_the_service -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
@@ -530,7 +518,6 @@ missing-link src/the_background_commit_helper/landing_commits -> src/your_settin
 missing-link src/the_background_commit_helper/landing_commits -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 missing-link src/the_commit_command -> src/commit
 missing-link src/the_commit_command -> src/fix_packages_after_copying_a_folder/repairing_installed_packages
-missing-link src/the_commit_command -> src/lfs
 missing-link src/the_commit_command -> src/merge
 missing-link src/the_commit_command -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
 missing-link src/the_commit_command -> src/reading_what_git_saved_on_disk/finding_the_git_folders
@@ -546,6 +533,7 @@ missing-link src/the_commit_command -> src/transaction
 missing-link src/the_commit_command -> src/understanding_the_git_command_you_typed/reading_options_the_way_git_does
 missing-link src/the_commit_command -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
 missing-link src/the_commit_command -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
+missing-link src/the_commit_command -> src/uploading_large_files
 missing-link src/the_commit_command -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 missing-link src/the_commit_command -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
 missing-link src/the_commit_command -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
@@ -576,6 +564,19 @@ missing-link src/understanding_the_git_command_you_typed/what_each_git_command_a
 missing-link src/understanding_the_git_command_you_typed/what_each_git_command_accepts -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
 missing-link src/understanding_the_git_command_you_typed/what_each_git_command_accepts -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/understanding_the_git_command_you_typed/what_each_git_command_accepts -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
+missing-link src/uploading_large_files -> src/commit
+missing-link src/uploading_large_files -> src/lock
+missing-link src/uploading_large_files -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
+missing-link src/uploading_large_files -> src/process
+missing-link src/uploading_large_files -> src/push
+missing-link src/uploading_large_files -> src/repo_read
+missing-link src/uploading_large_files -> src/running_the_real_git_program/git_settings_read_once
+missing-link src/uploading_large_files -> src/service
+missing-link src/uploading_large_files -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
+missing-link src/uploading_large_files -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
+missing-link src/uploading_large_files -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
+missing-link src/uploading_large_files -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/uploading_large_files -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service -> src/lock
 missing-link src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
 missing-link src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service -> src/process
@@ -589,8 +590,9 @@ missing-link src/waiting_your_turn_to_change_git_files/holding_the_index_lock_fo
 missing-link src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service -> src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests
 missing-link src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps -> src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service
-missing-link src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person -> src/lfs
+missing-link src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person -> src/service
+missing-link src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person -> src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files
 missing-link src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file -> src/the_background_commit_helper/landing_commits
 missing-link src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file -> src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service
@@ -612,7 +614,6 @@ missing-link src/worktree -> src/asking_the_commit_service_to_save_a_commit
 missing-link src/worktree -> src/fix_packages_after_copying_a_folder/repairing_installed_packages
 missing-link src/worktree -> src/index
 missing-link src/worktree -> src/kept_references
-missing-link src/worktree -> src/lfs
 missing-link src/worktree -> src/lock
 missing-link src/worktree -> src/merge
 missing-link src/worktree -> src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names
@@ -637,6 +638,7 @@ missing-link src/worktree -> src/transaction
 missing-link src/worktree -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
 missing-link src/worktree -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
 missing-link src/worktree -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
+missing-link src/worktree -> src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files
 missing-link src/worktree -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 missing-link src/worktree -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
 missing-link src/worktree -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
@@ -721,7 +723,6 @@ names-group src/commit src/health
 names-group src/commit src/invocation
 names-group src/invocation/typed_network_command_relay src/invocation
 names-group src/kept_references src/invocation
-names-group src/lfs src/invocation
 names-group src/lock src/invocation
 names-group src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps src/invocation
 names-group src/merge src/invocation
@@ -747,6 +748,7 @@ names-group src/the_commit_command src/health
 names-group src/the_commit_command src/invocation
 names-group src/transaction src/invocation
 names-group src/understanding_the_git_command_you_typed/what_each_git_command_accepts src/invocation
+names-group src/uploading_large_files src/invocation
 names-group src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file src/invocation
 names-group src/worktree src/health
 names-group src/worktree src/invocation
@@ -766,12 +768,12 @@ summary-missing src/health src/worktree_clone_removal_proof_and_plan
 summary-missing src/health src/worktree_clone_slot_state
 summary-missing src/health src/worktree_clone_unmount
 summary-missing src/health src/worktree_removal_deferred_origin_check
-summary-missing src/invocation src/lfs
 summary-missing src/invocation src/lock
 summary-missing src/invocation src/process
 summary-missing src/invocation src/push
 summary-missing src/invocation src/service
 summary-missing src/invocation src/understanding_the_git_command_you_typed
+summary-missing src/invocation src/uploading_large_files
 summary-missing src/invocation src/waits_logs_names_and_checksums_used_everywhere
 unused-link src/worktree_clone_removal_cancel/uses/lock
 uses src/account_companion -> src/process
@@ -895,7 +897,6 @@ uses src/invocation -> src/commit
 uses src/invocation -> src/health
 uses src/invocation -> src/invocation/typed_network_command_relay
 uses src/invocation -> src/kept_references
-uses src/invocation -> src/lfs
 uses src/invocation -> src/lock
 uses src/invocation -> src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps
 uses src/invocation -> src/merge
@@ -933,6 +934,7 @@ uses src/invocation -> src/understanding_the_git_command_you_typed/reading_optio
 uses src/invocation -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
 uses src/invocation -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
 uses src/invocation -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
+uses src/invocation -> src/uploading_large_files
 uses src/invocation -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
 uses src/invocation -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/invocation -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
@@ -949,13 +951,13 @@ uses src/invocation -> src/worktree_copying
 uses src/invocation -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 uses src/invocation -> src/zfs_mounted_dataset
 uses src/invocation/typed_network_command_relay -> src/invocation
-uses src/invocation/typed_network_command_relay -> src/lfs
 uses src/invocation/typed_network_command_relay -> src/lock
 uses src/invocation/typed_network_command_relay -> src/process
 uses src/invocation/typed_network_command_relay -> src/push
 uses src/invocation/typed_network_command_relay -> src/service
 uses src/invocation/typed_network_command_relay -> src/understanding_the_git_command_you_typed/reading_options_the_way_git_does
 uses src/invocation/typed_network_command_relay -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
+uses src/invocation/typed_network_command_relay -> src/uploading_large_files
 uses src/invocation/typed_network_command_relay -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/kept_references -> src/invocation
 uses src/kept_references -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
@@ -967,20 +969,6 @@ uses src/kept_references -> src/waits_logs_names_and_checksums_used_everywhere/l
 uses src/kept_references -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
 uses src/kept_references -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/kept_references -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
-uses src/lfs -> src/commit
-uses src/lfs -> src/invocation
-uses src/lfs -> src/lock
-uses src/lfs -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
-uses src/lfs -> src/process
-uses src/lfs -> src/push
-uses src/lfs -> src/repo_read
-uses src/lfs -> src/running_the_real_git_program/git_settings_read_once
-uses src/lfs -> src/service
-uses src/lfs -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
-uses src/lfs -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
-uses src/lfs -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
-uses src/lfs -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
-uses src/lfs -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/lock -> src/invocation
 uses src/lock -> src/merge
 uses src/lock -> src/process
@@ -1049,7 +1037,7 @@ uses src/mount_namespace_scan -> src/waits_logs_names_and_checksums_used_everywh
 uses src/mount_namespace_scan -> src/worktree_clone_mount
 uses src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names -> src/service
 uses src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names -> src/the_background_commit_helper/finishing_what_an_earlier_commit_service_left_open
-uses src/names_kept_from_the_earlier_release/telling_whether_an_earlier_commit_service_still_runs -> src/lfs
+uses src/names_kept_from_the_earlier_release/telling_whether_an_earlier_commit_service_still_runs -> src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files
 uses src/process -> src/commit
 uses src/process -> src/invocation
 uses src/process -> src/lock
@@ -1063,7 +1051,6 @@ uses src/process -> src/what_the_wrapper_and_the_commit_helper_say_to_each_other
 uses src/push -> src/asking_the_commit_service_to_save_a_commit
 uses src/push -> src/invocation
 uses src/push -> src/invocation/typed_network_command_relay
-uses src/push -> src/lfs
 uses src/push -> src/lock
 uses src/push -> src/merge
 uses src/push -> src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names
@@ -1082,7 +1069,9 @@ uses src/push -> src/the_parts_that_run_as_root_and_the_scans_they_make/finding_
 uses src/push -> src/transaction
 uses src/push -> src/understanding_the_git_command_you_typed/reading_options_the_way_git_does
 uses src/push -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
+uses src/push -> src/uploading_large_files
 uses src/push -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
+uses src/push -> src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files
 uses src/push -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/push -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
 uses src/push -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
@@ -1216,7 +1205,6 @@ uses src/running_every_check_in_order/the_built_in_policies -> src/worktree_copy
 uses src/running_every_check_in_order/the_built_in_policies -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/dependent_version
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/invocation
-uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/lfs
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/markdown
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/repo_read
@@ -1227,6 +1215,7 @@ uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> sr
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/saving_copies_of_what_a_command_would_throw_away
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/uploading_large_files
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/worktree
 uses src/running_the_real_git_program/git_settings_read_once -> src/transaction
 uses src/running_the_real_git_program/git_settings_read_once -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
@@ -1256,7 +1245,6 @@ uses src/service -> src/asking_the_commit_service_to_save_a_commit
 uses src/service -> src/commit
 uses src/service -> src/health
 uses src/service -> src/invocation
-uses src/service -> src/lfs
 uses src/service -> src/lock
 uses src/service -> src/names_kept_from_the_earlier_release/telling_whether_an_earlier_commit_service_still_runs
 uses src/service -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
@@ -1276,6 +1264,7 @@ uses src/service -> src/transaction
 uses src/service -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
 uses src/service -> src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service
 uses src/service -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
+uses src/service -> src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files
 uses src/service -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/service -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
 uses src/service -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
@@ -1335,7 +1324,6 @@ uses src/subvolume -> src/worktree_copying
 uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/invocation
 uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/invocation/typed_network_command_relay
 uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/kept_references
-uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/lfs
 uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/lock
 uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/merge
 uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names
@@ -1350,6 +1338,7 @@ uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/st
 uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/subvolume
 uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/transaction
 uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
+uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/uploading_large_files
 uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
 uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/the_background_commit_helper/after_commit_work_of_the_service -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
@@ -1390,7 +1379,6 @@ uses src/the_commit_command -> src/commit
 uses src/the_commit_command -> src/fix_packages_after_copying_a_folder/repairing_installed_packages
 uses src/the_commit_command -> src/health
 uses src/the_commit_command -> src/invocation
-uses src/the_commit_command -> src/lfs
 uses src/the_commit_command -> src/merge
 uses src/the_commit_command -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
 uses src/the_commit_command -> src/reading_what_git_saved_on_disk/finding_the_git_folders
@@ -1405,6 +1393,7 @@ uses src/the_commit_command -> src/transaction
 uses src/the_commit_command -> src/understanding_the_git_command_you_typed/reading_options_the_way_git_does
 uses src/the_commit_command -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
 uses src/the_commit_command -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
+uses src/the_commit_command -> src/uploading_large_files
 uses src/the_commit_command -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/the_commit_command -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
 uses src/the_commit_command -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
@@ -1435,6 +1424,20 @@ uses src/understanding_the_git_command_you_typed/what_each_git_command_accepts -
 uses src/understanding_the_git_command_you_typed/what_each_git_command_accepts -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
 uses src/understanding_the_git_command_you_typed/what_each_git_command_accepts -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/understanding_the_git_command_you_typed/what_each_git_command_accepts -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
+uses src/uploading_large_files -> src/commit
+uses src/uploading_large_files -> src/invocation
+uses src/uploading_large_files -> src/lock
+uses src/uploading_large_files -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
+uses src/uploading_large_files -> src/process
+uses src/uploading_large_files -> src/push
+uses src/uploading_large_files -> src/repo_read
+uses src/uploading_large_files -> src/running_the_real_git_program/git_settings_read_once
+uses src/uploading_large_files -> src/service
+uses src/uploading_large_files -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
+uses src/uploading_large_files -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
+uses src/uploading_large_files -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
+uses src/uploading_large_files -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
+uses src/uploading_large_files -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service -> src/lock
 uses src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
 uses src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service -> src/process
@@ -1448,8 +1451,9 @@ uses src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_co
 uses src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service -> src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests
 uses src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps -> src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service
-uses src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person -> src/lfs
+uses src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person -> src/service
+uses src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person -> src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files
 uses src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file -> src/invocation
 uses src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file -> src/the_background_commit_helper/landing_commits
 uses src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file -> src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service
@@ -1472,7 +1476,6 @@ uses src/worktree -> src/health
 uses src/worktree -> src/index
 uses src/worktree -> src/invocation
 uses src/worktree -> src/kept_references
-uses src/worktree -> src/lfs
 uses src/worktree -> src/lock
 uses src/worktree -> src/merge
 uses src/worktree -> src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names
@@ -1494,6 +1497,7 @@ uses src/worktree -> src/the_background_commit_helper/landing_commits
 uses src/worktree -> src/transaction
 uses src/worktree -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
 uses src/worktree -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
+uses src/worktree -> src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files
 uses src/worktree -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/worktree -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
 uses src/worktree -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file

@@ -35,10 +35,10 @@ use crate::invocation::forwarded_command::{
     resolve_forwarded_command,
 };
 /// The branches the push's discovery already read from its destination.
-use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
+use crate::uploading_large_files::lfs_destination_confirms_tracking_refs::DestinationHeads;
 /// Whether this repository asks for the upload at all.
-use crate::lfs::lfs_pre_push::uses_lfs;
-use crate::lfs::lfs_upload_settings::settings_from_snapshot;
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::uses_lfs;
+use crate::uploading_large_files::settings_the_upload_plan_reads::settings_from_snapshot;
 use crate::lock::forwarded_lock_notice::{
     forwarded_lock_notice,
     is_covered,

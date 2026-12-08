@@ -13125,7 +13125,7 @@ whose own syntax the Bourne form is not,
 then `ssh-add`,
 or `ssh-add <key file>` for a key outside the agent's default list),
 or to use a key without a passphrase
-(`reads_as_a_key_failure` and `login_needed_message` in `src/lfs/lfs_pre_push.rs`,
+(`reads_as_a_key_failure` and `login_needed_message` in `src/uploading_large_files/when_a_push_needs_the_large_file_upload.rs`,
 from OpenSSH's own `Permission denied (publickey)`,
 which a server that simply does not accept the key prints as well,
 so the sentence says the key was refused or could not be unlocked).
@@ -13147,7 +13147,7 @@ a host key is not a credential the push lacked,
 and no retry adds one.
 Where the wrapper owns the child,
 the upload's explanation and the push's failure record print one sentence
-(`host_key_not_known_sentence` in `src/lfs/lfs_pre_push.rs`,
+(`host_key_not_known_sentence` in `src/uploading_large_files/when_a_push_needs_the_large_file_upload.rs`,
 read from OpenSSH's own words by `reads_as_unknown_host_key`,
 which holds only when every line of the transcript that names a host key or a certificate is an unknown key's own,
 leaving out OpenSSH's own debug lines and the words inside single quotes
@@ -13184,7 +13184,7 @@ and `main` reads those two the same way.
 The sentence's way to add the key is wrong for them and its way to connect once is right,
 and a transcript at that level cannot tell either from an unknown key.
 The sentence names the host when the wrapper can answer which one it is
-(`ssh_host` in `src/lfs/lfs_upload_explanations.rs`,
+(`ssh_host` in `src/uploading_large_files/lfs_upload_explanations.rs`,
 from the program's own words or from a destination written as a URL),
 because an LFS server may live on another host than the Git remote;
 a push's own words for this refusal name no host,
@@ -14424,10 +14424,10 @@ covers only the part of the list that went in.
 
 The two waits of the LFS upload a typed push runs are bounded,
 each through the twin the auto-push's upload already used:
-the interactive `git-lfs push` (`src/lfs/lfs_upload.rs`)
+the interactive `git-lfs push` (`src/uploading_large_files/running_the_large_file_upload.rs`)
 through the bounded push's own wait (`src/push/bounded_push.rs`,
 `wait_until_done_noting`),
-and the upload plan's Git questions (`src/lfs/lfs_interactive.rs`)
+and the upload plan's Git questions (`src/uploading_large_files/large_file_step_before_a_typed_push.rs`)
 through the bounded query (`src/push/bounded_query.rs`),
 which is the meter with no wall clock that the push's own queries use.
 The window is the push's stall window in both,
@@ -14450,7 +14450,7 @@ with `git lfs push --all <remote>` as its way forward because a typed push has n
 What closes that shape's login case is the never-prompt pair:
 a missing login fails at once instead of leaving the connection's wait with nothing to answer it.
 The refusal that follows a login failure says what the wrapper did about prompting:
-`login_needed_message` (`src/lfs/lfs_pre_push.rs`) reads as a key failure when OpenSSH refused a key
+`login_needed_message` (`src/uploading_large_files/when_a_push_needs_the_large_file_upload.rs`) reads as a key failure when OpenSSH refused a key
 (`reads_as_a_key_failure`),
 and every refusal says the wrapper never lets a command ask for a credential,
 with `GIT_ASKPASS` set to the empty string,
@@ -16868,7 +16868,7 @@ and the upstream a push follows comes from that one read.
   The upload is the exception,
   because its server is not the push's destination:
   a stop of an upload names the LFS endpoint git-lfs itself picks for a push
-  (`lfs_server_of` in `src/lfs/lfs_upload_plan.rs`),
+  (`lfs_server_of` in `src/uploading_large_files/what_the_large_file_upload_sends.rs`),
   in git-lfs 3.8.1's own order
   (`lfsapi/endpoint_finder.go:93-140` for `getEndpoint` and `RemoteEndpoint`,
   `:190-201` for `GitRemoteURL`):
@@ -17312,7 +17312,7 @@ its locks swept,
 nothing local changed,
 and the commit stays saved
 (`src/push/stop_cause_and_words.rs`,
-`src/lfs/lfs_upload_explanations.rs`).
+`src/uploading_large_files/lfs_upload_explanations.rs`).
 
 Where the rule applies:
 the push,
@@ -17321,7 +17321,7 @@ and the Git LFS upload,
 which are the run's three network faces
 (`src/push/bounded_push.rs`,
 `run_bounded_push_awaiting`,
-`src/lfs/lfs_upload.rs`,
+`src/uploading_large_files/running_the_large_file_upload.rs`,
 `await_upload`).
 Each takes the floor from the environment the run was given,
 so the commit service's pushes are judged by the floor of the environment the service was started
@@ -19502,7 +19502,7 @@ The step:
   with the secrets of every URL replaced by `<credentials>` (standard output stays
   the caller's).
   At most 4 MiB of it is relayed (`MAX_RELAYED_BYTES`,
-  `src/lfs/lfs_upload_explanations.rs`),
+  `src/uploading_large_files/lfs_upload_explanations.rs`),
   and the cut falls on a line break:
   only whole lines are relayed,
   and a line the cap ends inside is dropped whole,
@@ -19522,7 +19522,7 @@ The step:
   masking text that was already masked changes nothing and writes no mask twice,
   because the auto-push masks an attempt where it is made and again where it is written down.
   What counts as a secret is one rule for every line the wrapper prints or journals,
-  in `src/lfs/lfs_output_mask.rs`:
+  in `src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/hiding_passwords_in_urls.rs`:
   the userinfo of the URL,
   which ends at the last `@` of its authority;
   every path segment of `MASKED_SEGMENT_LENGTH` characters or more,
@@ -19537,7 +19537,7 @@ The step:
   `info`,
   `Org` and `Repo.git` are,
   so a capital and a digit are shown and a longer segment is hidden
-  (`MASKED_SEGMENT_LENGTH` in `src/lfs/lfs_output_mask.rs`);
+  (`MASKED_SEGMENT_LENGTH` in `src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/hiding_passwords_in_urls.rs`);
   and every value of its query and of its fragment,
   with a key kept only while it is a plain label,
   as the incident's `lfs.<url>.locksverify` key name was not.
@@ -19680,7 +19680,7 @@ The step:
   install-or-remove explanation and exits with status 1,
   and a `git-lfs` the lookup found and the system refused to start is reported as found,
   with the file it found and the operating system's own error
-  (`start_failed_message` in `src/lfs/lfs_pre_push.rs`),
+  (`start_failed_message` in `src/uploading_large_files/when_a_push_needs_the_large_file_upload.rs`),
   because a program that is there is not missing and its reader would go looking at a `PATH` that is right.
   Which folders that search reads is the push's own list.
   A typed push reads the environment of that command.
@@ -19790,7 +19790,7 @@ The step:
   the upload's own server,
   which is the LFS endpoint and not the push's destination.
   It is the endpoint git-lfs itself picks
-  (`lfs_server_of` in `src/lfs/lfs_upload_plan.rs`,
+  (`lfs_server_of` in `src/uploading_large_files/what_the_large_file_upload_sends.rs`,
   in the order stated under "A connected stop names the server it waited for"),
   read by the upload plan from the configuration it already reads,
   with any userinfo left out.

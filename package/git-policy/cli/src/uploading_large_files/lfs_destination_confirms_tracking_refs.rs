@@ -42,7 +42,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The read-only Git questions,
 /// and the answers their callers read.
-use crate::lfs::lfs_upload_settings::{
+use crate::uploading_large_files::settings_the_upload_plan_reads::{
     Query,
     QueryAwaiting,
 };

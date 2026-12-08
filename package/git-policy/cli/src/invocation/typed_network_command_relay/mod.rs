@@ -388,7 +388,7 @@ pub fn relay_when_ssh_carries(
 ///  the parent that owned the child is this process still,
 ///  so it is the one to name it
 ///  (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`,
-///  and the reading `lfs/lfs_pre_push.rs`).
+///  and the reading `uploading_large_files/when_a_push_needs_the_large_file_upload.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

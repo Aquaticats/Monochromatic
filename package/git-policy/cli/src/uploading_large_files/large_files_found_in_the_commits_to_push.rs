@@ -35,15 +35,15 @@
 
 #![cfg(unix)]
 
-use crate::lfs::lfs_pointer::{
-    Verdict,
-    decode_pointer,
-};
-use crate::lfs::lfs_pointer_scan_object_reads::Scan;
 use crate::repo_read::repo_read_object::ObjectKind;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 use crate::repo_read::the_fields_and_subject_of_a_commit::CommitFields;
+use crate::uploading_large_files::is_a_blob_a_large_file_pointer::{
+    Verdict,
+    decode_pointer,
+};
+use crate::uploading_large_files::lfs_pointer_scan_object_reads::Scan;
 use std::collections::{
     BTreeSet,
     HashMap,
@@ -255,5 +255,5 @@ pub fn new_pointer_objects(
 
 /// The scan is controlled in the test module.
 #[cfg(test)]
-#[path = "lfs_pointer_scan_tests.rs"]
+#[path = "large_files_found_in_the_commits_to_push_tests.rs"]
 mod tests;

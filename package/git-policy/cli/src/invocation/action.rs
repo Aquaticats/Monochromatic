@@ -10,13 +10,13 @@
 //! // type Action = { kind: 'forward'; ... } | { kind: 'exit'; code: number; stdout: string; stderr: string };
 //! ```
 
-/// The branches a destination reported,
-/// which the upload plan of the same push reads.
-use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
 /// `PathBuf` is an owned filesystem path of raw OS bytes.
 use crate::lock::index_writer_forward::CoordinatedForward;
 /// What a command that only finishes hands back.
 use crate::running_the_real_git_program::starting_git_and_describing_a_run::a_finished_command::Finished;
+/// The branches a destination reported,
+/// which the upload plan of the same push reads.
+use crate::uploading_large_files::lfs_destination_confirms_tracking_refs::DestinationHeads;
 use crate::worktree::worktree_command_facts::CopyFacts;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`

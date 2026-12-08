@@ -838,7 +838,7 @@ fn a_silent_open_connection_is_ended_at_the_connected_window() {
     );
     // The words of the stop name the window that fired, and never offer the stall setting as its remedy: the setting does
     //  not change the connected window, so advice to set it sends its reader to a limit that cannot be moved.
-    let words: String = crate::lfs::lfs_upload_explanations::stopped_upload_words(
+    let words: String = crate::uploading_large_files::lfs_upload_explanations::stopped_upload_words(
         &StopCause::Stalled(report),
         None,
     );

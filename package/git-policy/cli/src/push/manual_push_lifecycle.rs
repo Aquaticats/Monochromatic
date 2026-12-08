@@ -32,7 +32,7 @@ use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side:
 };
 /// The branches a destination reported,
 /// which the upload plan of the same push reads.
-use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
+use crate::uploading_large_files::lfs_destination_confirms_tracking_refs::DestinationHeads;
 /// The probe,
 /// the published set and the range,
 /// and the candidate request they feed.

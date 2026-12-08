@@ -24,20 +24,20 @@
 
 /// The invocation's environment values.
 use crate::invocation::child_environment::environment_value;
+/// The table-driven read of a push's options.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::parse_push_region;
+/// The folders searched and the refusal that names them.
+use crate::uploading_large_files::lfs_program_search::{
+    ProgramSearch,
+    missing_program_message,
+};
 /// The hook switch,
 /// the lookup and the refusal text.
-use crate::lfs::lfs_pre_push::{
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::{
     hook_switched_off,
     program_on_path,
     skip_requested,
 };
-/// The folders searched and the refusal that names them.
-use crate::lfs::lfs_program_search::{
-    ProgramSearch,
-    missing_program_message,
-};
-/// The table-driven read of a push's options.
-use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::parse_push_region;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 
@@ -73,5 +73,5 @@ pub fn lfs_refusal(
 
 /// The refusal is controlled in the test module.
 #[cfg(test)]
-#[path = "lfs_push_precheck_tests.rs"]
+#[path = "can_the_large_file_upload_start_tests.rs"]
 mod tests;

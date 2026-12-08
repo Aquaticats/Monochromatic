@@ -31,7 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     remove_within,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_commit_scratch;
-use crate::lfs::lfs_pre_push::uses_lfs;
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::uses_lfs;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::service::service_protocol_messages_and_name_checks::{Change, Cleanup};
 use crate::transaction::transaction_journal::{

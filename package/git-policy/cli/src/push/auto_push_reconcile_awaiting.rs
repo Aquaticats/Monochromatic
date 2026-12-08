@@ -25,7 +25,7 @@
 /// The diagnostic log of the wrapper.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The awaited push of one merge.
-use crate::lfs::lfs_bounded_push::run_push_awaiting;
+use crate::uploading_large_files::push_preceded_by_large_file_upload::run_push_awaiting;
 use crate::push::auto_push_destination::read_destination_awaiting;
 use crate::push::auto_push_destination_settings::Destination;
 /// The words of a push that says its update is stale,

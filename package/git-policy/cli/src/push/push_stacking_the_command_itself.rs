@@ -17,17 +17,17 @@
 
 /// The environment of a Git child.
 use crate::invocation::child_environment::environment_with_overlay;
-/// The check that the upload can start,
-/// what the upload sends,
-/// and its run.
-use crate::lfs::lfs_interactive::{
-    InteractiveUpload,
-    upload_first,
-};
 /// The coordinator's Git.
 use crate::push::auto_push_single_flight::PushGit;
 /// The destination and object names the push would send.
 use crate::push::manual_push_update_and_query_limits::PushUpdate;
+/// The check that the upload can start,
+/// what the upload sends,
+/// and its run.
+use crate::uploading_large_files::large_file_step_before_a_typed_push::{
+    InteractiveUpload,
+    upload_first,
+};
 use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
 /// The settled or plain run of the forwarded command.
 use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;

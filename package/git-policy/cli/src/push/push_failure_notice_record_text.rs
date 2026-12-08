@@ -22,7 +22,7 @@ use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_nam
 /// because a record written before the rename carries the earlier spelling of its first line.
 use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER;
 /// Import the rule that masks the credentials of every URL in a remote's words.
-use crate::lfs::lfs_output_mask::mask_url_secrets_text;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
 /// Import the reversible key a branch name becomes in a file name,
 /// and the reader that finds a kept name under a Git directory.
 use crate::push::auto_push_branch_key::{

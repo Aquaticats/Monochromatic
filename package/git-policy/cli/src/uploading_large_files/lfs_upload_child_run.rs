@@ -35,20 +35,20 @@ use crate::invocation::forwarding::{
     outcome_of,
 };
 /// The masked head of the program's own words.
-use crate::lfs::lfs_output_mask::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::{
     MaskedHead,
     mask_url_secrets_within,
 };
 /// The program lookup,
 /// and the refusal a program that could not be started prints.
-use crate::lfs::lfs_pre_push::{
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::{
     find_program,
     start_failed_message,
 };
 /// The cap on the bytes of a child's standard error that are relayed.
-use crate::lfs::lfs_upload_explanations::MAX_RELAYED_BYTES;
+use crate::uploading_large_files::lfs_upload_explanations::MAX_RELAYED_BYTES;
 /// What to upload.
-use crate::lfs::lfs_upload_plan_itself::UploadPlan;
+use crate::uploading_large_files::lfs_upload_plan_itself::UploadPlan;
 /// The locks a stopped child leaves,
 /// none of which the upload claims.
 use crate::lock::stopped_git_locks::LockLedger;

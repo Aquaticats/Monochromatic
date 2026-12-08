@@ -22,7 +22,6 @@
 //! ```
 #![cfg(unix)]
 
-use crate::lfs::lfs_bounded_push::run_push;
 /// The push that clears a stale reference lock before it runs.
 use crate::lock::push_lock_clearing::run_bounded_push;
 use crate::push::auto_push_single_flight::PushGit;
@@ -43,6 +42,7 @@ use crate::testing::test_support::{
     git_text,
     scratch_environment,
 };
+use crate::uploading_large_files::push_preceded_by_large_file_upload::run_push;
 use std::ffi::OsString;
 use std::io::Read;
 use std::net::TcpListener;

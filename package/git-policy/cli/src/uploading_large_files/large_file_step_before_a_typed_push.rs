@@ -28,29 +28,6 @@ use crate::invocation::forwarding::git_command;
 /// the wrapper's own work,
 /// not the person's command.
 use crate::invocation::hooks_off::StartOwner;
-/// What to upload.
-/// What to upload,
-/// and the destination branches the push's discovery already read.
-use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
-/// Narrows the plan to the objects the push introduces.
-use crate::lfs::lfs_object_plan::narrow_plan;
-/// The refusal texts.
-use crate::lfs::lfs_pre_push::plan_failed_message;
-/// The pre-check that the program can start.
-use crate::lfs::lfs_push_precheck::lfs_refusal;
-/// The upload itself.
-use crate::lfs::lfs_upload::{
-    run_upload_interactive,
-    submodule_notice,
-};
-use crate::lfs::lfs_upload_plan::plan_upload;
-use crate::lfs::lfs_upload_plan_itself::UploadPlan;
-use crate::lfs::lfs_upload_settings::{
-    GitQuery,
-    PlanError,
-    Settings,
-    read_settings,
-};
 use crate::push::bounded_query::{
     query_window,
     run_bounded_query,
@@ -61,6 +38,29 @@ use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// The repository found from the files.
 use crate::repo_read::git_system_config::with_real_git;
 use crate::repo_read::repo_read_layout::read_layout_after_success_for;
+/// The pre-check that the program can start.
+use crate::uploading_large_files::can_the_large_file_upload_start::lfs_refusal;
+/// Narrows the plan to the objects the push introduces.
+use crate::uploading_large_files::exact_large_files_a_push_introduces::narrow_plan;
+/// What to upload.
+/// What to upload,
+/// and the destination branches the push's discovery already read.
+use crate::uploading_large_files::lfs_destination_confirms_tracking_refs::DestinationHeads;
+use crate::uploading_large_files::lfs_upload_plan_itself::UploadPlan;
+/// The upload itself.
+use crate::uploading_large_files::running_the_large_file_upload::{
+    run_upload_interactive,
+    submodule_notice,
+};
+use crate::uploading_large_files::settings_the_upload_plan_reads::{
+    GitQuery,
+    PlanError,
+    Settings,
+    read_settings,
+};
+use crate::uploading_large_files::what_the_large_file_upload_sends::plan_upload;
+/// The refusal texts.
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::plan_failed_message;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Standard error as a writable stream.
@@ -250,5 +250,5 @@ pub fn upload_first(request: &InteractiveUpload<'_>) -> Option<i32> {
 
 /// The questions are controlled in the test module.
 #[cfg(test)]
-#[path = "lfs_interactive_tests.rs"]
+#[path = "large_file_step_before_a_typed_push_tests.rs"]
 mod tests;

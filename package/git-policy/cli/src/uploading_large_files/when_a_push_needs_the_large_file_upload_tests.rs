@@ -6,21 +6,21 @@
 //! the `PATH` lookup and the explanation texts.
 
 use super::*;
-use crate::lfs::lfs_pre_push_host_key_refusal::reads_as_unknown_host_key;
-/// The list,
-/// its sources and the refusal that names them,
-/// which the sibling file holds.
-use crate::lfs::lfs_program_search::{
-    PUSH_FROM_SERVICE,
-    PUSH_FROM_THE_REQUEST,
-    ProgramSearch,
-    missing_program_message,
-};
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
 use crate::testing::test_support::fixture_executable::executable;
+use crate::uploading_large_files::lfs_pre_push_host_key_refusal::reads_as_unknown_host_key;
+/// The list,
+/// its sources and the refusal that names them,
+/// which the sibling file holds.
+use crate::uploading_large_files::lfs_program_search::{
+    PUSH_FROM_SERVICE,
+    PUSH_FROM_THE_REQUEST,
+    ProgramSearch,
+    missing_program_message,
+};
 use std::path::PathBuf;
 
 /// A snapshot of `git config --list -z --show-scope` built from `(scope, key, value)` triples.
@@ -420,7 +420,7 @@ fn the_missing_program_message_names_the_list_the_command_that_asked_gave() {
     ]);
     assert_eq!(
         from_the_request.source,
-        crate::lfs::lfs_program_search::ProgramSearchSource::TheCommandThatAsked,
+        crate::uploading_large_files::lfs_program_search::ProgramSearchSource::TheCommandThatAsked,
         "the request's list is the one named"
     );
     let message: String = missing_program_message(&from_the_request);

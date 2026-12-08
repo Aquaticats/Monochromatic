@@ -25,21 +25,21 @@
 /// What to upload and the bounded run of it.
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// Narrows the plan to the objects the push introduces.
-use crate::lfs::lfs_object_plan::narrow_plan;
-use crate::lfs::lfs_pre_push::plan_failed_message;
+use crate::uploading_large_files::exact_large_files_a_push_introduces::narrow_plan;
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::plan_failed_message;
 /// The check that the program can start.
-use crate::lfs::lfs_push_precheck::lfs_refusal;
-use crate::lfs::lfs_upload::{
+use crate::uploading_large_files::can_the_large_file_upload_start::lfs_refusal;
+use crate::uploading_large_files::running_the_large_file_upload::{
     refused_job,
     run_upload_bounded,
     run_upload_bounded_awaiting,
 };
-use crate::lfs::lfs_upload_plan::plan_upload;
+use crate::uploading_large_files::what_the_large_file_upload_sends::plan_upload;
 /// The same plan,
 /// worked out with every wait on the runtime.
-use crate::lfs::lfs_upload_plan_awaiting::plan_upload_awaiting;
-use crate::lfs::lfs_upload_plan_itself::UploadPlan;
-use crate::lfs::lfs_upload_settings::{
+use crate::uploading_large_files::lfs_upload_plan_awaiting::plan_upload_awaiting;
+use crate::uploading_large_files::lfs_upload_plan_itself::UploadPlan;
+use crate::uploading_large_files::settings_the_upload_plan_reads::{
     GitQuery,
     GitQueryAwaiting,
     PlanError,

@@ -64,7 +64,7 @@ const CHILD_VARIABLE: &str = "CLI_GIT_REAL_GIT_LFS_CONTROL_CHILD";
 fn the_program_the_controls_look_for_is_the_one_the_wrapper_runs() {
     assert_eq!(
         PROGRAM,
-        crate::lfs::lfs_pre_push::LFS_PROGRAM,
+        crate::uploading_large_files::when_a_push_needs_the_large_file_upload::LFS_PROGRAM,
         "the test support names the program the wrapper runs"
     );
 }

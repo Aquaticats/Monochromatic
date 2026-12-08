@@ -26,7 +26,7 @@
 use super::service_work_handlers_and_verdicts::Verdict;
 use crate::invocation::child_environment::environment_with_overlay;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
-use crate::lfs::lfs_pre_push::uses_lfs;
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::uses_lfs;
 use crate::push::auto_push_single_flight::PushGit;
 /// The synchronous configuration read,
 /// which only the control that builds the push's Git without the runtime asks.
