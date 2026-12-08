@@ -2338,7 +2338,6 @@ foundation::common_directory_of_a_git_directory fn bytes_named
 foundation::common_directory_of_a_git_directory fn common_directory_named_by
 foundation::common_directory_of_a_git_directory fn common_directory_of
 foundation::diagnostic_lines_off_the_calling_thread const QUEUED_LINES
-foundation::diagnostic_lines_off_the_calling_thread const WAIT_BEFORE_AN_EXIT
 foundation::diagnostic_lines_off_the_calling_thread fn write
 foundation::diagnostic_lines_off_the_calling_thread fn write_bytes
 foundation::diagnostic_log fn debug
@@ -2586,17 +2585,17 @@ foundation::scratch_entry_removal enum Removal
 foundation::scratch_entry_removal fn Removal::finished
 foundation::scratch_entry_removal fn remove_within
 foundation::scratch_entry_removal fn unfinished_removals
-foundation::scratch_location const REPOSITORY_SCRATCH_NAME
-foundation::scratch_location const SCRATCH_REFRESH_EVERY
+foundation::scratch_location const SCRATCH_FOLDER
 foundation::scratch_location fn prepare_commit_scratch
 foundation::scratch_location fn prepare_repository_scratch
 foundation::scratch_location fn prepare_repository_scratch_for_a_commit
 foundation::scratch_location fn prepare_user_scratch
-foundation::scratch_location fn renew
 foundation::scratch_location fn scratch_file
 foundation::scratch_location fn state_directory
 foundation::scratch_location fn sweep_repository_scratch
 foundation::scratch_location fn user_scratch_path
+foundation::scratch_location_renewal const SCRATCH_REFRESH_EVERY
+foundation::scratch_location_renewal fn renew
 foundation::side_by_side_on_the_current_task enum AnAnswer
 foundation::side_by_side_on_the_current_task fn AnswersAsTheyCome::starting
 foundation::side_by_side_on_the_current_task fn AnswersAsTheyCome::the_next_answer
@@ -2622,7 +2621,6 @@ foundation::test_only_switches fn text
 foundation::test_only_switches fn value
 foundation::test_only_switches fn value_in
 foundation::the_build_of_the_process_runtime const BUILD_DEADLINE
-foundation::the_build_of_the_process_runtime const SLOW_BUILD_VARIABLE
 foundation::the_build_of_the_process_runtime fn build_with_deadline
 foundation::the_claim_a_job_takes_before_running_it fn TheClaimOnAJobsWork::new
 foundation::the_claim_a_job_takes_before_running_it fn TheClaimOnAJobsWork::the_job_takes_it
@@ -6729,7 +6727,6 @@ repair::package_repair_prewarm fn hand_over_with
 repair::package_repair_prewarm fn item_of
 repair::package_repair_prewarm fn object_name_of
 repair::package_repair_prewarm struct PrewarmEntry
-repair::package_repair_prewarm_job fn prewarm_awaiting
 repair::package_repair_relink field NotTaken::queued
 repair::package_repair_relink field NotTaken::reason
 repair::package_repair_relink field WrittenRecord::id
@@ -6743,7 +6740,6 @@ repair::package_repair_relink_failure const FAILURE_DIRECTORY
 repair::package_repair_relink_failure fn forget
 repair::package_repair_relink_failure fn recall
 repair::package_repair_relink_failure fn remember
-repair::package_repair_relink_job fn relink_awaiting
 repair::package_repair_relink_notice const NOTICE_DIRECTORY
 repair::package_repair_relink_notice fn git_dir_of_a_worktree
 repair::package_repair_relink_notice fn notice_for_given_up
@@ -13516,7 +13512,6 @@ push::push_progress enum Patience
 #   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
 #   publishes the patience the environment asks for, which the program's push wait and the LFS upload read
 #       (`3bb1d77071` published it at `push::push_deadline_and_patience_settings`)
-push::push_progress fn push_patience
 #   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
 #   publishes the ceiling a repair tool is ended at, which the program's wait-ceiling control compares a repair
 #       notice bound against (`95c46239e7` published it at `service::wait_ceilings`)
@@ -13691,3 +13686,50 @@ worktree_clone_mount_handler::handler_mode_words const RECORD_CHECKOUT_WORD
 #       `give_service_environment` and reads the point's name in its own assertion, exactly as that target reads
 #       `FAULT_VARIABLE` and the fault points, so nothing narrower reaches the caller. Nothing outside a build with
 #       `test-only-switches` reads either switch, and no release behaviour depends on any of them.
+
+# What changed on 2026-12-08, in the round that hands the program's ceilings and its names in as the libraries'
+#       callers' arguments: nine names joined the list and one left it. `foundation::scratch_location`'s
+#       `ScratchPlaceNames` and its four fields are published because the program states the names a library keeps
+#       scratch under, as one value it builds in `wrapper_names_old_and_new::SCRATCH_PLACES`; that constant is the
+#       same decision on the other side. `WatchTerms::message_prefix` and `ChildWaitFacts::prefix` are the words a
+#       program's notices begin with, which a library cannot spell (`PushStopWords::message_prefix` says the same and
+#       takes `pub(crate)`, because nothing outside this crate builds a stop's words), and
+#       `push_deadline_and_patience_settings::push_patience` moved out of the library's own file, so its line moves
+#       with it: `push::push_progress fn push_patience` left the list. Every other name the round added takes
+#       `pub(crate)`, because nothing outside this crate reads it.
+foundation::scratch_location field ScratchPlaceNames::earlier_repository_folder
+foundation::scratch_location field ScratchPlaceNames::message_prefix
+foundation::scratch_location field ScratchPlaceNames::repository_folder
+foundation::scratch_location field ScratchPlaceNames::state_folder
+foundation::scratch_location struct ScratchPlaceNames
+foundation::wrapper_names_old_and_new const SCRATCH_PLACES
+push::child_watch_clock_marks_and_stopping field WatchTerms::message_prefix
+push::push_deadline_and_patience_settings fn push_patience
+push::wait_progress field ChildWaitFacts::prefix
+
+# What changed on 2026-12-08, in the resumed run of the round that hands the program's ceilings and its names to its
+#       libraries' callers: thirteen names joined the list and four left it. `DiagnosticWords`, its two fields and
+#       `state_the_words` are the words and the bound the program states once for its diagnostics, and
+#       `the_build_of_the_process_runtime::state_the_pause` with `invocation::entry`'s `RUNTIME_BUILD_PAUSE_VARIABLE`
+#       and `the_pause_a_control_states` are the pause a control arms, read by the program because the switch is the
+#       program's. `RepairEnvironment::connected_window` and `ToolLimits::connected_window` carry the window a repair
+#       tool whose connection is open is judged at, which the program fills with its own figure. In the lock's Windows
+#       route, `RESTART_MANAGER_TARGET_VARIABLE`, `THE_TARGET_PLACEHOLDER`, `the_holder_scan` and
+#       `the_bounded_holder_scan` are the variable's name, the script's placeholder and the one function value the
+#       program hands in, and they are published because a control or another crate's target reads them.
+#       `WAIT_BEFORE_AN_EXIT` of the diagnostics, `SLOW_BUILD_VARIABLE`, `prewarm_awaiting` and `relink_awaiting` left:
+#       the first with the queue's words, the second into the program, and the last two with the environment a
+#       library may no longer read.
+foundation::diagnostic_lines_off_the_calling_thread fn state_the_words
+foundation::diagnostic_lines_off_the_calling_thread struct DiagnosticWords
+foundation::diagnostic_lines_off_the_calling_thread field DiagnosticWords::longest_wait
+foundation::diagnostic_lines_off_the_calling_thread field DiagnosticWords::message_prefix
+foundation::the_build_of_the_process_runtime fn state_the_pause
+invocation::entry const RUNTIME_BUILD_PAUSE_VARIABLE
+invocation::entry fn the_pause_a_control_states
+lock::index_lock_evidence const RESTART_MANAGER_TARGET_VARIABLE
+lock::index_lock_evidence fn the_bounded_holder_scan
+lock::index_lock_evidence fn the_holder_scan
+lock::index_lock_holders const THE_TARGET_PLACEHOLDER
+repair::package_repair_command_answers field ToolLimits::connected_window
+repair::package_repair_request field RepairEnvironment::connected_window

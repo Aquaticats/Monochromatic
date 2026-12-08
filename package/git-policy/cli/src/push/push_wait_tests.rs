@@ -231,6 +231,7 @@ fn push_clock(pid: u32) -> Clock {
         pid,
         Patience::Progress {
             stall: STALL_WINDOW,
+            connected: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         },
         crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
     );

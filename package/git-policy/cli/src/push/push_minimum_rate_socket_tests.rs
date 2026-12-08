@@ -326,6 +326,7 @@ fn clock(
         pid,
         Patience::Progress {
             stall: STALL_WINDOW,
+            connected: Duration::ZERO,
         },
         CONNECTED_WINDOW,
     )

@@ -99,7 +99,7 @@
 //! The owner's answer "Wait while connected (Recommended)"
 //!  (2026-11-03) was replaced the same day by "Bound it,
 //! keep retrying":
-//!  a connection that stays open with nothing moving for the window its caller gives ends the run as a stall,
+//!  a connection that stays open with nothing moving for the connected window its caller states ends the run as a stall,
 //! and the
 //!  service's retry plan keeps the push and tries it again.
 //! The rest is pick 5 of `doc/planning/cli-git-shipped-limits-audit.md`,
@@ -124,10 +124,6 @@
 //! const clock = new Clock(child.pid, { stallMs }); while (!exited) { const stop = clock.check(); if (stop) return stop; }
 //! ```
 
-/// Whether a control holds a limit for an ordering it needs first.
-use crate::push::push_deadline_and_patience_settings::push_deadline;
-/// Whether a control holds a limit for an ordering it needs first.
-use crate::push::push_limit_held_for_an_ordering::limit_has_passed;
 use crate::push::push_progress_meter::Meter;
 use crate::push::push_progress_meter::RemoteConnection;
 use crate::push::push_progress_meter::SAMPLE_INTERVAL;
@@ -141,8 +137,6 @@ use crate::push::stop_cause_and_words::{
     StopReport,
     StopWindow,
 };
-/// Operating-system text of the environment a push was started with.
-use std::ffi::OsString;
 /// Time spans and the monotonic clock.
 use std::time::{
     Duration,
@@ -163,7 +157,7 @@ use std::time::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Patience = { kind: 'fixed'; ms: number } | { kind: 'progress'; stallMs: number };
+/// type Patience = { kind: 'fixed'; ms: number } | { kind: 'progress'; stallMs: number; connectedMs: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Patience {
@@ -180,21 +174,13 @@ pub enum Patience {
     Progress {
         /// How long the child may show nothing while no connection is open.
         stall: Duration,
+        /// How long the child may show nothing while its connection to a remote is open,
+        ///  which is the caller's figure:
+        ///  a program that ships no such window hands in a window of its own.
+        connected: Duration,
     },
 }
 
-/// The patience of a push from the environment:
-/// the stall window.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// ({ kind: 'progress', stallMs: pushDeadline(env) })
-/// ```
-pub fn push_patience(environment: &[(OsString, OsString)]) -> Patience {
-    return Patience::Progress {
-        stall: push_deadline(environment),
-    };
-}
 /// What:
 ///  The clock of one bounded child:
 /// it says when the child has stalled or passed its fixed deadline.
@@ -249,7 +235,8 @@ pub struct Clock {
     /// a run that must never end by
     ///  wall time clears it and then goes unjudged where nothing is counted.
     wall_fallback: bool,
-    /// How long a tree with an open connection may show no sign of work before it is stopped (`wait_ceilings.rs`).
+    /// How long a tree with an open connection may show no sign of work before it is stopped,
+    ///  which the caller states in the patience: a fixed patience sets it to zero, because no meter reads it.
     connected_window: Duration,
     /// The least traffic the connection may carry in one connected window and still count as progress (`push_minimum_rate.rs`):
     /// zero while bytes of the transport are progress by themselves,
@@ -282,7 +269,6 @@ impl Clock {
     pub fn start(
         pid: u32,
         patience: Patience,
-        connected_window: Duration,
     ) -> Self {
         let now: Instant = Instant::now();
         let measured: bool = matches!(patience, Patience::Progress { .. }) && system_measures();
@@ -300,7 +286,21 @@ impl Clock {
             wait_noted: false,
             longest_quiet: Duration::ZERO,
             wall_fallback: true,
-            connected_window,
+            // What: a fixed patience judges no connection, so a clock started with one carries a connected window of zero.
+            // Why: the meter that would read it is made only for a run whose patience measures progress, so this window is
+            //      never consulted; it is zero rather than the program's own figure because the caller stated none.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // connectedMs: patience.kind === 'progress' ? patience.connectedMs : 0
+            // ```
+            connected_window: match patience {
+                Patience::Fixed(_fixed) => Duration::ZERO,
+                Patience::Progress {
+                    connected,
+                    ..
+                } => connected,
+            },
             minimum_rate: 0,
             carried: 0,
         };
@@ -419,12 +419,21 @@ impl Clock {
         now: Instant,
     ) -> Option<StopCause> {
         let elapsed: Duration = now.duration_since(self.started);
+        // What: the stall window of a run that measures progress, or the whole deadline of one that does not.
+        // Why: `Fixed` ends the run by time alone, and its answer leaves this function before any sample is read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (patience.kind === 'fixed') return elapsed >= patience.ms ? Deadline : undefined;
+        // const stall = patience.stallMs;
+        // ```
         let stall: Duration = match self.patience {
             Patience::Fixed(limit) => {
                 return limit_has_passed(elapsed, limit).then_some(StopCause::Deadline);
             }
             Patience::Progress {
                 stall,
+                ..
             } => stall,
         };
         let Some(meter) = self.meter.as_mut() else {
@@ -534,6 +543,118 @@ impl Clock {
     }
 }
 
+/// What:
+///  Where a control says which ordering must have happened before a run's limit may be reached by elapsed time,
+///  which the clock above consults before it ends a run.
+/// Why:
+///  A run stopped at a fixed limit decides *when* it is stopped by the clock alone,
+///  and a control that needs the run to have reached some state first would otherwise bet that the state arrives
+///  inside the limit.
+///  On a loaded host a `strace`-wrapped Git took 2.9 s to take its lock against a 2.5 s limit,
+///  so the run was stopped before the state the control was about to check ever existed
+///  (`doc/troubleshooting/git-policy-cli-stop-lock-controls-wait-on-order-not-time.md`).
+///  A control installs an ordering,
+///  and the limit is held until it holds,
+///  so the stop is decided by the ordering,
+///  and then by the time the control asked for,
+///  never by time alone.
+///  The hold belongs to this file and not to the program,
+///  because a library that read the program's own file for it could not stand beside another program,
+///  and this file names none of them.
+///  Nothing of it is in the release executable,
+///  and the thread-local that carries the hold is compiled out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = holdLimitForAnOrdering({ reached: () => lockExists(), ceilingMs: 18_000 });
+/// // Clock.check(): return elapsed >= limit && !held.isHolding();
+/// ```
+#[cfg(test)]
+use std::cell::RefCell;
+
+/// The ordering a run's limit is held for,
+/// and how long the hold may last.
+#[cfg(test)]
+pub(crate) struct LimitHeldForAnOrdering {
+    /// Whether the ordering the control needs has happened.
+    pub(crate) reached: fn() -> bool,
+    /// How long the limit is held back at most.
+    pub(crate) ceiling: Duration,
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The ordering the limit of a run on this thread is held for,
+    /// and when the hold began;
+    /// nothing outside a control.
+    static LIMIT_HELD_FOR: RefCell<Option<(LimitHeldForAnOrdering, Instant)>> = const { RefCell::new(None) };
+}
+
+/// What:
+///  Puts `held` in force on this thread until the returned guard drops.
+/// Why:
+///   The hold belongs to the control that installed it and to no other:
+/// a run on another thread,
+/// and every run
+///  after the guard drops,
+/// reaches its limit by time as before.
+#[cfg(test)]
+pub(crate) fn hold_limit_for_an_ordering(held: LimitHeldForAnOrdering) -> LimitHoldGuard {
+    LIMIT_HELD_FOR.with(|slot| {
+        *slot.borrow_mut() = Some((held, Instant::now()));
+    });
+    return LimitHoldGuard;
+}
+
+/// Ends the hold of this thread's limit when dropped.
+#[cfg(test)]
+pub(crate) struct LimitHoldGuard;
+
+#[cfg(test)]
+impl Drop for LimitHoldGuard {
+    fn drop(&mut self) {
+        LIMIT_HELD_FOR.with(|slot| {
+            *slot.borrow_mut() = None;
+        });
+    }
+}
+
+/// Whether a control on this thread is holding the limit for an ordering that has not happened yet,
+/// and is still inside its ceiling.
+#[cfg(test)]
+fn limit_is_held() -> bool {
+    let held: Option<bool> = LIMIT_HELD_FOR.with(|slot| {
+        let installed = slot.borrow();
+        let (held, began) = installed.as_ref()?;
+        return Some(began.elapsed() < held.ceiling && !(held.reached)());
+    });
+    return held.unwrap_or(false);
+}
+
+/// Whether `limit` has passed since the run started,
+/// on a run whose control may be holding it for an ordering.
+#[cfg(test)]
+pub(crate) fn limit_has_passed(
+    elapsed: Duration,
+    limit: Duration,
+) -> bool {
+    return elapsed >= limit && !limit_is_held();
+}
+
+/// Whether `limit` has passed since the run started.
+#[cfg(not(test))]
+pub(crate) fn limit_has_passed(
+    elapsed: Duration,
+    limit: Duration,
+) -> bool {
+    return elapsed >= limit;
+}
+
+/// The controls of the hold above,
+///  which stay out of the release executable as the hold does.
+#[cfg(test)]
+#[path = "push_progress_limit_held_for_an_ordering_tests.rs"]
+mod limit_held_for_an_ordering_tests;
 /// Progress behavior is controlled in the test module.
 #[cfg(test)]
 #[path = "push_progress_tests.rs"]
