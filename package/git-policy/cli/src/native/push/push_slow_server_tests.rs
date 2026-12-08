@@ -23,8 +23,9 @@
 #![cfg(unix)]
 
 use crate::lfs::lfs_bounded_push::run_push;
+/// The push that clears a stale reference lock before it runs.
+use crate::lock::push_lock_clearing::run_bounded_push;
 use crate::push::auto_push_single_flight::PushGit;
-use crate::push::bounded_push::run_bounded_push;
 use crate::push::one_push_attempt_and_its_failure::PushAttempt;
 use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
 use crate::push::push_progress::Patience;
