@@ -57,10 +57,6 @@ use crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
 use rustix::process::geteuid;
 use std::path::PathBuf;
 
-/// The record's own read,
-/// which every proof that names a checkout asks.
-pub(super) use super::record_checkout_mode_record_file::read_record;
-
 /// What:
 ///  Run the mode as the release runs it:
 ///  as root,

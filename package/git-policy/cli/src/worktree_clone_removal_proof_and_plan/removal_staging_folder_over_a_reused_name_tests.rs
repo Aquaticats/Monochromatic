@@ -18,7 +18,7 @@
 //! expect(staging.asked).toEqual([thePoolsGuid]);
 //! ```
 
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::binding_name;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;

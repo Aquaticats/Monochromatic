@@ -6,12 +6,14 @@
 //! and an addition on both sides against the empty blob.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
     git_context,
     git_text,
-    remove,
-    repository,
 };
 use std::path::PathBuf;
 

@@ -34,12 +34,9 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 use crate::repo_read::repository_location::RepositoryLocation;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::path::PathBuf;
 

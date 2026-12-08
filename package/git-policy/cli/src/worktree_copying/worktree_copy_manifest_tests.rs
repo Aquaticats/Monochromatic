@@ -7,11 +7,11 @@ use crate::subvolume::fs_mount_options::{
     mount_holding,
     parse_mount_table,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 
 /// A manifest entry shorthand for expected values.
 fn entry(

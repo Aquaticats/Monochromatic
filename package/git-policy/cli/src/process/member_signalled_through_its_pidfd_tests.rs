@@ -19,7 +19,7 @@ const STILL_RUNNING_BOUND: Duration = Duration::from_millis(500);
 
 /// A child of this test process that is nobody's step.
 fn a_sleeper() -> Child {
-    return crate::testing::test_support::spawn_owned(
+    return crate::testing::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("a long-running child");

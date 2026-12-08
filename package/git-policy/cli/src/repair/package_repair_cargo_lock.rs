@@ -65,15 +65,10 @@
 
 /// Import the debug log of the repair.
 use crate::foundation::diagnostic_log::debug;
-/// Import the copy that survives the clean.
-pub(super) use crate::repair::package_repair_cargo_lock_keeping_the_bytes::keep_the_bytes;
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::keep_the_bytes;
 use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
-/// Import the steps that put the checked-out bytes back,
-/// and the answer each of them gives.
-pub(super) use crate::repair::package_repair_cargo_lock_never_replacing::{
-    Restored,
-    replace_the_clean_s_own,
-};
+use crate::repair::package_repair_cargo_lock_never_replacing::Restored;
+use crate::repair::package_repair_cargo_lock_never_replacing::replace_the_clean_s_own;
 /// Import the borrowed and owned filesystem paths a lock is read from and written to.
 use std::path::{
     Path,
@@ -256,19 +251,6 @@ fn put_the_checkout_back(
         (Restored::TheCheckoutIsBack, None) => None,
     };
 }
-
-// The names this module's controls reach through `super::`,
-// re-exported so a control sees the whole module.
-#[cfg(test)]
-pub(super) use crate::repair::package_repair_cargo_lock_names::{
-    STAGING_SUFFIX,
-    copies_directory,
-};
-#[cfg(test)]
-pub(super) use crate::repair::package_repair_cargo_lock_never_replacing::{
-    BETWEEN_THE_READING_AND_THE_RESTORE,
-    THE_NEXT_EXCHANGE_FINDS_ANOTHER_FILESYSTEM,
-};
 
 /// Controls stay out of the release executable.
 #[cfg(test)]

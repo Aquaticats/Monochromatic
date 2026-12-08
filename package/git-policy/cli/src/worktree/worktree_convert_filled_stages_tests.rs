@@ -5,11 +5,11 @@
 //! and a claim this release cannot read refuses rather than rules a container out.
 
 use super::*;
-use crate::testing::test_support::{
-    dead_copy_owner,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
 use crate::worktree_copying::worktree_copy_journal::journal_root;
 use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,

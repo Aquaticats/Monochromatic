@@ -18,7 +18,7 @@
 //! ```
 
 use super::the_removals_cancelling;
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_removal_proof_and_plan::the_self_cancelling_seam::{
     TheRemovalCancelling,

@@ -31,14 +31,16 @@ use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
 use crate::push::push_progress::Patience;
 use crate::push::push_wait_until_done::WAIT_NOTE_PHRASE;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::smart_http_support::SmartHttp;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
     REAL_GIT,
-    fixture,
-    git,
     git_text,
-    remove,
-    repository,
     scratch_environment,
 };
 use std::ffi::OsString;

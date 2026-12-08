@@ -14,7 +14,7 @@
 //! ```
 
 use super::attach_snapshot;
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::os::fd::OwnedFd;
 use std::path::PathBuf;
 

@@ -41,14 +41,16 @@ use crate::landing::work_item_state_directories_and_claim_names::{
 use crate::push::push_retry::PushRetries;
 use crate::push::push_retry_pauses::PLAN_DIRECTORY;
 use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::test_support_wait_bounds::wait_until;
+use crate::testing::test_support::{
     git_context,
     git_text,
-    remove,
-    repository,
-    wait_until,
 };
 use std::path::{
     Path,
@@ -859,7 +861,7 @@ fn side_by_side_measure_the_push_behind_a_queue_that_is_already_running() {
             //  at the load it has.
             std::fs::write(staged.repo.join("b.txt"), b"after the queue\n").expect("file");
             git(staged.repo.as_path(), &["add", "--", "b.txt"]);
-            let committed = crate::testing::test_support::git_output(
+            let committed = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
                 staged.repo.as_path(),
                 &[
                     "commit",

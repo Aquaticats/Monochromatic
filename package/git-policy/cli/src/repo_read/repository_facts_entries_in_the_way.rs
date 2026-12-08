@@ -23,7 +23,7 @@
 /// The paths one `git checkout-index` region writes,
 ///  and the one a `git mv` region writes,
 ///  and the reading that turns their top into the bytes an absolute word is judged against.
-use crate::command::command_discard::{
+use crate::command::command_discard_written_paths::{
     checkout_index_written_paths,
     move_written_paths,
 };
