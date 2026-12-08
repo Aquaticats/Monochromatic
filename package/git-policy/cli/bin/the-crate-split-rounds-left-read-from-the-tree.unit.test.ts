@@ -193,23 +193,70 @@ const FIXTURE_PLACEMENT_ROWS: Readonly<Record<string, readonly [string, string, 
 };
 
 /**
- The groups the fixture's data names, which put the program's folders in group folders one level deep.
+ The folder the fixture's library file stands in, spelled as a module name where the crate name carries hyphens.
  */
-const FIXTURE_GROUPS: Readonly<Record<string, readonly string[]>> = {
-  [PROGRAM_GROUP]: [
-    PLACED_PROGRAM_FOLDER,
-    'the_words_meant_for_this_wrapper',
-  ],
-  [OTHER_PROGRAM_GROUP]: [
-    CHECK_FOLDER,
-    'checking_the_tree',
-  ],
-};
+const SPELLED_FIXTURE_LIBRARY = 'parallel_work_within_a_budget';
 
 /**
- The plan's placement data as a fixture holds it: the rows above, the group map that puts a program folder under its
- group, and a source folder the move has already emptied, so round 7 reads the table without reading a folder that
- stands.
+ The fixture's group file: the shelf of every target folder its tree stands a file in.
+
+ Round 7 reads the whole path of a file from this file and from nothing else, so the fixture holds one. It carries the rows
+ of the folders its tree stands files in, which is what the reading asks it; a fixture's group file needs no row for a
+ folder nothing stands in, and the check that asks for one runs on this checkout alone
+ (`bin/the-group-of-each-target-folder.unit.test.ts`).
+ */
+const FIXTURE_GROUP_FILE = `${JSON.stringify(
+  {
+    target_folders: {
+      [`cli/${PLACED_PROGRAM_FOLDER}`]: {
+        crate: 'cli',
+        folder: PLACED_PROGRAM_FOLDER,
+        stands_under: PROGRAM_GROUP,
+        why: 'The fixture puts this folder under its group.',
+        what_it_holds: 'The fixture\'s command-reading module.',
+      },
+      [`cli/${CHECK_FOLDER}`]: {
+        crate: 'cli',
+        folder: CHECK_FOLDER,
+        stands_under: OTHER_PROGRAM_GROUP,
+        why: 'The fixture puts this folder under its group.',
+        what_it_holds: 'The fixture\'s checks of the tree.',
+      },
+      [`cli/${UNGROUPED_FOLDER}`]: {
+        crate: 'cli',
+        folder: UNGROUPED_FOLDER,
+        stands_under: UNGROUPED_FOLDER,
+        why: 'The fixture keeps this folder as an entry of one folder, which stands under its own name.',
+        what_it_holds: 'The fixture\'s repair of an installed package.',
+      },
+      [`${FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}`]: {
+        crate: FIXTURE_LIBRARY,
+        folder: PLACED_LIBRARY_FOLDER,
+        stands_under: SPELLED_FIXTURE_LIBRARY,
+        why: 'The fixture\'s library stands under its spelled folder until its lift.',
+        what_it_holds: 'The fixture\'s jobs that run side by side.',
+      },
+    },
+    libraries: {
+      [FIXTURE_LIBRARY]: {
+        spelled_as: SPELLED_FIXTURE_LIBRARY,
+        stands: 'lifted',
+        holds_target_folders: true,
+        why: 'The fixture\'s library stands under its spelled folder until its lift.',
+      },
+    },
+  },
+  undefined,
+  2,
+)}
+`;
+
+/**
+ The plan's placement data as a fixture holds it: the rows above and a source folder the move has already emptied, so
+ round 7 reads the table without reading a folder that stands.
+
+ The fixture carries no `after_adopted_crates.program_groups` map: the shelf of each target folder is the project's own
+ file's business, and a fixture whose only group map is the older one would be a tree no reading can place.
  */
 const FIXTURE_PLACEMENTS = `${JSON.stringify(
   {
@@ -217,15 +264,6 @@ const FIXTURE_PLACEMENTS = `${JSON.stringify(
       placements: FIXTURE_PLACEMENT_ROWS,
       folder_placement: {
         'native/already_moved': [{ target: 'cli/later', files: 1, },],
-      },
-    },
-    after_adopted_crates: {
-      program_groups: {
-        entries: {
-          [PROGRAM_GROUP]: PROGRAM_GROUP,
-          [OTHER_PROGRAM_GROUP]: OTHER_PROGRAM_GROUP,
-        },
-        groups: FIXTURE_GROUPS,
       },
     },
   },
@@ -505,6 +543,10 @@ function fixtureFiles(): readonly FixtureFile[] {
       text: FIXTURE_PROGRAM_MANIFEST,
     },
     {
+      path: 'package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json',
+      text: FIXTURE_GROUP_FILE,
+    },
+    {
       path: 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json',
       text: FIXTURE_LIFTED_LIBRARIES,
     },
@@ -517,7 +559,7 @@ function fixtureFiles(): readonly FixtureFile[] {
       text: FIXTURE_FOLDER_RULE,
     },
     {
-      path: `package/git-policy/cli/src/${FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
+      path: `package/git-policy/cli/src/${SPELLED_FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
       text: FIXTURE_SHARED_SOURCE,
     },
     {
@@ -596,37 +638,6 @@ const FIXTURE_OLD_INDEX_FILES: readonly string[] = fixtureFiles()
   },)
   .filter(function isOldIndex(path) {
     return path.endsWith('/mod.rs',);
-  },);
-
-/**
- The program target folders the placement data gives no group, which the line's sentence counts.
- */
-const FIXTURE_UNGROUPED_FOLDERS: readonly string[] = [...new Set(Object.values(FIXTURE_PLACEMENT_ROWS,)
-  .filter(function isProgram(row) {
-    return row[0] === 'cli';
-  },)
-  .map(function folderOf(row) {
-    return row[1];
-  },),),]
-  .filter(function ungrouped(folder) {
-    return !Object.values(FIXTURE_GROUPS,)
-      .some(function holds(children) {
-        return children.includes(folder,);
-      },);
-  },);
-
-/**
- The program target folders the placement data puts under a group, which the line's sentence counts beside the others.
- */
-const FIXTURE_GROUPED_FOLDERS: readonly string[] = [...new Set(Object.values(FIXTURE_PLACEMENT_ROWS,)
-  .filter(function isProgram(row) {
-    return row[0] === 'cli';
-  },)
-  .map(function folderOf(row) {
-    return row[1];
-  },),),]
-  .filter(function grouped(folder) {
-    return !FIXTURE_UNGROUPED_FOLDERS.includes(folder,);
   },);
 
 /**
@@ -799,7 +810,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: `package/git-policy/cli/src/${FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
+        path: `package/git-policy/cli/src/${SPELLED_FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
         text: FIXTURE_SHARED_SOURCE.replace('copy_file_exclusive', 'copy_a_file_that_never_overwrites',),
       },);
     },
@@ -835,7 +846,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: `package/git-policy/cli/src/${FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
+        path: `package/git-policy/cli/src/${SPELLED_FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
         text: FIXTURE_SHARED_SOURCE.replace('pub struct NextCommand {', 'pub struct WhatRunsNextAhread {',),
       },);
     },
@@ -847,7 +858,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: `package/git-policy/cli/src/${FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
+        path: `package/git-policy/cli/src/${SPELLED_FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
         text: `${FIXTURE_SHARED_SOURCE}\npub fn reaches_the_program() -> u8 {\n    return crate::one_module::ONE;\n}\n`,
       },);
     },
@@ -859,7 +870,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: `package/git-policy/cli/src/${FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
+        path: `package/git-policy/cli/src/${SPELLED_FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
         text: `${FIXTURE_SHARED_SOURCE}\npub fn reaches_nothing() -> u8 {\n    return crate::nowhere_at_all::STRAY;\n}\n`,
       },);
     },
@@ -1443,23 +1454,25 @@ await describe({
     },),
 
     it({
-      name: 'round 7 says how many target folders of the program the placement data does not group',
+      name: 'round 7 reads the whole path of every file from the file that names each target folder\'s shelf, and how '
+        + 'many files still stand under the level the plan\'s data spells its paths with',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
         /**
-         The readings of an untouched copy, one of whose program folders the data gives no group.
+         The readings of an untouched copy, whose files stand in the shelves its group file gives them.
          */
         const readings = await withPlantedTree({
-          name: 'split-left-group-counts-',
+          name: 'split-left-group-file-counts-',
           read: readRounds,
         },);
         /**
-         The line round 7 printed, which names both group counts.
+         The line round 7 printed, which names the file its whole paths come from and the level the tree still carries.
          */
         const reason = readings[6]?.reason
           ?? '';
-        expect(reason,).toContain(`gives a group to ${String(FIXTURE_GROUPED_FOLDERS.length,)} target folders`,);
-        expect(reason,).toContain(`names none for ${String(FIXTURE_UNGROUPED_FOLDERS.length,)}`,);
+        expect(reason,).toContain('every target folder a row names has its shelf in '
+          + 'package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json',);
+        expect(reason,).toContain('no release file stands under the level native/ the plan\'s data spells its paths with',);
       },
     },),
 
