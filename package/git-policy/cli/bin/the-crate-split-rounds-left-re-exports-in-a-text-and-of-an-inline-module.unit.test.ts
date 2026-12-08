@@ -1422,6 +1422,60 @@ await describe({
       },
     },),
 
+    it({
+      name: 'a name the body declares as an item under one gate and as a module with no body under another counts',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         One body whose name is an item of this file under one gate and a file of its own under the other, so the line
+         that names it re-exports another file's module where the second gate holds.
+         */
+        const reading = oneTextRead({ text: 'mod other {\n'
+          + '    #[cfg(unix)]\n'
+          + '    pub struct inner;\n'
+          + '    #[cfg(not(unix))]\n'
+          + '    pub mod inner;\n'
+          + '}\n'
+          + 'pub use other::inner;\n', },);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'the same name as one entry of a brace list counts, beside the entry that is an item alone',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        const reading = oneTextRead({ text: 'mod other {\n'
+          + '    pub struct A;\n'
+          + '    #[cfg(unix)]\n'
+          + '    pub struct inner;\n'
+          + '    #[cfg(not(unix))]\n'
+          + '    pub mod inner;\n'
+          + '}\n'
+          + 'pub use other::{A, inner};\n', },);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'an item of the body beside an import the body publishes under another gate makes the outer line count too',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         One body whose name is an item of this file under one gate and another file's name under the other, so the
+         count is the import's own line and the line that names it both.
+         */
+        const reading = oneTextRead({ text: 'mod other {\n'
+          + '    #[cfg(unix)]\n'
+          + '    pub struct B;\n'
+          + '    #[cfg(not(unix))]\n'
+          + '    pub(crate) use crate::elsewhere::B;\n'
+          + '}\n'
+          + 'pub(crate) use other::B;\n', },);
+        expect(reading.reason,).toBe('2 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
     //endregion An item of the body, found rather than concluded
   ],
 },);
