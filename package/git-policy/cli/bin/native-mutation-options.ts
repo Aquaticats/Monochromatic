@@ -14,7 +14,7 @@ import {
 /**
  Directory every mutation scope must name.
  */
-const nativeSourcePrefix = 'src/native/';
+const nativeSourcePrefix = 'src/';
 
 /**
  Extension every mutation scope must name.
@@ -73,7 +73,7 @@ export function parseTimeout(options: readonly string[]): TimeoutAndExamine {
 
  @example
  ```ts
- const scopes = parseScopes(['--file', 'src/native/invocation/startup_gate.rs']);
+ const scopes = parseScopes(['--file', 'src/invocation/startup_gate.rs']);
  ```
  */
 export function parseScopes(options: readonly string[]): string[] {

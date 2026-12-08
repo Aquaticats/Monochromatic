@@ -53,7 +53,7 @@ The build the first `arm` ran on is this branch's tree at its parent `bd5d66b97c
 and that tree's release files are `main`'s own:
 
 ```sh
-git diff --stat origin/main -- package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan package/git-policy/cli/src/native/worktree_clone_forced_removal
+git diff --stat origin/main -- package/git-policy/cli/src/worktree_clone_removal_proof_and_plan package/git-policy/cli/src/worktree_clone_forced_removal
 ```
 
 prints nothing,
@@ -98,10 +98,10 @@ nothing" holds,
 and so does "Spared:
 the holder (`sleep`) and the run's own bystander (`sleep`)".
 The row it now carries is the arm's own three assertions
-(`src/native/binary/binary_zfs_removal_force_guest_holders_tests.rs`,
+(`src/binary/binary_zfs_removal_force_guest_holders_tests.rs`,
 `zfs_removal_force_guest_a_working_directorys_arm`),
 beside the refusal's sentence
-(`src/native/worktree_clone_forced_removal/the_sentences_of_a_stop_before_the_plan.rs`,
+(`src/worktree_clone_forced_removal/the_sentences_of_a_stop_before_the_plan.rs`,
 `the_refusal_of_a_holder_the_command_may_not_end_by_name`,
 with the kind `ATaskOfTheUnitThatAsked`).
 The holder is a task of the unit that asked because a child of the test process stands in the same control group as the run that asked:
@@ -313,7 +313,7 @@ REMOVAL-FORCE arm=17 holder-shape=unit-of-its-own holder-word=sleep holder-after
 and failed at
 
 ```text
-thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holder_the_command_may_end_arm' panicked at src/native/binary/binary_zfs_sweep_guest_tests.rs:327:5:
+thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holder_the_command_may_end_arm' panicked at src/binary/binary_zfs_sweep_guest_tests.rs:327:5:
 the control's own cleanup could not unmount /root/removal-force-arm-17/checkout/.claude/worktrees/fix-flaky-test
 ```
 
@@ -342,14 +342,14 @@ REMOVAL-FORCE arm=16 holder-shape=shell-in-the-clone holder-word=sh holder-after
 ```
 
 ```text
-thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_shell_standing_in_the_clones_arm' panicked at src/native/binary/binary_zfs_removal_force_guest_holders_tests.rs:1503:5:
+thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_shell_standing_in_the_clones_arm' panicked at src/binary/binary_zfs_removal_force_guest_holders_tests.rs:1503:5:
 the refusal names the holder as the shell this command was started from: REMOVAL-FORCE arm=16 holder-shape=shell-in-the-clone holder-word=sh holder-after=alive-when-read …
 ```
 
 `arm --arms 7e` on the same tree failed at its own assertion too:
 
 ```text
-thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holder_the_command_may_end_arm' panicked at src/native/binary/binary_zfs_removal_force_guest_holders_tests.rs:2096:5:
+thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holder_the_command_may_end_arm' panicked at src/binary/binary_zfs_removal_force_guest_holders_tests.rs:2096:5:
 assertion `left == right` failed: two forces end the holder in place and the removal finishes: REMOVAL-FORCE arm=17 holder-shape=unit-of-its-own holder-word=sleep holder-after=alive-when-read …
 ```
 

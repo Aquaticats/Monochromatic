@@ -79,7 +79,7 @@ const BINARY_TARGET_WORDS: readonly string[] = [
  The four controls, in the order the step runs them.
 
  The names are the crate's own and are written here once: the statement the suite's image sets covers exactly these four
- (`src/native/testing/pid_namespace_controls_that_ran_elsewhere.rs`), and `bin/native-rented-gate-pid-namespace-controls.unit.test.ts`
+ (`src/testing/pid_namespace_controls_that_ran_elsewhere.rs`), and `bin/native-rented-gate-pid-namespace-controls.unit.test.ts`
  holds this list against the same four names the crate's controls answer to.
  */
 export const PID_NAMESPACE_CONTROLS: readonly PidNamespaceControl[] = [
