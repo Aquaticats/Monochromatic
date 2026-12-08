@@ -1564,6 +1564,67 @@ under the section named.
   the rule of `AGENTS.md` on a command's own scope names four properties and no swap cap.
   The driver round that merged as `1086f2c2f5` wrote a rule of 21 words for it
   and changed neither file.
+- Recorded at 2026-12-08T17:00:21-05:00:
+  a ruling for every merge owner of a round of Rust.
+  `main` moves every few minutes,
+  and a round that merged it after its whole test run was sent back to run again.
+  For a round that changed test files of one test target only,
+  a whole run on an older commit of its own branch is now read and not made again,
+  under four conditions the merge owner shows:
+  the diff is those test files alone;
+  the round's own files differ from the run's commit in comments only;
+  check and clippy stand on the tip;
+  and the filtered run of the changed tests stands on the tip.
+  The first use merged the queued-push controls as `5792a15c72`.
+  What no run covers is said in that merge message.
+- The round that continues a run whose unit was killed was read and held.
+  Its refusal of a run that still runs does not fire for a round named `pi-` once the launcher is gone.
+  Nobody has met it;
+  met,
+  a second agent starts in the same worktree.
+  So it gets the cheapest safe change and one control,
+  and the round runs again for that.
+- The second tool round of the move was started on top of the first,
+  which was at its merge read,
+  and not after it.
+- Nobody has built a tree the mover made.
+  A round was queued that makes the whole move once on a clone,
+  builds it once on a rented machine,
+  and sorts the compiler's errors by their cause in the tool.
+  It commits nothing.
+- The round that built `main`'s tip ended.
+  By its logs `main` as of `644f3ac218` builds for every target
+  and passes both test targets whole;
+  a merge owner is reading it.
+- Three rounds that moved items to end pairs of folders have ended,
+  and none ended a pair:
+  eight pairs briefed,
+  none gone.
+  The count of 30 pairs that rounds in flight end rests on the same unmeasured reasoning
+  and is withdrawn.
+  The second read-only round measures every move on an export before it briefs one.
+- The round of two placement rows reports the command reading two pairs fewer.
+  Its merge owner measures that on two exports before the session says so.
+- The rented machine tool's last round merged as `0ea7c09efc`.
+  Two states its merge owner named get a stated sentence and no round.
+  When a step fails and the listing cannot be read,
+  the tool says to run the same call again and names no destroy command;
+  that call ends every machine of the prefix.
+  On a call that ends 1 the closing sentence is followed by stack frames;
+  a round reads the whole error output.
+- The driver round on the plugin rebuild's sentences was held for an account name in a code example.
+  The value is the generic placeholder word,
+  so the session ruled it no private name and the round merges.
+- A question waits for the owner,
+  because it needs `sudo`:
+  one line in the local file of the `git` AppArmor profile,
+  `owner @{PROC}/@{pid}/cmdline r,`,
+  and a reload.
+  A Git hook under that profile cannot read another process's command line today.
+  The merged control reads `stat` and does not need the line.
+- One unit test of the wrapper's tools has been red on `main` since the first lift.
+  It looks for the lifted library's files inside the crate.
+  A round was queued that makes it read them where the lift put them.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
