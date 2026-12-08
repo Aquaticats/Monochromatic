@@ -1477,6 +1477,59 @@ await describe({
           },
         }),
         it({
+          name: 'says a machine whose step failed is gone, and no reason to run the call again, when the listing reads none after it',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({
+              answers: {
+                list: [
+                  {
+                    status: 0,
+                    stdout: listingOf({
+                      rows: [
+                        listingRowOf({ name: LISTED_MACHINE, }),
+                        listingRowOf({ name: ANOTHER_MACHINE, }),
+                      ],
+                    }),
+                  },
+                  { status: 0, stdout: '', },
+                ],
+              },
+              // The recipe's own listing, read after the first machine's destroy, answered an error: the machine went,
+              // and the step that failed is no step to run again. This is the state a whole call met on a stand-in, whose
+              // call ended 1 with the failure line and no last line at all.
+              recipeFailures: { [`destroy ${LISTED_MACHINE}`]: 1, },
+            });
+            /**
+             What the case read of one whole destroy call whose failed step left no machine behind.
+             */
+            const run = await runAStandInDriver({
+              program: rentedCallDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_WORDS: `destroy --backend ovh ${LISTED_MACHINE}`,
+              },
+            });
+            expect(run.status,).toBe(1,);
+            // Both steps ran, and the listing read after them named no machine of the prefix.
+            expect(recipeStepNames({ calls: await standInCalls({ path: standIn.recipeCallsPath, }), }),).toEqual([
+              LISTED_MACHINE,
+              ANOTHER_MACHINE,
+            ],);
+            /**
+             The call's last line, which is the one a round reads and acts on.
+             */
+            const lastLine = run.stderr.trimEnd().split('\n').at(-1,) ?? '';
+            expect(lastLine,).toContain(`nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing`,);
+            expect(lastLine,).toContain('the listing read again named none',);
+            expect(lastLine,).toContain(`'${LISTED_MACHINE}'`,);
+            expect(lastLine,).toContain('is gone',);
+            expect(lastLine,).toContain('no reason to run this call again',);
+            // No machine stands, so no line of this call tells a person to end one.
+            expect(run.stderr,).not.toContain('still holds',);
+          },
+        }),
+        it({
           name: 'refuses in a destroy\'s own words when the listing it reads first could not be read',
           fn: async () => {
             await using standIn = await createMvmStandIn({
