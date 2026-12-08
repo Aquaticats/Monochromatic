@@ -26,9 +26,13 @@
 /// with its family of failure kept whole.
 /// Why:
 /// The sentence about what to do is chosen by that family:
-/// a file that is not there, a mode that denies it, and a descriptor shortage are three different states.
+/// a file that is not there,
+/// a mode that denies it,
+/// and a descriptor shortage are three different states.
 /// The siblings a reader might expect are `String`,
-/// which the check answered before and keeps no family, and `std::io::ErrorKind`, which keeps the family and no words.
+/// which the check answered before and keeps no family,
+/// and `std::io::ErrorKind`,
+/// which keeps the family and no words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,7 +70,8 @@ pub enum CheckRefusal {
     /// `NotOpened { error }` is the file the system would not open,
     /// with the error's own family kept in it.
     /// Why:
-    /// The family chooses the repair, and the error's text is the whole first line a person reads.
+    /// The family chooses the repair,
+    /// and the error's text is the whole first line a person reads.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -129,7 +134,8 @@ impl std::fmt::Display for CheckRefusal {
     /// `fn fmt(&self, formatter)` writes the system's own text for an unopened file,
     /// or the sentence about this program or about a shadow.
     /// Why:
-    /// Every caller's first line is this text, and it names the path once.
+    /// Every caller's first line is this text,
+    /// and it names the path once.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

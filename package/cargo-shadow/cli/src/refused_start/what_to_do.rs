@@ -75,7 +75,8 @@ use std::os::unix::fs::PermissionsExt;
 /// Why:
 /// Every sentence here names the program the lookup chose,
 /// lent by the caller for the moment the text is built
-/// (`PathBuf` is the sibling that owns a path, and nothing here keeps one).
+/// (`PathBuf` is the sibling that owns a path,
+/// and nothing here keeps one).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -759,7 +759,9 @@ fn the_what_to_do_part_of_a_program_that_went() -> String {
 /// `fn the_what_to_do_part_of_a_mode_that_denies_the_start(program: &Path) -> String` is the repair for a start this
 /// account may not make.
 /// Why:
-/// A mode, a folder, a script's interpreter and a `noexec` mount all answer it,
+/// A mode,
+/// a folder,
+/// a script's interpreter and a `noexec` mount all answer it,
 /// and only a sentence that names each of the four sends a person to the one that is theirs.
 ///
 /// In TS you'd write (pseudocode):
@@ -1158,8 +1160,7 @@ fn the_site_call_prints_the_text_and_answers_the_status_it_explains() {
     );
 }
 
-/// `theTwoCallsPrintTheTextOnStandardError` reads what the two calls the sites make wrote to standard
-/// error,
+/// `theTwoCallsPrintTheTextOnStandardError` reads what the two calls the sites make wrote to standard error,
 /// in a child process,
 /// because that is where a person meets it.
 /// Why:
@@ -1261,7 +1262,8 @@ fn the_two_calls_print_the_text_a_person_reads_on_standard_error() {
 /// L-1:
 /// `cargo-shadow: could not start <P>: <P> cannot be opened (...)`).
 /// No fixture holds the instant a path is swapped open,
-/// so the refusal is read from the start itself, on a path that is gone.
+/// so the refusal is read from the start itself,
+/// on a path that is gone.
 #[test]
 fn the_spawn_paths_check_refusal_prints_as_the_checks_refusal_and_names_the_path_once() {
     let folder: tempfile::TempDir = scratch();

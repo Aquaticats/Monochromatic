@@ -504,8 +504,8 @@ fn write_a_cargo_the_kernel_will_not_start(world: &World) {
 /// happen",
 /// and replacing that path inside a copy of `/bin/true` is how a control reaches it without root.
 /// The bytes are a copy of what this machine's `/bin/true` holds
-/// (measured 2026-12-07T19:0x:
-/// `readelf --program-headers /bin/true` answered
+/// (measured 2026-12-07T19:43:24-05:00:
+/// `readelf --program-headers /bin/true` printed the line
 /// `[Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]`),
 /// and the writer below fails loudly on a machine whose `/bin/true` names another path.
 ///
@@ -520,7 +520,8 @@ const THE_LOADER_PATH_OF_THIS_MACHINES_TRUE: &[u8] = b"/lib64/ld-linux-x86-64.so
 /// digit changed,
 /// so it is exactly as long as the run it replaces and stands in no file system.
 /// Why:
-/// The copy has to stay a valid program of the same shape, and only the loader path inside it may change.
+/// The copy has to stay a valid program of the same shape,
+/// and only the loader path inside it may change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

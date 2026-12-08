@@ -471,7 +471,9 @@ fn the_what_to_do_after_the_check_refused(refusal: &CheckRefusal) -> String {
 /// or leads to,
 /// a shadow of the tool.
 /// Why:
-/// Three states print it (the check found this program itself, or another shadow, and a start that names one),
+/// Three states print it (the check found this program itself,
+/// another shadow,
+/// or a start that names one),
 /// so the words stand once and no arm can offer a different repair for the same state.
 ///
 /// In TS you'd write (pseudocode):
@@ -699,7 +701,8 @@ pub fn refused_by_the_check(refusal: &CheckRefusal) -> i32 {
 /// Both are starts that did not happen,
 /// so both print the three parts,
 /// and the shape the error carries is what chooses the words:
-/// `RefusedStart::printed` resolves it, so this site names no shape at all.
+/// `RefusedStart::printed` resolves it,
+/// so this site names no shape at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
