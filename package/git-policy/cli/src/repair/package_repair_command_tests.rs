@@ -1791,3 +1791,64 @@ fn a_standard_error_whose_reader_stopped_draining_does_not_hold_the_tool_past_it
     );
     remove(&root);
 }
+
+/// What:
+///  The clock a repair tool runs under is given the program's connected window,
+///  and not the tool's own quiet window in its place.
+/// Why:
+///  The two figures are different on purpose:
+///  a tool may show no sign of work for its quiet window while it works (600 s),
+///  and a tool whose connection to a registry is open and silent is ended at the program's window for a remote that has
+///  not answered (150 s, `CONNECTED_PUSH_QUIET_WINDOW`), which every caller hands the repair's request.
+///  A clock handed the quiet window here would let a silent open connection run four times as long, which no move of a
+///  wait may do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const limits = { window: 600_000, connected_window: 150_000, ceiling: 1_080_000 }; const patience = patienceOf(limits);
+/// expect(patience.stall).toBe(600_000); expect(patience.connected).toBe(150_000); expect(patience.connected).not.toBe(patience.stall);
+/// ```
+#[test]
+fn the_clock_a_repair_tool_runs_under_is_bound_by_the_program_s_connected_window() {
+    // What: The limits a tool runs under, as the program builds them: the repair's own quiet window and the program's window for a silent remote.
+    // Why:  The two must not be one number, or a regression that hands one for the other would read green.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const limits = { window: TOOL_QUIET_WINDOW, connected_window: CONNECTED_PUSH_QUIET_WINDOW, ceiling: ROOMY };
+    // ```
+    let the_limits: ToolLimits = ToolLimits {
+        window: crate::repair::package_repair_request::TOOL_QUIET_WINDOW,
+        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        ceiling: ROOMY,
+    };
+    // What: The patience the tool's clock is built from.
+    // Why:  The control asks the function the production line calls, so the two figures are the ones a run meets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const patience = patienceOf(limits);
+    // ```
+    let patience: Patience = patience_of(&the_limits);
+    let Patience::Progress {
+        stall,
+        connected,
+    } = patience
+    else {
+        panic!("a repair tool's clock measures progress, not a fixed time");
+    };
+    assert_eq!(
+        stall,
+        crate::repair::package_repair_request::TOOL_QUIET_WINDOW,
+        "the quiet window a tool may use up while it works is the repair's own"
+    );
+    assert_eq!(
+        connected,
+        crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        "a tool whose connection is open and silent is bound by the program's window for a remote that has not answered"
+    );
+    assert_ne!(
+        connected, stall,
+        "and that window is not the tool's quiet window handed in twice"
+    );
+}

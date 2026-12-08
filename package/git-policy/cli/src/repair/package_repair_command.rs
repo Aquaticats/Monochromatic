@@ -337,27 +337,7 @@ pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> b
             };
         }
     };
-    // What: The clock of this tool's child, with this repair's own quiet window as the window a tool whose connection is
-    //       open is judged by too.
-    // Why:  A repair tool may be quiet for its quiet window and no longer,
-    //       and that is the repair's own figure;
-    //       the figure the clock carried before was the program's window for a push to a remote,
-    //       which the clock can no longer name because the library that holds the clock names no file of the program.
-    //       The tool is still ended by its own ceiling whatever it shows, which the loop below reads.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const clock = Clock.start(child.id, { kind: 'progress', stall: limits.window }, limits.window).withoutWallFallback();
-    // ```
-    let mut clock: Clock = Clock::start(
-        child.id(),
-        Patience::Progress {
-            stall: limits.window,
-            // A repair tool that holds a connection open and shows no sign of work is bound by the window the program hands in.
-            connected: limits.connected_window,
-        },
-    )
-    .without_wall_fallback();
+    let mut clock: Clock = Clock::start(child.id(), patience_of(&limits)).without_wall_fallback();
     let mut at_ceiling: bool = false;
     let mut wait_failure: Option<std::io::Error> = None;
     // Whether the person has been told what this tool waits for, which is said once per run and never for a tool that ends quickly.
@@ -455,6 +435,31 @@ pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> b
 use std::ffi::OsString;
 #[cfg(test)]
 use std::path::PathBuf;
+
+/// What:
+///  The patience one repair tool runs under:
+///  how long it may show no sign of work,
+///  and how long it may show none while its connection to a registry is open.
+/// Why:
+///   The clock that judges a tool is a library's job,
+///  so the two figures are the program's and travel as one value:
+///  the quiet window comes from the repair's own request (600 s), which a tool may use up while it works,
+///  and the connected window is the program's figure for a remote that has not answered (150 s,
+///  `CONNECTED_PUSH_QUIET_WINDOW`), handed to the request by every caller that builds one.
+///   A control asks this function rather than reading the line, so a clock handed the tool's quiet window in place of
+///  the connected one fails it by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const patienceOf = (limits) => ({ kind: 'progress', stall: limits.window, connected: limits.connected_window });
+/// ```
+fn patience_of(limits: &ToolLimits) -> Patience {
+    return Patience::Progress {
+        stall: limits.window,
+        // A repair tool that holds a connection open and shows no sign of work is bound by the window the program hands in.
+        connected: limits.connected_window,
+    };
+}
 
 /// Command controls stay out of the release executable.
 #[cfg(test)]

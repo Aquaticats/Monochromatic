@@ -60,7 +60,7 @@ const VALUE_OPTIONS: &[&str] = &["-b", "-B", "--reason"];
 /// Owner pick 9 of that audit,
 ///  the coordinator's under the owner's delegation and open to the owner's veto:
 /// end only on no progress.
-const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);
+pub(crate) const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);
 
 /// The longest one package-manager tool of a worktree repair (`pnpm install`,
 /// `cargo metadata`,

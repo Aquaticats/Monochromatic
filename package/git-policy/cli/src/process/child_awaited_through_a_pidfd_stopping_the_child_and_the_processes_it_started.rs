@@ -41,7 +41,6 @@ use crate::push::child_watch_clock_marks_and_stopping::AfterTheStop;
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::push::child_watch_clock_marks_and_stopping::STOP_POLL;
 use crate::push::child_watch_clock_marks_and_stopping::after_the_stop_of;
-use crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -108,15 +107,21 @@ pub(crate) async fn stop_owned_child(
         .into_iter()
         .collect();
     tree.extend(below.iter().cloned());
-    // What: The polite request reaches the child and every process below it, each through a descriptor opened while its
-    //       number still named it, so no signal reaches a process that took a number afterwards.
-    // Why:  Git removes its lock files and ends its helpers only when it is asked with a signal it catches.
+    // What: The polite request reaches the child itself by its number, as the program's own stop of a push sends it, and
+    //       every process below it through a descriptor opened while its number still named it.
+    // Why:  Git removes its lock files and ends its helpers only when it is asked with a signal it catches,
+    //       and the child is this process's own unreaped one, so its number is certainly its own: no process can have
+    //       taken it, and the signal needs no record read to prove it.
+    //       A stop that asked only through a descriptor first would send nothing when the record of a child that has just
+    //       ended or a record the system refuses answers nothing, and that child would then pay the whole grace and be
+    //       killed, which is what this signal exists to spare it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const asked: Delivered[] = terminateMembers(tree);
+    // askTheChildToStop(number); terminateMembers(below);
     // ```
-    let _asked: Vec<Delivered> = terminate_members(tree.as_slice());
+    ask_to_stop(number);
+    let _asked: Vec<Delivered> = terminate_members(below.as_slice());
     let asked: Instant = Instant::now();
     let mut ended: bool = false;
     // What: The grace before the kill, during which the child's own end is awaited on its pidfd.
@@ -146,20 +151,22 @@ pub(crate) async fn stop_owned_child(
         tokio::time::sleep(STOP_POLL).await;
     }
     let _killed_below: Vec<Delivered> = kill_members(below.as_slice());
-    // What: The grace after the kill, during which the tree is waited for: the child and every process below it, each
-    //       still the process that was read, until one of them ends or the bound comes.
+    // What: The grace after the kill, and nothing longer: the tree, each member still the process that was read, is
+    //       waited for until it is gone or the grace is over, counted from the kill.
     // Why:  A stopped child's helper can outlive the kill for a moment, and a value a caller hands is told that the
     //       child and the processes below it are gone, so it must not run while one of them still writes.
-    //       The program's own stop waits the same way after its kill (`wait_for_tree`), and this wait is the library's
-    //       own copy of that bound: the grace, extended only while a member is in uninterruptible sleep and up to the
-    //       ceiling every stop is bounded by, counted from the kill.
+    //       The bound is the program's own after its kill: `wait_for_tree` waits this flat grace and no more
+    //       (`push/stop_of_a_push_and_sweep_of_its_locks.rs`), and only the grace BEFORE the kill is extended for a
+    //       member in uninterruptible sleep, up to the ceiling every stop is bounded by. A member the kernel still holds
+    //       after the kill is left to the stale-lock judgement and to the release that the next look gives it, never
+    //       waited for here past the grace.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const killed = now(); while (theWaitAfterTheKill(killed.elapsed(), tree)) await sleep(STOP_POLL);
+    // const killed = now(); while (killed.elapsed() < STOP_GRACE && tree.some(stillRunning)) await sleep(STOP_POLL);
     // ```
     let killed: Instant = Instant::now();
-    while the_wait_after_the_kill(killed.elapsed(), tree.as_slice()) {
+    while killed.elapsed() < STOP_GRACE && tree.iter().any(still_running) {
         tokio::time::sleep(STOP_POLL).await;
     }
     // A child the kernel did not release in the grace is handed to the reaper, which collects it when the kernel lets it go.
@@ -168,6 +175,42 @@ pub(crate) async fn stop_owned_child(
     }
     after_the_stop_of(number, after_the_stop).await;
 }
+
+/// What:
+///  Asks the child to end with the signal it catches,
+///  by its number and only while that number names a process at all.
+/// Why:
+///   The child is this process's own unreaped one, so no process can have taken its number, and the request needs no
+///  record read to prove it.
+///  A child that was already reaped answers zero, and a signal to number zero reaches every process of this command's
+///  group, so no signal is sent then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (number > 0) process.kill(number, 'SIGTERM');
+/// ```
+#[cfg(unix)]
+fn ask_to_stop(number: u32) {
+    let Ok(pid) = libc::pid_t::try_from(number) else {
+        return;
+    };
+    if pid <= 0 {
+        return;
+    }
+    // SAFETY: `kill` takes two integers and touches no memory; the number is this process's own unreaped child, so it
+    // names that child and no other.
+    unsafe { libc::kill(pid, libc::SIGTERM) };
+}
+
+/// A platform without signals asks the child nothing; the kill is all it has.
+// UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
+#[cfg(not(unix))]
+fn ask_to_stop(_number: u32) {}
+
+/// This stop's own controls stay out of the release executable.
+#[cfg(test)]
+#[path = "child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started_tests.rs"]
+mod tests;
 
 /// A platform without signals cannot end the child from this stop;
 /// the child is left as it was.
