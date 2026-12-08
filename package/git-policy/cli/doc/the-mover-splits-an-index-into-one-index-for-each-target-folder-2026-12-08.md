@@ -1,6 +1,7 @@
 # The mover splits an index into one index for each target folder
 
-Unapproved and non-final: the owner declares completion.
+Unapproved and non-final:
+the owner declares completion.
 This page records what the folder mover does with a folder's index from 2026-12-08,
 what it refuses,
 and what the module `bin/native-one-index-per-target-folder.ts` decides.
@@ -9,7 +10,8 @@ and what is open stands in the branch's report.
 
 The mover's own page,
 `the-mover-that-moves-a-source-folder-by-the-placement-data.md`,
-holds what the tool does with the files, the links and the two lists;
+holds what the tool does with the files,
+the links and the two lists;
 this page holds the index alone.
 The page the module's own round wrote,
 `the-index-a-split-writes.md`,
