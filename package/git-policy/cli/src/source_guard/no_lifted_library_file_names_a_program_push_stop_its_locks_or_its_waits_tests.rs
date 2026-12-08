@@ -1,9 +1,10 @@
 //! What:
-//!  The guard on the uses a lifted library's files make of the program's stop of a push,
+//!  The guard on the uses the files placed in `starting-and-watching-programs` make of the program's stop of a push,
 //!  of the lock files a stopped push can leave,
 //!  and of the rule that picks the bound a stalled step is waited for:
-//!  no release file the placement data puts in `starting-and-watching-programs` names `bounded_push`,
-//!  `stopped_git_locks` or `wait_ceilings`.
+//!  no release file placed there names `bounded_push`,
+//!  `stopped_git_locks` or `wait_ceilings`,
+//!  and no sidecar of one of those files names one either except a site the ledger beside this check records.
 //! Why:
 //!  A library is lifted by moving its folder into a package of its own,
 //!  and a file of it that names a file of the program cannot go:
@@ -15,8 +16,8 @@
 //!  every use of a file that goes into the program is printed with the item names,
 //!  and the run reports how many there are.
 //!  A surviving library must show none"),
-//!  and round 11 lifts `starting-and-watching-programs`,
-//!  so a use that grows back here keeps it from standing alone.
+//!  and its round-5 line reads the library's own sidecars as well as its release files,
+//!  so a control that read release files alone passed while that line rose.
 //!  The coordinating session decided the shape of each closing
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
 //!  section "Round 5's rest":
@@ -28,7 +29,9 @@
 //!  the caller hands it what to run once that child is gone,
 //!  and the caller hands it both bounds of a stalled step.
 //! Scope:
-//!  every release source of this crate (`sources_with_text`),
+//!  every source of this crate,
+//!  release and sidecar alike
+//!  (`classified_sources`),
 //!  placed by the one order `layout-placement/README.md` writes:
 //!  a row of the planning data
 //!  (`doc/planning/cli-git-source-layout-groups.json`,
@@ -43,15 +46,10 @@
 //!  are the plan's to name or the owner's to decide,
 //!  as round six's page says
 //!  (`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`,
-//!  "The repair's program folder,
-//!  9 uses");
-//!  the files they stand in are named in the report.
+//!  "The repair's program folder, 9 uses");
+//!  the files they stand in are named in the round's report.
 //!  A round closes the uses of the library its brief names.
-//!  The reading is `no_lifted_library_file_names_a_program_text_helper_tests`,
-//!  which holds the placement reader and the line reader,
-//!  so no list of the library's files stands in this control
-//!  and a file the placement data moves into the library is read here without an edit.
-//!  A release file none of those places is outside this guard,
+//!  A file none of those rules places is outside this guard,
 //!  because the placement data says nothing about it;
 //!  the check prints how many such files it met,
 //!  and the number it prints is the one a round reads when it says the data places no file.
@@ -63,39 +61,52 @@
 //!  so a line that names a longer module beginning with one of these is a finding too:
 //!  that over-reports a program use and never misses one.
 //! Excuses:
-//!  none.
-//!  A file of this library that names the program's stop,
-//!  its lock ledger or its wait ceilings is a use the lift cannot carry,
-//!  so the guard has no list to grow and none to shrink.
+//!  the ledger beside this file,
+//!  `no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits.txt`,
+//!  with one line per site a sidecar still holds and the sentence that keeps it.
+//!  Every one of those sites is a sidecar whose tests read the program a value it cannot state alone,
+//!  which the plan's own rule for a test that needs the program sends back to the program's folder at the lift
+//!  (`layout-placement/README.md`,
+//!  "A sidecar whose subject moves into a lifted library and whose tests need the program does not follow it");
+//!  the check fails on a ledger line whose site the tree no longer holds,
+//!  so the list only shrinks.
 //! Anchor:
 //!  `the_files_this_round_cleared_are_still_placed_in_the_library` fails when the reading stops placing the three files this
 //!  round cleared in the library,
-//!  and the check itself fails when its reading placed no release file in the library,
+//!  and the check itself fails when its reading placed no file in the library,
 //!  so a reading that reached nothing cannot pass for a tree with no use.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const lifted = readLiftedLibraries(); // package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json
 //! const placements = readPlacements(); // doc/planning/cli-git-source-layout-groups.json
-//! const found = releaseSources().filter((file) => libraryOf(file) === 'starting-and-watching-programs')
+//! const found = everySource().filter((file) => libraryOf(file) === 'starting-and-watching-programs')
 //!   .flatMap((file) => codeLines(file).filter((line) => /bounded_push|stopped_git_locks|wait_ceilings/.test(line)));
-//! assert(found.length === 0, found.join('\n'));
+//! assert(found.every((site) => ledgerNames(site)), found.join('\n'));
 //! ```
 
 /// The placement reading and the line reader the text-helper guard of this folder holds,
-/// which this check asks of its own three module names.
+/// which this check asks of its own three module names,
+/// and the reader its file reader is.
 use super::no_lifted_library_file_names_a_program_text_helper_tests::{
-    TheCount,
     ThePlan,
-    findings_naming_in,
-    sources_with_text,
+    read_text,
 };
-/// The borrowed file system path the source root is read from;
-/// `PathBuf` is its owned sibling.
-use std::path::PathBuf;
+/// The walk that lists every source of the crate with its kind,
+/// so the library's sidecars are read as the split's own command reads them.
+use super::source_scan_tests::{
+    classified_sources,
+    real_roots,
+    source_root,
+};
+/// The borrowed and owned file system paths this reading builds and opens.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
-///  `THE_PROGRAM_MODULES` is each program module a file of the library may not name,
+///  `THE_PROGRAM_MODULES` is each program module a file placed in the library may not name,
 ///  by the last segment of the path that reaches it:
 ///  `bounded_push` holds the run and the stop of a push,
 ///  `stopped_git_locks` the lock files a stopped push leaves and the ledger that finds them,
@@ -131,6 +142,22 @@ pub(crate) const THE_PROGRAM_MODULES: &[&str] =
 pub(crate) const THE_LIBRARY_THIS_ROUND_CLEARS_FOR: &str = "starting-and-watching-programs";
 
 /// What:
+///  `THE_SITES_THAT_STAND` is the ledger beside this control:
+///  one line per site a file placed in the library still holds and the sentence that keeps it,
+///  written `path | the code line | why it stands`.
+/// Why:
+///   A site that stands must be one somebody decided,
+///  and a list the check reads can be checked against the tree in both directions,
+///  which a sentence in a report cannot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SITES_THAT_STAND = 'src/source_guard/no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits.txt';
+/// ```
+pub(crate) const THE_SITES_THAT_STAND: &str =
+    "src/source_guard/no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits.txt";
+
+/// What:
 ///  `THE_FILES_THIS_ROUND_CLEARED` is each release file the placement data puts in that library whose use of one of those
 ///  three modules this round closed:
 ///  the wait of a step that owns its child and stops it at its ceiling,
@@ -152,9 +179,77 @@ pub(crate) const THE_FILES_THIS_ROUND_CLEARED: &[&str] = &[
 ];
 
 /// What:
-///  `count_in_the_library(sources, plan, names) -> TheCount` is the guard's one measurement:
-///  every code line of a release file the plan places in `THE_LIBRARY_THIS_ROUND_CLEARS_FOR` that names one of `names`,
-///  beside how many release files the plan placed there and how many it placed nowhere.
+///  `struct Finding` is one code line of a file placed in the library that names one of the banned modules:
+///  the file's identity under `src`,
+///  the line's number counting from one,
+///  the line as written,
+///  and the module's name.
+/// Why:
+///   A red names the file and the line to open,
+///  and the ledger keeps a site by its text,
+///  so a finding carries both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Finding = { file: string; number: number; line: string; module: string };
+/// ```
+pub(crate) struct Finding {
+    /// The file's `/`-separated identity under `src`.
+    pub(crate) file: String,
+    /// The line's number,
+    /// counting from one.
+    pub(crate) number: usize,
+    /// The line as written,
+    /// without its leading blanks.
+    pub(crate) line: String,
+    /// The banned module's name the line writes.
+    pub(crate) module: String,
+}
+
+impl Finding {
+    /// What:
+    ///  `site(self)` is the identity the ledger keeps this site by:
+    ///  the file's path under `src`,
+    ///  and the line as written.
+    /// Why:
+    ///  A ledger keyed by a line's number goes stale with every edit above it,
+    /// and one keyed by the text only goes stale when the line itself is gone,
+    /// which is what the check must notice.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const site = `${finding.file} | ${finding.line}`;
+    /// ```
+    pub(crate) fn site(&self) -> String {
+        return format!("{} | {}", self.file, self.line);
+    }
+}
+
+/// What:
+///  `struct TheReading` is what one run of the check read:
+///  every finding,
+///  how many files the plan placed in the library,
+///  and how many sources it placed nowhere.
+/// Why:
+///  A count of findings says nothing when the reading reached nothing,
+///  so the two counts travel with the findings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheReading = { findings: Finding[]; placed: number; unplaced: number };
+/// ```
+pub(crate) struct TheReading {
+    /// Each code line that names one of the modules and stands in a file placed in the library.
+    pub(crate) findings: Vec<Finding>,
+    /// How many sources the plan placed in the library.
+    pub(crate) placed: usize,
+    /// How many sources the plan placed nowhere.
+    pub(crate) unplaced: usize,
+}
+
+/// What:
+///  `count_in_the_library(sources, plan, names) -> TheReading` is the check's one measurement:
+///  every code line of a source the plan places in `THE_LIBRARY_THIS_ROUND_CLEARS_FOR` that names one of `names`.
 ///  `&[(String, String)]` borrows the pairs of file and text a caller read;
 ///  `&[&str]` borrows the names this guard bans.
 /// Why:
@@ -164,18 +259,18 @@ pub(crate) const THE_FILES_THIS_ROUND_CLEARED: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const countInTheLibrary = (sources, plan, names) => ({ lines: sources.flatMap(([file, text]) => plan.place(file) === LIBRARY ? findingsNamingIn(file, text, names) : []), placed, unplaced });
+/// const countInTheLibrary = (sources, plan, names) => ({ findings: sources.flatMap(([file, text]) => plan.place(file) === LIBRARY ? findingsIn(file, text, names) : []), placed, unplaced });
 /// ```
 pub(crate) fn count_in_the_library(
     sources: &[(String, String)],
     plan: &ThePlan,
     names: &[&str],
-) -> TheCount {
-    let mut lines: Vec<String> = Vec::<String>::new();
+) -> TheReading {
+    let mut findings: Vec<Finding> = Vec::new();
     let mut placed: usize = 0;
     let mut unplaced: usize = 0;
     for (relative, text) in sources {
-        // What: The library the placement data puts this file's folder in, or nothing when no rule places it.
+        // What: The library the placement data puts this source's folder in, or nothing when no rule places it.
         // Why:  A file outside this library is another round's to read, and one no rule places is counted apart.
         //
         // In TS you'd write (pseudocode):
@@ -190,34 +285,136 @@ pub(crate) fn count_in_the_library(
             continue;
         }
         placed += 1;
-        lines.extend(findings_naming_in(relative.as_str(), text.as_str(), names));
+        findings.extend(findings_in_a_file(relative.as_str(), text.as_str(), names));
     }
-    return TheCount {
-        lines,
+    return TheReading {
+        findings,
         placed,
         unplaced,
     };
 }
 
-/// No code line of a release file the placement data puts in `starting-and-watching-programs` names the program's stop of a
+/// What:
+///  `findings_in_a_file(relative, text, names) -> Vec<Finding>` is each code line of one file that names one of `names`.
+/// Why:
+///   A guard over a whole tree needs the line number a reader can open,
+///  and a comment line that names a module is a file's own words about it and never a use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.split('\n').flatMap((line, i) => line.trimStart().startsWith('//') ? [] : names.filter((m) => line.includes(m)).map((m) => ({ file: relative, number: i + 1, line: line.trim(), module: m })))
+/// ```
+pub(crate) fn findings_in_a_file(
+    relative: &str,
+    text: &str,
+    names: &[&str],
+) -> Vec<Finding> {
+    let mut found: Vec<Finding> = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        if line.trim_start().starts_with("//") {
+            continue;
+        }
+        for name in names {
+            if !line.contains(name) {
+                continue;
+            }
+            found.push(Finding {
+                file: String::from(relative),
+                number: index + 1,
+                line: String::from(line.trim()),
+                module: String::from(*name),
+            });
+        }
+    }
+    return found;
+}
+
+/// What:
+///  `sources_with_text_of_every_source(root) -> Result<Vec<(String, String)>, String>` reads every source of this crate,
+///  release file and sidecar alike,
+///  and keeps the pairs of path and text.
+/// Why:
+///  The split's command reads the library's files where they stand,
+///  sidecars included,
+///  so a control that read release files alone would pass while its count rose:
+///  a program name written in a sidecar of the library is a use the lift cannot carry,
+///  and the plan's own rule sends such a test back to the program's folder at the lift.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sources = classifiedSources(root, realRoots()).map((file) => [file.path, readFileSync(root.join(file.path), 'utf8')]);
+/// ```
+pub(crate) fn sources_with_text_of_every_source(
+    root: &Path
+) -> Result<Vec<(String, String)>, String> {
+    let mut kept: Vec<(String, String)> = Vec::new();
+    for file in classified_sources(root, real_roots().as_slice())? {
+        let text: String = read_text(root.join(file.path.as_str()).as_path())?;
+        kept.push((file.path, text));
+    }
+    return Ok(kept);
+}
+
+/// What:
+///  `fn sites_the_ledger_keeps(crate_folder: &Path) -> Result<Vec<String>, String>` is every site the ledger names,
+///  each as `path | the code line`,
+///  in the order the file writes them.
+/// Why:
+///   The check asks the ledger twice:
+///  a finding it may pass must stand in this list,
+///  and a line of this list must name a finding the tree still holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readFileSync(ledger, 'utf8').split('\n').filter((line) => line !== '' && !line.startsWith('#')).map((line) => line.split(' | ').slice(0, 2).join(' | '))
+/// ```
+pub(crate) fn sites_the_ledger_keeps(crate_folder: &Path) -> Result<Vec<String>, String> {
+    let path: PathBuf = crate_folder.join(THE_SITES_THAT_STAND);
+    let text: String = read_text(path.as_path())?;
+    let mut sites: Vec<String> = Vec::new();
+    for line in text.lines() {
+        if line.trim().is_empty() || line.trim_start().starts_with('#') {
+            continue;
+        }
+        // What: The three parts of one row, which the header says are the path, the code line and the reason.
+        // Why:  A row the header does not describe must stop the check rather than read as an excuse with no reason.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [where, said, why] = line.split(' | ');
+        // ```
+        let parts: Vec<&str> = line.splitn(3, " | ").collect();
+        if parts.len() != 3 || parts[2].trim().is_empty() {
+            return Err(format!(
+                "{}: a row is not `path | the code line | why it stands`: {line}",
+                path.display()
+            ));
+        }
+        sites.push(format!("{} | {}", parts[0].trim(), parts[1].trim()));
+    }
+    return Ok(sites);
+}
+
+/// No code line of a source the placement data places in `starting-and-watching-programs` names the program's stop of a
 /// push,
 /// its lock ledger,
-/// or its rule for the bound of a stalled step.
+/// or its rule for the bound of a stalled step,
+/// but for the sites the ledger beside this check records.
 #[test]
-fn no_release_file_of_the_library_names_a_program_stop_or_a_wait_bound() {
-    // `source_root` is the crate's `src` folder, which every source path here is read under.
-    let root: PathBuf = super::source_scan_tests::source_root();
-    // What: Every release source of the crate with its text, or the reason one could not be read.
-    // Why:  The count asks one question of the whole release tree, and a file that cannot be read must stop the check by
-    //       name rather than pass as an empty one.
+fn no_file_of_the_library_names_a_program_stop_or_a_wait_bound() {
+    // `root` is the crate's `src` folder, which every source path here is read under.
+    let root: PathBuf = source_root();
+    // What: Every source of the crate with its text, sidecars included, or the reason one could not be read.
+    // Why:  The count asks one question of the whole tree, and a file that cannot be read must stop the check by name
+    //       rather than pass as an empty one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const sources = releaseSources(root).map((p) => [p, readFileSync(p, 'utf8')]);
+    // const sources = everySource(root).map((p) => [p, readFileSync(p, 'utf8')]);
     // ```
     let sources: Vec<(String, String)> =
-        sources_with_text(root.as_path()).expect("this crate's release sources");
-    // The release files' paths alone, which the split rule needs to find a folder's modules.
+        sources_with_text_of_every_source(root.as_path()).expect("this crate's sources");
+    // Every source's path alone, which the split rule needs to find a folder's modules.
     let files: Vec<String> = sources
         .iter()
         .map(|(relative, _text)| return relative.clone())
@@ -225,27 +422,103 @@ fn no_release_file_of_the_library_names_a_program_stop_or_a_wait_bound() {
     // The placement data, the decided rows and the lifted list, read once.
     let plan: ThePlan =
         ThePlan::read(files.as_slice()).expect("the placement data and the lifted list");
-    let counted: TheCount = count_in_the_library(sources.as_slice(), &plan, THE_PROGRAM_MODULES);
-    // The one line this check prints, so a passing run says what it read and not only that it passed.
+    let read: TheReading = count_in_the_library(sources.as_slice(), &plan, THE_PROGRAM_MODULES);
+    // The crate's own folder, which the ledger stands in.
+    let crate_folder: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let excused: Vec<String> =
+        sites_the_ledger_keeps(crate_folder.as_path()).expect("the ledger of the sites that stand");
+    // What: The findings no line of the ledger keeps, each as one text a reader can read.
+    // Why:  A site somebody decided is a pass; one nobody wrote down is the red.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unexcused = read.findings.filter((finding) => !excused.includes(finding.site()));
+    // ```
+    let unexcused: Vec<&Finding> = read
+        .findings
+        .iter()
+        .filter(|finding| return !excused.contains(&finding.site()))
+        .collect();
+    // What: The one line this check prints, so a passing run says what it read and not only that it passed.
+    // Why:  A count of zero over a reading that reached nothing says nothing, and the two counts say what it reached.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.log(`${LIBRARY}: ${placed} files placed there, ${unplaced} placed nowhere, ${findings.length} sites naming the three, ${unexcused.length} of them unexcused`);
+    // ```
     println!(
-        "{}: {} release files placed there, {} placed nowhere, {} code lines naming the program's stop, its lock ledger or its wait ceilings",
+        "{}: {} files placed there, {} placed nowhere, {} sites naming the program's stop, its lock ledger or its wait ceilings, {} of them unexcused",
         THE_LIBRARY_THIS_ROUND_CLEARS_FOR,
-        counted.placed,
-        counted.unplaced,
-        counted.lines.len()
+        read.placed,
+        read.unplaced,
+        read.findings.len(),
+        unexcused.len()
     );
     assert!(
-        counted.placed > 0,
-        "the placement data placed no release file in {}, so a reading of {} files says nothing about the uses that keep it from standing alone",
+        read.placed > 0,
+        "the placement data placed no file in {}, so a reading of {} sources says nothing about the uses that keep it from standing alone",
         THE_LIBRARY_THIS_ROUND_CLEARS_FOR,
         sources.len()
     );
+    let named: String = unexcused
+        .iter()
+        .map(|finding| {
+            return format!(
+                "{}:{} names `{}`, whose row is `{}`",
+                finding.file,
+                finding.number,
+                finding.module,
+                finding.site()
+            );
+        })
+        .collect::<Vec<String>>()
+        .join("; ");
     assert!(
-        counted.lines.is_empty(),
-        "{} code line(s) of release files the plan places in {} name the program's stop, its lock ledger or its wait ceilings, and a lifted library cannot name a file of the program: {}",
-        counted.lines.len(),
+        unexcused.is_empty(),
+        "{} code line(s) of files the plan places in {} name the program's stop, its lock ledger or its wait ceilings, and no line of {} keeps them: {named}",
+        unexcused.len(),
         THE_LIBRARY_THIS_ROUND_CLEARS_FOR,
-        counted.lines.join("; ")
+        THE_SITES_THAT_STAND
+    );
+}
+
+/// Every line of the ledger still names a site the tree holds,
+/// so the list cannot keep an excuse for a site that is gone.
+#[test]
+fn no_ledger_line_outlives_the_site_it_keeps() {
+    let root: PathBuf = source_root();
+    let sources: Vec<(String, String)> =
+        sources_with_text_of_every_source(root.as_path()).expect("this crate's sources");
+    let files: Vec<String> = sources
+        .iter()
+        .map(|(relative, _text)| return relative.clone())
+        .collect();
+    let plan: ThePlan =
+        ThePlan::read(files.as_slice()).expect("the placement data and the lifted list");
+    let read: TheReading = count_in_the_library(sources.as_slice(), &plan, THE_PROGRAM_MODULES);
+    let crate_folder: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let excused: Vec<String> =
+        sites_the_ledger_keeps(crate_folder.as_path()).expect("the ledger of the sites that stand");
+    // What: The ledger's lines whose site the tree no longer holds.
+    // Why:  A list that may keep a line the tree has lost stops shrinking, and the next round reads a debt that is gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stale = excused.filter((site) => !read.findings.some((finding) => finding.site() === site));
+    // ```
+    let stale: Vec<&String> = excused
+        .iter()
+        .filter(|site| {
+            return !read
+                .findings
+                .iter()
+                .any(|found| return &found.site() == *site);
+        })
+        .collect();
+    assert!(
+        stale.is_empty(),
+        "{} line(s) of {THE_SITES_THAT_STAND} keep a site the tree no longer holds, and the list only shrinks: {stale:?}",
+        stale.len()
     );
 }
 
@@ -253,9 +526,9 @@ fn no_release_file_of_the_library_names_a_program_stop_or_a_wait_bound() {
 /// so a reading that misplaced them fails here instead of passing the ban silently.
 #[test]
 fn the_files_this_round_cleared_are_still_placed_in_the_library() {
-    let root: PathBuf = super::source_scan_tests::source_root();
+    let root: PathBuf = source_root();
     let sources: Vec<(String, String)> =
-        sources_with_text(root.as_path()).expect("this crate's release sources");
+        sources_with_text_of_every_source(root.as_path()).expect("this crate's sources");
     let files: Vec<String> = sources
         .iter()
         .map(|(relative, _text)| return relative.clone())
@@ -281,6 +554,7 @@ fn the_files_this_round_cleared_are_still_placed_in_the_library() {
 
 /// A planted name in a file the plan places in the library is a finding,
 /// the same name reads as nothing when the plan places the file in the program,
+/// a line the ledger keeps passes,
 /// and a name in another lifted library is no finding here,
 /// so the check fails by name and never because it read nothing.
 #[test]
@@ -333,23 +607,82 @@ fn a_planted_name_is_a_finding_only_in_the_library_this_round_clears() {
         .iter()
         .map(|relative| return (relative.clone(), String::from(planted)))
         .collect();
-    let counted: TheCount = count_in_the_library(sources.as_slice(), &plan, THE_PROGRAM_MODULES);
+    let read: TheReading = count_in_the_library(sources.as_slice(), &plan, THE_PROGRAM_MODULES);
+    // What: The sites the fixture's reading found, in the order it found them.
+    // Why:  A red names the file and the module, and the fixture's two findings must be exactly the two the code line writes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sites = read.findings.map((finding) => `${finding.file}:${finding.number} names ${finding.module}`);
+    // ```
+    let sites: Vec<String> = read
+        .findings
+        .iter()
+        .map(|finding| {
+            return format!(
+                "{}:{} names `{}`",
+                finding.file, finding.number, finding.module
+            );
+        })
+        .collect();
     assert_eq!(
-        counted.lines,
+        sites,
         vec![
             String::from("lock/a_placed_module.rs:1 names `bounded_push`"),
             String::from("lock/a_placed_module.rs:1 names `stopped_git_locks`"),
         ],
-        "the planted names were read as {:?}, and only a file the plan places in this library may be a finding",
-        counted.lines
+        "the planted names were read as {sites:?}, and only a file the plan places in this library may be a finding"
     );
     assert_eq!(
-        counted.placed, 1,
+        read.placed, 1,
         "the planted files placed in this library, and the one in the other lifted library is not counted here"
     );
     assert_eq!(
-        counted.unplaced, 1,
+        read.unplaced, 1,
         "the planted files no rule places, which the guard must count and cannot read"
     );
     assert!(!plan.is_lifted("cli"), "the program is no lifted library");
+}
+
+/// A ledger line keeps one site and no other,
+/// so an excuse written for a line cannot pass a different name on the same file.
+#[test]
+fn a_ledger_line_keeps_the_one_site_its_text_names() {
+    // What: A fixture's ledger with one row, and the one site its text names.
+    // Why:  The check compares a finding's whole `path | line` text, so a row for one line cannot keep another.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const row = 'push/a_tests.rs | use crate::service::wait_ceilings::OBJECT_STEP_CEILING; | the figure is the program\'s';
+    // ```
+    let row: &str = "push/a_tests.rs | use crate::service::wait_ceilings::OBJECT_STEP_CEILING; | a control states the figure the program uses";
+    // What: The parts the reader splits a row into.
+    // Why:  The reader keeps the path and the line, which is the identity a finding is compared by.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [where, said, why] = row.split(' | ');
+    // ```
+    let parts: Vec<&str> = row.splitn(3, " | ").collect();
+    let site: String = format!("{} | {}", parts[0].trim(), parts[1].trim());
+    let found: Vec<Finding> = findings_in_a_file(
+        "push/a_tests.rs",
+        "use crate::service::wait_ceilings::OBJECT_STEP_CEILING;\nuse crate::service::wait_ceilings::OTHER_CEILING;\n",
+        THE_PROGRAM_MODULES,
+    );
+    assert_eq!(found.len(), 2, "the fixture names two lines");
+    assert_eq!(
+        found[0].site(),
+        site,
+        "the row keeps the first line and only it"
+    );
+    assert_ne!(
+        found[1].site(),
+        site,
+        "the row does not keep the second line, which no one wrote down"
+    );
+    assert!(
+        !parts[2].trim().is_empty(),
+        "the row carries the sentence that keeps it"
+    );
 }

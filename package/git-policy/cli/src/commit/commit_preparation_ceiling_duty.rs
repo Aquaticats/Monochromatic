@@ -127,3 +127,8 @@ fn ceiling_of(
         },
     };
 }
+
+/// The duty's own controls stay out of the release executable.
+#[cfg(test)]
+#[path = "commit_preparation_ceiling_duty_tests.rs"]
+mod tests;

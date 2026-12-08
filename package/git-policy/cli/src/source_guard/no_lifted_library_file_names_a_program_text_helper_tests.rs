@@ -428,7 +428,7 @@ pub(crate) fn findings_naming_in(
 }
 
 /// What:
-///  `fn read_text(path: &Path) -> Result<String, String>` is one file's whole text,
+///  `pub(crate) fn read_text(path: &Path) -> Result<String, String>` is one file's whole text,
 ///  or a sentence naming the file that could not be read.
 ///  The owned `String` is the text,
 ///  whose sibling `&str` cannot outlive this read.
@@ -440,7 +440,7 @@ pub(crate) fn findings_naming_in(
 /// ```ts
 /// const readText = (path: string): string => { const text = readFileSync(path, 'utf8'); if (!text) throw new Error(`${path} cannot be read`); return text; }
 /// ```
-fn read_text(path: &Path) -> Result<String, String> {
+pub(crate) fn read_text(path: &Path) -> Result<String, String> {
     return std::fs::read_to_string(path)
         .map_err(|error| return format!("{} cannot be read: {error}", path.display()));
 }

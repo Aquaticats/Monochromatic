@@ -510,6 +510,22 @@ pub(crate) async fn stop_owned_child(
         tokio::time::sleep(STOP_POLL).await;
     }
     let _killed_below: Vec<Delivered> = kill_members(below.as_slice());
+    // What: The grace after the kill, during which the tree is waited for: the child and every process below it, each
+    //       still the process that was read, until one of them ends or the bound comes.
+    // Why:  A stopped child's helper can outlive the kill for a moment, and a value a caller hands is told that the
+    //       child and the processes below it are gone, so it must not run while one of them still writes.
+    //       The program's own stop waits the same way after its kill (`wait_for_tree`), and this wait is the library's
+    //       own copy of that bound: the grace, extended only while a member is in uninterruptible sleep and up to the
+    //       ceiling every stop is bounded by, counted from the kill.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const killed = now(); while (theWaitAfterTheKill(killed.elapsed(), tree)) await sleep(STOP_POLL);
+    // ```
+    let killed: Instant = Instant::now();
+    while the_wait_after_the_kill(killed.elapsed(), tree.as_slice()) {
+        tokio::time::sleep(STOP_POLL).await;
+    }
     // A child the kernel did not release in the grace is handed to the reaper, which collects it when the kernel lets it go.
     if let Some(left) = owned.into_std_when_unreaped() {
         reap_soon(left);

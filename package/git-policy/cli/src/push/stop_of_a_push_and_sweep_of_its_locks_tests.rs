@@ -121,22 +121,35 @@ fn a_child_left_behind_is_collected_by_a_later_round() {
 ///  which is the shape a Git step that starts a helper has:
 ///  the shell waits for a `sleep` and prints its number,
 ///  so the control knows both processes it must find gone.
+///  Both ignore the polite signal,
+///  which is what makes a stop escalate:
+///  `trap ""` in the shell and in the subshell that `exec`s the `sleep`,
+///  and an ignored signal is still ignored after `exec`.
 /// Why:
 ///  A stop that ended only the leader would leave the helper holding the step's output open,
-///  and the two stops this control compares must end the same processes.
+///  and a tree that ended on the polite request never reaches the grace and the kill,
+///  so a control over such a tree would pass a stop that never killed anything.
+///
+///  The leader `exec`s a `sleep` of its own rather than waiting for the helper,
+///  so the helper's death does not end the leader:
+///  a leader that waited for a killed helper would exit with it, and a stop that never killed anything would look
+///  like one that did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const [leader, helper] = sh('-c', 'sleep 600 & echo $!; wait');
+/// const [leader, helper] = sh('-c', 'trap "" TERM; (trap "" TERM; exec sleep 600) & echo $!; exec sleep 600');
 /// ```
-fn a_child_with_one_of_its_own() -> (std::process::Child, i32) {
+fn a_child_that_ignores_the_polite_signal() -> (std::process::Child, i32) {
     let mut leader: std::process::Child = crate::testing::test_support::spawn_owned(
         std::process::Command::new("sh")
-            .args(["-c", "sleep 600 & echo $!; wait"])
+            .args([
+                "-c",
+                "trap '' TERM; ( trap '' TERM; exec sleep 600 ) & echo $!; exec sleep 600",
+            ])
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::piped()),
     )
-    .expect("a child with one of its own");
+    .expect("a child that ignores the polite signal");
     let mut printed: String = String::new();
     std::io::BufRead::read_line(
         &mut std::io::BufReader::new(leader.stdout.take().expect("piped stdout")),
@@ -156,23 +169,38 @@ fn is_gone(number: i32) -> bool {
 
 /// What:
 ///  The library's own stop of a child it owns ends the same processes within the same grace as the program's stop of a
-///  push.
+///  push,
+///  and both of them reach the grace and the kill,
+///  and neither returns while a signalled process still runs.
 /// Why:
 ///   The wait that owns a child calls the library's stop now and no longer the program's,
 ///  so what a stop ends and how long it is given must not have moved with it:
-///  each arm starts the same shape and both arms must find the leader and its helper gone,
-///  having spent no more than the graces every stop of this crate is bounded by.
+///  each arm starts the same tree of two processes that ignore the polite signal,
+///  both are asked,
+///  both are given the grace,
+///  both are killed,
+///  and both are gone when the stop answers,
+///  which the control asks once, at the answer, with no settle of its own.
+///  The spend is therefore at least the grace (nothing ended on the request) and under three of them.
 ///  The arms alternate inside one control,
 ///  so a host that is busier for one of them is the control's own measured difference
 ///  and not two runs' apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const stop of ['the-program-stop', 'the-library-stop']) { const [leader, helper] = aChildWithOneOfItsOwn(); const began = now(); await stop(leader); expect(now() - began).toBeLessThan(STOP_GRACE * 3); expect(gone(leader)).toBe(true); expect(gone(helper)).toBe(true); }
+/// for (const stop of ['the-program-stop', 'the-library-stop']) { const [leader, helper] = aChildThatIgnoresThePoliteSignal(); const began = now(); await stop(leader); const waited = now() - began; expect(waited).toBeGreaterThanOrEqual(STOP_GRACE); expect(waited).toBeLessThan(STOP_GRACE * 3); expect(gone(leader)).toBe(true); expect(gone(helper)).toBe(true); }
 /// ```
 #[cfg(target_os = "linux")]
 #[test]
 fn both_stops_of_a_child_s_tree_end_the_same_processes_within_the_same_grace() {
+    // What: The grace every stop of this crate gives a child before it kills it, which this library holds.
+    // Why:  Both stops are bounded by it, so the control asks each arm's spend against one figure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const grace = STOP_GRACE;
+    // ```
+    let grace: Duration = crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
     // What: Each arm's name, so a failure says which of the two stops left a process behind.
     // Why:  A red that named only the shape would leave a reader guessing which stop moved.
     //
@@ -181,15 +209,7 @@ fn both_stops_of_a_child_s_tree_end_the_same_processes_within_the_same_grace() {
     // for (const arm of ['the program stop', 'the library stop'])
     // ```
     for arm in ["the program stop", "the library stop"] {
-        // What: The grace every stop of this crate gives a child before it kills it, which this library holds.
-        // Why:  Both stops are bounded by it, so the control asks each arm's spend against one figure.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const grace = STOP_GRACE;
-        // ```
-        let grace: Duration = crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
-        let (leader, helper): (std::process::Child, i32) = a_child_with_one_of_its_own();
+        let (leader, helper): (std::process::Child, i32) = a_child_that_ignores_the_polite_signal();
         // The leader's own number, read before the stop so the control can ask about it afterwards.
         let leader_number: i32 =
             i32::try_from(leader.id()).expect("a process number of the leader");
@@ -209,31 +229,20 @@ fn both_stops_of_a_child_s_tree_end_the_same_processes_within_the_same_grace() {
         .expect("the runtime runs the stop");
         let waited: Duration = began.elapsed();
         assert!(
+            waited >= grace,
+            "{arm} answered before the grace its tree needed, so it never waited the grace out: {waited:?}"
+        );
+        assert!(
             waited < grace + grace + grace,
             "{arm} spent longer than the graces every stop of this crate is bounded by: {waited:?}"
         );
-        // What: How long the control gives a signalled process to disappear before it calls it left running.
-        // Why:  A signal is delivered before the kernel has ended the process, so the question is asked for a while and
-        //       not at the instant the stop answered.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const settle = STOP_GRACE;
-        // ```
-        let settle: Duration = grace;
-        let settle_until: std::time::Instant = std::time::Instant::now() + settle;
-        while !(is_gone(leader_number) && is_gone(helper))
-            && std::time::Instant::now() < settle_until
-        {
-            std::thread::sleep(Duration::from_millis(10));
-        }
         assert!(
             is_gone(leader_number),
-            "{arm} left the child it was given running: {leader_number}"
+            "{arm} returned while the child it was given still ran: {leader_number}"
         );
         assert!(
             is_gone(helper),
-            "{arm} left the process below its child running: {helper}"
+            "{arm} returned while the process below its child still ran: {helper}"
         );
     }
 }

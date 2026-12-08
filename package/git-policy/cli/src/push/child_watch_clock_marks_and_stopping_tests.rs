@@ -3,11 +3,18 @@
 //!  a child that ended by itself before the stop was asked for,
 //!  and the value a stop runs once the child and everything below it are gone.
 //! Why:
-//!  The stop holds the child it ends,
-//!  so the only number it can signal is one the kernel gave that child and has not taken back:
-//!  a value whose child was already collected names no process at all,
-//!  and a stop over one must end at once and leave every other process of the run alone.
-//!  A stop that read a number at stopping time is the shape this control excludes.
+//!  The grace the stop gives a child is five seconds,
+//!  so a stop over a child that had already ended must answer at once
+//!  and must collect it,
+//!  and the value a caller handed in must run once and only once.
+//! What this file does NOT show, and why:
+//!  that the stop's signal goes through the descriptor taken while the child was this process's own unreaped one
+//!  rather than to a number read at stopping time.
+//!  A control cannot make the kernel give a collected child's number to another process while the test holds that child
+//!  unreaped, which is the very fact the descriptor rests on,
+//!  so the claim is the one `child_watch_signalling_only_the_child_that_was_started` states and controls
+//!  (a pin taken at a start over a live process, and a pin whose process has gone),
+//!  and this file's own assertions are the ones its name and its doc make.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -52,26 +59,25 @@ impl AfterTheStop for CountedAfterTheStop {
 }
 
 /// What:
-///  A child that ends by itself long before the stop is asked for.
-///  `sh` runs `true` and exits,
-///  and the value that owns it is kept unreaped,
-///  which is the state a step that landed is in until its own wait collects it.
+///  A child this control starts and ends itself,
+///  started with the standard library's own `spawn` because the crate's test helper is a file of the program's
+///  that a file placed in this library may not name
+///  (`source_guard/no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits.txt` keeps this start).
 /// Why:
-///  The stop must find that child gone rather than signal the number it had,
-///  because after the reap the kernel may give that number to another command.
+///  Both children of this file are ended and collected here,
+///  so nothing of theirs can outlive the control,
+///  which is what the helper exists for elsewhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const child = sh('-c', 'exec true');
+/// const child = new Command(program).args(rest).stdin(null).spawn();
 /// ```
-fn a_child_that_ends_by_itself() -> Child {
-    return crate::testing::test_support::spawn_owned(
-        Command::new("sh")
-            .arg("-c")
-            .arg("exec true")
-            .stdin(Stdio::null()),
-    )
-    .expect("a child that ends by itself");
+fn spawn_for_this_control(arguments: &[&str]) -> Child {
+    return Command::new(arguments[0])
+        .args(&arguments[1..])
+        .stdin(Stdio::null())
+        .spawn()
+        .expect("a child of this control");
 }
 
 /// Whether a process number names no process any more,
@@ -83,14 +89,15 @@ fn is_gone(number: i32) -> bool {
 
 /// What:
 ///  A stop of a child that ended by itself ends at once,
-///  leaves every other process of this run alive,
+///  collects that child,
+///  leaves another process of this run that it never started alive,
 ///  and runs its caller's value exactly once.
 /// Why:
 ///  The grace the stop gives a child is five seconds,
-///  so a stop that waited it out over a child that had already ended would hold a commit for that long for nothing;
-///  and a stop that signalled the number such a child had would reach whatever the kernel gave that number next.
-///  The bystander is this control's own long-running child,
-///  so a signal that reached it would end a process the stop never started.
+///  so a stop that waited it out over a child that had already ended would hold a commit for that long for nothing.
+///  The bystander is a long-running child of this control,
+///  so a signal the stop sent beyond the child it owns would end a process of the run the stop never started.
+///  A value that did not run, or ran twice, is what the counter would show.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,13 +109,10 @@ fn is_gone(number: i32) -> bool {
 #[test]
 fn a_stop_of_a_child_that_ended_by_itself_ends_at_once_and_runs_the_value_once() {
     // A long-running child of this control, which no stop of this control may signal.
-    let mut bystander: Child = crate::testing::test_support::spawn_owned(
-        Command::new("sleep").arg("600").stdin(Stdio::null()),
-    )
-    .expect("a bystander of this control");
+    let mut bystander: Child = spawn_for_this_control(&["sleep", "600"]);
     let before: i32 = i32::try_from(bystander.id()).expect("a process number");
     // The value that owns the child that ends by itself, taken while its number is certainly its own.
-    let step: Child = a_child_that_ends_by_itself();
+    let step: Child = spawn_for_this_control(&["sh", "-c", "exec true"]);
     let number: i32 = i32::try_from(step.id()).expect("a process number");
     let owned: OwnedChild = adopt(step);
     // The child ends on its own, and this control leaves it unreaped as its own wait would:

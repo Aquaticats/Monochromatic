@@ -909,22 +909,23 @@ fn a_step_the_kernel_holds_whose_look_failed_is_waited_for() {
 
 /// What:
 ///  A wait handed both of a step's bounds waits for the pair its caller gave,
-///  and for neither figure the program's own rule would have made of one of them.
+///  and for no figure a rule of the program's would have made of one of them.
 /// Why:
-///   The rule that turns a ceiling into the bound a step the kernel holds is waited for belongs to the program
-///  (`wait_ceilings::stall_ceiling_of`),
+///   The rule that turns a ceiling into the bound a step the kernel holds is waited for belongs to the program,
 ///  and this wait takes both durations so that it names no rule of its own.
-///  A control therefore hands it two pairs no rule can produce:
-///  one whose bound for a held step is far under the minutes that rule picks,
+///  A control therefore hands it two pairs no such rule can produce:
+///  one whose bound for a held step is far under the minutes a measurement answers,
 ///  and one whose bound for a held step is sooner than the usual ceiling,
-///  which that rule never answers.
+///  which a rule that makes the bound later never answers.
 ///  The step is a real child that never ends by itself,
 ///  and the kernel's answer about it is the control's own,
 ///  because no run on this host can put a process into an uninterruptible disk wait.
+///  That the program's own caller hands the rule's figure is a control beside
+///  `commit/commit_preparation_ceiling_duty.rs`, where the caller builds the pair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // const ruleBound = stallCeilingOf(usually); const [outcome, stop] = await wait(adopt(sh('sleep 600')), undefined, { usually, whileTheKernelHoldsIt: 700 }, toldThrough(holding)); expect(stop.waited >= 700).toBe(true); expect(stop.waited < ruleBound).toBe(true)
+/// // const [outcome, stop] = await wait(adopt(sh('sleep 600')), undefined, { usually, whileTheKernelHoldsIt: 700 }, toldThrough(holding)); expect(stop.waited >= 700).toBe(true); expect(stop.waited < 60_000).toBe(true)
 /// // const [outcome2, stop2] = await wait(adopt(sh('sleep 600')), undefined, { usually: 1_000, whileTheKernelHoldsIt: 300 }, toldThrough(holding)); expect(stop2.waited >= 1_000).toBe(true)
 /// ```
 #[cfg(target_os = "linux")]
@@ -938,15 +939,19 @@ fn the_bound_a_step_the_kernel_holds_is_waited_for_is_the_one_its_caller_gave() 
     // const usually = Duration.fromMillis(100);
     // ```
     let usually: Duration = Duration::from_millis(100);
-    // What: The bound this package's rule would make of that ceiling, which neither arm may reach.
-    // Why:  A wait that asked the rule instead of its caller would end the step at this figure, and the arms below assert
-    //       it did not.
+    // What: A bound this arm may not reach, which is far above the one its caller gave and far under the minutes a
+    //       suspicion of the rule's figure would need.
+    // Why:  The arm asserts the wait ended the step well under this figure, so a wait that asked any rule of its own
+    //       instead of reading the pair it was given is red here; the control names no rule of the program's, so the
+    //       library's test files name none either.
+    //       A control beside `commit/commit_preparation_ceiling_duty.rs` shows the program's own caller hands the rule's
+    //       figure, which is where that claim belongs.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const theRuleBound = stallCeilingOf(usually);
+    // const noFigureOfAnyRule = Duration.fromSeconds(60);
     // ```
-    let the_rule_bound: Duration = crate::service::wait_ceilings::stall_ceiling_of(usually);
+    let no_figure_of_any_rule: Duration = Duration::from_secs(60);
     {
         // What: The bound for a held step this arm's caller gives, which is far sooner than the rule's.
         // Why:  The rule answers the measurement this package made, so a figure this small can only come from a caller.
@@ -990,8 +995,8 @@ fn the_bound_a_step_the_kernel_holds_is_waited_for_is_the_one_its_caller_gave() 
             stop.waited
         );
         assert!(
-            stop.waited < the_rule_bound && lasted < the_rule_bound,
-            "the wait waited a figure of its own and not the one its caller gave: {:?} against the rule's {the_rule_bound:?}",
+            stop.waited < no_figure_of_any_rule && lasted < no_figure_of_any_rule,
+            "the wait waited a figure of its own and not the one its caller gave: {:?} against {no_figure_of_any_rule:?}",
             stop.waited
         );
     }
