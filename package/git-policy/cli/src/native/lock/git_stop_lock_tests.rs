@@ -74,6 +74,19 @@ use std::time::{
 /// never when the lock must be held.
 const HOLD_DEADLINE: Duration = Duration::from_millis(2500);
 
+/// The longest the fetch that follows a stop is waited for.
+/// Why:
+///  The fetch is one fixture Git command in a disposable repository.
+///  The crate's own bound for one such query is `FIXTURE_GIT_BOUND`:
+///  sixty seconds,
+///  more than ten times the longest disk stall one `fsync` of a trivial command showed on this host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FOLLOWING_FETCH_BOUND = FIXTURE_GIT_BOUND;
+/// ```
+const FOLLOWING_FETCH_BOUND: Duration = crate::testing::test_support::FIXTURE_GIT_BOUND;
+
 /// The grace after the polite stop request:
 /// the unresponsive holder never answers it,
 /// and the responsive one needs the
@@ -792,15 +805,35 @@ fn assert_after_stop(
         "{how} {kind:?}: a stopped Git child left lock files: {}",
         describe_left(left.as_slice())
     );
-    let fetched = std::process::Command::new("/usr/bin/git")
+    // What: a `Command` is the description of a program to start: the program, its directory, its environment and its
+    //       arguments, all put in before it runs.
+    // Why: the bounded helper below starts a command it is handed, so the fetch is built first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('/usr/bin/git', { cwd: stage.repo, args: ['fetch', '--quiet', 'origin', 'main'] });
+    // ```
+    let mut command: Command = Command::new("/usr/bin/git");
+    command
         .current_dir(stage.repo.as_path())
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .args(["fetch", "--quiet", "origin", "main"])
-        .output()
-        .expect("start git fetch");
+        .args(["fetch", "--quiet", "origin", "main"]);
+    // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it ends
+    //       the child and names the program and the bound it waited for.
+    // Why: `Command::output` waits with no end, and a fixture Git that hung would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fetched = outputOfWithinBound(command, FOLLOWING_FETCH_BOUND);
+    // ```
+    let fetched = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        FOLLOWING_FETCH_BOUND,
+    )
+    .expect("start git fetch");
     assert!(
         fetched.status.success(),
         "{how} {kind:?}: the following fetch failed: {}",

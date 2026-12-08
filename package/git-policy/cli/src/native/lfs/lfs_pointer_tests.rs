@@ -164,6 +164,20 @@ fn real_git_lfs() -> Option<std::path::PathBuf> {
     );
 }
 
+/// The longest one real query of `git-lfs` in these controls runs before the bound ends it.
+/// Why:
+///  The query is one fixture program answering about one file.
+///  The crate's own bound for one such query is `FIXTURE_GIT_BOUND`:
+///  sixty seconds,
+///  more than ten times the longest disk stall one `fsync` of a trivial command showed on this host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LFS_POINTER_QUERY_BOUND = FIXTURE_GIT_BOUND;
+/// ```
+const LFS_POINTER_QUERY_BOUND: std::time::Duration =
+    crate::testing::test_support::FIXTURE_GIT_BOUND;
+
 /// Whether `git-lfs pointer --check` takes the text for a pointer (`DecodePointerFromFile`,
 /// the decoder `git-lfs` uses).
 fn oracle_accepts(
@@ -173,15 +187,35 @@ fn oracle_accepts(
 ) -> bool {
     let file: std::path::PathBuf = directory.join("blob.txt");
     std::fs::write(&file, text).expect("blob");
-    let output = std::process::Command::new(program)
+    // What: a `Command` is the description of a program to start: the program, its directory, its environment and its
+    //       arguments, all put in before it runs.
+    // Why: the bounded helper below starts a command it is handed, so the query is built first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command(program, { cwd: directory, args: ['pointer', '--check', '--file', file] });
+    // ```
+    let mut command: std::process::Command = std::process::Command::new(program);
+    command
         .current_dir(directory)
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("HOME", directory)
         .args(["pointer", "--check", "--file"])
-        .arg(&file)
-        .output()
-        .expect("git-lfs starts");
+        .arg(&file);
+    // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it ends
+    //       the child and names the program and the bound it waited for.
+    // Why: `Command::output` waits with no end, and a `git-lfs` that hung would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, LFS_POINTER_QUERY_BOUND);
+    // ```
+    let output = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        LFS_POINTER_QUERY_BOUND,
+    )
+    .expect("git-lfs starts");
     return match output.status.code() {
         Some(0) => true,
         Some(1) => false,

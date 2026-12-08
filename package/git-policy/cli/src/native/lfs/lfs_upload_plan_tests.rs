@@ -1232,6 +1232,23 @@ fn submodule_pushes_are_marked_and_bypasses_plan_nothing() {
     );
 }
 
+/// The longest one fixture Git query of these controls runs before the bound ends it.
+/// Why:
+///  Every query here is one fixture Git command:
+///  a commit,
+///  a checkout,
+///  or a merge.
+///  The crate's own bound for one such query is `FIXTURE_GIT_BOUND`:
+///  sixty seconds,
+///  more than ten times the longest disk stall one `fsync` of a trivial command showed on this host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LFS_SETTINGS_QUERY_BOUND = FIXTURE_GIT_BOUND;
+/// ```
+const LFS_SETTINGS_QUERY_BOUND: std::time::Duration =
+    crate::testing::test_support::FIXTURE_GIT_BOUND;
+
 /// What:
 ///  The pattern the plan asks Git for selects every key the plan reads,
 ///  and none it does not.
@@ -1259,7 +1276,16 @@ fn the_query_pattern_selects_every_key_the_plan_reads() {
     .expect("the settings file");
     // The fixture lives inside this worktree, whose `.git` is a file naming a directory the test image does not mount, so
     //  the query runs from the fixture with discovery stopped above it: `config --file` needs no repository of its own.
-    let answer = std::process::Command::new(REAL_GIT)
+    // What: a `Command` is the description of a program to start: the program, its directory, its environment and its
+    //       arguments, all put in before it runs.
+    // Why: the bounded helper below starts a command it is handed, so the query is built first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command(REAL_GIT, { cwd: root, args: ['config', '--file', file, '--get-regexp', SETTINGS_REGEXP] });
+    // ```
+    let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
+    command
         .current_dir(root.as_path())
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
@@ -1274,9 +1300,20 @@ fn the_query_pattern_selects_every_key_the_plan_reads() {
             file.to_str().expect("a UTF-8 path"),
             "--get-regexp",
             crate::lfs::lfs_upload_settings::SETTINGS_REGEXP,
-        ])
-        .output()
-        .expect("real Git answers");
+        ]);
+    // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it ends
+    //       the child and names the program and the bound it waited for.
+    // Why: `Command::output` waits with no end, and a fixture Git that hung would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = outputOfWithinBound(command, LFS_SETTINGS_QUERY_BOUND);
+    // ```
+    let answer = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        LFS_SETTINGS_QUERY_BOUND,
+    )
+    .expect("real Git answers");
     assert_eq!(
         answer.status.code(),
         Some(0),

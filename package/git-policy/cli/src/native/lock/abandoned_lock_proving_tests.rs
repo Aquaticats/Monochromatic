@@ -52,14 +52,43 @@ use std::process::{
     Stdio,
 };
 
+/// The longest a control here waits for a helper or a reader it started and killed to be reaped.
+/// Why:
+///  The process is this control's own,
+///  so its ending is the control's wait and not a promise of the code:
+///  six times `STOP_GRACE`,
+///  the grace a stopped child is given before it is killed (`push/child_watch_clock_marks_and_stopping.rs`),
+///  because a child the kernel holds is reaped inside that grace,
+///  and a control's wait is a multiple of the bound the code owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ABANDONED_LOCK_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
+/// ```
+const ABANDONED_LOCK_CHILD_DEADLINE: std::time::Duration = std::time::Duration::from_secs(
+    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+);
+
 /// A process of this control that holds nothing,
 /// ended when it is dropped.
-struct Helper(Child);
+struct Helper(Option<Child>);
 
 impl Drop for Helper {
     fn drop(&mut self) {
-        let _killed = self.0.kill();
-        let _waited = self.0.wait();
+        // What: `take` moves the child out of its `Option` and leaves `None` behind, so the bounded helper can own it.
+        // Why: a field may not be moved out of a value being dropped, and the wait takes the child by value.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; this.child = undefined;
+        // ```
+        if let Some(mut child) = self.0.take() {
+            let _killed = child.kill();
+            let _waited = crate::process::child_waited_for_within_a_ceiling::wait_within(
+                child,
+                ABANDONED_LOCK_CHILD_DEADLINE,
+            );
+        }
     }
 }
 
@@ -162,7 +191,19 @@ fn end_a_helper(mut program: Command) -> (i64, String) {
     let identity: String =
         identity_of_process(pid).expect("the helper's identity is readable while it waits");
     let _killed = child.kill();
-    child.wait().expect("the helper ends");
+    // What: `wait_within` reaps the helper on this thread at its bound, so a helper the kernel held fails this control
+    //       instead of holding the run.
+    // Why: `Child::wait` waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, ABANDONED_LOCK_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        ABANDONED_LOCK_CHILD_DEADLINE,
+    )
+    .expect("the helper ends");
     return (pid, identity);
 }
 
@@ -184,7 +225,7 @@ fn live_holder() -> (i64, String, Helper) {
         crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a live helper");
     let pid: i64 = i64::from(child.id());
     let identity: String = identity_of_process(pid).expect("the live helper's identity");
-    return (pid, identity, Helper(child));
+    return (pid, identity, Helper(Some(child)));
 }
 
 /// The position of each part of an identity text:
@@ -810,7 +851,18 @@ fn a_lock_a_non_dumpable_writer_of_this_account_holds_open_is_kept() {
         "a writer nobody can look into keeps the lock"
     );
     let _killed = holder.kill();
-    let _waited = holder.wait();
+    // What: `wait_within` reaps the holder on this thread at its bound, so a holder the kernel held fails this control
+    //       instead of holding the run.
+    // Why: `Child::wait` waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = waitWithin(holder, ABANDONED_LOCK_CHILD_DEADLINE);
+    // ```
+    let _waited = crate::process::child_waited_for_within_a_ceiling::wait_within(
+        holder,
+        ABANDONED_LOCK_CHILD_DEADLINE,
+    );
     remove(common_dir.as_path());
 }
 
@@ -902,7 +954,18 @@ fn a_lock_only_a_reader_holds_open_is_cleared_because_a_reader_cannot_write_into
         "a reader cannot write into the file, so its name may go"
     );
     let _killed = reader.kill();
-    let _waited = reader.wait();
+    // What: `wait_within` reaps the reader on this thread at its bound, so a reader the kernel held fails this control
+    //       instead of holding the run.
+    // Why: `Child::wait` waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = waitWithin(reader, ABANDONED_LOCK_CHILD_DEADLINE);
+    // ```
+    let _waited = crate::process::child_waited_for_within_a_ceiling::wait_within(
+        reader,
+        ABANDONED_LOCK_CHILD_DEADLINE,
+    );
     remove(common_dir.as_path());
 }
 

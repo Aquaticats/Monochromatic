@@ -15,6 +15,7 @@
 //! ```
 #![cfg(unix)]
 
+use crate::lock::stale_ref_lock_stage::Stage;
 use crate::testing::test_support::{
     executable,
     git,
@@ -41,12 +42,29 @@ use std::time::{
 
 /// The longest a control waits for a Git it started to reach the point where it holds its locks.
 pub const HOLD_PATIENCE: Duration = Duration::from_secs(60);
-use crate::lock::stale_ref_lock_stage::Stage;
+
+/// The longest a control here waits for a Git or a helper it started and killed to be reaped.
+/// Why:
+///  The process is this control's own,
+///  so its ending is the control's wait and not a promise of the code:
+///  six times `STOP_GRACE`,
+///  the grace a stopped child is given before it is killed (`push/child_watch_clock_marks_and_stopping.rs`),
+///  because a child the kernel holds is reaped inside that grace,
+///  and a control's wait is a multiple of the bound the code owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const KILLED_GIT_DEADLINE = STOP_GRACE.multipliedBy(6);
+/// ```
+const KILLED_GIT_DEADLINE: Duration = Duration::from_secs(
+    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+);
 
 /// A Git the control started and must end however the control ends.
 pub struct Held {
-    /// The Git process.
-    child: Child,
+    /// The Git process,
+    /// until the control ends it and takes it out of here.
+    child: Option<Child>,
     /// The input of a transaction held open,
     /// kept so the Git does not see the end of its input.
     _input: Option<ChildStdin>,
@@ -58,15 +76,44 @@ pub struct Held {
 impl Held {
     /// The process number of the Git.
     pub fn pid(&self) -> i32 {
-        return i32::try_from(self.child.id()).expect("process number");
+        // What: `as_ref` borrows the child out of the `Option` without taking it.
+        // Why: the number is read before the control kills the Git, so the value is still there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; return child.id;
+        // ```
+        let child: &Child = self.child.as_ref().expect("the Git is still held");
+        return i32::try_from(child.id()).expect("process number");
     }
 
     /// Kill the Git with `SIGKILL` and wait for it,
     /// so it can run no cleanup,
     /// and end its hook.
     pub fn kill(&mut self) {
-        self.child.kill().expect("SIGKILL the Git");
-        self.child.wait().expect("reap the Git");
+        // What: `take` moves the child out of its `Option` and leaves `None` behind, so the bounded helper can own it.
+        // Why: a field may not be moved out of a value the control still holds, and the wait takes the child by value.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; this.child = undefined;
+        // ```
+        if let Some(mut child) = self.child.take() {
+            child.kill().expect("SIGKILL the Git");
+            // What: `wait_within` reaps the Git on this thread at its bound, so a Git the kernel held fails this control
+            //       instead of holding the run.
+            // Why: `Child::wait` waits with no end.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const reaped = waitWithin(child, KILLED_GIT_DEADLINE);
+            // ```
+            crate::process::child_waited_for_within_a_ceiling::wait_within(
+                child,
+                KILLED_GIT_DEADLINE,
+            )
+            .expect("reap the Git");
+        }
         if let Some(hook) = self.hook.take() {
             // SAFETY: `kill` takes a process number and a signal and touches no memory; the number is the hook of the Git
             // this control started.
@@ -81,8 +128,13 @@ impl Held {
 /// no process it started is left.
 impl Drop for Held {
     fn drop(&mut self) {
-        let _killed = self.child.kill();
-        let _reaped = self.child.wait();
+        if let Some(mut child) = self.child.take() {
+            let _killed = child.kill();
+            let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+                child,
+                KILLED_GIT_DEADLINE,
+            );
+        }
         if let Some(hook) = self.hook.take() {
             // SAFETY: as above.
             unsafe {
@@ -146,7 +198,7 @@ pub fn hold_fetch(stage: &Stage) -> Held {
     let child: Child =
         crate::testing::test_support::spawn_owned(&mut command).expect("start git fetch");
     let mut held: Held = Held {
-        child,
+        child: Some(child),
         _input: None,
         hook: None,
     };
@@ -192,7 +244,7 @@ pub fn hold_transaction(
         }
     });
     let held: Held = Held {
-        child,
+        child: Some(child),
         _input: Some(input),
         hook: None,
     };
@@ -213,7 +265,7 @@ pub fn idle_git(stage: &Stage) -> Held {
         crate::testing::test_support::spawn_owned(&mut command).expect("start git update-ref");
     let input: ChildStdin = child.stdin.take().expect("the input");
     return Held {
-        child,
+        child: Some(child),
         _input: Some(input),
         hook: None,
     };
@@ -230,12 +282,20 @@ pub fn write_file(
 
 /// A helper process of a control,
 /// ended when the control ends however it ends.
-pub struct Helper(pub Child);
+pub struct Helper(pub Option<Child>);
 
 impl Helper {
     /// The process number as the pid files carry it.
     pub fn pid(&self) -> i64 {
-        return i64::from(self.0.id());
+        // What: `as_ref` borrows the child out of the `Option` without taking it.
+        // Why: the number is read while the helper runs, before the control drops it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; return child.id;
+        // ```
+        let child: &Child = self.0.as_ref().expect("the helper runs");
+        return i64::from(child.id());
     }
 }
 
@@ -243,8 +303,21 @@ impl Helper {
 /// the helper does not outlive it.
 impl Drop for Helper {
     fn drop(&mut self) {
-        let _killed = self.0.kill();
-        let _reaped = self.0.wait();
+        if let Some(mut child) = self.0.take() {
+            let _killed = child.kill();
+            // What: `wait_within` reaps the helper on this thread at its bound, so a helper the kernel held fails this
+            //       control instead of holding the run.
+            // Why: `Child::wait` waits with no end.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const reaped = waitWithin(child, KILLED_GIT_DEADLINE);
+            // ```
+            let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+                child,
+                KILLED_GIT_DEADLINE,
+            );
+        }
     }
 }
 
@@ -287,7 +360,7 @@ pub fn hold_push(stage: &Stage) -> Held {
     let child: Child =
         crate::testing::test_support::spawn_owned(&mut command).expect("start git push");
     let mut held: Held = Held {
-        child,
+        child: Some(child),
         _input: None,
         hook: None,
     };

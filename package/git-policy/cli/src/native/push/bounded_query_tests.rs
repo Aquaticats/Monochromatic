@@ -10,6 +10,23 @@ use crate::testing::test_support::scratch_environment;
 /// The pipe a control gives a writer.
 use std::process::ChildStdin;
 
+/// The longest a control here waits for a child it has killed to be reaped.
+/// Why:
+///  The child is this control's own,
+///  so its ending is the control's wait and not a promise of the code:
+///  six times `STOP_GRACE`,
+///  the grace a stopped child is given before it is killed (`push/child_watch_clock_marks_and_stopping.rs`),
+///  because a child the kernel holds is reaped inside that grace,
+///  and a control's wait is a multiple of the bound the code owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const QUERY_CONTROL_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
+/// ```
+const QUERY_CONTROL_CHILD_DEADLINE: Duration = Duration::from_secs(
+    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+);
+
 /// A shell command running `script`.
 #[cfg(unix)]
 fn shell(script: &str) -> Command {
@@ -348,7 +365,18 @@ fn an_input_writer_gives_up_when_the_command_takes_nothing() {
     });
     let gave_up: bool = waited.recv_timeout(Duration::from_secs(3)).is_ok();
     let _killed = child.kill();
-    let _reaped = child.wait();
+    // What: `wait_within` reaps the child on this thread, and at its bound it kills the child and names the program it
+    //       left running.
+    // Why: `Child::wait` waits with no end, and a child the kernel held would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, QUERY_CONTROL_CHILD_DEADLINE);
+    // ```
+    let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        QUERY_CONTROL_CHILD_DEADLINE,
+    );
     observer.join().expect("the observer ends");
     assert!(
         gave_up,
@@ -660,7 +688,18 @@ fn where_no_thread_can_start_the_input_writer_names_the_limit() {
                 None,
             );
             let _killed = reading.kill();
-            let _waited = reading.wait();
+            // What: `wait_within` reaps the reader on this thread, and at its bound it kills the reader and names the
+            //       program it left running.
+            // Why: `Child::wait` waits with no end, and a reader the kernel held would hold the whole run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const waited = waitWithin(reading, QUERY_CONTROL_CHILD_DEADLINE);
+            // ```
+            let _waited = crate::process::child_waited_for_within_a_ceiling::wait_within(
+                reading,
+                QUERY_CONTROL_CHILD_DEADLINE,
+            );
             crate::testing::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises again");
             let said: String = refused

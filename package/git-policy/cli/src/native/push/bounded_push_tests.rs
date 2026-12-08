@@ -437,6 +437,26 @@ fn a_child_released_late_is_swept_and_its_lock_stays_named() {
 /// so the member lives until the control lets go of its input.
 const HELD_UP_TEST_THREAD: Duration = Duration::from_millis(1500);
 
+/// The longest a control here waits for its own child to end.
+/// Why:
+///  Every child here is this control's own:
+///  a `true` that ends at once,
+///  a `sleep`,
+///  and a `cat` whose input the control closes.
+///  Its ending is therefore the control's wait and not a promise of the code:
+///  six times `STOP_GRACE`,
+///  the grace a stopped child is given before it is killed (`push/child_watch_clock_marks_and_stopping.rs`),
+///  because a child the kernel holds is reaped inside that grace,
+///  and a control's wait is a multiple of the bound the code owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SWEEP_CONTROL_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
+/// ```
+const SWEEP_CONTROL_CHILD_DEADLINE: Duration = Duration::from_secs(
+    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+);
+
 /// A tree that has not ended when the grace is over is not swept then,
 /// which would leave its lock and never try again:
 /// the sweep waits for it on a thread of its own,
@@ -458,7 +478,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     command.current_dir(root.as_path());
     let locks: LockLedger = LockLedger::before_start(&command)
         .with_judge(crate::lock::stale_ref_lock_killed_git::judge());
-    let mut ended: Child =
+    let ended: Child =
         crate::testing::test_support::spawn_owned(&mut command).expect("start the collected child");
     // `cat` lives until its input is closed, which the control does when it wants the member to end.
     let mut lingering: Child = crate::testing::test_support::spawn_owned(
@@ -475,7 +495,19 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
         format!("pid {}\n", member.pid),
     )
     .expect("the pid file of the member");
-    ended.wait().expect("the child is collected");
+    // What: `wait_within` reaps the child on this thread, and at its bound it kills the child and names the program it
+    //       left running.
+    // Why: `Child::wait` waits with no end, and a child the kernel held would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const collected = waitWithin(ended, SWEEP_CONTROL_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        ended,
+        SWEEP_CONTROL_CHILD_DEADLINE,
+    )
+    .expect("the child is collected");
     std::thread::sleep(HELD_UP_TEST_THREAD);
     let started = crate::foundation::lazy_runtime::run_on_runtime(settle_locks(
         None,
@@ -487,7 +519,19 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     assert!(lock.exists(), "a tree that still runs is not swept");
     let sweeper = started.expect("the sweep waits for the tree in a task of its own");
     drop(lingering.stdin.take());
-    lingering.wait().expect("the member ends");
+    // What: `wait_within` reaps the member on this thread, and at its bound it kills the member and names the program it
+    //       left running.
+    // Why: `Child::wait` waits with no end, and a member the kernel held would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const memberEnding = waitWithin(lingering, SWEEP_CONTROL_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        lingering,
+        SWEEP_CONTROL_CHILD_DEADLINE,
+    )
+    .expect("the member ends");
     crate::foundation::lazy_runtime::run_on_runtime(sweeper)
         .expect("the runtime runs the wait")
         .expect("the sweeping task ends");
