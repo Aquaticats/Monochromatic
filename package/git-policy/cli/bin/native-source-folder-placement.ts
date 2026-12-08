@@ -1492,10 +1492,6 @@ function placeOne({ data, decided, folder, files, declarations, file, group, pro
     folder,
   },);
   /**
-   The one target the data gives the folder the file stands in, and nothing when it gives that folder none or several.
-   */
-  const oneTarget: FolderTarget | undefined = own.targets.length === 1 ? own.targets[0] : undefined;
-  /**
    The folder's own index, which a sidecar of the folder follows.
 
    An index is placed by `placeIndexFile`, which also answers the several indexes a split writes, so this branch is reached
@@ -1568,7 +1564,8 @@ function placeOne({ data, decided, folder, files, declarations, file, group, pro
     },);
   }
   /**
-   The sidecar's subject, and where the subject goes, which the sidecar takes.
+   The sidecar's subject, and where the subject goes, which the sidecar takes, or the placement its own module's rules
+   name when the subject has none.
    */
   if (file.sidecar) {
     return placeSidecar({
@@ -1581,8 +1578,64 @@ function placeOne({ data, decided, folder, files, declarations, file, group, pro
       group,
       programCrate,
       sourceFolder,
+      own,
     },);
   }
+  return placeByItsOwnModule({
+    data,
+    decided,
+    folder,
+    files,
+    file,
+    group,
+    programCrate,
+    sourceFolder,
+    own,
+  },);
+}
+
+/**
+ The placement a file's own module's rules name, which a sidecar takes when its subject has none.
+
+ The rules are the placement guide's own for a file of a folder: the planning data's row for the module, then the split
+ rule, then the one target of the folder the file stands in, then a row of `layout-placement/decided/`, and the refusal
+ naming the file when none of them places it.
+
+ @param options - the data, the decided rows, the folder, its files, the file, the group file, the program crate's name,
+ the source root, and the folder the file stands in with the targets the data gives it
+
+ @returns the file's placement, or the sentence that refuses it
+
+ @example
+ ```ts
+ placeByItsOwnModule({ data, decided, folder, files, file, group, programCrate: 'cli', sourceFolder: 'native', own });
+ ```
+ */
+function placeByItsOwnModule({
+  data,
+  decided,
+  folder,
+  files,
+  file,
+  group,
+  programCrate,
+  sourceFolder,
+  own,
+}: {
+  readonly data: PlacementData;
+  readonly decided: ReadonlyMap<string, PlacementRow>;
+  readonly folder: string;
+  readonly files: readonly SourceFile[];
+  readonly file: SourceFile;
+  readonly group: TheGroupOfEachTargetFolder;
+  readonly programCrate: string;
+  readonly sourceFolder: string;
+  readonly own: { readonly folder: string; readonly targets: readonly FolderTarget[]; };
+},): FilePlacement | string {
+  /**
+   The one target the data gives the folder the file stands in, and nothing when it gives that folder none or several.
+   */
+  const oneTarget: FolderTarget | undefined = own.targets.length === 1 ? own.targets[0] : undefined;
   /**
    The row of the data for this module, which places it before any rule does.
    */
@@ -2011,8 +2064,32 @@ function declaredModulesOf({ file, placements, }: {
       targetModule: placement.targetModule,
     },);
   }
+  /**
+   The folder the old index stands in, which a `mod` line's name is compared with to tell a folder of its own from a
+   file beside the index.
+   */
+  const indexFolder: string = dirname(file.path,);
   for (const item of parseOldIndex({ text: file.text, },).items) {
     if (item.kind !== 'mod') continue;
+    /**
+     The files of a folder of the old index's own folder whose last segment is this line's name, which say that the line
+     declares a folder rather than a file beside the index.
+     */
+    const inAFolderOfItsOwn: readonly FilePlacement[] = placements.filter(function standsInThatFolder(placement): boolean {
+      return placement.source.startsWith(`${indexFolder === '.' ? '' : `${indexFolder}/`}${item.name}/`,);
+    },);
+    /**
+     The first of those files' placement, which names the target folder the folder itself goes to.
+     */
+    const [folderFile,] = inAFolderOfItsOwn;
+    if (folderFile !== undefined) {
+      declared.set(item.name, {
+        targetFolder: folderFile.targetFolder,
+        targetModule: item.name,
+        aFolderOfItsOwn: true,
+      },);
+      continue;
+    }
     /**
      The file the declaration's `#[path]` attribute names, and empty when the block above it names none.
      */
@@ -2451,6 +2528,11 @@ type SidecarPlacement = {
    The sidecars this chain of subjects has followed so far.
    */
   readonly chain?: ReadonlySet<string>;
+  /**
+   The folder the sidecar stands in, and the targets the data gives that folder, which its own module's rules place it by
+   when its subject has no place to follow.
+   */
+  readonly own?: { readonly folder: string; readonly targets: readonly FolderTarget[]; };
 };
 
 /**
@@ -2481,6 +2563,7 @@ function placeSidecar(options: SidecarPlacement,): FilePlacement | string {
     programCrate,
     sourceFolder,
     chain,
+    own,
   } = options;
   /**
    The sidecar's subject and how the reading found it.
@@ -2490,18 +2573,56 @@ function placeSidecar(options: SidecarPlacement,): FilePlacement | string {
     files,
     declarations,
   },);
-  if (subject === undefined) {
-    return `'${file.path}' has no placement: no \`#[path]\` line of its folder declares it, no \`mod\` line of its folder's index declares it, and no module of its folder is a name it begins, so its subject cannot be found`;
-  }
-  if ('refusal' in subject) return subject.refusal;
+  if (subject !== undefined && 'refusal' in subject) return subject.refusal;
   /**
-   The subject's placement, which the sidecar takes the folder and the file name of.
+   The subject's file, which the sidecar takes the folder and the file name of, and nothing when no file of the folder is
+   the module the reading named.
    */
-  const subjectFile = files.find(function isSubject(candidate): boolean {
-    return candidate.module === subject.module;
-  },);
-  if (subjectFile === undefined) {
-    return `'${file.path}' follows ${subject.module}, which is not a file of its own folder, so the sidecar has no subject to take a target folder from`;
+  const subjectFile = subject === undefined
+    ? undefined
+    : files.find(function isSubject(candidate): boolean {
+      return candidate.module === subject.module;
+    },);
+  /**
+   The targets the data gives the folder the subject stands in, which say whether the subject has a place at all.
+   */
+  const subjectOwn = subjectFile === undefined
+    ? undefined
+    : theFolderTheFileStandsIn({
+      data,
+      file: subjectFile,
+      folder,
+    },);
+  /**
+   Whether the subject is the index of a folder the data places into several target folders, which no one target folder
+   holds as a single file.
+   */
+  const subjectIsAnIndexOfSeveralTargets: boolean = subjectFile !== undefined
+    && isIndex({ module: subjectFile.module, },)
+    && subjectOwn !== undefined
+    && subjectOwn.targets.length !== 1;
+  /**
+   Whether the sidecar follows a subject that has a place of its own: a subject file of its own folder that the data
+   places into one target folder. A sidecar no reading gives a subject, a sidecar whose subject is not a file of its
+   folder, and a sidecar whose subject is the index of a folder the data places into several target folders all take the
+   placement their own module's rules name instead, and are refused by name only when those name none.
+   */
+  if (subject === undefined || subjectFile === undefined || subjectOwn === undefined || subjectIsAnIndexOfSeveralTargets) {
+    return placeByItsOwnModule({
+      data,
+      decided,
+      folder,
+      files,
+      file,
+      group,
+      programCrate,
+      sourceFolder,
+      own: own ?? theFolderTheFileStandsIn({
+        data,
+        file,
+        folder,
+      },),
+    },);
   }
   /**
    The sidecars this chain has followed so far, which is none at its first step.

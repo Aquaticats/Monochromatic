@@ -54,6 +54,14 @@ export type DeclaredModulePlacement = {
    The module name the declared file takes after the move, without `.rs`.
    */
   readonly targetModule: string;
+  /**
+   Whether the name a `mod` line declares is a folder of the old index's own folder, whose files land in a target folder
+   of that folder's own.
+
+   A folder is declared by the shelf's index or by the crate root, which the same move writes, so the `mod` line that
+   declared it is dropped rather than carried into a target folder's index.
+   */
+  readonly aFolderOfItsOwn?: boolean | undefined;
 };
 
 /**
