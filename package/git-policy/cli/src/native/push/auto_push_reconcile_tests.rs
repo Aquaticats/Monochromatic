@@ -73,7 +73,7 @@ struct SwitchThenMove {
     local: PathBuf,
 }
 
-impl crate::push::auto_push_reconcile_branch_advance::BranchMove for SwitchThenMove {
+impl crate::push::auto_push_reconcile_branch_move::BranchMove for SwitchThenMove {
     fn move_branch<'a>(
         &'a self,
         git_ref: &'a PushGit,
@@ -89,7 +89,7 @@ impl crate::push::auto_push_reconcile_branch_advance::BranchMove for SwitchThenM
     > {
         return Box::pin(async move {
             git(&self.local, &["switch", "--quiet", "topic"]);
-            return crate::push::auto_push_reconcile_branch_advance::move_the_named_branch(
+            return crate::push::auto_push_reconcile_branch_move::move_the_named_branch(
                 git_ref, branch_ref, local, merge_oid,
             )
             .await;
@@ -1439,7 +1439,7 @@ fn the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not
             "refs/heads/main",
             old.as_str(),
             target.as_str(),
-            &crate::push::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
+            &crate::push::auto_push_reconcile_branch_move::SHIPPED_MOVE,
         ),
     )
     .expect("git")
@@ -3017,7 +3017,7 @@ fn a_switch_in_the_window_to_a_branch_at_the_merge_is_not_put_back() {
     // The switch lands in the instant between the look at the checkout and the write of its files.
     let switching = std::path::PathBuf::from(&s.local);
     let _played =
-        crate::push::auto_push_reconcile_branch_advance::between_look_and_write_in_a_control(
+        crate::push::auto_push_reconcile_branch_move::between_look_and_write_in_a_control(
             move || {
                 git(&switching, &["switch", "--quiet", "topic"]);
             },
@@ -3028,7 +3028,7 @@ fn a_switch_in_the_window_to_a_branch_at_the_merge_is_not_put_back() {
             "refs/heads/main",
             &tip,
             &target,
-            &crate::push::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
+            &crate::push::auto_push_reconcile_branch_move::SHIPPED_MOVE,
         ),
     )
     .expect("git");
@@ -3089,7 +3089,7 @@ fn a_switch_in_the_window_keeps_a_staged_edit_the_merge_does_not_touch() {
     let switching = std::path::PathBuf::from(&s.local);
     // In the window: the switch, then an intentional reversal of b.txt that the person stages.
     let _played =
-        crate::push::auto_push_reconcile_branch_advance::between_look_and_write_in_a_control(
+        crate::push::auto_push_reconcile_branch_move::between_look_and_write_in_a_control(
             move || {
                 git(&switching, &["switch", "--quiet", "topic"]);
                 std::fs::write(switching.join("b.txt"), "base\n").expect("the reversal of b.txt");
@@ -3102,7 +3102,7 @@ fn a_switch_in_the_window_keeps_a_staged_edit_the_merge_does_not_touch() {
             "refs/heads/main",
             &tip,
             &target,
-            &crate::push::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
+            &crate::push::auto_push_reconcile_branch_move::SHIPPED_MOVE,
         ),
     )
     .expect("git");
@@ -3147,7 +3147,7 @@ fn a_switch_in_the_window_to_another_commit_is_put_back_to_that_commit() {
     git(&s.local, &["branch", "topic", tip.as_str()]);
     let switching = std::path::PathBuf::from(&s.local);
     let _played =
-        crate::push::auto_push_reconcile_branch_advance::between_look_and_write_in_a_control(
+        crate::push::auto_push_reconcile_branch_move::between_look_and_write_in_a_control(
             move || {
                 git(&switching, &["switch", "--quiet", "topic"]);
             },
@@ -3158,7 +3158,7 @@ fn a_switch_in_the_window_to_another_commit_is_put_back_to_that_commit() {
             "refs/heads/main",
             &tip,
             &target,
-            &crate::push::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
+            &crate::push::auto_push_reconcile_branch_move::SHIPPED_MOVE,
         ),
     )
     .expect("git");

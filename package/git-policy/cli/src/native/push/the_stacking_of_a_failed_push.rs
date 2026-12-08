@@ -39,18 +39,12 @@ use crate::foundation::diagnostic_log::debug;
 /// The reconcile of an integrated push,
 /// the step it answers with,
 /// and the way into the runtime for one of its steps.
-use crate::push::auto_push_reconcile_awaiting::{
-    ReconcileStep,
-    Reconciling,
-    enter_the_runtime,
-};
+use crate::push::auto_push_reconcile_run::{ReconcileStep, Reconciling};
+use crate::push::auto_push_reconcile_awaiting::enter_the_runtime;
 /// What every line a run adds begins with,
 /// which the line about a push that sent nothing repeats.
 use crate::push::auto_push_reconcile_basics_and_limits::run_line_prefix;
-/// What one reconcile run integrates,
-/// how it ended,
-/// and the words it prints.
-pub(crate) use crate::push::auto_push_reconcile_plan::Integrated;
+use crate::push::auto_push_reconcile_plan::Integrated;
 use crate::push::auto_push_reconcile_plan::{
     Reconcile,
     wording_of,

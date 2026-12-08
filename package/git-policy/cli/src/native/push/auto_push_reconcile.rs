@@ -47,11 +47,8 @@ use crate::push::auto_push_destination_settings::Destination;
 /// the step it answers with,
 /// the way into the runtime for one step,
 /// and the seam a task publishes its merge through.
-use crate::push::auto_push_reconcile_awaiting::{
-    ReconcileStep,
-    Reconciling,
-    enter_the_runtime,
-};
+use crate::push::auto_push_reconcile_run::{ReconcileStep, Reconciling};
+use crate::push::auto_push_reconcile_awaiting::enter_the_runtime;
 use crate::push::auto_push_reconcile_plan::Integrated;
 use crate::push::auto_push_reconcile_plan::Reconcile;
 /// The plan an automatic push's reconcile is run with,

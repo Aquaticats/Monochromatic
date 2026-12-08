@@ -5,6 +5,11 @@
 //! and which commands show it.
 
 use super::*;
+#[cfg(test)]
+use crate::push::push_failure_notice_record_text::LONGEST_REASON;
+use crate::push::push_failure_notice_record_text::BRANCH_FIELD;
+use crate::push::push_failure_notice_record_text::COMMIT_FIELD;
+use crate::push::push_failure_notice_words::worded;
 use crate::push::push_failure_notice_cleared_after_a_push::clear_push_failures;
 use crate::push::push_failure_notice_cleared_after_a_push::clear_push_failures_before;
 use crate::push::push_failure_notice_machine_output::is_machine_read;

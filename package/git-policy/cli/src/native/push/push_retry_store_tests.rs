@@ -6,6 +6,10 @@
 //! file that holds no plan is removed instead of being said at every start.
 
 use super::*;
+#[cfg(test)]
+use crate::push::push_retry_store_loaded::ListedPlan;
+#[cfg(test)]
+use crate::push::push_retry_store_loaded::read_the_plans;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::push::push_retry_store_loaded::LoadedPlans;
 use crate::push::push_retry_store_loaded::load;

@@ -4,6 +4,20 @@
 //! stall or flood.
 
 use super::*;
+#[cfg(test)]
+use crate::::Child;
+#[cfg(test)]
+use crate::::Stdio;
+#[cfg(test)]
+use crate::push::bounded_query_input::InputWriter;
+#[cfg(test)]
+use crate::push::bounded_query_input::WRITER_SETTLE_CEILING;
+#[cfg(test)]
+use crate::push::bounded_query_input::feed_standard_input;
+#[cfg(test)]
+use crate::push::push_progress::Clock;
+#[cfg(test)]
+use crate::push::stop_cause_and_words::StopCause;
 use crate::push::bounded_query_run_of_one_command::QueryOutput;
 use crate::push::bounded_query_run_of_one_command::query_clock;
 use crate::testing::test_support::scratch_environment;

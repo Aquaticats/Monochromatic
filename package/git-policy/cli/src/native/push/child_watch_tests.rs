@@ -6,6 +6,8 @@
 #![cfg(unix)]
 
 use super::*;
+#[cfg(test)]
+use crate::push::child_watch_running_task::refuse_the_next_left_running_waiter;
 use crate::process::output_capture::Capture;
 use crate::push::child_class::{
     CHILD_WAIT_VARIABLE,
@@ -669,7 +671,7 @@ fn a_root_that_could_not_be_pinned_is_not_signalled() {
     assert!(helper_is_running(pid), "the premise: the process runs");
     // The state of a stop whose read proved nothing about the root.
     let delivered: crate::process::member_signalled_through_its_pidfd::Delivered =
-        crate::push::child_watch_clock_marks_and_stopping::send_to_the_root(
+        crate::push::child_watch_signalling_only_the_child_that_was_started::send_to_the_root(
             &crate::process::member_signalled_through_its_pidfd::Pinned::Unproven,
             pid,
             libc::SIGKILL,
@@ -759,8 +761,8 @@ fn a_root_pinned_at_its_start_never_follows_the_number() {
     let pid: u32 = child.id();
     let started: i32 = i32::try_from(pid).expect("a process number");
     // The pin is taken while this process's child is running and has not been reaped: the state of a watch at its start.
-    let pin: crate::push::child_watch_clock_marks_and_stopping::RootPin =
-        crate::push::child_watch_clock_marks_and_stopping::pin_at_start(pid);
+    let pin: crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin =
+        crate::push::child_watch_signalling_only_the_child_that_was_started::pin_at_start(pid);
     assert!(
         matches!(
             pin,
@@ -772,7 +774,7 @@ fn a_root_pinned_at_its_start_never_follows_the_number() {
     child.kill().expect("the control ends its child");
     child.wait().expect("the child is collected");
     let delivered: crate::process::member_signalled_through_its_pidfd::Delivered =
-        crate::push::child_watch_clock_marks_and_stopping::send_to_the_root(
+        crate::push::child_watch_signalling_only_the_child_that_was_started::send_to_the_root(
             &pin,
             started,
             libc::SIGKILL,
@@ -2236,21 +2238,21 @@ fn the_tree_of_a_root_that_has_ended_is_not_read() {
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("a child");
-    let gone_pin: crate::push::child_watch_clock_marks_and_stopping::RootPin =
-        crate::push::child_watch_clock_marks_and_stopping::pin_at_start(gone_child.id());
+    let gone_pin: crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin =
+        crate::push::child_watch_signalling_only_the_child_that_was_started::pin_at_start(gone_child.id());
     gone_child.kill().expect("the control ends its child");
     gone_child.wait().expect("the child is collected");
     // A root that is still there is the positive control: its tree is read.
-    let live_pin: crate::push::child_watch_clock_marks_and_stopping::RootPin =
-        crate::push::child_watch_clock_marks_and_stopping::pin_at_start(
+    let live_pin: crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin =
+        crate::push::child_watch_signalling_only_the_child_that_was_started::pin_at_start(
             u32::try_from(shell_pid).expect("a process number"),
         );
     let for_a_gone_root: Vec<crate::process::process_tree::TreeMember> =
-        crate::push::child_watch_clock_marks_and_stopping::descendants_of_a_root_that_still_runs(
+        crate::push::child_watch_signalling_only_the_child_that_was_started::descendants_of_a_root_that_still_runs(
             &gone_pin, shell_pid,
         );
     let for_a_live_root: Vec<crate::process::process_tree::TreeMember> =
-        crate::push::child_watch_clock_marks_and_stopping::descendants_of_a_root_that_still_runs(
+        crate::push::child_watch_signalling_only_the_child_that_was_started::descendants_of_a_root_that_still_runs(
             &live_pin, shell_pid,
         );
     // SAFETY: `kill` takes two integers and touches no memory; the number is this control's own process group leader.
@@ -2292,12 +2294,12 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
     )
     .expect("a child of this control");
     let pid: u32 = child.id();
-    let pin: crate::push::child_watch_clock_marks_and_stopping::RootPin =
-        crate::push::child_watch_clock_marks_and_stopping::pin_at_start(pid);
+    let pin: crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin =
+        crate::push::child_watch_signalling_only_the_child_that_was_started::pin_at_start(pid);
     child.kill().expect("the control ends its child");
     child.wait().expect("the child is collected");
     assert!(
-        !crate::push::child_watch_clock_marks_and_stopping::the_root_is_still_there(&pin),
+        !crate::push::child_watch_signalling_only_the_child_that_was_started::the_root_is_still_there(&pin),
         "the control's child ended, so its pin must report it gone"
     );
     let answering: Result<Result<(), tokio::task::JoinError>, tokio::time::error::Elapsed> =
@@ -2461,7 +2463,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
         ),
     )
     .expect("the step");
-    crate::push::child_watch::refuse_the_next_left_running_waiter(1);
+    crate::push::child_watch_running_task::refuse_the_next_left_running_waiter(1);
     let sink: SharedSink = SharedSink::default();
     let mut command: Command = Command::new("sh");
     command.arg(script.as_path());
@@ -2563,7 +2565,7 @@ fn a_step_left_running_whose_waiter_is_refused_names_the_limit() {
         ),
     )
     .expect("the step");
-    crate::push::child_watch::refuse_the_next_left_running_waiter(1);
+    crate::push::child_watch_running_task::refuse_the_next_left_running_waiter(1);
     let mut command: Command = Command::new("sh");
     command.arg(script.as_path());
     let sink: SharedSink = SharedSink::default();

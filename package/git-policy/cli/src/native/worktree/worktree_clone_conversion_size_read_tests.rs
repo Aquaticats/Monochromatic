@@ -1938,7 +1938,7 @@ fn the_clear_keeps_an_abandon_that_comes_before_it() {
                 std::os::unix::fs::PermissionsExt::from_mode(0o755),
             )
             .expect("an executable");
-            let hold = crate::push::child_watch_one_shot_run::a_control_holds_the_clear();
+            let hold = crate::push::child_watch_one_shot_clear_hold::a_control_holds_the_clear();
             let started: SizeReadBesideTheCheck = start_beside_the_check(
                 &a_context_whose_git_holds_the_read(fake.as_path()),
                 &main_identity(repo.as_path()),
@@ -1947,13 +1947,13 @@ fn the_clear_keeps_an_abandon_that_comes_before_it() {
             let cell: std::sync::Arc<std::sync::atomic::AtomicI32> =
                 started.child_cell_for_a_control();
             let deadline = std::time::Instant::now() + Duration::from_secs(5);
-            while !crate::push::child_watch_one_shot_run::the_clear_hold_was_reached()
+            while !crate::push::child_watch_one_shot_clear_hold::the_clear_hold_was_reached()
                 && std::time::Instant::now() < deadline
             {
                 std::thread::sleep(Duration::from_millis(5));
             }
             assert!(
-                crate::push::child_watch_one_shot_run::the_clear_hold_was_reached(),
+                crate::push::child_watch_one_shot_clear_hold::the_clear_hold_was_reached(),
                 "the runner reached the seam before its clear"
             );
             let published: i32 = cell.load(std::sync::atomic::Ordering::SeqCst);

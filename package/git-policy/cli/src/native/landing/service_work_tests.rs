@@ -2495,7 +2495,7 @@ fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes()
         let mut retries: PushRetries = PushRetries::restored(FIRST_PAUSE, plans.as_path());
         {
             // The service is killed after that many of the round's changes, as a kill at any instruction leaves it.
-            let _stopped = crate::push::push_retry::stop_after_in_a_control(stopped_after);
+            let _stopped = crate::push::push_retry_waiting_branches::stop_after_in_a_control(stopped_after);
             retries.apply(replanning.changes.clone());
         }
         let on_disk: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
