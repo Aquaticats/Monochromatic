@@ -44,8 +44,7 @@
 ///  because the executable's
 ///  test target and the candidate's compile this file too and `crate::` names their own crate there.
 ///  The span is a release one for the same reason:
-///  the controls' own bound is `#[cfg(test)]` code
-///  this file cannot reach in either of those two crates.
+///  the controls' own bound is `#[cfg(test)]` code this file cannot reach in either of those two crates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
