@@ -8,6 +8,7 @@
 import {
   mkdir,
   mkdtempDisposable,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -1203,12 +1204,14 @@ await describe({
           group: fixture.theGroup,
         },);
         /**
-         The sidecar's own refusal, which holds the folder's index refusal too, and the reading refuses both.
+         The sidecar's own refusal, which names the file and the four rules that place nothing for it: no line of the
+         folder's text declares it, and the folder's own index cannot be its subject because the data gives that folder
+         no target at all.
          */
         const sidecar = answer.refused.find(function isTheSidecar(refused): boolean {
           return refused.source.endsWith('a_block_comment_tests.rs',);
         },);
-        expect(sidecar?.message,).toContain('has no placement: no `#[path]` line of its folder declares it, no `mod` line of its folder\'s index declares it',);
+        expect(sidecar?.message,).toBe('\'native/index_block_comment_folder/a_block_comment_tests.rs\' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/',);
       },
     },),
 
@@ -1245,7 +1248,7 @@ await describe({
           'native/index_literal_folder/a_raw_literal_tests.rs',
         ],);
         expect(sidecars.every(function unplaced(refused): boolean {
-          return refused.message.includes('so its subject cannot be found',);
+          return refused.message.includes('has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/',);
         },),).toBe(true,);
       },
     },),
@@ -1276,6 +1279,275 @@ await describe({
           return refused.source.endsWith('an_inline_body_tests.rs',);
         },);
         expect(sidecar?.message,).toContain('is named by a `mod` line that stands inside a body of native/index_body_folder/mod.rs',);
+      },
+    },),
+
+    it({
+      name: 'carries a module\'s sidecar to that module\'s target folder, and drops a `mod` line that names a nested folder',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A child folder of the split folder whose one module a data row sends to the second target folder, and a sidecar
+         of the split folder's first module, which the module declares by a `#[path]` line of its own.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_index_folder',
+            'a_child',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_index_folder',
+            'a_child',
+            'a_child_module.rs',
+          ),
+          '//! The nested folder\'s one module.\npub fn a_child_module() {}\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_index_folder',
+            'split_alpha_tests.rs',
+          ),
+          '// The sidecar of the split folder\'s first module.\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_index_folder',
+            'split_alpha.rs',
+          ),
+          [
+            '//! The alpha module of the folder whose index goes to two targets.',
+            '#[cfg(test)]',
+            '#[path = "split_alpha_tests.rs"]',
+            'mod split_alpha_tests;',
+            '/// The alpha value.',
+            'pub fn alpha() {}',
+            '',
+          ].join('\n',),
+        );
+        const index: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_index_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_index_folder',
+            'mod.rs',
+          ),
+          `${index}pub mod a_child;\n`,
+        );
+        const data: { after_the_reformat: { placements: Record<string, readonly string[]>; }; } = JSON.parse(await readFile(
+          fixture.dataPath,
+          'utf8',
+        ),);
+        data.after_the_reformat.placements.a_child_module = ['cli', 'other_target', 'a_child_module',];
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify(data, null, 2,)}` + '\n',
+        );
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/split_index_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data: await readPlacementData({ path: fixture.dataPath, },),
+          decided: new Map(),
+          folder: 'native/split_index_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The module's sidecar, which lands in the folder its own module lands in, and the nested folder's module, which
+         its row places.
+         */
+        const sidecar = answer.placements.find(function isTheSidecar(placement): boolean {
+          return placement.module === 'split_alpha_tests';
+        },);
+        expect(sidecar?.target,).toBe('native/target_folder/split_alpha_tests.rs',);
+        expect(sidecar?.rule,).toContain('follows split_alpha',);
+        const child = answer.placements.find(function isTheChild(placement): boolean {
+          return placement.module === 'a_child_module';
+        },);
+        expect(child?.target,).toBe('native/other_target/a_child_module.rs',);
+        /**
+         The two indexes the old index became, neither of which declares the nested folder: the shelf's index or the
+         crate root declares the target folder it lands in.
+         */
+        expect(answer.refused,).toEqual([],);
+        expect(answer.splitIndexes.map(function text(one): string {
+          return one.text;
+        },).some(function namesTheFolder(text): boolean {
+          return text.includes('a_child');
+        },),).toBe(false,);
+      },
+    },),
+
+    it({
+      name: 'places a `_tests.rs` file whose subject is the index of a folder of several target folders by its own module\'s row',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The sidecar the folder's index declares, whose subject is the index itself, and the row a round of the decided
+         rows writes for it, which is the placement its own module has.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_index_folder',
+            'split_index_sidecar_tests.rs',
+          ),
+          '// The sidecar the split folder\'s index declares, whose own module has a row.\n',
+        );
+        const index: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_index_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_index_folder',
+            'mod.rs',
+          ),
+          `${index}pub(crate) mod split_index_sidecar_tests;\n`,
+        );
+        await writeFile(
+          join(
+            fixture.decidedPath,
+            'native__split_index_folder.json',
+          ),
+          `${JSON.stringify({
+            'native/split_index_folder/split_index_sidecar_tests.rs': {
+              crate: 'cli',
+              folder: 'target_folder',
+              file: 'split_index_sidecar_tests',
+              why: 'The fixture places this sidecar by a decided row alone, in a target folder the data gives the folder.',
+            },
+          }, null, 2,)}` + '\n',
+        );
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const decided = await readEveryDecidedRow({ path: fixture.decidedPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/split_index_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided,
+          folder: 'native/split_index_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The sidecar's own placement, which is its row's target folder and its own module's name.
+         */
+        const sidecar = answer.placements.find(function isTheSidecar(placement): boolean {
+          return placement.module === 'split_index_sidecar_tests';
+        },);
+        expect(sidecar?.target,).toBe('native/target_folder/split_index_sidecar_tests.rs',);
+        expect(sidecar?.rule,).toContain('the decided row in layout-placement/decided/native__split_index_folder.json',);
+        expect(answer.refused,).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'refuses a `_tests.rs` file whose subject is the index of a folder of several target folders, by name',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_index_folder',
+            'split_index_sidecar_tests.rs',
+          ),
+          '// The sidecar the split folder\'s index declares, whose own module nothing places.\n',
+        );
+        const index: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_index_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_index_folder',
+            'mod.rs',
+          ),
+          `${index}pub(crate) mod split_index_sidecar_tests;\n`,
+        );
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/split_index_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/split_index_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The sidecar's own refusal, which names the file and no longer the index's own refusal.
+         */
+        const sidecar = answer.refused.find(function isTheSidecar(refused): boolean {
+          return refused.source.endsWith('split_index_sidecar_tests.rs',);
+        },);
+        expect(sidecar?.message,).toBe('\'native/split_index_folder/split_index_sidecar_tests.rs\' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/',);
+        /**
+         The sentence it no longer carries: the index's own refusal for a file that follows it, which named no file.
+         */
+        expect(sidecar?.message,).not.toContain('so the file that follows it goes with no one of them',);
       },
     },),
 
@@ -1387,12 +1659,12 @@ await describe({
           group: fixture.theGroup,
         },);
         /**
-         The refusal, which names the sidecar and the three readings that found no subject.
+         The refusal, which names the sidecar and the four rules that place nothing for it.
          */
         const refused = answer.refused.find(function isLonely(entry): boolean {
           return entry.source.endsWith('lonely_tests.rs',);
         },);
-        expect(refused?.message,).toContain('no `#[path]` line of its folder declares it, no `mod` line of its folder\'s index declares it, and no module of its folder is a name it begins, so its subject cannot be found',);
+        expect(refused?.message,).toContain('\'native/decided_folder/lonely_tests.rs\' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/',);
       },
     },),
 
