@@ -661,15 +661,13 @@ fn a_start_through_the_descriptor_shows_the_descriptor_number_instead() {
     command.stdin(Stdio::null());
     let mut child: Child = command.spawn().expect("start through the descriptor");
     let process: u32 = child.id();
-    let mut name: String = String::new();
-    for _attempt in 0..POLLS_AT_MOST {
-        name = process_name(process).unwrap_or_default();
-        if name != "a_shadowed_start" && !name.is_empty() {
-            break;
-        }
-        std::thread::sleep(POLL_INTERVAL);
-    }
     let number: String = opened.as_raw_fd().to_string();
+    // What: the name is read until it is the descriptor's number, through the same wait the two tests above use.
+    // Why: between the fork and the replacement the child still carries the name of this test's own thread, cut
+    // to the fifteen characters `/proc/<pid>/comm` holds. The loop this replaces compared the name with a literal
+    // of sixteen characters, which no reading can equal, so it took that first name as its answer once in a whole
+    // run of this suite on 2026-12-07.
+    let name: String = wait_until_the_process_is_named(process, &number);
     assert_eq!(
         name, number,
         "a descriptor start named the process {name:?}, where this control expects the descriptor's number {number:?}"

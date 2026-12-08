@@ -1,6 +1,7 @@
 /**
  The package's tasks that read the built copy build it before they read it, so no check answers for a copy older than the sources
- it was asked about.
+ it was asked about, and the type check builds nothing: a caller that needs the build runs the combined task, which runs the build
+ first.
 
  5 of the package's 7 unit test files import the package by its bare name, and `cli.unit.test.ts` spawns the built bin beside it,
  counted over the import statements on 2026-11-29. The exports map resolves that name to `dist/final/node/index.d.mts` and the bin to
@@ -54,6 +55,11 @@ const LINT_TASK = 'lint';
  The type check, which reads the declarations beside the built entry its test files import.
  */
 const LINT_TYPES_TASK = 'lint:types';
+
+/**
+ The combined task a caller runs when it needs a fresh build before its type check, named by the root task template.
+ */
+const COMBINED_TASK = 'buildAndLint:types';
 
 /**
  The type-aware lint, which resolves the same imports and so reads the same declarations.
@@ -161,15 +167,21 @@ await describe({
       },
     },),
     it({
-      name: `${LINT_TYPES_TASK} builds the entry its test files import before it type checks them, so it answers for this branch's sources`,
+      name: `${LINT_TYPES_TASK} names no build, and a caller that needs one runs ${COMBINED_TASK}`,
       fn: async () => {
         /**
          The tasks mise runs before the type check.
          */
         const depends = await declaredDependenciesOf(LINT_TYPES_TASK,);
+        // The owner's answer of 2026-11-29 makes a type check build nothing, so no `depends` of it may name a build.
+        expect(depends,).not.toContain(BUILT_NODE_TASK,);
+        /**
+         The words the combined task runs, in order.
+         */
+        const steps = await wordsOfTask(COMBINED_TASK,);
         // The check reads `dist/final/node/index.d.mts`, which `build:js:node` writes; a copy built from an older entry reported
         // `error TS2305: Module '"@monochromatic-dev/css-cli"' has no exported member 'readPackageJson'` (issue 6707).
-        expect(depends,).toContain(BUILT_NODE_TASK,);
+        expect(steps,).toEqual([`mise run ${BUILD_TASK}`, `mise run ${LINT_TYPES_TASK}`],);
       },
     },),
     it({

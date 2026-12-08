@@ -25,8 +25,8 @@ extends = "lint"
 [tasks."lint:types"]
 extends = "lint:types"
 # The suites import dist/final/node/testing.mjs, whose declarations are emitted by
-# the node build, so the artifact must exist before the type checker reads it.
-depends = ["build:js:node"]
+# the node build, so the artifact must exist before the type checker reads it. A caller that needs it fresh runs
+# `buildAndLint:types`, whose `build` reaches `build:js:node` through `build:js`; this check builds nothing itself.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"
