@@ -28,6 +28,11 @@ export type PlacementData = {
    */
   readonly folderTargets: ReadonlyMap<string, readonly string[]>;
   /**
+   The group each target folder of the program stands under, with the empty text for a folder the data puts directly
+   under the program's `src`: a folder with no entry here has no group the data gives it.
+   */
+  readonly groups: ReadonlyMap<string, string>;
+  /**
    Each decided row, keyed by the file's path under `src`.
    */
   readonly decided: ReadonlyMap<string, PlacementRow>;
@@ -40,6 +45,11 @@ export type PlacementData = {
    program rather than as packages of their own.
    */
   readonly folded: readonly string[];
+  /**
+   Why the list of lifted libraries could not be read, absent when it was: a round that needs the lift order refuses on
+   it, and a round that reads only a file's place takes its own reading anyway.
+   */
+  readonly liftedLibrariesProblem?: string;
 };
 
 /**
