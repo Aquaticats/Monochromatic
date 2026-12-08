@@ -3847,6 +3847,7 @@ kept_references::kept_references_reading fn bytes_only_these_reach
 kept_references::kept_references_reading fn read_the_kept_references
 kept_references::kept_references_reading struct OneKeptReference
 kept_references::kept_references_reading struct TheReading
+landing::claim_time const CLAIM_LEASE
 landing::claim_time fn ClaimTime::advanced
 landing::claim_time fn ClaimTime::decode
 landing::claim_time fn ClaimTime::elapsed_since
@@ -4633,7 +4634,6 @@ landing::service_scratch_abandonment fn may_go
 landing::service_scratch_renewal fn ScratchRenewal::of_a_commit
 landing::service_scratch_renewal fn ScratchRenewal::start
 landing::service_scratch_renewal struct ScratchRenewal
-landing::service_work const CLAIM_LEASE
 landing::service_work fn drain
 landing::service_work fn drain_common_records
 landing::service_work fn drain_common_records_planned
@@ -4643,7 +4643,6 @@ landing::service_work fn drain_planned_with
 landing::service_work fn drain_with_lease
 landing::service_work fn drain_with_renewal
 landing::service_work_acceptable_records_and_claims fn is_acceptable
-landing::service_work_acceptable_records_and_claims fn work_directory
 landing::service_work_drained_and_replanning field Drained::changes
 landing::service_work_drained_and_replanning field Drained::wait
 landing::service_work_drained_and_replanning struct Drained
@@ -4654,7 +4653,6 @@ landing::service_work_git_handlers field GitHandlers::context
 landing::service_work_git_handlers fn GitHandlers::for_round
 landing::service_work_git_handlers fn GitHandlers::new
 landing::service_work_git_handlers struct GitHandlers
-landing::service_work_handlers_and_verdicts enum Verdict
 landing::service_work_handlers_and_verdicts trait WorkHandlers
 landing::service_work_kinds_and_a_wake const MAX_TRIES
 landing::service_work_kinds_and_a_wake const PUSH_KINDS
@@ -4735,6 +4733,7 @@ landing::work_item_holding_the_verdicts_and_the_promotion fn record_refusal
 landing::work_item_holding_the_verdicts_and_the_promotion fn record_verdict
 landing::work_item_holding_the_verdicts_and_the_promotion fn requeue_after_giving_up
 landing::work_item_holding_the_verdicts_and_the_promotion struct BlockedVerdict
+landing::work_item_kinds_and_their_names enum Verdict
 landing::work_item_kinds_and_their_names enum WorkKind
 landing::work_item_kinds_and_their_names fn WorkKind::from_name
 landing::work_item_kinds_and_their_names fn WorkKind::name
@@ -4757,6 +4756,7 @@ landing::work_item_record fn WorkItem::decode
 landing::work_item_record fn WorkItem::encode
 landing::work_item_record fn WorkItem::id
 landing::work_item_record fn WorkItem::id_before_the_branch
+landing::work_item_record fn work_directory
 landing::work_item_record struct Claimed
 landing::work_item_record struct WorkItem
 landing::work_item_recovery const STRAY_TEMPORARY_AGE
