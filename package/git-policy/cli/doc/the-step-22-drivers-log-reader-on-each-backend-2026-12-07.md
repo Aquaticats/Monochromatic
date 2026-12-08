@@ -4,9 +4,9 @@ Round of 2026-12-07,
 branch `fix/git-policy-cli-issue-6733-the-step-22-driver-reads-a-guest-log-through-the-route-its-backend-allows`,
 resting on `main` at `6223d628f3538464b711b2c0726c072ee8db6f1a`,
 which is `2026-12-07T18:49:57-05:00`.
-The branch merged `main` six times,
-and its last merge is `e175fdfef8` (`2026-12-07T23:48:35-05:00`),
-which brought `doc/planning/cli-git-source-layout-target-tree.md` and no file this round changed.
+The branch merged `main` eight times,
+and its last merge is `d3d9f250a8` (`2026-12-08T00:24:34-05:00`),
+which brought one line of `package/cargo-shadow/cli/src/git_base.rs` and no file this round changed.
 The page's own commit is the tip of the branch,
 so no hash of the tip stands in it.
 Unapproved and non-final:
@@ -757,29 +757,45 @@ and no machine was rented or guest started:
 
 The checks of this resume,
 each kept under the name beside it,
-each log's first line being `git rev-parse HEAD` at `b528ad13e4` (the merge of `main` taken before this edit):
+each log's first line being `git rev-parse HEAD`.
+
+They ran twice:
+once on `b528ad13e4`,
+the merge of `main` taken before the edit,
+and once on `d3d9f250a8`,
+the merge of `main` taken after it,
+which changed no file of this round.
 
 - `mise run //package/git-policy/cli:lint:types`:
-  exit 0 (`resume-lint-types.txt`);
+  exit 0 both times (`resume-lint-types.txt`,
+  `resume-lint-types-at-the-last-merge.txt`).
+
 - `mise run //package/git-policy/cli:lint:oxlint`:
-  exit 1,
-  `Found 620 warnings and 321 errors` over eleven files,
+  exit 1 both times with `Found 620 warnings and 321 errors` over eleven files,
   and every one of them is `main`'s:
   `bin/native-source-folder-move.ts`,
   `bin/native-source-folder-placement.ts`,
   `bin/native-move-source-folder.ts`,
   `bin/the-group-of-each-target-folder.ts`,
-  `bin/the-crate-split-rounds-left-placement*.ts` and their unit files,
-  each unchanged from `origin/main` (`git diff --stat origin/main...HEAD` over them answers nothing),
-  so none is this round's (`resume-lint-oxlint.txt`);
-  the same task on the seven files this round changed answers `Found 0 warnings and 0 errors.` and exit 0 (`resume-lint-oxlint-this-rounds-files.txt`);
+  the `bin/the-crate-split-rounds-left-placement*` files and their unit files,
+  each unchanged from `origin/main`,
+  so none of the findings is this round's (`resume-lint-oxlint.txt`,
+  `resume-lint-oxlint-at-the-last-merge.txt`).
+  The same task on the seven files this round changed answers `Found 0 warnings and 0 errors.` and exits 0 (`resume-lint-oxlint-this-rounds-files.txt`).
+
 - `mise run //package/git-policy/cli:test:unit -- e2e/step-22-arms/detached-step.unit.test.ts`:
-  exit 0,
-  6 tests plus the three suite rollups as 9 PASS lines and no `[FAIL]` line,
-  with the two backends' suites and their tests named in the log (`resume-unit-test-file.txt`);
-- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` on this page and on `e2e/README.md`:
-  exit 0 each (`resume-repository-linter.txt`),
-  and `e2e/README.md`'s 130 warnings stand on `main`'s lines and none on a line this round added.
+  exit 0 both times,
+  with 9 PASS lines and no `[FAIL]` line,
+  those being the file's 6 tests and the three suite rollups the harness prints,
+  and the log names both backends' suites and each test (`resume-unit-test-file.txt`,
+  `resume-unit-test-file-at-the-last-merge.txt`).
+
+- The repository's linter on this page and on `e2e/README.md`:
+  exit 0 each,
+  both times (`resume-repository-linter.txt`,
+  `resume-repository-linter-at-the-last-merge.txt`);
+  `e2e/README.md`'s 130 warnings stand on `main`'s lines,
+  none on a line this round added.
 
 Not verified in this resume:
 nothing was run on a rented machine,
