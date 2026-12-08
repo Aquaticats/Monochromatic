@@ -53,7 +53,8 @@ impl AfterTheStop for CountedAfterTheStop {
 
 /// What:
 ///  A child that ends by itself long before the stop is asked for.
-///  `sh` runs `true` and exits, and the value that owns it is kept unreaped,
+///  `sh` runs `true` and exits,
+///  and the value that owns it is kept unreaped,
 ///  which is the state a step that landed is in until its own wait collects it.
 /// Why:
 ///  The stop must find that child gone rather than signal the number it had,

@@ -410,25 +410,30 @@ pub(crate) async fn stop_process(
 }
 
 /// What:
-///  Ends a child its caller owns, and every process that child started,
+///  Ends a child its caller owns,
+///  and every process that child started,
 ///  the way a watched wait does when its bound comes:
 ///  a catchable request first,
 ///  a bounded grace,
 ///  then the kill,
 ///  and then what the caller asked to happen once both are gone.
-///  The child is taken by value, so the value that owns it cannot outlive the stop and no other process can hold its
-///  number while it is signalled.
+///  The child is taken by value,
+///  so the value that owns it cannot outlive the stop
+///  and no other process can hold its number while it is signalled.
 /// Why:
 ///  A wait that owns a child is the one path that can end it without a number a reuse can reach,
 ///  and it needs no lock ledger of its own:
-///  the child it stops is a step of the program's own, and what that step leaves is the caller's to know.
+///  the child it stops is a step of the program's own,
+///  and what that step leaves is the caller's to know.
 ///  So the library ends the child from its own pieces and the caller's value says what to run once it is gone,
 ///  which is what keeps a library's wait from naming the program's stop and the program's lock folder.
 ///  The order and every bound are the ones the program's own stop of a push uses,
 ///  so a step ended here ends the same processes within the same grace.
 /// Gotcha:
-///  A child the kernel holds past the grace is handed to the reaper that waits for it, never waited for here:
-///  a kill cannot cut an uninterruptible call, so waiting for that child would be waiting for the kernel.
+///  A child the kernel holds past the grace is handed to the reaper that waits for it,
+///  never waited for here:
+///  a kill cannot cut an uninterruptible call,
+///  so waiting for that child would be waiting for the kernel.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -527,13 +532,16 @@ pub(crate) async fn stop_owned_child(
 ///  Runs what a caller asked to happen once a stop has ended its child and everything below it,
 ///  and says so when the pool that runs it refused a thread.
 /// Why:
-///   The action reads and removes files in the repository, which can wait on a disk,
+///   The action reads and removes files in the repository,
+///   which can wait on a disk,
 ///   so it runs on the blocking pool and never on the worker that polls tasks;
-///   where no thread can start it is not run (the owner, 2026-11-07,
-///   "Fail plainly": no inline run of a call that can wait on storage),
+///   where no thread can start it is not run
+///   (the owner, 2026-11-07, "Fail plainly":
+///   no inline run of a call that can wait on storage),
 ///   and the next Git command that meets such a lock names it.
-///   Two stops of this library hand their caller's value here, so one body says that and one line reports a pool that
-///   refused it.
+///   Two stops of this library hand their caller's value here,
+///   so one body says that
+///   and one line reports a pool that refused it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

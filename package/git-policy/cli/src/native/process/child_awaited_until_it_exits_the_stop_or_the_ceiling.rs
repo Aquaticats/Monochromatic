@@ -67,7 +67,8 @@ use crate::process::waiting_for_a_step_the_kernel_holds::{
 };
 /// What a caller asks to happen once a stop has ended the step's child,
 /// which no file of this library writes itself:
-/// the program hands it in, and the library runs it.
+/// the program hands it in,
+/// and the library runs it.
 use crate::push::child_watch_clock_marks_and_stopping::AfterTheStop;
 /// The library's own stop of a child this wait owns,
 /// which ends the step's tree and runs the caller's after-stop value once it is gone.
@@ -202,8 +203,10 @@ async fn a_control_holds_the_step_until_it_ended(owned: &OwnedChild) {
 ///  a step waiting for a disk is slow and not stuck,
 ///  so the bound it is ended at is later than the bound it is noticed at,
 ///  and both are counted from the step's own start.
-///  Both arrive from the caller, which is the one place that decides a bound for its own kind of step:
-///  this library picks neither, so it names no rule of the program's for the bound of a stalled step.
+///  Both arrive from the caller,
+///  which is the one place that decides a bound for its own kind of step:
+///  this library picks neither,
+///  so it names no rule of the program's for the bound of a stalled step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,7 +267,8 @@ impl Ceilings {
     /// Why:
     ///   The callers name one ceiling and the rule that turns it into the bound a held step is waited for,
     ///  and this library picks neither:
-    ///  the rule belongs to the program, which is where a person's setting and the package's own measurement meet,
+    ///  the rule belongs to the program,
+    ///  which is where a person's setting and the package's own measurement meet,
     ///  so the two figures arrive together and no file of this library names that rule.
     ///
     /// In TS you'd write (pseudocode):
@@ -294,7 +298,8 @@ impl Ceilings {
 ///  The step is signalled and reaped here,
 ///  never by a number read at the ceiling.
 ///  `after_the_stop` is the caller's answer to what a stop of this step leaves behind:
-///  the wait hands it to the library's own stop, which runs it once the step's tree is gone,
+///  the wait hands it to the library's own stop,
+///  which runs it once the step's tree is gone,
 ///  and the wait itself names no folder of the program's.
 ///
 /// In TS you'd write (pseudocode):

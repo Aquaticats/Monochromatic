@@ -22,8 +22,7 @@
 //!  section "Round 5's rest":
 //!  "A library that waits on a child stops the child with its own stop,
 //!  and takes the sweep of locks as the after-stop value round 4 built",
-//!  and
-//!  "The rule that picks a stall ceiling stays in the program,
+//!  and "The rule that picks a stall ceiling stays in the program,
 //!  and the wait takes two durations").
 //!  So the library ends a child it owns itself,
 //!  the caller hands it what to run once that child is gone,
@@ -41,8 +40,10 @@
 //!  then a row of `layout-placement/decided/`.
 //!  The check reads the library this round clears and not every lifted library,
 //!  because the repair library's own four lines naming `wait_ceilings`
-//!  (`repair/package_repair_command.rs`, three of them, and `package_repair_command_words.rs`, one)
-//!  are the plan's to name or the owner's to decide, as round six's page says
+//!  (`repair/package_repair_command.rs`, three of them,
+//!  and `package_repair_command_words.rs`, one)
+//!  are the plan's to name or the owner's to decide,
+//!  as round six's page says
 //!  (`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`,
 //!  "The repair's program folder, 9 uses"),
 //!  and a round closes the uses of the library its brief names.
@@ -63,7 +64,8 @@
 //!  that over-reports a program use and never misses one.
 //! Excuses:
 //!  none.
-//!  A file of this library that names the program's stop, its lock ledger or its wait ceilings is a use the lift
+//!  A file of this library that names the program's stop,
+//!  its lock ledger or its wait ceilings is a use the lift
 //!  cannot carry,
 //!  so the guard has no list to grow and none to shrink.
 //! Anchor:
@@ -199,7 +201,9 @@ pub(crate) fn count_in_the_library(
 }
 
 /// No code line of a release file the placement data puts in `starting-and-watching-programs` names the program's stop of a
-/// push, its lock ledger, or its rule for the bound of a stalled step.
+/// push,
+/// its lock ledger,
+/// or its rule for the bound of a stalled step.
 #[test]
 fn no_release_file_of_the_library_names_a_program_stop_or_a_wait_bound() {
     // `source_root` is the crate's `src` folder, which every source path here is read under.

@@ -162,8 +162,9 @@ fn is_gone(number: i32) -> bool {
 ///  so what a stop ends and how long it is given must not have moved with it:
 ///  each arm starts the same shape and both arms must find the leader and its helper gone,
 ///  having spent no more than the graces every stop of this crate is bounded by.
-///  The arms alternate inside one control, so a host that is busier for one of them is the control's own measured
-///  difference rather than two runs' apart.
+///  The arms alternate inside one control,
+///  so a host that is busier for one of them is the control's own measured difference
+///  rather than two runs' apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -271,11 +271,13 @@ impl Clock {
     ///  Start the clock of a child that has just been started,
     ///  with the window its tree may show no sign of work for while a connection to a remote is open.
     ///  That window is the caller's figure and not this file's:
-    ///  it is a bound of the program's own settings, which a person may change,
+    ///  it is a bound of the program's own settings,
+    ///  which a person may change,
     ///  so a library that watched a started program names no file of the program for it.
     /// Why:
-    ///  The window is read only while a connection is open, so a caller that measures no connection passes any figure and
-    ///  the clock never consults it.
+    ///  The window is read only while a connection is open,
+    ///  so a caller that measures no connection passes any figure
+    ///  and the clock never consults it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
