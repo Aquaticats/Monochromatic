@@ -97,10 +97,35 @@ and `after_adopted_crates.program_groups` gives the group map of 2026-11-07.
 
 `target_folders` holds one row for each target folder,
 keyed `crate/folder` as the rows of the planning data write it.
-A row is an object of four strings:
+A row is an object of five strings:
 the `crate` and the `folder` the rows give,
 the shelf the folder `stands_under`,
-and a `why` of one sentence saying why the folder stands there.
+a `why` of one sentence saying why the folder stands there,
+and a `what_it_holds` of one sentence saying what the folder holds.
+
+The tool that moves folders reads `what_it_holds` for the first line of that folder's new index,
+and takes no sentence from the plan's page:
+the page changes with its next edit,
+and the plan's round 7 section,
+which decides what the index of a target folder opens with,
+asks for the sentence to be data here before any file moves.
+A sentence of what a folder holds is one plain sentence,
+readable by a person who knows only `git commit` and `git push`:
+it ends with a full stop,
+stands on one line,
+says more than the folder's own name in other words,
+and explains any word of a trade where it stands (`AGENTS.md` rule `MKY`).
+
+The two records the sentences were copied from stay as they are:
+the plan's section "Inside each crate" holds one bullet for 82 of the folders,
+and `after_the_reformat.new_target_folders` of the planning data holds one for 32.
+For 14 folders neither place held one,
+so the round of 2026-12-08 that added the key read each file's top doc and exports,
+and wrote the sentence itself.
+It also mended 3 of the 114 copied sentences,
+where the words no longer said what the folder's files do,
+and that round's report lists every sentence it wrote and every one it mended,
+with the sentence it replaced and why.
 
 `shelves` holds every shelf,
 keyed by its own name.
@@ -157,10 +182,13 @@ and the rows under `decided/` beside this page.
 The package's check refuses the file when one of them has none,
 when a row or a child names a folder none of them holds,
 when a group holds one folder only,
-or when a name is no Rust module name.
+when a name is no Rust module name,
+when a row holds no sentence of what its folder holds,
+and when that sentence is more than one sentence of one line,
+or only repeats the folder's name in other words.
 The check is `bin/the-group-of-each-target-folder.ts`,
 and its cases are in `bin/the-group-of-each-target-folder.unit.test.ts`,
-whose five planted faults show each refusal by name.
+whose nine planted faults show each refusal by name.
 The command is:
 `mise run //package/git-policy/cli:test:unit --`
 followed by `package/git-policy/cli/bin/the-group-of-each-target-folder.unit.test.ts`.
@@ -175,4 +203,5 @@ are measured in
 
 The tool that moves the files reads the planning data,
 the rules and these rows,
-and refuses a file that none of them places.
+refuses a file that none of them places,
+and writes each target folder's new index with that folder's `what_it_holds` as the first line of its top doc.

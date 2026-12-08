@@ -7753,6 +7753,40 @@ which a round now changes to the library's files having left the crate;
 and 32 written briefs waited for two round names that no written brief carried,
 so they could never have started.
 
+### The version-bump library is lifted beside the test-folders library
+
+Decided by the coordinating session at 2026-12-08T01:53:54-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The section "The lifts do not wait for the move of every folder" has every other lift wait for the test-folders library,
+because this page says every lifted library takes it for its tests.
+Measured on `main` at `e9cce67efb`,
+through the placing of the command that says whether the split is finished:
+of the 31 files the placement gives `dependent-version-bump-check`,
+none holds the word `testing` or `test_support`,
+and their `use` lines begin only with `std`,
+`crate`,
+`super` and `monochromatic_jsonc_edit`.
+The other three libraries do name test helpers,
+in 6,
+6 and 3 of their files.
+
+So the rule is narrowed to what it protects:
+a lift waits for the test-folders library only where the library's files name a test helper.
+The version-bump library names none,
+so it is lifted now,
+beside the test-folders library and not after it.
+Its three fixture files,
+which hold its only paths that name the program,
+move to the program first,
+in a round that was written to wait for the test-folders library and no longer does.
+The two lifts change a few files in common,
+the workspace's manifests among them,
+so whichever merges second merges `main` first.
+The item of "Next" that has each library shown to stand alone before the next is lifted still holds for a library that uses another;
+this one uses none.
+
 ### A tree-wide rewrite of paths is not held for a file it pushes over the line budget
 
 Decided by the coordinating session at 2026-12-08T01:26:03-05:00,

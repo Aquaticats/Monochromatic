@@ -141,8 +141,20 @@ const TEST_FOLDERS_LIBRARY = 'disposable-test-folders';
 
 /**
  The crate root the fixture's placements name, and the library one of its files is placed in.
+
+ This library is not the one the fixture's decision lifts: a library file standing under the program crate's `src` folder
+ is exactly the state a lift ends, so the crate a file is placed in and the crate the decision lifts are two.
  */
 const FIXTURE_LIBRARY = 'parallel-work-within-a-budget';
+
+/**
+ The library the fixture's decision lifts, which holds a manifest and source of its own and has no file standing in the
+ program crate.
+
+ Round 5 needs a library file standing under `src` to count, and rounds 10 and 11 read a library lifted only when its files
+ have left, so one fixture cannot serve both out of one library.
+ */
+const FIXTURE_LIFTED_LIBRARY = 'text-time-and-log-line-formats';
 
 /**
  The linter configuration a fixture is read with.
@@ -226,11 +238,11 @@ const FIXTURE_PLACEMENTS = `${JSON.stringify(
  The fixture's decision about its libraries: one library is lifted, and no crate name folds into the program.
 
  The reading asks it in the order `layout-placement/README.md` gives, and round 11 reads this list rather than every crate
- the placement data names, so the fixture names one library and holds its manifest.
+ the placement data names, so the fixture names one library and gives it a manifest and source of its own.
  */
 const FIXTURE_LIFTED_LIBRARIES = `${JSON.stringify(
   {
-    'lifted, in the order of the lifts': [FIXTURE_LIBRARY,],
+    'lifted, in the order of the lifts': [FIXTURE_LIFTED_LIBRARY,],
     'folded into the program': [],
     decided: 'the fixture\'s own decision',
   },
@@ -549,8 +561,16 @@ function fixtureFiles(): readonly FixtureFile[] {
       text: FIXTURE_UNGROUPED_MODULE,
     },
     {
+      path: `package/${FIXTURE_LIFTED_LIBRARY}/core-rust/src/lib.rs`,
+      text: '//! The library the fixture\'s decision lifts, whose package holds source of its own.\n\npub const LIFTED: u8 = 1;\n',
+    },
+    {
       path: `package/${TEST_FOLDERS_LIBRARY}/core-rust/Cargo.toml`,
       text: `[package]\nname = "${TEST_FOLDERS_LIBRARY}"\nversion = "0.0.0"\n`,
+    },
+    {
+      path: `package/${TEST_FOLDERS_LIBRARY}/core-rust/src/lib.rs`,
+      text: '//! The test helpers step 9 lifts, whose package holds source of its own.\n\npub const HELD: u8 = 1;\n',
     },
     ...libraryManifests,
   ];
@@ -911,7 +931,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: `package/${FIXTURE_LIBRARY}/core-rust/Cargo.toml`,
+        path: `package/${FIXTURE_LIFTED_LIBRARY}/core-rust/Cargo.toml`,
         text: '# a library the plan lifts declares a package of its own\n',
       },);
     },
@@ -936,7 +956,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
       await writeFixtureFile({
         root,
         path: 'package/git-policy/cli/Cargo.toml',
-        text: `${FIXTURE_PROGRAM_MANIFEST}${dependencyOn({ library: FIXTURE_LIBRARY, },)}`,
+        text: `${FIXTURE_PROGRAM_MANIFEST}${dependencyOn({ library: FIXTURE_LIFTED_LIBRARY, },)}`,
       },);
     },
   },
