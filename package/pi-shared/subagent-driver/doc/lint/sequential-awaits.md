@@ -120,6 +120,13 @@ and the tests use one per wait inside a polling loop.
   and the bound is the five seconds the measurements in
   `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md` size.
 
+- The queue reading of a launch (`src/the-queue-state-of-a-worktrees-relink.ts`):
+  one relink record is read after the one before it.
+  The queue of this repository held 4,337 relink records on 2026-12-07,
+  so a promise per record would open every one of them at once and reach the descriptor limit long before it reached the newest
+  record naming the worktree,
+  and the read has to see every record before it can say which of them is the newest.
+
 - The passes of the rebuild on a move of `main`
   (`src/refreshing-the-built-files-while-main-moves.ts`):
   one pass over the built files,

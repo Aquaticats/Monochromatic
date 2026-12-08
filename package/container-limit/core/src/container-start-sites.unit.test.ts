@@ -222,6 +222,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // its own modules built, and names that array `limits` as the gate's other runners do.
     'package/git-policy/cli/bin/native-rented-gate-program.ts',
     'package/git-policy/cli/bin/test-native-container.ts',
+    // The forced act's guest arms are built by one container at the crate's own path, whose four CPUs, ten gigabytes
+    // and process cap are the round of 2026-11-29 measured and are handed to `podman run` as `container-limits.ts`
+    // builds them.
+    'package/git-policy/cli/e2e/forced-act-guest-libtest-binary.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-build.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-run.ts',
     'package/vm-builder/cli/src/build-and-import.ts',

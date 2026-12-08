@@ -13,12 +13,16 @@
 
 import type { FileText, } from './daily-update-file-absence.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
-import type { UpdateGroup, } from './daily-update-plan.ts';
+import {
+  INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,
+  type UpdateGroup,
+} from './daily-update-plan.ts';
 import type {
   DailyUpdateEffects,
   HeldTools,
 } from './daily-update-run-types.ts';
 import type { HeldPackage, } from './daily-update-catalog-hold.ts';
+import { commandFailureText, } from './daily-update-peer-hold.ts';
 import {
   absoluteOf,
   restoreFiles,
@@ -97,6 +101,93 @@ async function writeHoldRecord({
 
 //endregion The record of what was held back
 
+//region The install a failed step leaves
+
+/**
+ The sentence the owner reads when the install was made from the lock the failed step's files were put back from.
+ */
+const INSTALL_BACK_IN_STEP = 'The dependencies were installed again from the lock as it was put back, so `node_modules` '
+  + 'holds what `pnpm-lock.yaml` names again.';
+
+/**
+ Puts the machine's install back in step with the lock a failed step's files were put back from, and says how that went.
+
+ A command that lays the dependency tree down and then fails leaves `node_modules` installed from a lock the restore no
+ longer holds: pnpm writes the lock it installed into `node_modules/.pnpm/lock.yaml`, and putting a tracked file back
+ writes the tracked file alone (`doc/troubleshooting/pnpm-frozen-install-validation-drift.md`, "An install ahead of the
+ lock after a failed daily update, 2026-11-30"). So the install runs from the restored lock before the step's problem is
+ reported. An install that fails says the tree is not known to be in step, because a pnpm failure can come before it lays
+ anything down, as a resolution refused over peers does.
+
+ @param effects - the outside world
+
+ @param group - the group whose step failed, for the words the owner reads
+
+ @returns the sentence the owner reads about the install: the one saying it is back in step, or the one naming an install
+   that failed too and the state the machine is left in
+
+ @example
+ ```ts
+ const said = await installAgainFromTheRestoredLock({ effects, group, },);
+ ```
+ */
+async function installAgainFromTheRestoredLock({
+  effects,
+  group,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly group: UpdateGroup;
+},): Promise<string> {
+  effects.log(`installing again from the lock as it was put back: ${INSTALL_AGAIN_FROM_THE_RESTORED_LOCK.label}`,);
+  /**
+   What the install answered.
+   */
+  const outcome = await effects.runCommand(INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,);
+  if (outcome.exitCode === 0)
+    return INSTALL_BACK_IN_STEP;
+  return `${group.name}: installing again from the lock it just put back failed too, so the install stands as that `
+    + `command left it and is not known to match \`pnpm-lock.yaml\`: ${
+      commandFailureText({
+        command: INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,
+        outcome,
+      },)
+    }`;
+}
+
+/**
+ Joins what the night says about a failed step: the sentence about the step and its files, then what became of the
+ install.
+
+ @param failure - the sentence about the step and its files, empty when an earlier command of this run said it already
+
+ @param install - what became of the install, empty when the group laid nothing down before the restore
+
+ @returns the problem text, empty when there is nothing to report
+
+ @example
+ ```ts
+ problemText({ failure: 'the step failed', install: INSTALL_BACK_IN_STEP, },);
+ ```
+ */
+function problemText({
+  failure,
+  install,
+}: {
+  readonly failure: string;
+  readonly install: string;
+},): string {
+  return [
+    failure,
+    install,
+  ]
+    .filter(function said(line,) {
+      return line !== '';
+    },)
+    .join(' ',);
+}
+
+//endregion The install a failed step leaves
+
 //region A group's steps
 
 /**
@@ -156,6 +247,12 @@ export async function runSteps({
    Names already reported, so a family met twice is still said once.
    */
   const reported = new Set<string>();
+  /**
+   Whether a command that lays the dependency tree down has run since the group began: every restore after one leaves the
+   install the machine holds ahead of the files it writes back. Kept in one field the loop below sets and every restore
+   reads.
+   */
+  const install = { hasRun: false, };
   // Steps depend on each other and a hard failure ends the group, so they run one after another, each with its own restore.
   for await (const result of oneAfterAnother({
     items: group.steps,
@@ -198,6 +295,11 @@ export async function runSteps({
       // group fails for another reason too.
       if (run.held !== undefined)
         heldTools.push(...run.held,);
+      // A command that lays the dependency tree down and then fails leaves an install the restore below does not put
+      // back: pnpm's record of the lock it installed is no tracked file anyone writes. The group keeps that state from
+      // the first such command on, so a later failure that lays nothing down still meets it.
+      if (run.installed === true)
+        install.hasRun = true;
       // A sentence a command told fails nothing, so it is said whatever the rest of the step does. A family this run has
       // already named is not named again: its sentence is the one a command that holds a family tells.
       if (run.told !== undefined) {
@@ -229,10 +331,20 @@ export async function runSteps({
           snapshot,
           selector: step.touches,
         },);
+        /**
+         What the night says about the install: the sentence about the install that ran, or about one that failed too.
+         */
+        const said = install.hasRun ? await installAgainFromTheRestoredLock({
+          effects,
+          group,
+        },) : '';
         return {
-          problem: alreadySaid
-            ? ''
-            : `${group.name}: "${step.name}" failed and its files were put back; the rest of the group went on. ${run.problem}`,
+          problem: problemText({
+            failure: alreadySaid
+              ? ''
+              : `${group.name}: "${step.name}" failed and its files were put back; the rest of the group went on. ${run.problem}`,
+            install: said,
+          },),
           ended: false,
         };
       }
@@ -240,10 +352,20 @@ export async function runSteps({
         effects,
         snapshot,
       },);
+      /**
+       What the night says about the install: the sentence about the install that ran, or about one that failed too.
+       */
+      const said = install.hasRun ? await installAgainFromTheRestoredLock({
+        effects,
+        group,
+      },) : '';
       return {
-        problem: alreadySaid
-          ? ''
-          : `${group.name}: "${step.name}" failed, so nothing from this group was landed and its files were put back. ${run.problem}`,
+        problem: problemText({
+          failure: alreadySaid
+            ? ''
+            : `${group.name}: "${step.name}" failed, so nothing from this group was landed and its files were put back. ${run.problem}`,
+          install: said,
+        },),
         ended: true,
       };
     },

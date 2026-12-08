@@ -7023,6 +7023,22 @@ because they only need the folder table;
 the lift step is where the owner's decision bites,
 and it can stop after any library.
 
+### The owner's priority of 2026-12-07: the split first
+
+The owner wrote on 2026-12-07,
+recorded at 2026-12-07T19:05:56-05:00:
+"Prioritize the split.
+Because we're losing tons of money and time on this."
+
+How the coordinating session carries it out,
+with the owner's veto open:
+the wrapper rounds already running finish and merge;
+wrapper feature rounds not yet started are held until the split's next steps merge,
+so a split round does not meet a feature merge in the same files;
+the read-only round that measures where each step below stands today starts first and writes the next steps' briefs;
+rounds of other packages carry on.
+The section below is older than that measurement and is replaced by it when it lands.
+
 ### Where each step stands today (2026-11-26)
 
 Measured on `aba76005c3` against the steps above,
