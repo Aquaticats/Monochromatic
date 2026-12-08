@@ -414,7 +414,8 @@ fn the_kept_reason_names_a_process_the_kernel_hides(
     said: &str,
     recorded: &[String],
 ) -> bool {
-    // What: the decision the control made until now: the merge's own line, when the merge itself kept the worktree.
+    // What: the decision the merge's own standard error answers on its own: the line the merge kept the worktree with,
+    //       when the merge kept it itself.
     // Why:  a merge that kept it says so on a line of its own, and that line is the first place the reason stands.
     //
     // In TS you'd write (pseudocode):
@@ -424,16 +425,20 @@ fn the_kept_reason_names_a_process_the_kernel_hides(
     if the_merge_kept_it_for_a_process_it_could_not_see_into(said) {
         return true;
     }
-    // What: `recorded` is handed here and read by nothing yet: this is the decision the control had before this round.
-    // Why:  the record is the place a handed-over removal says its reason, and this reading does not look there yet,
-    //       which is the red the deterministic control below keeps by name.
+    // What: whether one of the records this repository holds of kept worktrees names one of the two sentences a
+    //       process the kernel hides is described by.
+    // Why:  a landed removal the service kept says its reason there and nowhere on the merge's own line, so this is the
+    //       second place the product says the same decision, and the only other reason to keep a worktree is refused.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // void recorded; // the record is not read by this decision yet
+    // return recorded.some((text) => KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE.some((part) => text.includes(part)));
     // ```
-    let _not_read_by_this_decision: &[String] = recorded;
-    return false;
+    return recorded.iter().any(|text| {
+        return KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE
+            .iter()
+            .any(|part| return text.contains(part));
+    });
 }
 
 /// The line a landing merge prints when it hands a landed worktree's removal to the commit service,
