@@ -1903,6 +1903,18 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     levelTake,
   },);
   /**
+   The planning data's own rows for single items, whose key names the module of a file this move renames: a row keyed
+   `<module>::<item>` would otherwise name a module the tree no longer holds, which the next folder's reading refuses.
+   */
+  const itemRows: string | undefined = await rewrittenItemRows({
+    options,
+    placements,
+  },);
+  if (itemRows !== undefined) texts.set(relative(
+    crateRoot,
+    options.dataPath,
+  ), itemRows,);
+  /**
    The shelf's own index file, whose child line the move writes when it places a folder under that shelf.
    */
   for (const [path, text] of await shelfTexts({
@@ -5420,6 +5432,47 @@ async function planItemList({ crateRoot, oldFolder, placements, sourceRoot, newP
     lines: next.length - 1,
     renamed,
   };
+}
+
+/**
+ The planning data's own text with each item row renamed for a module this move renames, and nothing when no key changes.
+
+ The data keys one row of a single item `<module>::<item>`, and a move that carries a module's file to another name leaves
+ that key naming a module the tree no longer holds: the next folder's reading refuses such a row by name. A row is a
+ decision about where one item goes, so it is renamed rather than deleted.
+
+ @param options - the move's options, which name the data file, and the files the move places
+
+ @returns the data's text with every row of a renamed module renamed, and nothing when it holds none
+
+ @example
+ ```ts
+ const rows = await rewrittenItemRows({ options, placements });
+ ```
+ */
+async function rewrittenItemRows({ options, placements, }: {
+  readonly options: MoveOptions;
+  readonly placements: readonly FilePlacement[];
+},): Promise<string | undefined> {
+  /**
+   The data file's text before the move.
+   */
+  const before: string = await readFile(
+    options.dataPath,
+    'utf8',
+  );
+  let next: string = before;
+  for (const placement of placements) {
+    if (placement.module === placement.targetModule) continue;
+    /**
+     Each key of the module's own items, whose `"` in front of it is what keeps a target folder's own name untouched.
+     */
+    next = next.replaceAll(
+      `"${placement.module}::`,
+      `"${placement.targetModule}::`,
+    );
+  }
+  return next === before ? undefined : next;
 }
 
 /**
