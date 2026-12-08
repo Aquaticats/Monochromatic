@@ -34,9 +34,19 @@ use crate::constants::{
     PATH_VARIABLE,
     SHADOWED_NAME,
 };
-/// Error text built only on failure,
-/// from a `format_args!` value.
-use crate::lazy_error_text::ExplainedError;
+/// Imports the error type the check's refusal about an unopened file carries,
+/// with its family of failure kept whole.
+/// Why:
+/// The sentence about what to do is chosen by that family:
+/// a file that is not there, a mode that denies it, and a descriptor shortage are three different states.
+/// The siblings a reader might expect are `String`,
+/// which the check answered before and keeps no family, and `std::io::ErrorKind`, which keeps the family and no words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No import: `Error` is the standard error type.
+/// ```
+use std::io::Error;
 /// What:
 /// `use std::env;` imports the process-environment module for the two functions this file needs:
 /// `var_os`,
@@ -273,7 +283,177 @@ pub const LAUNCH_RECORD_SUFFIX: &str = ".launch";
 const MAX_LAUNCHER_HOPS: usize = 8;
 
 /// What:
-/// `pub fn refuse_if_ourselves(program: &Path) -> Result<(), String>` fails when the file a chosen program names is now the running image
+/// `pub enum CheckRefusal` says why the check of a chosen program handed back no program:
+/// the system would not open the file,
+/// the file names this program itself,
+/// or the file is,
+/// or leads to,
+/// a shadow.
+/// Why:
+/// The three states are repaired by three different sentences,
+/// and a bare sentence cannot tell them apart:
+/// a caller that read the text back to guess would hold a second rule that can disagree with this one.
+/// The open's own error keeps its family,
+/// so a file that is no longer there reaches the sentence about a program that is gone,
+/// which a sentence with no family cannot do
+/// (`package/cargo-shadow/cli/src/refused_start.rs`,
+/// `the_what_to_do_after_the_check_refused`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CheckRefusal =
+///   | { kind: 'not-opened'; error: Error }
+///   | { kind: 'this-program-itself'; sentence: string }
+///   | { kind: 'leads-to-shadow'; sentence: string };
+/// ```
+#[derive(Debug)]
+pub enum CheckRefusal {
+    /// What:
+    /// `NotOpened { error }` is the file the system would not open,
+    /// with the error's own family kept in it.
+    /// Why:
+    /// The family chooses the repair, and the error's text is the whole first line a person reads.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'not-opened'; error: Error }
+    /// ```
+    NotOpened {
+        /// What the open answered,
+        /// whose message names the path and what the system found there.
+        error: Error,
+    },
+    /// What:
+    /// `ThisProgramItself { sentence }` is a path that named this very program at the moment of the start.
+    /// Why:
+    /// That is the window a swap opens,
+    /// and the way out of it is the way out of any shadow on PATH,
+    /// so the sentence is kept for the first line and the repair is chosen by the shape.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'this-program-itself'; sentence: string }
+    /// ```
+    ThisProgramItself {
+        /// The sentence naming the path and what was found,
+        /// owned because the check has nothing left to lend it from.
+        sentence: String,
+    },
+    /// What:
+    /// `LeadsToShadow { sentence }` is a file that is another shadow,
+    /// or a launcher whose record leads to one.
+    /// Why:
+    /// It is the state a person repairs on `PATH`,
+    /// and the sentence names which shadow was found.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'leads-to-shadow'; sentence: string }
+    /// ```
+    LeadsToShadow {
+        /// The sentence naming the path and the shadow behind it,
+        /// owned because the check has nothing left to lend it from.
+        sentence: String,
+    },
+}
+
+/// What:
+/// `impl Display for CheckRefusal` prints the refusal as the one line a person reads,
+/// in the words this check answered before the shape became a value.
+/// Why:
+/// The first line of a refusal is this sentence,
+/// and three callers that only want the words (the install step's runner among them) print it as they did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function describe(refusal: CheckRefusal): string {
+///   return refusal.kind === 'not-opened' ? String(refusal.error) : refusal.sentence;
+/// }
+/// ```
+impl std::fmt::Display for CheckRefusal {
+    /// What:
+    /// `fn fmt(&self, formatter)` writes the system's own text for an unopened file,
+    /// or the sentence about this program or about a shadow.
+    /// Why:
+    /// Every caller's first line is this text, and it names the path once.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// write(`{refusal.error}`) or write(refusal.sentence)
+    /// ```
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        // What:     `match self` picks the text this shape owns; `write!` hands it to the formatter.
+        // Why:      The open's error carries its own words, and the other two shapes carry a sentence.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (refusal.kind) { case 'not-opened': return write(refusal.error); default: return write(refusal.sentence); }
+        // ```
+        return match self {
+            CheckRefusal::NotOpened {
+                error,
+            } => write!(formatter, "{error}"),
+            CheckRefusal::ThisProgramItself {
+                sentence,
+            } => write!(formatter, "{sentence}"),
+            CheckRefusal::LeadsToShadow {
+                sentence,
+            } => write!(formatter, "{sentence}"),
+        };
+    }
+}
+
+/// What:
+/// `impl std::error::Error for CheckRefusal` makes the refusal an error type of its own.
+/// Why:
+/// A start hands its failure back as `std::io::Error`,
+/// and the refusal rides inside it as this value so the caller prints it as the check's own state
+/// (`package/cargo-shadow/cli/src/shim.rs`,
+/// `run_program`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CheckRefusal extends Error {}
+/// ```
+impl std::error::Error for CheckRefusal {}
+
+/// What:
+/// `impl From<CheckRefusal> for String` turns a refusal into the sentence a caller that reports text prints.
+/// Why:
+/// The install step's runner answers `Err(String)` and reaches the check through `?`,
+/// so this conversion keeps its signature while the check answers a value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `String(refusal)`.
+/// ```
+impl From<CheckRefusal> for String {
+    /// What:
+    /// `fn from(refusal: CheckRefusal) -> String` reads the refusal's one line.
+    /// Why:
+    /// A caller that keeps only text keeps exactly the words the shape printed before.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return String(refusal);
+    /// ```
+    fn from(refusal: CheckRefusal) -> String {
+        // What:     `.to_string()` formats the refusal through its `Display`, which is the line a person read before.
+        // Why:      One spelling of the words, in `fmt` above.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return String(refusal);
+        // ```
+        return refusal.to_string();
+    }
+}
+
+/// What:
+/// `pub fn refuse_if_ourselves(program: &Path) -> Result<(), CheckRefusal>` fails when the file a chosen program names is now the running image
 /// (or a recorded launcher that leads to it).
 /// Why:
 /// The choice of the real cargo and its start are two steps,
@@ -297,16 +477,18 @@ const MAX_LAUNCHER_HOPS: usize = 8;
 /// ```ts
 /// export function refuseIfOurselves(program: string): void  // throws the reason
 /// ```
-pub fn refuse_if_ourselves(program: &Path) -> Result<(), String> {
+pub fn refuse_if_ourselves(program: &Path) -> Result<(), CheckRefusal> {
     let Some(image) = running_image_identity() else {
         return Ok(());
     };
     let named_us: bool = identity_of(program) == Some(image) || leads_back_through(program, image);
     if named_us {
-        return Err(format!(
-            "{} names this program itself at the moment of the start, so it was not started",
-            program.display()
-        ));
+        return Err(CheckRefusal::ThisProgramItself {
+            sentence: format!(
+                "{} names this program itself at the moment of the start, so it was not started",
+                program.display()
+            ),
+        });
     }
     return Ok(());
 }
@@ -368,7 +550,7 @@ pub fn after_check_for_test(hook: Option<std::rc::Rc<dyn Fn()>>) {
 }
 
 /// What:
-/// `pub fn vet(program: &Path, named: &std::ffi::OsStr) -> Result<Vetted, String>` opens the chosen program and checks the open file:
+/// `pub fn vet(program: &Path, named: &std::ffi::OsStr) -> Result<Vetted, CheckRefusal>` opens the chosen program and checks the open file:
 /// it must not be the running
 /// image,
 /// nor a recorded launcher that leads to it.
@@ -389,7 +571,7 @@ pub fn after_check_for_test(hook: Option<std::rc::Rc<dyn Fn()>>) {
 pub fn vet(
     program: &Path,
     named: &std::ffi::OsStr,
-) -> Result<Vetted, String> {
+) -> Result<Vetted, CheckRefusal> {
     /// Reads the first bytes of the file to see whether it is a script or a compiled program.
     use std::io::Read;
     /// The raw descriptor number that names the opened file in `/proc/self/fd`.
@@ -413,19 +595,64 @@ pub fn vet(
             {
                 Ok(opened) => opened,
                 Err(second) => {
-                    return Err(format!(
-                        "{} cannot be opened ({error}; by path only: {second})",
-                        program.display()
-                    ));
+                    // What:     Both attempts failed, so one error carries both answers and the second's family.
+                    // Why:      The reader needs both, and the sentence about what to do follows the family.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // return { kind: 'not-opened', error: new Error(`...`) };
+                    // ```
+                    return Err(CheckRefusal::NotOpened {
+                        error: Error::new(
+                            second.kind(),
+                            format!(
+                                "{} cannot be opened ({error}; by path only: {second})",
+                                program.display()
+                            ),
+                        ),
+                    });
                 }
             };
             (by_path, false)
         }
-        Err(error) => return Err(format!("{} cannot be opened ({error})", program.display())),
+        // What:     The system's own error is handed on inside the refusal, kind and text together.
+        // Why:      A missing program has to be told apart from every other refusal, and its text is the first line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'not-opened', error: new Error(`${program} cannot be opened (${error})`) };
+        // ```
+        Err(error) => {
+            return Err(CheckRefusal::NotOpened {
+                error: Error::new(
+                    error.kind(),
+                    format!("{} cannot be opened ({error})", program.display()),
+                ),
+            });
+        }
     };
-    let metadata: fs::Metadata = file
-        .metadata()
-        .explained(format_args!("{} cannot be examined", program.display()))?;
+    // What:     `file.metadata()` asks the open file what it is, and the `Err(error)` arm turns that failure into the
+    //           refusal about a file the check could not examine, with that error's family kept.
+    // Why:      The family chooses the sentence about what to do, and the text is the first line a person reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let metadata: Stats; try { metadata = fstat(file); } catch (error) { return { kind: 'not-opened', error }; }
+    // ```
+    let metadata: fs::Metadata = match file.metadata() {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(CheckRefusal::NotOpened {
+                error: Error::new(
+                    error.kind(),
+                    format!(
+                        "{} cannot be examined ({error})",
+                        program.display()
+                    ),
+                ),
+            });
+        }
+    };
     let image: Option<(u64, u64)> = running_image_identity();
     let named_us: bool = image == Some((metadata.dev(), metadata.ino()))
         || match image {
@@ -436,20 +663,24 @@ pub fn vet(
             None => false,
         };
     if named_us {
-        return Err(format!(
-            "{} names this program itself at the moment of the start, so it was not started",
-            program.display()
-        ));
+        return Err(CheckRefusal::ThisProgramItself {
+            sentence: format!(
+                "{} names this program itself at the moment of the start, so it was not started",
+                program.display()
+            ),
+        });
     }
     // Any other shadow, of any version, or a launcher that leads to one (`shadow_identity.rs`): judged on the open file when no launcher
     // record stands beside it, and by where the record leads when one does (a launcher is a copy of mpm-shadow, which carries the identity).
     if let Some(identity) =
         crate::shadow_identity::identity_of_open_file_unless_launcher(&file, program)
     {
-        return Err(format!(
-            "{} is {identity}, a shadow, so it was not started",
-            program.display()
-        ));
+        return Err(CheckRefusal::LeadsToShadow {
+            sentence: format!(
+                "{} is {identity}, a shadow, so it was not started",
+                program.display()
+            ),
+        });
     }
     let mut magic: [u8; 4] = [0; 4];
     let looks_compiled: bool =
@@ -473,7 +704,7 @@ pub fn vet(
 /// The methods of the type above.
 impl Vetted {
     /// What:
-    /// `pub fn command(&self) -> Result<Command, String>` is the command that starts the vetted program.
+    /// `pub fn command(&self) -> Result<Command, CheckRefusal>` is the command that starts the vetted program.
     /// Why:
     /// A compiled program is started through the open file (`/proc/self/fd/<n>` names the inode that was checked,
     /// wherever the path
@@ -493,7 +724,7 @@ impl Vetted {
     /// ```ts
     /// command(): Command  // throws the reason
     /// ```
-    pub fn command(&self) -> Result<std::process::Command, String> {
+    pub fn command(&self) -> Result<std::process::Command, CheckRefusal> {
         /// The raw descriptor number the vetted file is started through.
         use std::os::fd::AsRawFd;
         /// The exec call that replaces the current process image with the vetted program.
@@ -519,7 +750,7 @@ impl Vetted {
     }
 
     /// What:
-    /// `pub fn command_by_path(&self) -> Result<Command, String>` is the command that starts the program by the path it was chosen
+    /// `pub fn command_by_path(&self) -> Result<Command, CheckRefusal>` is the command that starts the program by the path it was chosen
     /// under,
     /// after the check is repeated.
     /// Why:
@@ -535,7 +766,7 @@ impl Vetted {
     /// ```ts
     /// commandByPath(): Command  // throws the reason
     /// ```
-    pub fn command_by_path(&self) -> Result<std::process::Command, String> {
+    pub fn command_by_path(&self) -> Result<std::process::Command, CheckRefusal> {
         /// The trait that adds `arg0` to a command.
         use std::os::unix::process::CommandExt;
         refuse_if_ourselves(&self.spelled)?;

@@ -95,6 +95,18 @@ use std::path::{
 /// ```
 use crate::refused_start::RefusedStart;
 
+/// Imports what the check found,
+/// as the value the check hands back.
+/// Why:
+/// The print is built from that value now,
+/// so an arm about a shadow and an arm about a file that went are read from the shapes the check really answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CheckRefusal } from './real_binary';
+/// ```
+use crate::real_binary::CheckRefusal;
+
 /// Imports the exit code the print explains.
 /// Why:
 /// The expected line is built from the same number the shadow returns,
@@ -377,6 +389,274 @@ fn the_repair_of(printed: &str) -> String {
 }
 
 /// What:
+/// `fn the_what_to_do_part_of_a_shadow_on_path() -> String` is the repair for a program on `PATH` that is,
+/// or leads to,
+/// a shadow.
+/// Why:
+/// Two of the check's shapes print it,
+/// and the sentence is a promise this control reads whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfAShadowOnPath = (): string => 'put the real `cargo` before the shadows on PATH, or remove the program on PATH that is or leads to a shadow, then run the command again';
+/// ```
+fn the_what_to_do_part_of_a_shadow_on_path() -> String {
+    // What:     The sentence names the two commands a person has before it says to run the command again.
+    // Why:      Either one repairs the state, and both are what a person needs to be told.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return 'put the real `cargo` before the shadows on PATH, or remove the program on PATH that is or leads to a shadow, then run the command again';
+    // ```
+    return String::from(
+        "put the real `cargo` before the shadows on PATH, or remove the program on PATH that is or leads to a shadow, then run the command again",
+    );
+}
+
+/// What:
+/// `fn a_file_this_account_may_not_search() -> (tempfile::TempDir, PathBuf)` is a folder whose mode denies every other
+/// user,
+/// with a `cargo` in it whose mode would run,
+/// and the folder that holds the denied one.
+/// Why:
+/// The check opens the file for reading and then by path alone,
+/// and a folder that denies the search refuses both,
+/// which is the one shape of the check's open failure a fixture reaches without root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aFileThisAccountMayNotSearch(): [folder: string, program: string] { const folder = scratch(); mkdirSync(join(folder, 'denied'), { mode: 0 }); writeFileSync(join(folder, 'denied', 'cargo'), '#!/bin/sh\n'); chmodSync(..., 0o755); chmodSync(join(folder, 'denied'), 0o000); return [folder, join(folder, 'denied', 'cargo')]; }
+/// ```
+fn a_file_this_account_may_not_search() -> (tempfile::TempDir, PathBuf) {
+    // What:     `scratch()` is this control's own folder inside the build directory.
+    // Why:      A folder of mode `0o000` has to be a folder this control made, which it can then give back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = scratch();
+    // ```
+    let folder: tempfile::TempDir = scratch();
+    // What:     The folder inside it whose mode denies the search, and the program inside that one.
+    // Why:      The denial has to be on the way to the file, not on the file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const denied: string = join(folder.path, 'denied');
+    // ```
+    let denied: PathBuf = folder.path().join("denied");
+    fs::create_dir(&denied).expect("make the folder the search is denied at");
+    // What:     The program the check is given, which names an interpreter that is there.
+    // Why:      The file itself is no shadow and its mode would run it, so only the folder can refuse the check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program: string = join(denied, 'cargo');
+    // ```
+    let program: PathBuf = denied.join("cargo");
+    fs::write(&program, "#!/bin/sh\n").expect("write the program");
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).expect("make it executable");
+    // What:     `fs::set_permissions(&denied, from_mode(0o000))` takes every permission from the folder, so nothing below
+    //           it can be reached by name.
+    // Why:      This is the mode the check's `Permission denied` is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(denied, 0o000);
+    // ```
+    fs::set_permissions(&denied, fs::Permissions::from_mode(0o000))
+        .expect("deny the search of that folder");
+    // What:     The folder and the path behind the denied one are this call's answer.
+    // Why:      The caller hands the path to the check and holds the temp folder so the denial lasts while it does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [folder, program];
+    // ```
+    return (folder, program);
+}
+
+/// What:
+/// `aRefusedStartOfAShadowPrintsTheCauseTheRepairAndTheExitStatus` reads the three lines printed for a program the check
+/// refused as a shadow.
+/// Why:
+/// This is the shape no fixture reaches,
+/// because the lookup passes such a candidate over,
+/// and it is the shape a person meets after a swap only:
+/// the repair has to be the one for a shadow on PATH,
+/// and the status line has to be there too.
+#[test]
+fn a_refused_start_of_a_shadow_prints_the_cause_the_repair_and_the_exit_status() {
+    let (_folder, program): (tempfile::TempDir, PathBuf) = a_copy_of_this_test_program();
+    // What:     `crate::real_binary::vet(&program, OsStr::new("cargo"))` is the check the shadow makes right before
+    //           it starts a chosen program; `.err().expect(..)` keeps its refusal, which is what the print is built from.
+    // Why:      The print's first line for this shape is that refusal,
+    //           so the control reads it from the check rather than copying its words here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal: CheckRefusal = vet(program, 'cargo').error;
+    // ```
+    let refusal: CheckRefusal = crate::real_binary::vet(&program, std::ffi::OsStr::new("cargo"))
+        .err()
+        .expect("a program that is a shadow is refused");
+    // What:     `printed` is the text every site prints for this shape.
+    // Why:      One function builds it for the four sites and this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed: string = RefusedStart.printed({ kind: 'the check refused', refusal });
+    // ```
+    let printed: String = RefusedStart::RefusedByTheCheck {
+        refusal: &refusal,
+    }
+    .printed();
+
+    // What:     `printed.lines()` walks the text line by line, so the control reads the cause, the repair and the status
+    //           part apart.
+    // Why:      The three are separate lines, and a print that joined them would read as one sentence.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines: string[] = printed.split('\n');
+    // ```
+    let lines: Vec<&str> = printed.lines().collect();
+    assert_eq!(
+        lines.len(),
+        THE_PARTS_OF_A_REFUSED_START,
+        "a refused start prints its three parts: {printed}"
+    );
+    assert!(matches!(
+        refusal,
+        CheckRefusal::LeadsToShadow {
+            ..
+        }
+    ));
+    assert_eq!(
+        lines[0],
+        format!("cargo-shadow: {refusal}"),
+        "the first line is the check's own sentence: {printed}"
+    );
+    assert_eq!(
+        the_repair_of(&printed),
+        the_what_to_do_part_of_a_shadow_on_path(),
+        "the second line is the way out of a shadow on PATH: {printed}"
+    );
+    assert_eq!(
+        lines[2],
+        the_status_part_the_crate_prints(),
+        "the third line says what the exit status means: {printed}"
+    );
+}
+
+/// What:
+/// `aRefusedStartOfAProgramThatNamesThisProgramPrintsTheCauseTheRepairAndTheExitStatus` reads the three lines printed for
+/// the running image itself.
+/// Why:
+/// The check refuses the running image before it refuses a shadow,
+/// so this is the shape an install that swapped a hard link of the shadow into the chosen path meets,
+/// and its repair is the same way out of a shadow on PATH.
+#[test]
+fn a_refused_start_of_a_program_that_names_this_program_prints_the_cause_the_repair_and_the_exit_status() {
+    // What:     `std::env::current_exe()` is this test program, which the check recognizes as the running image.
+    // Why:      That recognition is the second shape of the check's refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program: string = process.execPath;
+    // ```
+    let program: PathBuf = std::env::current_exe().expect("this test program's own path");
+    let refusal: CheckRefusal = crate::real_binary::vet(&program, std::ffi::OsStr::new("cargo"))
+        .err()
+        .expect("the running image is refused");
+    let printed: String = RefusedStart::RefusedByTheCheck {
+        refusal: &refusal,
+    }
+    .printed();
+
+    let lines: Vec<&str> = printed.lines().collect();
+    assert_eq!(
+        lines.len(),
+        THE_PARTS_OF_A_REFUSED_START,
+        "a refused start prints its three parts: {printed}"
+    );
+    assert!(matches!(
+        refusal,
+        CheckRefusal::ThisProgramItself {
+            ..
+        }
+    ));
+    assert_eq!(
+        lines[0],
+        format!("cargo-shadow: {refusal}"),
+        "the first line is the check's own sentence: {printed}"
+    );
+    assert_eq!(
+        the_repair_of(&printed),
+        the_what_to_do_part_of_a_shadow_on_path(),
+        "the second line is the way out of a shadow on PATH: {printed}"
+    );
+    assert_eq!(
+        lines[2],
+        the_status_part_the_crate_prints(),
+        "the third line says what the exit status means: {printed}"
+    );
+}
+
+/// What:
+/// `aRefusedStartOfAProgramThatCannotBeOpenedPrintsTheCauseTheRepairAndTheExitStatus` reads the three lines printed for a
+/// path nothing stands at.
+/// Why:
+/// This is the third shape of the check's refusal:
+/// the file the lookup found a moment earlier is gone,
+/// the print has to keep the system's own words for it,
+/// and the repair is the one for a file that went.
+#[test]
+fn a_refused_start_of_a_program_that_cannot_be_opened_prints_the_cause_the_repair_and_the_exit_status() {
+    let folder: tempfile::TempDir = scratch();
+    // What:     A path in this control's own folder that nothing was written at.
+    // Why:      The open is what fails, so the file has to be absent and nothing else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program: string = path.join(folder.path, 'no-such-cargo');
+    // ```
+    let program: PathBuf = folder.path().join("no-such-cargo");
+    let refusal: CheckRefusal = crate::real_binary::vet(&program, std::ffi::OsStr::new("cargo"))
+        .err()
+        .expect("a path nothing stands at is refused");
+    let printed: String = RefusedStart::RefusedByTheCheck {
+        refusal: &refusal,
+    }
+    .printed();
+
+    let lines: Vec<&str> = printed.lines().collect();
+    assert_eq!(
+        lines.len(),
+        THE_PARTS_OF_A_REFUSED_START,
+        "a refused start prints its three parts: {printed}"
+    );
+    assert!(
+        printed.contains("No such file or directory (os error 2)"),
+        "this control needs the shape of a file that cannot be opened: {printed}"
+    );
+    assert_eq!(
+        lines[0],
+        format!("cargo-shadow: {refusal}"),
+        "the first line is the check's own sentence: {printed}"
+    );
+    assert_eq!(
+        the_repair_of(&printed),
+        the_what_to_do_part_of_a_program_that_went_by_the_checks_own_open(),
+        "the second line is the way out of a file that went: {printed}"
+    );
+    assert_eq!(
+        lines[2],
+        the_status_part_the_crate_prints(),
+        "the third line says what the exit status means: {printed}"
+    );
+}
+
+/// What:
 /// `fn the_what_to_do_part_of_a_program_that_went_by_the_checks_own_open() -> String` is the repair for a path the
 /// check found nothing at a moment after the lookup chose it.
 /// Why:
@@ -401,19 +681,43 @@ fn the_what_to_do_part_of_a_program_that_went_by_the_checks_own_open() -> String
 }
 
 /// What:
+/// `fn the_what_to_do_part_of_a_file_this_account_may_not_open() -> String` is the repair for a file the check may
+/// neither read nor open by path alone.
+/// Why:
+/// The state is a mode on the way to the file or on the file,
+/// and the sentence names the reading that finds it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfAFileThisAccountMayNotOpen = (): string => 'this account may not open the file, nor open it by path alone, ...';
+/// ```
+fn the_what_to_do_part_of_a_file_this_account_may_not_open() -> String {
+    // What:     The sentence names the two denials and the `ls -ld` that shows which folder is the one.
+    // Why:      Nothing else in the state is under a person's control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return 'this account may not open the file, nor open it by path alone, so a folder on the way to it denies the search, or the file denies every read: let this account search every folder above it and read the file (`ls -ld` on each names the mode), then run the command again';
+    // ```
+    return String::from(
+        "this account may not open the file, nor open it by path alone, so a folder on the way to it denies the search, or the file denies every read: let this account search every folder above it and read the file (`ls -ld` on each names the mode), then run the command again",
+    );
+}
+
+/// What:
 /// `fn the_what_to_do_part_of_a_file_this_program_may_not_read(program: &Path) -> String` is the repair for a file that
 /// is there and executable and whose first line this program may not read.
 /// Why:
 /// The line that would name the interpreter or the loader cannot be read,
-/// so the first repair is the mode that lets the next print name it,
-/// and the second is the install that writes a whole new copy of the program into place.
+/// so the repair is the mode that lets the next print name it,
+/// and the install that writes a whole new copy of the program into place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const theWhatToDoPartOfAFileThisProgramMayNotRead = (program: string): string => `give the file a mode this account can read (\`chmod u+r\` on ${program}), ...`;
 /// ```
 fn the_what_to_do_part_of_a_file_this_program_may_not_read(program: &Path) -> String {
-    // What:     `format!` puts the program's path where the `chmod` is typed.
+    // What:     `format!` puts the program's path into the `chmod` the sentence names.
     // Why:      A person has one command to type, and the line gives it whole.
     //
     // In TS you'd write (pseudocode):
@@ -575,6 +879,47 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
         the_repair_of(&went),
         the_what_to_do_part_of_a_program_that_went(),
         "the arm for a program that went names the two ways to put it back: {went}"
+    );
+
+    // What:     The same absent path, answered by the check's own open instead of the kernel's start.
+    // Why:      The check's open keeps its error's family, so a file that went reaches its own sentence there too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const byTheCheck = describeRefusedStart(vet(gone, 'cargo').error);
+    // ```
+    let refusal: CheckRefusal = crate::real_binary::vet(&gone, std::ffi::OsStr::new("cargo"))
+        .err()
+        .expect("a path nothing stands at is refused");
+    let by_the_check: String = RefusedStart::RefusedByTheCheck {
+        refusal: &refusal,
+    }
+    .printed();
+    assert_eq!(
+        the_repair_of(&by_the_check),
+        the_what_to_do_part_of_a_program_that_went_by_the_checks_own_open(),
+        "the check's arm for a program that went names the ways to put it back: {by_the_check}"
+    );
+
+    // What:     A program behind a folder whose mode denies the search.
+    // Why:      That is the one shape of the check's `Permission denied` a fixture reaches without root.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [held, denied] = aFileThisAccountMayNotSearch();
+    // ```
+    let (_held, denied): (tempfile::TempDir, PathBuf) = a_file_this_account_may_not_search();
+    let unopenable: CheckRefusal = crate::real_binary::vet(&denied, std::ffi::OsStr::new("cargo"))
+        .err()
+        .expect("a file behind a folder that denies the search is refused");
+    let may_not_open: String = RefusedStart::RefusedByTheCheck {
+        refusal: &unopenable,
+    }
+    .printed();
+    assert_eq!(
+        the_repair_of(&may_not_open),
+        the_what_to_do_part_of_a_file_this_account_may_not_open(),
+        "the check's arm for a file this account may not open names both denials: {may_not_open}"
     );
 
     // What:     A file the shadow may run and may not read, holding a first line that names no interpreter.
@@ -757,16 +1102,31 @@ fn every_answer_of_the_system_prints_the_program_the_repair_and_the_exit_status(
 /// and a script would then act on a status nothing explained.
 #[test]
 fn the_site_call_prints_the_text_and_answers_the_status_it_explains() {
-    let sentence: String = String::from("a sentence the check answered");
+    // What:     `std::env::current_exe()` is a program the check recognizes as the running image, which is one of the
+    //           two shapes the check's refusal comes in and needs no fixture of its own.
+    // Why:      `refused_by_the_check` is given that refusal itself now, not a sentence, and this is the refusal a
+    //           control has without making a file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal: CheckRefusal = vet(process.execPath, 'cargo').error;
+    // ```
+    let refusal: CheckRefusal =
+        crate::real_binary::vet(
+            &std::env::current_exe().expect("this test program's own path"),
+            std::ffi::OsStr::new("cargo"),
+        )
+        .err()
+        .expect("the running image is refused");
     // What:     `refused_by_the_check` prints the whole text for a start the check refused and answers its status.
     // Why:      Three of the sites call it, and each returns what it answers.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // assert.equal(refusedByTheCheck(sentence), EXEC_FAILED_EXIT_CODE);
+    // assert.equal(refusedByTheCheck(refusal), EXEC_FAILED_EXIT_CODE);
     // ```
     assert_eq!(
-        crate::refused_start::refused_by_the_check(&sentence),
+        crate::refused_start::refused_by_the_check(&refusal),
         EXEC_FAILED_EXIT_CODE,
         "the check's arm answers the status its last line explains"
     );
@@ -803,10 +1163,16 @@ fn the_two_calls_print_the_text_a_person_reads_on_standard_error() {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // refusedByTheCheck('a sentence the check answered'); refusedByTheSystem('cargo', new Error('ENOENT'));
+        // refusedByTheCheck(vet(process.execPath, 'cargo').error); refusedByTheSystem('cargo', new Error('ENOENT'));
         // ```
-        let sentence: String = String::from("a sentence the check answered");
-        crate::refused_start::refused_by_the_check(&sentence);
+        let refusal: CheckRefusal =
+            crate::real_binary::vet(
+                &std::env::current_exe().expect("this test program's own path"),
+                std::ffi::OsStr::new("cargo"),
+            )
+            .err()
+            .expect("the running image is refused");
+        crate::refused_start::refused_by_the_check(&refusal);
         let folder: tempfile::TempDir = scratch();
         let program: PathBuf = folder.path().join("cargo");
         let error: Error = Error::from_raw_os_error(NO_SUCH_FILE);
@@ -841,13 +1207,15 @@ fn the_two_calls_print_the_text_a_person_reads_on_standard_error() {
         THE_PARTS_OF_A_REFUSED_START * 2,
         "two refused starts print six lines: {heard}"
     );
-    assert_eq!(
-        lines[0], "cargo-shadow: a sentence the check answered",
-        "the check's cause is printed, and nothing else is added to a sentence that names its own program: {heard}"
-    );
     assert!(
-        lines[1].starts_with(WHAT_TO_DO_LEAD),
-        "the check's arm prints a repair part behind the words that mark it: {heard}"
+        lines[0].starts_with("cargo-shadow: ")
+            && lines[0].contains("names this program itself at the moment of the start"),
+        "the check's cause is printed, and it names what the check found: {heard}"
+    );
+    assert_eq!(
+        lines[1],
+        format!("{WHAT_TO_DO_LEAD}{}", the_what_to_do_part_of_a_shadow_on_path()),
+        "the check's arm prints the repair for a shadow on PATH: {heard}"
     );
     assert_eq!(
         lines[2],
@@ -859,9 +1227,10 @@ fn the_two_calls_print_the_text_a_person_reads_on_standard_error() {
             && lines[3].ends_with("No such file or directory (os error 2)"),
         "the system's cause names the program and keeps the kernel's words: {heard}"
     );
-    assert!(
-        lines[4].starts_with(WHAT_TO_DO_LEAD),
-        "the system's arm prints a repair part behind the words that mark it: {heard}"
+    assert_eq!(
+        lines[4],
+        format!("{WHAT_TO_DO_LEAD}{}", the_what_to_do_part_of_a_program_that_went()),
+        "the system's arm prints the repair for a file that went: {heard}"
     );
     assert_eq!(
         lines[5],
@@ -918,51 +1287,35 @@ fn the_spawn_paths_check_refusal_prints_as_the_checks_refusal_and_names_the_path
         EXEC_FAILED_EXIT_CODE,
         "the spawn path's site answers the status its last line explains"
     );
-    // What:     `printed` is the text the spawn path's site builds from that failure, and `lines` its lines.
-    // Why:      The path must stand once: the check's answer already names it, and the kernel's shape adds a second
-    //           naming of the same path, which is the line this control exists for.
+    // What:     The text that call printed, built again from the same failure, and the path's own spelling counted in it.
+    // Why:      The path must stand once: the check's sentence already names it, and the system's shape adds a second.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const printed = printed({ kind: 'the system refused', program, error });
-    // const lines = printed.split('\n');
+    // const printed = error.cause instanceof CheckRefusal ? printed({ kind: 'the check refused', refusal: error.cause }) : printed({ kind: 'the system refused', program, error });
+    // assert(countOf(printed, program) === 1);
     // ```
-    let printed: String = RefusedStart::RefusedByTheSystem {
-        program: &program,
-        error: &error,
-    }
-    .printed();
-    let lines: Vec<&str> = printed.lines().collect();
-    assert_eq!(
-        lines.len(),
-        THE_PARTS_OF_A_REFUSED_START,
-        "a refused start prints its three parts: {printed}"
-    );
+    let printed: String =
+        match crate::refused_start::the_start_a_system_error_carries(&program, &error) {
+            RefusedStart::RefusedByTheCheck {
+                refusal,
+            } => RefusedStart::RefusedByTheCheck {
+                refusal,
+            }
+            .printed(),
+            RefusedStart::RefusedByTheSystem {
+                program: chosen,
+                error: failure,
+            } => RefusedStart::RefusedByTheSystem {
+                program: chosen,
+                error: failure,
+            }
+            .printed(),
+        };
     assert_eq!(
         printed.matches(&program.display().to_string()).count(),
         1,
         "a check's refusal names the path once, and the kernel's shape says it twice: {printed}"
-    );
-    assert_eq!(
-        lines[0],
-        format!(
-            "cargo-shadow: {} cannot be opened (No such file or directory (os error 2))",
-            program.display()
-        ),
-        "the first line is the check's own sentence, printed without the words the kernel's shape adds: {printed}"
-    );
-    assert_eq!(
-        lines[1],
-        format!(
-            "{WHAT_TO_DO_LEAD}{}",
-            the_what_to_do_part_of_a_program_that_went_by_the_checks_own_open()
-        ),
-        "the second line is the way out of a file that went: {printed}"
-    );
-    assert_eq!(
-        lines[2],
-        the_status_part_the_crate_prints(),
-        "the third line says what the exit status means: {printed}"
     );
     assert!(
         !printed.contains("could not start "),
