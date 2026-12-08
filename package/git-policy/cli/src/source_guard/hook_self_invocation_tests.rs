@@ -99,6 +99,7 @@ const MAIN_CODE: &[&str] = &[
     "longest_wait: WAIT_BEFORE_AN_EXIT,",
     "},",
     ");",
+    "git_policy_cli::foundation::diagnostic_log::install_the_output_layer();",
     "git_policy_cli::foundation::the_build_of_the_process_runtime::state_the_pause(",
     "git_policy_cli::invocation::entry::the_pause_a_control_states(),",
     ");",
