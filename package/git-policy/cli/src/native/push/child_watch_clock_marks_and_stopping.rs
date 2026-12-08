@@ -610,3 +610,8 @@ pub(crate) struct WatchFlags {
     /// because that is the bound its notices name.
     pub(crate) left_running_after: Arc<AtomicU64>,
 }
+
+/// The stop's own controls stay out of the release executable.
+#[cfg(test)]
+#[path = "child_watch_clock_marks_and_stopping_tests.rs"]
+mod tests;

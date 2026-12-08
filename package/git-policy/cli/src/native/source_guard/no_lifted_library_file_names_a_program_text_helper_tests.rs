@@ -40,11 +40,11 @@
 //!  never a comment line:
 //!  the text is cut at a leading `//`,
 //!  as `source_scan_tests::code_lines` cuts it.
-//!  The reading is shared:
-//!  `count_naming` and `findings_naming_in` take the module names a guard bans,
+//!  The reading of one file's lines is shared:
+//!  `findings_naming_in` takes the module names a guard bans,
 //!  so the guard beside this one
 //!  (`no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests`)
-//!  asks the same question of the same tree for the modules it bans.
+//!  reads the same lines for the same placement and counts them for one library.
 //! Excuses:
 //!  none.
 //!  A file of a lifted library that names a text helper is a use the lift cannot carry,
@@ -367,27 +367,6 @@ pub(crate) fn count(
     sources: &[(String, String)],
     plan: &ThePlan,
 ) -> TheCount {
-    return count_naming(sources, plan, TEXT_HELPERS);
-}
-
-/// What:
-///  `pub(crate) fn count_naming(sources, plan, names) -> TheCount` is the same measurement for any set of program module
-///  names: every code line of a release file the plan places in a lifted library that names one of `names`.
-///  `&[&str]` borrows the names a guard bans,
-///  which every guard over a lifted library's uses writes once.
-/// Why:
-///  Two guards of this folder ask one question of the tree and differ only in the modules they ban,
-///  so one body answers both and a reading that reached nothing is reported the same way by both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const countNaming = (sources, plan, names) => ({ lines: sources.flatMap(([file, text]) => ...), placed, unplaced });
-/// ```
-pub(crate) fn count_naming(
-    sources: &[(String, String)],
-    plan: &ThePlan,
-    names: &[&str],
-) -> TheCount {
     let mut lines: Vec<String> = Vec::<String>::new();
     let mut placed: usize = 0;
     let mut unplaced: usize = 0;
@@ -400,30 +379,17 @@ pub(crate) fn count_naming(
             continue;
         }
         placed += 1;
-        lines.extend(findings_naming_in(relative.as_str(), text.as_str(), names));
+        lines.extend(findings_naming_in(
+            relative.as_str(),
+            text.as_str(),
+            TEXT_HELPERS,
+        ));
     }
     return TheCount {
         lines,
         placed,
         unplaced,
     };
-}
-
-/// What:
-///  `pub(crate) fn findings_in(relative, text) -> Vec<String>` is each code line of one file that names a text helper.
-/// Why:
-///  A guard over a whole tree needs the line number a reader can open,
-///  and a comment line that names a helper is a file's own words about it and never a use.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.split('\n').flatMap((line, i) => line.trimStart().startsWith('//') ? [] : HELPERS.filter((m) => line.includes(m)).map((m) => `${relative}:${i + 1} names ${m}`))
-/// ```
-pub(crate) fn findings_in(
-    relative: &str,
-    text: &str,
-) -> Vec<String> {
-    return findings_naming_in(relative, text, TEXT_HELPERS);
 }
 
 /// What:

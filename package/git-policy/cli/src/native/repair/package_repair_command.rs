@@ -337,20 +337,24 @@ pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> b
             };
         }
     };
-    // What: The clock of this tool's child, whose quiet window came from the request it was asked and
-    //       whose connected window is the program's own figure.
-    // Why:  Both figures are the program's, named here, so the library that owns the clock names neither.
+    // What: The clock of this tool's child, with this repair's own quiet window as the window a tool whose connection is
+    //       open is judged by too.
+    // Why:  A repair tool may be quiet for its quiet window and no longer,
+    //       and that is the repair's own figure;
+    //       the figure the clock carried before was the program's window for a push to a remote,
+    //       which the clock can no longer name because the library that holds the clock names no file of the program.
+    //       The tool is still ended by its own ceiling whatever it shows, which the loop below reads.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const clock = Clock.start(child.id, { kind: 'progress', stall: limits.window }, CONNECTED_PUSH_QUIET_WINDOW).withoutWallFallback();
+    // const clock = Clock.start(child.id, { kind: 'progress', stall: limits.window }, limits.window).withoutWallFallback();
     // ```
     let mut clock: Clock = Clock::start(
         child.id(),
         Patience::Progress {
             stall: limits.window,
         },
-        crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        limits.window,
     )
     .without_wall_fallback();
     let mut at_ceiling: bool = false;
