@@ -55,7 +55,7 @@ mod the_unit_files_an_earlier_release_left;
 /// that helper reaches these names through `super::`,
 /// and the library's unit tests declare the same module over their own paths to them.
 mod the_destruction_plans_writer {
-    use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::PlanFacts;
+    use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::PlanAttempt;
 }
 
 /// The destruction plan a control plants,

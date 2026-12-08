@@ -33,12 +33,6 @@ pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 /// Why:
 ///  A fixture that a process still works in cannot be removed,
 ///  and the file that answers the question is `test_alive.rs`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { whileTestLives } from './test_alive';
-/// ```
-
 /// The folder chooser and the runtime directory built to a length inside it,
 /// named here so every `crate::testing::test_support::name` path stays the same.
 

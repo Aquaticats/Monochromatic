@@ -64,10 +64,6 @@ use std::rc::Rc;
 /// Why:
 ///  This target reaches it as another crate does,
 ///  so it holds no copy of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as childTestProcess from 'monochromatic-disposable-test-folders/…/child_test_process';
 
 /// The real Git 2.56.0 executable installed in the verification image.
 const REAL_GIT: &str = "/usr/bin/git";
