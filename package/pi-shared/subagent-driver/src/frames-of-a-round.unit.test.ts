@@ -230,26 +230,24 @@ await describe({
     },),
     describe({
       name: 'the paragraph every frame carries about a command\'s own cgroup',
-      children: [
-        ...ROUND_FRAME_NAMES.map(function namesItIn(frame,) {
-          return it({
-            name: `names MemorySwapMax at the MemoryMax value, from ${frame}`,
-            fn: async () => {
-              /**
-               Every line of the frame that opens the paragraph.
-               */
-              const opening = frameTextOf({ frame, },)
-                .split('\n',)
-                .filter(function isTheParagraph(line,) {
-                  return line.startsWith(SCOPED_COMMAND_PARAGRAPH_START,);
-                },);
-              // One line, so a frame cannot carry a second paragraph a round would have to tell from this one.
-              expect(opening,).toHaveLength(1,);
-              expect(opening[0],).toBe(SCOPED_COMMAND_PARAGRAPH,);
-            },
-          },);
-        },),
-      ],
+      children: ROUND_FRAME_NAMES.map(function namesItIn(frame,) {
+        return it({
+          name: `names MemorySwapMax at the MemoryMax value, from ${frame}`,
+          fn: async () => {
+            /**
+             Every line of the frame that opens the paragraph.
+             */
+            const opening = frameTextOf({ frame, },)
+              .split('\n',)
+              .filter(function isTheParagraph(line,) {
+                return line.startsWith(SCOPED_COMMAND_PARAGRAPH_START,);
+              },);
+            // One line, so a frame cannot carry a second paragraph a round would have to tell from this one.
+            expect(opening,).toHaveLength(1,);
+            expect(opening[0],).toBe(SCOPED_COMMAND_PARAGRAPH,);
+          },
+        },);
+      },),
     },),
     describe({
       name: 'a prompt written from each frame',

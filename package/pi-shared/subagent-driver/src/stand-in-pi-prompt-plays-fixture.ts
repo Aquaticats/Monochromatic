@@ -11,8 +11,10 @@ import process, {
   stdout,
 } from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
-import type { PiRecord, } from '../dist/final/node/index.mjs';
-import { POLL_MILLISECONDS, } from './driver-constants.ts';
+import {
+  POLL_MILLISECONDS,
+  type PiRecord,
+} from '../dist/final/node/index.mjs';
 import { compactionPlays, } from './stand-in-pi-compaction-plays-fixture.ts';
 import {
   EDITS_A_PATH_SCENARIO,
@@ -111,10 +113,14 @@ export const MESSAGE_BEFORE_SETTLE = 'follow up before ending';
 export const ENDS_BY_A_SIGNAL_SCENARIO = 'ends-by-a-signal';
 
 /**
- Milliseconds a Pi of that scenario lives after it starts its turn: three of the driver's watch poll periods, so the turn is on the
- run's feed before Pi goes and the run is ended by Pi's death rather than by a bound.
+ How many of the driver's looks at the run Pi outlives once its turn has started, so the turn is on the run's feed before Pi goes.
  */
-const TURN_READ_MILLISECONDS = POLL_MILLISECONDS * 3;
+const LOOKS_BEFORE_THE_SIGNAL = 3;
+
+/**
+ Milliseconds a Pi of that scenario lives after it starts its turn, which is several looks above the one that reads it.
+ */
+const TURN_READ_MILLISECONDS = POLL_MILLISECONDS * LOOKS_BEFORE_THE_SIGNAL;
 
 /**
  Scenarios that take time over a prompt or a steer.
@@ -129,7 +135,10 @@ const waitingPromptPlays: ReadonlyMap<string, (id: unknown,) => Promise<void>> =
       await wait(TURN_READ_MILLISECONDS,);
       // The signal names this process's own number, which is the only one it may end: a killed process has no exit code, so the
       // run's summary can only carry the signal.
-      process.kill(process.pid, 'SIGKILL',);
+      process.kill(
+        process.pid,
+        'SIGKILL',
+      );
     },
   ],
   [
