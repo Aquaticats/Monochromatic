@@ -21,10 +21,10 @@ import {
   linesOf,
   nameInTree,
 } from './the-crate-split-rounds-left-lines.ts';
-import {
-  type CrateSources,
-  type ReadingContext,
-  type RoundReading,
+import type {
+  CrateSources,
+  ReadingContext,
+  RoundReading,
 } from './the-crate-split-rounds-left-reading.ts';
 import {
   isDirectory,
@@ -192,7 +192,7 @@ const UNREAD_RE_EXPORTS = 'it reads a pub use in a lib.rs, the crate\'s root or 
  target tree, and so does the project's own guard. The program's entry file, `main.rs`, is counted for the same reason: a
  re-export there is the same hidden use the round deletes, and it is no folder's door.
  */
-const RE_EXPORTS_LEFT_ALONE_IN: readonly string[] = ['mod.rs',];
+const RE_EXPORTS_LEFT_ALONE_IN: ReadonlySet<string> = new Set(['mod.rs',],);
 
 /**
  One file of one of the two places a file of the split stands in, as the line counts it: the name the line prints for it,
@@ -376,7 +376,7 @@ export async function roundSix({
   const cratePlace = reExportsOfAPlace({
     files: crateSources
       .filter(function counted(path) {
-        return !RE_EXPORTS_LEFT_ALONE_IN.includes(basename(path,),);
+        return !RE_EXPORTS_LEFT_ALONE_IN.has(basename(path,),);
       },)
       .map(function named(path) {
         return {
@@ -396,7 +396,7 @@ export async function roundSix({
   const packagePlace = reExportsOfAPlace({
     files: packageFiles
       .filter(function counted(file) {
-        return !RE_EXPORTS_LEFT_ALONE_IN.includes(basename(file.file,),);
+        return !RE_EXPORTS_LEFT_ALONE_IN.has(basename(file.file,),);
       },)
       .map(function named(file) {
         return {
