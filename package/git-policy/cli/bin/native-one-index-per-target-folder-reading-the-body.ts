@@ -180,16 +180,28 @@ export function readBody({
       lines,
       from: cursor.position,
     },);
+    /**
+     Every line the reading took for the item.
+     */
+    const itemLines = item.lines;
+    /**
+     The item's whole text, which its finding carries when the item is refused.
+     */
+    const itemText = itemLines.join('\n',);
     if (item.kind === 'unclosed') {
       findings.push({
         line: number,
-        text: line,
+        text: itemText,
         block: [...block,],
         reason: 'cannot be read',
       },);
       block.length = 0;
       blockStart.line = NOT_FOUND;
-      cursor.position += 1;
+      /**
+       The position after the item's last line, so the lines it took are never read twice.
+       */
+      const afterItem = cursor.position + itemLines.length;
+      cursor.position = afterItem;
       continue;
     }
     if (useLine.isPublic) {
@@ -204,7 +216,7 @@ export function readBody({
     else {
       findings.push({
         line: number,
-        text: line,
+        text: itemText,
         block: [...block,],
         reason: 'code in the index',
       },);

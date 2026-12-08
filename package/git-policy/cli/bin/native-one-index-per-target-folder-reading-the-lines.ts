@@ -137,6 +137,10 @@ export type UseItem = {
    Which of the two states this reading is in.
    */
   readonly kind: 'unclosed';
+  /**
+   Every line the reading took for the item, its first included, which is everything to the file's end.
+   */
+  readonly lines: readonly string[];
 };
 
 //endregion
@@ -758,7 +762,10 @@ export function readUseItem({
       };
     }
   }
-  return { kind: 'unclosed', };
+  return {
+    kind: 'unclosed',
+    lines: read,
+  };
 }
 
 /**

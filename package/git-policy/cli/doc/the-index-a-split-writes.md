@@ -37,10 +37,10 @@ For each target folder that receives a carried `mod` line,
 
 For the whole old index it answers:
 
-- every line it cannot split,
+- every item it cannot split,
   in line order,
-  each with the line's number,
-  the line's text,
+  each with the number of the item's first line,
+  the whole text of the item as the old index wrote it,
   the lines that stood above it and one reason;
 - every target folder it reports,
   by name;
@@ -73,6 +73,9 @@ It invents no sentence:
 the first line of every new top doc is the caller's,
 and a target folder the caller hands no sentence for is reported,
 its index opening with the marker.
+A caller must not write that text:
+such a folder is reported under `reportedTargetFolders` with `because: 'no preamble'`,
+and the project's decision is that it stops the move by name.
 It resolves no subfolder:
 a `mod child;` that declares a folder rather than a file is refused as naming no placed module,
 and a caller that wants such a folder to move keys the child folder's own target in the placement it hands in.
@@ -102,7 +105,10 @@ and never a fourth:
   or a list entry no marker introduces.
 
 A finding also carries the comment,
-doc and attribute lines that stood above the refused line,
+doc and attribute lines that stood above the refused item,
+and the item's own text holds every line it took:
+a `use` item over several lines and a list entry with continuation lines carry all of them,
+not only the line the item starts on,
 so a caller keeps every line an item wrote even when the item is not carried.
 
 ## The two records a target folder's sentence is read from

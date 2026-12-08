@@ -8,9 +8,9 @@
  the lines that belong to it (`AGENTS.md` rule `LYF`).
 
  So this module reads the whole text of one old index and answers the whole text of one index per target folder, without
- writing, moving or renaming anything: its caller writes the files. It also answers every line it could not split, each
- with the line's number, its text and one of three reasons (`AGENTS.md` rule `SGO`: unapproved and non-final, the owner
- declares completion).
+ writing, moving or renaming anything: its caller writes the files. It also answers every item it could not split, each
+ with the number of the item's first line, the whole text of the item and one of three reasons, so no line of a refused
+ item is lost (`AGENTS.md` rule `SGO`: unapproved and non-final, the owner declares completion).
 
  ## What a new index's top doc holds
 

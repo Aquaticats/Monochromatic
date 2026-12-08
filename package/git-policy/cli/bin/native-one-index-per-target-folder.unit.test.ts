@@ -11,6 +11,7 @@
  hands none for is reported and never invented.
  */
 import {
+  type DisposableTempDir,
   mkdir,
   mkdtempDisposable,
   readFile,
@@ -58,43 +59,60 @@ const LIST_MARKER_DECLARATION = 'pub const LIST_MARKER: &str = "';
 const MOD_PREFIX = 'pub mod ';
 
 /**
- One fixture's old index, read back from its own folder.
+ One control's own folder, made under the run's scratch parent and removed when the control ends.
+
+ A control binds it with `using`, so the folder is gone whether the control passes or throws.
 
  @param name - the fixture's own name, which its folder and the module's `folder` are made from
 
- @param index - the old index's whole text
-
- @returns the fixture's root and the text read back from its `mod.rs`
+ @returns the folder, which the control keeps until its body ends
 
  @example
  ```ts
- const fixture = await makeFixture({ name: 'two-targets', index: TWO_TARGET_INDEX });
+ await using scratch = await makeScratch({ name: 'two-targets' });
  ```
  */
-async function makeFixture({
-  name,
-  index,
-}: {
+async function makeScratch({ name, }: {
   readonly name: string;
-  readonly index: string;
-},): Promise<{
-  readonly root: string;
-  readonly text: string;
-}> {
-  /**
-   The fixture's own folder, made under the run's scratch parent.
-   */
-  const root = await mkdtempDisposable(join(
+},): Promise<DisposableTempDir> {
+  return await mkdtempDisposable(join(
     homedir(),
     'temp',
     'agent',
     `native-one-index-per-target-folder-${name}-`,
   ),);
+}
+
+/**
+ One fixture's old index, written to the folder its control made and read back.
+
+ @param scratch - the folder the control made for this fixture
+
+ @param name - the fixture's own name, which its folder and the module's `folder` are made from
+
+ @param index - the old index's whole text
+
+ @returns the text read back from its `mod.rs`, which is what the module is given
+
+ @example
+ ```ts
+ const text = await writeIndex({ scratch, name: 'two-targets', index: TWO_TARGET_INDEX });
+ ```
+ */
+async function writeIndex({
+  scratch,
+  name,
+  index,
+}: {
+  readonly scratch: DisposableTempDir;
+  readonly name: string;
+  readonly index: string;
+},): Promise<string> {
   /**
    The old index's own folder, which the module is told it stands in.
    */
   const folder = join(
-    root.path,
+    scratch.path,
     'src',
     'native',
     name,
@@ -114,13 +132,10 @@ async function makeFixture({
     path,
     index,
   );
-  return {
-    root: root.path,
-    text: await readFile(
-      path,
-      'utf8',
-    ),
-  };
+  return await readFile(
+    path,
+    'utf8',
+  );
 }
 
 /**
@@ -193,6 +208,121 @@ function fenceOf({ folderName, }: {
   ].join('\n',);
 }
 
+/**
+ The tail of the fence's one line, after the folder's name, which each answered index rewrites to its own target folder.
+ */
+const WHOLE_FENCE_TAIL = '/index.ts: one `export * from \'./file\'` per module below.';
+
+/**
+ The old index the whole-answer control reads: every kind of item, carried and refused, in one file.
+
+ A carried `mod` line with a doc line above it,
+ a carried line whose module the placement renames,
+ a carried `use` item with a doc line above it,
+ a private `use` item with a comment above it,
+ a public `use` item whose module nothing places,
+ a code item of three lines,
+ a carried list entry,
+ a refused list entry with two continuation lines,
+ a note after the list,
+ a fence whose line names the old folder,
+ the paragraph,
+ and an unclosed `use` item that takes the file's end.
+ */
+const WHOLE_INDEX = [
+  '//! What:',
+  '//!  The whole fixture\'s own words about its folder.',
+  '//! Why:',
+  '//!  Every kind of item stands in exactly one answered place.',
+  '//!',
+  '//! Files in this folder,',
+  '//! each using only files listed before it:',
+  '//!',
+  '//! - `listed_module.rs`:',
+  '//!   the module the list carries.',
+  '//! - `unplaced_entry.rs`:',
+  '//!   the entry whose file nothing places,',
+  '//!   and its continuation line.',
+  '//!',
+  '//! A note after the list, which no new index carries.',
+  '//!',
+  '//! In TS you\'d write (pseudocode):',
+  '//! ```ts',
+  `//! // whole${WHOLE_FENCE_TAIL}`,
+  '//! ```',
+  '',
+  '/// The carried module\'s own doc line.',
+  'pub mod carried_module;',
+  'pub mod renamed_module;',
+  'pub mod reexported_module;',
+  'pub mod listed_module;',
+  '',
+  '/// The carried re-export\'s own doc line.',
+  'pub use reexported_module::carried_name;',
+  '// The private item\'s own comment line.',
+  'use private_module::{',
+  '    PrivateName,',
+  '    OtherName,',
+  '};',
+  'pub use unplaced_module::{',
+  '    UnplacedName,',
+  '    AnotherName,',
+  '};',
+  'pub fn a_code_function() {',
+  '    let a_code_local = 1;',
+  '}',
+  'pub use unclosed_module::{',
+  '    UnclosedName,',
+  '',
+].join('\n',);
+
+/**
+ One text's content lines, which are the lines a control counts.
+
+ Neither an empty line nor a `//!` separator is one: the module writes the separators of the fresh top docs it answers,
+ and a separator carries no word of the old index.
+ */
+function countedLines({ text, }: {
+  readonly text: string;
+},): readonly string[] {
+  return text.split('\n',).filter(function isContent(line): boolean {
+    return (line !== '') && (line !== '//!');
+  },);
+}
+
+/**
+ One count of lines, with one line added to it once.
+ */
+function counted({
+  counts,
+  line,
+}: {
+  readonly counts: Map<string, number>;
+  readonly line: string;
+},): void {
+  counts.set(line, ((counts.get(line,) ?? 0) + 1),);
+}
+
+/**
+ One count of lines, as the sorted pairs a control compares: a line that stands no time is left out.
+ */
+function sortedCounts({ counts, }: {
+  readonly counts: Map<string, number>;
+},): readonly (readonly [string, number])[] {
+  const pairs = [...counts,];
+  const standing = pairs.filter(function stands(pair): boolean {
+    return pair[1] > 0;
+  },);
+  return standing.toSorted(function byLine(
+    left,
+    right,
+  ): number {
+    if (left[0] < right[0]) return -1;
+    if (left[0] > right[0]) return 1;
+    return 0;
+  },);
+}
+
 await describe({
   name: oneIndexPerTargetFolder.name,
   children: [
@@ -202,7 +332,9 @@ await describe({
         /**
          The old index: four modules, two of them going to each target folder.
          */
-        const fixture = await makeFixture({
+        await using scratch = await makeScratch({ name: 'two-targets', },);
+        const text = await writeIndex({
+          scratch,
           name: 'two-targets',
           index: [
             topDocOf({
@@ -230,7 +362,7 @@ await describe({
          The answer the module gives.
          */
         const answer = oneIndexPerTargetFolder({
-          text: fixture.text,
+          text,
           folder: 'native/two-targets',
           placements: new Map([
             ['first', { targetFolder: 'a_folder', targetModule: 'first', },],
@@ -276,7 +408,9 @@ await describe({
         /**
          The old index, whose one `mod` line carries a doc, a `#[cfg(test)]` and a `#[path]`.
          */
-        const fixture = await makeFixture({
+        await using scratch = await makeScratch({ name: 'renamed-module', },);
+        const text = await writeIndex({
+          scratch,
           name: 'renamed-module',
           index: [
             '/// The fixture\'s own words about the module.',
@@ -290,7 +424,7 @@ await describe({
          The answer the module gives.
          */
         const answer = oneIndexPerTargetFolder({
-          text: fixture.text,
+          text,
           folder: 'native/renamed-module',
           placements: new Map([
             ['the_old_name', { targetFolder: 'the_new_folder', targetModule: 'the_new_name', },],
@@ -320,7 +454,9 @@ await describe({
         /**
          The old index, whose one `use` item takes four lines and renames one name.
          */
-        const fixture = await makeFixture({
+        await using scratch = await makeScratch({ name: 'reexports', },);
+        const text = await writeIndex({
+          scratch,
           name: 'reexports',
           index: [
             'pub use module_placed::{',
@@ -335,7 +471,7 @@ await describe({
          The answer the module gives.
          */
         const answer = oneIndexPerTargetFolder({
-          text: fixture.text,
+          text,
           folder: 'native/reexports',
           placements: new Map([
             ['module_placed', { targetFolder: 'the_reexports', targetModule: 'module_renamed', },],
@@ -362,7 +498,9 @@ await describe({
         /**
          The old index, whose one entry names the file its one `mod` line declares.
          */
-        const fixture = await makeFixture({
+        await using scratch = await makeScratch({ name: 'list-entry', },);
+        const text = await writeIndex({
+          scratch,
           name: 'list-entry',
           index: [
             topDocOf({
@@ -382,7 +520,7 @@ await describe({
          The answer the module gives.
          */
         const answer = oneIndexPerTargetFolder({
-          text: fixture.text,
+          text,
           folder: 'native/list-entry',
           placements: new Map([
             ['first', { targetFolder: 'the_target', targetModule: 'the_new_file', },],
@@ -414,7 +552,9 @@ await describe({
         /**
          The old index, which holds one `mod` line and one function.
          */
-        const fixture = await makeFixture({
+        await using scratch = await makeScratch({ name: 'holds-a-function', },);
+        const text = await writeIndex({
+          scratch,
           name: 'holds-a-function',
           index: [
             'pub mod placed;',
@@ -427,7 +567,7 @@ await describe({
          The answer the module gives.
          */
         const answer = oneIndexPerTargetFolder({
-          text: fixture.text,
+          text,
           folder: 'native/holds-a-function',
           placements: new Map([
             ['placed', { targetFolder: 'the_target', targetModule: 'placed', },],
@@ -462,7 +602,9 @@ await describe({
         /**
          The old index, whose second `mod` line nothing places.
          */
-        const fixture = await makeFixture({
+        await using scratch = await makeScratch({ name: 'unplaced-module', },);
+        const text = await writeIndex({
+          scratch,
           name: 'unplaced-module',
           index: [
             'pub mod placed;',
@@ -474,7 +616,7 @@ await describe({
          The answer the module gives.
          */
         const answer = oneIndexPerTargetFolder({
-          text: fixture.text,
+          text,
           folder: 'native/unplaced-module',
           placements: new Map([
             ['placed', { targetFolder: 'the_target', targetModule: 'placed', },],
@@ -508,7 +650,9 @@ await describe({
         /**
          The old index, whose one `mod` line declares a sidecar file through a `#[path]`.
          */
-        const fixture = await makeFixture({
+        await using scratch = await makeScratch({ name: 'unplaced-sidecar', },);
+        const text = await writeIndex({
+          scratch,
           name: 'unplaced-sidecar',
           index: [
             '/// The fixture\'s sidecar.',
@@ -522,7 +666,7 @@ await describe({
          The answer the module gives.
          */
         const answer = oneIndexPerTargetFolder({
-          text: fixture.text,
+          text,
           folder: 'native/unplaced-sidecar',
           placements: new Map(),
           preambles: new Map(),
@@ -551,7 +695,9 @@ await describe({
         /**
          The old index, whose one `use` item opens a brace group and never closes it.
          */
-        const fixture = await makeFixture({
+        await using scratch = await makeScratch({ name: 'unclosed-use', },);
+        const text = await writeIndex({
+          scratch,
           name: 'unclosed-use',
           index: [
             'pub use unclosed::{',
@@ -563,20 +709,22 @@ await describe({
          The answer the module gives.
          */
         const answer = oneIndexPerTargetFolder({
-          text: fixture.text,
+          text,
           folder: 'native/unclosed-use',
           placements: new Map(),
           preambles: new Map(),
         },);
         /**
-         The finding the unclosed item gave.
+         The finding the unclosed item gave, which carries every line the reading took for it.
          */
         const finding = answer.unsplit.find(function isTheItem(entry): boolean {
-          return entry.text === 'pub use unclosed::{';
+          return (entry.line === 1) && (entry.reason === 'cannot be read');
         },);
         if (finding === undefined) throw new Error('the fixture owes a finding for its unclosed item',);
-        expect(finding.line,).toBe(1,);
-        expect(finding.reason,).toBe('cannot be read',);
+        expect(finding.text,).toBe([
+          'pub use unclosed::{',
+          '    A,',
+        ].join('\n',),);
       },
     },),
 
@@ -586,7 +734,9 @@ await describe({
         /**
          The old index, whose one `mod` line goes to a folder with no sentence.
          */
-        const fixture = await makeFixture({
+        await using scratch = await makeScratch({ name: 'no-sentence', },);
+        const text = await writeIndex({
+          scratch,
           name: 'no-sentence',
           index: [
             topDocOf({ entries: ['//! - `first.rs`:',], },),
@@ -600,7 +750,7 @@ await describe({
          The answer the module gives, with no sentence handed for the target folder.
          */
         const answer = oneIndexPerTargetFolder({
-          text: fixture.text,
+          text,
           folder: 'native/no-sentence',
           placements: new Map([
             ['first', { targetFolder: 'the_target', targetModule: 'first', },],
@@ -632,7 +782,9 @@ await describe({
         /**
          The old index, whose one `mod` line goes to a folder other than the one with a sentence.
          */
-        const fixture = await makeFixture({
+        await using scratch = await makeScratch({ name: 'receives-nothing', },);
+        const text = await writeIndex({
+          scratch,
           name: 'receives-nothing',
           index: [
             'pub mod first;',
@@ -643,7 +795,7 @@ await describe({
          The answer the module gives, with a sentence handed for a folder nothing goes to.
          */
         const answer = oneIndexPerTargetFolder({
-          text: fixture.text,
+          text,
           folder: 'native/receives-nothing',
           placements: new Map([
             ['first', { targetFolder: 'the_receiving_folder', targetModule: 'first', },],
@@ -705,7 +857,9 @@ await describe({
         /**
          The old index, whose one `use` item is private, takes four lines, and is refused as code in the index.
          */
-        const fixture = await makeFixture({
+        await using scratch = await makeScratch({ name: 'refused-use-item', },);
+        const text = await writeIndex({
+          scratch,
           name: 'refused-use-item',
           index: [
             'use private_module::{',
@@ -719,7 +873,7 @@ await describe({
          The answer the module gives, with nothing placed at all.
          */
         const answer = oneIndexPerTargetFolder({
-          text: fixture.text,
+          text,
           folder: 'native/refused-use-item',
           placements: new Map(),
           preambles: new Map(),
@@ -747,7 +901,9 @@ await describe({
         /**
          The old index, whose one entry names a file nothing places and takes three lines.
          */
-        const fixture = await makeFixture({
+        await using scratch = await makeScratch({ name: 'refused-list-entry', },);
+        const text = await writeIndex({
+          scratch,
           name: 'refused-list-entry',
           index: [
             '//! Files in this folder,',
@@ -763,7 +919,7 @@ await describe({
          The answer the module gives, with nothing placed at all.
          */
         const answer = oneIndexPerTargetFolder({
-          text: fixture.text,
+          text,
           folder: 'native/refused-list-entry',
           placements: new Map(),
           preambles: new Map(),
@@ -781,6 +937,76 @@ await describe({
           '//!   the entry\'s first continuation line,',
           '//!   and its second continuation line.',
         ].join('\n',),);
+      },
+    },),
+
+    it({
+      name: 'answers every line of the old index exactly once, in an index, a finding or what it gives back',
+      fn: async () => {
+        /**
+         The old index, which mixes carried and refused items of every kind.
+         */
+        await using scratch = await makeScratch({ name: 'whole', },);
+        const text = await writeIndex({
+          scratch,
+          name: 'whole',
+          index: WHOLE_INDEX,
+        },);
+        /**
+         The answer the module gives, with two target folders and a sentence handed for each.
+         */
+        const answer = oneIndexPerTargetFolder({
+          text,
+          folder: 'native/whole',
+          placements: new Map([
+            ['carried_module', { targetFolder: 'first_target', targetModule: 'carried_module', },],
+            ['renamed_module', { targetFolder: 'second_target', targetModule: 'renamed_module_new', },],
+            ['reexported_module', { targetFolder: 'first_target', targetModule: 'reexported_module', },],
+            ['listed_module', { targetFolder: 'second_target', targetModule: 'listed_module', },],
+          ],),
+          preambles: new Map([
+            ['first_target', [sentenceFor({ targetFolder: 'first_target', },),],],
+            ['second_target', [sentenceFor({ targetFolder: 'second_target', },),],],
+          ],),
+        },);
+        expect(answer.indexes,).toHaveLength(2,);
+        expect(answer.reportedTargetFolders,).toEqual([],);
+        /**
+         Each line the old index holds, counted once, with the two renames and the two handed sentences it answers.
+         */
+        const expected = new Map<string, number>();
+        for (const line of countedLines({ text, },)) counted({ counts: expected, line, },);
+        expected.set('pub mod renamed_module;', 0,);
+        counted({ counts: expected, line: 'pub mod renamed_module_new;', },);
+        expected.set(`//! // whole${WHOLE_FENCE_TAIL}`, 0,);
+        for (const targetFolder of ['first_target', 'second_target',]) {
+          counted({ counts: expected, line: `//! // ${targetFolder}${WHOLE_FENCE_TAIL}`, },);
+          counted({ counts: expected, line: sentenceFor({ targetFolder, },), },);
+        }
+        /**
+         The lines every answered index writes for itself: its marker, and the fence's lines that name no folder.
+         */
+        for (const shared of [
+          '//! Files in this folder,',
+          '//! each using only files listed before it:',
+          '//! In TS you\'d write (pseudocode):',
+          '//! ```ts',
+          '//! ```',
+        ]) expected.set(shared, answer.indexes.length,);
+        /**
+         Each line the answer holds, counted once, with the `//!` separators counted apart.
+         */
+        const answered = new Map<string, number>();
+        for (const index of answer.indexes) {
+          for (const line of countedLines({ text: index.text, },)) counted({ counts: answered, line, },);
+        }
+        for (const finding of answer.unsplit) {
+          for (const line of countedLines({ text: finding.text, },)) counted({ counts: answered, line, },);
+          for (const line of finding.block) counted({ counts: answered, line, },);
+        }
+        for (const line of countedLines({ text: answer.oldParagraph, },)) counted({ counts: answered, line, },);
+        for (const line of countedLines({ text: answer.oldNoteAfterTheList, },)) counted({ counts: answered, line, },);
+        expect(sortedCounts({ counts: answered, },),).toEqual(sortedCounts({ counts: expected, },),);
       },
     },),
   ],

@@ -251,10 +251,18 @@ export function carriedItemsOf({
      The placement of the module this item names first, or nothing when nothing places it.
      */
     const placement = placements.get(item.module,);
+    /**
+     The item's own lines.
+     */
+    const itemLines = item.lines;
+    /**
+     The item's whole text, which its finding carries when nothing places the module it names.
+     */
+    const itemText = itemLines.join('\n',);
     if (placement === undefined) {
       findings.push({
         line: item.line,
-        text: item.lines[0] ?? '',
+        text: itemText,
         block: item.block,
         reason: 'names no placed module',
       },);
@@ -264,7 +272,7 @@ export function carriedItemsOf({
      The item's own lines, its first module renamed.
      */
     const renamed = useRenamed({
-      lines: item.lines,
+      lines: itemLines,
       module: item.module,
       targetModule: placement.targetModule,
     },);
@@ -374,10 +382,18 @@ export function carriedEntriesOf({
      The file the entry names, or nothing when it names none.
      */
     const { file, } = entry;
+    /**
+     Every line of the entry, its continuation lines included.
+     */
+    const entryLines = entry.lines;
+    /**
+     The entry's whole text, which its finding carries when the entry is refused.
+     */
+    const entryText = entryLines.join('\n',);
     if (file === undefined) {
       findings.push({
         line: entry.line,
-        text: entry.lines[0] ?? '',
+        text: entryText,
         block: [],
         reason: 'cannot be read',
       },);
@@ -401,7 +417,7 @@ export function carriedEntriesOf({
     if (placement === undefined) {
       findings.push({
         line: entry.line,
-        text: entry.lines[0] ?? '',
+        text: entryText,
         block: [],
         reason: 'names no placed module',
       },);
@@ -415,10 +431,6 @@ export function carriedEntriesOf({
       file,
       targetModule: placement.targetModule,
     },);
-    /**
-     The entry's continuation lines, unchanged.
-     */
-    const entryLines = entry.lines;
     /**
      The entry's continuation lines, unchanged.
      */

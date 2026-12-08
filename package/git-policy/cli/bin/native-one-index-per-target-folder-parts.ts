@@ -104,17 +104,21 @@ export type OneIndexPerTargetFolderOptions = {
 export type UnsplitReason = 'code in the index' | 'names no placed module' | 'cannot be read';
 
 /**
- One line of the old index that no new index can hold.
+ One item of the old index that no new index can hold, with every line it took.
 
- Every finding names the line's number, the line's text and one of the three reasons, and never one more.
+ Every finding names the item's first line's number, the item's whole text and one of the three reasons, and never one
+ more.
  */
 export type UnsplitLine = {
   /**
-   The line's number in the old index, counting its first line as 1.
+   The item's first line's number in the old index, counting the file's first line as 1.
    */
   readonly line: number;
   /**
-   The line's text, as the old index writes it, with no trailing newline.
+   The item's whole text, one line per line as the old index writes it, with no trailing newline.
+
+   A `use` item of several lines and a list entry with continuation lines carry every one of their lines here, not only
+   the line the item starts on, so no line of a refused item is lost.
    */
   readonly text: string;
   /**
@@ -320,15 +324,15 @@ export type OldEntry = {
 };
 
 /**
- One line this reading refuses, before the folder and the reason are put into its sentence.
+ One item of the old index this reading refuses, before the folder and the reason are put into its sentence.
  */
 export type LineFinding = {
   /**
-   The line's number in the old index, counting its first line as 1.
+   The item's first line's number in the old index, counting the file's first line as 1.
    */
   readonly line: number;
   /**
-   The line's text.
+   The item's whole text, one line per line as the old index writes it.
    */
   readonly text: string;
   /**
