@@ -1688,6 +1688,10 @@ and ends a program that shows no sign of work."
   `repository`,
   `isolated_overlay`);
   those tests move to the program.
+  Note of 2026-12-07T22:32:50-05:00:
+  the tree of 2026-12-07 holds more than this count;
+  see `package/git-policy/cli/doc/the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`,
+  section "Where a decision is older than the code it speaks of".
 - Depends on:
   `text-time-and-log-line-formats` (nine uses).
 
@@ -1764,6 +1768,10 @@ so they work at the new location."
   and its awaiting face `repair_copied_folder_awaiting`.
 - Tests:
   one sidecar builds a Git context (`git_context`) and moves to the program.
+  Note of 2026-12-07T22:32:50-05:00:
+  the tree of 2026-12-07 holds more than this count;
+  see `package/git-policy/cli/doc/the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`,
+  section "Where a decision is older than the code it speaks of".
 - Depends on:
   `parallel-work-within-a-budget`,
   `safe-file-saving`,
@@ -1789,6 +1797,15 @@ first paragraph:
   nothing.
 
 #### disposable-test-folders
+
+Note of 2026-12-07T22:32:50-05:00:
+the helpers this section lists stand in files the placement rows put in three crates,
+and two of them,
+`SharedSink` and `ActionSink`,
+in a file of a name that folds into the program;
+the rows decide,
+not this list.
+See `package/git-policy/cli/doc/the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`.
 
 The test-only ninth library.
 README,
@@ -6586,6 +6603,10 @@ which is why the engine counts no use of the lock file by the watcher.
   `dependent_version_lifecycle`,
   `dependent_version_policy` and `policy_dependent_version` are program files;
   the eleven others take no program type.
+  Note of 2026-12-07T22:32:50-05:00:
+  the tree of 2026-12-07 holds more than this count;
+  see `package/git-policy/cli/doc/the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`,
+  section "Where a decision is older than the code it speaks of".
 - The test helpers split.
   The Git-free half of `test_support` and its neighbours go to `disposable-test-folders`;
   the Git half stays with the program's tests.
