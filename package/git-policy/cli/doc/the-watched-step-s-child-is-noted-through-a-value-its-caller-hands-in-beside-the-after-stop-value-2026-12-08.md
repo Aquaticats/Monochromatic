@@ -1,6 +1,23 @@
-STACKED ON `refactor/git-policy-cli-a-lifted-library-logs-through-tracing-and-the-program-installs-the-output-layer-keeping-todays-line-and-masking`
-AT `28d02c7da63c7f7e38abf69cf5697de17baeba5d`,
-WHICH HAS NOT MERGED.
+THE ROUND THIS BRANCH WAITED ON HAS MERGED:
+`main` took that tip as `a04a59f34c` at 2026-12-08T17:05:58-05:00,
+read by a merge owner who changed nothing in it.
+This branch holds it,
+and this resume's merge of `main` stands on `6c7d621cce`,
+whose tree the runs below were made on with one code move after them:
+**the six runs stand on `804ff728f5`**,
+and each log's first line is that commit.
+
+The six summary lines,
+from the logs named under "The resume":
+
+```text
+check, every target:      EXIT=0
+clippy, every target:     EXIT=0 (warnings denied)
+the format check:         EXIT=0
+the whole library:        12575 tests run: 12575 passed (1 slow), 61 skipped; EXIT=0
+the whole source_guard:   315 tests run: 315 passed, 12321 skipped; EXIT=0
+the whole executable:     1567 tests run: 1567 passed (5 slow), 4 skipped; EXIT=0
+```
 
 # The watched step's child is noted through a value its caller hands in, beside the after-stop value
 
@@ -304,19 +321,26 @@ takes `pub(crate)` and no line.
 The program hands the value in at the three call sites,
 beside the `SweepTheLocks` each already builds there:
 
-- `src/transaction/transaction_git.rs:475`,
+- `src/transaction/transaction_git.rs:473`,
   in `run_git_watched`;
-- `src/transaction/transaction_git_awaiting.rs:319`,
+- `src/transaction/transaction_git_awaiting.rs:317`,
   in `run_git_watched_awaiting`;
-- `src/repo_read/git_metadata.rs:466`,
+- `src/repo_read/git_metadata.rs:464`,
   in the watched arm of the metadata read.
 
-The value is `src/push/sweeping_the_locks_a_stopped_step_left::TheNoteOfAStartedChild`,
+The value is `src/push/bounded_push::TheNoteOfAStartedChild`,
 which writes the note through `crate::lock::lock_holder_records::note_child_started(pid)`.
-It stands in that file because that file is already "the values a caller outside this folder hands
-the watch" for the watched step's child,
-and all three callers already import it;
-the record and its reader in `src/lock/` are untouched.
+It stands in that file for the three readings the split makes of a use:
+the file is `cli` and in `cli/running_git_push_until_it_ends_or_stalls`;
+it names `crate::lock` already,
+so the record's use is a use the folder already has;
+it stands after `child_watch_clock_marks_and_stopping.rs` in `push/mod.rs`'s order,
+so it may use the trait's file;
+and all three callers already name this folder.
+The first pass put the value in `push/sweeping_the_locks_a_stopped_step_left.rs`,
+whose folder made a pair with `cli/holding_the_index_lock_for_the_commit_service` that did not stand on `main`;
+the note below "The resume" says what that was and what the move measured.
+The record and its reader in `src/lock/` are untouched.
 
 The rule at all three is the same:
 hand the value in.
@@ -358,8 +382,10 @@ The first `check` run found one the search had missed,
 the synchronous face's own call inside `child_watch_output_watched_on_the_runtime_tests.rs` (commit `ab17c5a2ce`),
 and it is counted above.
 
-## Step 6: the package's checks, on the rented machine
+## Step 6: the first pass's runs, on `5736953165`
 
+These were superseded by "The resume" below,
+which made each of them again on `804ff728f5` after one code move.
 Every run below was made once,
 on `5736953165`,
 the tip that holds this round's code and the last merge of `main`,
@@ -437,8 +463,9 @@ The change refactored one thing in the library and one in the program:
   this is the shape the plan's round 5 decided,
   "a library takes what it needs from the program as a value its caller hands it",
   and it is the shape `AfterTheStop` already had;
-- the program's own value for that note was added beside its after-stop value,
-  so the three callers build both values in one place and name neither the lock folder nor the record.
+- the program's own value for that note was added in `push/bounded_push.rs`,
+  so the three callers build it and name neither the lock folder nor the record,
+  and the watcher library still stands.
 
 It cut nothing:
 the record,
@@ -449,17 +476,16 @@ between `let child: Child = spawned?;` and the publication of the child's number
 on one line each.
 
 The lines,
-counted over this round's own five commits
-(`git diff --numstat <commit>~1 <commit>` for each of `34247199e2`,
-`76c8443152`,
-`ab17c5a2ce`,
-`ead199080a` and `bcfd773495`):
+the net change of this round's own work against its base
+(`git diff -U0 d11fa352cf HEAD -- <the files this round changed>`,
+counted line by line):
 **outside test files,
-204 lines added and 18 removed over 7 Rust files,
-of which the added and removed lines that are code (no comment and no blank) are 73 and 4**;
+192 lines added and 8 removed over 7 Rust files,
+of which the added and removed lines that are code (no comment and no blank) are 74 and 4**;
 the published list took 7 lines (a reason block and one entry);
-the `_tests.rs` files took 284 added and 25 removed,
+this round's own `_tests.rs` changes took 284 added and 25 removed,
 which holds both controls and the 43 added `None,` arguments.
+The rest of the `_tests.rs` diff the base names is the merges' own work.
 No file was cut and no state's code was cut:
 the record,
 its reader,
@@ -484,6 +510,133 @@ after `let child: Child = spawned?;` and before the cell that publishes the chil
 in the first file between the pipes' release and `let published_child`,
 in the second between the pipes' release and the stop's arm.
 
+## The resume of 2026-12-08: the merge of `main`, the runs, and the split's two commands
+
+The session that started this round resumed it after the round it was stacked on merged,
+for the merge of `main` and the runs and for nothing else.
+`main` took that round's tip as `a04a59f34c` at 2026-12-08T17:05:58-05:00,
+read by a merge owner who changed nothing in it.
+
+**The merge.**
+`git fetch origin` named `origin/main` at `a04a59f34c`,
+and plain `git merge origin/main` made `6c7d621cce` with no conflict.
+What it brought beside the base:
+eighteen files,
+among them one test file of the executable
+(`binary/binary_push_queued_after_a_killed_wrapper_tests.rs`),
+one of the push folder (`push/push_progress_tests.rs`),
+the split command's reading tools and their unit tests,
+a page,
+and the driver's own tools.
+`git show --remerge-diff 6c7d621cce` prints the commit's header and no hunk,
+which is what a clean merge prints.
+
+**The move the split's readings asked for.**
+The three readings were made before the runs,
+and the first of them found a pair that did not stand on `main`:
+with the note's value in `push/sweeping_the_locks_a_stopped_step_left.rs`,
+that file's folder (`cli/clearing_leftover_reference_locks`) named `lock_holder_records`,
+in `cli/holding_the_index_lock_for_the_commit_service`,
+and that folder's files name the clearing folder,
+so the two became a mutual pair (`split:loops` at the first pass's tip read 71 pairs with 1 new and 1 gone).
+The value moved to `push/bounded_push.rs` (commit `804ff728f5`),
+which names `crate::lock` already and stands after the watcher file in `push/mod.rs`'s order;
+the file the value left and the file it passed through on the way are back to their committed text.
+That is the only code this resume changed,
+and it is a move of eight lines of code.
+
+**The six runs,
+each once,
+on `804ff728f5`.**
+Each log's first line is `git rev-parse HEAD` and its last line the exit status:
+
+- `native:rented:check` (`check-on-the-moved-tip-804ff728f5.txt`):
+  `EXIT=0`,
+  the crate and the fuzz sidecar built (`Finished` twice,
+  once per target set).
+- `native:rented:clippy` (`clippy-on-the-moved-tip-804ff728f5.txt`):
+  `EXIT=0` with warnings denied.
+  The first pass's one clippy error,
+  on the base round's line,
+  is gone:
+  that round's `1939aa8ce6` mended it and this branch holds it.
+- the format check (`format-check-on-the-moved-tip-804ff728f5.txt`):
+  `EXIT=0`.
+- the whole library target (`whole-library-on-the-moved-tip-804ff728f5.txt`):
+  `Summary [ 282.264s] 12575 tests run: 12575 passed (1 slow), 61 skipped`,
+  `EXIT=0`.
+  Both controls of this round pass by name in it
+  (`push::child_watch::one_shot_through_pipes_tests::no_library_file_names_the_lock_records_of_a_child`
+  and `...::the_note_of_a_started_step_is_written_before_its_child_is_published`).
+  The first pass's one red,
+  the base round's two missing published-name lines,
+  is gone:
+  its `28d02c7da6` added them and this branch holds it.
+- the whole `source_guard` module (`whole-source-guard-on-the-moved-tip-804ff728f5.txt`):
+  `Summary [ 27.632s] 315 tests run: 315 passed, 12321 skipped`,
+  `EXIT=0`.
+- the whole executable target (`whole-binary-target-on-the-moved-tip-804ff728f5.txt`):
+  `Summary [ 369.151s] 1567 tests run: 1567 passed (5 slow), 4 skipped`,
+  `EXIT=0`.
+
+The machine was destroyed after the last of them
+(`destroy-of-the-machine-after-the-resume-runs.txt`:
+"nothing of the prefix 'hr-' is left standing:
+1 ended,
+and the listing read again named none"),
+and a listing of the round's prefix read at the end printed one line,
+"no VM begins this round's prefix".
+
+**The split's two commands,
+once each on an export of `origin/main` and on an export of this tip.**
+Each run stood alone in a `systemd-run --user --scope` whose `MemoryMax` and `MemorySwapMax` are both
+3G (`CPUQuota=200%`,
+`TasksMax=1024`,
+`RuntimeMaxSec=1000`),
+and each export was `git archive` of the commit piped into a folder of this round's scratch.
+
+- `split:left` (`split-left-on-the-export-of-main.txt`,
+  `split-left-on-the-export-of-my-tip-after-the-move.txt`):
+  every one of the thirteen lines is equal between the two arms except round 5,
+  and the difference there is this round's:
+  `144 name the program` on `main` (crate::141,
+  super::2,
+  self::1) and `142` on this tip
+  (crate::139,
+  super::2,
+  self::1).
+  No line is worse on this tip,
+  and the two paths round 5 stopped counting are the two watcher files' uses of `lock_holder_records`.
+  Round 2's line differs only in the export's own path,
+  and is equal once that path is normalised.
+- `split:loops` (`split-loops-on-the-export-of-main.txt`,
+  `split-loops-on-the-export-of-my-tip-after-the-move.txt`,
+  and the two `--json` files beside them):
+  `71` pairs of target folders on `main` (CODE 19 ends them,
+  ROW 52) and `70` on this tip
+  (CODE 19,
+  ROW 51);
+  **no pair is new**,
+  and the one gone is `cli/holding_the_index_lock_for_the_commit_service` with
+  `starting-and-watching-programs/watching_a_started_program_until_it_stops_making_progress`,
+  which is the pair this round exists to end.
+  Of the 142 direction lines the command prints for `main`,
+  140 stand on this tip with the same count
+  and none with more;
+  the two that left are that pair's two directions.
+  The folds between files are the same two holding the same 7 of 2562 release files,
+  the folder loop is the same one holding 109 of 125 folders,
+  the group loop is the same,
+  the 78 unplaced files are the same 78,
+  and `usesFollowed` rises by 11 (`24515` to `24526`) over `pathsWritten` 29700 to 29711,
+  which are this round's own added paths inside one library and none of them a pair's.
+
+**What this resume did not verify.**
+The first pass's own logs are kept but they stand on an earlier commit and none of them is evidence about this tip;
+the report says so where they appear.
+No run was made on a tree that holds a commit after `804ff728f5`,
+so the report's commit is the one the runs name.
+
 ## What this round chose that its brief did not decide
 
 - **The parameter stands on five faces,
@@ -498,12 +651,23 @@ in the second between the pipes' release and the stop's arm.
   15 fewer test call-site edits and two public signatures untouched,
   at the price of two faces whose child is never noted
   and whose caller cannot note it.
-- **The program's value stands in `push/sweeping_the_locks_a_stopped_step_left.rs`.**
+- **The program's value stands in `push/bounded_push.rs`.**
+  The first pass put it in `push/sweeping_the_locks_a_stopped_step_left.rs`,
+  the file whose subject is "a value a caller outside this folder hands the watch";
+  the split's loop reading then made a pair that did not stand on `main`,
+  so this resume moved it.
+  `push/bounded_push.rs` satisfies all three readings the tree makes of a use:
+  its folder names `crate::lock` already,
+  it stands after the watcher file in `push/mod.rs`'s order,
+  and all three callers already name its folder.
   The way not taken is a file of its own named for the note:
   the placement data has no row for a new file,
-  so it would fall to its folder's default and stand unplaced in the split's readings,
-  and the file it stands in is already the one whose subject is "a value a caller outside this folder
-  hands the watch" and which all three callers import.
+  so it would fall to its folder's default and stand unplaced in the split's readings.
+  Second way not taken:
+  a `landing/` file of the folder that holds the record,
+  `cli/holding_the_index_lock_for_the_commit_service`;
+  it makes no pair either,
+  and it costs a use from each caller into a folder none of them names today.
 - **The rule at the three callers is "hand the value in",
   including the repository read.**
   The way not taken is handing `None` at `repo_read/git_metadata.rs`:
@@ -518,6 +682,17 @@ in the second between the pipes' release and the stop's arm.
 
 ## What this round did not verify, and why
 
+- **This resume's runs stand on one commit and no later one.**
+  The tree the report's commit holds is the tree the six logs name,
+  and the only commit after it is the report's own.
+- **The first pass's runs are not evidence about this tip.**
+  They stand on `5736953165`,
+  from which this tip's files differ,
+  and the report says so where it quotes them.
+- **The branch scan was not made again after this resume's merge.**
+  The first pass's scan read the whole tree and found 56 `live-machine-label` findings on `main`'s own bytes,
+  none on a line this round wrote (`the-branchs-privacy-scan.txt`);
+  this resume wrote no line a machine label could stand on.
 - **Clippy was not green on the commit the runs were made on**,
   and the one error was the `tracing` base round's
   (`src/repair/package_repair_toolchain_copy_removal_tests.rs:377`).
@@ -577,7 +752,8 @@ Nothing.
 No process,
 no `systemd-run` unit,
 no container and no guest of this round is left:
-the machine was destroyed and a listing of the round's prefix read "no VM begins this round's prefix",
+the machine was destroyed after this resume's runs,
+and a listing of the round's prefix read "no VM begins this round's prefix",
 `ps` names no process of the round but the driver that ran it,
 `systemctl --user list-units` holds no unit this round made,
 and no `podman` container of this round was ever made.
