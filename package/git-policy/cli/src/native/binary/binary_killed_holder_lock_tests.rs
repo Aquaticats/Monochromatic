@@ -1498,7 +1498,7 @@ fn no_line_names_a_live_gits_own_lock() {
     let named: Vec<&str> = after
         .said
         .lines()
-        .filter(|line| line.contains(lock_named.as_str()))
+        .filter(|line| return line.contains(lock_named.as_str()))
         .collect();
     assert!(
         named.is_empty(),
