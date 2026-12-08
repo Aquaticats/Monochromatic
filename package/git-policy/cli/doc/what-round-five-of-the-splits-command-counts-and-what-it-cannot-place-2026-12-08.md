@@ -48,9 +48,14 @@ the folders it sits in,
 then its own module,
 with an old folder `mod.rs` read as its folder's module and a sidecar read as a module of the subject the tree says
 declares it.
-The subject comes from `subjectsOfSidecars`,
-the reading of the `#[path]` and `mod` lines that `main`'s round of 2026-12-07 added,
+The subject comes from the placement tree's own `subjects`,
+which `subjectsOfSidecars` filled from the `#[path]` and `mod` lines that `main`'s round of 2026-12-07 added and that the
+round of 2026-12-08 hands every placement reading,
 so a sidecar whose own name says nothing about its subject is read through the file that declares it.
+The reading of one text stands in three files beside each other:
+`the-crate-split-rounds-left-path-characters.ts` for the characters a path is written with,
+`the-crate-split-rounds-left-entries-in-a-brace-list.ts` for a brace list's entries,
+and `the-crate-split-rounds-left-paths-in-a-text.ts` for the paths themselves.
 
 The line prints,
 for each of the five uses it knows,

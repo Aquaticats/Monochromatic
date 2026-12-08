@@ -33,18 +33,19 @@ import {
   nameInTree,
 } from './the-crate-split-rounds-left-lines.ts';
 import {
-  beginningText,
-  CHAIN_SEPARATOR,
   isAbove,
   isTheProgram,
   moduleNamedByAPath,
   orderOf,
+} from './the-crate-split-rounds-left-library-uses.ts';
+import {
+  beginningText,
   PATH_BEGINNINGS,
   type PathBeginning,
   type PathInText,
   pathText,
   pathsIn,
-} from './the-crate-split-rounds-left-library-uses.ts';
+} from './the-crate-split-rounds-left-paths-in-a-text.ts';
 import {
   type Placements,
   placementTreeOf,
@@ -55,6 +56,7 @@ import {
   moduleChainOf,
   moduleOf,
 } from './the-crate-split-rounds-left-source-paths.ts';
+import { CHAIN_SEPARATOR, } from './the-crate-split-rounds-left-path-characters.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
 import type {
   CrateSources,
@@ -234,7 +236,10 @@ export async function roundFive({
    sidecar follows: the plan's data keys a row by a module's own name, so the folder a module stands in is the tree's fact
    (`AGENTS.md` rule `PLK`; `layout-placement/README.md`, "Where a file's placement comes from").
    */
-  const placements: Placements = placementsIn(data, tree,);
+  const placements: Placements = placementsIn(
+    data,
+    tree,
+  );
   /**
    The order the crates stand in for a use of one by another, which the plan's own lift order fixes.
    */
@@ -270,8 +275,7 @@ export async function roundFive({
      */
     const chain = moduleChainOf({
       pathUnderSource: under,
-      subjectUnderSource: tree.subjects
-        .get(under,),
+      subjects: tree.subjects,
     },);
     known.treeChains
       .add(chain.join(CHAIN_SEPARATOR,),);
@@ -337,8 +341,7 @@ export async function roundFive({
      */
     const ownChain = moduleChainOf({
       pathUnderSource: file.under,
-      subjectUnderSource: tree.subjects
-        .get(file.under,),
+      subjects: tree.subjects,
     },);
     for (const path of pathsIn({ text, },)) {
       /**
@@ -354,10 +357,12 @@ export async function roundFive({
         order,
         folded: data.folded,
       },);
-      found.uses.all[path.beginning] += 1;
+      found.uses
+        .all[path.beginning] += 1;
       found.uses[use][path.beginning] += 1;
       if (path.inBraceList)
-        found.uses.brace[path.beginning] += 1;
+        found.uses
+          .brace[path.beginning] += 1;
       if (use === 'program')
         found.program
           .push(`${file.under}: ${pathText({ path, },)}`,);
@@ -373,13 +378,20 @@ export async function roundFive({
    How many paths of each use were counted, over every beginning.
    */
   const totals = {
-    program: totalOf({ counts: found.uses.program, },),
-    below: totalOf({ counts: found.uses.below, },),
-    above: totalOf({ counts: found.uses.above, },),
-    own: totalOf({ counts: found.uses.own, },),
-    unplaced: totalOf({ counts: found.uses.unplaced, },),
-    brace: totalOf({ counts: found.uses.brace, },),
-    all: totalOf({ counts: found.uses.all, },),
+    program: totalOf({ counts: found.uses
+      .program, },),
+    below: totalOf({ counts: found.uses
+      .below, },),
+    above: totalOf({ counts: found.uses
+      .above, },),
+    own: totalOf({ counts: found.uses
+      .own, },),
+    unplaced: totalOf({ counts: found.uses
+      .unplaced, },),
+    brace: totalOf({ counts: found.uses
+      .brace, },),
+    all: totalOf({ counts: found.uses
+      .all, },),
   };
   /**
    The uses the plan's criterion forbids, and the paths the reading cannot place, which a line names first.
@@ -407,17 +419,23 @@ export async function roundFive({
       === 0
       ? 'no file of the crate is placed in a library, so no use of a library file was counted'
       : `${String(totals.all,)} paths in library files (${
-        countedBy({ counts: found.uses.all, },)
+        countedBy({ counts: found.uses
+          .all, },)
       }), of which ${String(totals.brace,)} are entries of a brace list: ${String(totals.program,)} name the program (${
-        countedBy({ counts: found.uses.program, },)
+        countedBy({ counts: found.uses
+          .program, },)
       }), ${String(totals.below,)} name a library the order puts below their own (${
-        countedBy({ counts: found.uses.below, },)
+        countedBy({ counts: found.uses
+          .below, },)
       }), and ${String(totals.unplaced,)} cannot be placed (${
-        countedBy({ counts: found.uses.unplaced, },)
+        countedBy({ counts: found.uses
+          .unplaced, },)
       }); ${String(totals.above,)} name a library the order puts above their own, which the plan lets a library use (${
-        countedBy({ counts: found.uses.above, },)
+        countedBy({ counts: found.uses
+          .above, },)
       }), and ${String(totals.own,)} name the file's own crate, which is not counted (${
-        countedBy({ counts: found.uses.own, },)
+        countedBy({ counts: found.uses
+          .own, },)
       })${forbidden.length === 0 ? '' : `; first: ${firstFew(forbidden,)}`}`,
   };
 }

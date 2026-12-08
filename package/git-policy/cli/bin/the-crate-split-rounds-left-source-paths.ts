@@ -100,22 +100,22 @@ export function isSidecar({ pathUnderSource, }: {
 
  @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
 
- @param subjectUnderSource - the subject the tree says names this sidecar, when a reading of the tree found one, which is
- the file its `#[path]` or `mod` line stands in rather than the file of the sidecar's own name
+ @param subjects - each sidecar's subject, by the sidecar's own path under `src`, which is the file its `#[path]` or
+ `mod` line stands in rather than the file of the sidecar's own name
 
  @returns the module names the file stands inside, the file's own module last
 
  @example
  ```ts
- const chain = moduleChainOf({ pathUnderSource: 'native/foundation/private_storage_tests.rs' });
+ const chain = moduleChainOf({ pathUnderSource: 'native/foundation/private_storage_tests.rs', subjects: new Map() });
  ```
  */
 export function moduleChainOf({
   pathUnderSource,
-  subjectUnderSource,
+  subjects,
 }: {
   readonly pathUnderSource: string;
-  readonly subjectUnderSource?: string | undefined;
+  readonly subjects: ReadonlyMap<string, string>;
 },): readonly string[] {
   /**
    The path's segments, of which the last is the file's own name.
@@ -129,9 +129,12 @@ export function moduleChainOf({
     -1,
   );
   /**
-   The file's own name, and that name without the Rust ending.
+   The file's own name.
    */
   const name = segments.at(-1,) ?? '';
+  /**
+   The file's own name without the Rust ending, which is the module a file that is no old index file declares.
+   */
   const stem = name.endsWith('.rs',) ? name.slice(
     0,
     -'.rs'.length,
@@ -140,7 +143,11 @@ export function moduleChainOf({
     return folders;
   if (isSidecar({ pathUnderSource, },)) {
     /**
-     The modules the subject the tree names stands inside, which a sidecar is declared in.
+     The subject the tree says declares this sidecar, by its own path under `src`.
+     */
+    const subjectUnderSource = subjects.get(pathUnderSource,);
+    /**
+     The modules that subject stands inside, which the sidecar is declared in.
      */
     const subject = subjectUnderSource === undefined
       ? [
@@ -150,10 +157,19 @@ export function moduleChainOf({
           -SIDECAR_ENDING.length,
         ),
       ]
-      : moduleChainOf({ pathUnderSource: subjectUnderSource, },);
-    return [...subject, stem,];
+      : moduleChainOf({
+        pathUnderSource: subjectUnderSource,
+        subjects,
+      },);
+    return [
+      ...subject,
+      stem,
+    ];
   }
-  return [...folders, stem,];
+  return [
+    ...folders,
+    stem,
+  ];
 }
 
 /**
