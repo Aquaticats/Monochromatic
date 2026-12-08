@@ -297,13 +297,13 @@ fn two_publishes_at_once_leave_one_whole_record() {
         for record in records {
             let writer: ReadinessFile = file.clone();
             let publishing: ReadinessRecord = record.clone();
-            let ready: std::sync::Arc<std::sync::atomic::AtomicUsize> =
+            let shared: std::sync::Arc<std::sync::atomic::AtomicUsize> =
                 std::sync::Arc::clone(&ready);
             scope.spawn(move || {
-                let _arrived: usize = ready.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let _arrived: usize = shared.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 assert!(
                     crate::testing::test_support::wait_until(&|| {
-                        return ready.load(std::sync::atomic::Ordering::SeqCst) == writers;
+                        return shared.load(std::sync::atomic::Ordering::SeqCst) == writers;
                     }),
                     "both writers reached the gate before publishing"
                 );
