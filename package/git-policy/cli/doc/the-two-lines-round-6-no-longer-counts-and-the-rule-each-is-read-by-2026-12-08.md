@@ -70,20 +70,28 @@ and what becomes of each kind"):
 > A line inside a text literal is not a statement,
 > and the command stops counting it.
 
-## The rule a text literal is read by
+## The rule a text literal and a comment are read by
 
-`textOutsideItsLiterals` (`bin/the-crate-split-rounds-left-code-scans.ts`) blanks every string,
-raw string and character literal of one file,
+`textOutsideItsCommentsAndLiterals` (`bin/the-crate-split-rounds-left-code-scans.ts`) blanks every string,
+raw string,
+character literal,
+line comment and block comment of one file,
 and `roundSix` reads the re-export lines from that blanked text once per file.
 
-Each literal's characters become spaces but for its line feeds,
+Each piece's characters become spaces but for its line feeds,
 so no line of the file moves and the text holds as many lines as the file does.
-The literal reader is the one the loops command already steps over them with,
-`afterLiteral` (`bin/the-crate-split-loops-source-literals.ts`),
-whose `afterQuoted`,
-`afterRawString` and `afterQuote` answer where a literal ends.
-A comment is copied as it stands,
-and the walk steps over one only so that a quote inside a note about a string opens no literal.
+The pieces are the ones `nonCodePiecesIn`
+(`bin/the-crate-split-rounds-left-comments-of-a-text.ts`) finds,
+which takes the literal reader and the comment reader in turns:
+a comment marker inside a literal opens no comment,
+and a quote inside a comment opens no literal,
+so a note about a string blanks no line below it.
+The literal reader is the one the loops command already steps over literals with,
+`afterLiteral` (`bin/the-crate-split-loops-source-literals.ts`).
+
+A comment is blanked for the same reason as a literal:
+a `mod other {` written in one is no declaration,
+and its braces open no level in the code the round reads.
 
 The reason the count is not narrowed by a list of such lines is the one the plan gives for the count itself
 (section "Removal of the flat re-exports"):
@@ -96,16 +104,28 @@ moved or added.
 
 ## The rule an inline module is read by
 
-`inlineModuleNamesOf` (`bin/the-crate-split-rounds-left-code-scans.ts`)
-reads the name of every module one text declares with a body of its own,
-at any indentation and from the same blanked text,
-so a body written inside a string is no declaration either.
+`moduleShapeOf` (`bin/the-crate-split-rounds-left-code-scans.ts`) reads every `mod` declaration the code writes,
+with its name,
+whether it names another file,
+and the level it stands at,
+and the level each line of the text starts at.
 
 `reExportsANameOfAnInlineModule` (`bin/the-crate-split-rounds-left-code-scans.ts`)
-skips a line whose re-exported path begins with one of those names,
-written `other::` or `self::other::`.
+skips a line whose re-exported path begins with the name of a body declared at the level the line stands at,
+written `other::` or `self::other::`,
+and counts it otherwise.
+Two facts of Rust decide that,
+and each is a rule rather than an exception:
+
+- a path is resolved from the level it is written at,
+  so a body excuses a re-export only at its own level,
+  and a body nested in another module excuses nothing at the file's own level;
+- a `mod name;` at the line's own level names another file's module whatever else declares that name,
+  because a platform gate compiles one declaration or the other,
+  so a body declared for the other platform excuses nothing.
+
 No file and no line is named in the code:
-what makes the statement no finding is the body above it,
+what makes the statement no finding is a declaration of its own name at its own level,
 so a statement a later round moves or adds is read the same way.
 
 Its reason is in the function's own doc:
@@ -164,9 +184,11 @@ Measured at the clock reading `2026-12-08T02:54:59-05:00`.
 
 ## The readers a reader of the code should check
 
-- `textOutsideItsLiterals`,
-  `inlineModuleNamesOf`,
+- `textOutsideItsCommentsAndLiterals`,
+  `moduleShapeOf`,
   `reExportsANameOfAnInlineModule` and `reExportsAName` in `bin/the-crate-split-rounds-left-code-scans.ts`;
+- `nonCodePiecesIn` in `bin/the-crate-split-rounds-left-comments-of-a-text.ts`,
+  which the blanking stands on;
 - `roundSix` in `bin/the-crate-split-rounds-left-code-readings.ts`,
   which reads the blanked text,
   the inline names,
