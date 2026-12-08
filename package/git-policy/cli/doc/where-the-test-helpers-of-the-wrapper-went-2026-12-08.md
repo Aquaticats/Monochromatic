@@ -1,22 +1,33 @@
 # Where the test helpers of the wrapper's `src/native/testing` went, and what each one is called now
 
-Status: unapproved and non-final. Written by the crate split's round 10 (2026-12-08), which lifted the
+Status:
+unapproved and non-final.
+Written by the crate split's round 10 (2026-12-08),
+which lifted the
 Git-free half of `package/git-policy/cli/src/native/testing/` into
 `package/disposable-test-folders/core-rust` as `monochromatic-disposable-test-folders`
-(`doc/planning/cli-git-source-layout-target-tree.md`, sections "disposable-test-folders" and "Which
+(`doc/planning/cli-git-source-layout-target-tree.md`,
+sections "disposable-test-folders" and "Which
 libraries are lifted").
 
-The records written before the lift still name the old paths, because a record of what a round found
-keeps the text it was written with (`AGENTS.md` rule `WR6`). This page is where a reader of any of
-them is sent: it holds every path that moved, with the one that holds the same file now. The files
-the rows keep in the program are listed at the end, so a reader who finds a name in neither list knows
+The records written before the lift still name the old paths,
+because a record of what a round found
+keeps the text it was written with (`AGENTS.md` rule `WR6`).
+This page is where a reader of any of
+them is sent:
+it holds every path that moved,
+with the one that holds the same file now.
+The files the rows keep in the program are listed at the end,
+so a reader who finds a name in neither list knows
 it was never part of the lift.
 
 ## The library's folder
 
 Every path below is under
 `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/`,
-which this page calls `<the folder>`. Its index is `<the folder>/mod.rs`, and it lists its files in the
+which this page calls `<the folder>`.
+Its index is `<the folder>/mod.rs`,
+and it lists its files in the
 order one may use the next.
 
 ## The release files, with the name the placement data gives each
@@ -57,9 +68,12 @@ order one may use the next.
 - `src/native/testing/ticker_beside_a_wait.rs` -> `<the folder>/ticker_beside_a_wait.rs`
 - `src/native/testing/umask_child_test_support.rs` -> `<the folder>/umask_child_test_support.rs`
 
-One of those thirty-five also changed its name: `test_support_wait_bounds.rs` holds the bounds a
-control's wait gives up under, and its placement row calls it
-`the_bounds_a_controls_wait_gives_up_under`, so a search for the old name finds this line and no file.
+One of those thirty-five also changed its name:
+`test_support_wait_bounds.rs` holds the bounds a
+control's wait gives up under,
+and its placement row calls it
+`the_bounds_a_controls_wait_gives_up_under`,
+so a search for the old name finds this line and no file.
 
 ## The sidecars that followed their subject
 
@@ -72,34 +86,60 @@ control's wait gives up under, and its placement row calls it
 
 ## The two sidecars that stayed, and the names they took
 
-Neither could follow its subject, because each reads the program: the first needs the quoting of the
-program's own repair folder, and the second builds a repository through the program's own Git fixture.
-A name ending in `_tests.rs` is a sidecar that follows a subject, so each took a name that is none, and
-a decided row of its own.
+Neither could follow its subject,
+because each reads the program:
+the first needs the quoting of the
+program's own repair folder,
+and the second builds a repository through the program's own Git fixture.
+A name ending in `_tests.rs` is a sidecar that follows a subject,
+so each took a name that is none,
+and a decided row of its own.
 
 - `src/native/testing/a_printed_command_and_its_words_tests.rs` -> `src/native/testing/the_words_a_printed_command_holds_tests.rs`
 - `src/native/testing/fixture_repository_copy_tests.rs` -> `src/native/testing/copying_a_fixture_repository_tests.rs`
 
 ## The files the rows keep in the program
 
-These name a Git command, a program module or a wrapper type, so the lift left them where they stand:
-`a_blob_name_the_host_git_gives.rs`, `a_copy_journal_a_control_writes.rs`,
-`a_fixture_configuration_only_this_account_may_write.rs`, `a_journal_socket_of_a_control.rs`,
-`a_planted_plans_snapshot_line.rs`, `an_arm_that_ends_nothing.rs`, `fixture_content_decision.rs`,
-`fixture_environment_naming_a_cache_place.rs`, `fixture_git_bounded_query.rs`,
-`fixture_git_commands.rs`, `fixture_git_commands_with_no_account_setting.rs`,
-`fixture_git_pipes_read_beside_the_query.rs`, `fixture_git_query_answer.rs`,
-`fixture_git_query_bounds.rs`, `fixture_git_query_ending.rs`, `fixture_notice_sinks.rs`,
-`fixture_repository_makers.rs`, `fixture_root_taking_any_name_of_unit_tests.rs`,
-`fixture_zfs_binding_record.rs`, `mounted_dataset_table.rs`, `parallel_test_support.rs`,
-`process_wide_state_child_test_support.rs`, `real_git_lfs_the_run_requires.rs`, `recording_git.rs`,
-`runtime_directory_folders.rs`, `smart_http_support.rs`, `standing_slot_mounts.rs`,
-`test_support.rs`, `test_support_dead_copy_owner.rs`, `the_destruction_plan_a_control_plants.rs`,
-`the_unit_files_an_earlier_release_left.rs`, with the sidecars that stay beside them.
+These name a Git command,
+a program module or a wrapper type,
+so the lift left them where they stand:
+`a_blob_name_the_host_git_gives.rs`,
+`a_copy_journal_a_control_writes.rs`,
+`a_fixture_configuration_only_this_account_may_write.rs`,
+`a_journal_socket_of_a_control.rs`,
+`a_planted_plans_snapshot_line.rs`,
+`an_arm_that_ends_nothing.rs`,
+`fixture_content_decision.rs`,
+`fixture_environment_naming_a_cache_place.rs`,
+`fixture_git_bounded_query.rs`,
+`fixture_git_commands.rs`,
+`fixture_git_commands_with_no_account_setting.rs`,
+`fixture_git_pipes_read_beside_the_query.rs`,
+`fixture_git_query_answer.rs`,
+`fixture_git_query_bounds.rs`,
+`fixture_git_query_ending.rs`,
+`fixture_notice_sinks.rs`,
+`fixture_repository_makers.rs`,
+`fixture_root_taking_any_name_of_unit_tests.rs`,
+`fixture_zfs_binding_record.rs`,
+`mounted_dataset_table.rs`,
+`parallel_test_support.rs`,
+`process_wide_state_child_test_support.rs`,
+`real_git_lfs_the_run_requires.rs`,
+`recording_git.rs`,
+`runtime_directory_folders.rs`,
+`smart_http_support.rs`,
+`standing_slot_mounts.rs`,
+`test_support.rs`,
+`test_support_dead_copy_owner.rs`,
+`the_destruction_plan_a_control_plants.rs`,
+`the_unit_files_an_earlier_release_left.rs`,
+with the sidecars that stay beside them.
 
 ## How a program file names a lifted item
 
-A program file writes the library's path, and the library's own index names each file:
+A program file writes the library's path,
+and the library's own index names each file:
 
 ```text
 monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::
@@ -107,12 +147,19 @@ monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_
 ```
 
 `src/native/testing/test_support.rs` keeps the names its callers already wrote and reads them from
-the library, so a `crate::testing::test_support::fixture` path still names the same function.
+the library,
+so a `crate::testing::test_support::fixture` path still names the same function.
 
 ## The three placement rows this round moved
 
-`run_progress_one_look`, `run_progress_readers` and `run_progress_watchdog` were placed in
-`starting-and-watching-programs`. They move with `run_progress.rs`, which declares all three, because
-the folder's own `arm_watchdog` and wait bounds reach the run's judgment through them, and a library
-that may use no crate of ours cannot hold half of one module tree. Their rows say so, and this page
+`run_progress_one_look`,
+`run_progress_readers` and `run_progress_watchdog` were placed in
+`starting-and-watching-programs`.
+They move with `run_progress.rs`,
+which declares all three,
+because the folder's own `arm_watchdog` and wait bounds reach the run's judgment through them,
+and a library
+that may use no crate of ours cannot hold half of one module tree.
+Their rows say so,
+and this page
 names them so a reader of the round's record is not surprised by a count of thirty-eight.
