@@ -554,10 +554,6 @@ async function endedWithin({
 
  @param pull - how this driver brings the log onto the host, which is `mvm`'s own copy unless a driver says otherwise
 
- @param discard - how this driver takes a previous attempt's log away first, which is `mvm`'s own removal inside the guest
-   unless a driver says otherwise; a log a previous attempt left still ends with its status line, and the wait below reads
-   that line as the end of the script it is waiting for
-
  @returns what the script wrote, which is the whole of its pulled log
 
  @throws GuestDriverError when the script did not finish inside the bound, or ended with a status other than zero
@@ -573,14 +569,12 @@ export async function awaitDetachedGuestScript({
   finishTimeoutMilliseconds,
   lastLine,
   pull,
-  discard,
 }: {
   readonly chosen: GuestFacts;
   readonly log: string;
   readonly finishTimeoutMilliseconds: number;
   readonly lastLine?: LastLine;
   readonly pull?: Pull;
-  readonly discard?: Discard;
 },): Promise<string> {
   /**
    How this run learns the script has ended, which asks the guest agent unless the driver named its own reader.
@@ -590,15 +584,6 @@ export async function awaitDetachedGuestScript({
    How this run brings the log onto the host, which is `mvm`'s own copy unless the driver named its own.
    */
   const readPull: Pull = pull ?? pullGuestLog;
-  /**
-   How this run takes a previous attempt's log away, which is `mvm`'s own removal inside the guest unless the driver
-   named its own.
-   */
-  const takeTheOldLogAway: Discard = discard ?? discardGuestLog;
-  await takeTheOldLogAway({
-    chosen,
-    file: log,
-  },);
   /**
    Whether the script had written its status line before the host stopped asking.
    */

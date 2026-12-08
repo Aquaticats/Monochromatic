@@ -262,6 +262,5 @@ export async function detachedStep({
     finishTimeoutMilliseconds,
     lastLine: readers.lastLine,
     pull: readers.pull,
-    discard: readers.discard,
   },);
 }
