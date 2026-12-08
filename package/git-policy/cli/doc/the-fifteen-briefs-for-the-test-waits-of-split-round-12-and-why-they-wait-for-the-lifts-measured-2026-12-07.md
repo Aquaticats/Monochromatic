@@ -69,6 +69,14 @@ and the tree's own reading of it is one line of the split command
 > 771 waits are given no bound in
 > package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt)
 
+A note of 2026-12-08 records that the ledger is a folder of files now,
+`source_guard/test_waits_not_yet_bounded/`,
+one `.txt` file for each source folder,
+so the file the line above names stood where the folder stands,
+and every mention of that file on this page names where it stood.
+The 771 entries and the 38 counts hold.
+See `doc/the-ledger-of-unbounded-test-waits-is-one-file-for-each-source-folder-2026-12-08.md`.
+
 **771 entries,
 708 sites.**
 The ledger holds 771 entries in 784 lines (13 lines of header) and 708 distinct file-function-call sites;
