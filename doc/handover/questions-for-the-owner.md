@@ -113,7 +113,17 @@ because the tool handed Git the lockfile's path with a leading slash.
 A brief mends that for the shim's routes
 (`cargo-shadow-cli-a-crate-whose-folder-is-the-catalog-root-has-its-base-lockfile-read`).
 
-What the question is.
+What the questions are.
+Two parts of the tool leave a crate at the catalog root unchecked,
+and each is its own decision.
+This section was written as one question until 2026-12-08T09:33:17-05:00;
+the read of the release 0.1.5-alpha.42 showed that its first option changed one part,
+and was described as mending both
+(`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.42-of-2026-12-08.md`,
+finding S-1).
+
+### Whether the three repository-wide commands see a crate at the catalog root
+
 The three repository-wide commands,
 `cargo-shadow install`,
 `cargo-shadow update` and `cargo-shadow verify`,
@@ -129,55 +139,89 @@ and widening it is the owner's to decide.
   How it works:
   one more candidate at depth zero,
   with the crate's folder spelled `.`;
-  the README's sentence gains the catalog root,
-  and the stamp and the journal name it as the shim's install step would.
+  the README's sentence gains the catalog root.
+  What it changes:
+  those three commands only;
+  the shim's install step is another part of the tool,
+  and stays as the second question leaves it.
   What it gives up:
   the commands' notion of a first-party crate grows from this repository's layout to any repository the tool is installed in.
 - The documented scope stays.
   How it works:
   no change of code;
-  one README sentence says that a repository whose crate is the catalog root is checked by the shim's install step only.
+  one README sentence says that the three commands find no crate in a repository whose crate is the catalog root.
   What it gives up:
   a person with a single crate gets no whole-repository command,
   which is most of what `install` and `update` are for.
 
 Ranking:
 the first over the second,
-because both leave the shim's check in place,
-and the first also makes the three commands work in the layout where they find nothing today.
-Corrected by the coordinating session at 2026-12-08T07:22:24-05:00,
-from the read of the release 0.1.5-alpha.41:
-the shim's install step does not check that layout either.
-It skips a crate at the catalog root and runs the command,
-and the sentence it carries for the skip is not printed.
+because the first makes the three commands work in the layout where they find nothing today,
+and the second only writes that down.
+
+### Whether the shim's install step checks a crate at the catalog root
+
+The shim runs an install step before a cargo command that resolves dependencies.
+For a crate whose folder is the catalog root the step checks nothing.
 That is read from the code:
 `relative_crate_dir` in `src/install_step.rs` answers nothing for an empty path,
 and `preflight_of` in `src/shadow_step.rs` turns the skip into running the command.
-No run has met it.
-Measured since,
-at 2026-12-08T08:36:46-05:00 (the merge `07f9dde094`):
+Measured at 2026-12-08T08:36:46-05:00 (the merge `07f9dde094`):
 a round ran the shipped release 0.1.5-alpha.41 on a scratch repository whose crate is the catalog root
 and whose manifest declares one dependency its lockfile does not hold.
 Cargo locked and downloaded that dependency,
 and the tool printed no line about the step and checked nothing.
-The merge reader read that in the round's kept logs;
-that nothing is checked rests on the code,
-which is the same in the release and at the round's base.
-With that merge the tool prints one line before the command runs,
-saying that the install step checks no dependency of that crate and why;
-what is checked did not change,
+Since the release 0.1.5-alpha.42 the tool prints one line on standard error before the command runs,
+saying that the install step checks no dependency of that crate and why.
+The read of that release ran the installed tool on a crate at the catalog root:
+the line stood once,
+before cargo's own output.
+What is checked did not change,
 because that is this question.
-The release that carries the line is 0.1.5-alpha.42.
-One more layout reads the same way and is not checked either:
-a workspace with no crate at its root,
-whose root is the catalog root,
-when a command runs in a member crate.
-There the new line speaks of a crate at the catalog root,
-where none stands.
-So the second option's README sentence would say that the layout is not checked,
-and the ranking's reason is this:
-the first makes the tool check the layout,
-and the second writes down that it does not.
+The line says that `cargo update` through the shim does check such a crate;
+the read found that true in the code and did not run it.
+
+The same code prints the line,
+and checks nothing,
+in three more layouts,
+by the read's reading of the condition:
+a member crate under a root that holds a crate;
+a workspace with no crate at its root whose root is the catalog root,
+where the line speaks of a crate at the catalog root and none stands there;
+and a crate that a workspace at the root excludes,
+where the line's last clause points at the root's lockfile and not at that crate's.
+The line is also printed when no lockfile stands,
+where the README says the step does nothing without one.
+
+- The install step checks such a crate.
+  How it works:
+  for the catalog root `relative_crate_dir` answers the crate's folder as `.`,
+  and the step reads that crate's manifest and lockfile
+  and holds what the command resolves to the catalog policy,
+  as it does for a crate below the root;
+  the line is no longer printed.
+  What it gives up:
+  a change in the part of the tool that every shimmed cargo command passes through,
+  for a layout this repository does not have,
+  with controls for each of the four layouts.
+- The step stays as it is and says so.
+  How it works:
+  nothing more is checked;
+  the line's words are mended for the two layouts where they are off,
+  and the README says that the step checks no crate at the catalog root and that `cargo update` does.
+  What it gives up:
+  in those layouts a `cargo build` through the shim locks and downloads a new dependency unchecked,
+  with one line of warning.
+
+Ranking:
+the first over the second,
+because the first holds every dependency the command resolves to the policy,
+in a repository with one crate at its top,
+and the second leaves a pass that a scratch run has met,
+with a warning.
+The two questions do not depend on each other:
+either option of one goes with either option of the other.
+
 A change that prints the skip's sentence is briefed and does not wait for this answer.
 The round that drafted this is recorded in
 `package/cargo-shadow/cli/doc/the-two-briefs-after-the-second-pass-read-of-0.1.5-alpha.40-and-one-sentence-for-each-finding-with-no-brief-measured-2026-12-08.md`.
@@ -815,6 +859,38 @@ under the section named.
   each time the session is woken.
   A round of round 12 that had ended at 06:48 was found unread at 08:59 by accident;
   the session's notes had lost it.
+- Recorded at 2026-12-08T09:42:58-05:00:
+  the move of every source file into its target folder is two rounds and not one.
+  The brief a round wrote for it asked one round to mend the moving tool in three places
+  and then to move 2,640 files with it.
+  The tool's mends are TypeScript with unit tests,
+  and get a round of their own that runs beside the tool's last round;
+  the move is then read as a move and nothing else.
+- Rows of the placement data are edited by hand,
+  in `doc/planning/cli-git-source-layout-groups.json`,
+  as both rounds on rows did;
+  no tool writes them.
+- Of the 77 pairs of folders that the command says a placement row can end,
+  rows end 8 and open none,
+  by a computation over the command's own uses
+  (`split:loops` on `main` at `021eaaaff7`).
+  Four briefs of that second wave are written,
+  and two of them are queued.
+  Sixty-nine pairs stay:
+  23 whose named move would send a file to a folder its own doc does not describe,
+  17 held by a file several pairs want at once,
+  26 held by a file the first round on rows declined,
+  and 8 held by a library the split lifts.
+  Three rounds that read and change nothing now design what ends each of the first three groups:
+  a cut of code,
+  another row than the command names,
+  or a draft of the decision that two folders are one.
+  The session decides each such draft and records it here before its brief is queued.
+- The brief that traces which process sends the SIGTERM that ends a round's command on its rented machine is queued,
+  and is not held for the split.
+  A round that read and changed nothing measured the first five such ends as one event of this workstation:
+  twenty-two scopes of the agents' slice ended between 07:49:51 and 07:50:00 on 2026-12-08.
+  The sender is not known.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
