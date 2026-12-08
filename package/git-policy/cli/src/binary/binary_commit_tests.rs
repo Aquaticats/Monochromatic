@@ -1091,6 +1091,9 @@ fn a_temporary_pack_file_a_killed_repack_left_is_not_a_leftover_of_the_wrapper()
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     commit_one_big_blob(&fixture, repo.as_path());
     let pack_directory: PathBuf = repo.join(".git/objects/pack");
+    // What the pack directory holds complete before the repack starts: the read of the state this control leaves is
+    // the sweeps' read, and this listing is what tells a pack that stood whole from one this kill wrote.
+    let packs_before: Vec<String> = packs_a_directory_holds_complete(pack_directory.as_path());
     // Real Git as this control starts it, with no `timeout` in front, so the group this start leads is Git itself.
     let mut command: Command = direct_held(&fixture);
     command
@@ -1138,7 +1141,7 @@ fn a_temporary_pack_file_a_killed_repack_left_is_not_a_leftover_of_the_wrapper()
         "the kill must leave the temporary pack file {temporary} behind: {:?}",
         pack_entries(pack_directory.as_path())
     );
-    assert_nothing_left(&fixture, repo.as_path());
+    assert_nothing_left_with_the_packs_before(&fixture, repo.as_path(), packs_before.as_slice());
     remove_settled(&fixture);
 }
 
