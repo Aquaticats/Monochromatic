@@ -21,22 +21,22 @@ This page continues the placement-rows pages before it,
 and the two pages that one continues.
 It rests on `bd733cf537`,
 the commit that writes the eight rows,
-merged with `main` as `2576385a8d`,
-`main` standing at `a04a59f34c` when the last reading was taken,
+merged with `main` as `207c459ff5`,
+`main` standing at `99c6d34038` when the last reading was taken,
 and the page itself lands in a commit after that merge.
 A path below is written as it stands under `package/git-policy/cli/src/`.
 
 ## What the command reads before and after
 
-`mise run //package/git-policy/cli:split:loops` on `main` at `a04a59f34c` reads
-71 pairs of target folders that use each other,
-19 of them ended only by a change of code and 52 by a placement row,
+`mise run //package/git-policy/cli:split:loops` on `main` at `99c6d34038` reads
+72 pairs of target folders that use each other,
+19 of them ended only by a change of code and 53 by a placement row,
 two loops between files holding 7 of the 2,562 release files,
 one loop between target folders holding 109 of the 125 folders the placement data gives the release files,
 and one loop between groups of 34 groups,
 and it exits 1.
-With the eight rows it reads 58 pairs,
-7 ended by a change of code and 51 by a placement row,
+With the eight rows it reads 59 pairs,
+7 ended by a change of code and 52 by a placement row,
 with those two loops between files,
 one loop between target folders holding 108 folders,
 and that one loop between groups,
@@ -78,7 +78,7 @@ and `cli/rerunning_a_merge_word_by_word` with `cli/what_happens_when_you_type_a_
 No pair's ending word turned:
 the 12 pairs whose word was `CODE` are gone,
 the 7 that still read `CODE` read it before,
-and the 51 that read `ROW` read it before.
+and the 52 that read `ROW` read it before.
 
 Three further readings stand where they stood.
 The two loops between files hold the same 7 files on both arms:
@@ -304,11 +304,11 @@ own key would name no target folder the data holds.
 Measured both ways on the two arms of the mover's dry run:
 with the receiving library's own crate the file is placed in
 `waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_descriptor.rs`
-and the run reads `placements: 4459 placed, 46 refused`;
+and the run reads `placements: 4561 placed, 7 refused`;
 with the old crate kept and the receiving key written whole,
 the file lands at
 `fix_packages_after_copying_a_folder/text-time-and-log-line-formats/lines_printed_for_the_person/standard_error_descriptor.rs`
-and the run reads `placements: 4459 placed, 47 refused`,
+and the run reads `placements: 4561 placed, 8 refused`,
 the extra refusal being
 "The target folder 'text-time-and-log-line-formats/lines_printed_for_the_person' of 'foundation' receives material
 and the caller handed it no sentence for its top doc,
@@ -344,13 +344,27 @@ and the lines that record them are the move's to write and round 9's to withdraw
 ## What the mover reads of the eight
 
 `mise run //package/git-policy/cli:native:move:every-source-folder -- --dry-run`,
-run on a clone of `main` at `a04a59f34c` and on a clone of this branch at `2576385a8d`,
-reads the same closing lines on both arms:
+run on a clone of `main` at `99c6d34038` and on a clone of this branch at `207c459ff5`,
+each handing the command all five paths (`--crate-root`,
+`--repository-root`,
+`--data`,
+`--decided`,
+`--target-tree-files`) because its data paths default from its own crate root,
+reads the same closing lines on both arms and exits 0 on both:
 
 ```text
-folders: 66 read, 3 refused, 0 already at their target, 4 not in this crate, 0 left, 1 unnamed
-placements: 4459 placed, 46 refused
+folders: 70 read, 0 refused, 0 already at their target, 4 not in this crate, 0 left, 0 unnamed
+placements: 4561 placed, 7 refused
 ```
+
+`main` moved once more while this round ran,
+and that move took the round that owns the mover,
+so these figures are that round's mover and not the one the first readings met:
+`main` at `a04a59f34c` refused 46 of 4,459 files and named one folder `UNNAMED`,
+and `main` at `99c6d34038` refuses 7 and names none.
+The two arms at `99c6d34038` differ in 26 content lines of 72,
+and every one of them is a target line of the eight files or their five sidecars:
+no refusal line differs at all.
 
 Each of the eight stands in the folder its row names on this branch,
 and stood in the old one on `main`:
@@ -386,12 +400,24 @@ Their five sidecars follow them (`standard_error_descriptor_tests.rs`,
 `repository_selection_tests.rs`,
 `guarded_forwarded_command_tests.rs` among them),
 and no refusal line names a file this round placed.
-The one refusal line that differs between the arms is the index of `invocation`,
-which names one more target folder now
-(`cli/rules_about_where_a_command_may_run`),
-so the same refusal reads 10 target folders instead of 9;
-it is no new refusal,
-and the run refuses the same 46 files on both arms.
+
+### Every file the dry run refuses, and why
+
+7 lines on each arm,
+and the same 7 on both:
+
+- `'testing/fixture_repository_copy_tests.rs' has no placement:
+  no row of the planning data, no module of its folder whose name it begins, no one target for its folder,
+  and no row in `layout-placement/decided/`;
+- the same refusal for `'worktree_copying/one_mended_command_of_each_program_tests.rs'`;
+- the same refusal twice for `'testing/fixture_root_taking_any_name_of_unit_tests.rs'`;
+- `The index of 'testing' holds the line 205 that this reading cannot split, because it names no placed module`;
+- `The index of 'testing' holds the line 269 that this reading cannot split, because it names no placed module`;
+- `The index of 'worktree_copying' holds the line 883 that this reading cannot split, because it names no placed module`.
+
+None of the 7 is a file this round placed,
+none names a folder this round touches,
+and none differs between the arms.
 
 ## What the round left alone
 
@@ -414,16 +440,20 @@ and no use of this round's ended pairs stands after the move.
   so nothing here shows what the tree reads like after the move;
   round 7's sweep is what moves the files,
   and the dry run above is what this round could check without it.
-- The other round that edits this data,
-  `fix/git-policy-cli-the-mover-places-a-sidecar-with-no-subject-two-indexes-on-one-target-and-needs-no-further-change`,
-  stood at `1bdf15a562` when this page was written and had not merged;
-  it adds decided rows for test sidecars and deletes single-item rows of the group fill,
-  so a merge takes both sides' rows and nothing of either is dropped.
-- The closing lines of the mover's dry run on `main` are this round's own reading at `a04a59f34c`,
+- The ordering with the round that owns the mover is now on `main`,
+  not in a merge to come:
+  `fix/git-policy-cli-the-mover-places-a-sidecar-with-no-subject-two-indexes-on-one-target-and-needs-no-further-change`
+  reached `main` as `99c6d34038` while this round ran.
+  This branch merged that `main` with no conflict in either data file,
+  and both sides' rows stand:
+  its `native/repo_read/reader_fsmonitor_tests.rs` row and this round's switch row are both in
+  `layout-placement/decided/native__repo_read.json`,
+  and the seven planning rows are where this page says.
+- The closing lines of the mover's dry run on `main` are this round's own reading at `99c6d34038`,
   not the figures an earlier note quoted from `1c3cfb16e1`
   (`placements: 4460 placed, 45 refused`),
   because `main` moved between the two.
-- The pair the standard error descriptor's row was chosen to end no longer stands on `main` at `a04a59f34c`,
+- The pair the standard error descriptor's row was chosen to end no longer stands on `main` at `99c6d34038`,
   so this page cannot show that row ending a pair;
   what it shows is the row's two sentences
   and the pair's uses as they stood at `32b2d9e7bc`.
