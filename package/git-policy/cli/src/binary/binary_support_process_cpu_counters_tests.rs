@@ -120,6 +120,41 @@ const RELEASE_POLL: Duration = Duration::from_millis(1);
 /// one tick is ten milliseconds.
 const TICKS_THE_ENDING_THREAD_SPENDS: u64 = 2;
 
+/// How many numbers of one `/proc` `stat` file are cut down to whole ticks on their own:
+/// the user time and the system time,
+/// which `do_task_stat` writes as `nsec_to_clock_t(utime)` and `nsec_to_clock_t(stime)`
+/// (`fs/proc/array.c:603-604` at v7.3.6,
+/// `:604-605` at v6.8),
+/// and `nsec_to_clock_t` divides each of them by `NSEC_PER_SEC / USER_HZ`
+/// and keeps no remainder
+/// (`kernel/time/time.c:745-748` at v7.3.6,
+/// `:733-736` at v6.8).
+/// Why:
+///   The sum of the two is the number `ticks_of_a_stat_file` answers
+/// (`binary_support_process_cpu_counters.rs`),
+/// and a sum of two numbers that were each cut down can sit below the time they came from,
+/// so how far it can sit is counted from this number and never typed into a comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TRUNCATED_PARTS_IN_A_STAT_FILE = 2; // the file's user time and its system time
+/// ```
+const TRUNCATED_PARTS_IN_A_STAT_FILE: u64 = 2;
+
+/// The most whole ticks a sum of [`TRUNCATED_PARTS_IN_A_STAT_FILE`] separately cut numbers
+/// can sit below the fraction of a tick those numbers would have added up to.
+/// Why:
+///   `floor(a) + floor(b)` is never less than `floor(a + b) - 1`,
+/// because the two remainders the cuts throw away add up to less than two ticks,
+/// so one tick is the whole of what two separately cut numbers can hide,
+/// and a comparison that allows this much allows the kernel's own arithmetic and no more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TICKS_A_SUM_OF_TRUNCATED_PARTS_HIDES = TRUNCATED_PARTS_IN_A_STAT_FILE - 1;
+/// ```
+const TICKS_A_SUM_OF_TRUNCATED_PARTS_HIDES: u64 = TRUNCATED_PARTS_IN_A_STAT_FILE - 1;
+
 /// The bytes the thread that ends adds up between two looks at its own counters.
 /// Why:
 ///   The thread has to spend processor time for any of it to be counted,
@@ -248,6 +283,48 @@ fn the_number_after(
         panic!("the line the helper half wrote holds no number after `{at}`: {line} ({error})")
     });
     return number;
+}
+
+/// What:
+///  Whether the process-wide number `before` and one thread's own number `counted`,
+///  both read while that thread waits,
+///  are what the kernel promises of the two files.
+/// Why:
+///   The two files print the same two fields and cut each of them to whole ticks on its own
+/// (`fs/proc/array.c:603-604`),
+/// while the pair a file prints sums to the run time its own adjuster chose:
+/// the process's pair to the whole thread group's run time,
+/// through `thread_group_cputime_adjusted`,
+/// and the thread's pair to that one thread's,
+/// through `task_cputime_adjusted`
+/// (`kernel/sched/cputime.c:855` and `:843` at v7.3.6,
+/// `:642` and `:630` at v6.8,
+/// and the guarantees beside `cputime_adjust`,
+/// `stime + utime == rtime` at `:766-767` and `:553-554`).
+/// The group's run time holds every live thread's own
+/// (`:356` at v7.3.6,
+/// `:345` at v6.8,
+/// `times->sum_exec_runtime += read_sum_exec_runtime(t);`),
+/// so while the thread is there the process's time is never the smaller,
+/// and the two printed sums can differ only by the ticks the two cuts threw away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theProcessWideNumberCountsTheEndingThreadsTime(before: number, counted: number): boolean
+/// ```
+fn the_process_wide_number_counts_the_ending_threads_time(
+    before: u64,
+    counted: u64,
+) -> bool {
+    // What: `before >= counted` compares the two printed sums as though each equalled the time it came from.
+    // Why: this is the comparison three whole runs of 2026-12-08 met as a red, and the control below feeds it
+    //      the reading those runs met.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return before >= counted;
+    // ```
+    return before >= counted;
 }
 
 /// What:
@@ -412,8 +489,8 @@ fn a_thread_that_ended_between_two_readings_leaves_the_second_reading_no_smaller
         "the thread that ends had spent {counted} ticks of its own when it started to wait, which is not the {TICKS_THE_ENDING_THREAD_SPENDS} that make the fall this plant reads a number rather than a rounding"
     );
     assert!(
-        before >= counted,
-        "the process-wide number counts a worker thread's time and not the leader's alone: {before} ticks against the {counted} of thread {thread}"
+        the_process_wide_number_counts_the_ending_threads_time(before, counted),
+        "the process-wide number counts a worker thread's time and not the leader's alone: {before} ticks against the {counted} of thread {thread}, and each of the two files cuts its own two numbers to whole ticks on its own, which can hide {TICKS_A_SUM_OF_TRUNCATED_PARTS_HIDES} tick of that"
     );
     child
         .stdin
@@ -472,4 +549,87 @@ fn a_thread_that_ended_between_two_readings_leaves_the_second_reading_no_smaller
     // The helper half ends when the control lets its standard input go.
     drop(child.stdin.take());
     passed_after_being_told(child, said, THE_CHILD_TEST);
+}
+
+/// What:
+///  The comparison of the two readings,
+///  fed the reading the red of 2026-12-08 met,
+///  one the kernel cannot produce,
+///  and two that agree.
+/// Why:
+///   That red comes once in about seventy whole runs of this target,
+/// so the relation the plant judges is shown by a control that reads no `/proc` at all:
+/// three numbers it names are enough to show that the allowance is the kernel's own arithmetic
+/// and no more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const counted = TICKS_THE_ENDING_THREAD_SPENDS;
+/// expect(consistent(counted - 1, counted)).toBe(true);   // the reading of 2026-12-08
+/// expect(consistent(counted - counted, counted)).toBe(false); // a process with no time at all
+/// expect(consistent(counted, counted)).toBe(true);       // two files that agree
+/// ```
+#[test]
+fn the_comparison_accepts_a_process_wide_number_one_tick_below_the_threads_and_refuses_two() {
+    // What: `counted` is the number of ticks the helper's thread spends, which is the number its own file answered
+    //       in each red of 2026-12-08.
+    // Why: the cases below are read from that constant rather than typed, so the red a real run meets is the case
+    //      this control feeds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const counted = TICKS_THE_ENDING_THREAD_SPENDS;
+    // ```
+    let counted: u64 = TICKS_THE_ENDING_THREAD_SPENDS;
+    // What: `one_tick_below` is the process-wide number those reds answered: 1 against the thread's 2.
+    // Why: the process's run time is no smaller than the thread's, so one tick is all the two cuts can take from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oneTickBelow = counted - TICKS_A_SUM_OF_TRUNCATED_PARTS_HIDES;
+    // ```
+    let one_tick_below: u64 = counted - TICKS_A_SUM_OF_TRUNCATED_PARTS_HIDES;
+    // What: `assert!` ends this control unless the comparison answers yes for that reading.
+    // Why: this is the reading a real run met and the old comparison refused, so it is the case that holds the mend.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(consistent(oneTickBelow, counted)).toBe(true);
+    // ```
+    assert!(
+        the_process_wide_number_counts_the_ending_threads_time(one_tick_below, counted),
+        "the reading three whole runs of 2026-12-08 met, {one_tick_below} for the process against {counted} for its thread, is what the kernel promises, and this comparison refused it"
+    );
+    // What: `two_ticks_below` is a process-wide number that counted none of the thread's ticks.
+    // Why: a process whose run time holds the thread's cannot print that while the thread is there, so the
+    //      comparison has to refuse it, which is what keeps the allowance from hiding a leader-only reading.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const twoTicksBelow = counted - TICKS_THE_ENDING_THREAD_SPENDS;
+    // ```
+    let two_ticks_below: u64 = counted - TICKS_THE_ENDING_THREAD_SPENDS;
+    // What: `assert!` ends this control unless the comparison answers no for that reading.
+    // Why: this is the case a slack wider than the kernel's arithmetic would wrongly accept.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(consistent(twoTicksBelow, counted)).toBe(false);
+    // ```
+    assert!(
+        !the_process_wide_number_counts_the_ending_threads_time(two_ticks_below, counted),
+        "the process-wide number counts a worker thread's time, so it cannot answer {two_ticks_below} while a thread of it answers {counted}, and this comparison accepted that"
+    );
+    // What: `assert!` ends this control unless two equal readings pass.
+    // Why: two files that agree are the reading a process with one thread spends its time in, and the comparison
+    //      has to accept what it meets most often.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(consistent(counted, counted)).toBe(true);
+    // ```
+    assert!(
+        the_process_wide_number_counts_the_ending_threads_time(counted, counted),
+        "two equal readings are the reading of two files that agree, and this comparison refused {counted} against {counted}"
+    );
 }
