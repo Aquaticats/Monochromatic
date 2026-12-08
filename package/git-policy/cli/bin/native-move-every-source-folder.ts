@@ -211,8 +211,12 @@ async function main(): Promise<void> {
             dryRun: false,
           },);
           console.error(`native-move-every-source-folder: stopped at '${folder}': ${error.message}`,);
+          /**
+           The status is set and the walk ends here rather than through `process.exit`, which would drop the lines the
+           print above still holds in a pipe.
+           */
           process.exitCode = 1;
-          process.exit();
+          return;
         }
         refusedFolders.push({
           folder,

@@ -94,41 +94,44 @@ path = "src/native/lib.rs"
  const fixture = await makeFixture();
  ```
  */
-async function makeFixture(): Promise<{
+async function makeFixture({ root: givenRoot, refuseTheIndex = false, }: {
+  readonly root?: string;
+  readonly refuseTheIndex?: boolean;
+} = {},): Promise<{
   readonly root: string;
   readonly liftsPath: string;
   readonly gitLog: string;
   readonly words: readonly string[];
 }> {
-  const root = await mkdtempDisposable(join(
+  const root: string = givenRoot ?? (await mkdtempDisposable(join(
     homedir(),
     'temp',
     'agent',
     'native-move-every-source-folder-',
-  ),);
+  ),)).path;
   await writeFile(
     join(
-      root.path,
+      root,
       'data.json',
     ),
     `${JSON.stringify(FIXTURE_DATA, null, 2,)}\n`,
   );
   await writeFile(
     join(
-      root.path,
+      root,
       'target-tree.md',
     ),
     FIXTURE_TARGET_TREE,
   );
   await writeFile(
     join(
-      root.path,
+      root,
       'Cargo.toml',
     ),
     FIXTURE_MANIFEST,
   );
   const liftsPath: string = join(
-    root.path,
+    root,
     'lifts.json',
   );
   await writeFile(
@@ -140,20 +143,20 @@ async function makeFixture(): Promise<{
   );
   await mkdir(
     join(
-      root.path,
+      root,
       'decided',
     ),
   );
   await mkdir(
     join(
-      root.path,
+      root,
       'layout-allow-list',
     ),
     { recursive: true, },
   );
   await writeFile(
     join(
-      root.path,
+      root,
       'layout-allow-list',
       'folder-rule.txt',
     ),
@@ -161,7 +164,7 @@ async function makeFixture(): Promise<{
   );
   await mkdir(
     join(
-      root.path,
+      root,
       'src',
       'native',
       'first_folder',
@@ -170,7 +173,7 @@ async function makeFixture(): Promise<{
   );
   await mkdir(
     join(
-      root.path,
+      root,
       'src',
       'native',
       'second_folder',
@@ -179,7 +182,7 @@ async function makeFixture(): Promise<{
   );
   await mkdir(
     join(
-      root.path,
+      root,
       'src',
       'native',
       'source_guard',
@@ -188,7 +191,7 @@ async function makeFixture(): Promise<{
   );
   await writeFile(
     join(
-      root.path,
+      root,
       'src',
       'native',
       'source_guard',
@@ -198,7 +201,7 @@ async function makeFixture(): Promise<{
   );
   await writeFile(
     join(
-      root.path,
+      root,
       'src',
       'native',
       'lib.rs',
@@ -207,7 +210,7 @@ async function makeFixture(): Promise<{
   );
   await mkdir(
     join(
-      root.path,
+      root,
       'src',
       'native',
       'kept_folder',
@@ -216,7 +219,7 @@ async function makeFixture(): Promise<{
   );
   await writeFile(
     join(
-      root.path,
+      root,
       'src',
       'native',
       'kept_folder',
@@ -226,7 +229,7 @@ async function makeFixture(): Promise<{
   );
   await writeFile(
     join(
-      root.path,
+      root,
       'src',
       'native',
       'first_folder',
@@ -236,7 +239,7 @@ async function makeFixture(): Promise<{
   );
   await writeFile(
     join(
-      root.path,
+      root,
       'src',
       'native',
       'second_folder',
@@ -249,7 +252,7 @@ async function makeFixture(): Promise<{
    */
   await mkdir(
     join(
-      root.path,
+      root,
       'src',
       'native',
       'first_folder',
@@ -259,7 +262,7 @@ async function makeFixture(): Promise<{
   );
   await mkdir(
     join(
-      root.path,
+      root,
       'src',
       'native',
       'second_folder',
@@ -269,17 +272,17 @@ async function makeFixture(): Promise<{
   );
   await writeFile(
     join(
-      root.path,
+      root,
       'a_note_no_move_writes.txt',
     ),
     'A file of the fixture that no move of either folder writes.\n',
   );
   const gitLog: string = join(
-    root.path,
+    root,
     'git.jsonl',
   );
   const standInFolder: string = join(
-    root.path,
+    root,
     'stand-in',
   );
   await mkdir(standInFolder,);
@@ -295,6 +298,9 @@ async function makeFixture(): Promise<{
       'const log = process.env.FIXTURE_GIT_LOG;',
       'fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + \'\\n\');',
       'if (process.argv[2] === \'rev-parse\') process.stdout.write(\'0123456789abcdef0123456789abcdef01234567\\n\');',
+      ...refuseTheIndex
+        ? ['if (process.argv[2] === \'add\' || process.argv[2] === \'commit\') { process.stderr.write(\'fatal: the fixture refuses its index\\n\'); process.exit(128); }',]
+        : [],
       'process.exit(0);',
       '',
     ].join('\n',),
@@ -304,25 +310,65 @@ async function makeFixture(): Promise<{
     0o755,
   );
   return {
-    root: root.path,
+    root,
     liftsPath,
     gitLog,
     words: [
       join(
-        root.path,
+        root,
         'data.json',
       ),
       join(
-        root.path,
+        root,
         'decided',
       ),
       join(
-        root.path,
+        root,
         'target-tree.md',
       ),
       liftsPath,
     ],
   };
+}
+
+/**
+ One fixture crate inside a folder no repository holds, so a move that declines to write it can be read byte for byte.
+
+ The stand-in `git` answers `rev-parse HEAD` with the empty answer, which is the commit a move starts from in a folder
+ no repository holds: the move writes its files, and Git refuses the index `git status` asks for, so the move stops and
+ puts back every path it wrote.
+
+ @returns the fixture's root and the words the command is given
+
+ @example
+ ```ts
+ const fixture = await makeFixtureOutsideARepository();
+ ```
+ */
+async function makeFixtureOutsideARepository(): Promise<{
+  readonly root: string;
+  readonly liftsPath: string;
+  readonly gitLog: string;
+  readonly words: readonly string[];
+}> {
+  const outer = await mkdtempDisposable(join(
+    homedir(),
+    'temp',
+    'agent',
+    'native-move-every-source-folder-',
+  ),);
+  /**
+   The fixture's own folder, which stands inside no repository: `git status` here answers that there is no repository.
+   */
+  const root: string = join(
+    outer.path,
+    'a_folder_no_repository_holds',
+  );
+  await mkdir(root,);
+  return makeFixture({
+    root,
+    refuseTheIndex: true,
+  },);
 }
 
 /**
@@ -339,11 +385,11 @@ async function makeFixture(): Promise<{
  */
 async function treeOf({ root, }: {
   readonly root: string;
-},): Promise<ReadonlyMap<string, string>> {
+},): Promise<ReadonlyMap<string, string | undefined>> {
   /**
    Each file's text, keyed by its path under the root, without the stand-in `git` and its log.
    */
-  const files: Map<string, string> = new Map();
+  const files: Map<string, string | undefined> = new Map();
   for (const path of await sourceTreeFiles({ root, },)) {
     const name: string = relative(
       root,
@@ -430,7 +476,7 @@ await describe({
       name: 'lists every folder with its files, targets and refusals in a dry run, and writes nothing',
       fn: async () => {
         const fixture = await makeFixture();
-        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
         const result = await runCommand({
           fixture,
           words: ['--dry-run',],
@@ -441,7 +487,55 @@ await describe({
         expect(result.output,).toContain('dry run of every folder the data places',);
         expect(result.output,).toContain('already at its target: native/kept_folder (1 files)',);
         expect(result.output,).toContain('folders: 2 read, 0 refused, 1 already at their target, 0 not in this crate, 0 left',);
-        expect(await treeOf({ root: fixture.root, },),).toEqual(before,);
+        expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
+      },
+    },),
+
+    it({
+      name: 'leaves a tree byte for byte as it stood when its move declines to write it, the sweep going on',
+      fn: async () => {
+        const fixture = await makeFixtureOutsideARepository();
+        /**
+         The whole tree before the sweep, and the bytes of every file in it.
+         */
+        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        /**
+         Every file of the tree, which the fixture's stand-in `rev-parse` answers, so the move lands on a tree of its own.
+         */
+        const bytes: ReadonlyMap<string, string> = new Map(await Promise.all([...before.keys(),].filter(function isFile(name): boolean {
+          return before.get(name,) !== undefined;
+        },).map(async function read(path): Promise<[string, string]> {
+          return [
+            path,
+            before.get(path,) ?? '',
+          ];
+        },),),);
+        const result = await runCommand({
+          fixture,
+          words: [],
+        },);
+        expect(result.status,).toBe(1,);
+        expect(result.output,).toContain('stopped at \'native/first_folder\'',);
+        expect(result.output,).toContain('put back',);
+        expect(result.output,).toContain('folders: 0 moved, 0 refused, 0 already at their target, 0 not in this crate, 3 left (native/first_folder, native/kept_folder, native/second_folder)',);
+        expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
+        for (const [path, text] of bytes) {
+          expect(await readFile(
+            join(
+              fixture.root,
+              path,
+            ),
+            'utf8',
+          ),).toBe(text,);
+        }
+        /**
+         The stand-in's calls, which hold no commit: the move never reached its commit.
+         */
+        const calls: string = await readFile(
+          fixture.gitLog,
+          'utf8',
+        );
+        expect(calls.includes('[\"commit\"',),).toBe(false,);
       },
     },),
 

@@ -632,12 +632,12 @@ async function gitCalls({ log, }: {
  */
 async function treeOf({ root, }: {
   readonly root: string;
-},): Promise<ReadonlyMap<string, string>> {
+},): Promise<ReadonlyMap<string, string | undefined>> {
   /**
    Each file's text, keyed by its path under the root, without the stand-in `git` and its log: the log grows with every
    call the move makes, and a tree a control compares must hold the files a move writes and nothing else.
    */
-  const files: Map<string, string> = new Map();
+  const files: Map<string, string | undefined> = new Map();
   for (const path of await sourceTreeFiles({ root, },)) {
     const name: string = relative(
       root,
@@ -1172,9 +1172,35 @@ await describe({
       fn: async () => {
         const fixture = await makeFixture();
         /**
-         The whole tree before the move, which a stop must leave exactly as it stood.
+         The whole tree before the move, which a stop must leave exactly as it stood, and the bytes of every path the
+         move writes, which a fixture has no Git to put back from.
          */
-        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const moved: readonly string[] = [
+          'src/native/source_folder/mod.rs',
+          'src/native/source_folder/first_module.rs',
+          'src/native/source_folder/first_module_tests.rs',
+          'src/native/source_folder/second_module.rs',
+          'src/native/source_folder/odd_guest_tests.rs',
+          'src/native/lib.rs',
+          'src/native/source_guard/items_nameable_from_outside_release.txt',
+          'layout-allow-list/folder-rule.txt',
+        ];
+        /**
+         What each of those paths held, keyed by its own path under the fixture.
+         */
+        const bytes: ReadonlyMap<string, string> = new Map(await Promise.all(moved.map(async function read(path): Promise<[string, string]> {
+          return [
+            path,
+            await readFile(
+              join(
+                fixture.root,
+                path,
+              ),
+              'utf8',
+            ),
+          ];
+        },),),);
         let refused: unknown;
         try {
           await moveSourceFolder(moveOptions({
@@ -1198,7 +1224,16 @@ await describe({
         /**
          The tree, which holds the bytes it held before the move and no target path at all.
          */
-        expect(await treeOf({ root: fixture.root, },),).toEqual(before,);
+        expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
+        for (const [path, text] of bytes) {
+          expect(await readFile(
+            join(
+              fixture.root,
+              path,
+            ),
+            'utf8',
+          ),).toBe(text,);
+        }
         expect(existsSync(join(
           fixture.root,
           'src',
@@ -1223,7 +1258,7 @@ await describe({
          The stand-in's answer to `git status`, which reports one path the move would write.
          */
         const status: string = ' M src/native/lib.rs\n';
-        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
         let refused: unknown;
         try {
           await moveSourceFolder({
@@ -1247,7 +1282,7 @@ await describe({
         /**
          The tree, which no move was started on.
          */
-        expect(await treeOf({ root: fixture.root, },),).toEqual(before,);
+        expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
         const calls = await gitCalls({ log: fixture.gitLog, },);
         expect(calls.some(function isCommit(words): boolean {
           return words[0] === 'commit';
@@ -1284,7 +1319,7 @@ await describe({
           'utf8',
         ),).toBe('// A person\'s own uncommitted change, in a path no move writes.\n',);
         /**
-         The status call, which named only the paths the move writes.
+         The status call, which named only the paths the move writes: the person's own file is outside every pathspec.
          */
         const status: readonly (readonly string[])[] = (await gitCalls({ log: fixture.gitLog, },)).filter(function isStatus(
           words,
@@ -1292,7 +1327,9 @@ await describe({
           return words[0] === 'status';
         },);
         expect(status.length,).toBe(1,);
-        expect(status[0],).not.toContain('src/native/reader_folder/a_persons_own_file.rs',);
+        const words: readonly string[] = status[0] ?? [];
+        expect(words,).toContain('src/native/lib.rs',);
+        expect(words,).not.toContain('src/native/reader_folder/a_persons_own_file.rs',);
       },
     },),
 
