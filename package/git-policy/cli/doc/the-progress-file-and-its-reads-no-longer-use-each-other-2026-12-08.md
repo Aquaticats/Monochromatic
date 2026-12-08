@@ -84,7 +84,8 @@ and the progress file uses the reads file no more.
 
 The comparison a reader can repeat was made on one base:
 main's tip `375d0df16f` read through the command's `--repository` option,
-and the branch's `4a3424af7c`.
+and the branch's `3f8f9e1dab`,
+its tip after its last merge of `main`.
 Both read one loop between target folders and one loop between groups,
 and both read 105 pairs of target folders that use each other,
 so the only difference between the two arms is the loop above.
@@ -98,31 +99,32 @@ and no file of this round is part of that move.
   its clippy and its tests ran on a rented machine,
   never on the workstation.
 - `native:rented:check` and `native:rented:clippy` ended zero on `d80debc756`,
-  and again on `4a3424af7c`,
-  the branch's tip after its last merge of `main`.
+  and again on `c8c7ac4a39`.
 - The whole library target,
   `native:rented:test` with `--no-fail-fast`,
   ran 12,578 tests on `d80debc756`,
   and 12,585 on `c8c7ac4a39`,
   all of them passing,
   with 61 skipped.
-  No `.rs` file differs between `c8c7ac4a39` and `4a3424af7c`
-  (`git diff --stat c8c7ac4a39..4a3424af7c -- '*.rs'` prints nothing),
+  No `.rs` file differs between `c8c7ac4a39` and the tip
+  (`git diff --stat c8c7ac4a39..3f8f9e1dab -- '*.rs'` prints nothing),
   so that run is the run of the tip's own Rust.
 - The module of the control file beside the changed file,
   `worktree_clone_forced_removal::removal_progress_file::tests`,
   ran its 10 controls and passed all 10 on `4a3424af7c`,
+  whose Rust is the tip's,
   the tip after its last merge of `main`.
 - The whole source guard module,
   `source_guard::`,
   ran 290 controls and passed all 290 on that same tip.
 - The whole executable target,
   `native:rented:test:binary` with `--no-fail-fast`,
-  ran 1,557 tests and passed 1,552 on `c8c7ac4a39`;
-  the five reds were two of the controls the coordinating session names on `main`
-  (`fault_trace::a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository`
-  and three of `service_pruned`),
-  and one budget control that passes alone in its own module and in a whole run on `main`'s tip.
+  ran 1,557 tests and passed 1,552 on `c8c7ac4a39`.
+  Four of its five reds are controls the coordinating session names on `main`:
+  `fault_trace::a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository`
+  and three of `service_pruned`.
+  The fifth is a budget control that passes alone in its own module,
+  and in a whole run on main's tip.
 - The format check,
   `mise run //package/git-policy/cli:format:rust -- --check`,
   exits 0 and rewrites nothing.
