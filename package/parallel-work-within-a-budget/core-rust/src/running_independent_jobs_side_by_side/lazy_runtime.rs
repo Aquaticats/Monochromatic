@@ -107,8 +107,7 @@ fn build_for_this_process() -> Result<BuiltRuntime, String> {
     cap_malloc_arenas();
     let host: super::how_many_jobs_may_run_together::HostResources =
         super::how_many_jobs_may_run_together::HostResources::read();
-    let limits: super::runtime_limits::RuntimeLimits =
-        super::runtime_limits::RuntimeLimits::read();
+    let limits: super::runtime_limits::RuntimeLimits = super::runtime_limits::RuntimeLimits::read();
     // What:     the workers this process builds with: the room a control gave it, or the budget bounded by the limits.
     // Why:      the room is this process's own fact, applied here at the one moment the runtime is made, so that a
     //           control which plans a fixed host of its own reads only that host.

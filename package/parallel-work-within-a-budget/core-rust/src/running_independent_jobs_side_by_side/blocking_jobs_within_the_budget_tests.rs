@@ -4,10 +4,10 @@
 //! no more jobs run at once than the budget allows,
 //! and a system that refuses every thread gives an error value.
 
-use super::*;
 use super::lazy_runtime::run_on_runtime;
 use super::parallel_test_support::ONE_PLACE;
 use super::process_wide_state_child_test_support::hold_the_blocking_jobs_to;
+use super::*;
 use std::sync::atomic::AtomicUsize;
 use std::sync::{
     Condvar,

@@ -59,7 +59,7 @@ impl<Say: FnMut(&str)> LineSink for Say {
         &mut self,
         text: &str,
     ) {
-        self(text,);
+        self(text);
     }
 }
 

@@ -47,9 +47,7 @@ use std::task::Poll;
 /// ```ts
 /// const answer = await keepAPanicAwaiting(work);
 /// ```
-pub async fn keep_a_panic_awaiting<T, F: Future<Output = T> + Send>(
-    work: F
-) -> Result<T, String> {
+pub async fn keep_a_panic_awaiting<T, F: Future<Output = T> + Send>(work: F) -> Result<T, String> {
     let mut the_work: Pin<Box<F>> = Box::pin(work);
     return std::future::poll_fn(move |context| {
         return match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

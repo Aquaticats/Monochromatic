@@ -29,7 +29,6 @@
 //! const verdict = await convertWorktree({ platform, path, options, interrupt, say });
 //! ```
 
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
 use crate::lock::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,
@@ -85,6 +84,7 @@ use crate::worktree::worktree_convert_swap_and_removal::{
 };
 use crate::worktree::worktree_convert_verdict_and_options::ConvertOptions;
 use crate::worktree::worktree_convert_verdict_and_options::Verdict;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,

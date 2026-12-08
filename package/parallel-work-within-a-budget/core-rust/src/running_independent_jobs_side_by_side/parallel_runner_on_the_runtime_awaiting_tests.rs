@@ -6,13 +6,13 @@
 //! The control of an item that awaits a real Git child needs the program's Git context and its fixture repository,
 //! so it stands beside the program's own awaited Git step and not beside this file.
 
-use super::*;
 use super::line_sink::LineSink;
-use super::running_jobs_side_by_side::Event;
 use super::parallel_test_support::{
     PATIENCE,
     Rendezvous,
 };
+use super::running_jobs_side_by_side::Event;
+use super::*;
 use std::sync::Mutex;
 use std::time::Duration;
 

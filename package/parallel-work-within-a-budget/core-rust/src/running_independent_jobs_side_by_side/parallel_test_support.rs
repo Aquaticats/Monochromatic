@@ -248,8 +248,7 @@ pub fn room_for(
     jobs: usize,
 ) -> usize {
     let given: usize = super::room_for_blocking_jobs_in_a_control::for_a_control(jobs);
-    let allowed: usize =
-        super::blocking_jobs_within_the_budget::budgeted_blocking_jobs();
+    let allowed: usize = super::blocking_jobs_within_the_budget::budgeted_blocking_jobs();
     assert_eq!(
         allowed, given,
         "the control asked for room for {given} blocking jobs at once, and the process took {allowed}"

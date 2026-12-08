@@ -5,8 +5,8 @@
 //! error value,
 //! not a panic.
 
-use super::*;
 use super::lazy_runtime::run_on_runtime;
+use super::*;
 
 /// The job's value comes back.
 #[test]

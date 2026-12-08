@@ -7,12 +7,12 @@
 //!  never overlap inside themselves,
 //! and a worker's panic ends the run instead of hanging it.
 
-use super::*;
 use super::parallel_test_support::{
     PATIENCE,
     Rendezvous,
     SERIAL_PATIENCE,
 };
+use super::*;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 

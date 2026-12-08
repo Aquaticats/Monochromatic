@@ -32,16 +32,16 @@
 //! ```
 
 use super::blocking_job::BlockingJobError;
-use super::running_jobs_side_by_side::{
-    Message,
-    OrderedEvents,
-    refuse_lanes_that_do_not_cover_every_item,
-};
 use super::parallel_runner_on_the_runtime::{
     CountedOut,
     LinesToTheConsumer,
     SlotsStillRunning,
     finish_the_run,
+};
+use super::running_jobs_side_by_side::{
+    Message,
+    OrderedEvents,
+    refuse_lanes_that_do_not_cover_every_item,
 };
 use super::what_a_failed_run_says_to_a_person::OrderedRunError;
 use std::future::Future;

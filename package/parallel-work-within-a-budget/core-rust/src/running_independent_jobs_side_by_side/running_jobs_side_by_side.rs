@@ -24,13 +24,13 @@
 //! ```
 
 use super::line_sink::LineSink;
-use super::starting_a_job_on_a_helper_thread::{
-    Started,
-    start_or_run_with,
-};
 use super::side_by_side_threads::{
     ScopeBody,
     in_thread_scope,
+};
+use super::starting_a_job_on_a_helper_thread::{
+    Started,
+    start_or_run_with,
 };
 use std::sync::atomic::{
     AtomicUsize,

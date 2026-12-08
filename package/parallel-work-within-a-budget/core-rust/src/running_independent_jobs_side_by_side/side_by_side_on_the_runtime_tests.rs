@@ -70,8 +70,7 @@ fn arrive_at_the_point(point: Arc<Rendezvous>) -> bool {
 /// const answer = runOnRuntime(run());
 /// ```
 fn on_the_runtime<F: Future>(run: F) -> F::Output {
-    return super::lazy_runtime::run_on_runtime(run)
-        .expect("this process can build its runtime");
+    return super::lazy_runtime::run_on_runtime(run).expect("this process can build its runtime");
 }
 
 /// What:
@@ -124,10 +123,8 @@ fn the_items_run_at_the_same_time() {
         module_path!(),
         "the_items_run_at_the_same_time",
         || {
-            let room: usize = super::parallel_test_support::room_for(
-                "the items run at the same time",
-                ITEMS,
-            );
+            let room: usize =
+                super::parallel_test_support::room_for("the items run at the same time", ITEMS);
             let point: Arc<Rendezvous> = Arc::new(Rendezvous::new(ITEMS.min(room)));
             let states: Vec<Arc<Rendezvous>> = (0..ITEMS.min(room))
                 .map(|_index| {

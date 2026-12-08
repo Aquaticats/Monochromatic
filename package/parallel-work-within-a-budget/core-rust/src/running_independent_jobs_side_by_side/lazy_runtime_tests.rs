@@ -4,7 +4,6 @@
 //! and a
 //! refusal instead of a panic when called from inside the runtime.
 
-use super::*;
 use super::the_build_of_the_process_runtime::BUILD_DEADLINE;
 use super::the_build_of_the_process_runtime::LATE_RUNTIME;
 #[cfg(test)]
@@ -17,6 +16,7 @@ use super::the_build_of_the_process_runtime::build_with_deadline_and;
 use super::what_a_built_runtime_is::BuiltFlavor;
 use super::what_a_built_runtime_is::BuiltRuntime;
 use super::what_a_built_runtime_is::RuntimeError;
+use super::*;
 use std::time::Instant;
 
 /// A multi-thread builder as production writes it,
