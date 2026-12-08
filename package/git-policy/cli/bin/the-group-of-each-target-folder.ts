@@ -706,6 +706,104 @@ function rowOfRecord({
 }
 
 /**
+ Read the record of the group file on its own, from the path a caller names.
+
+ The mover reads the record this way, because it is handed the file's path (a fixture names its own) and needs the
+ shelves, the rows and the libraries without the placement data and the decided rows this check also reads.
+
+ @param options - the record file's path
+
+ @returns the shelves, the rows and the libraries the record holds
+
+ @throws TheGroupOfEachTargetFolderError when the file cannot be read, is no object, or holds a shelf or a row that
+ breaks the shape a reading needs
+
+ @example
+ ```ts
+ const theGroup = await readGroupRecord({ path: 'layout-placement/the-group-of-each-target-folder.json' });
+ ```
+ */
+export async function readGroupRecord({
+  path,
+}: {
+  readonly path: string;
+},): Promise<TheGroupOfEachTargetFolder> {
+  /**
+   The record as it parsed.
+   */
+  const record: unknown = JSON.parse(await readText({ path, },),);
+  if (!isAnObject(record,))
+    throw new TheGroupOfEachTargetFolderError([`${path} holds no object`],);
+  return theGroupOfRecord({ record, },);
+}
+
+/**
+ Read one parsed group file into the shelves, the rows and the libraries a reading uses.
+
+ @param options - the parsed record
+
+ @returns the record as a reading uses it
+
+ @throws TheGroupOfEachTargetFolderError when a shelf or a row breaks the shape a reading needs
+
+ @example
+ ```ts
+ const theGroup = theGroupOfRecord({ record: JSON.parse(text) });
+ ```
+ */
+function theGroupOfRecord({
+  record,
+}: {
+  readonly record: object;
+},): TheGroupOfEachTargetFolder {
+  const recordAsRead = record as Record<string, unknown>;
+  /**
+   Each shelf of the record, by its own name.
+   */
+  const shelves = new Map<string, Shelf>();
+  for (const [name, value] of Object.entries(isAnObject(recordAsRead.shelves,) ? recordAsRead.shelves : {},))
+    shelves.set(name, shelfOf({
+      name,
+      value,
+    },),);
+  /**
+   Each library the record writes, by its crate name.
+   */
+  const libraries = new Map<string, Library>();
+  for (const [crate, value] of Object.entries(
+    isAnObject(recordAsRead.libraries,) ? recordAsRead.libraries : {},
+  )) {
+    if (!isAnObject(value,))
+      continue;
+    const held = value as Record<string, unknown>;
+    const spelled: unknown = held.spelled_as;
+    const stands: unknown = held.stands;
+    const holds: unknown = held.holds_target_folders;
+    if ((typeof spelled) !== 'string' || (typeof stands) !== 'string' || (typeof holds) !== 'boolean')
+      continue;
+    libraries.set(crate, {
+      spelled_as: spelled,
+      stands,
+      holds_target_folders: holds,
+    },);
+  }
+  /**
+   Each row of the record, by the target folder it names.
+   */
+  const rows = new Map<string, TargetRow>();
+  for (const [key, value] of Object.entries(isAnObject(recordAsRead.target_folders,) ? recordAsRead.target_folders : {},))
+    rows.set(key, rowOfRecord({
+      key,
+      value,
+    },),);
+  return {
+    shelves,
+    libraries,
+    rows,
+  };
+}
+
+/**
  Read the record, the placement data, the decided rows and the lifts file from one repository root.
 
  @param root - repository root every one of them is read from
@@ -758,46 +856,7 @@ export async function readTheGroupOfEachTargetFolder({
   if (!isAnObject(after,))
     throw new TheGroupOfEachTargetFolderError([`${THE_PLACEMENT_DATA} holds no after_the_reformat object`],);
 
-  const recordAsRead = record as Record<string, unknown>;
-  /**
-   Each shelf of the record, by its own name.
-   */
-  const shelves = new Map<string, Shelf>();
-  for (const [name, value] of Object.entries(isAnObject(recordAsRead.shelves,) ? recordAsRead.shelves : {},))
-    shelves.set(name, shelfOf({
-      name,
-      value,
-    },),);
-  /**
-   Each library the record writes, by its crate name.
-   */
-  const libraries = new Map<string, Library>();
-  for (const [crate, value] of Object.entries(
-    isAnObject(recordAsRead.libraries,) ? recordAsRead.libraries : {},
-  )) {
-    if (!isAnObject(value,))
-      continue;
-    const held = value as Record<string, unknown>;
-    const spelled: unknown = held.spelled_as;
-    const stands: unknown = held.stands;
-    const holds: unknown = held.holds_target_folders;
-    if ((typeof spelled) !== 'string' || (typeof stands) !== 'string' || (typeof holds) !== 'boolean')
-      continue;
-    libraries.set(crate, {
-      spelled_as: spelled,
-      stands,
-      holds_target_folders: holds,
-    },);
-  }
-  /**
-   Each row of the record, by the target folder it names.
-   */
-  const rows = new Map<string, TargetRow>();
-  for (const [key, value] of Object.entries(isAnObject(recordAsRead.target_folders,) ? recordAsRead.target_folders : {},))
-    rows.set(key, rowOfRecord({
-      key,
-      value,
-    },),);
+  const { shelves, libraries, rows, } = theGroupOfRecord({ record, },);
   const { folded, lifted, } = librariesOf(lifts,);
   /**
    The target folders of the planning data's three row sources.

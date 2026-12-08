@@ -49,9 +49,9 @@
   },
   "native/repo_read/the_facts_a_repository_reads.rs": {
     "crate": "cli",
-    "folder": "running_policies_and_settling_their_corrections",
+    "folder": "rules_about_where_a_command_may_run",
     "file": "the_facts_a_repository_reads",
-    "why": "It is the interface a policy asks its repository questions through, and the engine that runs a policy stands in this folder."
+    "why": "The abort and dirty-worktree rules that ask these facts stand in this folder, so the interface they ask a repository through stands where its readers are."
   },
   "native/repo_read/the_fields_and_subject_of_a_commit.rs": {
     "crate": "cli",

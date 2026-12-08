@@ -371,7 +371,7 @@ export async function writeUsesLinks({
 
  @example
  ```ts
- answerLine({ answer, dryRun: true }); // => 'line 327: would write src/native/start_probe/uses/zfs_compatibility_gate -> ../../zfs_compatibility_gate, and delete the line'
+ answerLine({ answer, dryRun: true }); // => 'line 327: would write src/start_probe/uses/zfs_compatibility_gate -> ../../zfs_compatibility_gate, and delete the line'
  ```
  */
 export function answerLine({
