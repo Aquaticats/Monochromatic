@@ -26,6 +26,7 @@ use std::path::{
     PathBuf,
 };
 
+use crate::source_guard::no_lifted_library_file_names_a_program_text_helper_tests::THE_PLANNING_DATA;
 use crate::source_guard::source_scan_banned_lines_tests::{
     HoldingLine,
     lines_holding_one_of,
@@ -214,16 +215,6 @@ const THE_PROGRAMS_OWN: &[&str] = &[
     "crate::foundation::start_directory",
     "crate::service::wait_ceilings",
 ];
-
-/// What:
-///  The plan's placement data:
-///  which crate each module the plan knows goes to,
-///  and the targets each source folder has.
-/// Why:
-///  A file's crate is read from the data,
-///  never from a list kept beside this ban,
-///  so a row the session changes places a file this ban reads without an edit here.
-const THE_PLACEMENT_DATA: &str = "doc/planning/cli-git-source-layout-groups.json";
 
 /// What:
 ///  The folder of the rows the coordinating session decided,
@@ -476,7 +467,7 @@ fn crate_of_a_folder_target(target: &str) -> Option<String> {
 /// ```
 fn the_plan() -> Result<ThePlan, String> {
     let root: PathBuf = repository_root();
-    let data: serde_json::Value = json_at(root.join(THE_PLACEMENT_DATA).as_path())?;
+    let data: serde_json::Value = json_at(root.join(THE_PLANNING_DATA).as_path())?;
     let whole: &serde_json::Map<String, serde_json::Value> = object_at(&data, "the plan's data")?;
     let after: &serde_json::Map<String, serde_json::Value> =
         object_at(member_at(whole, AFTER_THE_REFORMAT)?, AFTER_THE_REFORMAT)?;

@@ -76,8 +76,8 @@ export async function repositoryRootEntries({ root, }: { readonly root: string; 
   const settingsFile = await repositorySettingsFileName({ root, },);
   return [
     'clippy.toml',
-    settingsFile,
     planningDataName,
+    settingsFile,
   ].map(function entryOf(name: string,): SnapshotEntry {
     return {
       from: resolve(
