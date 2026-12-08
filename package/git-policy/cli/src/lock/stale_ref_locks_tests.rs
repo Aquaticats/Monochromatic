@@ -123,8 +123,8 @@ fn ended_pid() -> i64 {
     // ```ts
     // const child = spawnOwned(command);
     // ```
-    let child: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
-        .expect("start true");
+    let child: Child =
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start true");
     let pid: i64 = i64::from(child.id());
     // What: `wait_within` reaps the child on this thread at its bound, so a child the kernel held fails this control
     //       instead of holding the run.

@@ -243,7 +243,8 @@ fn a_merge_names_what_neither_parent_holds_and_each_object_once() {
 /// ```ts
 /// const LFS_FIXTURE_GIT_BOUND = FIXTURE_GIT_BOUND;
 /// ```
-const LFS_FIXTURE_GIT_BOUND: std::time::Duration = crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+const LFS_FIXTURE_GIT_BOUND: std::time::Duration =
+    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// Run Git in `repo` with the author and committer dates fixed to `date` (a raw Unix time and zone).
 fn dated(

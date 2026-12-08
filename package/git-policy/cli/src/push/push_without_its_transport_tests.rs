@@ -16,7 +16,8 @@ use std::path::PathBuf;
 /// ```ts
 /// const PRINTED_COMMAND_BOUND = FIXTURE_GIT_BOUND;
 /// ```
-const PRINTED_COMMAND_BOUND: std::time::Duration = crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+const PRINTED_COMMAND_BOUND: std::time::Duration =
+    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// What:
 ///  A repository on `main`,

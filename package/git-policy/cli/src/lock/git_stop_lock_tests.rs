@@ -87,7 +87,8 @@ const HOLD_DEADLINE: Duration = Duration::from_millis(2500);
 /// ```ts
 /// const FOLLOWING_FETCH_BOUND = FIXTURE_GIT_BOUND;
 /// ```
-const FOLLOWING_FETCH_BOUND: Duration = crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+const FOLLOWING_FETCH_BOUND: Duration =
+    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// The grace after the polite stop request:
 /// the unresponsive holder never answers it,
