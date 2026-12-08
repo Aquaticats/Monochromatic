@@ -111,11 +111,30 @@ fn a_real_shell_reads_each_hostile_value_back_unchanged() {
     for value in values {
         let quoted: String = shell_quote(value);
         let script: String = format!("printf '%s\\0' {quoted}");
-        let output = Command::new("bash")
-            .arg("-c")
-            .arg(script)
-            .output()
-            .expect("bash runs");
+        // What: a `Command` names the program and the words it is started with, and a `mut` binding lets the bound below
+        //       fill its streams in before it runs.
+        // Why:  the shell is started through the same ceiling every other shell of this file is given.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command('bash');
+        // command.arg('-c').arg(script);
+        // ```
+        let mut command: Command = Command::new("bash");
+        command.arg("-c").arg(script.as_str());
+        // What: `output_of_within_bound(&mut command, WORDS_CEILING)` starts the shell, ends it at this file's ceiling,
+        //       and answers its ending and both of its streams.
+        // Why:  a bare `.output()` waits with no end, and a shell that never answers would hold the whole run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const output = outputOfWithinBound(command, WORDS_CEILING);
+        // ```
+        let output = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+            &mut command,
+            WORDS_CEILING,
+        )
+        .expect("bash runs within the ceiling");
         assert!(output.status.success(), "{quoted}");
         let words: Vec<&[u8]> = output
             .stdout

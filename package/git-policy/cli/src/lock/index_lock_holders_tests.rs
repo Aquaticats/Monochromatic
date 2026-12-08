@@ -9,7 +9,8 @@
 use super::*;
 use crate::lock::holder_scan_evidence::Holder;
 use crate::lock::holder_scan_evidence::HolderEvidence;
-/// The holder scan this program hands in, which carries the program's own variable name.
+/// The holder scan this program hands in,
+/// which carries the program's own variable name.
 use crate::lock::index_lock_evidence::the_holder_scan;
 use crate::lock::index_lock_holder_parsers::LsofProcess;
 use crate::lock::index_lock_holder_parsers::matching_holders;
@@ -29,6 +30,21 @@ use crate::lock::proc_fd_holder_scan::{
     is_digit,
     is_pid_name,
 };
+/// What:
+///  The crate's own wait for a child,
+///  given the grace it gives a child it has just killed.
+/// Why:
+///  The holder below is killed by this control and then reaped,
+///  so the grace the crate's wait allows a killed child is the span that reap owes,
+///  and a holder the kernel never lets go cannot hold the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin } from '../process/child-waited-for-within-a-ceiling';
+/// // import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping';
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -549,7 +565,15 @@ fn a_real_child_holding_the_lock_is_found_on_linux() {
     );
     let evidence: HolderEvidence = the_holder_scan(lock.as_path(), device, inode);
     let _ = child.kill();
-    let _ = child.wait();
+    // What: `wait_within(child, STOP_GRACE)` reaps the killed holder within the grace the crate gives a child it has just
+    //       killed.
+    // Why:  a bare `wait()` on a holder the kernel holds would hold this control for ever.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(child, STOP_GRACE);
+    // ```
+    let _ = wait_within(child, STOP_GRACE);
     drop(own_open);
     assert_eq!(evidence.method, "proc-fd");
     assert!(

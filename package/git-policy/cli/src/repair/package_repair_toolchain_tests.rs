@@ -2,6 +2,19 @@
 //! which launcher records are stale,
 //! and the order and gating of the two mpm-shadow runs.
 
+/// What:
+///  The crate's own wait for a child,
+///  given the deadline a child of a test is allowed.
+/// Why:
+///  The short-lived `true` below ends by itself,
+///  and a bare `wait_with_output()` on one that never did would hold the control for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin } from '../process/child-waited-for-within-a-ceiling';
+/// // import { CHILD_TEST_DEADLINE } from '../testing/child-test-process';
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::repair::package_repair_report::{
     Finding,
     Outcome,
@@ -12,6 +25,7 @@ use crate::repair::package_repair_toolchain::install::repair_toolchain;
 use crate::repair::package_repair_toolchain::install::repair_toolchain_awaiting;
 use crate::repair::package_repair_toolchain::launcher_records::stale_launch_records;
 use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -1035,7 +1049,17 @@ fn dead_process_number() -> u32 {
         )
         .expect("a short-lived process");
         let pid: u32 = child.id();
-        let _waited = child.wait_with_output();
+        // What: `wait_within(child, CHILD_TEST_DEADLINE)` reaps the short-lived `true` within the crate's own deadline
+        //       for a child of a test.
+        // Why:  a bare `wait_with_output()` waits with no end.
+        //       No reader of its pipes is owed: this child is started with the standard library's default streams, which
+        //       are this process's own and no pipes of its own, so there is nothing of its to drain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitWithin(child, CHILD_TEST_DEADLINE);
+        // ```
+        let _waited = wait_within(child, CHILD_TEST_DEADLINE);
         if !std::path::Path::new(format!("/proc/{pid}").as_str()).exists() {
             return pid;
         }

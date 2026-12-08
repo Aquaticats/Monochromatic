@@ -30,7 +30,36 @@ use std::time::Duration;
 
 use super::in_a_fixture_root_taking_any_name;
 use crate::foundation::call_catching_panics::call_catching_panics;
+/// What:
+///  `output_of_within_bound` runs a command to its end and ends it at the ceiling it is given,
+///  and the span this crate gives one command a control builds.
+/// Why:
+///  The shell below would otherwise hold the run when it never answers,
+///  and the span it is given is the crate's own bound for one command a control starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { outputOfWithinBound } from '../process/captured-child-run-to-its-end';
+/// // import { FIXTURE_GIT_BOUND } from '../testing/test-support/fixture-git-commands/query-bounds';
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::root_namespace_test_support::in_a_root_namespace_within;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+
+/// What:
+///  How long the shell that reports a started program's capabilities may take before the crate's own wait ends it.
+/// Why:
+///  A `grep` of one status file answers in milliseconds,
+///  and a shell that never answers would hold the whole run;
+///  the value is the span this crate gives one command a control builds (`FIXTURE_GIT_BOUND`),
+///  which its own file sizes on the longest disk stall a trivial command showed on this host,
+///  4.74 s.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const THE_PROGRAM_REPORTS_WITHIN = FIXTURE_GIT_BOUND;
+/// ```
+const THE_PROGRAM_REPORTS_WITHIN: Duration = FIXTURE_GIT_BOUND;
 
 /// The variable that says which half of the deadline control a run is,
 /// set in that control's child alone.
@@ -119,10 +148,28 @@ fn a_program_started_from_the_any_name_root_holds_no_capability() {
 /// }
 /// ```
 fn capabilities_of_a_started_program() -> String {
-    let started: std::process::Output = Command::new("sh")
-        .args(["-c", "grep --extended-regexp ^Cap /proc/self/status"])
-        .output()
-        .expect("the shell that reports its own capabilities runs");
+    // What: a `Command` names the program and the words it is started with, and a `mut` binding lets the bound below
+    //       fill its streams in before it runs.
+    // Why:  the shell is started through the crate's own wait so a shell that never answers ends at a bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('sh');
+    // command.args(['-c', 'grep --extended-regexp ^Cap /proc/self/status']);
+    // ```
+    let mut command: Command = Command::new("sh");
+    command.args(["-c", "grep --extended-regexp ^Cap /proc/self/status"]);
+    // What: `output_of_within_bound(&mut command, THE_PROGRAM_REPORTS_WITHIN)` starts the shell, waits for it within the
+    //       crate's bound for one command a control builds, and answers its ending and both of its streams.
+    // Why:  a bare `.output()` waits with no end, and a shell that never answers would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const started = outputOfWithinBound(command, THE_PROGRAM_REPORTS_WITHIN);
+    // ```
+    let started: std::process::Output =
+        output_of_within_bound(&mut command, THE_PROGRAM_REPORTS_WITHIN)
+            .expect("the shell that reports its own capabilities runs within the bound");
     assert!(
         started.status.success(),
         "the shell that reports its own capabilities succeeds: {}",

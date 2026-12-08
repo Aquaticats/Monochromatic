@@ -97,6 +97,33 @@ use super::child_test_process::{
     the_one_test_it_ran_passed,
     what_the_pipe_holds,
 };
+/// What:
+///  The crate's own wait for a child,
+///  given the ceiling it ends the child at,
+///  and the grace it gives a child it has just killed to be reaped in.
+/// Why:
+///  A child the kernel never lets go holds the run for ever,
+///  and this file's own reap runs after it ended the child itself,
+///  so the grace the crate's wait allows a killed child is the span that reap owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin } from '../process/child-waited-for-within-a-ceiling';
+/// // import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping';
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// What:
+///  `STOP_GRACE` is how long a child that was just killed gets to be reaped,
+///  which is the same span the crate's own stop of a child allows.
+/// Why:
+///  Passing a `Duration` of this file's own would be a number a control picked,
+///  where this is the crate's own bound for exactly this wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const STOP_GRACE = Duration.seconds(5);
+/// ```
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 
 /// What:
 ///  Wait,
@@ -260,7 +287,17 @@ pub(crate) fn passed_after_being_told(
             // The child is killed and then reaped, so the group the thread's fixtures own holds no process the
             // control lost.
             let _killed: std::io::Result<()> = child.kill();
-            let _reaped: std::io::Result<ExitStatus> = child.wait();
+            // What: `wait_within(child, STOP_GRACE)` is the crate's own wait for a child, given the grace it gives a
+            //       child that was just killed.
+            // Why:  the child is already gone or the kernel is holding it, and a bare `wait()` on a child the kernel
+            //       never lets go would hold this run for ever; a child still there at the grace is handed to the
+            //       crate's reaper and the error below says what was waited for.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const reaped = waitWithin(child, STOP_GRACE);
+            // ```
+            let _reaped: std::io::Result<ExitStatus> = wait_within(child, STOP_GRACE);
             panic!(
                 "the child test {name} did not end within {} s of its end being asked for, so it was killed",
                 CHILD_TEST_DEADLINE.as_secs_f64()

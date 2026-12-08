@@ -25,6 +25,27 @@ const FUTURES: usize = 4;
 /// so a run that runs the futures one after another fails rather than hangs.
 const PATIENCE: Duration = Duration::from_secs(20);
 
+/// What:
+///  The deadline by which every future of a wave must have reached the barrier,
+///  before the control fails.
+/// Why:
+///  The other side of that wait is a future this control has already started on its own runtime,
+///  so the wait ends on that future's arrival and only a future that never runs spends this window
+///  (the reason `service/service_busy_tests.rs` gives its own rendezvous);
+///  the value is the patience the crate's own rendezvous gives an arrival
+///  (`testing/parallel_test_support.rs`,
+///  `PATIENCE`:
+///  10 s),
+///  and it stays shorter than this file's own `PATIENCE` around the whole wave,
+///  so a wave whose futures never overlap fails at the barrier with its own sentence
+///  rather than at the timeout around the wave.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const WAVE_DEADLINE = RENDEZVOUS_PATIENCE;
+/// ```
+const WAVE_DEADLINE: Duration = crate::testing::parallel_test_support::PATIENCE;
+
 /// A runtime of this thread,
 /// which polls every future of a wave.
 fn runtime() -> tokio::runtime::Runtime {
@@ -38,7 +59,29 @@ fn runtime() -> tokio::runtime::Runtime {
 /// it joins the others at a barrier of all of them,
 /// so it answers only when every future is in flight at the same time.
 async fn joins_the_wave((barrier, amount): (Arc<tokio::sync::Barrier>, usize)) -> usize {
-    let _everyone_here: tokio::sync::BarrierWaitResult = barrier.wait().await;
+    // What: `tokio::time::timeout(WAVE_DEADLINE, barrier.wait())` waits at a barrier of all the futures, and gives the
+    //       wait up at `WAVE_DEADLINE` instead of waiting for ever.
+    // Why:  the barrier still opens only when every future is in flight at the same time, so the wait keeps exactly what
+    //       this control proves; only a wave that never overlaps reaches the deadline.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const everyoneHere = await withDeadline(WAVE_DEADLINE, barrier.wait());
+    // ```
+    let everyone_here: Result<tokio::sync::BarrierWaitResult, tokio::time::error::Elapsed> =
+        tokio::time::timeout(WAVE_DEADLINE, barrier.wait()).await;
+    // What: the deadline running out is the failure this control is about, so the answer names the wave it waited for.
+    // Why:  a value handed back after a wave that never overlapped would pass a control that proved nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!everyoneHere.ok) throw new Error(`no wave of ${FUTURES} futures reached the barrier`);
+    // ```
+    assert!(
+        everyone_here.is_ok(),
+        "no wave of {FUTURES} futures reached the barrier within {WAVE_DEADLINE:?}, so the futures did not run at the same \
+         time"
+    );
     return amount * 10;
 }
 

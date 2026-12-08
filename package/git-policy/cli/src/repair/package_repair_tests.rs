@@ -11,6 +11,19 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
+/// What:
+///  `output_of_within_bound` runs a command to its end and ends it at the ceiling it is given,
+///  and `FIXTURE_GIT_BOUND` is the span this crate gives one real-Git query of a control.
+/// Why:
+///  The `git init` below would otherwise hold the whole control when Git never answers,
+///  and that span is the crate's own bound for exactly the kind of query this is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { outputOfWithinBound } from '../process/captured-child-run-to-its-end';
+/// // import { FIXTURE_GIT_BOUND } from '../testing/test-support/fixture-git-commands/query-bounds';
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repair::package_repair_report::{
     Outcome,
     Tool,
@@ -26,6 +39,7 @@ use crate::testing::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 use crate::testing::test_support::git_context;
 use std::ffi::OsString;
@@ -672,12 +686,30 @@ fn a_repair_no_service_took_runs_here_and_leaves_no_record() {
 /// Make the scene's destination a Git repository,
 /// so the add can name the common directory a record lives in.
 fn a_repository_at(scene: &Scene) {
+    // What: a `Command` names the program and the words it is started with, and a `mut` binding lets the bound below
+    //       fill its streams in before it runs.
+    // Why:  the fixture Git is started through the crate's own wait so a Git that never answers ends at a bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command(REAL_GIT);
+    // command.args(['init', '--quiet', '--initial-branch=main']).currentDir(scene.destination);
+    // ```
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    command
+        .args(["init", "--quiet", "--initial-branch=main"])
+        .current_dir(scene.destination.as_path());
+    // What: `output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)` runs the fixture Git and ends it at the bound the
+    //       crate gives one real-Git query of a control.
+    // Why:  a bare `.output()` waits with no end, and a Git that never answers would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const made = outputOfWithinBound(command, FIXTURE_GIT_BOUND);
+    // ```
     let made: std::process::Output =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT)
-            .args(["init", "--quiet", "--initial-branch=main"])
-            .current_dir(scene.destination.as_path())
-            .output()
-            .expect("git runs");
+        output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("git runs within the bound");
     assert!(
         made.status.success(),
         "{}",

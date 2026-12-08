@@ -56,6 +56,16 @@ use super::child_test_process::{
     ProgramRunningTheTest,
     passed,
 };
+/// What:
+///  `output_of_within_bound` runs a command to its end and ends it at the ceiling it is given.
+/// Why:
+///  The `unshare` probe below would otherwise hold every namespace control of this crate when it never answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { outputOfWithinBound } from '../process/captured-child-run-to-its-end';
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;
 /// `Duration` is a span,
@@ -104,6 +114,10 @@ pub(crate) fn in_a_root_namespace(
 ///  The namespace is asked about before a control's own child starts:
 ///  a child started on a host that refuses it is an `unshare` whose refusal reaches a control reading a pipe
 ///  as nothing at all.
+///  A probe the crate's own bound ends before it answers is read as that same refusal,
+///  and never as a panic:
+///  every namespace control of this crate reads this one answer,
+///  so a panic here would fail all of them on a host that would have skipped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,17 +127,54 @@ pub(crate) fn this_host_makes_user_namespaces(
     test: &str,
     switches: &[&str],
 ) -> bool {
-    let probe: std::process::Output = std::process::Command::new(UNSHARE)
-        .args(switches)
-        .arg("/bin/true")
-        .output()
-        .expect("unshare runs");
-    if probe.status.success() {
+    // What: a `Command` names the program and the words it is started with, and a `mut` binding lets the bound below
+    //       fill its streams in before it runs.
+    // Why:  `unshare` is started through the crate's own wait so a probe that never answers ends at a bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('unshare');
+    // command.args([...switches, '/bin/true']);
+    // ```
+    let mut command: std::process::Command = std::process::Command::new(UNSHARE);
+    command.args(switches).arg("/bin/true");
+    // What: `output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)` starts the probe, waits for it within the crate's
+    //       own deadline for a child of a test, and answers its ending and both of its streams, or the error of a probe
+    //       the bound ended before the host answered.
+    // Why:  a bare `.output()` waits with no end, and a bound that runs out here is the host refusing a namespace, so
+    //       the error takes the refusal's path below instead of failing every namespace control of this crate.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const probe = outputWithinBound(command, CHILD_TEST_DEADLINE);   // an error when the bound ran out
+    // ```
+    let probe: std::io::Result<std::process::Output> =
+        output_of_within_bound(&mut command, CHILD_TEST_DEADLINE);
+    // What: the host allowed the namespace when the probe ended successfully before its bound.
+    // Why:  `unshare` answers 0 only when `/bin/true` really ran inside the namespace it made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (probe.ok && probe.status.success) return true;
+    // ```
+    if let Ok(answered) = &probe
+        && answered.status.success()
+    {
         return true;
     }
-    let said: String = String::from_utf8_lossy(probe.stderr.as_slice())
-        .trim()
-        .to_string();
+    // What: what the refusal says: the probe's own standard error, or the crate's sentence naming the bound that ran out.
+    // Why:  the reader of the message has to know whether the host refused or never answered in time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = probe.ok ? probe.stderr.trim() : probe.error.message;
+    // ```
+    let said: String = match &probe {
+        Ok(answered) => String::from_utf8_lossy(answered.stderr.as_slice())
+            .trim()
+            .to_string(),
+        Err(unanswered) => unanswered.to_string(),
+    };
     let acknowledged: bool = std::env::var_os(NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE)
         .is_some_and(|value| {
             return !value.is_empty();

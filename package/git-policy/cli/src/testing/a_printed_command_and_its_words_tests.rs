@@ -8,7 +8,48 @@ use super::{
     every_value,
     the_words,
 };
+/// What:
+///  `output_of_within_bound` runs a command to its end and ends it at the ceiling it is given,
+///  and answers what it wrote and how it ended.
+/// Why:
+///  A shell this control starts would otherwise hold the run when it never answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { outputOfWithinBound } from '../process/captured-child-run-to-its-end';
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+/// What:
+///  `FIXTURE_GIT_BOUND` is the span this crate gives one command a control builds,
+///  sized on the longest disk stall a trivial command showed on this host (4.74 s).
+/// Why:
+///  A `Duration` this file picked would be a number a control guessed,
+///  and this is the crate's own bound for the same kind of child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { FIXTURE_GIT_BOUND } from '../testing/test-support/fixture-git-commands/query-bounds';
+/// ```
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::process::Command;
+/// `Duration` is a span of time,
+/// which is the type of the bound below.
+use std::time::Duration;
+
+/// What:
+///  How long the `bash` of this file may take to print one quoted word before the crate's own wait ends it.
+/// Why:
+///  The shell of a `printf` answers in milliseconds,
+///  and a shell that never answers would hold the whole run;
+///  the value is the span this crate gives one command a control builds (`FIXTURE_GIT_BOUND`),
+///  which its own file sizes on the longest disk stall a trivial command showed on this host,
+///  4.74 s.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const THE_SHELL_ANSWERS_WITHIN = FIXTURE_GIT_BOUND;
+/// ```
+const THE_SHELL_ANSWERS_WITHIN: Duration = FIXTURE_GIT_BOUND;
 
 /// What:
 ///  The bytes a real `bash` hands a program for one quoted word,
@@ -24,11 +65,27 @@ use std::process::Command;
 /// ```
 fn from_bash(quoted: &str) -> Vec<u8> {
     let script: String = format!("printf '%s\\0' {quoted}");
-    let ran = Command::new("bash")
-        .arg("-c")
-        .arg(script.as_str())
-        .output()
-        .expect("bash runs");
+    // What: a `Command` names the program and the words it is started with, and a `mut` binding lets the bound below
+    //       fill its streams in before it runs.
+    // Why:  the shell is started through the crate's own wait so a shell that never answers ends at a bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('bash');
+    // command.arg('-c').arg(script);
+    // ```
+    let mut command: Command = Command::new("bash");
+    command.arg("-c").arg(script.as_str());
+    // What: `output_of_within_bound(&mut command, THE_SHELL_ANSWERS_WITHIN)` starts the shell, waits for it within the
+    //       crate's bound for one command a control builds, and answers its ending and both of its streams.
+    // Why:  a bare `.output()` waits with no end, and a shell that never answers would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ran = outputOfWithinBound(command, THE_SHELL_ANSWERS_WITHIN);
+    // ```
+    let ran: std::process::Output = output_of_within_bound(&mut command, THE_SHELL_ANSWERS_WITHIN)
+        .expect("bash runs within the bound");
     assert!(
         ran.status.success(),
         "{script}: {}",

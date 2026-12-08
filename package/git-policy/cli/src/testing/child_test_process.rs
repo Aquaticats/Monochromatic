@@ -37,6 +37,23 @@
 //! ```
 
 /// What:
+///  The crate's own wait for a child,
+///  given the ceiling it ends the child at,
+///  and the grace it gives a child it has just killed to be reaped in.
+/// Why:
+///  `finished` ends a child that outlived its deadline and then reaps it,
+///  so the grace the crate's wait allows a killed child is the span that reap owes,
+///  and a child the kernel never lets go is handed to the reaper instead of holding the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin } from '../process/child-waited-for-within-a-ceiling';
+/// // import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping';
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// `STOP_GRACE` is how long a child that was just killed gets to be reaped.
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+/// What:
 ///  `OsStr` is borrowed operating-system text of raw bytes (sibling:
 ///  `String`,
 ///  an owned UTF-8 buffer).
@@ -414,7 +431,16 @@ pub(crate) fn finished(request: ChildTest<'_>) -> Option<Output> {
         if begun.elapsed() >= deadline {
             // The child is killed and then reaped, so the group `spawn_owned` owns holds no process the control lost.
             let _killed: std::io::Result<()> = child.kill();
-            let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+            // What: `wait_within(child, STOP_GRACE)` reaps the killed child within the grace the crate gives a child it
+            //       has just killed.
+            // Why:  a bare `wait()` on a child the kernel holds would hold the whole run, and this control has already
+            //       answered nothing at its deadline, so nothing of it may wait without an end.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // waitWithin(child, STOP_GRACE);
+            // ```
+            let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, STOP_GRACE);
             return None;
         }
         std::thread::sleep(LOOK_EVERY);

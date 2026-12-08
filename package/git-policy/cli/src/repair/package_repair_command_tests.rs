@@ -115,7 +115,8 @@ fn limits(window: Duration) -> ToolLimits {
 ///  which is neither the quiet window nor the program's own figure.
 const CONNECTED: Duration = Duration::from_millis(400);
 
-/// How long a control waits for the stand-in's connection to arrive, which only stops a hang.
+/// How long a control waits for the stand-in's connection to arrive,
+/// which only stops a hang.
 const CONNECTION_PATIENCE: Duration = Duration::from_secs(20);
 
 /// The pause between two looks for the stand-in's connection.
@@ -309,7 +310,8 @@ fn stops_a_program_that_shows_no_sign_of_work_for_its_window() {
 ///  and not at the quiet window.
 /// Why:
 ///   The window is the program's figure and it arrives as a value of the request since this round
-///   (`package_repair_request.rs`, `connected_window`):
+///   (`package_repair_request.rs`,
+///  `connected_window`):
 ///   a library that read the program's ceiling would name a program that is not beside it.
 ///  The stand-in opens a connection to a listener this control holds and then says nothing,
 ///  so a look at the tree finds one connection open and no work.
@@ -995,14 +997,22 @@ fn a_stopped_tool_is_reaped_through_the_budgeted_reaper_after_its_output_is_rele
             start: A_START_NO_CONTROL_REACHES,
             notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
-        &async |mut leader: Child, captured: &Capture| -> bool {
+        &async |leader: Child, captured: &Capture| -> bool {
             calls.set(calls.get() + 1);
             let tool_had_written: bool = written.exists();
             let emptied: bool = captured.snapshot(1024).stdout.is_empty();
             *verdict.borrow_mut() = format!("written={tool_had_written} emptied={emptied}");
-            // A leader that does not end is the reaper's to wait for: this one is reaped here.
-            let _ended = leader.wait();
-            return false;
+            // What: `reap_within_stop_grace(leader, captured)` is the crate's own reaper for a stopped leader: it waits
+            //       for the leader within the grace the crate gives a child it has just killed, and hands one the kernel
+            //       holds to a task of the runtime that reaps it later.
+            // Why:  the reaper is the thing this control proves the repair calls, so it reaps the way the crate's own
+            //       one does, and a bare `leader.wait()` on a leader the kernel never lets go would hold the whole run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return reapWithinStopGrace(leader, captured); // false: a task of the runtime reaps it later
+            // ```
+            return reap_within_stop_grace(leader, captured).await;
         },
     ))
     .expect("the runtime runs the tool");
@@ -1063,12 +1073,19 @@ fn a_wait_that_fails_stops_the_tool_and_releases_its_output() {
             start: A_START_NO_CONTROL_REACHES,
             notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
-        &async |mut leader: Child, captured: &Capture| -> bool {
+        &async |leader: Child, captured: &Capture| -> bool {
             calls.set(calls.get() + 1);
             *verdict.borrow_mut() =
                 format!("emptied={}", captured.snapshot(1024).stdout.is_empty());
-            let _ended = leader.wait();
-            return false;
+            // What: the crate's own reaper for a stopped leader, on the runtime, within the grace it gives a child it has
+            //       just killed.
+            // Why:  a leader that does not end is this reaper's to wait for, and a bare `leader.wait()` would hold the run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return reapWithinStopGrace(leader, captured);
+            // ```
+            return reap_within_stop_grace(leader, captured).await;
         },
     ))
     .expect("the runtime runs the tool");

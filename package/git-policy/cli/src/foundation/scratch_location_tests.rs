@@ -18,6 +18,21 @@ use crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 ///  which the places' own file no longer holds.
 use crate::foundation::scratch_location_renewal::renew;
 use crate::foundation::time_spent_outside_the_phases::outside_the_phases;
+/// What:
+///  The crate's own wait for a child,
+///  given the deadline a child of a test is allowed,
+///  which is the crate's own bound for a child a control started and that ends by itself.
+/// Why:
+///  The `sh` below ends once the control lets it go on,
+///  and a bare `wait()` on one that never did would hold the control for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin } from '../process/child-waited-for-within-a-ceiling';
+/// // import { CHILD_TEST_DEADLINE } from '../testing/child-test-process';
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -829,8 +844,14 @@ fn a_write_to_a_scratch_file_after_it_was_emptied_lands_at_the_start_and_leaves_
         .args(["-c", script.as_str()])
         .current_dir(root.as_path())
         .stderr(for_child);
-    let mut child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    // What: the child's handle, which the bounded wait below takes by value, so no `mut` binding is needed.
+    // Why:  a child the test thread's fixtures own is waited for through the crate's own helper.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawnOwned(command);
+    // ```
+    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
     // The child writes to its standard error, which is the file; wait until its first line is there.
     let began: std::time::Instant = std::time::Instant::now();
     while file.metadata().expect("metadata").len() == 0 {
@@ -842,7 +863,20 @@ fn a_write_to_a_scratch_file_after_it_was_emptied_lands_at_the_start_and_leaves_
     }
     file.set_len(0).expect("empty the file");
     std::fs::write(&go, b"").expect("the signal to go on");
-    assert!(child.wait().expect("the child ends").success());
+    // What: `wait_within(child, CHILD_TEST_DEADLINE)` waits for the child that was told to go on within the crate's own
+    //       deadline for a child of a test, and hands a child the kernel holds to the crate's reaper.
+    // Why:  the child ends by itself once it sees the file above, and a bare `wait()` on one that never ends would hold
+    //       the control for ever.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(waitWithin(child, CHILD_TEST_DEADLINE).success);
+    // ```
+    assert!(
+        wait_within(child, CHILD_TEST_DEADLINE)
+            .expect("the child ends")
+            .success()
+    );
     file.seek(SeekFrom::Start(0)).expect("seek");
     let mut read: Vec<u8> = Vec::new();
     file.read_to_end(&mut read).expect("read");

@@ -13,8 +13,28 @@
 //! because a look adds up every task of this process and a threaded run shares it (issue 6486).
 
 use super::one_look::look;
+/// What:
+///  The crate's own wait for a child,
+///  given the ceiling it ends the child at,
+///  the grace it gives a child it has just killed,
+///  work run on a thread under a deadline,
+///  and the crate's own deadline for a child of a test.
+/// Why:
+///  The helper control below ends its `sleep` itself and then reaps it,
+///  and the shell of the pipe-holder control would otherwise wait with no end,
+///  so both take the crate's own bounds rather than a number this file picked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin } from '../process/child-waited-for-within-a-ceiling';
+/// // import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping';
+/// // import { CHILD_TEST_DEADLINE } from './child_test_process';
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::thread_quiet::current_thread_id;
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::push::push_progress_meter::SAMPLE_INTERVAL;
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::disposable_test_folders::{
     arm_watchdog,
     fixture,
@@ -817,14 +837,30 @@ fn the_started_process_verdict() -> Vec<String> {
             "this system counts no task's work, so nothing is measured",
         )];
     };
-    let mut child: std::process::Child =
+    // What: the child's handle, which the bounded wait below takes by value, so no `mut` binding is needed.
+    // Why:  the wait that ends it is the crate's own, and it owns the child from here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawnOwned(new Command('sleep', ['60']));
+    // ```
+    let child: std::process::Child =
         match spawn_owned(std::process::Command::new("sleep").arg("60")) {
             Ok(child) => child,
             Err(error) => return vec![format!("a child of this process starts: {error}")],
         };
     let looked: Option<Look> = look(reader);
     let killed: std::io::Result<()> = child.kill();
-    let reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    // What: `wait_within(child, STOP_GRACE)` reaps the killed child within the grace the crate gives a child it has just
+    //       killed, instead of a bare `wait()` that ends only when the kernel lets the child go.
+    // Why:  a helper process that the kernel holds would otherwise hold this control for ever, and the failure below
+    //       names what could not be reaped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOP_GRACE);
+    // ```
+    let reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, STOP_GRACE);
     let mut failures: Vec<String> = Vec::new();
     if let Err(error) = killed {
         failures.push(format!("the child is killed: {error}"));
@@ -1366,13 +1402,40 @@ fn child_that_leaves_a_pipe_holder() {
     // so the holder outlives this child and keeps the child's output open.
     // The parent ends the holder once it has read the line,
     // so nothing of the run outlives the control.
-    let shell: std::process::ExitStatus = std::process::Command::new("sh")
-        .args([
-            "-c",
-            format!("sleep {} & echo \"holder $!\"", PIPE_HOLDER_LIFE.as_secs()).as_str(),
-        ])
-        .status()
-        .expect("a shell starts a process that holds this child's output");
+    // What: a `Command` names the program and the words it is started with, and a `mut` binding lets the wait below
+    //       take it by value.
+    // Why:  the shell's own standard streams must stay this child's, because the holder it starts has to inherit them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('sh');
+    // command.args(['-c', `sleep ${PIPE_HOLDER_LIFE} & echo "holder $!"`]);
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("sh");
+    command.args([
+        "-c",
+        format!("sleep {} & echo \"holder $!\"", PIPE_HOLDER_LIFE.as_secs()).as_str(),
+    ]);
+    // What: `finished_within_at(CHILD_TEST_DEADLINE, move || command.status())` runs the shell on a thread of its own
+    //       under the crate's deadline for a child of a test, and answers its ending or nothing when the deadline
+    //       passed.
+    // Why:  a bare `.status()` waits with no end. The shell's streams are not captured here:
+    //       the holder it starts in the background has to inherit this child's own standard output for the pipe to
+    //       stay open after the shell is gone, and a captured run (`output_of_within_bound`) would move that pipe onto
+    //       a file of its own and leave nothing for the holder to hold.
+    //       No reader of a pipe is owed here: nothing reads the shell's words, and the line it prints is read by the
+    //       control above from this child's own output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shell = finishedWithinAt(CHILD_TEST_DEADLINE, () => command.status());   // undefined at the deadline
+    // ```
+    let shell: std::process::ExitStatus =
+        crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+            CHILD_TEST_DEADLINE,
+            move || command.status(),
+        )
+        .expect("a shell starts a process that holds this child's output, within the crate's deadline for a child test");
     assert!(
         shell.success(),
         "the shell that starts the holder ended with {shell}"

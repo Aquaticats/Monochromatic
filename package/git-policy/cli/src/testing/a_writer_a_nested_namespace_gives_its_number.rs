@@ -107,6 +107,33 @@ use super::child_test_process::{
 /// ```
 use super::root_namespace_test_support::this_host_makes_user_namespaces;
 /// What:
+///  The crate's own wait for a child,
+///  given the ceiling it ends the child at,
+///  and the grace it gives a child it has just killed to be reaped in.
+/// Why:
+///  This file's `Drop` ends the writer itself and then reaps it,
+///  and neither step may hold a control that is already unwinding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin } from '../process/child-waited-for-within-a-ceiling';
+/// // import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping';
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// What:
+///  `STOP_GRACE` is how long a child that was just killed gets to be reaped,
+///  the span the crate's own stop of a child allows.
+/// Why:
+///  The writer is killed a line above the reap,
+///  so this is the crate's bound for exactly that wait
+///  and not a number this file picked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const STOP_GRACE = Duration.seconds(5);
+/// ```
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+/// What:
 ///  The process table the outer half reads,
 ///  which is the one this process and every control of this crate see.
 /// Why:
@@ -485,7 +512,16 @@ impl Drop for AWriterInANamespaceOfItsOwn {
         // Nothing of this control's may outlive it: a child that did not end in its own window is killed, and the
         // thread's fixtures end what is left of its group.
         let _killed: std::io::Result<()> = child.kill();
-        let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+        // What: `wait_within(child, STOP_GRACE)` reaps the killed writer within the grace the crate gives a child it
+        //       has just killed, and hands a writer the kernel will not let go to the crate's reaper.
+        // Why:  a `drop` that waited for ever on a writer the kernel holds would hold a control that is already
+        //       unwinding, which is exactly what this `Drop` exists to prevent.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitWithin(child, STOP_GRACE);
+        // ```
+        let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, STOP_GRACE);
     }
 }
 
