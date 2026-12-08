@@ -65,7 +65,7 @@ use crate::checkout_boot_units::boot_unit_names::{
 };
 use crate::checkout_boot_units::unit_text_sections::unit_files_of;
 use crate::testing::test_process_owner::spawn_owned;
-use crate::testing::test_support::finished_within_at;
+use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
 use std::path::PathBuf;
 use std::process::{
     Command,

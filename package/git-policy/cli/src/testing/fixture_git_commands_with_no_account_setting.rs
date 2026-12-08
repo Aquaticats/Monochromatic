@@ -16,12 +16,10 @@
 use crate::testing::test_support::REAL_GIT;
 /// The bound and the bounded query every fixture Git run here goes through:
 /// the query ends a Git that never answers, and answers what a descendant of it still holds.
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    QueryAnswer,
-    QueryEnding,
-    real_git_within,
-};
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
 /// `OsStr` is borrowed operating-system text (siblings:
 /// `OsString`,
 /// which owns its bytes,

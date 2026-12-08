@@ -3,7 +3,7 @@
 //! and the block boundaries.
 
 use super::*;
-use crate::testing::test_support::finished_within;
+use crate::testing::test_support::test_support_wait_bounds::finished_within;
 
 /// Lowercase hexadecimal text of a digest.
 fn hex(bytes: &[u8]) -> String {

@@ -22,12 +22,10 @@
 #![cfg(unix)]
 
 use crate::testing::test_support::REAL_GIT;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    QueryAnswer,
-    QueryEnding,
-    real_git_within,
-};
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::io::{

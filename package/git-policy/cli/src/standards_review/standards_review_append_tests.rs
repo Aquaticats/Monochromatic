@@ -7,11 +7,9 @@
 
 use super::*;
 use crate::standards_review::standards_review_entry::SHORT_SHA_LENGTH;
-use crate::testing::disposable_test_folders::{
-    finished_within_at,
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;

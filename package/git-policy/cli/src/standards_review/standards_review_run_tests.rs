@@ -14,7 +14,7 @@ use crate::standards_review::standards_review_run_options::NO_KEY_MESSAGE;
 use crate::standards_review::standards_review_run_options::ReviewOptions;
 use crate::standards_review::standards_review_run_options::full_review_requested;
 use crate::standards_review::standards_review_run_options::options_from_environment;
-use crate::testing::test_support::finished_within_at;
+use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
 use std::time::Duration;
 
 /// Wait for this control's other caller at `barrier`, within the window both are given.

@@ -2,6 +2,8 @@
 //! where they live and that they go away however their test ends (issue 1809).
 
 use super::*;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::disposable_test_folders::QUIET_WINDOW;
 use crate::testing::disposable_test_folders::fixture;
 use crate::testing::disposable_test_folders::remove;
@@ -20,8 +22,6 @@ use crate::testing::test_support::test_support_wait_bounds::WAIT_LOOK_EVERY;
 use crate::testing::test_support::test_support_wait_bounds::WaitingFor;
 use crate::testing::test_support::test_support_wait_bounds::wait_until;
 use crate::testing::test_support::test_support_wait_bounds::wait_until_for;
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use std::path::PathBuf;
 use std::process::Child;
 

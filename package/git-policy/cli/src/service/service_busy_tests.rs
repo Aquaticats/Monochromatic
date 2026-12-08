@@ -14,7 +14,7 @@ use crate::service::service_busy_answers_and_name_checks::{
     WITHDRAWN,
 };
 use crate::service::service_busy_withdrawals_beside_a_stuck_write::WITHDRAWALS_CEILING;
-use crate::testing::test_support::finished_within_at;
+use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
 
 /// A threshold below any step's age,
 /// so a step counts as stuck at once.
