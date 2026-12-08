@@ -289,8 +289,8 @@ fn every_excuse_takes_one_statement() {
             .count();
         if taken != 1 {
             stale.push(format!(
-                "{}:{} takes {taken} statements",
-                entry.file, entry.line
+                "{}:{} takes {taken} statements ({})",
+                entry.file, entry.line, entry.why
             ));
         }
     }
