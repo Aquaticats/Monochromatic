@@ -467,7 +467,11 @@ on the tree at the tip of this branch:
 - `mise run //package/git-policy/cli:format:rust -- --check` exited 0 and printed nothing (`format-rust-check-step-7.txt`).
 
 - The crate's own work ran on a rented machine,
-  per the project's decision:
+  per the project's decision.
+  Each test call is `mise run //package/git-policy/cli:native:rented:test`,
+  whose own line carries `--no-fail-fast` (`mise.toml`,
+  `native:test:host`'s words),
+  so every failure of a run is reported and none is lost to a stop:
   `native:rented:check` exited 0 in 359 s (`rented-check-fs-r1.txt`),
   `native:rented:clippy` exited 0 in 159 s (`rented-clippy-fs-r1.txt`),
   and `native:rented:test -- fs-r1 source_guard` exited 0 with `Summary [ 22.266s] 272 tests run: 272 passed, 12331 skipped` (`rented-test-source-guard-fs-r1.txt`).
@@ -513,8 +517,8 @@ by `git diff --numstat origin/main...HEAD` at the tip:
   and `e2e/zfs-step-22-measurements-guest.ts` 0 and 9;
 
 - the two Markdown files,
-  628 added and 13 removed:
-  this page 612 and 0,
+  632 added and 13 removed:
+  this page 616 and 0,
   and `e2e/README.md` 16 and 13;
 
 - the one test file,
