@@ -5486,7 +5486,7 @@
       ],
       "commit_build_part_durations": [
         "cli",
-        "the_commit_command",
+        "log_lines_of_the_commit_service",
         "commit_build_part_durations"
       ],
       "commit_command": [
@@ -6951,7 +6951,7 @@
       ],
       "lfs_pre_push": [
         "cli",
-        "uploading_large_files",
+        "pushing_what_the_commit_service_saved",
         "when_a_push_needs_the_large_file_upload"
       ],
       "lfs_program_search": [
@@ -8906,7 +8906,7 @@
       ],
       "repo_read_adapter": [
         "cli",
-        "what_the_wrapper_asks_git_about_a_repository",
+        "answering_questions_without_starting_git",
         "answer_shapes_built_from_a_repository_layout"
       ],
       "repo_read_config_list": [
@@ -8973,6 +8973,11 @@
         "cli",
         "reading_saved_commits_and_files",
         "object_shapes_and_zlib"
+      ],
+      "repo_read_object_format": [
+        "cli",
+        "finding_the_git_folders",
+        "repo_read_object_format"
       ],
       "repo_read_odb": [
         "cli",
@@ -9476,7 +9481,7 @@
       ],
       "service_client_connect_within_a_bound": [
         "cli",
-        "asking_the_commit_service_to_save_a_commit",
+        "naming_the_service_of_one_worktree",
         "service_client_connect_within_a_bound"
       ],
       "service_client_interrupted": [
@@ -9486,8 +9491,13 @@
       ],
       "service_client_listen_and_ask_to_retire": [
         "cli",
-        "asking_the_commit_service_to_save_a_commit",
+        "naming_the_service_of_one_worktree",
         "service_client_listen_and_ask_to_retire"
+      ],
+      "service_client_listen_and_ask_to_retire_write_within": [
+        "cli",
+        "naming_the_service_of_one_worktree",
+        "service_client_listen_and_ask_to_retire_write_within"
       ],
       "service_client_reach_service": [
         "cli",
@@ -9661,7 +9671,7 @@
       ],
       "service_index_found": [
         "cli",
-        "holding_the_index_lock_for_the_commit_service",
+        "finding_who_holds_a_lock_file",
         "what_waiting_for_the_lock_found"
       ],
       "service_index_hold": [
@@ -9766,7 +9776,7 @@
       ],
       "service_journal_record_age": [
         "cli",
-        "log_lines_of_the_commit_service",
+        "landing_commits",
         "service_journal_record_age"
       ],
       "service_journal_restored_at_start": [
@@ -9976,7 +9986,7 @@
       ],
       "service_object_questions_left_to_git": [
         "cli",
-        "landing_commits",
+        "state_shared_by_preparing_and_landing_a_commit",
         "service_object_questions_left_to_git"
       ],
       "service_own_socket_of_a_retire_that_served_nothing": [
@@ -10286,7 +10296,7 @@
       ],
       "service_work_common_directory": [
         "cli",
-        "after_commit_work_of_the_service",
+        "finding_the_git_folders",
         "service_work_common_directory"
       ],
       "service_work_drain_deletes_subvolumes": [
@@ -10516,7 +10526,7 @@
       ],
       "side_reference_written_here": [
         "cli",
-        "landing_commits",
+        "state_shared_by_preparing_and_landing_a_commit",
         "side_reference_written_here"
       ],
       "signal_relay": [
