@@ -4906,7 +4906,7 @@ and a copy that stops there rolls nothing back,
 because the names it would remove were made in the directory that is gone.
 The Cargo prewarm's filling proves the directory its record names is still a registration of this repository before it
 makes any directory there and again before every workspace it fills
-(`src/repair/package_repair_prewarm_job.rs`),
+(`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job.rs`),
 and it settles as skipped when that directory is no worktree of this repository any more,
 so a worktree a removal took between the queue and the drain does not get its folder put back.
 
@@ -8991,7 +8991,7 @@ the two tokens that end Git's own `parse-options`:
 a destination literally named `--no-checkout` stands after `--end-of-options`,
 where Git checks the worktree out,
 and a repair of that worktree runs as for any other checkout
-(`src/repair/package_repair_request.rs`,
+(`src/fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_request.rs`,
 `RepairSwitch::from_arguments`).
 
 The two facts Git is asked for on the repair's behalf,
@@ -9283,7 +9283,7 @@ The record's own count of tries bounds the retries (`MAX_TRIES`,
 `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/work_item_recovery.rs`),
 and the round that ran the tool keeps the reason it gave in a file of its own,
 `<git dir>/monochromatic-git-policy-cli/relink-failures/<record id>`
-(`src/repair/package_repair_relink_failure.rs`),
+(`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_failure.rs`),
 replaced by the next try's reason.
 A record whose tries run out is given up on by the recovery,
 which never saw the tool's answer,
@@ -9386,7 +9386,7 @@ because `Command::spawn` returns only after the child's own `exec`,
 which can wait in the kernel with no end on a mount that stopped answering,
 and the quiet window,
 the ceiling and the notice below are all read from a clock the run has not reached while that wait stands
-(`src/repair/package_repair_start.rs`,
+(`src/fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_start.rs`,
 `start_within`).
 The start runs on a job of the blocking pool,
 so a start that does not answer holds no worker of the runtime.
@@ -9417,7 +9417,7 @@ says once on standard error which program it is,
 its arguments,
 the worktree it runs in,
 and both bounds that end it
-(`src/repair/package_repair_command.rs`).
+(`src/fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_command.rs`).
 That line is a notice and not a bound:
 nothing ends at it,
 and the quiet window and the ceiling above it are what end a tool.
@@ -13719,7 +13719,7 @@ of the review call and of the whole review).
   because a query is read-only and stopping one is safe;
   without that fallback a hung query was waited for for good,
   and the push worker and its repository's drain behind it.
-- A package-manager tool of the worktree repair (`src/repair/package_repair_command.rs`) is judged on its process
+- A package-manager tool of the worktree repair (`src/fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_command.rs`) is judged on its process
   group's
   leader with a window of 600 seconds,
   and ends with its whole process group;
@@ -21717,7 +21717,7 @@ one place of the process's bound on blocking jobs stays free of every slow kind
 `run_a_slow_job_within_the_budget` in `blocking_jobs_within_the_budget.rs`):
 the trash's removals and its two lookups,
 the snapshot ahead,
-and the prewarm's tree clone (`clone_tree_awaiting` in `repair/package_repair_tree_clone.rs`),
+and the prewarm's tree clone (`clone_tree_awaiting` in `fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_tree_clone.rs`),
 so a queue of trashes or a wave of prewarm clones cannot hold the read of a push's child,
 which is the shape of the wait measured on the installed `0.6.1-alpha.10` at 2026-11-11T10:38:00-05:00.
 

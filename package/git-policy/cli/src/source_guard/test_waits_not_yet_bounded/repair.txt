@@ -11,7 +11,7 @@
 # deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
 # `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `repair/` pays this file, by one round that
 # deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
-repair/package_repair_command_tests.rs | a_stopped_tool_is_reaped_through_the_budgeted_reaper_after_its_output_is_released | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-repair/package_repair_command_tests.rs | a_wait_that_fails_stops_the_tool_and_releases_its_output | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-repair/package_repair_tests.rs | a_repository_at | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-repair/package_repair_toolchain_tests.rs | dead_process_number | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_command_tests.rs | a_stopped_tool_is_reaped_through_the_budgeted_reaper_after_its_output_is_released | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_command_tests.rs | a_wait_that_fails_stops_the_tool_and_releases_its_output | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_tests.rs | a_repository_at | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_toolchain_tests.rs | dead_process_number | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

@@ -62,15 +62,15 @@ pub(super) fn finish_the_add(
     }
     #[cfg(target_os = "linux")]
     {
-        let environment: crate::repair::package_repair_request::RepairEnvironment =
-            crate::repair::package_repair_request::RepairEnvironment::from_process(
+        let environment: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
+            crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment::from_process(
                 crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             );
         // What: the person's switches, read before Git is asked for the repair's manifests.
         // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
         //       and starts no process nothing reads an answer from.
-        let switch: crate::repair::package_repair_request::RepairSwitch =
-            crate::repair::package_repair_request::RepairSwitch::from_arguments(steps.arguments);
+        let switch: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch =
+            crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::from_arguments(steps.arguments);
         // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
         //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
         //  where the repair will read them. The common directory is the ask below, which starts no process until a
@@ -110,10 +110,10 @@ pub(super) fn finish_the_add(
                     >;
             })
         };
-        let common_directory: crate::repair::package_repair_request::CommonDirectoryAskedAtMostOnce =
-            crate::repair::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
-        let request = crate::repair::package_repair_request::RepairRequest {
-            manifest_directories: crate::repair::package_repair_request::lent_manifest_directories(
+        let common_directory: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce =
+            crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
+        let request = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest {
+            manifest_directories: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::lent_manifest_directories(
                 &manifest_directories,
             ),
             common_directory: &common_directory,
@@ -133,7 +133,7 @@ pub(super) fn finish_the_add(
         //  call stays because the repair measures the steps whatever route serves the add, and a recording begun here
         //  one day would then hold the names it always did.
         crate::worktree_copying::worktree_copy_after_lock::note_the_steps_the_repair_measured(
-            crate::repair::package_repair::repair_copied_folder(&request, &mut findings),
+            crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder(&request, &mut findings),
         );
     }
     // What:

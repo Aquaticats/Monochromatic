@@ -463,7 +463,7 @@ fn queued_records_holding(
 ///  because a command asking then whether the work is done would be told yes with nothing written down.
 ///  The record,
 ///  the wake and the return are one path in that order
-///  (`repair::package_repair_relink::hand_over_with` writes the record and then wakes the service).
+///  (`the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink::hand_over_with` writes the record and then wakes the service).
 ///  This control reads the queue at the moment the add returns,
 ///  waiting for nothing,
 ///  and it is what makes a wait on that queue
@@ -525,15 +525,15 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
     std::fs::create_dir_all(common.as_path()).expect("the repository's Git directory");
     let one: PathBuf = fixture.root.join("one");
     let work: PathBuf = common.join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WORK_DIRECTORY);
-    let entry: git_policy_cli::repair::package_repair_relink_record::RelinkEntry =
-        git_policy_cli::repair::package_repair_relink_record::RelinkEntry {
+    let entry: git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry =
+        git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry {
             root: one.clone(),
             search_path:
-                git_policy_cli::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
-            tools: vec![git_policy_cli::repair::package_repair_relink_record::RelinkTool::Pnpm],
+                git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Unset,
+            tools: vec![git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkTool::Pnpm],
         };
     let item: git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem =
-        git_policy_cli::repair::package_repair_relink_work_item::item_of(
+        git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of(
             common.as_path(),
             one.as_path(),
             &entry,
@@ -2152,7 +2152,7 @@ fn kept_lock_copies(repo: &Path) -> Vec<Vec<u8>> {
     let mut found: Vec<Vec<u8>> = Vec::new();
     let mut pending: Vec<PathBuf> = vec![
         repo.join(".git")
-            .join(git_policy_cli::repair::package_repair_cargo_lock_names::DISPLACED_DIRECTORY),
+            .join(git_policy_cli::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::DISPLACED_DIRECTORY),
     ];
     while let Some(directory) = pending.pop() {
         let Ok(entries) = std::fs::read_dir(directory) else {

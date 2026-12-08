@@ -169,3 +169,14 @@ The commit `refactor(cli): the source folder merge moves into the folders the pl
 //!  Merge code shares fixtures and a journal,
 //!  so it is kept together.
 ````
+
+### `repair/mod.rs`
+
+The commit `refactor(cli): the source folder repair moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Package-manager and toolchain repair after a worktree is created.
+//! Why:
+//!  Repair runs after worktree creation and has its own report.
+````

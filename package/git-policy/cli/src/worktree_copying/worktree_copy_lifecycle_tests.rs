@@ -221,7 +221,7 @@ fn added_worktree_receives_ignored_state_without_a_lock() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| return Ok(run_real(source_canonical.as_path(), args.as_slice())),
@@ -275,7 +275,7 @@ fn opted_out_invocation_skips_synchronization() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -319,7 +319,7 @@ fn main_worktree_command_that_creates_nothing_is_not_settled() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -364,7 +364,7 @@ fn non_worktree_command_runs_without_settlement() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -429,7 +429,7 @@ fn creation_from(
         short_circuit: false,
         context: git_context(),
         add_plan: None,
-        repair: crate::repair::package_repair_request::RepairSwitch::default(),
+        repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
         quiet: false,
     };
 }
@@ -623,7 +623,7 @@ fn an_add_aimed_at_a_registered_worktree_does_not_mark_it_as_being_filled() {
                 short_circuit: false,
                 context: git_context(),
                 add_plan: None,
-                repair: crate::repair::package_repair_request::RepairSwitch::default(),
+                repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
                 quiet: false,
             };
             let _settled = run_with_worktree_copy(
@@ -710,7 +710,7 @@ fn two_adds_at_one_destination_copy_once_into_the_reserved_directory() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -908,7 +908,7 @@ fn one_of_two_adds_at_one_destination_fills_it_and_the_other_writes_nothing() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_: &GitStep<'_>| {
@@ -1146,7 +1146,7 @@ fn a_skipped_unfinished_source_keeps_the_record_of_the_worktree_it_did_not_fill(
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_: &GitStep<'_>| {
@@ -1339,7 +1339,7 @@ fn a_refused_add_leaves_no_record_for_the_worktree_another_command_completed() {
                 short_circuit: false,
                 context: git_context(),
                 add_plan: None,
-                repair: crate::repair::package_repair_request::RepairSwitch::default(),
+                repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
                 quiet: false,
             };
             let _settled = run_with_worktree_copy(
@@ -2320,7 +2320,7 @@ fn a_creation_from_a_source_still_being_filled_copies_nothing_and_says_so() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -2452,7 +2452,7 @@ fn a_creation_in_the_worktree_recovers_its_dead_journal_first() {
                 short_circuit: false,
                 context: git_context(),
                 add_plan: None,
-                repair: crate::repair::package_repair_request::RepairSwitch::default(),
+                repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
                 quiet: false,
             };
             let mut stderr: Vec<u8> = Vec::new();
@@ -2675,7 +2675,7 @@ fn a_creation_names_a_dead_journal_it_does_not_finish_and_that_worktree_finishes
                     short_circuit: false,
                     context: git_context(),
                     add_plan: None,
-                    repair: crate::repair::package_repair_request::RepairSwitch::default(),
+                    repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
                     quiet: false,
                 },
                 &mut |_step: &GitStep<'_>| {
@@ -2955,7 +2955,7 @@ fn add_from_main(
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| return Ok(run_real(main, args.as_slice())),
@@ -3345,7 +3345,7 @@ fn a_worktree_add_between_paths_that_are_not_text_copies_the_ignored_state() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {

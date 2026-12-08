@@ -329,12 +329,16 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
             ),
         ),
         (
-            "../repair/package_repair_relink.rs",
-            include_str!("../repair/package_repair_relink.rs"),
+            "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink.rs",
+            include_str!(
+                "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink.rs"
+            ),
         ),
         (
-            "../repair/package_repair_prewarm.rs",
-            include_str!("../repair/package_repair_prewarm.rs"),
+            "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm.rs",
+            include_str!(
+                "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm.rs"
+            ),
         ),
         (
             "../asking_the_commit_service_to_save_a_commit/held_push_release_wakes_the_service.rs",
@@ -430,15 +434,19 @@ fn a_running_unit_that_greets_nothing_ends_at_the_start_ceiling_without_a_restar
 fn a_repair_tool_is_announced_well_before_its_bounds_end_it() {
     assert_eq!(REPAIR_TOOL_NOTICE_AFTER, Duration::from_secs(2));
     assert!(
-        REPAIR_TOOL_NOTICE_AFTER < crate::repair::package_repair_request::REPAIR_TOOL_CEILING,
+        REPAIR_TOOL_NOTICE_AFTER < crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::REPAIR_TOOL_CEILING,
         "the notice comes long before the ceiling"
     );
-    let request: &str = include_str!("../repair/package_repair_request.rs");
+    let request: &str = include_str!(
+        "../fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_request.rs"
+    );
     assert!(
         request.contains("const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);"),
         "the owner's quiet window is still 600 s and this change leaves it alone"
     );
-    let command: &str = include_str!("../repair/package_repair_command.rs");
+    let command: &str = include_str!(
+        "../fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_command.rs"
+    );
     assert!(
         command.contains("REPAIR_TOOL_NOTICE_AFTER"),
         "the run of every repair tool is what waits"
@@ -503,7 +511,9 @@ fn the_notice_of_a_repair_tool_gives_up_its_stream_at_the_warnings_bound() {
         "one measured pace of a line to a stream serves both"
     );
     // The words of a run's notice are the file that builds them, since the run was split by role.
-    let words: &str = include_str!("../repair/package_repair_command_words.rs");
+    let words: &str = include_str!(
+        "../fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_command_words.rs"
+    );
     // The call is read without the blanks rustfmt places when it puts each argument on a line of its own.
     let code: String = words.split_whitespace().collect();
     assert!(
@@ -521,12 +531,16 @@ fn the_notice_of_a_repair_tool_gives_up_its_stream_at_the_warnings_bound() {
 #[test]
 fn a_repair_tool_start_is_bounded_by_the_service_start_wait() {
     assert_eq!(REPAIR_TOOL_START_CEILING, START_CEILING);
-    let run: &str = include_str!("../repair/package_repair_command.rs");
+    let run: &str = include_str!(
+        "../fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_command.rs"
+    );
     assert!(
         run.contains("REPAIR_TOOL_START_CEILING"),
         "the repair's run takes this bound"
     );
-    let start: &str = include_str!("../repair/package_repair_start.rs");
+    let start: &str = include_str!(
+        "../fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_start.rs"
+    );
     assert!(
         start.contains("async fn start_within("),
         "the start of a tool is the bounded one"

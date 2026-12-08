@@ -18,7 +18,7 @@
 //! const names = theNamesAWriterWrites(item); // ['target'] | undefined
 //! ```
 
-// What:     `use crate::repair::package_repair_prewarm::{PrewarmEntry, decode};` imports the filling's own
+// What:     `use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::{PrewarmEntry, decode};` imports the filling's own
 //           entry record and the one reader of its payload.
 // Why:      The names a filling writes are the paths that record holds, and no second reader of that
 //           grammar may exist (a record another release wrote is refused by this one).
@@ -27,7 +27,7 @@
 // ```ts
 // import { type PrewarmEntry, decode } from '../package_repair_prewarm';
 // ```
-use crate::repair::package_repair_prewarm::{
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::{
     PrewarmEntry,
     decode,
 };

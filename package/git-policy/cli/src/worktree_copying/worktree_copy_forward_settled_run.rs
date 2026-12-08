@@ -70,7 +70,7 @@ pub(super) fn run_settled(
         add_plan: facts.add_plan.clone(),
         quiet: facts.quiet,
         #[cfg(target_os = "linux")]
-        repair: crate::repair::package_repair_request::RepairSwitch::from_arguments(arguments),
+        repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::from_arguments(arguments),
     };
     let mut stderr = std::io::stderr();
     // The runner starts Git as a child, so the wrapper is still there to copy once Git returns.

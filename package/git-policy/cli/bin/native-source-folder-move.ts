@@ -2231,7 +2231,7 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
 
  @example
  ```ts
- const rewrites = pathAttributeRewritesOf({ source: 'src/repair/package_repair_cargo.rs', placements });
+ const rewrites = pathAttributeRewritesOf({ source: 'src/fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_cargo.rs', placements });
  ```
  */
 export function pathAttributeRewritesOf({ source, placements, }: {

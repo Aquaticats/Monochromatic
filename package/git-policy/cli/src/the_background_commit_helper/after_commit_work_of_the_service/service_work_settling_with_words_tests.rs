@@ -341,13 +341,13 @@ fn a_given_up_relink_leaves_a_notice_naming_the_command() {
     let git_dir: PathBuf = root.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("git directory");
     let worktree: PathBuf = root.join("the worktree");
-    let entry: crate::repair::package_repair_relink_record::RelinkEntry =
-        crate::repair::package_repair_relink_record::RelinkEntry {
+    let entry: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry =
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry {
             root: worktree.clone(),
-            search_path: crate::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::repair::package_repair_relink_record::RelinkTool::Pnpm],
+            search_path: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::repair::package_repair_relink_work_item::item_of(
+    let item: WorkItem = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of(
         git_dir.as_path(),
         worktree.as_path(),
         &entry,
@@ -359,7 +359,7 @@ fn a_given_up_relink_leaves_a_notice_naming_the_command() {
         "the person was not told"
     );
     let lines: Vec<String> =
-        crate::repair::package_repair_relink_notice::take_notices(git_dir.as_path());
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(git_dir.as_path());
     assert_eq!(
         lines.len(),
         1,
@@ -471,13 +471,13 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
     )
     .expect("the back-link");
     std::fs::write(admin.join("commondir"), "../..\n").expect("the common directory");
-    let entry: crate::repair::package_repair_relink_record::RelinkEntry =
-        crate::repair::package_repair_relink_record::RelinkEntry {
+    let entry: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry =
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry {
             root: worktree.clone(),
-            search_path: crate::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::repair::package_repair_relink_record::RelinkTool::Pnpm],
+            search_path: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::repair::package_repair_relink_work_item::item_of(
+    let item: WorkItem = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of(
         common.as_path(),
         worktree.as_path(),
         &entry,
@@ -510,7 +510,7 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
         "the record whose tries ran out is given up on once"
     );
     let notices: Vec<String> =
-        crate::repair::package_repair_relink_notice::take_notices(admin.as_path());
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(admin.as_path());
     assert_eq!(
         notices.len(),
         1,
@@ -522,7 +522,7 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
         "the notice does not quote the reason: {notices:?}"
     );
     assert!(
-        crate::repair::package_repair_relink_notice::take_notices(common.as_path()).is_empty(),
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(common.as_path()).is_empty(),
         "the notice was left in the Git directory of the worktree whose command added it"
     );
     // The reason the notice quoted is not kept once the record it belongs to has settled.
@@ -691,13 +691,13 @@ fn given_up_relink_scene(name: &str) -> RelinkScene {
     )
     .expect("the back-link");
     std::fs::write(admin.join("commondir"), "../..\n").expect("the common directory");
-    let entry: crate::repair::package_repair_relink_record::RelinkEntry =
-        crate::repair::package_repair_relink_record::RelinkEntry {
+    let entry: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry =
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry {
             root: worktree.clone(),
-            search_path: crate::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::repair::package_repair_relink_record::RelinkTool::Pnpm],
+            search_path: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::repair::package_repair_relink_work_item::item_of(
+    let item: WorkItem = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of(
         common.as_path(),
         worktree.as_path(),
         &entry,
@@ -778,7 +778,7 @@ impl RelinkScene {
     /// The reason kept beside the record,
     /// as a command asks for it.
     fn kept_reason(&self) -> Option<String> {
-        return crate::repair::package_repair_relink_failure::recall(
+        return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_failure::recall(
             self.item.git_dir.as_path(),
             self.item.id().as_str(),
         );
@@ -787,7 +787,7 @@ impl RelinkScene {
     /// The notices a command in the worktree would read now,
     /// taken as it takes them.
     fn notices(&self) -> Vec<String> {
-        return crate::repair::package_repair_relink_notice::take_notices(self.admin.as_path());
+        return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(self.admin.as_path());
     }
 }
 

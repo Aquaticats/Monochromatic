@@ -101,11 +101,11 @@ pub(crate) const FILE_SAVING_HELPERS: &[&str] = &[
 const THE_FILES_THIS_ROUND_CLEARED: &[&str] = &[
     "starting_and_watching_programs/which_programs_are_running_and_since_when/open_file_of_a_descriptor.rs",
     "starting_and_watching_programs/which_programs_are_running_and_since_when/process_tree_thread_child_lists.rs",
-    "repair/package_repair_cargo_lock_keeping_the_bytes.rs",
-    "repair/package_repair_cargo_lock_never_replacing.rs",
-    "repair/package_repair_toolchain_launcher_records.rs",
-    "repair/package_repair_toolchain_names_and_bounds.rs",
-    "repair/package_repair_toolchain_object_identity.rs",
+    "fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_cargo_lock_keeping_the_bytes.rs",
+    "fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_cargo_lock_never_replacing.rs",
+    "fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_toolchain_launcher_records.rs",
+    "fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_toolchain_names_and_bounds.rs",
+    "fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_toolchain_object_identity.rs",
 ];
 
 /// No code line of a release file the plan places in a lifted library names a file-saving helper.

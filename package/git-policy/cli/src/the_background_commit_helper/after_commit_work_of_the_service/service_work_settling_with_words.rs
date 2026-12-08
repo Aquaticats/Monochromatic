@@ -155,7 +155,7 @@ fn keep_the_reason(
     if kind != "relink" {
         return;
     }
-    if let Err(problem) = crate::repair::package_repair_relink_failure::remember(
+    if let Err(problem) = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_failure::remember(
         item.item.git_dir.as_path(),
         item.item.id().as_str(),
         reason,
@@ -185,7 +185,7 @@ fn forget_the_reason(
     if kind != "relink" {
         return;
     }
-    crate::repair::package_repair_relink_failure::forget(
+    crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_failure::forget(
         item.item.git_dir.as_path(),
         item.item.id().as_str(),
     );

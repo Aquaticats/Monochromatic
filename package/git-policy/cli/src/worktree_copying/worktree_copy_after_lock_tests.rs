@@ -118,7 +118,7 @@ fn creating_invocation() -> Invocation {
         short_circuit: false,
         context: git_context(),
         add_plan: None,
-        repair: crate::repair::package_repair_request::RepairSwitch::default(),
+        repair: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
         quiet: false,
     };
 }

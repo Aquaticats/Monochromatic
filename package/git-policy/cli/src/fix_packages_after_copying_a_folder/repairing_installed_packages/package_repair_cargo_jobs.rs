@@ -1,0 +1,174 @@
+//! What:
+//!  The jobs of the Cargo repair:
+//! the lookup of the program beside the worktree's real path,
+//! and the two jobs the runner starts for one workspace,
+//! whose Cargo program and bounds are `package_repair_cargo_one_workspace.rs`'s.
+//! Why:
+//!  `package_repair_cargo.rs` would otherwise pass the file-size limit,
+//! and the jobs need nothing of its decisions but the two
+//!  timed reads and the result of one workspace,
+//! so they live in a file of their own that the repair imports.
+//!  They name the program's name and the one-workspace reading where those are defined
+//!  (`package_repair_cargo_clean_arguments.rs` and `package_repair_cargo_one_workspace.rs`),
+//!  so this file uses the Cargo repair and is never used by it in turn.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export class ReadWorkspaceJob { ... }
+//! ```
+
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_clean_arguments::PROGRAM;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_concurrent::ConcurrentAwaitingWork;
+/// Import the type of the one exclusive,
+/// synced write the program handed the repair.
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_one_workspace::{
+    CargoTool,
+    Done,
+    repair_workspace_awaiting,
+    timed_read_workspace_awaiting,
+};
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_workspaces::Workspace;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_finding_the_program::find_program;
+/// Import the steps one repair measures,
+/// so each job writes its own step's time into the repair's one list.
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
+use std::ffi::OsString;
+use std::future::Future;
+use std::path::PathBuf;
+use std::pin::Pin;
+use std::time::Instant;
+
+/// What:
+///  The job of reading the Cargo workspace of one directory,
+/// timed as the step `cargoMetadataWorktree`,
+/// as an item of the awaited runner.
+/// Why:
+///   The runner owns the work it starts,
+/// so the job owns the program and the bounds,
+/// and `cargo metadata` is a child the
+///  task awaits rather than a thread it blocks.
+///  It owns a share of the repair's step list too,
+/// because a job of the pool cannot borrow the frame that started it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ReadWorkspaceJob implements ConcurrentAwaitingWork<string, Workspace> { constructor(readonly tool: CargoTool, readonly steps: StepTimesMeasured) {} async run(directory) { return timedReadWorkspaceAwaiting('cargoMetadataWorktree', this.tool, directory, this.steps) } }
+/// ```
+pub(super) struct ReadWorkspaceJob {
+    /// The Cargo program and the bounds of its runs.
+    pub(super) tool: CargoTool,
+    /// The repair's step list,
+    /// shared with every other lane of it.
+    pub(super) steps: StepTimesMeasured,
+}
+
+impl ConcurrentAwaitingWork<PathBuf, Result<Workspace, String>> for ReadWorkspaceJob {
+    fn run<'a>(
+        &'a self,
+        directory: &'a PathBuf,
+    ) -> Pin<Box<dyn Future<Output = Result<Workspace, String>> + Send + 'a>> {
+        return Box::pin(async move {
+            return timed_read_workspace_awaiting(
+                "cargoMetadataWorktree",
+                &self.tool,
+                directory.as_path(),
+                &self.steps,
+            )
+            .await;
+        });
+    }
+}
+
+/// What:
+///  The job of repairing one Cargo workspace,
+/// timed as the step `cargoRepairWorkspace`.
+/// Why:
+///   Same as `ReadWorkspaceJob`:
+/// what the repair reads is owned,
+/// so the task may outlive the caller's borrows,
+/// and its step's time goes into the repair's one list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RepairWorkspaceJob implements ConcurrentAwaitingWork<Workspace, Done> {}
+/// ```
+pub(super) struct RepairWorkspaceJob {
+    /// The Cargo program and the bounds of its runs.
+    pub(super) tool: CargoTool,
+    /// The real path of the new worktree.
+    pub(super) destination_root: PathBuf,
+    /// The checkout the build state is carried from.
+    pub(super) source: PathBuf,
+    /// The Git directory the lock bytes a clean displaces are kept in,
+    /// or nothing when no Git directory is known,
+    /// in which case a lock the clean changed is left as it is found.
+    pub(super) kept_in: Option<PathBuf>,
+    /// The repair's step list,
+    /// shared with every other lane of it.
+    pub(super) steps: StepTimesMeasured,
+    /// The one exclusive,
+    /// synced write the program handed the repair.
+    pub(super) write: ExclusiveWrite,
+}
+
+impl ConcurrentAwaitingWork<Workspace, Done> for RepairWorkspaceJob {
+    fn run<'a>(
+        &'a self,
+        workspace: &'a Workspace,
+    ) -> Pin<Box<dyn Future<Output = Done> + Send + 'a>> {
+        return Box::pin(async move {
+            let began: Instant = Instant::now();
+            let done: Done = repair_workspace_awaiting(
+                &self.tool,
+                workspace,
+                self.destination_root.as_path(),
+                self.source.as_path(),
+                self.kept_in.as_deref(),
+                &self.steps,
+                self.write,
+            )
+            .await;
+            self.steps.note("cargoRepairWorkspace", began.elapsed());
+            return done;
+        });
+    }
+}
+
+/// What the preparation of a Cargo repair reads:
+/// the search path and the worktree.
+/// Why:
+///   The lookup and the resolve are one job of the pool,
+/// so they travel as one state and may be taken again where no
+///  thread can start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ThePreparation = [string | undefined, string, StartDirectory];
+/// ```
+type ThePreparation = (
+    Option<OsString>,
+    PathBuf,
+    crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
+);
+
+/// What:
+///  The Cargo program the search path resolves,
+/// and the worktree's real path.
+/// Why:
+///   Both faces of the repair need the program and the real path,
+/// and reading the search path and resolving a link are storage work,
+///  so they run as a job of the pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lookForTheProgram = ([searchPath, destination, start]) => [findProgram('cargo', searchPath, start), canonicalize(destination)];
+/// ```
+pub(super) fn look_for_the_program(
+    (search_path, destination, start): ThePreparation
+) -> (Option<PathBuf>, Result<PathBuf, std::io::Error>) {
+    return (
+        find_program(PROGRAM, search_path.as_deref(), &start),
+        std::fs::canonicalize(destination.as_path()),
+    );
+}

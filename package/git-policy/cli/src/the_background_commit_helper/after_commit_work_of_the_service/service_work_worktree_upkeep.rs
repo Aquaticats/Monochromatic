@@ -91,11 +91,11 @@ pub(super) fn prewarm_awaiting<'a>(
         // ```ts
         // const environment = RepairEnvironment.fromProcess(CONNECTED_PUSH_QUIET_WINDOW);
         // ```
-        let environment: crate::repair::package_repair_request::RepairEnvironment =
-            crate::repair::package_repair_request::RepairEnvironment::from_process(
+        let environment: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
+            crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment::from_process(
                 crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             );
-        return crate::repair::package_repair_prewarm_job::prewarm_awaiting_with(
+        return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::prewarm_awaiting_with(
             item,
             &environment,
         )
@@ -128,11 +128,11 @@ pub(super) fn relink_awaiting<'a>(
         // ```ts
         // const environment = RepairEnvironment.fromProcess(CONNECTED_PUSH_QUIET_WINDOW);
         // ```
-        let environment: crate::repair::package_repair_request::RepairEnvironment =
-            crate::repair::package_repair_request::RepairEnvironment::from_process(
+        let environment: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
+            crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment::from_process(
                 crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             );
-        return crate::repair::package_repair_relink_job::relink_with(item, &environment).await;
+        return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::relink_with(item, &environment).await;
     });
 }
 
