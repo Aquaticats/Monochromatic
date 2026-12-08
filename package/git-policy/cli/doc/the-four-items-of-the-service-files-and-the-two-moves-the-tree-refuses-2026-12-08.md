@@ -62,15 +62,26 @@ What each one does to the tree is measured below.
   a folder loop holding 111 of 126,
   and a group loop holding 35.
   The log is `after-merge-main-arm-split-loops.log`.
-- this branch's tip (`2d4ab1081e`):
+- `main` as it stood at the round's last merge (`d600025b5f`):
+  74 pairs,
+  19 ended by a change of code and 55 by a row,
+  two loops between files holding 7,
+  a folder loop holding 111 of 126,
+  and a group loop holding 35.
+  The log is `final-main-arm-split-loops.log`.
+- this branch's merged tip (`eb9c543551`,
+  which holds `d600025b5f`):
   the same 74 pairs,
   none gone and none new,
-  the same three loops,
-  and the same folder and group loops.
-  The log is `after-merge-tip-split-loops.log`.
+  the same two loops,
+  and the same folder and group loops,
+  with one pair's use counts moved by the first move alone.
+  The log is `final-tip-split-loops.log`.
 
-The first three arms are readings of `35e012912b` and of that commit with one move made,
-and each was taken before the round merged `main` again.
+The first five arms are readings of `35e012912b` and of that commit with one move made,
+and each was taken before the round merged `main` again,
+except the last two,
+which are readings of the merged tip itself.
 
 ## Why the second move is not made
 
@@ -225,7 +236,7 @@ and the tool says why.
 The two uses the move takes away,
 2 to 0 in the direction naming to after-commit,
 are replaced by five uses the moved reader's own body makes to the folder it left.
-On `2d4ab1081e` they are:
+On `eb9c543551` they are:
 
 - `WATCH_EXTENSION`,
   `decode` and `read_file`,
