@@ -78,6 +78,7 @@
 //! ```
 
 use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
+use crate::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use crate::worktree_clone_removal_proof_and_plan::removal_command_path::{
     TheRemovalAnswer,
@@ -116,7 +117,6 @@ use crate::worktree_copying::worktree_removal_said_before_it_runs::{
     say_then_run_the_removal,
     the_opening_line,
 };
-use crate::zfs_compatibility_gate::gate_verdict::LiveGate;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
 use std::path::{
     Path,

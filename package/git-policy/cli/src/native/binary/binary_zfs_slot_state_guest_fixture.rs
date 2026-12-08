@@ -24,6 +24,7 @@ use super::zfs_sweep_guest::{
     ORIGIN_PREFIX,
     zfs,
 };
+use git_policy_cli::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use git_policy_cli::worktree_clone_binding_record::binding_encoding::{
     FolderIdentity,
     Request,
@@ -49,7 +50,6 @@ use git_policy_cli::worktree_clone_slot_state::slot_state_readings::{
     IntentFacts,
     SlotReadings,
 };
-use git_policy_cli::zfs_compatibility_gate::gate_verdict::LiveGate;
 use git_policy_cli::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
 use std::path::{
     Path,
