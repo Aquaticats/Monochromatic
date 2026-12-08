@@ -155,6 +155,26 @@ const CHECKOUT_COMMIT = 'c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00';
 const PATIENCE_SECONDS = 60;
 
 /**
+ The variable a launcher reads the grace it allows the run's own work from, in seconds. It is written here as the word the launcher's
+ own module exports (`OWN_WORK_GRACE_VARIABLE`, asserted in `wake-a-run-whose-work-outlives-its-turn.unit.test.ts`) rather than
+ imported from the built copy, because the control of 2026-12-08 runs against a build that does not read it yet and a missing import
+ would fail the file instead of naming the wait it read.
+ */
+const A_GRACE_THE_TEST_NAMES = 'PI_RUNS_OWN_WORK_GRACE_SECONDS';
+
+/**
+ Seconds the grace of the control below is cut to, which is short enough to run beside the other cases and long enough for the
+ launcher to read the process table twice.
+ */
+const A_GRACE_SHORT_ENOUGH_FOR_A_TEST = 2;
+
+/**
+ Seconds the control of a launcher that stays after its run ended allows it to end: the launcher's grace, the reads around it, and
+ the slack a loaded machine needs, all far below the wall clock the control asks for the run.
+ */
+const A_BOUND_THE_CONTROL_NAMES = 60;
+
+/**
  A folder for one test, removed when the test ends.
 
  @returns the folder's path, and the disposer that removes it
@@ -276,9 +296,9 @@ async function textOrNothingIn(file: string,): Promise<string> {
 /**
  What one run of the launcher ended with, whether it refused or answered.
 
- @param request - the stand-in folders the launcher's own search finds, the folder one run's files go in, the branch the run works on, the provider and model it names, the environment the launcher runs with, and the run folder number to ask for, when the run asks for one
+ @param request - the stand-in folders the launcher's own search finds, the folder one run's files go in, the branch the run works on, the provider and model it names, the environment the launcher runs with, the run folder number to ask for when the run asks for one, how long the run may last, and how long this test waits for the launcher
 
- @returns the status it exited with, and both streams
+ @returns the status it exited with, both streams, and how long the launcher took to end
 
  @example
  ```ts
@@ -297,6 +317,8 @@ async function launch({
   environment = {},
   runNumber,
   name = 'refused',
+  wallSeconds = WALL_SECONDS_OF_A_TEST_RUN,
+  patienceSeconds = PATIENCE_SECONDS,
 }: {
   readonly folder: string;
   readonly launcherBin: string;
@@ -309,11 +331,30 @@ async function launch({
   readonly environment?: Readonly<Record<string, string>>;
   readonly runNumber?: number;
   readonly name?: string;
+
+  /**
+   How long the run may last, in seconds, which the launcher's own wait after the run's end must not follow.
+   */
+  readonly wallSeconds?: number;
+
+  /**
+   How long this test waits for the launcher before it is killed and read as one that never ended.
+   */
+  readonly patienceSeconds?: number;
 }): Promise<{
   readonly code: number;
   readonly stdout: string;
-  readonly stderr: string
+  readonly stderr: string;
+
+  /**
+   How long the launcher took to end, measured here so a control can name the bound it failed.
+   */
+  readonly elapsedMilliseconds: number;
 }> {
+  /**
+   When this test asked the launcher to start.
+   */
+  const startedAt = Date.now();
   try {
     /**
      What a launcher that answered printed.
@@ -326,7 +367,7 @@ async function launch({
       '--cpu=100',
       '--memory=1G',
       '--tasks=100',
-      `--wall=${String(WALL_SECONDS_OF_A_TEST_RUN,)}`,
+      `--wall=${String(wallSeconds,)}`,
       '--turn-cap=10',
       `--runs-folder=${runs}`,
       `--checkout-folder=${checkout}`,
@@ -344,13 +385,14 @@ async function launch({
         ...environment,
       },
       encoding: 'utf8',
-      timeout: PATIENCE_SECONDS * 1_000,
+      timeout: patienceSeconds * 1_000,
       killSignal: 'SIGKILL',
     },);
     return {
       code: 0,
       stdout: answered.stdout,
       stderr: answered.stderr,
+      elapsedMilliseconds: Date.now() - startedAt,
     };
   }
   catch (error) {
@@ -366,6 +408,7 @@ async function launch({
       code: ((typeof failure.code) === 'number') ? failure.code : (-1),
       stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
       stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
+      elapsedMilliseconds: Date.now() - startedAt,
     };
   }
 }
@@ -430,6 +473,9 @@ async function standInsThatReachTheUnit({
   scratchThereWhenTheUnitStarted,
   unitsCannotBeListed = false,
   withAPluginThatOwesABuild = false,
+  theRunWorksInAWorktree = false,
+  theUnitWritesThisSummary = '{"endReason":"pi-exited","piExit":{"code":1}}',
+  theUnitEndsWithStatus = 1,
 }: {
   readonly launcherBin: string;
   readonly sessionBin: string;
@@ -441,6 +487,23 @@ async function standInsThatReachTheUnit({
   readonly scratchThereWhenTheUnitStarted: string;
   readonly unitsCannotBeListed?: boolean;
   readonly withAPluginThatOwesABuild?: boolean;
+
+  /**
+   Whether the run works on a branch of its own, which is what makes the launcher weigh the work it left running: a run that only
+   reads works in the checkout itself and is never resumed.
+   */
+  readonly theRunWorksInAWorktree?: boolean;
+
+  /**
+   The summary the unit writes for the run before it ends, which is how a run that ended on its own terms is told from one whose Pi
+   left.
+   */
+  readonly theUnitWritesThisSummary?: string;
+
+  /**
+   The status the unit ends with, which a run that finished its turn ends with 0.
+   */
+  readonly theUnitEndsWithStatus?: number;
 },): Promise<void> {
   await mkdir(
     checkout,
@@ -475,12 +538,19 @@ async function standInsThatReachTheUnit({
     ? `  'status --porcelain'*)\n    exit 0 ;;\n`
     : '';
   /**
+   The answers a launch that works on a branch of its own needs after the add: the add makes the folder it was given, the run's HEAD
+   reads as a branch, and the tree it leaves is clean. It is a stand-in: no worktree of this repository is made here.
+   */
+  const worktreeCases = theRunWorksInAWorktree
+    ? `  *'worktree add'*)\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\n`
+    : '';
+  /**
    The git the launcher itself uses, which resolves the base and the checkout's root, and that commit when this launch reaches it.
    */
   await writeProgram({
     folder: launcherBin,
     name: 'git',
-    body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n${commitCase}${workingTreeCase}esac\nexit 1\n`,
+    body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n${commitCase}${workingTreeCase}${worktreeCases}esac\nexit 1\n`,
   },);
   /**
    The mise the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
@@ -518,7 +588,9 @@ async function standInsThatReachTheUnit({
   await writeProgram({
     folder: launcherBin,
     name: 'systemd-run',
-    body: `for word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n    --setenv=HOME=*)\n      unitHome="\${word#--setenv=HOME=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' "$@" > '${unitWords}'\nprintf '%s\\n' 'the unit started' > '${unitMarker}'\nif [ -d "\${unitHome}/temp/agent/${runName}${SCRATCH_FOLDER_NAME_END}" ]; then\n  printf '%s\\n' 'there' > '${scratchThereWhenTheUnitStarted}'\nfi\nprintf '%s\\n' '{"endReason":"pi-exited","piExit":{"code":1}}' > "$runFolder/summary.json"\nprintf '%s\\n' 'Pi left before it took the prompt' > "$runFolder/stderr.log"\nexit 1\n`,
+    body: `for word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n    --setenv=HOME=*)\n      unitHome="\${word#--setenv=HOME=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' "$@" > '${unitWords}'\nprintf '%s\\n' 'the unit started' > '${unitMarker}'\nif [ -d "\${unitHome}/temp/agent/${runName}${SCRATCH_FOLDER_NAME_END}" ]; then\n  printf '%s\\n' 'there' > '${scratchThereWhenTheUnitStarted}'\nfi\nprintf '%s\\n' '${theUnitWritesThisSummary}' > "$runFolder/summary.json"\nprintf '%s\\n' 'Pi left before it took the prompt' > "$runFolder/stderr.log"\nexit ${String(
+      theUnitEndsWithStatus,
+    )}\n`,
   },);
   /**
    The git the session would find, which answers the policy namespace help as the wrapper does.
@@ -614,6 +686,11 @@ async function launchThroughTheStandIns({
   scratchFolderIsAPath = false,
   withOwnWorkStillRunning = false,
   withAPluginThatOwesABuild = false,
+  runEndedOnItsOwnTerms = false,
+  theRunWorksInAWorktree = false,
+  wallSeconds = WALL_SECONDS_OF_A_TEST_RUN,
+  patienceSeconds = PATIENCE_SECONDS,
+  graceSeconds,
 }: {
   readonly provider?: string;
   readonly model?: string;
@@ -635,12 +712,43 @@ async function launchThroughTheStandIns({
   readonly scratchFolderIsAPath?: boolean;
   readonly withOwnWorkStillRunning?: boolean;
   readonly withAPluginThatOwesABuild?: boolean;
+
+  /**
+   Whether the unit writes a summary for a run that finished its turn and ends with status 0, which is the one ending that makes the
+   launcher wait for work the run left running.
+   */
+  readonly runEndedOnItsOwnTerms?: boolean;
+
+  /**
+   Whether the run works on a branch of its own, which is what makes the launcher wait for the work it left running.
+   */
+  readonly theRunWorksInAWorktree?: boolean;
+
+  /**
+   How long the run may last, in seconds.
+   */
+  readonly wallSeconds?: number;
+
+  /**
+   How long this test waits for the launcher before it is killed and read as one that never ended.
+   */
+  readonly patienceSeconds?: number;
+
+  /**
+   The grace the launcher reads for its wait after the run's end, in seconds, so a control does not wait the shipped minutes.
+   */
+  readonly graceSeconds?: number;
 },): Promise<{
   readonly code: number;
   readonly stdout: string;
   readonly stderr: string;
   readonly unitWasReached: boolean;
   readonly unitWords: readonly string[];
+
+  /**
+   How long the launcher took to end, measured here so a control can name the bound it failed.
+   */
+  readonly elapsedMilliseconds: number;
 
   /**
    The home the launcher was given, which is where the folder every run's scratch lives in is under.
@@ -757,6 +865,13 @@ async function launchThroughTheStandIns({
     scratchThereWhenTheUnitStarted,
     unitsCannotBeListed,
     withAPluginThatOwesABuild,
+    theRunWorksInAWorktree,
+    ...(runEndedOnItsOwnTerms
+      ? {
+        theUnitWritesThisSummary: '{"endReason":"idle"}',
+        theUnitEndsWithStatus: 0,
+      }
+      : {}),
   },);
   /**
    The folder every run's scratch lives in, under the home the launcher is given.
@@ -851,8 +966,10 @@ async function launchThroughTheStandIns({
     runs,
     checkout,
     prompt,
-    branch,
+    branch: theRunWorksInAWorktree ? 'fix/the-work' : branch,
     name: name ?? 'refused',
+    wallSeconds,
+    patienceSeconds,
     ...((provider === undefined) ? {} : { provider, }),
     ...((model === undefined) ? {} : { model, }),
     environment: {
@@ -862,6 +979,7 @@ async function launchThroughTheStandIns({
       // the machine's and not the wiring's. The shipped bound is asserted in `flex-floor-of-a-lane.unit.test.ts`.
       [FLEX_FLOOR_READ_MILLISECONDS_VARIABLE]: String(THE_BOUND_THIS_FILE_GIVES,),
       [NEURALWATT_KEY_VARIABLE]: A_STAND_IN_KEY,
+      ...((graceSeconds === undefined) ? {} : { [A_GRACE_THE_TEST_NAMES]: String(graceSeconds,) }),
       ...environment,
     },
   },);
@@ -1954,6 +2072,39 @@ await describe({
         ],);
         expect(answered.stdout,).toContain('own work still runs',);
         expect(answered.stdout,).not.toContain('cleared beside',);
+      },
+    },),
+    it({
+      name: 'ends within its grace after a run whose own work never ends, rather than waiting the run\'s wall clock',
+      fn: async () => {
+        /**
+         How long the control lets the run last. The launcher's wait after the run's end was the run's own wall clock, so this is
+         the number that made a launcher of 2026-12-08 wait thirty-one hours for a lock-holding process a test of its round left.
+         */
+        const WALL_SECONDS_FAR_BEYOND_THE_BOUND = 3_600;
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          withScratchFolder: true,
+          // A process of the run's own, working in its run folder, which is what the launcher reads as the work it must wait for.
+          withOwnWorkStillRunning: true,
+          // A run on a branch of its own, because a run that only reads is never resumed and so never waits for its own work.
+          theRunWorksInAWorktree: true,
+          // A run that finished its turn, which is the one ending whose launcher waits for the work it left running.
+          runEndedOnItsOwnTerms: true,
+          wallSeconds: WALL_SECONDS_FAR_BEYOND_THE_BOUND,
+          graceSeconds: A_GRACE_SHORT_ENOUGH_FOR_A_TEST,
+          patienceSeconds: A_BOUND_THE_CONTROL_NAMES + PATIENCE_SECONDS,
+        },);
+        expect(answered.unitWasReached,).toBe(true,);
+        // The bound this control names: the launcher is a process the round's name waits on, so a launcher that outlives its run's
+        // end by more than its grace must not be one a session has to find and stop by hand.
+        expect(answered.elapsedMilliseconds,).toBeLessThan(A_BOUND_THE_CONTROL_NAMES * 1_000,);
+        expect(answered.stdout,).toContain('ended its turn while its own work runs',);
+        // No session file is named by this run's summary, so the step says it could not resume and keeps the worktree, which is what
+        // it may do without starting a second launch.
+        expect(answered.stdout,).toContain('the agent was not resumed',);
+        expect(answered.stdout,).toContain('worktree kept',);
       },
     },),
     it({
