@@ -39,6 +39,10 @@ use crate::worktree::worktree_landed_registrations::{
     registrations_a_removal_takes,
 };
 use crate::worktree::worktree_process_inside::process_working_inside_and_the_programs_it_went_past;
+use crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::{
+    nested_worktree_reason_of_every_registration,
+    worktrees_inside,
+};
 use crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use crate::worktree::worktree_removal_rescue::snapshot_one;
 use std::path::Path;
@@ -212,132 +216,6 @@ pub(crate) fn why_the_worktree_stays_and_the_programs_it_went_past(
         ));
     }
     return None;
-}
-
-/// How many worktrees a kept worktree's sentence names before it counts the rest.
-/// Why:
-///  A person decides about their own worktrees,
-///  and a list longer than a few would bury the sentence they are named in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SHOWN_INSIDE = 2;
-/// ```
-const SHOWN_INSIDE: usize = 2;
-
-/// What:
-///  The other worktrees this repository registers whose checkout lies inside `worktree`,
-///  which a removal of it would take with them.
-/// Why:
-///  A worktree can be added from inside another one,
-/// and this repository's own agents do it:
-///  the nested checkout is a directory of the outer worktree,
-///  usually under an ignored name.
-///  Removing the outer one took the nested worktree's files,
-///  a modified tracked file and an untracked file among them,
-///  and left its registration naming a path that is gone,
-///  so `git worktree prune` could then delete the nested worktree's own record,
-///  its reflog and the commits held in it
-///  (a cross-vendor audit of `574063773d`,
-///  finding F2).
-///  The paths compared are the canonical ones Git's own registration names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// worktreesInside(worktree, registered) // the registrations whose worktree starts with worktree
-/// ```
-pub(crate) fn worktrees_inside<'a>(
-    worktree: &Path,
-    registered: &'a [RegisteredWorktree],
-) -> Vec<&'a RegisteredWorktree> {
-    let mut inside: Vec<&RegisteredWorktree> = Vec::new();
-    for other in registered {
-        if other.worktree != worktree && other.worktree.starts_with(worktree) {
-            inside.push(other);
-        }
-    }
-    return inside;
-}
-
-/// What:
-///  The paths of the worktrees found inside,
-/// as the person reads them,
-///  a few named and the rest counted.
-/// Why:
-///  A person decides about their own worktrees,
-///  so the ones that keep this one are named,
-///  and a list longer than a few would bury the sentence it sits in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// namesOf(inside) // '`a` and 2 more'
-/// ```
-fn names_of(inside: &[&RegisteredWorktree]) -> String {
-    const SHOWN: usize = SHOWN_INSIDE;
-    let mut parts: Vec<String> = Vec::new();
-    for other in inside.iter().take(SHOWN) {
-        parts.push(format!("`{}`", other.worktree.display()));
-    }
-    let rest: usize = inside.len().saturating_sub(parts.len());
-    if rest > 0 {
-        parts.push(format!("and {rest} more"));
-    }
-    return parts.join(", ");
-}
-
-/// What:
-///  Why a worktree that holds another registered worktree stays.
-/// Why:
-///  The two readings that keep it,
-///  the one over the registrations a sweep read at its start and the one over the registrations read as the removal
-///  runs,
-///  answer a person in the same words,
-///  so the sentence is written once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// nestedWorktreeReason(inside) // the sentence a kept parent prints
-/// ```
-pub(crate) fn nested_worktree_reason(inside: &[&RegisteredWorktree]) -> String {
-    return format!(
-        "another worktree this repository registers is inside it ({}), and a removal of this one would take that worktree's files and its own record with it",
-        names_of(inside)
-    );
-}
-
-/// What:
-///  The same sentence for the registrations a removal read itself,
-///  each named with the branch its `HEAD` has or saying that it has none.
-/// Why:
-///  A detached `HEAD` is a worktree state like any other,
-///  and a person who reads which worktree stands in the way has to know that nothing there says which branch its
-///  commits belong to:
-///  the sweep's early reading names only the paths,
-///  and the reading made inside the removal is the
-///  one that answers for the worktree a destroy would take.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// nestedWorktreeReasonOfEveryRegistration(inside) // 'another worktree ..., (`/a/b`, whose HEAD is on no branch)'
-/// ```
-pub(crate) fn nested_worktree_reason_of_every_registration(
-    inside: &[&RegisteredWorktree]
-) -> String {
-    let mut parts: Vec<String> = Vec::new();
-    for other in inside.iter().take(SHOWN_INSIDE) {
-        parts.push(match other.branch.as_ref() {
-            Some(branch) => format!("`{}`, on {branch}", other.worktree.display()),
-            None => format!("`{}`, whose HEAD is on no branch", other.worktree.display()),
-        });
-    }
-    let rest: usize = inside.len().saturating_sub(parts.len());
-    if rest > 0 {
-        parts.push(format!("and {rest} more"));
-    }
-    return format!(
-        "another worktree this repository registers is inside it ({}), and a removal of this one would take that worktree's files and its own record with it",
-        parts.join(", ")
-    );
 }
 
 /// What:
