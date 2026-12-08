@@ -248,6 +248,12 @@ pub(super) const ALLOWED: &[Allowed] = &[
               when that start is a task that awaits the build",
     },
     Allowed {
+        file: "commit/commit_objects_pack.rs",
+        rule: "thread-start",
+        why: "the deflates of one commit's staged blobs, which share nothing and run on as many threads as the machine \
+              reports; a job of the blocking pool replaces them when the commit path is a task",
+    },
+    Allowed {
         file: "foundation/log_generations_kept_to_a_bound.rs",
         rule: "thread-start",
         why: "one thread trims the log generations; a job of the blocking pool replaces it",
@@ -501,6 +507,11 @@ pub(super) const ALLOWED: &[Allowed] = &[
         file: "service/service_is_gone_after_a_stop.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at a stopped service's end, on the synchronous sweep and removal commands, which build no runtime",
+    },
+    Allowed {
+        file: "service/service_fault.rs",
+        rule: "blocking-sleep",
+        why: "the test-only stall holds the removal's own thread, which `subvolume_delete_awaiting` starts with no runtime in it, so `tokio::time::sleep` cannot end it; nothing outside a build with `test-only-switches` reaches it, and the entry goes with the stall",
     },
     Allowed {
         file: "service/service_client_send_and_wait.rs",

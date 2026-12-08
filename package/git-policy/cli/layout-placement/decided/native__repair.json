@@ -1,0 +1,8 @@
+{
+  "native/repair/the_commands_a_repair_prints.rs": {
+    "crate": "fix-packages-after-copying-a-folder",
+    "folder": "repairing_installed_packages",
+    "file": "the_commands_a_repair_prints",
+    "why": "It is the command a repair prints for a person to run by hand, which the toolchain repair that prints it also stands in this library folder for."
+  }
+}

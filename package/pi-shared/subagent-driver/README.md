@@ -23,6 +23,7 @@ hold and wait for rounds the way the coordinating session's own scripts did unti
 `hold-a-batch-until-every-named-round-has-merged` releases a batch once its rounds have merged,
 `wait-for-the-rounds-a-session-acts-on` waits for a round to merge or end,
 and tells a round that finished from one a cut only ended,
+`resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes` is the loop that resumes the rounds a provider cut and names the running rounds that fell silent,
 `resume-one-ended-round-with-a-note-from-the-session` resumes an ended round with a note,
 and `write-a-prompt-and-its-batch-entry-from-a-frame` writes a brief out of one of the three frames this package holds.
 The section "Held batches,
@@ -3433,6 +3434,225 @@ a round gets one writer at a time,
 and a manager that did not answer is no evidence that the round ended (the session's own helper read a failed call as one,
 and a live round would have got a second writer).
 
+### `resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes`
+
+`--resume`,
+`--pace`,
+`--launcher`,
+`--silent-rounds-file`,
+`--runs-folder`,
+`--checkout-folder`,
+`--ceiling-rounds`,
+`--pass-seconds`,
+`--passes`,
+`--launcher-seconds`,
+and `--deadline-seconds`.
+
+This is the loop the session's unit ran as a bash file under `~/temp/agent`,
+`resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.sh.txt`,
+which the day-old cleaner removes (`gh issue view 6893`).
+One pass,
+every five minutes until its own bound:
+
+- it fetches `origin` once,
+  which is what the resume command reads `origin/main` from;
+- it asks `resume-every-round-a-provider-error-ended` which rounds a provider error ended,
+  and prints every line that command wrote;
+- it asks `how-many-cut-rounds-to-resume-this-pass` how many of them this pass may start,
+  which cuts the batch list to that many and keeps the rounds left out in the list for a later pass;
+- it starts that list through `start-batches-in-turn-and-say-which-rounds-did-not-start`;
+- and it names each running round whose feed has not been written for more than forty-five minutes
+  in the file `--silent-rounds-file` names,
+  one line per round and never the same round twice.
+
+The batch list is found by the batch name the resume command printed after `BATCH `,
+whatever day the list's own name holds.
+A name no list carries,
+and a name two lists carry,
+each keep the pass from starting anything,
+which is one pass's wait rather than a round started from the wrong list.
+
+Every command it starts is named by an option,
+as the starter of held batches names its gate and its launcher,
+so a test stands a program in for each.
+Each is named by its built file,
+because a unit inherits a `PATH` and nothing else of the session's shell:
+`dist/final/node/<the command>.mjs` in the checkout that was built.
+
+```text
+2026-12-07T19:00:00-05:00 resumes: a-round | ended 17:50 | run 1 | uncommitted 2
+2026-12-07T19:00:00-05:00 BATCH rounds-resumed-at-175045
+2026-12-07T19:00:03-05:00 the pool cut 0 run(s) in the last 5 minutes; 18 round(s) are running against a ceiling of 20 and a step of 6; this pass starts at most 2; the batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-01-rounds-resumed-at-175045.json keeps 2 of 3 round(s)
+2026-12-07T19:00:40-05:00 starting rounds-resumed-at-175045 (2 rounds; 18 running)
+2026-12-07T19:00:40-05:00 rounds-resumed-at-175045: 0 of 2 rounds not yet started, 0 failed to start; 20 rounds running
+2026-12-07T19:00:41-05:00 A RUNNING ROUND HAS BEEN SILENT FOR 46 MINUTES: a-silent-round
+```
+
+#### Nothing of what a command prints is filtered
+
+The script piped its launcher through `grep --extended-regexp 'FAILED TO START|rounds not yet started'`,
+so a launcher that was not there answered `No such file or directory`,
+the filter dropped that line,
+and the pipeline's status was the grep's.
+Between 05:20:55 and 05:25:55 on 2026-12-02 the batch launcher was taken away under running work,
+the unit logged "starting the held batch" for eleven batches,
+and started nothing;
+the session found it at 05:56 by counting run folders against the log.
+
+Every line of every command reaches the log now,
+on the one stream the unit appends to its own log file:
+the launcher's `FAILED TO START:` line,
+its `rounds not yet started` line,
+and anything else it printed.
+A launcher that started nothing gets one line of this command's own beside them,
+naming the batch and what the launcher met:
+
+```text
+2026-12-07T19:00:05-05:00 NOT STARTED: rounds-resumed-at-175045 (Error: Cannot find module '/home/a/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs'); nothing was started for it, and the next pass resumes its rounds again
+```
+
+The reason is the launcher's own `FAILED TO START:` line when it printed one,
+then the first line that names an error,
+then the last line that stands on its own,
+which is `reasonInAFailedLauncher` and no second reading of a launcher's output.
+The launcher's own status is what says whether its batch started:
+no line of its output is read as that answer,
+and its file is what the launcher itself keeps or moves.
+
+#### The gate reads this command's line, so its shape is fixed
+
+The starter of held batches reads this loop's log to answer whether it may start a held batch:
+`say-whether-a-held-batch-may-start-this-pass` takes `--resume-log`,
+and `waitingRoundsOf` reads the log from its newest line back for a line holding ` the pool cut `,
+then ` keeps `,
+a count,
+` of `,
+a count and ` round`.
+A log whose newest line is of another shape is read as "wrote no line about a cut round",
+which is no round waiting,
+which lets a held batch start.
+
+So this command prints those words itself and never the pace command's line about the list it kept,
+whose words for a pass that may start none are `the batch list <file> is left whole with N round(s),
+because this pass may start none of them`:
+no ` keeps ` stands in that line,
+and a pass that kept every cut round waiting would read as a pass that found nothing waiting.
+A pass that may start none therefore writes `keeps 0 of N`:
+
+```text
+2026-12-07T19:00:03-05:00 the pool cut 0 run(s) in the last 5 minutes; 20 round(s) are running against a ceiling of 20 and a step of 6; this pass starts at most 0; the batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-01-rounds-resumed-at-175045.json keeps 0 of 3 round(s)
+```
+
+A pass that could not count the rounds at all,
+because the pace command failed or its answer was no number,
+writes the same shape with no round kept and what it met in the line,
+because a loop that cannot count is no loop that found nothing waiting.
+The line is written before the launcher runs,
+so a launcher that waits forty minutes for its rounds still leaves the gate its answer.
+
+#### What it leaves alone
+
+It names no round whose branch conflicts with `main` and starts none of them.
+The session's answer of 2026-12-07T11:20:03-05:00 keeps that helper absent until a session records its rule,
+and its placeholder starts nothing.
+A round whose newest run ended idle is therefore not this command's to start,
+and its silence about one is no lost duty:
+a round the pool cut stays with this loop,
+so no branch ever has two writers,
+and a round the pool cuts still ends and is started again here.
+
+It starts no round of its own making,
+stops nothing and merges nothing.
+A pass that finds nothing to resume prints the resume command's own `nothing to resume`,
+and a pass that may start none says so in words beside the line the gate reads.
+A resume command that answered nothing at all gets one line of this command's own,
+so a log is never silent about a pass it ran:
+
+```text
+2026-12-07T19:00:02-05:00 the resume command printed no line at all, so this pass found nothing to resume and starts nothing
+```
+
+That line carries no count,
+which is the point of it:
+a pass that resumed nothing leaves the gate the loop's silence,
+and never a count of nothing that reads as a count of rounds waiting.
+
+#### The numbers, and where each comes from
+
+- `--pass-seconds` is 300,
+  which is the session's unit's own five-minute timetable and the interval the script slept.
+  It is `PASS_SECONDS` in `a-pass-of-the-resume-loop.ts` rather than a second copy of
+  `start-held-batches-at-the-writers-pace`'s own.
+- `--passes` is `0`,
+  which is as many passes as `--deadline-seconds` allows;
+  a caller that names a count ends with its last pass and waits for nothing after it,
+  which is how a test makes one pass.
+- `--deadline-seconds` is 86,400,
+  the longest a batch's own unit may last,
+  so the loop is never the thing that ends before the work it started.
+  The session's unit bounds it again by its own `RuntimeMaxUSec`.
+- `--ceiling-rounds` is given to the pace command only when the caller names one,
+  so the gate of held batches and this loop name one number once,
+  on the line of the session's unit.
+  The session's own lines name 40 today,
+  which `start-held-batches-at-the-writers-pace.service` carries as `--ceiling-rounds=40`,
+  so the unit that runs this command names 40 as well:
+  a run given none leaves the pace command's own `CEILING_ROUNDS`,
+  which is 20,
+  and the two units then hold different ceilings.
+- `SILENT_ROUND_SECONDS` is 2,700,
+  which is the forty-five minutes the session's own record of this loop states.
+  It stands in `doc/handover/cli-git-rust-implementation.md`,
+  section "How the work is run now",
+  where the loop's own paragraphs say it writes one line to `silent-rounds.txt`
+  "for a running round whose feed has been silent for 45 minutes".
+- `--launcher-seconds` is `LAUNCHER_SECONDS`,
+  the launcher's own wait for its rounds and a share beside it,
+  which is the bound the starter of held batches gives the same launcher.
+
+The file the silent rounds are written to is the caller's and is named by `--silent-rounds-file`:
+the path the session's unit uses,
+`~/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/silent-rounds.txt`,
+is that unit's business and no path this package ships.
+
+#### The session switches its unit to this command after the branch merges
+
+No round switches it (`AGENTS.md`,
+rules `PX2` and `SGO`).
+The command is built by a merge to this package's `src` but does not replace a unit by itself,
+and the session's own unit still runs the scratch file until the session stops it and starts one that runs
+`dist/final/node/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.mjs` instead,
+with its log appended where the old unit wrote it:
+
+```sh
+cd /home/user/Monochromatic &&
+systemd-run --user --unit=resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes \
+  --slice=agent-work.slice --collect --expand-environment=no \
+  --property=RuntimeMaxUSec=3d --property=MemoryMax=1G \
+  --property=CPUQuota=50% --property=TasksMax=256 --property=IOWeight=1 \
+  --property=StandardOutput=append:/home/user/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
+  --property=StandardError=append:/home/user/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
+  --setenv=HOME=/home/user --setenv=PATH=/home/user/.local/share/mise/shims:/usr/bin \
+  --working-directory=/home/user/Monochromatic \
+  /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.mjs \
+    --resume=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/resume-every-round-a-provider-error-ended.mjs \
+    --pace=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/how-many-cut-rounds-to-resume-this-pass.mjs \
+    --launcher=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs \
+    --silent-rounds-file=/home/user/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/silent-rounds.txt \
+    --runs-folder=/home/user/temp/agent/pi-runs \
+    --checkout-folder=/home/user/Monochromatic \
+    --ceiling-rounds=40
+```
+
+The gate of held batches keeps its own command line unchanged:
+`--resume-log` names the same log,
+and `--resume-unit` names the same unit name,
+because the unit this command runs keeps the name the old one had.
+That is the one line of the switch that is a choice rather than a consequence:
+a unit named otherwise makes the gate answer "the resume loop is not answering",
+which holds every held batch,
+so the session either keeps the unit's name or moves `--resume-unit` with it.
+
 ### `write-a-prompt-and-its-batch-entry-from-a-frame`
 
 `--frame`,
@@ -4464,6 +4684,64 @@ and the head of the last message with its line endings made spaces.
 A run folder with no summary is a run that has not ended,
 and a name in the runs folder that is a batch list or a unit's output file is not a run:
 neither is a failure of the read.
+
+### `the-first-answer-of-every-run-started-since-a-time`
+
+`--since`,
+a time `Date.parse` reads,
+such as `2026-11-12T10:00:00-05:00`;
+`--runs-folder`,
+`~/temp/agent/pi-runs` by default;
+`--bound-milliseconds`,
+which is `120000` unless the caller names another;
+and `--print-every-left-out-name`,
+which prints every name the read left out,
+one to a line,
+before the lines that count them;
+without it the command prints those counts alone.
+
+```text
+# --since=2026-12-08T01:18:47.379Z --runs-folder=<a folder the round's fixtures make>
+2026-12-08T01:18:47.379Z	inside-1	first answer 12956 ms, within the bound of 120000 ms
+2026-12-08T01:18:47.379Z	over-1	first answer 142745 ms, over the bound of 120000 ms
+2 Pi runs started since 2026-12-08T01:18:47.379Z: 2 answered, slowest 142745 ms, 1 over the bound of 120000 ms
+the other half of the criterion, whether a run ended on a disk error, is list-runs-that-ended-since's reading of each run's summary.json
+```
+
+A run is one whose feed was made since that time,
+oldest first,
+two runs whose feeds were made in the same millisecond being ordered by their names,
+and the line names when it started,
+its time to its first answer,
+and whether that answer is over the bound.
+The run's start is the creation time of its `feed.jsonl`,
+which is how the record counts the runs of an hour
+(`doc/handover/agents-at-once-on-this-machine.md`,
+line 838),
+and its first answer is the `t` of the first `assistant` line of that feed,
+the milliseconds from the run's start that every feed line carries.
+The bound is the criterion's own:
+"a Pi run gets no answer to its first prompt in 120 s" (`doc/handover/agents-at-once-on-this-machine.md`,
+line 305).
+
+A run that gave no answer is said in its own line:
+one still going names how long it has been up,
+and one that ended says so and leaves when and how it ended to `list-runs-that-ended-since`.
+The other half of the criterion,
+whether a run ended on a disk error,
+is that command's reading of `summary.json`:
+a level is judged on both,
+and a reader who wants the two reads both commands with the same `--since`.
+A name in the runs folder that is a batch list or a unit's output file is not a run,
+and neither is a run folder whose feed is not written yet:
+the line after the runs says how many of them the read left out,
+one count per reason it was left out for,
+and `--print-every-left-out-name` prints every one of those names as well,
+one to a line with the reason beside it,
+before those counts.
+Neither is a failure of the read.
+The command writes no file:
+the readings a level's verdict rests on are the session's to write into the record it keeps.
 
 ### `report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer`
 

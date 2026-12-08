@@ -1818,6 +1818,9 @@ which is the helper the round of 2026-11-29 named as what its outside route woul
 What one round measured with it,
 and the assertion both this route and `main`'s arm stop at,
 are in `doc/the-forced-acts-guest-arms-start-a-pushed-binary-2026-12-07.md`.
+That assertion is mended,
+and the switches this helper's `cargo` line passes are named,
+in `doc/the-forced-acts-stop-words-and-the-switches-its-report-phase-reads-2026-12-07T19-28-07-05-00.md`.
 
 The arm's phases are one `FORCEDACT` line each,
 and the run passes only when the pulled log holds every line and no `SKIPPED` line:

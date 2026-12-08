@@ -881,28 +881,28 @@ checkout_boot_units::propagation_unit_text fn propagation_mount_drop_in
 checkout_boot_units::propagation_unit_text fn propagation_service
 checkout_boot_units::unit_file_text fn file_text
 checkout_boot_units::unit_file_text fn path_comment
-checkout_underlay_entry::underlay_entry_read enum EntryReadRefusal
-checkout_underlay_entry::underlay_entry_read field CoveredEntryFacts::attributes_reported
-checkout_underlay_entry::underlay_entry_read field CoveredEntryFacts::device
-checkout_underlay_entry::underlay_entry_read field CoveredEntryFacts::directory
-checkout_underlay_entry::underlay_entry_read field CoveredEntryFacts::immutable
-checkout_underlay_entry::underlay_entry_read field CoveredEntryFacts::inode
-checkout_underlay_entry::underlay_entry_read field CoveredEntryFacts::mode
-checkout_underlay_entry::underlay_entry_read field CoveredEntryFacts::owner
-checkout_underlay_entry::underlay_entry_read field CoveredEntryFacts::same_device_as_parent
-checkout_underlay_entry::underlay_entry_read fn EntryReadRefusal::message
-checkout_underlay_entry::underlay_entry_read struct CoveredEntryFacts
-checkout_underlay_entry::underlay_entry_read struct LiveEntryReader
-checkout_underlay_entry::underlay_entry_read trait EntryReader
-checkout_underlay_entry::underlay_entry_verdict enum UnderlayVerdict
-checkout_underlay_entry::underlay_entry_verdict enum UnprotectedReason
-checkout_underlay_entry::underlay_entry_verdict enum UnprovenReason
-checkout_underlay_entry::underlay_entry_verdict fn UnderlayVerdict::is_protected
-checkout_underlay_entry::underlay_entry_verdict fn UnderlayVerdict::line
-checkout_underlay_entry::underlay_entry_verdict fn UnderlayVerdict::message
-checkout_underlay_entry::underlay_entry_verdict fn UnprotectedReason::message
-checkout_underlay_entry::underlay_entry_verdict fn UnprovenReason::message
-checkout_underlay_entry::underlay_entry_verdict fn verify
+the_dataset_the_checkout_sits_on::underlay_entry_read enum EntryReadRefusal
+the_dataset_the_checkout_sits_on::underlay_entry_read field CoveredEntryFacts::attributes_reported
+the_dataset_the_checkout_sits_on::underlay_entry_read field CoveredEntryFacts::device
+the_dataset_the_checkout_sits_on::underlay_entry_read field CoveredEntryFacts::directory
+the_dataset_the_checkout_sits_on::underlay_entry_read field CoveredEntryFacts::immutable
+the_dataset_the_checkout_sits_on::underlay_entry_read field CoveredEntryFacts::inode
+the_dataset_the_checkout_sits_on::underlay_entry_read field CoveredEntryFacts::mode
+the_dataset_the_checkout_sits_on::underlay_entry_read field CoveredEntryFacts::owner
+the_dataset_the_checkout_sits_on::underlay_entry_read field CoveredEntryFacts::same_device_as_parent
+the_dataset_the_checkout_sits_on::underlay_entry_read fn EntryReadRefusal::message
+the_dataset_the_checkout_sits_on::underlay_entry_read struct CoveredEntryFacts
+the_dataset_the_checkout_sits_on::underlay_entry_read struct LiveEntryReader
+the_dataset_the_checkout_sits_on::underlay_entry_read trait EntryReader
+the_dataset_the_checkout_sits_on::underlay_entry_verdict enum UnderlayVerdict
+the_dataset_the_checkout_sits_on::underlay_entry_verdict enum UnprotectedReason
+the_dataset_the_checkout_sits_on::underlay_entry_verdict enum UnprovenReason
+the_dataset_the_checkout_sits_on::underlay_entry_verdict fn UnderlayVerdict::is_protected
+the_dataset_the_checkout_sits_on::underlay_entry_verdict fn UnderlayVerdict::line
+the_dataset_the_checkout_sits_on::underlay_entry_verdict fn UnderlayVerdict::message
+the_dataset_the_checkout_sits_on::underlay_entry_verdict fn UnprotectedReason::message
+the_dataset_the_checkout_sits_on::underlay_entry_verdict fn UnprovenReason::message
+the_dataset_the_checkout_sits_on::underlay_entry_verdict fn verify
 clone_holder_scan::held_mounts field HeldMount::mount_id
 clone_holder_scan::held_mounts field HeldMount::mount_point
 clone_holder_scan::held_mounts field HeldMount::root
@@ -1529,6 +1529,8 @@ commit::commit_index_copying fn write_index_for_reset
 commit::commit_index_listings fn list_changed_index_paths
 commit::commit_index_listings fn list_unmerged_index_paths
 commit::commit_index_listings fn write_private_tree
+commit::commit_index_named_worktree_entries struct StagedNamedFiles
+commit::commit_objects_pack struct Pack
 commit::commit_index_retry fn initialize_retry_index
 commit::commit_index_selection field IndexSelection::base_revision
 commit::commit_index_selection field IndexSelection::mode
@@ -7211,11 +7213,15 @@ service::service_fault const PRESTAGE_FLUSHED
 service::service_fault const PRESTAGE_STAGED
 service::service_fault const PRESTAGE_START
 service::service_fault const QUEUED_DIRECTORY_VARIABLE
+service::service_fault const STALL_MILLISECONDS_VARIABLE
+service::service_fault const STALL_VARIABLE
+service::service_fault const WORKTREE_REMOVAL_CLAIMED
 service::service_fault fn fails
 service::service_fault fn note
 service::service_fault fn pinned_first_batch
 service::service_fault fn queued
 service::service_fault fn reach
+service::service_fault fn stall
 service::service_files_a_gone_instance_left fn forget_stopped_instance
 service::service_files_of_a_stopped_instance fn journal_of_the_instance
 service::service_files_of_a_stopped_instance fn remove_journal_of_a_stopped_instance
@@ -13664,3 +13670,11 @@ health::doctor_zfs_route::checkout_record_checks struct CheckoutRecordFacts
 health::doctor_zfs_route::later_checks_report_lines field LaterCheckFacts::checkout_record
 health::doctor_zfs_route::route_checks field RouteFacts::checkout_record
 worktree_clone_mount_handler::handler_mode_words const RECORD_CHECKOUT_WORD
+
+# What changed on 2026-12-07, in the round that makes a slow step of a landed removal's hand-over common (issue
+#       6345): four names joined the list and none left it. `service::service_fault` gained the two switches a stall
+#       point is armed with, the name of the point a removal of a handed-over worktree is held at, and `fn stall`,
+#       which holds it; all four are `pub` because the executable's own control target arms them through
+#       `give_service_environment` and reads the point's name in its own assertion, exactly as that target reads
+#       `FAULT_VARIABLE` and the fault points, so nothing narrower reaches the caller. Nothing outside a build with
+#       `test-only-switches` reads either switch, and no release behaviour depends on any of them.

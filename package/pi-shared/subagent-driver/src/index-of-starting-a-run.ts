@@ -270,9 +270,9 @@ export {
 } from './wait-for-a-unit-to-end.ts';
 
 /**
- Reading the runs of a machine: what a running run's feed says, what ended since a time, and waiting for a unit to come up. The
- commands are `list-running-pi-runs-with-their-turns.ts`, `list-runs-that-ended-since.ts` and
- `wait-for-a-unit-to-become-active.ts`.
+ Reading the runs of a machine: what a running run's feed says, what ended since a time, how long each run started since a time
+ took to give its first answer, and waiting for a unit to come up. The commands are `list-running-pi-runs-with-their-turns.ts`,
+ `list-runs-that-ended-since.ts`, `the-first-answer-of-every-run-started-since-a-time.ts` and `wait-for-a-unit-to-become-active.ts`.
  */
 export {
   type FeedOfARunningRun,
@@ -296,6 +296,30 @@ export {
   waitForUnitToBecomeActive,
 } from './waiting-for-a-unit-to-become-active.ts';
 export { SUMMARY_FILE_NAME, } from './runs-that-ended-since.ts';
+
+/**
+ The first answer of every run started since a time: the time to first answer the search for how many agents this machine carries
+ judges a level's half by, with every answer past the bound marked and every run that gave none named. The command is
+ `the-first-answer-of-every-run-started-since-a-time.ts`.
+ */
+export {
+  type FirstAnswers,
+  type ReadingOfARun,
+  type RunLeftOut,
+  type RunStartedSince,
+  FIRST_ANSWER_BOUND_MILLISECONDS,
+  firstAnswerIn,
+  firstAnswersOldestFirst,
+  firstAnswersOfRunsStartedSince,
+  pastTheBound,
+} from './first-answers-of-runs-started-since.ts';
+export {
+  firstAnswerLineOf,
+  firstAnswersSummaryLineOf,
+  leftOutLineOf,
+  leftOutNameLinesOf,
+  otherHalfLineOf,
+} from './the-lines-the-first-answers-print.ts';
 
 /**
  What one run's Pi is handed: its environment with every credential-named variable and every secret value taken out, the stand-ins

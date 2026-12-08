@@ -1,6 +1,7 @@
 /**
- The package's tasks that read the built copy build it before they read it, so a check never answers for a copy older than the
- sources it was asked about.
+ The package's tasks that read the built copy build it before they read it, so no check answers for a copy older than the sources
+ it was asked about, and the type check builds nothing: a caller that needs the build runs the combined task, which runs the build
+ first.
 
  79 of the package's 82 unit test files import `../dist/final/node/index.mjs` by an import statement (counted 2026-11-28), which is
  the copy the exports map names for a user of
@@ -59,6 +60,11 @@ const LINT_TASK = 'lint';
  The type check, which reads the declarations beside the built entry its test files import.
  */
 const LINT_TYPES_TASK = 'lint:types';
+
+/**
+ The combined task a caller runs when it needs a fresh build before its type check, named by the root task template.
+ */
+const COMBINED_TASK = 'buildAndLint:types';
 
 /**
  The type-aware lint, which resolves the same imports and so reads the same declarations.
@@ -160,15 +166,21 @@ await describe({
       },
     },),
     it({
-      name: `${LINT_TYPES_TASK} builds the entry its test files import before it type checks them, so it answers for this branch's sources`,
+      name: `${LINT_TYPES_TASK} names no build, and a caller that needs one runs ${COMBINED_TASK}`,
       fn: async () => {
         /**
          The tasks mise runs before the type check.
          */
         const depends = await declaredDependenciesOf(LINT_TYPES_TASK,);
+        // The owner's answer of 2026-11-29 makes a type check build nothing, so no `depends` of it may name a build.
+        expect(depends,).not.toContain(BUILT_NODE_TASK,);
+        /**
+         The words the combined task runs, in order.
+         */
+        const steps = await wordsOfTask(COMBINED_TASK,);
         // The check reads the declarations beside `dist/final/node/index.mjs`, which `build:js:node` writes; a `dist` copied into a
         // fresh worktree is often older than the branch, and the check then failed on files the branch never touched (issue 6409).
-        expect(depends,).toContain(BUILT_NODE_TASK,);
+        expect(steps,).toEqual([`mise run ${BUILD_TASK}`, `mise run ${LINT_TYPES_TASK}`],);
       },
     },),
     it({

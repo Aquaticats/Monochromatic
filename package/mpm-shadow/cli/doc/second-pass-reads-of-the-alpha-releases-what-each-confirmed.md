@@ -5541,3 +5541,107 @@ Merged as `769d8a5cd4` at 2026-12-07T16:33:04-05:00
 Merged as `05b6ef1c29` at 2026-12-07T17:14:31-05:00
 (three lines of this package's `mise.toml`),
 on the owner's answer that a task does only what its name says.
+
+## The rounds `0.2.7-alpha.42` carries: a platform the lock has no row for is told its state and the steps that settle it, and the crate package ships the file its code reads (written 2026-12-07T21:45:44-05:00)
+
+First shipped:
+`0.2.7-alpha.42`,
+the release this section was written before,
+as the README's section "What a release note must hold" asks.
+`0.2.7-alpha.41` is the release before it,
+whose release commit is `b8110af321`;
+its read is `doc/second-pass-read-of-0.2.7-alpha.40-and-alpha.41-of-2026-12-07.md`,
+with no High,
+two Medium and eight Low findings.
+The two rounds of this release answer the two Medium findings.
+It carries no round on the eight Low findings.
+
+Status:
+**unapproved and non-final**.
+Each round here was read by a merge owner of the coordinating session,
+one Claude Sonnet reader,
+the same vendor as the session,
+so no review here is independent.
+
+### A platform the lock has no row for is told the state and the steps that settle it
+
+Merged as `2b0bded0a5` at 2026-12-07T21:41:54-05:00
+(seven files under this package,
+913 lines added and 18 removed),
+after two runs of its round.
+It answers M1 of the read.
+The sentence printed before named two steps and neither could settle the state:
+no other machine resolves a row a release does not name,
+and the plan has no field that adds a platform.
+The refusal now names the tool,
+the platform,
+the four platform ids a lock records and the rule that left the row out.
+A platform the lock records is told two steps:
+a version whose release carries a build it can take,
+then the named `update` and an install;
+or an install that reads no artifact row.
+A platform the lock never records is told the second step only,
+because no plan and no release gives it a row.
+The record is `doc/what-a-platform-with-no-artifact-row-is-told-2026-12-07.md`.
+
+The second run corrected the README's bullet "Lock rows",
+which had said two steps for every platform,
+and added a control that pins the line for a recorded platform whose name does not end in `-musl`.
+That control was red by name from a planted word and green once the word was taken back.
+
+What the round and its reader say is not shown:
+no built program printed the `-musl` line,
+the install that reads no artifact row was read from source and not run,
+and the control that stages a stand-in release has no red of its own.
+
+### The crate package ships the file its code reads
+
+Merged as `9533394658` at 2026-12-07T19:02:39-05:00
+(two files under this package,
+724 lines added,
+six of them outside the test).
+It answers M2 of the read.
+`Cargo.toml` lists `src/toolchain/manager_installs/rustup_target_tuple_parts.txt` in `include`,
+so `cargo package` of this crate verifies again.
+The control `tests/the_package_carries_every_file_the_packaged_code_reads.rs` asks `cargo package --list`
+which files the package holds,
+and fails when a source the package compiles reads a file the listing lacks.
+It was red by name before the `include` line.
+
+### One line of the identity rule's copy
+
+`0a2e13b57d` changed one doc line of `src/shadow_identity/vetted_program.rs`,
+so the four copies of the identity rule in the four shadow tools stay byte for byte equal.
+It reached `main` in the merge `89d994bc0f` of a `search-shadow` round.
+
+### What this release's lock step does to this tool's own rows
+
+Stated,
+with no round opened.
+This tool's releases carry a build for `x86_64-unknown-linux-gnu` and one for `aarch64-unknown-linux-gnu`
+and nothing whose name says `musl`
+(the assets of `0.2.7-alpha.41`,
+read with `gh release view` on 2026-12-07).
+Under the rule `0.2.7-alpha.41` shipped,
+the lock step after this release leaves `linux-arm64-musl` and `linux-x64-musl` out of this tool's row,
+as it did for `cargo:monochromatic-cargo-shadow` and `cargo:monochromatic-search-shadow`.
+A person on a `musl` machine is then refused with the sentence this release mends.
+No container file or workflow of the repository installs the toolchain on a `musl` platform,
+so no recorded run meets the refusal.
+Corrected at 2026-12-07T22:01:40-05:00:
+the search this sentence first cited skipped the hidden folder `.github`,
+so it had read no workflow and proved nothing about them.
+Searched again with hidden folders read,
+and with a search that must find something as its control
+(`toolchain:install` under `.github`:
+one workflow,
+`music-player-release.yml`):
+that workflow names `toolchain:install` in its Android job only;
+its Alpine jobs build with Alpine's own Rust inside `package/music-player/desktop-app/Containerfile.alpine`,
+which installs nothing from the lock,
+and the workflow reads `toolchain.lock.json` for the Rust version and for the `linux-x64` row of one tool.
+The two `musl` keys this release's lock step took out pointed at the `gnu` archives
+(read from the lock at `8f1d8dfd68`),
+so a `musl` machine was handed a build made for glibc before,
+and is refused now.
+The way to give those platforms a row is a `musl` target in the release workflow's build of this tool.

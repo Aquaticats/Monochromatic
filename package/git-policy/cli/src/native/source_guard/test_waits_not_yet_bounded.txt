@@ -466,7 +466,7 @@ candidate/candidate_process_count_tests.rs | per_file_reader_is_counted_once_per
 candidate/candidate_store_baseline_tests.rs | overlay_selects_a_private_index | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 checkout_boot_units/boot_unit_guest_tests.rs | run_bounded | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 checkout_propagation/propagation_guest_fixture_tests.rs | ask | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-checkout_underlay_entry/underlay_entry_immutable_guest_tests.rs | run_bounded | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+the_dataset_the_checkout_sits_on/underlay_entry_immutable_guest_tests.rs | run_bounded | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 commit/commit_index_builds_tests.rs | debug_listing | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 commit/commit_index_builds_tests.rs | git_on_private | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 commit/commit_index_stat_tests.rs | debug_listing | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

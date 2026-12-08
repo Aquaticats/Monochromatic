@@ -432,3 +432,12 @@ run = [
   "cp ../../forbidden-strings/cli/Cargo.lock Cargo.lock",
   "cargo update --workspace --offline",
 ]
+
+# The order's thirteen rounds are read from the tree, never from a merge, a branch name or a document's sentence
+# (doc/planning/cli-git-source-layout-target-tree.md, section "Next", and
+# doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md, "One command says whether
+# the split is finished"). Each line names the round, whether the tree reads it done, what the predicate read and why; a
+# predicate that read nothing, or whose own tool failed, is red, so an empty tree never passes for a finished split.
+[tasks."split:left"]
+description = "Print one line for each of the crate split's thirteen rounds, read from the tree, and exit 0 only when every line reads done: each line names the round, its state, how many files or entries its predicate read and why; a predicate that read nothing or whose tool failed is red. `-- --repository <path>` reads another copy of the tree, and the planted controls of `bin/the-crate-split-rounds-left-read-from-the-tree.unit.test.ts` hang every predicate's red on a fixture of the test's own"
+run = "node bin/the-crate-split-rounds-left-read-from-the-tree.ts"

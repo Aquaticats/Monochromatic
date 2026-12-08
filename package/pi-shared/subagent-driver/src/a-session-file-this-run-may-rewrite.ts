@@ -180,7 +180,7 @@ async function madeAfterStart({
 }
 
 /**
- Reads the moment a file came into being.
+ Reads the moment a file came into being, which is what a run's start is read from: the creation time of its feed.
 
  @param path - the file to ask about
 
@@ -191,7 +191,7 @@ async function madeAfterStart({
  const birthTime = await birthTimeOf({ path: '/runs/b/session.jsonl', },);
  ```
  */
-async function birthTimeOf({ path, }: { readonly path: string },): Promise<
+export async function birthTimeOf({ path, }: { readonly path: string },): Promise<
   | { readonly at: Date }
     | { readonly unknown: true }
     | { readonly couldNot: string }
