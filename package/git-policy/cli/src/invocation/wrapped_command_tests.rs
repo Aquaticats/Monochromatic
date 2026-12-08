@@ -64,8 +64,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::push::push_failure_notice_machine_output::is_machine_read;
 use crate::repo_read::repository_location::RepositoryLocation;
 
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{fixture, remove};
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 /// The check a forwarded command makes in the repository's folder of unanswered requests,

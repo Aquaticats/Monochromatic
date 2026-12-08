@@ -26,8 +26,7 @@ use crate::running_every_check_in_order::the_built_in_policies::direct_fix_insta
 };
 /// A disposable fixture and its removal.
 
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{fixture, remove};
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 /// `CString` names the attribute the control plants.
 use std::ffi::CString;
 /// `OsStrExt` lends the path's bytes.
