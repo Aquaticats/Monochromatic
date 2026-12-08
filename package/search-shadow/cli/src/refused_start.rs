@@ -278,8 +278,8 @@ impl RefusedStart {
         // What:     `self.advice()` is the sentence that says what to check, or nothing when no cause was recognised.
         // Why:      A made-up sentence would name a cause nothing measured, so that case prints no repair part.
         if let Some(advice) = self.advice() {
-            // What:     `parts.push(...)` appends the repair part, under the label `pnpm-shadow` uses for it.
-            // Why:      A person who meets one shadow's refusal then reads the other's repair without learning a second label, and the words of both are that shadow's README to say (`package/pnpm-shadow/cli/README.md`).
+            // What:     `parts.push(...)` appends the repair part, under this crate's own label for it, `what to do`.
+            // Why:      The label is written in this file and nowhere else in the crate, so a person meets one label for a repair; what a sibling shadow labels its own repair is that shadow's README to say (`package/pnpm-shadow/cli/README.md`).
             parts.push(shown_on_one_line(&format!(
                 "search-shadow: what to do: {advice}"
             )));

@@ -86,7 +86,8 @@ parts while the capped and announced controls stayed green.
 ### M3: which shadow prints these parts
 
 Read on 2026-12-07 against `main`,
-the four shadow crates print this of a refused start:
+this is what this crate prints of a refused start,
+and where to read what the other three shadow crates print:
 
 - This crate prints the same three parts,
   and the label,
