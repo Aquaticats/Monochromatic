@@ -7327,6 +7327,72 @@ What the session decided:
   which the command that says whether the split is finished reads for its rounds 10,
   11 and 13.
 
+### Round 5's rest: what the split's command counts, and what closes each part
+
+Recorded by the coordinating session at 2026-12-07T21:53:33-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+`mise run //package/git-policy/cli:split:left` reads round 5 as not done on `main`.
+After the one row this section changes,
+322 `crate::` paths in 262 files the plan places in a lifted library name a file of the program,
+and 3 paths cannot be placed.
+The whole list is kept beside
+`package/git-policy/cli/doc/the-uses-that-keep-the-wrappers-libraries-from-standing-alone-measured-2026-12-07.md`,
+whose last section says how it was printed and why it is larger than that page's 41 uses.
+
+Each part,
+and what closes it:
+
+- 218 paths stand in a test,
+  a fixture or a test-support file,
+  and 131 of all the paths name `test_support`.
+  Round 10 closes them:
+  the test-folders library takes the helpers that use no Git,
+  and a test that needs the program stays with the program
+  (this page's part on tests that name a higher crate).
+- 27 paths name `diagnostic_log`.
+  `tracing` closes them,
+  as the owner answered.
+  The two uses of the macro `service_error!` in a repair file are log lines too,
+  and are two of the 3 paths the command cannot place.
+- 10 paths name `js_text` or `json_record`.
+  The standard library's `str::trim` and `str::parse` and `serde_json` close them,
+  as the section "What the verdicts do to the table" names;
+  the wrapper already depends on `serde_json`,
+  and the owner said text identical to JavaScript output is not needed.
+- 12 paths name `plain_file`,
+  `rename_that_never_replaces`,
+  `private_storage` or `path_bytes_in_records`.
+  The published calls the verdict for `safe-file-saving` names close them
+  (`tempfile`,
+  `rustix` and `tokio::fs`,
+  which the wrapper already depends on),
+  on the owner's word that file saving is nothing this project owns.
+  A use that needs the fallback the owner kept is named to the session and not rewritten.
+- `shell_quote` is placed in `fix-packages-after-copying-a-folder`,
+  the lowest crate that uses it,
+  as this page's list of the owner's answers settled on 2026-11-07,
+  and the program uses it from there.
+  Its row in `doc/planning/cli-git-source-layout-groups.json` said `text-time-and-log-line-formats`,
+  folder `lines_printed_for_the_person`,
+  until this decision;
+  it says `fix-packages-after-copying-a-folder`,
+  folder `repairing_installed_packages`,
+  since.
+  The change took four paths off the list and put six of its own test's on it,
+  which round 10 closes.
+- The paths that name a file of the program proper outside a test are closed by the two briefs on the watcher's records
+  and on the ceilings and the program's name,
+  by the decisions of the section "Round 5's rest:
+  the uses no change of the plan names,
+  decided",
+  and,
+  for what those leave,
+  by briefs a brief-writing round writes from the list.
+
+A brief-writing round takes the list and writes one brief for each part that shares no file with another.
+
 ### Where each step stands today (2026-11-26)
 
 Measured on `aba76005c3` against the steps above,
@@ -7505,6 +7571,10 @@ it says which branch a step still needs.
 - Step 11,
   the program crate as what is left:
   nothing to do until step 10 lifts something.
+
+Read from the tree at 2026-12-07T21:36:40-05:00 for the section "Next":
+3 of the 13 rounds read done,
+and the whole of the command's output is in `doc/planning/cli-git-source-layout-the-splits-rounds-read-from-the-tree.md`.
 
 ### How the tests and scripts follow
 

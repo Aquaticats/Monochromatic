@@ -142,6 +142,9 @@ impl RemovalUnmount for ADoneUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        // What: the clone-local values a forced removal writes beside its intent, which this arm states as none.
+        // Why:  this arm answers the removal's own question and files no property on a clone.
+        _the_values: &NvList,
         _the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         return Ok(UnmountAnswer {

@@ -561,6 +561,25 @@ fn a_lock_with_no_artifact_for_this_platform_names_the_runs_own_update() {
         &artifact_for_host(ScopeKind::Repo, tool, "linux-x64").expect_err("no artifact row"),
     );
     assert_scope(&global, &repo);
+    // What: the command the refusal prints, spelled out for each scope with the tool's id as its one name.
+    // Why: the sentence names a named update of this row, so the scope word has to sit between the verb and that id,
+    //  and an assertion that only looks for `-g` anywhere would pass on a sentence whose command lost its verb.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(global).toContain(`mpm-shadow update -g ${tool.declaration.id}`);
+    // expect(repo).toContain(`mpm-shadow update ${tool.declaration.id}`);
+    // ```
+    let named_global: String = format!("mpm-shadow update {GLOBAL_WORD} {}", tool.declaration.id);
+    let named_repo: String = format!("mpm-shadow update {}", tool.declaration.id);
+    assert!(
+        global.contains(&named_global),
+        "the machine-wide refusal prints its own named update: {global}"
+    );
+    assert!(
+        repo.contains(&named_repo),
+        "the checkout's refusal prints its own named update: {repo}"
+    );
 }
 
 #[test]

@@ -733,6 +733,9 @@ impl RemovalUnmount for AnUnmountTheSlotRefuses {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        // What: the clone-local values a forced removal writes beside its intent, which this control states as none.
+        // Why:  a stand-in files nothing on a clone, and the one call's shape is the release's.
+        _the_values: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
         _the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         return Ok(UnmountAnswer {
@@ -3299,6 +3302,9 @@ impl RemovalUnmount for ACountedUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        // What: the clone-local values a forced removal writes beside its intent, which this control states as none.
+        // Why:  a stand-in files nothing on a clone, and the one call's shape is the release's.
+        _the_values: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
         _the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         self.asked.set(self.asked.get() + 1);
@@ -3777,6 +3783,9 @@ impl RemovalUnmount for TheUnmountWhoseWaitRunsOnTheRuntime {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        // What: the clone-local values a forced removal writes beside its intent, which this control states as none.
+        // Why:  this value files no property on a clone and makes the release's own wait instead.
+        _the_values: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
         the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         let request: crate::worktree_clone_mount_protocol::mount_request_wait::MountRequest =

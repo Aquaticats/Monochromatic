@@ -248,3 +248,39 @@ so it waits in `doc/handover/questions-for-the-owner.md` until the split is fini
 - Three wrapper feature rounds wait in the held folder.
 - The command is not built,
   and its round is not written.
+
+## The command is merged: its first reading on `main` (2026-12-07T21:45:22-05:00)
+
+- `mise run //package/git-policy/cli:split:left` is on `main` since the merge `9ffd1b1a2e`.
+  This replaces the last bullet of the section "State on 2026-12-07T19:20-05:00".
+- The merge's reader ran it once from the main checkout after the merge.
+  Its exit status was 1,
+  and three of the thirteen rounds read done:
+  the single-item moves,
+  the loop breaks and the call changes.
+  The output is kept in `doc/planning/cli-git-source-layout-the-splits-rounds-read-from-the-tree.md`.
+- From this merge on,
+  the line the owner is told in every answer comes from this command run on `main`.
+- The lines for the test-folders library,
+  the lifts and the program's leftovers read the list of lifted libraries
+  (`package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json`).
+- The hold on wrapper feature rounds stands:
+  the exit status is not 0.
+
+What the session sized from the points the merge's reader named,
+one sentence each and no round:
+
+- The second run showed each of its fixes able to fail on its own code with the guard taken out,
+  and on the first run's code for the linter's exit status only;
+  each case fails by name on an assertion,
+  and that is taken as the red the bar asked for.
+- The line for the folder move leaves the old index files and the test sidecars out,
+  and compares a file's folder name and crate and not its whole path,
+  so it can read done while one of those stands in an old folder;
+  nobody has met that state.
+- The line for the oversized files still begins,
+  when the linter itself failed,
+  with a clause that says no file is over the budget.
+- The line for the single-item moves matches a name anywhere in a source,
+  comments included,
+  and the line for the call changes reads done on four of the plan's five call shapes and says so.

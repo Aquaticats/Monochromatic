@@ -32,8 +32,14 @@
 //! const [keptPlan, keptPath] = thePlanAResumedRemovalWrites({ commonDir, slot, staging, unmount, clock, prepared }, keptPlan);
 //! ```
 
+/// Import the seam that answers the values the intent travels with,
+/// and the two places a release reads this process's identity from.
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 /// Import the identity of the clone the handler is asked to take down.
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+/// Import the request's nonce,
+/// which the values a forced removal writes carry.
+use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 /// Import the stop that names what force did before it,
 /// so no step here drops a person's lock or an ending.
 use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
@@ -50,6 +56,9 @@ use crate::worktree_clone_removal_proof_and_plan::removal_clock::RemovalClock;
 use crate::worktree_clone_removal_proof_and_plan::removal_entry_facts::facts_of;
 /// Import the proof and loss the steps before the first write left.
 use crate::worktree_clone_removal_proof_and_plan::removal_entry_types::PreparedRemoval;
+/// Import the count a person's words gave,
+/// which decides which values the intent is written with.
+use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 /// Import the registration check this half makes a second time,
 /// after the unmount.
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::prove_the_adds_registration;
@@ -76,6 +85,16 @@ use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     UnmountProof,
     verify_the_answer,
 };
+/// Import the property list one request is written as.
+/// Why:
+///  the values a removal names and the intent share one list,
+///  so the list is the shape this file hands the seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { NvList } from 'monochromatic-zfs-request-to-openzfs-kernel-device';
+/// ```
+use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 /// Import the borrowed path and the owned path buffer a published plan's file is named by.
 use std::path::{
     Path,
@@ -118,6 +137,91 @@ pub(super) struct TheUnmountAndThePlan<'a> {
     /// The proof,
     /// the loss and the acts of force the steps before this one left.
     pub(super) prepared: &'a PreparedRemoval,
+    /// How many forces this command carried,
+    /// which decides which values its intent is written with.
+    pub(super) force: RemovalForce,
+    /// The arm that names those values,
+    /// and nothing for a way in that hands none.
+    pub(super) values: Option<&'a dyn TheHoldersAForceEnds>,
+}
+
+/// What:
+///  The clone-local properties this removal's intent is written with,
+///  which are none for a removal of no force.
+/// Why:
+///  A forced removal's caller property and force property travel in the same property list as the intent,
+///  so one call lands all three under one nonce and no call lands the intent alone;
+///  and the count a person spelled decides which of the two a handler may read off the clone.
+///  The arm builds each value and this function joins them in the design's order,
+///  the caller's value first and the force word second,
+///  before the intent's own pair the writer appends last.
+///
+/// # Throws
+/// The arm's sentence for an identity or a nonce that could not be read,
+/// which stops the removal before it writes anything at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const values = theValuesTheUnmountCarries(request, intent.nonce);   // empty when no force was given
+/// ```
+fn the_values_the_unmount_carries(
+    request: &TheUnmountAndThePlan<'_>,
+    nonce: &RequestNonce,
+) -> Result<NvList, RemovalStop> {
+    // What: nothing at all for a removal of no force, which was forced by nothing.
+    // Why:  no handler may read a caller property or a force word off a clone no force touched.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!request.force.isGiven()) return [];
+    // ```
+    if !request.force.is_given() {
+        return Ok(NvList::new());
+    }
+    // What: the arm that builds those values, or the stop of a removal this build gave none.
+    // Why:  a forced removal whose caller cannot be named is a request no handler could prove,
+    //  so it stops before anything is written rather than asking for an unmount it cannot prove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arm = request.values ?? throw theStopOfNoArm();
+    // ```
+    let Some(arm) = request.values else {
+        return Err(RemovalStop::TheIntentValuesCouldNotBeNamed {
+            said: String::from(
+                "this removal carried a force and this build gave it no arm to name the process that asked, so no caller property and no force property could be written",
+            ),
+        });
+    };
+    // What: the caller's value, which a removal of one force and of two writes alike.
+    // Why:  the handler proves that process alive before every signal and every unmount,
+    //  which is the whole proof a forced request rests on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let properties = arm.theCallersProperty(nonce.asStr());
+    // ```
+    let mut properties: NvList = arm.the_callers_property(nonce.as_str()).map_err(|said| {
+        return RemovalStop::TheIntentValuesCouldNotBeNamed {
+            said,
+        };
+    })?;
+    // What: the force word, which only two forces write, joined after the caller's value.
+    // Why:  the word starts the forced act and nothing else, and the design's order puts the caller's value first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (request.force.isTwice()) properties = [...properties, ...arm.theForceProperty(nonce.asStr())];
+    // ```
+    if request.force.is_twice() {
+        let word: NvList = arm.the_force_property(nonce.as_str()).map_err(|said| {
+            return RemovalStop::TheIntentValuesCouldNotBeNamed {
+                said,
+            };
+        })?;
+        properties.pairs.extend(word.pairs);
+    }
+    return Ok(properties);
 }
 
 /// What:
@@ -193,9 +297,19 @@ fn the_steps_of_the_unmount(
     // The handler's unmount turn opens this folder before anything else, so the wrapper makes it before it asks.
     request.staging.make_the_folder(clone_guid)?;
     let intent: RemovalIntent = RemovalIntent::fresh()?;
-    let answer = request
-        .unmount
-        .request_the_unmount(&intent.mount_intent(), clone_guid)?;
+    // What: the clone-local values this removal's intent is written with, which a forced removal's arm names.
+    // Why:  the intent and the caller's value and the force word travel as one property list,
+    //  so no call lands the intent without them and one request carries all three under one nonce.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const values = theValuesTheUnmountCarries(request, intent.nonce);
+    // ```
+    let values: NvList = the_values_the_unmount_carries(request, &intent.nonce)?;
+    let answer =
+        request
+            .unmount
+            .request_the_unmount(&intent.mount_intent(), &values, clone_guid)?;
     let proof: UnmountProof = verify_the_answer(
         &answer,
         &ExpectedUnmount {
@@ -324,9 +438,18 @@ fn the_steps_of_a_resumed_plan(
     let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
     request.staging.make_the_folder(clone_guid)?;
     let intent: RemovalIntent = RemovalIntent::fresh()?;
-    let answer = request
-        .unmount
-        .request_the_unmount(&intent.mount_intent(), clone_guid)?;
+    // What: the clone-local values the second intent is written with, under this run's own nonce.
+    // Why:  a resumed removal rewrites the plan under its own request, so its values carry that request's nonce and no other's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const values = theValuesTheUnmountCarries(request, intent.nonce);
+    // ```
+    let values: NvList = the_values_the_unmount_carries(request, &intent.nonce)?;
+    let answer =
+        request
+            .unmount
+            .request_the_unmount(&intent.mount_intent(), &values, clone_guid)?;
     let proof: UnmountProof = verify_the_answer(
         &answer,
         &ExpectedUnmount {

@@ -285,6 +285,11 @@ impl RemovalStop {
             } => format!(
                 "the unmount step `{step}` did not prove the clone absent ({said}), so the removal stops before it records a destruction plan and before the forced act is asked. Nothing was destroyed, every snapshot and bookmark stands, and the clone either stays where the step left it or stands at its slot again. Ways forward: find what holds the clone, release it, and run the removal again. The commonest holder is a process of this command's own mount namespace whose working directory or open file is inside the clone, such as a shell standing in the slot: no read of this release names one, and no force count ends one, so leaving that folder or ending that job is what frees this unmount. Two forces end the holders a fresh all-namespace scan names in another mount namespace, and that act runs only after this step has proved the clone unmounted, so no force count reaches the holder that stopped this unmount."
             ),
+            RemovalStop::TheIntentValuesCouldNotBeNamed {
+                said,
+            } => format!(
+                "{said}. Nothing was written on the clone: no caller property, no force property and no intent, so no handler was asked to unmount anything, and the clone stands at its slot with its registration, its plan and its records as they were. Ways forward: run the removal again from a command that stays alive for the whole unmount, because the handler proves the process the clone names is alive before each signal and each unmount, and a request whose caller cannot be named is one it could never prove."
+            ),
             RemovalStop::TheStagingFolderCouldNotBeMade {
                 step,
                 said,
