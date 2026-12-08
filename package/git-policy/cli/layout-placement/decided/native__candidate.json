@@ -5,6 +5,12 @@
     "file": "blob_batch",
     "why": "It loads many blobs through one `git cat-file --batch`, which is reading the original and intended bytes of the paths a commit would save."
   },
+  "native/candidate/candidate_consumer_tests.rs": {
+    "crate": "cli",
+    "folder": "scanning_those_bytes_for_forbidden_strings",
+    "file": "candidate_consumer_tests",
+    "why": "It is the root of the crate's `native_candidates` test target, which the manifest names at this path and no `#[path]` line and no `mod` line declares, so it is a test target's root and joins the folder of the policy pass whose findings it checks."
+  },
   "native/candidate/scanner_test_support.rs": {
     "crate": "cli",
     "folder": "scanning_those_bytes_for_forbidden_strings",
