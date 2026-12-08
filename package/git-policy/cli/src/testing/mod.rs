@@ -217,3 +217,11 @@ pub(crate) mod a_planted_plans_snapshot_line;
 #[cfg(test)]
 #[path = "the_destruction_plan_a_control_plants_tests.rs"]
 pub(crate) mod the_destruction_plan_a_control_plants_tests;
+
+/// The three facts the test-folders library keeps as copies of this program's own,
+/// held to the values they copy;
+/// never part of the release executable,
+/// and kept out of the binary controls' crate,
+/// which names neither of the two readers.
+#[cfg(test)]
+pub(crate) mod the_copies_the_test_folders_library_keeps_tests;

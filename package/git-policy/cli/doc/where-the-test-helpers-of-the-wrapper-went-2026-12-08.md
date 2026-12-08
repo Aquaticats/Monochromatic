@@ -3,23 +3,18 @@
 Status:
 unapproved and non-final.
 Written by the crate split's round 10 (2026-12-08),
-which lifted the
-Git-free half of `package/git-policy/cli/src/native/testing/` into
+which lifted the Git-free half of `package/git-policy/cli/src/native/testing/` into
 `package/disposable-test-folders/core-rust` as `monochromatic-disposable-test-folders`
 (`doc/planning/cli-git-source-layout-target-tree.md`,
-sections "disposable-test-folders" and "Which
-libraries are lifted").
+sections "disposable-test-folders" and "Which libraries are lifted").
 
 The records written before the lift still name the old paths,
-because a record of what a round found
-keeps the text it was written with (`AGENTS.md` rule `WR6`).
-This page is where a reader of any of
-them is sent:
+because a record of what a round found keeps the text it was written with (`AGENTS.md` rule `WR6`).
+This page is where a reader of any of them is sent:
 it holds every path that moved,
 with the one that holds the same file now.
 The files the rows keep in the program are listed at the end,
-so a reader who finds a name in neither list knows
-it was never part of the lift.
+so a reader who finds a name in neither list knows it was never part of the lift.
 
 ## The library's folder
 
@@ -27,8 +22,7 @@ Every path below is under
 `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/`,
 which this page calls `<the folder>`.
 Its index is `<the folder>/mod.rs`,
-and it lists its files in the
-order one may use the next.
+and it lists its files in the order one may use the next.
 
 ## The release files, with the name the placement data gives each
 
@@ -69,10 +63,8 @@ order one may use the next.
 - `src/native/testing/umask_child_test_support.rs` -> `<the folder>/umask_child_test_support.rs`
 
 One of those thirty-five also changed its name:
-`test_support_wait_bounds.rs` holds the bounds a
-control's wait gives up under,
-and its placement row calls it
-`the_bounds_a_controls_wait_gives_up_under`,
+`test_support_wait_bounds.rs` holds the bounds a control's wait gives up under,
+and its placement row calls it `the_bounds_a_controls_wait_gives_up_under`,
 so a search for the old name finds this line and no file.
 
 ## The sidecars that followed their subject
@@ -88,8 +80,7 @@ so a search for the old name finds this line and no file.
 
 Neither could follow its subject,
 because each reads the program:
-the first needs the quoting of the
-program's own repair folder,
+the first needs the quoting of the program's own repair folder,
 and the second builds a repository through the program's own Git fixture.
 A name ending in `_tests.rs` is a sidecar that follows a subject,
 so each took a name that is none,
@@ -146,20 +137,84 @@ monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_
     <file>::<item>
 ```
 
-`src/native/testing/test_support.rs` keeps the names its callers already wrote and reads them from
-the library,
+`src/native/testing/test_support.rs` keeps the names its callers already wrote and reads them from the library,
 so a `crate::testing::test_support::fixture` path still names the same function.
 
 ## The three placement rows this round moved
 
 `run_progress_one_look`,
-`run_progress_readers` and `run_progress_watchdog` were placed in
-`starting-and-watching-programs`.
+`run_progress_readers` and `run_progress_watchdog` were placed in `starting-and-watching-programs`.
 They move with `run_progress.rs`,
 which declares all three,
 because the folder's own `arm_watchdog` and wait bounds reach the run's judgment through them,
 and a library
 that may use no crate of ours cannot hold half of one module tree.
 Their rows say so,
-and this page
-names them so a reader of the round's record is not surprised by a count of thirty-eight.
+and this page names them so a reader of the round's record is not surprised by a count of thirty-eight.
+
+## The eight unbounded test waits that left with the library
+
+The plan decides that a ledger line follows its file when the file is lifted,
+and that the guard
+that reads `src/source_guard/test_waits_not_yet_bounded.txt` reads the lifted packages' sources too
+(`doc/planning/cli-git-source-layout-target-tree.md`,
+decided 2026-12-08T02:33:03-05:00).
+The brief `git-policy-cli-the-guard-of-the-unbounded-test-waits-reads-the-lifted-packages-test-source` widens that walk.
+Until it does,
+the eight waits this round carried out of the program stand in no scan,
+and this list is where they are held,
+with each one's file under
+`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/`
+and the line the package holds it at:
+
+- `a_child_that_reports_itself.rs`,
+  line 263,
+  `passed_after_being_told`,
+  `.wait(`;
+- `a_writer_a_nested_namespace_gives_its_number.rs`,
+  line 506,
+  `drop`,
+  `.wait(`;
+- `child_ended_with_its_whole_group.rs`,
+  line 36,
+  `end_with_its_group`,
+  `.wait(`;
+- `child_test_process.rs`,
+  line 417,
+  `finished`,
+  `.wait(`;
+- `root_namespace_test_support.rs`,
+  line 119,
+  `this_host_makes_user_namespaces`,
+  `.output(`;
+- `run_progress_tests.rs`,
+  line 823,
+  `the_started_process_verdict`,
+  `.wait(`;
+- `run_progress_tests.rs`,
+  line 1368,
+  `child_that_leaves_a_pipe_holder`,
+  `.status(`;
+- `strace_the_controls_run_under.rs`,
+  line 86,
+  `runnable_strace`,
+  `.output(`.
+
+The entries `HELPERS_IN_SCOPE` and `fixture_executable` left that guard with the files they named,
+and this round leaves them out:
+both are the guard's own judgement about a helper the program keeps,
+not a wait the ledger would count.
+
+## The linter debt this round moved with the files
+
+`monochromatic-lint.config.jsonc` puts `package/disposable-test-folders/core-rust/src/**/*.rs` under the "old-gate-scope" block,
+whose one rule turns `rust/require-rustdoc` off.
+The exemption is debt that moved with the files,
+not a loosening:
+every one of those files stood under the same block at `package/git-policy/cli/src/native/testing/`.
+The count the round's own comment names,
+43 doc comments the package owes,
+may only go down:
+a file that gains its TSDoc leaves the block,
+and the four lifts that follow add their own line the same way,
+as debt and never as a decision.

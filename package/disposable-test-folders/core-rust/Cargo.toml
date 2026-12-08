@@ -3,7 +3,6 @@ name = "monochromatic-disposable-test-folders"
 version = "0.1.0-alpha.1"
 authors = ["Aquaticat"]
 categories = ["development-tools", "filesystem"]
-documentation = "https://docs.rs/monochromatic-disposable-test-folders"
 edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/disposable-test-folders/core-rust"
 include = [
@@ -15,6 +14,10 @@ include = [
 ]
 keywords = ["test-support", "fixtures", "child-process", "watchdog"]
 license = "LGPL-3.0-or-later"
+# No new crate name goes to the registry: the owner registers the four libraries together, after the last lift
+# (`doc/planning/cli-git-source-layout-target-tree.md`, section "Which libraries are lifted"). file-enforcer keeps
+# this key false because the manifest already holds it (`file-enforcer.config.jsonc`, rule `cargo-base`).
+publish = false
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
 description = "Makes disposable folders, helper child processes and output sinks for tests, and runs a child under a file-size limit."

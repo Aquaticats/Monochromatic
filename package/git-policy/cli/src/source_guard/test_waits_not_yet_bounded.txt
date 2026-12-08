@@ -1,7 +1,11 @@
 # The child waits of this crate's test sources that are given no bound yet.
-# The ledger covers this crate's test sources only. A library the crate split has lifted keeps its own test
-# waits under no ledger and no guard, so a site that left this crate takes its line with it and the round that
-# widens this reading to the lifted packages adds it back with the package's own path.
+# The plan decides that a line of this ledger follows its file when the file is lifted, and that the guard which
+# reads this ledger reads the lifted packages' sources too (`doc/planning/cli-git-source-layout-target-tree.md`,
+# decided 2026-12-08T02:33:03-05:00). The eight waits that left with the test-folders library in the crate split's
+# round 10 are listed, with their file and line as the package holds them, in that round's page
+# (`doc/where-the-test-helpers-of-the-wrapper-went-2026-12-08.md`); the git-policy-cli-the-guard-of-the-unbounded-
+# test-waits-reads-the-lifted-packages-test-source brief adds them back here, with the package's own path, when the
+# guard's walk widens.
 #
 # One line per site, four fields cut at the `|`: the file's path relative to `src`, the function the
 # wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the

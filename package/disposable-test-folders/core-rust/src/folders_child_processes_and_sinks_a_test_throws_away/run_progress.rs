@@ -71,7 +71,7 @@
 /// // import { begin, threads } from './run_progress_readers'
 /// ```
 #[path = "run_progress_readers.rs"]
-mod readers;
+pub mod readers;
 
 /// What:
 ///  One look at the run,
@@ -84,7 +84,7 @@ mod readers;
 /// // import { look } from './run_progress_one_look'
 /// ```
 #[path = "run_progress_one_look.rs"]
-mod one_look;
+pub mod one_look;
 
 /// What:
 ///  Why one run was ended,
@@ -126,7 +126,7 @@ mod judge;
 /// // import { watch, lookNow, looksTakenByThisThread } from './run_progress_watchdog'
 /// ```
 #[path = "run_progress_watchdog.rs"]
-mod watchdog;
+pub mod watchdog;
 
 /// What one look found of each task,
 /// and the two numbers that name a task.
