@@ -1826,9 +1826,12 @@ plus these:
 - `--session-of`:
   a run folder of this runs folder,
   whose session this run continues.
-  The run may have ended, which is what `summary.json` says,
+  The run may have ended,
+  which is what `summary.json` says,
   or its unit may have been killed before it ended,
-  which is the state the out-of-memory daemon, a `systemctl --user stop`, a unit's `RuntimeMaxSec` and a reboot each leave
+  which is the state the out-of-memory daemon,
+  a `systemctl --user stop`,
+  a unit's `RuntimeMaxSec` and a reboot each leave
   (the section "Continuing a run whose unit was killed").
   The value is the folder's own name
   as `copy-route-4`,
@@ -1843,8 +1846,10 @@ plus these:
   the runs folder itself,
   a folder below a run folder,
   or an empty one.
-  A run folder that names no session file this start can hand Pi, and one whose unit still runs,
-  are each refused in one line naming what the start looked for (the same section).
+  A run folder that names no session file this start can hand Pi,
+  and one whose unit still runs,
+  are each refused in one line naming what the start looked for
+  (the same section).
 
 Every other word is the launcher's and is passed on untouched.
 
@@ -2388,7 +2393,8 @@ and a wake would have nothing to return to.
 
 A run folder outlives the run that wrote it,
 and the conversation that run held is the one thing a second run can continue.
-The state has two shapes, and a start reads the one that stands.
+The state has two shapes.
+A start reads the one that stands.
 
 A run that ended wrote `summary.json`,
 whose `sessionStats.sessionFile` names the Pi session file it kept.
@@ -2396,8 +2402,7 @@ whose `sessionStats.sessionFile` names the Pi session file it kept.
 A run whose unit was killed never writes that file:
 the out-of-memory daemon,
 a `systemctl --user stop`,
-the unit's `RuntimeMaxSec` and a reboot each end the unit
-without the driver reaching its last step.
+the unit's `RuntimeMaxSec` and a reboot each end the unit without the driver reaching its last step.
 On 2026-12-08 at 13:39 the daemon killed two rounds' units whole,
 each holding about 80 GiB of swap;
 at 13:43 and 13:44 the session started each again with `sessionOf` naming the killed run,
@@ -2408,9 +2413,8 @@ Such a run leaves `session.json` instead,
 written as soon as Pi's own `get_state` answer names the session file,
 which is before the prompt and before any work a kill could take.
 The path is not derived from the run folder,
-because Pi names its own session file:
-`${fileTimestamp}_${sessionId}.jsonl`
-inside its `sessions/` folder for the working folder,
+because Pi names its own session file itself:
+`${fileTimestamp}_${sessionId}.jsonl` inside its `sessions/` folder for the working folder,
 with an identifier it draws itself
 (`@earendil-works/pi-coding-agent` 1.8.0,
 `dist/core/session-manager.js:735` and `:291`).
@@ -2422,10 +2426,10 @@ A start reads the summary first and the record second,
 and refuses in one line when neither names a session file it can hand Pi,
 naming the run and both paths it looked at,
 with no trace and exit status `1`.
-The path one of them names must then be an ordinary file:
-Pi opens a path that is not there as a new, empty session,
-with no error and a `messageCount` of zero,
-so a start handing one on would silently begin a new conversation
+The path one of them names must then be an ordinary file.
+Pi opens a path that is not there as a session with no message in it,
+with no error and a `messageCount` of zero.
+So a start handing one on would silently begin a new conversation
 where the reader expected the old one
 (`doc/troubleshooting/pi-opens-a-session-path-that-is-not-there-as-a-new-empty-session.md`
 holds Pi's own code path and the probe that shows it).
@@ -2436,7 +2440,8 @@ and exits `4`,
 which is what the retrying start reads as a run still going:
 a second process would write the session file the first is still writing.
 
-What a continued run keeps, and what it drops:
+What a continued run keeps,
+and what it drops:
 
 - Every message the killed run's session file holds,
   which is what Pi builds its first request from.
@@ -2452,9 +2457,12 @@ What a continued run keeps, and what it drops:
   and the run's own `feed.jsonl` says what the cut left behind,
   in the `dropped` field of its `session_resumed` line.
 - Not what the kill took besides the conversation:
-  a command it started, and the state of its worktree.
-  The continued run works in a worktree of its own,
-  and the killed run's folder keeps its feed, its standard error and its inbox, unchanged.
+  a command it started,
+  and the state of its worktree.
+  The continued run works in a worktree of its own.
+  The killed run's folder keeps its feed,
+  its standard error and its inbox,
+  unchanged.
 
 ### The scratch folder of a run
 
@@ -5469,8 +5477,11 @@ before it makes anything
   the record of the Pi session file this run keeps,
   written as soon as Pi's own `get_state` answer names it,
   which is before the prompt and before any work a kill could take.
-  It is a small JSON object, `{"sessionFile": "<path>"}`,
-  written under a random name and created rather than opened and then renamed into place,
+  It is a small JSON object.
+  Its one field is the path of that session file:
+  `{"sessionFile": "<path>"}`.
+  It is written under a random name and created rather than opened,
+  then renamed into place,
   so a reader sees a whole record or none.
   A run whose unit was killed wrote no `summary.json`,
   and this is what a later start reads to continue that run's conversation
