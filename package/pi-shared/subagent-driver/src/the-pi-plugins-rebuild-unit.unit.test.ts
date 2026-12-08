@@ -310,7 +310,7 @@ await describe({
             // allowance stays twice what the measurement sized, and no second number exists to keep in step.
             expect(service,).toContain(`MemorySwapMax=${SERVICE_LIMITS.MEMORY_MAX}`,);
             // The build that ran away is the plugin it was for: the pass reports it and rebuilds every other plugin.
-            expect(service,).toContain('OOMPolicy=continue',);
+            expect(service,).toContain(`OOMPolicy=${OOM_POLICY_OF_A_UNIT}`,);
             expect(service,).toContain(`CPUQuota=${SERVICE_LIMITS.CPU_QUOTA}`,);
             expect(service,).toContain(`TasksMax=${SERVICE_LIMITS.TASKS_MAX}`,);
             expect(service,).toContain(`TimeoutStartSec=${SERVICE_LIMITS.TIMEOUT_START}`,);
@@ -349,7 +349,7 @@ await describe({
           name: 'names the same limits in both the module and the service template',
           fn: async () => {
             const service = await templateOf(SERVICE_UNIT_NAME,);
-            for (const placeholder of ['@MEMORY_MAX@', '@CPU_QUOTA@', '@TASKS_MAX@', '@TIMEOUT_START@',]) {
+            for (const placeholder of ['@MEMORY_MAX@', '@CPU_QUOTA@', '@TASKS_MAX@', '@TIMEOUT_START@', '@OOM_POLICY@',]) {
               expect(service,).toContain(placeholder,);
             }
           },
