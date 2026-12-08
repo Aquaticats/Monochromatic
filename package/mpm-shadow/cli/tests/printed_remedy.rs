@@ -71,6 +71,10 @@ mod every_sentence_names_the_scope_of_the_run_that_prints_it;
 #[path = "printed_remedy/the_global_sentences_run_as_printed_where_they_are_pasted.rs"]
 mod the_global_sentences_run_as_printed_where_they_are_pasted;
 
+/// The control that the refusal for a platform with no artifact row names the state and a step that settles it.
+#[path = "printed_remedy/a_refusal_for_a_platform_with_no_row_names_a_step_that_works.rs"]
+mod a_refusal_for_a_platform_with_no_row_names_a_step_that_works;
+
 /// The controls that each machine-wide sentence's command runs where a person pastes it.
 #[path = "printed_remedy/the_commands_of_a_machine_wide_sentence_run_outside_every_checkout.rs"]
 mod the_commands_of_a_machine_wide_sentence_run_outside_every_checkout;
