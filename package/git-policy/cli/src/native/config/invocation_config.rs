@@ -22,7 +22,7 @@ use crate::config::config_file::{
 use crate::config::config_schema::CliGitConfig;
 /// The JSON string escaping of a hint's text.
 use crate::foundation::json_record::quote;
-use crate::policy::diagnostics::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
     EngineFailureCode,
     LEGACY_CONFIG_IGNORED_CODE,
     render_configuration_warning,

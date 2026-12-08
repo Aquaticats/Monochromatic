@@ -78,20 +78,20 @@ use crate::landing::service_handoff::{
     promote_the_push,
 };
 use crate::landing::service_messages::render;
-use crate::policy::diagnostics::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
     EngineFailureCode,
     render_engine_failure,
 };
 /// The answer a finding carries about what a commit does with the bytes it names.
-use crate::policy::event_hints::CommitCorrection;
-use crate::policy::policy_checks::ShippedChecks;
-use crate::policy::policy_engine::StageRequest;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::CommitCorrection;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
 /// The events a policy pass or the gate reports.
-use crate::policy::policy_events::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
     PolicyEvent,
     render_policy_events,
 };
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 use crate::repo_read::repository_facts::RepositoryFacts;
 use crate::transaction::transaction_git::GitContext;
 /// `PathBuf` is an owned filesystem path.

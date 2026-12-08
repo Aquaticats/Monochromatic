@@ -51,7 +51,7 @@ use crate::dependent_version::dependent_version_plan::{
 /// The incumbent's message for a version that cannot be bumped.
 use crate::dependent_version::dependent_version_release::unsupported_message;
 /// The lifecycle point the policy runs at.
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 
 /// What:
 /// The finding code of a dependent whose version must move with a raised dependency.

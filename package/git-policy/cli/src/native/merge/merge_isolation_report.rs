@@ -17,7 +17,7 @@
 /// a few names,
 /// then a count.
 /// The finding event and its rendering.
-use crate::policy::policy_events::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
     PolicyEvent,
     render_policy_events,
 };

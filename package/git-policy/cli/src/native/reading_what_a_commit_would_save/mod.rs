@@ -1,0 +1,19 @@
+//! What:
+//! Reads what a commit would save,
+//! scans it,
+//! and writes the corrected files into the private index.
+//! Why:
+//! A candidate is read once, judged, and corrected in one place,
+//! so the folders of that one reading stand together.
+//!
+//! Child folders,
+//! each using only child folders listed before it:
+//!
+//! - `putting_corrected_files_into_the_private_index/`
+//!
+//! In TS you’d write (pseudocode):
+//! ```ts
+//! // reading_what_a_commit_would_save/index.ts: one `export * from './child'` per child folder below.
+//! ```
+
+pub mod putting_corrected_files_into_the_private_index;

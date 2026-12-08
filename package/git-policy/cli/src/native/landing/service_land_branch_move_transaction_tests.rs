@@ -37,11 +37,11 @@ fn the_branch_question_names_the_branch_by_its_bytes() {
     let reference: RefName = RefName::from_git_output(RAW_NAME);
     let words: [std::ffi::OsString; 4] = branch_commit_question(&reference);
     assert_eq!(
-        crate::policy::path_bytes::argument_bytes(words[3].as_os_str()),
+        crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::argument_bytes(words[3].as_os_str()),
         b"refs/heads/topic-\xff^{commit}"
     );
     assert_eq!(
-        crate::policy::path_bytes::argument_bytes(words[0].as_os_str()),
+        crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::argument_bytes(words[0].as_os_str()),
         b"rev-parse"
     );
 }

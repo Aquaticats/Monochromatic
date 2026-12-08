@@ -44,7 +44,7 @@ use crate::config::config_values::{
     text,
     wrong_kind,
 };
-use crate::policy::policy_registry::{
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyDescriptor,
     PolicyId,
