@@ -550,6 +550,23 @@ under the section named.
   round 13's reading of the manifest (six shapes of a dependency line)
   and round 6's count (a file module declared inside an inline module),
   both on 2026-12-08.
+- The lock repair keeps the fallback the owner chose on 2026-11-07 when its library is lifted:
+  the program hands the repair its exclusive write on the request
+  (the amendment of 2026-12-08T06:22:58-05:00 in the section "The repair is handed the program's copy of one file,
+  so the clone is kept").
+  A round had replaced it with a write that refuses on a disk with no hard links;
+  the session sent it back.
+- Two rounds of the split's libraries each made the package repair wait 600 seconds on a silent open connection where `main` waits 150;
+  both were sent back,
+  and the window becomes one more value the program fills on the repair's request.
+- A lifted library keeps its own small copy of a bounded file read,
+  of the test for a rename the file system does not support,
+  and of one size bound,
+  where it cannot call the program's:
+  the crate those stand in is folded into the program,
+  and within one library there is one copy.
+- `invocation/real_git.rs` loses three helpers to `real_git_candidate.rs` in the round that ended its loop,
+  which takes it under the line budget.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
