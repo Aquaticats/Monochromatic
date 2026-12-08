@@ -179,7 +179,10 @@ export async function readEveryRound(context: ReadingContext,): Promise<readonly
       number: 13,
       round: 'split-program-leftovers',
       read: async function thirteen() {
-        return await roundThirteen(context,);
+        return await roundThirteen({
+          ...context,
+          sources,
+        },);
       },
     },),
   ],);
