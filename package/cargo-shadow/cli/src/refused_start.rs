@@ -182,9 +182,17 @@ impl RefusedStart<'_> {
     /// so it is built once and printed by every site,
     /// and every site then returns `EXEC_FAILED_EXIT_CODE`,
     /// which the last line explains.
-    /// An arm that ends with another status keeps its own words and does not come through here:
-    /// the install step's message ends `1`,
-    /// so it is no refused start and is printed where it is built (`src/cargo_run.rs`).
+    /// An arm that ends with another status keeps its own words and does not come through here.
+    /// The install step's own start failure is that case:
+    /// its message is printed where it is built (`src/cargo_run.rs`),
+    /// and what the run ends with is that step's to decide,
+    /// not this status part's.
+    /// The step's operational failure warns for a command of `INSTALL_STEP_VERBS`,
+    /// and the command then runs with `--locked`,
+    /// so the run ends with a status of that command's own.
+    /// The choice lives in `src/install_step.rs` and `src/shim.rs`;
+    /// `cargo update`,
+    /// `cargo-shadow install` and `cargo-shadow update` have no such command and end `1` on the same failure.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
