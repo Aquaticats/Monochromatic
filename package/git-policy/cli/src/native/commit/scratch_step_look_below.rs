@@ -17,9 +17,6 @@
 //! const below = lookBelow(step); // [{ pid, name, state, cpu }], undefined when the look failed
 //! ```
 
-/// The process the kernel is holding,
-/// which a look names when it finds one.
-use crate::commit::scratch_step_stall_decided_once::HeldProgram;
 /// The kernel's name,
 /// state and processor time of one process.
 use crate::process::process_tree::ProcessUse;
@@ -37,6 +34,15 @@ use crate::process::process_tree::descendants_of_read;
 /// state and processor time,
 /// from one `/proc/<pid>/stat`.
 use crate::process::process_tree::use_of;
+/// What one look at a step answered about the kernel holding it,
+/// the look a caller makes,
+/// and the process the kernel is holding,
+/// which a look names when it finds one.
+use crate::push::child_watch_step_bounds_and_errors::{
+    ALookAtTheStep,
+    TheProgramTheKernelHolds,
+    WhatTheLookSays,
+};
 /// Time spans,
 /// for the processor time a look reports.
 use std::time::Duration;
@@ -177,38 +183,12 @@ pub(crate) fn what_the_look_says(step: u32) -> WhatTheLookSays {
         None => return WhatTheLookSays::CouldNotLook,
     };
     return match the_process_the_kernel_holds(below.as_slice()) {
-        Some((found, used)) => WhatTheLookSays::TheKernelHoldsIt(HeldProgram {
+        Some((found, used)) => WhatTheLookSays::TheKernelHoldsIt(TheProgramTheKernelHolds {
             number: *found,
             name: used.name.clone(),
         }),
         None => WhatTheLookSays::NotHeld,
     };
-}
-
-/// What:
-///  What one look at a step answered about the kernel holding it.
-/// Why:
-///  A process of the step the kernel holds,
-///  a look that found none of them in that state,
-///  and a look that could not be made at all
-///  are three different facts,
-///  and a ceiling must treat the last one as nothing known:
-///  reading it as a step with nothing held is what ended a held step at the usual ceiling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WhatTheLookSays = { held: HeldProgram } | 'not-held' | 'could-not-look';
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum WhatTheLookSays {
-    /// The process the kernel is holding,
-    /// which is the step itself or a program it started.
-    TheKernelHoldsIt(HeldProgram),
-    /// No process of the step is in an uninterruptible call.
-    NotHeld,
-    /// `/proc` could not be read,
-    /// so nothing about the step is known.
-    CouldNotLook,
 }
 
 /// The number of one member of a tree.
@@ -256,6 +236,42 @@ pub(crate) fn the_process_the_kernel_holds(
     }
     return None;
 }
+
+/// What:
+///  The look a ceiling of the commit's step is told to make:
+///  the kernel's own answer about that step and the programs below it.
+/// Why:
+///   The wait that owns the step is a file of the library and asks the kernel this question
+///  without knowing which file reads it,
+///  so the commit hands the look over as a value it made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheLookAtTheStepsKernel implements ALookAtTheStep { whatItSays(step) { return whatTheLookSays(step); } }
+/// ```
+pub(crate) struct TheLookAtTheStepsKernel;
+
+impl ALookAtTheStep for TheLookAtTheStepsKernel {
+    /// What one look at the step says about the kernel holding it.
+    fn what_it_says(
+        &self,
+        step: u32,
+    ) -> WhatTheLookSays {
+        return what_the_look_says(step);
+    }
+}
+
+/// What:
+///  The one look the commit's ceiling is told to make.
+/// Why:
+///   A value of a type that holds nothing is the same everywhere,
+///  and a static hands the caller a reference that outlives every call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_LOOK_AT_THE_STEPS_KERNEL: ALookAtTheStep = new TheLookAtTheStepsKernel();
+/// ```
+pub(crate) static THE_LOOK_AT_THE_STEPS_KERNEL: TheLookAtTheStepsKernel = TheLookAtTheStepsKernel;
 
 /// The look and its controls stay out of the release executable.
 #[cfg(test)]

@@ -341,7 +341,12 @@ fn no_library_file_names_a_program_step_record() {
     let named: String = findings
         .iter()
         .map(|finding| {
-            return format!("{}:{}: {}", finding.file, finding.number, finding.line.trim());
+            return format!(
+                "{}:{}: {}",
+                finding.file,
+                finding.number,
+                finding.line.trim()
+            );
         })
         .collect::<Vec<String>>()
         .join("\n");

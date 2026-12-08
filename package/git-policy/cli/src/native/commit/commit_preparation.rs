@@ -309,19 +309,36 @@ pub fn run_native_commit_within(
     //  child is the one that waits and says so (`wait_ceilings::SCRATCH_COMMIT_STEP_STALL_CEILING`).
     // The stand-aside is one decision the two share (`scratch_step_stall_decided_once.rs`), so neither can end the step at
     //  the usual ceiling after the other has stood aside, and the words name the bound that really ended it.
+    // What: The step's ceiling, with everything its wait is told.
+    // Why:  The wait that owns the child is a file of the library, so the look at the kernel's answer, the one
+    //       decision it shares with the notice's thread, where its lines go and the commit's own words all arrive
+    //       from this file, and no library file names a file of the commit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const duty = { told: notice.stepNumber(), ceiling: notice.ceilingThatApplies() ? { ceilings: Ceilings.of(c), told: { look: THE_LOOK_AT_THE_STEPS_KERNEL, stall: notice.theStallDecidedOnce(), lines: notice.linesForTheWait(), linesAboutTheStep: THE_LINES_ABOUT_THE_COMMIT_STEP } } : undefined };
+    // ```
     let duty: crate::process::signal_relay::CeilingDuty<'_> =
         crate::process::signal_relay::CeilingDuty {
             told: notice.step_number(),
-            bound: notice.ceiling_that_applies().map(
-                crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::Ceilings::of,
-            ),
-            while_held: notice.lines_for_the_wait(),
-            stall: Some(notice.the_stall_decided_once()),
+            ceiling: notice.ceiling_that_applies().map(|ceiling: std::time::Duration| {
+                return crate::process::signal_relay_child_published_to_the_handler::TheCeilingOfAWatchedStep {
+                    ceilings: crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::Ceilings::of(ceiling),
+                    told: crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::WhatTheCeilingIsTold {
+                        look: &crate::commit::scratch_step_look_below::THE_LOOK_AT_THE_STEPS_KERNEL,
+                        stall: notice.the_stall_decided_once(),
+                        lines: notice.lines_for_the_wait(),
+                        lines_about_the_step: &crate::commit::scratch_step_held_by_the_kernel::THE_LINES_ABOUT_THE_COMMIT_STEP,
+                    },
+                };
+            }),
         };
     let finished = run_guarded_child(&mut command, duty);
     // The decision both enforcers read, taken before the notice is ended: it can change no more than the step it watched.
-    let the_stall: crate::commit::scratch_step_stall_decided_once::TheStall =
-        notice.the_stall_decided_once().state();
+    let the_stall: crate::push::child_watch_step_bounds_and_errors::TheStall =
+        crate::push::child_watch_step_bounds_and_errors::TheOneDecisionTwoEnforcersMake::what_is_decided(
+            notice.the_stall_decided_once(),
+        );
     // The step's own figure is the child alone. The notice's own end is reported beside it in `scratchSteps`, and the time
     // the signing program ran below the step is there too, so a long step names no work the person's terminal did and no
     // line the notice could not hand to a reader that stopped reading.
@@ -345,7 +362,7 @@ pub fn run_native_commit_within(
             facts.stall_ceiling = facts.stall_ceiling.or(Some(stall.bound));
             if matches!(
                 stall.why,
-                crate::commit::scratch_step_stall_decided_once::WhyTheStepWasWaitedFor::TheKernelHeldIt(_)
+                crate::push::child_watch_step_bounds_and_errors::WhyTheStepWasWaitedFor::TheKernelHeldIt(_)
             ) && facts.held_after_ceiling.is_none()
             {
                 facts.held_after_ceiling = Some(stall.stood_aside_after);

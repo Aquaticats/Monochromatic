@@ -30,6 +30,14 @@ use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
     WhatTheCeilingIsTold,
     wait_until_it_exits_the_stop_or_the_ceiling,
 };
+use crate::push::child_watch_step_bounds_and_errors::{
+    ALookAtTheStep,
+    TheLinesAboutAStep,
+    TheProgramTheKernelHolds,
+    TheStallTheWordsName,
+    TheStepTheKernelHolds,
+    WhatTheLookSays,
+};
 use crate::push::wait_progress::Cadence;
 use crate::testing::test_support::SharedSink;
 use std::ffi::OsString;
@@ -97,17 +105,23 @@ fn until_the_text(
 }
 
 /// What:
-///  Run the wait on `step` with the notice's own queue,
+///  Run the wait on `step` with the notice's own queue and the words handed over,
 ///  and answer what `read` says once the line was said.
 /// Why:
-///   Every control here runs the same wait with the same words,
-///  and differs only in what the kernel answers and in how the reader behaves.
+///   Every control here runs the same wait,
+///  and differs only in what the kernel answers, in how the reader behaves,
+///  and in the one value a control of the words hands over.
 fn says_while_the_wait_lasts(
     lines: Option<&SyncSender<String>>,
     step: std::process::Child,
     read: &dyn Fn() -> String,
+    words: &dyn TheLinesAboutAStep,
+    look: &dyn ALookAtTheStep,
 ) -> String {
     let the_lines: &SyncSender<String> = lines.expect("the notice's writer thread runs");
+    // The one decision this ceiling makes, of which no notice thread is told here.
+    let decision: crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce =
+        crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce::new();
     // The two bounds a control pays: the ceiling comes at once, and the bound a step the kernel holds is waited for
     //  is short, so a control never waits the five minutes the shipped bound allows.
     let ceilings: Ceilings = Ceilings {
@@ -123,8 +137,10 @@ fn says_while_the_wait_lasts(
         ceilings,
         "a step",
         WhatTheCeilingIsTold {
-            stall: None,
+            look,
+            stall: &decision,
             lines: Some(the_lines),
+            lines_about_the_step: words,
         },
     ))
     .expect("the runtime")
@@ -136,6 +152,140 @@ fn says_while_the_wait_lasts(
     );
     assert!(a_stop.is_some(), "the ceiling's stop is recorded");
     return until_the_text(read, A_LINE_BOUND, "has not released");
+}
+
+/// What:
+///  A look a control states:
+///  it says the kernel holds the process it names,
+///  which no process this host starts really is.
+/// Why:
+///   The look is the caller's,
+///  so a control hands one over and needs no window on the kernel's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheKernelHoldsTheStep implements ALookAtTheStep { whatItSays() { return { held: { number: this.number, name: 'git' } }; } }
+/// ```
+struct TheKernelHoldsTheStep {
+    /// The number the line names as the process the kernel holds.
+    number: i32,
+}
+
+impl ALookAtTheStep for TheKernelHoldsTheStep {
+    /// What one look at the step says about the kernel holding it.
+    fn what_it_says(
+        &self,
+        _step: u32,
+    ) -> WhatTheLookSays {
+        return WhatTheLookSays::TheKernelHoldsIt(TheProgramTheKernelHolds {
+            number: self.number,
+            name: String::from("git"),
+        });
+    }
+}
+
+/// What:
+///  Words a control states:
+///  one line for a step the kernel holds,
+///  and nothing for a stall,
+///  which no control of this file makes.
+/// Why:
+///   The line a person reads is the command's,
+///  so a control hands its own over and shows the wait said that one
+///  and nothing the commit would have written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WordsAControlChose implements TheLinesAboutAStep { theKernelHoldsTheStep() { return this.line; } theStallIsWaitedFor() { return ''; } }
+/// ```
+struct WordsAControlChose {
+    /// The whole line the wait is to say.
+    line: String,
+}
+
+impl TheLinesAboutAStep for WordsAControlChose {
+    /// The line said once while a step the kernel holds is waited for.
+    fn the_stall_is_waited_for(
+        &self,
+        _stall: TheStallTheWordsName<'_>,
+    ) -> String {
+        return String::new();
+    }
+
+    /// The line said once when the stop a ceiling sent did not end the step.
+    fn the_kernel_holds_the_step(
+        &self,
+        _held: TheStepTheKernelHolds<'_>,
+    ) -> String {
+        return self.line.clone();
+    }
+}
+
+/// What:
+///  The line about a step the kernel holds is the one the caller handed over,
+///  and two callers' two lines each reach the person.
+/// Why:
+///   The words of a commit name a commit,
+///  and the wait that lasts is the library's:
+///  a line the library wrote itself would be a sentence about a commit in a file that knows no commit,
+///  so the line must be the caller's and a second caller's line must be its own.
+///  The notice's thread is refused, so the wait is the only thing that says anything here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // for (const line of first, second) { await wait(..., words: { line }); expect(said).toContain(line); expect(said).not.toContain(other) }
+/// ```
+#[test]
+fn the_line_about_a_step_the_kernel_holds_is_the_one_its_caller_handed_over() {
+    let _reap_window = the_controls_window::take_the_window();
+    let first: &str = "the first line this control wrote, and the kernel has not released it";
+    let second: &str = "the second line this control wrote, and the kernel has not released it";
+    for (stop_here, other) in [(first, second), (second, first)] {
+        let sink: SharedSink = SharedSink::default();
+        let cadence: Cadence = Cadence {
+            grace: Duration::from_millis(50),
+            interval: Duration::from_millis(200),
+        };
+        refuse_the_next_notice_thread(1);
+        let notice: NativeCommitNotice = NativeCommitNotice::start_within(NoticeStart {
+            snapshot: None,
+            commit_arguments: &words(&["-m", "x"]),
+            cadence,
+            ceiling: Duration::from_millis(300),
+            sink: Box::new(sink.clone()),
+        });
+        let step: std::process::Child = sleeping_step();
+        let number: i32 = number_of(&step);
+        let held: TheKernelHoldsTheStep = TheKernelHoldsTheStep {
+            number,
+        };
+        the_controls_window::hold_the_reap();
+        let release = std::thread::spawn(|| {
+            std::thread::sleep(A_HOLD_BOUND);
+            the_controls_window::let_the_reap_go();
+        });
+        let said: String = says_while_the_wait_lasts(
+            notice.lines_for_the_wait(),
+            step,
+            &|| {
+                return sink.text();
+            },
+            &WordsAControlChose {
+                line: String::from(stop_here),
+            },
+            &held,
+        );
+        release.join().expect("the control's thread");
+        let _facts = notice.finish();
+        assert!(
+            said.contains(stop_here),
+            "the wait did not say the line this control handed over: {said:?}"
+        );
+        assert!(
+            !said.contains(other),
+            "the wait said a line this control did not hand over in this arm: {said:?}"
+        );
+    }
 }
 
 /// What:
@@ -215,9 +365,15 @@ fn a_wait_whose_notice_thread_was_refused_still_says_the_kernel_holds_the_step()
         std::thread::sleep(A_HOLD_BOUND);
         the_controls_window::let_the_reap_go();
     });
-    let said: String = says_while_the_wait_lasts(notice.lines_for_the_wait(), step, &|| {
-        return sink.text();
-    });
+    let said: String = says_while_the_wait_lasts(
+        notice.lines_for_the_wait(),
+        step,
+        &|| {
+            return sink.text();
+        },
+        &crate::commit::scratch_step_held_by_the_kernel::THE_LINES_ABOUT_THE_COMMIT_STEP,
+        &crate::commit::scratch_step_look_below::THE_LOOK_AT_THE_STEPS_KERNEL,
+    );
     release.join().expect("the control's thread");
     let _facts = notice.finish();
     assert!(
@@ -269,9 +425,15 @@ fn the_line_is_said_once_however_long_the_wait_lasts() {
         std::thread::sleep(A_HOLD_BOUND);
         the_controls_window::let_the_reap_go();
     });
-    let said: String = says_while_the_wait_lasts(notice.lines_for_the_wait(), step, &|| {
-        return sink.text();
-    });
+    let said: String = says_while_the_wait_lasts(
+        notice.lines_for_the_wait(),
+        step,
+        &|| {
+            return sink.text();
+        },
+        &crate::commit::scratch_step_held_by_the_kernel::THE_LINES_ABOUT_THE_COMMIT_STEP,
+        &crate::commit::scratch_step_look_below::THE_LOOK_AT_THE_STEPS_KERNEL,
+    );
     release.join().expect("the control's thread");
     let _facts = notice.finish();
     let times: usize = said.matches("has not released").count();
@@ -321,9 +483,15 @@ fn a_look_that_could_not_be_made_is_made_again() {
         std::thread::sleep(A_HOLD_BOUND);
         the_controls_window::let_the_reap_go();
     });
-    let said: String = says_while_the_wait_lasts(notice.lines_for_the_wait(), step, &|| {
-        return sink.text();
-    });
+    let said: String = says_while_the_wait_lasts(
+        notice.lines_for_the_wait(),
+        step,
+        &|| {
+            return sink.text();
+        },
+        &crate::commit::scratch_step_held_by_the_kernel::THE_LINES_ABOUT_THE_COMMIT_STEP,
+        &crate::commit::scratch_step_look_below::THE_LOOK_AT_THE_STEPS_KERNEL,
+    );
     release.join().expect("the control's thread");
     let _facts = notice.finish();
     assert!(
@@ -406,7 +574,13 @@ fn a_line_the_writer_could_not_take_is_said_again_when_it_can() {
         }
     };
     // Far longer than the wait lasts, so a line that waited for the next interval never arrives in it.
-    let said: String = says_while_the_wait_lasts(notice.lines_for_the_wait(), step, &read);
+    let said: String = says_while_the_wait_lasts(
+        notice.lines_for_the_wait(),
+        step,
+        &read,
+        &crate::commit::scratch_step_held_by_the_kernel::THE_LINES_ABOUT_THE_COMMIT_STEP,
+        &crate::commit::scratch_step_look_below::THE_LOOK_AT_THE_STEPS_KERNEL,
+    );
     release.join().expect("the control's thread");
     let _facts = notice.finish();
     assert!(
@@ -474,9 +648,15 @@ fn a_helper_held_below_the_step_is_the_process_the_line_names() {
         std::thread::sleep(A_HOLD_BOUND);
         the_controls_window::let_the_reap_go();
     });
-    let said: String = says_while_the_wait_lasts(notice.lines_for_the_wait(), step, &|| {
-        return sink.text();
-    });
+    let said: String = says_while_the_wait_lasts(
+        notice.lines_for_the_wait(),
+        step,
+        &|| {
+            return sink.text();
+        },
+        &crate::commit::scratch_step_held_by_the_kernel::THE_LINES_ABOUT_THE_COMMIT_STEP,
+        &crate::commit::scratch_step_look_below::THE_LOOK_AT_THE_STEPS_KERNEL,
+    );
     release.join().expect("the control's thread");
     let _facts = notice.finish();
     assert!(

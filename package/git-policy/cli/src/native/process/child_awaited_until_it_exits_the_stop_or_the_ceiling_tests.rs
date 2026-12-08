@@ -14,6 +14,10 @@
 //! ```
 
 use super::*;
+use crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce;
+/// The record a stated look names the process in,
+/// and the three answers a look may give.
+use crate::push::child_watch_step_bounds_and_errors::TheProgramTheKernelHolds;
 use crate::process::child_awaited_through_a_pidfd::adopt;
 use std::process::{
     Child,
@@ -35,6 +39,86 @@ fn a_step_that_never_answers() -> Child {
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("a long-running child");
+}
+
+/// What:
+///  What a control's ceiling is told:
+///  the look the control handed over,
+///  the decision it handed over,
+///  no queue to say a line through,
+///  and the commit's own words about a step the kernel holds.
+/// Why:
+///   A control that states the kernel's answer hands its look here,
+///  and a control that states a decision hands that,
+///  so the two values this wait reads are the control's and never a default it chose itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const toldThrough = (look, decision) => ({ look, stall: decision, lines: undefined, linesAboutTheStep: THE_LINES_ABOUT_THE_COMMIT_STEP });
+/// ```
+fn told_through<'a>(
+    look: &'a dyn ALookAtTheStep,
+    decision: &'a TheStallDecidedOnce,
+) -> WhatTheCeilingIsTold<'a> {
+    return WhatTheCeilingIsTold {
+        look,
+        stall: decision,
+        lines: None,
+        lines_about_the_step:
+            &crate::commit::scratch_step_held_by_the_kernel::THE_LINES_ABOUT_THE_COMMIT_STEP,
+    };
+}
+
+/// What:
+///  What a control's ceiling is told when it states nothing of its own:
+///  the commit's own look at the step,
+///  the decision the control made,
+///  and no queue.
+/// Why:
+///   Every other control here states the kernel's answer through the commit's own look
+///  (`crate::commit::scratch_step_look_below::the_controls_window`),
+///  and none of them reads a line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const told = (decision) => toldThrough(THE_LOOK_AT_THE_STEPS_KERNEL, decision);
+/// ```
+fn told(decision: &TheStallDecidedOnce) -> WhatTheCeilingIsTold<'_> {
+    return told_through(
+        &crate::commit::scratch_step_look_below::THE_LOOK_AT_THE_STEPS_KERNEL,
+        decision,
+    );
+}
+
+/// What:
+///  A look a control states:
+///  it answers the same thing every time,
+///  and counts how many looks were made.
+/// Why:
+///   No process this host can start stays in an uninterruptible call,
+///  so a control states the kernel's answer,
+///  and the count is what shows the ceiling asked the look it was handed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AStatedLook implements ALookAtTheStep { answer: WhatTheLookSays; asked = 0; whatItSays() { this.asked += 1; return this.answer; } }
+/// ```
+struct AStatedLook {
+    /// What every look answers.
+    answer: WhatTheLookSays,
+    /// How many looks were made.
+    asked: std::sync::atomic::AtomicU32,
+}
+
+impl ALookAtTheStep for AStatedLook {
+    /// What one look at the step says about the kernel holding it.
+    fn what_it_says(
+        &self,
+        _step: u32,
+    ) -> WhatTheLookSays {
+        let _made: u32 = self.asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        return self.answer.clone();
+    }
 }
 
 /// Whether a process number names no process any more,
@@ -83,7 +167,7 @@ fn a_step_that_ends_by_itself_is_reported_with_no_ceiling_stop() {
                 None,
                 Ceilings::of(Duration::from_secs(30)),
                 "a step",
-                WhatTheCeilingIsTold::alone(),
+                told(&TheStallDecidedOnce::new()),
             ),
         )
         .expect("the runtime")
@@ -122,7 +206,7 @@ fn a_step_that_outlasts_its_ceiling_is_ended_and_reaped_here() {
                 None,
                 Ceilings::of(ceiling),
                 "a step",
-                WhatTheCeilingIsTold::alone(),
+                told(&TheStallDecidedOnce::new()),
             ),
         )
         .expect("the runtime")
@@ -183,7 +267,7 @@ fn a_step_that_ended_before_the_signal_is_reported_by_its_own_status() {
                 None,
                 Ceilings::of(Duration::from_millis(20)),
                 "a step",
-                WhatTheCeilingIsTold::alone(),
+                told(&TheStallDecidedOnce::new()),
             )
             .await
             .expect("the wait answers");
@@ -238,7 +322,7 @@ fn a_program_the_kernel_refused_to_signal_is_recorded_in_the_stop() {
                 None,
                 Ceilings::of(Duration::from_millis(400)),
                 "a step",
-                WhatTheCeilingIsTold::alone(),
+                told(&TheStallDecidedOnce::new()),
             ),
         )
         .expect("the runtime")
@@ -257,6 +341,172 @@ fn a_program_the_kernel_refused_to_signal_is_recorded_in_the_stop() {
     assert!(
         !went_within(helper, STILL_RUNNING_BOUND),
         "the refusal this control injects is real: the helper was left running"
+    );
+}
+
+/// What:
+///  The ceiling asks the look its caller handed it,
+///  and two looks make two different ends of one step.
+/// Why:
+///   The look is the caller's:
+///  the kernel's answer about the step belongs to the commit that runs it,
+///  so this wait must use the one it is given and not read the kernel itself.
+///  A look that says the kernel holds the step leaves that step to land,
+///  and a look that says nothing holds it has the usual ceiling end it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const held = aStatedLook({ held: git }); const [outcome, stop] = await wait(..., toldThrough(held, decision)); expect(outcome).toEqual({ exited: 0 }); expect(held.asked).toBeGreaterThan(0)
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn the_ceiling_asks_the_look_its_caller_handed_it() {
+    let ceilings: Ceilings = Ceilings {
+        usually: Duration::from_millis(100),
+        while_the_kernel_holds_it: Duration::from_secs(30),
+    };
+    let held: AStatedLook = AStatedLook {
+        answer: WhatTheLookSays::TheKernelHoldsIt(TheProgramTheKernelHolds {
+            number: 0,
+            name: String::from("git"),
+        }),
+        asked: std::sync::atomic::AtomicU32::new(0),
+    };
+    let mut command: Command = Command::new("sh");
+    command
+        .arg("-c")
+        .arg("sleep 0.4; exit 0")
+        .stdin(Stdio::null());
+    let step: Child = crate::testing::test_support::spawn_owned(&mut command)
+        .expect("a step that ends by itself");
+    let decision: TheStallDecidedOnce = TheStallDecidedOnce::new();
+    let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
+        crate::foundation::lazy_runtime::run_on_runtime(
+            wait_until_it_exits_the_stop_or_the_ceiling(
+                adopt(step),
+                None,
+                ceilings,
+                "a step",
+                told_through(&held, &decision),
+            ),
+        )
+        .expect("the runtime")
+        .expect("the wait answers");
+    assert_eq!(
+        outcome,
+        ChildOutcome::Exited(0),
+        "the look this control handed over said the kernel holds the step, so it was waited for"
+    );
+    assert_eq!(
+        a_stop, None,
+        "the ceiling stood aside, so no stop is recorded"
+    );
+    assert!(
+        held.asked.load(std::sync::atomic::Ordering::SeqCst) >= 1,
+        "the ceiling asked the look it was handed"
+    );
+    // The same bounds, and a look that says nothing holds the step: the usual ceiling ends it.
+    let not_held: AStatedLook = AStatedLook {
+        answer: WhatTheLookSays::NotHeld,
+        asked: std::sync::atomic::AtomicU32::new(0),
+    };
+    let decision: TheStallDecidedOnce = TheStallDecidedOnce::new();
+    let step: Child = a_step_that_never_answers();
+    let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
+        crate::foundation::lazy_runtime::run_on_runtime(
+            wait_until_it_exits_the_stop_or_the_ceiling(
+                adopt(step),
+                None,
+                ceilings,
+                "a step",
+                told_through(&not_held, &decision),
+            ),
+        )
+        .expect("the runtime")
+        .expect("the wait answers");
+    assert_eq!(
+        outcome,
+        ChildOutcome::Signaled(libc::SIGKILL),
+        "the look this control handed over said nothing holds the step, so the usual ceiling ended it"
+    );
+    assert!(a_stop.is_some(), "the usual ceiling's stop is recorded");
+    assert!(
+        not_held.asked.load(std::sync::atomic::Ordering::SeqCst) >= 1,
+        "the ceiling asked the other look it was handed"
+    );
+}
+
+/// What:
+///  The ceiling reads the decision its caller made,
+///  and two decisions run one step under two different bounds.
+/// Why:
+///   The one decision is shared with the notice's thread,
+///  so the value the caller made is the value this wait reads:
+///  a decision nothing was decided about ends the step at the usual ceiling,
+///  and one that already stood aside runs it under the bound that decision named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const undecided = new TheStallDecidedOnce(); expect((await wait(..., told(undecided))).stop.waited < 1_000).toBe(true)
+/// // const stood = new TheStallDecidedOnce(); stood.standAside({ bound: 1_000, why: 'its-state-could-not-be-read' }); expect((await wait(..., told(stood))).stop.waited >= 1_000).toBe(true)
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn the_ceiling_reads_the_decision_its_caller_made() {
+    let ceilings: Ceilings = Ceilings {
+        usually: Duration::from_millis(100),
+        while_the_kernel_holds_it: Duration::from_secs(30),
+    };
+    let not_held: AStatedLook = AStatedLook {
+        answer: WhatTheLookSays::NotHeld,
+        asked: std::sync::atomic::AtomicU32::new(0),
+    };
+    let undecided: TheStallDecidedOnce = TheStallDecidedOnce::new();
+    let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
+        crate::foundation::lazy_runtime::run_on_runtime(
+            wait_until_it_exits_the_stop_or_the_ceiling(
+                adopt(a_step_that_never_answers()),
+                None,
+                ceilings,
+                "a step",
+                told_through(&not_held, &undecided),
+            ),
+        )
+        .expect("the runtime")
+        .expect("the wait answers");
+    assert_eq!(outcome, ChildOutcome::Signaled(libc::SIGKILL));
+    let at_the_usual_ceiling: CeilingStop = a_stop.expect("the usual ceiling came");
+    assert!(
+        at_the_usual_ceiling.waited >= ceilings.usually
+            && at_the_usual_ceiling.waited < Duration::from_millis(900),
+        "a decision nothing was decided about ends the step at the usual ceiling: {:?}",
+        at_the_usual_ceiling.waited
+    );
+    // The decision this control made before the wait: the step ran under the bound that decision named.
+    let stood_aside: TheStallDecidedOnce = TheStallDecidedOnce::new();
+    let _read: TheStall = stood_aside.stand_aside(TheStallItWaitsThrough {
+        stood_aside_after: Duration::from_millis(100),
+        bound: Duration::from_secs(1),
+        why: WhyTheStepWasWaitedFor::ItsStateCouldNotBeRead,
+    });
+    let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
+        crate::foundation::lazy_runtime::run_on_runtime(
+            wait_until_it_exits_the_stop_or_the_ceiling(
+                adopt(a_step_that_never_answers()),
+                None,
+                ceilings,
+                "a step",
+                told_through(&not_held, &stood_aside),
+            ),
+        )
+        .expect("the runtime")
+        .expect("the wait answers");
+    assert_eq!(outcome, ChildOutcome::Signaled(libc::SIGKILL));
+    let after_the_bound: CeilingStop = a_stop.expect("the bound came");
+    assert!(
+        after_the_bound.waited >= Duration::from_secs(1),
+        "the decision this control made ran the step under the bound it named: {:?}",
+        after_the_bound.waited
     );
 }
 
@@ -317,7 +567,7 @@ fn a_program_the_step_started_is_ended_with_it() {
                 None,
                 Ceilings::of(ceiling),
                 "a step",
-                WhatTheCeilingIsTold::alone(),
+                told(&TheStallDecidedOnce::new()),
             ),
         )
         .expect("the runtime")
@@ -384,7 +634,7 @@ fn a_stop_of_the_service_ends_the_step_before_its_ceiling() {
                             stop,
                             Ceilings::of(Duration::from_secs(60)),
                             "a step",
-                            WhatTheCeilingIsTold::alone(),
+                            told(&TheStallDecidedOnce::new()),
                         )
                         .await;
                         drop(unfinished);
@@ -450,7 +700,7 @@ fn a_step_the_kernel_holds_past_its_ceiling_lands_when_it_ends() {
                 None,
                 ceilings,
                 "a step",
-                WhatTheCeilingIsTold::alone(),
+                told(&TheStallDecidedOnce::new()),
             ),
         )
         .expect("the runtime")
@@ -511,7 +761,7 @@ fn a_step_the_kernel_never_releases_is_ended_at_the_bound_it_is_waited_for() {
                 None,
                 ceilings,
                 "a step",
-                WhatTheCeilingIsTold::alone(),
+                told(&TheStallDecidedOnce::new()),
             ),
         )
         .expect("the runtime")
@@ -579,7 +829,7 @@ fn a_step_the_kernel_holds_that_ends_after_the_bound_is_reported_by_its_own_stat
                 None,
                 ceilings,
                 "a step",
-                WhatTheCeilingIsTold::alone(),
+                told(&TheStallDecidedOnce::new()),
             )
             .await
             .expect("the wait answers");
@@ -644,7 +894,7 @@ fn a_step_the_kernel_holds_whose_look_failed_is_waited_for() {
                 None,
                 ceilings,
                 "a step",
-                WhatTheCeilingIsTold::alone(),
+                told(&TheStallDecidedOnce::new()),
             ),
         )
         .expect("the runtime")

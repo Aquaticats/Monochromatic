@@ -491,7 +491,20 @@ fn run_git_watched(
         step.bound,
         step.a_stop_lets_it_finish,
         after,
-        request.started_child.as_ref(),
+        // What: The cell this read publishes its child into, with the word the caller's abandon writes there.
+        // Why:  The runner ends a child the moment it is published when that word stands in the cell, so the one
+        //       marker word a step is abandoned with is the program's and arrives at the library from here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // request.startedChild ? { cell: request.startedChild, abandoned: ABANDONED_CHILD } : undefined
+        // ```
+        request.started_child.as_ref().map(|cell: &std::sync::Arc<std::sync::atomic::AtomicI32>| {
+            return crate::push::child_watch_one_shot_run::TheChildACallerWatches {
+                cell,
+                abandoned: crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+            };
+        }),
     );
     // What:     `step_finished(&step, request, watched?)` writes the step into the ledger and turns the child's output into
     //           the answer a caller reads; the `?` hands a start failure on and skips the ledger, as the synchronous face did.
