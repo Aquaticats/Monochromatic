@@ -34,6 +34,9 @@
 //! export const drainPrepareParts = () => parts.splice(0);
 //! ```
 
+/// The shape of one stretch of a preparation,
+/// which this file keeps a list of.
+use crate::service::service_timing_records::PreparePart;
 /// Escaping of a name inside a JSON string.
 use crate::foundation::json_record::quote;
 /// The Git steps a stretch holds,
@@ -59,19 +62,6 @@ use std::time::{
 /// so a longer run is counted,
 /// not lost silently.
 pub const MAX_PREPARE_PARTS: usize = 64;
-
-/// One stretch of a preparation.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct PreparePart {
-    /// What the preparation was doing,
-    /// as one of the names compiled into the wrapper.
-    pub name: String,
-    /// How long it did that without a Git child.
-    pub took: Duration,
-    /// How long the Git steps that began inside it ran,
-    /// clipped to its end.
-    pub children: Duration,
-}
 
 /// Lock kept:
 ///  the stretches of this process since a record last took them,

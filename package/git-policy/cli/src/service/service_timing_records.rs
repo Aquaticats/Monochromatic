@@ -25,6 +25,19 @@ use std::time::{
     Instant,
 };
 
+/// One stretch of a preparation.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PreparePart {
+    /// What the preparation was doing,
+    /// as one of the names compiled into the wrapper.
+    pub name: String,
+    /// How long it did that without a Git child.
+    pub took: Duration,
+    /// How long the Git steps that began inside it ran,
+    /// clipped to its end.
+    pub children: Duration,
+}
+
 /// When a connection was accepted and how long its request line took to arrive.
 #[derive(Clone, Copy, Debug)]
 pub struct Arrival {
