@@ -390,11 +390,11 @@ fn a_routed_line_in_a_process_that_states_no_entry_says_the_plain_diagnostic_lin
         vec![(ROUTE_WITHOUT_AN_ENTRY_CHILD, std::ffi::OsStr::new("1"))];
     // The child's pass is this control's assertion; what this reads is its standard error.
     let output: std::process::Output =
-        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: path.as_str(),
             environment: environment.as_slice(),
             cleared_environment: &["MONOCHROMATIC_WARN", "MONOCHROMATIC_VERBOSE"],
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         });
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     let found: Option<&str> = said.lines().find(|line| {
