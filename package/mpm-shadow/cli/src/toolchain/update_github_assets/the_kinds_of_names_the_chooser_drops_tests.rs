@@ -5,8 +5,12 @@
 //! Why:
 //! `kind_of_a_dropped_name` answers with `&'static str` and panics on an entry it does not know,
 //! and the sentence that names the rule walks both tables through it.
-//! The tables are this crate's own `const` arrays, so no plan, lock, release or host can put a value in them:
-//! the panic is reachable only by whoever edits this file,
+//! The tables are this crate's own `const` arrays,
+//! so no plan can put a value in them,
+//! no lock can,
+//! no release can,
+//! and no host can.
+//! The panic is reachable only by whoever edits this file,
 //! and this control is the red they get at the next `cargo nextest`:
 //! the walk names the entry it could not place before anything is printed,
 //! so a fragment added by a later round cannot reach a person as a panic in the middle of a refusal.

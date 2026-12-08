@@ -1438,7 +1438,8 @@ const GO_ROW: AManagerRow = AManagerRow {
     bin: "go",
 };
 
-/// One plan entry, as the plan file writes it.
+/// One plan entry,
+/// as the plan file writes it.
 fn a_plan_entry(
     id: &str,
     request: &str,
@@ -1453,7 +1454,8 @@ fn a_plan_entry(
     );
 }
 
-/// One lock row, as the lock file writes it.
+/// One lock row,
+/// as the lock file writes it.
 fn a_lock_row(
     id: &str,
     request: &str,
@@ -1465,7 +1467,8 @@ fn a_lock_row(
     return a_lock_row_with_options(id, request, version, route, bins, artifacts, "{}");
 }
 
-/// The same lock row, with the `options` object given as text.
+/// The same lock row,
+/// with the `options` object given as text.
 fn a_lock_row_with_options(
     id: &str,
     request: &str,
@@ -1504,7 +1507,8 @@ fn a_lock_of(rows: &[String]) -> String {
 }
 
 /// What:
-/// The refused tool's own plan entry and lock row, at `linux-x64` only,
+/// The refused tool's own plan entry and lock row,
+/// at `linux-x64` only,
 /// so every other platform is refused.
 /// Why:
 /// Each control below needs the same state and adds only the manager row its form needs.
@@ -1524,7 +1528,8 @@ fn the_refused_entry() -> String {
     );
 }
 
-/// The refused tool's lock row, with one `linux-x64` artifact and no row for any other platform.
+/// The refused tool's lock row,
+/// with one `linux-x64` artifact and no row for any other platform.
 fn the_refused_row() -> String {
     return a_lock_row(
         TOOL_ID,
@@ -1539,7 +1544,8 @@ fn the_refused_row() -> String {
     );
 }
 
-/// The manager's plan entry, requesting its own release.
+/// The manager's plan entry,
+/// requesting its own release.
 fn a_manager_entry(manager: &AManagerRow) -> String {
     return a_plan_entry(
         manager.id,
@@ -1551,10 +1557,11 @@ fn a_manager_entry(manager: &AManagerRow) -> String {
 }
 
 /// What:
-/// The manager's lock row, with one artifact when `platform` is given.
+/// The manager's lock row,
+/// with one artifact when `platform` is given.
 /// Why:
-/// A row with an artifact for this platform is what makes its form a step here, and a row without one is what the
-/// sentence says instead.
+/// A row with an artifact for this platform is what makes its form a step here,
+/// and a row without one is what the sentence says instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1610,7 +1617,8 @@ fn fixture_with_a_manager(
 /// Places the manager's own program where its row's install puts it,
 /// so the run finds the manager installed and does not try to install it.
 /// Why:
-/// A control of a form is about the form, so the manager is the state a machine that already holds it has.
+/// A control of a form is about the form,
+/// so the manager is the state a machine that already holds it has.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

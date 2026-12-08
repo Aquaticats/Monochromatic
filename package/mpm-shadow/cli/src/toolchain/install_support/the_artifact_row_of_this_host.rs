@@ -181,7 +181,8 @@ fn reads_an_artifact_row(row: &LockedTool) -> bool {
 /// ```
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum AManagerRowState {
-    /// The row is declared and can install on this platform, so the form is a step.
+    /// The row is declared and can install on this platform,
+    /// so the form is a step.
     Ready,
     /// The plan declares no such row at all.
     NotDeclared,
