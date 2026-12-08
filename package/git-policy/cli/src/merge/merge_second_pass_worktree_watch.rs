@@ -18,11 +18,11 @@
 //! ```
 
 use crate::conflict::conflict_side_state::conflicted_paths;
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
-use crate::invocation::child_environment::environment_value;
 /// What a coordinated forward carries,
 /// which the watch reads.
-use crate::lock::index_writer_forward_run_types::CoordinatedForward;
+use crate::foundation::a_finished_command::CoordinatedForward;
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::invocation::child_environment::environment_value;
 use crate::merge::merge_second_pass_conflicts::{
     Conflict,
     Stage,

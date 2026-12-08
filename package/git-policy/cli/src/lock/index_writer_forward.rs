@@ -54,7 +54,7 @@ use crate::lock::index_holder_wait::wait_for_index_release_here;
 use crate::lock::index_writer_commands::is_index_writer;
 /// What a coordinated forward carries,
 /// and how it ended.
-use crate::lock::index_writer_forward_run_types::{
+use crate::foundation::a_finished_command::{
     CoordinatedForward,
     CoordinatedRun,
 };
@@ -83,7 +83,7 @@ use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// settling the linked-worktree copy around it when one applies.
 /// The repository shape the invocation selects.
 use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
+use crate::foundation::a_finished_command::ForwardedRun;
 use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;

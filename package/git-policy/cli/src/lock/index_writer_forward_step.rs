@@ -33,6 +33,8 @@
 
 /// The command a step hands the top level to run next.
 use crate::foundation::a_command_to_run_next::NextCommand;
+/// What the run carries from one step to the next.
+use crate::foundation::a_finished_command::CoordinatedForward;
 /// Changed rules text is compiled after a command that moves the worktree.
 use crate::invocation::entry_rules_text_change_warm::{
     RulesTextMark,
@@ -56,8 +58,6 @@ use crate::lock::index_writer_forward_after_the_run::{
     the_end_of_the_run,
     watch_forward,
 };
-/// What the run carries from one step to the next.
-use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 /// How many finishes are entered and have not answered.
 use crate::merge::merge_second_pass_finish_nesting::FinishingDepth;
 /// The finish of a stopped operation,

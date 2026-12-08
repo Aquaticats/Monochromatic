@@ -26,40 +26,6 @@ use std::path::{
 };
 
 /// What:
-///  How one forwarded run ended.
-/// Why:
-///   Only a run that failed before or after Git needs its own text;
-/// otherwise the status is Git's,
-/// and a Git that
-///  was ended by a signal is this process's to end by (`Killed`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ForwardedRun = { exitCode: number } | { signal: number } | { stderr: string; exitCode: number };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum ForwardedRun {
-    /// Git ran (and the copy,
-    /// when one applied,
-    /// finished);
-    /// this is the exit status.
-    Ran(i32),
-    /// Git was ended by this signal,
-    /// so this process ends by it too;
-    /// a wrapper cannot always die of the same signal,
-    /// but [`crate::invocation::forwarding::end_as_git_ended`] does where it can.
-    Killed(i32),
-    /// The run could not start or settle;
-    /// the standard error text and exit status.
-    Failed {
-        /// Text for standard error.
-        stderr: String,
-        /// Exit status.
-        code: i32,
-    },
-}
-
-/// What:
 ///  The repository's common Git directory,
 ///  which owns the registrations a sweep reads and the record of a worktree this program made.
 /// Why:

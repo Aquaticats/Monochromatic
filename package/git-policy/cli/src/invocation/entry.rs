@@ -165,6 +165,8 @@ pub fn the_pause_a_control_states() -> std::time::Duration {
 }
 /// The variable that names the forbidden-strings rules list.
 use crate::candidate::scanner_selection::RULES_VARIABLE;
+/// The end of a settled or plain run of the forwarded command.
+use crate::foundation::a_finished_command::ForwardedRun;
 /// Where the command it runs starts.
 use crate::foundation::start_directory::StartDirectory;
 use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
@@ -192,8 +194,6 @@ use crate::push::the_stacking_of_a_failed_push::{
     stacking_step,
 };
 use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
-/// The end of a settled or plain run of the forwarded command.
-use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).
