@@ -710,10 +710,13 @@ scope that ended with its command.
 
 ## The resume of 2026-12-08: the ledger's cut merged, so the entries move and the runs are made again
 
-Tip `16e519dbb5`.
+Tip `835b8b579f`,
+after the second merge of `main` this resume made.
 It holds both commits the session's note names:
 `git merge-base --is-ancestor b965895670 HEAD` and `git merge-base --is-ancestor c1d16c93bf HEAD` both answer yes,
-and `origin/main` at the merge was `021eaaaff7` (`git rev-parse origin/main`).
+and `origin/main` at the first merge was `021eaaaff7` and at the second `59ee32d372`
+(`git rev-parse origin/main`).
+The second merge brought no Rust file of this crate and no conflict.
 
 The entries this round paid moved out of the old one file and into the cut's own file:
 the old `src/source_guard/test_waits_not_yet_bounded.txt` is deleted here (`git rm`),
@@ -733,67 +736,84 @@ resolved by `git rm` as the cut's reader wrote it;
 no other path conflicted,
 so nothing of `main`'s re-export removal and none of the five moved items touched a file of this round.
 
-The six runs,
-each on `16e519dbb5`,
-each log's first line that commit and its last the exit status:
+The six runs were made twice:
+once on the merge's own commit `16e519dbb5`,
+and again at the last tip `835b8b579f`,
+because a run made before the last merge of `main` does not count.
+Each log's first line is the commit it was made on and its last is the exit status.
+The logs at the last tip are the ones named here;
+the earlier six stand beside them
+(`keep/resume-check-02-first-after-merge.log`,
+`keep/resume-clippy-03.log`,
+`keep/resume-format-04.log`,
+`keep/resume-test-06-whole-library.log`,
+`keep/resume-test-05-source-guard.log` and `keep/resume-test-07-executable-target.log`),
+and their results agree with these,
+except for which members of `main`'s own red classes the executable's target met that once.
 
-- `keep/resume-check-02-first-after-merge.log`,
+- `keep/resume-check-15-at-last-merge.log`,
   `native:rented:check` (`cargo check --locked --offline --all-targets`),
   exit 0,
-  `Finished ... in 1m 57s` then `52.13s` for the sidecar.
-  This was the first build of the merged tree and it named no unresolved path.
-- `keep/resume-clippy-03.log`,
+  `Finished ... in 19.33s` then `0.13s` for the sidecar.
+  The first build of the merged tree,
+  at the earlier merge (`keep/resume-check-02-first-after-merge.log`),
+  was cold at `1m 57s` and `52.13s` and named no unresolved path either.
+- `keep/resume-clippy-16-at-last-merge.log`,
   `native:rented:clippy` (warnings denied),
   exit 0,
-  `Finished ... in 1m 36s`.
-- `keep/resume-format-04.log`,
+  `Finished ... in 29.75s`.
+- `keep/resume-format-17-at-last-merge.log`,
   `format:rust -- --check`,
   exit 0.
-- `keep/resume-test-06-whole-library.log`,
+- `keep/resume-test-19-whole-library-at-last-merge.log`,
   the whole library target,
-  `Summary [ 268.326s] 12591 tests run: 12591 passed (1 slow), 61 skipped`,
+  `Summary [ 268.924s] 12591 tests run: 12591 passed (1 slow), 61 skipped`,
   exit 0.
-- `keep/resume-test-05-source-guard.log`,
+- `keep/resume-test-18-source-guard-at-last-merge.log`,
   the whole `source_guard` module:
-  `Summary [ 24.520s] 293 tests run: 293 passed, 12359 skipped`,
-  and `PASS [ 4.985s] ( 85/293) source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded` by name.
-- `keep/resume-test-07-executable-target.log`,
+  `Summary [ 23.967s] 293 tests run: 293 passed, 12359 skipped`,
+  and `PASS [ 5.020s] ( 85/293) source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded` by name.
+- `keep/resume-test-20-executable-at-last-merge.log`,
   the executable's test target:
-  `Summary [ 343.702s] 1557 tests run: 1545 passed (4 slow), 12 failed, 4 skipped`,
+  `Summary [ 342.254s] 1557 tests run: 1547 passed (4 slow), 10 failed, 4 skipped`,
   every red in a class the session's note names as `main`'s own,
   each with its verdict:
-  `budget::a_commit_with_core_fsmonitor_true_costs_what_one_without_costs` and
-  `budget::a_warm_commit_stays_within_its_budget` (`garbage: 3`,
-  `size-garbage: 1`),
-  `fault_limits::a_descriptor_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_repository`
+  `budget::a_commit_with_core_fsmonitor_true_costs_what_one_without_costs`
   (`garbage: 2`,
-  `size-garbage: 1`),
-  `fault_limits::a_memory_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_repository`
-  (`1 of 11 limits left the repository unrecovered`,
-  then `garbage: 2`,
-  `size-garbage: 1`),
-  `fault_trace::a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository`
-  (`2 of 46 faults left the repository unrecovered`,
-  `garbage: 2`),
-  `fault_trace::a_filesystem_that_refuses_hard_links_does_not_stop_a_commit`
+  `size-garbage: 1`) and `budget::a_warm_commit_stays_within_its_budget`
   (`garbage: 3`,
   `size-garbage: 1`),
-  `fault_trace::a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository`
-  (`1 of 5 kills`,
-  `garbage: 3`),
-  `fault_trace::a_service_killed_at_each_unlink_leaves_a_recoverable_repository`
+  `fault_limits::a_descriptor_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_repository`
+  (`1 of 13 limits left the repository unrecovered`,
+  `garbage: 2`,
+  `size-garbage: 1`),
+  `fault_trace::a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository`
+  (`1 of 46 faults left the repository unrecovered`,
+  `garbage: 2`),
+  `fault_trace::a_service_killed_at_each_rename_leaves_a_recoverable_repository`
   (`1 of 12 kills`,
   `garbage: 2`),
+  `fault_trace::a_service_killed_at_each_renameat2_leaves_a_recoverable_repository`
+  (`1 of 5 kills`,
+  `garbage: 3`),
   `fault_trace::storage_that_fails_during_a_commit_leaves_a_recoverable_repository`
-  (`1 of 46 faults`,
+  (`2 of 46 faults left the repository unrecovered`,
   `garbage: 2`),
   and the three `service_pruned::content_removed_` controls,
   each with the verdict ``assertion `left == right` failed: left: Some(0), right: Some(1)``.
+  The earlier run of that target
+  (`keep/resume-test-07-executable-target.log`,
+  `Summary [ 343.702s] 1557 tests run: 1545 passed (4 slow), 12 failed, 4 skipped`)
+  met the same classes with other members:
+  `fault_limits::a_memory_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_repository`,
+  `fault_trace::a_filesystem_that_refuses_hard_links_does_not_stop_a_commit`,
+  `a_service_killed_at_each_pwrite64_` and `a_service_killed_at_each_unlink_`.
   None of those five test files is one this round changed
   (`git diff --name-only origin/main...HEAD` names none of them).
 
 `mise run //package/git-policy/cli:split:left` at the tip
-(`keep/resume-split-left-08-at-tip.log`) reads round 12 whole as
+(`keep/resume-split-left-21-at-final-tip.log`,
+and the earlier merge's `keep/resume-split-left-08-at-tip.log`) reads round 12 whole as
 `not done (read 4826 files; 749 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded: ...
 binary.txt 1, ...)`,
 where this round's own base run (`keep/split-left-at-base.log`) read
