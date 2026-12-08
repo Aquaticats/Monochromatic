@@ -8,7 +8,7 @@
 //!  or reads the published step
 //!  starts a child of its own first.
 //! Why:
-//!  `worktree/add_standing_notice.rs` keeps the step an add publishes and the route it is on
+//!  `waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_standing_notice.rs` keeps the step an add publishes and the route it is on
 //!  in `STANDING`,
 //!  one `Mutex<Option<Standing>>` for the whole process,
 //!  because one process runs one add's steps at a time.
@@ -17,7 +17,7 @@
 //!  and a control that answers its add ends the step another control's notice is waiting to print
 //!  (`add_timing::finish` calls `the_add_ended`).
 //!  Measured on 2026-11-27 on `main`,
-//!  a threaded run of `worktree::add_standing_notice::tests` failed two of its eight controls:
+//!  a threaded run of `waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::tests` failed two of its eight controls:
 //!  `a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value` printed no line
 //!  (`left: 0` and `right: 1`),
 //!  and `a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder` printed a line that named no route,
@@ -118,7 +118,7 @@ const THE_STANDING_STEP: Requirement = Requirement {
     excused_by: &[IN_A_CHILD_OF_ITS_OWN],
     required: WHAT_A_CONTROL_MUST_DO,
     files: &[(
-        "worktree/add_standing_notice_tests.rs",
+        "waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_standing_notice_tests.rs",
         "five controls publish, print, end or read the step a waiting add's notice names, and one of them makes \
          descriptor 2 a pipe",
     )],

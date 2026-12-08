@@ -36,7 +36,7 @@ use crate::merge::merge_isolation_changes::Change;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 /// The one owner of a path spelled for a shell,
 /// so a command the person copies takes the path as one word.
-use crate::worktree::shell_quote::shell_quote;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 
 /// The Git mode of a symbolic link.
 const SYMBOLIC_LINK_MODE: &str = "120000";
@@ -292,7 +292,7 @@ fn held_noun(holds: Holds) -> &'static str {
 /// a staged version and a later save are what stood after `git add` replaced one
 ///  with the other (`merge-notice-for-a-deleted-file` round 133,
 /// finding 2).
-///  `quoted_path` is the path as `crate::worktree::shell_quote::shell_quote` spells it and not the path itself:
+///  `quoted_path` is the path as `crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote` spells it and not the path itself:
 /// every command below takes it,
 /// and the caller quotes it once.
 ///
@@ -379,7 +379,7 @@ fn restore_words(
 /// and it never says the person
 ///  deleted a path the capture only saw empty.
 ///  Every path inside a command the line prints is quoted the way a shell reads a word back
-/// (`crate::worktree::shell_quote`),
+/// (`crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command`),
 ///  because a name with a space reached `rm` as three paths
 /// (`merge-notice-for-a-deleted-file` round 133,
 /// finding 1).

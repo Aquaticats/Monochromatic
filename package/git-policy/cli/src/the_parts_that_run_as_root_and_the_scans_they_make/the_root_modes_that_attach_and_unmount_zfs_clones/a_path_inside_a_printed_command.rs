@@ -12,7 +12,7 @@
 //!  "Messages as printed").
 //!  This decides no spelling of its own:
 //!  it takes the path's bytes to the crate's one owner of that spelling,
-//!  `crate::worktree::shell_quote`.
+//!  `crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command`.
 //!  It is here because a folder that prints one of the wrapper's own root modes may not name the quoter's folder
 //!  (`rust/folder-uses-links`),
 //!  and this is the shared building block those folders may name instead.
@@ -46,5 +46,5 @@ pub(crate) fn as_a_shell_word(path: &Path) -> String {
     // const bytes: Buffer = Buffer.from(path.asEncodedBytes());
     // ```
     let bytes: &[u8] = path.as_os_str().as_encoded_bytes();
-    return crate::worktree::shell_quote::shell_quote(bytes);
+    return crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(bytes);
 }

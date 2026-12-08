@@ -22,11 +22,11 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
-use crate::worktree::add_timing_steps::{
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin_step,
     end_step,
 };
-use crate::worktree::worktree_add_binding_record::Binding;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Binding;
 use crate::worktree_copying::worktree_copy_atomic_write::{
     write_atomic,
     write_atomic_unsynced,
@@ -354,9 +354,9 @@ impl StageClaim {
         let Ok(text) = std::fs::read_to_string(record) else {
             return;
         };
-        if crate::worktree::worktree_add_binding_record::decode_record(text.as_str())
+        if crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::decode_record(text.as_str())
             != Some(
-                crate::worktree::worktree_add_binding_record::Recorded::Planned(
+                crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Recorded::Planned(
                     destination.to_path_buf(),
                 ),
             )
@@ -372,9 +372,9 @@ impl StageClaim {
         // The copy this add owes survives the rewriting: the name of its Git is written beside the source, not instead of it.
         if let Err(error) = write_atomic_unsynced(
             record,
-            crate::worktree::worktree_add_binding_record::planned_record_with(
+            crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::planned_record_with(
                 destination,
-                crate::worktree::worktree_add_binding_record::owed_copy_of(text.as_str()).as_ref(),
+                crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::owed_copy_of(text.as_str()).as_ref(),
                 Some(&child),
             )
             .as_bytes(),
@@ -401,10 +401,10 @@ impl StageClaim {
         };
         // The copy the add owes is a line of the record this write replaces, so it is read out and written again: a
         // record that lost it would name a worktree no later command could fill.
-        let owed: Option<crate::worktree::worktree_add_binding_record::OwedCopy> =
+        let owed: Option<crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedCopy> =
             match std::fs::read_to_string(record) {
                 Ok(text) => {
-                    crate::worktree::worktree_add_binding_record::owed_copy_of(text.as_str())
+                    crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::owed_copy_of(text.as_str())
                 }
                 Err(_unreadable) => None,
             };
@@ -413,7 +413,7 @@ impl StageClaim {
         // command keep and report the objects it names, which is the safe direction.
         write_atomic_unsynced(
             record,
-            crate::worktree::worktree_add_binding_record::registered_record_with(
+            crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::registered_record_with(
                 binding,
                 owed.as_ref(),
                 None,

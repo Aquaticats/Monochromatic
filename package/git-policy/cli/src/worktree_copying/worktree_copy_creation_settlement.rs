@@ -19,19 +19,19 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::invocation::forwarding::ChildStarted;
-use crate::worktree::add_timing_steps::{
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin_step,
     end_step,
 };
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
-use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
-use crate::worktree::worktree_add_binding_record::OwedCopy;
-use crate::worktree::worktree_ladder_run::{
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::PendingTrash;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedCopy;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_run::{
     LadderResult,
     begin_ladder_holding,
 };
-use crate::worktree::worktree_subvolume::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_subvolume::{
     CreatedSubvolume,
     Reservation,
     reserve_destination,

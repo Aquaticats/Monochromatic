@@ -39,7 +39,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_f
 const REMOVAL_THREAD_NAME: &str = "cli-git-worktree-removal";
 
 pub(super) fn trash(item: &WorkItem) -> Verdict {
-    return crate::worktree::worktree_trash_dispose::empty_trash(item);
+    return crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_dispose::empty_trash(item);
 }
 
 /// What:
@@ -61,7 +61,7 @@ pub(super) fn trash_awaiting<'a>(
     item: &'a WorkItem
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
-        return crate::worktree::worktree_trash_dispose_awaiting::empty_trash_awaiting(item).await;
+        return crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_dispose_awaiting::empty_trash_awaiting(item).await;
     });
 }
 
@@ -148,7 +148,7 @@ pub(super) fn relink_awaiting<'a>(
 /// subvolumeDelete(item) { return deleteSubvolumeOf(item); }
 /// ```
 pub(super) fn subvolume_delete(item: &WorkItem) -> Verdict {
-    return crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of(item);
+    return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of(item);
 }
 
 /// What:
@@ -189,7 +189,7 @@ pub(super) fn subvolume_delete_awaiting<'a>(
             .spawn(move || {
                 // A round that stopped waiting is gone with its receiver, and the verdict goes with the send.
                 let _sent = sender.send(
-                    crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of(
+                    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of(
                         &held,
                     ),
                 );
@@ -236,7 +236,7 @@ pub(super) fn subvolume_delete_awaiting<'a>(
 /// ```
 #[cfg(target_os = "linux")]
 pub(super) fn snapshot_ahead(item: &WorkItem) -> Verdict {
-    return crate::worktree::worktree_snapshot_ahead_job::snapshot_ahead(item);
+    return crate::extra_working_folders_for_one_project::the_snapshots_a_removal_takes_before_it_goes::worktree_snapshot_ahead_job::snapshot_ahead(item);
 }
 
 /// What:
@@ -264,7 +264,7 @@ pub(super) fn snapshot_ahead_awaiting<'a>(
         let held: WorkItem = item.clone();
         return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget(
             move || {
-                return crate::worktree::worktree_snapshot_ahead_job::snapshot_ahead(&held);
+                return crate::extra_working_folders_for_one_project::the_snapshots_a_removal_takes_before_it_goes::worktree_snapshot_ahead_job::snapshot_ahead(&held);
             },
         )
         .await

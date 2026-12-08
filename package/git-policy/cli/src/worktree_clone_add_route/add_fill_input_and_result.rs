@@ -21,9 +21,9 @@
 
 use super::add_capture::Capture;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
-use crate::worktree::worktree_command_facts::AddPlan;
-use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::PendingTrash;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_source::SnapshotSource;
 use std::ffi::OsString;
 use std::path::Path;
 

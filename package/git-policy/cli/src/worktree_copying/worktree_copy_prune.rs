@@ -30,7 +30,7 @@
 //! ```
 
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
-use crate::worktree::worktree_trash_manifest::is_trash_name;
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_manifest::is_trash_name;
 use crate::worktree_copying::worktree_copy_repository_path::is_separator_byte;
 use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::path::{
@@ -195,7 +195,7 @@ fn names_checkout_marker(child_names: &[Vec<u8>]) -> bool {
 /// ```
 fn names_a_wrappers_trash(relative_path: &[u8]) -> bool {
     let parent: &[u8] =
-        crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT.as_bytes();
+        crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::TRASH_PARENT.as_bytes();
     let Some(below_parent) = relative_path.strip_prefix(parent) else {
         return false;
     };

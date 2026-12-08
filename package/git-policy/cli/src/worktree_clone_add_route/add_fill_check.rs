@@ -49,7 +49,7 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
     //  refused at once and the fill is reported as not landed (`add_fill_tests`).
     let pointer: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
         git.as_path(),
-        crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT,
+        crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_candidate::GIT_FILE_LIMIT,
     )
     .map_err(|error| return format!("the filled worktree's .git cannot be read ({error})"))?;
     if pointer != input.pointer {
@@ -58,7 +58,7 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
         ));
     }
     let registration: PathBuf =
-        crate::worktree::worktree_add_binding_registration_path::pointer_target(
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::pointer_target(
             input.clone_root,
             pointer.as_slice(),
         )?;
@@ -82,7 +82,7 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
                 );
             })?;
     let resolved: PathBuf =
-        crate::worktree::worktree_add_binding_registration_path::resolve_lexically(
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::resolve_lexically(
             registration.as_path(),
             commondir
                 .strip_suffix(b"\n")

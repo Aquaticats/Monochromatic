@@ -66,13 +66,13 @@ use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bou
 /// rather than `.wait()`,
 /// whose wait has none.
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::worktree::worktree_added_by_the_wrapper::record;
-use git_policy_cli::worktree::worktree_landed_removal_records::{
+use git_policy_cli::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record;
+use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::{
     KeptWorktree,
     LandedSweep,
 };
-use git_policy_cli::worktree::worktree_landed_sweep_notice::landed_sweep_lines;
-use git_policy_cli::worktree::worktree_remove_hand_over_queue_and_wake::{
+use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines;
+use git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::{
     WORKTREE_REMOVAL_REFERENCE,
     worktree_removal_item,
 };
@@ -968,7 +968,7 @@ fn the_handover_did_not_finish(
 ) -> String {
     let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
     let notices: Vec<String> = match std::fs::read_dir(
-        git_policy_cli::worktree::worktree_kept_notices::kept_notice_directory(
+        git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_kept_notices::kept_notice_directory(
             scene.common.as_path(),
         )
         .as_path(),

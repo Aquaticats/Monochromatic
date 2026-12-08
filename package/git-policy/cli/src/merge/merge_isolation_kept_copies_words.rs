@@ -61,9 +61,9 @@ pub(crate) fn say_the_copy_stays<W: Write + ?Sized>(
     // const quotedAside = shellQuote(aside); const quotedLocation = shellQuote(location);
     // ```
     let quoted_aside: String =
-        crate::worktree::shell_quote::shell_quote(copy.aside.as_os_str().as_encoded_bytes());
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(copy.aside.as_os_str().as_encoded_bytes());
     let quoted_location: String =
-        crate::worktree::shell_quote::shell_quote(copy.location.as_os_str().as_encoded_bytes());
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(copy.location.as_os_str().as_encoded_bytes());
     let _said = out.write_all(
         format!(
             "monochromatic-git-policy-cli: {} holds a copy of a file, and {} holds something else, so the copy stays where it is and \
@@ -160,9 +160,9 @@ fn the_copy_stays_sentence(
     ends_when: &str,
 ) -> String {
     let quoted_aside: String =
-        crate::worktree::shell_quote::shell_quote(copy.aside.as_os_str().as_encoded_bytes());
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(copy.aside.as_os_str().as_encoded_bytes());
     let quoted_location: String =
-        crate::worktree::shell_quote::shell_quote(copy.location.as_os_str().as_encoded_bytes());
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(copy.location.as_os_str().as_encoded_bytes());
     return format!(
         "monochromatic-git-policy-cli: {} holds a copy of a file, and {} holds those same bytes, but {but}, so the copy stays where it is \
          and nothing of yours was removed. `mv -- {quoted_aside} {quoted_location}` puts the copy back over what is there, `rm -- {quoted_aside}` drops the copy, \

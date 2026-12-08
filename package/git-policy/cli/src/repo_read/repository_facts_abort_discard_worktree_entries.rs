@@ -12,7 +12,7 @@
 use crate::repo_read::git_metadata::path_from_git_bytes;
 use crate::repo_read::repository_facts_git_provider::GitFacts;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::worktree::worktree_identity::worktree_root;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::worktree_root;
 use std::path::{
     Path,
     PathBuf,

@@ -92,7 +92,7 @@ pub(super) fn tracked(
 ///   A clean source is cloned only when its tracked files average at least the rung's mean edge,
 /// and a control's fixture holds a few dozen bytes a file,
 /// so a fixture that must reach the clone rung sits above the edge on purpose
-/// (`git_policy_cli::worktree::worktree_clone_rung_limits::the_safest_mean_tracked_file`).
+/// (`git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::the_safest_mean_tracked_file`).
 /// The anchor is a tenth above the edge per path,
 /// so a path a control adds later cannot pull the mean under it,
 /// and it derives its size from the constant rather than carrying a stale number
@@ -104,7 +104,7 @@ pub(super) fn tracked_above_the_mean_edge(
     paths: u64,
 ) {
     let edge: u64 =
-        git_policy_cli::worktree::worktree_clone_rung_limits::the_safest_mean_tracked_file();
+        git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::the_safest_mean_tracked_file();
     let per_path: u64 = edge + edge / 10;
     let path: PathBuf = repo.join(relative);
     std::fs::create_dir_all(path.parent().expect("parent")).expect("directories");
@@ -238,7 +238,7 @@ fn a_clean_main_checkout_is_snapshotted_and_equals_gits_own_checkout() {
     );
     assert_eq!(
         &wrapped[git_words.len()..],
-        git_policy_cli::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE,
+        git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::MAIN_SNAPSHOT_NOTE,
         "a routine hand-over says nothing of its own: {wrapped}"
     );
     assert_eq!(

@@ -33,7 +33,7 @@
 //!  `push/push_deadline_and_patience_settings.rs` (`positive_seconds` waits for the mover's sweep of `push/`),
 //!  `invocation/child_environment.rs` (`environment_value` waits for its own round after the mover),
 //!  and `push/stop_of_a_push_and_sweep_of_its_locks.rs`, `lock/stopped_git_locks.rs`,
-//!  `service/wait_ceilings.rs` and `worktree/worktree_path_failure_message.rs`,
+//!  `service/wait_ceilings.rs` and `waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/message_when_a_step_on_a_path_fails.rs`,
 //!  which no change of the plan closes yet.
 //!
 //! In TS you'd write (pseudocode):

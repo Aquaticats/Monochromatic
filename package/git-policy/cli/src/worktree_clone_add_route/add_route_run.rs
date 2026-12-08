@@ -74,8 +74,8 @@ use super::add_zfs::TheLiveDevice;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_command_facts::CopyFacts;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::CopyFacts;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
@@ -137,7 +137,7 @@ pub fn run_a_zfs_add(
         return None;
     };
     let destination: &std::path::Path = facts.destination.as_deref()?;
-    let plan: &crate::worktree::worktree_command_facts::AddPlan = facts.add_plan.as_ref()?;
+    let plan: &crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan = facts.add_plan.as_ref()?;
     let route: RouteFacts = match the_routes_add(&facts.identity, destination, &LiveMountedDatasets)
     {
         Ok(None) => return None,
@@ -200,7 +200,7 @@ pub fn run_a_zfs_add(
 ///  carrying the line the entry point prints for it.
 fn run_the_route(
     route: &RouteFacts,
-    plan: &crate::worktree::worktree_command_facts::AddPlan,
+    plan: &crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan,
     context: &GitContext,
     real_git: &std::path::Path,
     arguments: &[OsString],
@@ -278,7 +278,7 @@ fn run_the_route(
         return Err(StepRefusal::refused(format!(
             "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and the settling command is plan step 16's. Ways forward: run `git worktree remove {}` after inspecting it",
             route.destination.display(),
-            crate::worktree::shell_quote::operand_after_the_end_of_options(route.slot.as_bytes())
+            crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(route.slot.as_bytes())
         )));
     }
     let names: AddNames = AddNames {

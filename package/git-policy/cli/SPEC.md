@@ -236,7 +236,7 @@ so neither says it.
 - `git monochromatic-git-policy-cli convert-worktree-to-subvolume`,
 in a conversion:
 the notice comes before the first worktree is touched (`RISK_NOTICE`,
-`src/worktree/worktree_convert_arguments.rs`);
+`src/extra_working_folders_for_one_project/converting_a_linked_extra_working_folders_for_one_project/converting_a_linked_worktree/worktree_convert_arguments.rs`);
 a `--dry-run`,
 an `--abandon` and a run that names no worktree say nothing.
 - `git worktree remove`,
@@ -244,7 +244,7 @@ when the wrapper destroys the worktree's subvolume in one step:
 the notice comes after the destroy,
 which cannot be undone,
 and that command's `--help` is Git's own (`DESTROY_NOTICE`,
-`src/worktree/worktree_remove.rs`).
+`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove.rs`).
 A removal the person forced words its own line (`DESTROY_FORCED_NOTICE` in the same module),
 because nothing was checked for changes before that destroy.
 
@@ -1327,7 +1327,7 @@ which keeps every object of an overlay whose layers lie on two file systems
 (the kernel's `Documentation/filesystems/overlayfs.rst` says a non-directory there reports the layer's `st_dev`)
 and a btrfs subvolume nested in a checkout
 (a subvolume has a device number of its own and a clone crosses it,
-`subvolume/fs_beneath_identity.rs` and `worktree/worktree_clone_domain.rs`);
+`subvolume/fs_beneath_identity.rs` and `extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_domain.rs`);
 two mounts are still one file system when both are btrfs and the mount table names one source for them;
 every other pair is two file systems and the entry is left out.
 The mount table is read once for the walk and only when an entry first answers another device number.
@@ -1939,7 +1939,7 @@ he answered "Fresh snapshot every add".
 So no add claims a copy from the pool,
 no add asks the service for one,
 and nothing of the pool is filled by an add.
-The pool's modules (`src/worktree/worktree_snapshot_ahead.rs` and its claim and job) are still in the tree,
+The pool's modules (`src/extra_working_folders_for_one_project/the_snapshots_a_removal_takes_before_it_goes/worktree_snapshot_ahead.rs` and its claim and job) are still in the tree,
 so a `snapshot-ahead` record an earlier release queued is still drained by the service;
 no add reads what it holds.
 The ignored files the new worktree carries are the source's as of the instant this add's snapshot was taken,
@@ -2159,7 +2159,7 @@ because the worktree is whole either way.
 The wake waits `HAND_OVER_GREETING_WAIT` for the service's greeting and never the commit's `START_WAIT`:
 the record is written before the wake and the add needs no answer to it,
 so a service that greets nothing costs the record one look or one later wake and never the add's work
-(`src/worktree/worktree_trash_hand_over.rs`).
+(`src/extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_hand_over.rs`).
 A path that is not valid UTF-8 cannot be named by a work item,
 so the hand-over writes none,
 says so,
@@ -3792,9 +3792,9 @@ and `git status` in the worktree still works,
 so nothing else would say why every write to it fails.
 Every path this report prints stands inside a command the person copies,
 so it is quoted the way a shell reads a word back
-(`crate::worktree::shell_quote`,
+(`crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command`,
 the one owner of that spelling,
-`src/worktree/shell_quote.rs`):
+`src/fix_packages_after_copying_a_folder/repairing_installed_packages/quoting_bytes_for_a_shell_command.rs`):
 bare when every byte is one a shell leaves alone,
 single quotes around the rest,
 and `"$(printf '\ooo…')"` for a control byte or a byte that is not UTF-8,
@@ -3866,7 +3866,7 @@ so the removal renames the worktree's directory out of the way inside its own pa
 writes a durable work item that names the renamed subvolume,
 and wakes the commit service,
 which deletes it later
-(`src/worktree/worktree_remove_hand_over.rs`).
+(`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over.rs`).
 The path the person named is gone at once and every file of it is still under a name this wrapper chose,
 and the worktree was proven clean and unlocked before either step.
 The wake waits `HAND_OVER_GREETING_WAIT` for the service's greeting and never the commit's `START_WAIT`:
@@ -3876,7 +3876,7 @@ so a service that greets nothing costs the record one look or one later wake and
 
 The snapshots the wrapper made ahead of an add are taken before that hand-over,
 with everything else this program keeps in that registration
-(`src/worktree/worktree_removal_clears_the_ahead_pool.rs`).
+(`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_clears_the_ahead_pool.rs`).
 A worktree that was the source of one `git worktree add` holds them in
 `<admin>/monochromatic-git-policy-cli/ahead`,
 and their members are subvolumes of that worktree,
@@ -3930,7 +3930,7 @@ commit service's work and never the person's:
 every member leaves the pool with one more rename into
 `<common>/monochromatic-git-policy-cli/cli-git-deleting-<subvolume id>`,
 with the record of its delete written before the move
-(`leave_a_subvolume_for_the_service` in `src/worktree/worktree_remove_hand_over.rs`),
+(`leave_a_subvolume_for_the_service` in `src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over.rs`),
 exactly as the worktree's own subvolume does.
 A member that is no subvolume is a name this program wrote,
 and it goes as a plain tree.
@@ -3978,7 +3978,7 @@ with the same force:
   "is not a working tree" once the folder is moved aside,
   and the wrapper's reading of a path whose folder is gone answers nothing for that spelling,
   which leaves the command to Git
-  (`worktree/path_git_resolves_an_operand_to.rs`).
+  (`extra_working_folders_for_one_project/removing_a_linked_worktree/path_git_resolves_an_operand_to.rs`).
 - An operand that reaches the worktree through a symbolic link names the real directory,
   as Git resolves it:
   Git removes
@@ -3999,7 +3999,7 @@ with the same force:
   so the removal refuses before anything is handed to Git or destroyed,
   names the process by its number and its program,
   and says that nothing was removed and that `--force` takes the folder anyway
-  (`process_seen_working_inside` in `src/worktree/worktree_process_inside.rs`).
+  (`process_seen_working_inside` in `src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_process_inside.rs`).
   Only the two answers the kernel showed are asked here:
   the answers about a process this account cannot see into are guesses,
   and their advice ("end that program") names a program the kernel will not show.
@@ -4033,7 +4033,7 @@ with the same force:
   reads one force only.
 - A subvolume or a mount point below the worktree's root is removed around,
   never destroyed and never handed to Git
-  (`src/worktree/worktree_removal_goes_around_a_foreign_volume.rs`,
+  (`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_goes_around_a_foreign_volume.rs`,
   and the section "A volume the removal did not make:
   removing around it" for the decision of 2026-11-12).
   The destroy cannot take such a tree:
@@ -4071,7 +4071,7 @@ with the same force:
   and the outer
   removal takes it out of the tree first,
   with a record of its own
-  (`src/worktree/worktree_removal_takes_its_pending_deletions.rs`),
+  (`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_takes_its_pending_deletions.rs`),
   because a name is no proof of what stands at it:
   an entry of that shape that is no subvolume,
   and one whose digits name another subvolume than the one standing there,
@@ -4086,7 +4086,7 @@ with the same force:
   and Git's removal of the tree it would then be handed would unlink that worktree's files.
 - Every volume below the registration can be left alone,
   except in the folder this program owns there
-  (`src/worktree/worktree_remove_reports.rs`,
+  (`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_reports.rs`,
   `src/subvolume/subvolume_remove_walk.rs`).
   The wrapper's own folder there is taken first,
   and what remains is walked by the same proof,
@@ -4171,8 +4171,8 @@ Both routes above delete the worktree's own Git directory,
  however it is hidden (`assume-unchanged`,
  `skip-worktree`)".
  The question is
- `src/worktree/worktree_removal_keeps_git_work.rs`,
- asked through `src/worktree/worktree_removal_git_work_it_would_destroy.rs`,
+ `src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_keeps_git_work.rs`,
+ asked through `src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_git_work_it_would_destroy.rs`,
  and it reads the names a removal deletes with that directory:
  a detached `HEAD`,
  the three reference namespaces Git keeps per worktree (Git's `REFS_PER_WORKTREE`:
@@ -4245,7 +4245,7 @@ Both routes above delete the worktree's own Git directory,
  which ends the merge.
  Nothing here writes a reference of its own:
  a keep nobody can find is a loss while one that never ends is a leak.
- The edit half is `src/worktree/worktree_removal_hidden_edits.rs`:
+ The edit half is `src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_hidden_edits.rs`:
  a tracked file whose index entry carries `assume-unchanged` or `skip-worktree` is compared by its bytes with the blob
  that entry names,
  under the attributes Git would apply (`paths_whose_content_differs`),
@@ -4271,14 +4271,14 @@ Both routes above delete the worktree's own Git directory,
  names no branch,
  which is the state issue 6428 reproduced.
  A typed unforced removal asks the same question through the same reading
- (`src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`),
+ (`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`),
  and keeps the worktree it names when a registered worktree stands inside it.
  A nested repository that goes is not guarded:
  the decision says it goes with the worktree,
  and the record the removal writes names its path and the tips of its branches,
  one line per branch giving the reference and the object it names,
  so a commit that exists nowhere else can be found again
- (`src/worktree/worktree_removal_nested_repository.rs`).
+ (`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_nested_repository.rs`).
  A nested repository whose branches cannot be read is named with that fact and Git's own reason,
  never passed over in silence.
  A name that differs from the registered path only by case is Git's own to resolve:
@@ -4288,8 +4288,8 @@ Both routes above delete the worktree's own Git directory,
 
 A worktree whose branch a merge landed is removed by those same routes,
  and the removal a merge cannot make is recorded for the commit service instead of run there
- (`src/worktree/worktree_landed_removal.rs`,
- `src/worktree/worktree_remove_hand_over.rs`):
+ (`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal.rs`,
+ `src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over.rs`):
  the merge proves that this program made the worktree,
  that its branch holds a commit of its own,
  that it is not the worktree the merge runs in,
@@ -4300,7 +4300,7 @@ A worktree whose branch a merge landed is removed by those same routes,
  and that the records of its own Git directory are copied,
  and then it records the removal and returns.
  The service proves that same list again immediately before it destroys anything
- (`src/worktree/worktree_removal_second_look.rs`):
+ (`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_second_look.rs`):
  the registrations are read again,
  the lock and the marks are looked for again,
  the process table is read again,
@@ -4318,7 +4318,7 @@ A worktree whose branch a merge landed is removed by those same routes,
  read,
  and it is read from the record Git wrote as it added that worktree:
  the birth time of the registration under `<common Git directory>/worktrees`
- (`src/worktree/worktree_removal_second_look.rs`,
+ (`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_second_look.rs`,
  `worktree_age`).
  The worktree folder's own birth time is never that time.
  A btrfs snapshot keeps the birth time of the subvolume it was taken from,
@@ -4339,7 +4339,7 @@ A worktree whose branch a merge landed is removed by those same routes,
  the list holds `kscreenlocker_g`,
  adding a program is a change to the wrapper and never a setting,
  and it gives up that a listed program which really works in the worktree loses that folder
- (`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE` in `src/worktree/worktree_process_inside.rs`,
+ (`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE` in `src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_process_inside.rs`,
  issue 6321).
  A worktree the service keeps is named in a record under the common Git directory,
  `monochromatic-git-policy-cli/kept-worktree-notices`,
@@ -4562,7 +4562,7 @@ and then cannot remove its directory,
 so finishing it discards nothing.
 Every wrapped command then finishes a marked record:
 the snapshots this program made ahead of an add go first
-(`src/worktree/worktree_removal_clears_the_ahead_pool.rs`),
+(`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_clears_the_ahead_pool.rs`),
 because they are its own and the walk below refuses every nested subvolume,
 the registration is emptied and
 removed through descriptors opened below `worktrees`,
@@ -4639,7 +4639,7 @@ and a tree that proof cannot settle is refused while nothing of it is deleted.
 That face reads through the four states of the passage "Which states a removal passes without a force"
 as the slot's own proof does,
 because it is the same proof
-(`src/worktree/worktree_clean_a_removals_proof.rs`).
+(`src/extra_working_folders_for_one_project/is_the_worktree_clean/worktree_clean_a_removals_proof.rs`).
 
 A removal that found such a volume proves what every removal proves before it deletes anything:
 the worktree is registered,
@@ -4732,7 +4732,7 @@ before its first deletion,
 a record under `monochromatic-git-policy-cli/around-removals-begun/<registration id>` naming the registration's
 identity,
 the worktree root's identity and the path the removal was given
-(`src/worktree/worktree_removal_around_begun.rs`).
+(`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_around_begun.rs`).
 A later unforced removal of that same worktree,
 whose registration and root are those two identities,
 reads the record,
@@ -4754,12 +4754,12 @@ Every entry a removal takes is named in the repository's own log before anything
 Git's own ignore rules hide,
 from `git ls-files --others --ignored --exclude-standard --directory`,
 so a whole ignored directory is one entry and its files are not listed one by one
-(`src/worktree/worktree_removal_deletions.rs`).
+(`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_deletions.rs`).
 A directory entry that holds a repository of its own follows its own line with one line per reference,
 naming the entry,
 the reference and the object the reference names,
 because those objects are the one part of such a repository that dies with it and no later command can name
-(`src/worktree/worktree_removal_nested_repository.rs`).
+(`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_nested_repository.rs`).
 A repository whose references could not be read is one line that says so,
 with Git's own reason in `"why"`,
 so the state is never a gap in the record.
@@ -4782,7 +4782,7 @@ holding nothing but the volumes and the directories that lead to them.
 The outcome is neither `removed` nor `refused`:
 it is `RemovedAround`,
 which carries every volume that was left,
-and `src/worktree/worktree_removal_goes_around_a_foreign_volume.rs` words it.
+and `src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_goes_around_a_foreign_volume.rs` words it.
 A removal that stopped halfway is `Incomplete` with its own words:
 files it removed are gone,
 the worktree is still registered,
@@ -4890,7 +4890,7 @@ and never guesses which one.
 The name a look acts on is the name of the worktree Git removed,
 and never a folder of another spelling:
 the plan of a removal names only a directory this repository registers
-(`src/worktree/worktree_remove_plan.rs`),
+(`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_plan.rs`),
 because under `core.ignorecase` Git's own suffix match picks a worktree whose registered path differs from the typed name
 only by case,
 while this wrapper compares the bytes.
@@ -4916,7 +4916,7 @@ so before `git worktree remove` or `git worktree prune` runs,
 and before the landed sweep removes a worktree by itself,
 the wrapper copies them into a snapshot under `<common>/monochromatic-git-policy-cli/removal-snapshots/<instance>`,
 last writing the Git directory it was taken from and first recording the process that took it
-(`src/worktree/worktree_removal_rescue.rs`).
+(`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_rescue.rs`).
 Every wrapped command settles each snapshot once the command that took it has ended:
 a Git directory that is gone,
 and one that is still registered while its checkout is gone,
@@ -4958,7 +4958,7 @@ every held commit of every linked worktree is kept on `refs/cli-git/kept/<batch>
 and the person is told,
 before Git runs,
 that the branch stays where it is because no command in a removed worktree can move it
-(`src/worktree/worktree_removal_held_commits.rs`).
+(`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_held_commits.rs`).
 The question about that reference and its write run in the common Git directory,
 not in the worktree,
 because `git worktree prune` exists for the state a person leaves by deleting a checkout,
@@ -6894,7 +6894,7 @@ whether a rebase is stopped on a clean tree,
 whether `HEAD` names a commit at all,
 or how a repository keeps its references.
 The proof this route makes is
-`src/worktree/worktree_clean_a_removals_proof.rs`,
+`src/extra_working_folders_for_one_project/is_the_worktree_clean/worktree_clean_a_removals_proof.rs`,
 whose two faces are the stat proof (`check_clean_for_a_removal`) and the content one
 (`check_clean_for_a_removal_by_content`),
 and it reads through four states and no others:
@@ -8287,7 +8287,7 @@ the owner chose "Skip own parent chain".
   and the reason it gives for its own process is its own words:
   "this command is working in it,
   because it was started in that folder"
-  (`this_command_working_in_the_folder_keeps_it` in `src/worktree/worktree_process_inside_tests.rs`,
+  (`this_command_working_in_the_folder_keeps_it` in `src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_process_inside_tests.rs`,
   whose doc gives the defect the skip would bring back:
   skipping the command's own number removed that folder,
   which a cross-vendor audit of the landed sweep
@@ -12725,7 +12725,7 @@ and every one of them is true of the checkout the command leaves
 `src/merge/merge_isolation_carry_notice.rs`):
 
 - A path inside a command is quoted the way a shell reads a word back
-  (`crate::worktree::shell_quote`,
+  (`crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command`,
   the one owner of that spelling).
   Unquoted,
   `rm -- gone with space.txt` reached `rm` as three paths and deleted files the merge never named
@@ -14764,7 +14764,7 @@ in `src/service/wait_ceilings.rs` with the measurement beside each:
   `HEAD` the removal took,
   and the count is a best-effort fact about a loss that is already attributable from the rest of the line,
   so this read ends there and the line leaves the count out
-  (`src/worktree/worktree_audit.rs`).
+  (`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_audit.rs`).
   A linked worktree of this repository's size (23,194 tracked paths,
   3.1 MB index) answered in 0.29 to 0.43 s with a warm page cache,
   in six runs over two fixtures on 2026-11-11,
@@ -22785,7 +22785,7 @@ A worktree's unshown push failures and unfinished pushes live in its own Git dir
 which Git deletes with the worktree,
 so before `git worktree remove` and `git worktree prune` run,
 the wrapper copies them into a snapshot under the common Git directory
-(`src/worktree/worktree_removal_rescue.rs`),
+(`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_rescue.rs`),
 and a later wrapper command settles each snapshot:
 a snapshot whose Git directory is gone is promoted into notices any worktree shows,
 one whose Git directory is still registered with an intact checkout and whose taker has ended is discarded,
@@ -26247,7 +26247,7 @@ a copy whose bytes the branch's own commit holds for that path is removed with t
 and any other copy stays,
 is named on standard error with `mv` and `rm` as the two commands that end it,
 with both paths in them quoted the way a shell reads a word back
-(`crate::worktree::shell_quote`,
+(`crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command`,
 the one owner of that spelling,
 `commands_that_end_the_copy` in `src/merge/merge_isolation_carry_writes.rs`),
 and is removed the moment the file at its path holds its bytes again;
@@ -26638,7 +26638,7 @@ no flush to disk,
 size-capped by the same appender,
 never changing the add's result).
 Code:
-`src/worktree/add_timing.rs`.
+`src/waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/where_worktree_add_spent_its_time.rs`.
 Each line has `schemaVersion`,
 `time`,
 `startMillis`,
@@ -26756,7 +26756,7 @@ flush before this rule.
 An add that is still running after `ADD_STANDING_NOTICE_AFTER` (five seconds) says which step it is in,
 and again at `ADD_STANDING_NOTICE_REPEAT` (fifteen seconds) while it stays in one step,
 on a thread of its own that ends with the add
-(`src/worktree/add_standing_notice.rs`).
+(`src/waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_standing_notice.rs`).
 The owner,
 2026-11-03:
 "60s is fine for adding worktrees",

@@ -7,7 +7,7 @@ use super::{
     destination_is_the_routes_slot,
     the_routes_add,
 };
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use crate::worktree_clone_binding_record::{
     home_folder,
     plans_folder,

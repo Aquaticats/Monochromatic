@@ -39,7 +39,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_f
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
 use crate::service::service_client_wake::wake;
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
-use crate::worktree::worktree_trash_hand_over::Reach;
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::Reach;
 
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{

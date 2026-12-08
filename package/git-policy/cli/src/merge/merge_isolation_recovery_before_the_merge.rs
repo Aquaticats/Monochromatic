@@ -34,7 +34,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 /// Real Git.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// The repository shape.
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

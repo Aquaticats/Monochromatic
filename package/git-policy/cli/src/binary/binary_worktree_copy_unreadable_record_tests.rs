@@ -40,8 +40,8 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use git_policy_cli::transaction::transaction_git_request_and_reply_types::GitContext;
-use git_policy_cli::worktree::worktree_add_binding::bind_registration;
-use git_policy_cli::worktree::worktree_add_binding_registration_path::path_identity;
+use git_policy_cli::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
+use git_policy_cli::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity;
 use git_policy_cli::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use git_policy_cli::worktree_copying::worktree_copy_journal::{
     create_journal_for,

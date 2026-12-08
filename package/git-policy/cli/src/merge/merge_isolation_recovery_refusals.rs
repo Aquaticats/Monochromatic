@@ -99,7 +99,7 @@ pub fn no_commit_names_the_merges_parent(
         root.display(),
         intent.old_oid,
         record.display(),
-        quoted_target = crate::worktree::shell_quote::shell_quote(target.as_bytes())
+        quoted_target = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(target.as_bytes())
     ));
 }
 

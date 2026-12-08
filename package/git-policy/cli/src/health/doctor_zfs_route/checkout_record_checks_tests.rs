@@ -281,7 +281,7 @@ const WORDS_CEILING: std::time::Duration = std::time::Duration::from_secs(20);
 ///  The command is one a person pastes,
 ///  so the words the pasted line hands the program are what settles whether the operand survived.
 ///  `bash` answers here because it is the shell the crate's own quoting was measured in
-///  (`worktree/shell_quote_tests.rs`).
+///  (`fix_packages_after_copying_a_folder/repairing_installed_packages/quoting_bytes_for_a_shell_command_tests.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -342,7 +342,7 @@ fn words_a_shell_reads(command: &str) -> Vec<Vec<u8>> {
 ///  A checkout path holding a space and a `$` reaches the printed command as one word,
 ///  and the shell reads that word back as the path itself.
 /// Why:
-///  `SPEC.md` makes `crate::worktree::shell_quote` the one owner of a path inside a printed command,
+///  `SPEC.md` makes `crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command` the one owner of a path inside a printed command,
 ///  and a path printed bare is split at its space and expands its `$` instead of reaching the run.
 ///
 /// In TS you'd write (pseudocode):

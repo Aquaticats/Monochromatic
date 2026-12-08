@@ -35,7 +35,7 @@ use crate::push::auto_push_single_flight::{
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// Import the record of what a Git step said,
 /// so the fast-forward's own words reach the service's log.
-use crate::worktree::inner_git_words::record_streams;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_streams;
 /// Import the future a step's caller awaits,
 /// which keeps a task's work out of the synchronous face,
 /// and the box a borrowed future is handed back in.

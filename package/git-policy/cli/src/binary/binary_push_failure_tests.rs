@@ -63,7 +63,7 @@ use git_policy_cli::service::service_client_settings_and_watches::{
 use git_policy_cli::service::service_client_wake::wake;
 use git_policy_cli::service::service_instance::socket_for;
 use git_policy_cli::service::service_server_socket_binding::Bind;
-use git_policy_cli::worktree::worktree_removal_rescue::SNAPSHOT_DIRECTORY;
+use git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::SNAPSHOT_DIRECTORY;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{

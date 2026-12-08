@@ -215,7 +215,7 @@ pub(crate) fn remember_a_copy_that_ended(
 ) -> Result<(), WorktreeCopyError> {
     // A worktree whose identity cannot be read is named by no record, so nothing is written for it.
     let Some(identity) =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(destination)
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(destination)
     else {
         return Ok(());
     };

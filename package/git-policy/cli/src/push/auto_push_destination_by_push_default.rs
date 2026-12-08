@@ -127,8 +127,8 @@ with `git push {operand_remote} HEAD:{quoted_tracked}`, or to a branch of its ow
 `upstream` makes the first choice permanent and to `current` the second; `git help config` describes both.",
             simple_setting_words(settings.mode.as_str()),
             operand_remote =
-                crate::worktree::shell_quote::operand_after_the_end_of_options(remote.as_bytes()),
-            quoted_tracked = crate::worktree::shell_quote::shell_quote(tracked.as_bytes()),
+                crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(remote.as_bytes()),
+            quoted_tracked = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(tracked.as_bytes()),
         ),
     ));
 }
@@ -173,10 +173,10 @@ fn no_upstream_note(
             "`push.default` is `{mode}`, which pushes a branch to the branch it tracks, and this branch tracks none, so Git refuses it \
 (\"The current branch {branch} has no upstream branch\"). Push it to a branch of its own name with `git push {operand_remote} {quoted_branch}`, or set \
 `push.default` to `current`.",
-            operand_remote = crate::worktree::shell_quote::operand_after_the_end_of_options(
+            operand_remote = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
                 settings.push_remote.as_bytes()
             ),
-            quoted_branch = crate::worktree::shell_quote::shell_quote(branch.as_bytes())
+            quoted_branch = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(branch.as_bytes())
         ),
     );
 }
@@ -202,10 +202,10 @@ fn upstream_target<'a>(
              branch to update. Set `push.default` to `simple` or `current`, or push it with `git push {operand_remote} {quoted_branch}`.",
                 settings.push_remote,
                 settings.tracked_remote,
-                operand_remote = crate::worktree::shell_quote::operand_after_the_end_of_options(
+                operand_remote = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
                     settings.push_remote.as_bytes()
                 ),
-                quoted_branch = crate::worktree::shell_quote::shell_quote(branch.as_bytes())
+                quoted_branch = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(branch.as_bytes())
             ),
         ));
     }
@@ -224,10 +224,10 @@ fn upstream_target<'a>(
             branch,
             &format!(
                 "it tracks `{merge}`, which is not a branch under `refs/heads`. Push it yourself with `git push {operand_remote} {quoted_branch}`.",
-                operand_remote = crate::worktree::shell_quote::operand_after_the_end_of_options(
+                operand_remote = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
                     settings.push_remote.as_bytes()
                 ),
-                quoted_branch = crate::worktree::shell_quote::shell_quote(branch.as_bytes())
+                quoted_branch = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(branch.as_bytes())
             ),
         ));
     }
@@ -304,10 +304,10 @@ fn by_mode_with_an_upstream(
             &format!(
                 "`push.default` is `nothing`, so Git pushes no branch without a refspec. Set `push.default` to `simple` or `current`, or push it \
              with `git push {operand_remote} {quoted_branch}`.",
-                operand_remote = crate::worktree::shell_quote::operand_after_the_end_of_options(
+                operand_remote = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
                     settings.push_remote.as_bytes()
                 ),
-                quoted_branch = crate::worktree::shell_quote::shell_quote(branch.as_bytes())
+                quoted_branch = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(branch.as_bytes())
             ),
         )),
         other => ByMode::Refused(skip(

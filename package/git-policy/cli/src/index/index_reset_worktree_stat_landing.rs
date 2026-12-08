@@ -52,13 +52,13 @@ use crate::subvolume::fs_beneath_open::open_file_at;
 /// The directory opened below the held root without following a link.
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 /// The content decision's judge and the bytes one landing may read.
-use crate::worktree::worktree_clean_content::{
+use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content::{
     CONTENT_LIMIT,
     ContentJudge,
 };
 /// The worktree,
 /// its Git directories and the attributes Git would apply.
-use crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget;
+use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_tree_walk_by_content::ContentTarget;
 /// The attribute files a landing reads,
 /// and the read budget it charges them to.
 use std::cell::{

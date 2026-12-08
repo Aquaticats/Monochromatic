@@ -37,20 +37,20 @@ use crate::repo_read::repository_facts_git_provider::GitFacts;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::repo_read::repository_location::RepositoryLocation;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_add_plan::{add_is_quiet, parse_add_plan, start_directory};
-use crate::worktree::worktree_add_plan_copy_destination::{copy_start_directory, parse_copy_destination};
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::{add_is_quiet, parse_add_plan, start_directory};
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::{copy_start_directory, parse_copy_destination};
 /// The facts a forward carries,
 /// and whether the copy applies to its words.
-use crate::worktree::worktree_command_facts::{
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::{
     AddPlan,
     CopyFacts,
     RemovePlan,
 };
-use crate::worktree::worktree_identity::{
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::{
     WorktreeIdentity,
     common_directory,
 };
-use crate::worktree::worktree_remove_plan::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_plan::{
     count_of_the_force,
     parse_removal_target,
     parse_remove_plan,
@@ -346,7 +346,7 @@ pub(crate) fn forward_action(
         && let Some(target) = removal_target.as_deref()
         && let Some(common) = common_dir.as_deref()
         && let Some(refusal) =
-            crate::worktree::worktree_removal_git_work_it_would_destroy::a_typed_removal_of_git_work_refused(
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::a_typed_removal_of_git_work_refused(
                 real_git.as_path(),
                 overlay.as_slice(),
                 common,

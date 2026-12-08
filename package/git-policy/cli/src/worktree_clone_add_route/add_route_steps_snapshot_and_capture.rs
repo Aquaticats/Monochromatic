@@ -169,7 +169,7 @@ fn write_the_capture(
         } else {
             crate::repo_read::repo_read_object_format::ObjectFormat::Sha256
         };
-    let head: String = crate::worktree::worktree_clean_state::head_commit(admin.as_path(), steps.route.common_dir.as_path(), format).ok_or_else(|| return StepRefusal::refused(String::from("the new worktree's HEAD names no commit, so the capture cannot record what the add checks out")))?;
+    let head: String = crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_state::head_commit(admin.as_path(), steps.route.common_dir.as_path(), format).ok_or_else(|| return StepRefusal::refused(String::from("the new worktree's HEAD names no commit, so the capture cannot record what the add checks out")))?;
     let source_head: String = steps.source.clean.head_commit.clone();
     let input: CaptureInput<'_> = CaptureInput {
         source_root: steps.route.source_root.as_path(),

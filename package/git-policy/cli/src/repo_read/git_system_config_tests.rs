@@ -480,14 +480,14 @@ fn the_content_decision_that_is_handed_nothing_starts_no_git() {
             // const environment = ConversionEnvironment.fromVariables(variables, undefined);
             // ```
             let environment =
-                crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment::from_variables(
+                crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::ConversionEnvironment::from_variables(
                     variables.as_slice(),
                     None,
                     None,
                 );
             assert_eq!(
                 environment.system_attributes,
-                crate::worktree::worktree_clean_content_attribute_sources::SystemAttributes::Unknown,
+                crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::SystemAttributes::Unknown,
                 "a decision whose attributes path nothing learned cannot settle it"
             );
             assert!(
@@ -514,11 +514,11 @@ fn the_content_decision_that_is_handed_nothing_starts_no_git() {
                 "the host Git names a system attributes file"
             );
             assert_eq!(
-                crate::worktree::worktree_clean_content_attribute_sources::system_attributes_from(
+                crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::system_attributes_from(
                     variables.as_slice(),
                     learned.clone()
                 ),
-                crate::worktree::worktree_clean_content_attribute_sources::SystemAttributes::File(
+                crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::SystemAttributes::File(
                     learned.expect("a path")
                 ),
                 "the path the caller learned is the one the decision reads"

@@ -78,7 +78,7 @@ use crate::testing::disposable_test_folders::{
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
-use crate::worktree::worktree_command_facts::AddPlan;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan;
 use crate::worktree_clone_add_route::add_git_words::PERSON_LOCK_WORDS;
 use crate::worktree_clone_add_route::add_route_decline::{
     Answered,
@@ -408,14 +408,14 @@ fn an_uncommitted_file_is_a_source_the_preflight_serves() {
         b"one uncommitted line\n",
     )
     .expect("the uncommitted file");
-    let identity: crate::worktree::worktree_identity::WorktreeIdentity =
-        crate::worktree::worktree_identity::WorktreeIdentity::MainWorktree {
+    let identity: crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity =
+        crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity::MainWorktree {
             common_dir: route.common_dir.clone(),
             git_dir: route.git_dir.clone(),
             worktree_root: route.source_root.clone(),
         };
     let source =
-        crate::worktree::worktree_snapshot_source::source_or_dirty(&git_context(), &identity)
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_source::source_or_dirty(&git_context(), &identity)
             .expect("a dirty checkout is a source the route reads");
     assert!(
         source.dirty.is_some(),

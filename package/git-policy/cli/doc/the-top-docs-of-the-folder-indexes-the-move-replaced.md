@@ -123,3 +123,20 @@ The commit `refactor(cli): the source folder lfs moves into the folders the plac
 //! Why:
 //!  LFS is an optional feature with its own vocabulary.
 ````
+
+### `worktree/mod.rs`
+
+The commit `refactor(cli): the source folder worktree moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Worktree commands:
+//!  add,
+//!  remove,
+//!  clean,
+//!  convert,
+//!  trash,
+//!  snapshots and the placement ladder.
+//! Why:
+//!  Worktree lifecycle code shares plans and journals.
+````

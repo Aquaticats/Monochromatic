@@ -91,14 +91,14 @@ impl PlainPlatform {
 impl Platform for PlainPlatform {
     fn conversion_environment(
         &self
-    ) -> crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment {
-        return crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment {
+    ) -> crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::ConversionEnvironment{
+        return crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::ConversionEnvironment {
             scope: crate::repo_read::repo_read_config_scan::ScopeEnvironment {
                 no_system: true,
                 ..crate::repo_read::repo_read_config_scan::ScopeEnvironment::default()
             },
             variables: Vec::new(),
-            system_attributes: crate::worktree::worktree_clean_content_attribute_sources::SystemAttributes::Disabled,
+            system_attributes: crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::SystemAttributes::Disabled,
             alternate_attribute_source: None,
         };
     }

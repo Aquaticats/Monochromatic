@@ -275,7 +275,7 @@ fn the_line_naming_a_child(
     //       so printed bare it reaches Git as several operands or as shell syntax, and one that begins with a dash
     //       reaches it as an option: on Git 2.56.1 `git worktree remove -rf` read `-rf` as options and refused with
     //       its usage, while `git worktree remove -- -rf` removed that worktree.
-    // Gotcha: this folder may not take `crate::worktree::shell_quote` itself,
+    // Gotcha: this folder may not take `crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command` itself,
     //       because `rust/folder-uses-links` closes it against the folder that holds the quoter and no allow-list
     //       line may be added, so the line asks the delegation the crate already keeps beside the quoter,
     //       `lock::stale_ref_lock_message::shell_quote`, which takes a path's own bytes to the one quoter and

@@ -319,7 +319,7 @@ fn git_lists_a_worktree_at(
     common_dir: &Path,
     source: &Path,
 ) -> bool {
-    return crate::worktree::worktree_remove_registry::registered_worktree(common_dir, source)
+    return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree(common_dir, source)
         .is_ok();
 }
 

@@ -30,8 +30,8 @@
 //! ```
 
 use crate::invocation::forwarding::NoChildRecorded;
-use crate::worktree::add_timing::finish as finish_timing;
-use crate::worktree::add_timing_steps::{
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish as finish_timing;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin_on_route as begin_timing_on_route,
     begin_step,
     end_step,
@@ -137,7 +137,7 @@ fn settle_invocation(
         // rung names its steps as it enters them.
         let plain: Option<String> = match &invocation.add_plan {
             Some(_served) => None,
-            None => Some(crate::worktree::worktree_add_plan::why_a_plain_add(
+            None => Some(crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::why_a_plain_add(
                 invocation.destination.as_deref(),
             )),
         };
@@ -177,7 +177,7 @@ fn settle_observed(
     // A copy is finished only into the worktree this command runs in, so no command pays for another worktree's ignored
     // state ("Agents should never wait on each other on commits or merges").
     let destinations: RecoveryDestinations<'_> =
-        match crate::worktree::worktree_identity::worktree_root(&invocation.identity) {
+        match crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::worktree_root(&invocation.identity) {
             Some(root) => RecoveryDestinations::OnlyThisWorktree(root),
             None => RecoveryDestinations::NoWorktree,
         };

@@ -37,7 +37,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 };
 use crate::push::push_trigger_log::TRIGGER_FILE;
 use crate::testing::disposable_test_folders::remove;
-use crate::worktree::add_timing::ADD_TIMING_FILE;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
 use std::path::{
     Path,
     PathBuf,

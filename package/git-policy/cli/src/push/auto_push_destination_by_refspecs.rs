@@ -160,20 +160,20 @@ fn named_by_refspecs_of(
                 &format!(
                     "no `remote.{remote}.push` refspec sends it anywhere, so Git pushes other refs or nothing for it. Add a refspec for it, or push it \
              with `git push {operand_remote} {quoted_branch}`.",
-                    operand_remote = crate::worktree::shell_quote::operand_after_the_end_of_options(
+                    operand_remote = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
                         remote.as_bytes()
                     ),
-                    quoted_branch = crate::worktree::shell_quote::shell_quote(branch.as_bytes())
+                    quoted_branch = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(branch.as_bytes())
                 ),
             ),
             Judged::Refused(reason) => skip(
                 branch,
                 &format!(
                     "{reason} Fix `remote.{remote}.push`, or push it with `git push {operand_remote} {quoted_branch}`.",
-                    operand_remote = crate::worktree::shell_quote::operand_after_the_end_of_options(
+                    operand_remote = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
                         remote.as_bytes()
                     ),
-                    quoted_branch = crate::worktree::shell_quote::shell_quote(branch.as_bytes())
+                    quoted_branch = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(branch.as_bytes())
                 ),
             ),
             Judged::Unjudged(text) => skip(

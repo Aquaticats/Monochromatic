@@ -26,7 +26,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit::reco
 use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_record::AuditOutcome;
 use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use std::ffi::OsString;
 use std::sync::Mutex;
 

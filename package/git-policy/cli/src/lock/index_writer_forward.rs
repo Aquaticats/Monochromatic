@@ -72,9 +72,9 @@ use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Running real Git,
 /// settling the linked-worktree copy around it when one applies.
 /// The facts a settled forward carries.
-use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::CopyFacts;
 /// The repository shape the invocation selects.
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
 /// `OsString` is owned operating-system text of raw bytes.
@@ -206,7 +206,7 @@ pub(crate) enum BeforeTheSecondPass {
         /// for the sweep once the operation has ended.
         merge_window: Option<(
             GitContext,
-            crate::worktree::worktree_landed_after_a_merge::LandedWindow,
+            crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::LandedWindow,
         )>,
     },
 }
@@ -294,7 +294,7 @@ pub(crate) fn run_coordinated_forward(
     //       which commits the landed branch did not hold before (`worktree_landed_after_a_merge.rs`).
     let merge_window: Option<(
         GitContext,
-        crate::worktree::worktree_landed_after_a_merge::LandedWindow,
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::LandedWindow,
     )> = if forward.command.word() == b"merge" {
         let sweep_context: GitContext = GitContext {
             real_git: forward.real_git.clone(),
@@ -303,7 +303,7 @@ pub(crate) fn run_coordinated_forward(
             common_dir: None,
             step_record: CurrentStepRecord::nothing(),
         };
-        crate::worktree::worktree_landed_after_a_merge::window(sweep_context, &forward.identity)
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::window(sweep_context, &forward.identity)
     } else {
         None
     };
@@ -412,7 +412,7 @@ pub(crate) fn run_coordinated_forward(
 pub(super) fn swept_after_a_merge(
     merge_window: Option<&(
         GitContext,
-        crate::worktree::worktree_landed_after_a_merge::LandedWindow,
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::LandedWindow,
     )>,
     identity: &WorktreeIdentity,
     code: i32,
@@ -420,7 +420,7 @@ pub(super) fn swept_after_a_merge(
     let Some((context, window)) = merge_window else {
         return;
     };
-    let _swept = crate::worktree::worktree_landed_after_a_merge::after_a_merge(
+    let _swept = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::after_a_merge(
         context, identity, window, code,
     );
 }

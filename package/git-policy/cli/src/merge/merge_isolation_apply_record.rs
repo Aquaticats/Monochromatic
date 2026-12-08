@@ -149,9 +149,9 @@ pub(crate) fn write_the_record_and_look_at_the_index(
                         Some(kept) => format!(
                             ", and the keep of your edits is still on {quoted_kept}, which nothing removes: `git update-ref -d {operand_kept}` deletes it",
                             quoted_kept =
-                                crate::worktree::shell_quote::shell_quote(kept.as_bytes()),
+                                crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(kept.as_bytes()),
                             operand_kept =
-                                crate::worktree::shell_quote::operand_after_the_end_of_options(
+                                crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
                                     kept.as_bytes()
                                 )
                         ),

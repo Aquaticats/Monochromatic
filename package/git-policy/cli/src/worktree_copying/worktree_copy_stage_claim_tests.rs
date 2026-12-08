@@ -16,8 +16,8 @@ use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_roo
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
-use crate::worktree::worktree_add_binding::bind_registration;
-use crate::worktree::worktree_add_binding_record::{
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
     Recorded,
     decode_record,
 };
@@ -679,7 +679,7 @@ fn an_unbound_add_deletes_nothing_and_is_reported() {
         "the stage the add's gone maker left is removed"
     );
     assert_eq!(notices.len(), 2, "{notices:?}");
-    let shown: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+    let shown: String = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
         destination.as_os_str().as_bytes(),
     );
     assert!(
@@ -802,7 +802,7 @@ fn an_add_killed_before_its_binding_is_recorded_is_named_until_it_is_finished() 
     //  `worktree_finish_commands.rs` owns, so the expected words come from there: the finish command carries the
     //  worktree guard's hatch, which a checkout that never ran needs.
     let (finish, remove_command): (String, String) =
-        crate::worktree::worktree_finish_commands::finish_and_remove(destination.as_path());
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_finish_commands::finish_and_remove(destination.as_path());
     assert!(
         first[0].contains(finish.as_str()) && first[0].contains(remove_command.as_str()),
         "the report names what finishes or removes it: {}",
@@ -826,7 +826,7 @@ fn an_add_killed_before_its_binding_is_recorded_is_named_until_it_is_finished() 
         reap_abandoned_stages(repo.join(".git").as_path()).expect("after finishing");
     assert_eq!(finished.len(), 1, "{finished:?}");
     let shown: String =
-        crate::worktree::shell_quote::shell_quote(destination.as_os_str().as_bytes());
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(destination.as_os_str().as_bytes());
     assert!(
         finished[0].contains("the copy of its source's ignored state never finished")
             && finished[0].contains(shown.as_str()),
@@ -869,7 +869,7 @@ fn an_add_killed_after_binding_is_reported_and_nothing_is_changed() {
     );
     assert_eq!(notices.len(), 1, "{notices:?}");
     let (finish, remove_command): (String, String) =
-        crate::worktree::worktree_finish_commands::finish_and_remove(destination.as_path());
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_finish_commands::finish_and_remove(destination.as_path());
     assert!(
         notices[0].contains(finish.as_str()) && notices[0].contains(remove_command.as_str()),
         "{}",
@@ -2519,7 +2519,7 @@ fn killed_add_with_its_object_recorded(name: &str) -> (PathBuf, PathBuf, PathBuf
     abandoned_stage(claim.container());
     let container: PathBuf = claim.container().to_path_buf();
     let object =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(container.as_path())
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(container.as_path())
             .expect("the object's identity");
     let record: PathBuf = made_record_by_hand(
         claim.path.as_path(),
@@ -2989,7 +2989,7 @@ fn recording_the_object_writes_the_container_the_identity_and_the_instant() {
     abandoned_stage(claim.container());
     let container: PathBuf = claim.container().to_path_buf();
     let object =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(container.as_path())
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(container.as_path())
             .expect("identity");
     let written: std::time::SystemTime = std::time::SystemTime::now();
     record_made_at(common.as_path(), container.as_path(), object, written).expect("record");
@@ -3041,7 +3041,7 @@ fn a_stage_name_no_claim_reserves_gets_no_record() {
     let stage: PathBuf = common.parent().expect("parent").join("stage");
     std::fs::create_dir(stage.as_path()).expect("a stage of another shape");
     let object =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(stage.as_path())
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(stage.as_path())
             .expect("identity");
     record_made(common.as_path(), stage.as_path(), object).expect("nothing to write");
     assert!(
@@ -3072,10 +3072,10 @@ fn a_stage_name_no_claim_reserves_gets_no_record() {
 fn killed_snapshot_add(name: &str) -> Option<(PathBuf, PathBuf, PathBuf)> {
     let root: PathBuf = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
     let repo: PathBuf =
-        crate::worktree::worktree_ladder_test_support::subvolume_repository(root.as_path());
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::subvolume_repository(root.as_path());
     let common: PathBuf = repo.join(".git");
     let destination: PathBuf = root.join("topic");
-    let plan = crate::worktree::worktree_ladder_test_support::plan_to(destination.clone());
+    let plan = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::plan_to(destination.clone());
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &dead_copy_owner())
             .expect("claim");
@@ -3090,18 +3090,18 @@ fn killed_snapshot_add(name: &str) -> Option<(PathBuf, PathBuf, PathBuf)> {
             "../topic",
         ],
     );
-    let bound = crate::worktree::worktree_add_binding::bind_registration(
+    let bound = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration(
         common.as_path(),
         destination.as_path(),
     )
     .expect("bound");
-    let source = crate::worktree::worktree_snapshot_source::source_or_dirty(
+    let source = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_source::source_or_dirty(
         &git_context(),
-        &crate::worktree::worktree_ladder_test_support::main_identity(repo.as_path()),
+        &crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::main_identity(repo.as_path()),
     )
     .expect("source");
     let container: PathBuf = claim.container().to_path_buf();
-    crate::worktree::worktree_snapshot::take_snapshot(
+    crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot::take_snapshot(
         &source,
         &plan,
         container.as_path(),
@@ -3174,13 +3174,13 @@ fn btrfs_the_stage_a_killed_snapshot_add_left_is_removed() {
 /// ```ts
 /// const owed = { source: dirname(destination), selection: 'ignored' };
 /// ```
-fn owed_copy_beside(destination: &Path) -> crate::worktree::worktree_add_binding_record::OwedCopy {
-    return crate::worktree::worktree_add_binding_record::OwedCopy {
+fn owed_copy_beside(destination: &Path) -> crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedCopy{
+    return crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedCopy {
         source: destination
             .parent()
             .expect("a destination has a parent")
             .to_path_buf(),
-        selection: crate::worktree::worktree_add_binding_record::OwedSelection::Ignored,
+        selection: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedSelection::Ignored,
     };
 }
 
@@ -3197,7 +3197,7 @@ fn owed_copy_beside(destination: &Path) -> crate::worktree::worktree_add_binding
 #[test]
 fn the_records_of_an_add_are_published_without_flushing() {
     let (root, common, destination) = scene("claim-add-records-unflushed");
-    let owed: crate::worktree::worktree_add_binding_record::OwedCopy =
+    let owed: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedCopy =
         owed_copy_beside(destination.as_path());
     take_file_syncs();
     take_directory_syncs();
@@ -3217,7 +3217,7 @@ fn the_records_of_an_add_are_published_without_flushing() {
     let recorded: String =
         std::fs::read_to_string(claim.path.with_extension("add")).expect("the record");
     assert_eq!(
-        crate::worktree::worktree_add_binding_record::owed_copy_of(recorded.as_str()),
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::owed_copy_of(recorded.as_str()),
         Some(owed),
         "the record still names the copy it owes"
     );
@@ -3252,12 +3252,12 @@ fn the_record_of_a_binding_is_published_without_flushing() {
             .expect("claim");
     let binding = Binding {
         destination: destination.clone(),
-        destination_id: crate::worktree::worktree_add_binding_registration_path::path_identity(
+        destination_id: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
             destination.as_path(),
         )
         .expect("the destination's identity"),
         admin: admin.clone(),
-        admin_id: crate::worktree::worktree_add_binding_registration_path::path_identity(
+        admin_id: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
             admin.as_path(),
         )
         .expect("the admin's identity"),
@@ -3271,7 +3271,7 @@ fn the_record_of_a_binding_is_published_without_flushing() {
     let recorded: String =
         std::fs::read_to_string(claim.path.with_extension("add")).expect("the record");
     assert_eq!(
-        crate::worktree::worktree_add_binding_record::decode_record(recorded.as_str()),
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::decode_record(recorded.as_str()),
         Some(Recorded::Registered(binding)),
         "the record holds the binding whole"
     );
@@ -3421,7 +3421,7 @@ fn the_directory_git_made_is_removed_from_the_stage_name_once_the_snapshot_is_in
     let (root, common, destination) = scene("claim-displaced-git-directory");
     let admin: PathBuf = common.join("worktrees/topic");
     let pointer: Vec<u8> = registered_worktree(destination.as_path(), admin.as_path(), 1);
-    let owed: crate::worktree::worktree_add_binding_record::OwedCopy =
+    let owed: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedCopy =
         owed_copy_beside(destination.as_path());
     let claim: StageClaim = claim_stage_for_add_as_owing(
         common.as_path(),
@@ -3435,9 +3435,9 @@ fn the_directory_git_made_is_removed_from_the_stage_name_once_the_snapshot_is_in
     std::fs::create_dir_all(container.as_path()).expect("the directory Git made");
     std::fs::write(container.join(".git"), pointer.as_slice()).expect("Git's pointer");
     let git_made =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(container.as_path())
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(container.as_path())
             .expect("the identity of the directory Git made");
-    let snapshot = crate::worktree::worktree_add_binding_registration_path::path_identity(
+    let snapshot = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
         destination.as_path(),
     )
     .expect("the identity of the published snapshot");
@@ -3449,12 +3449,12 @@ fn the_directory_git_made_is_removed_from_the_stage_name_once_the_snapshot_is_in
     .expect("the record of the snapshot");
     std::fs::write(
         claim.path.with_extension("add").as_path(),
-        crate::worktree::worktree_add_binding_record::registered_record_with(
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::registered_record_with(
             &Binding {
                 destination: destination.clone(),
                 destination_id: git_made,
                 admin: admin.clone(),
-                admin_id: crate::worktree::worktree_add_binding_registration_path::path_identity(
+                admin_id: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
                     admin.as_path(),
                 )
                 .expect("the admin's identity"),
@@ -3514,9 +3514,9 @@ fn an_entry_in_the_directory_git_made_moves_into_the_worktree_it_belongs_to() {
     std::fs::write(container.join("notes.txt"), b"mine")
         .expect("a file written there before the kill");
     let git_made =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(container.as_path())
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(container.as_path())
             .expect("the identity of the directory Git made");
-    let snapshot = crate::worktree::worktree_add_binding_registration_path::path_identity(
+    let snapshot = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
         destination.as_path(),
     )
     .expect("the identity of the published snapshot");
@@ -3528,12 +3528,12 @@ fn an_entry_in_the_directory_git_made_moves_into_the_worktree_it_belongs_to() {
     .expect("the record of the snapshot");
     std::fs::write(
         claim.path.with_extension("add").as_path(),
-        crate::worktree::worktree_add_binding_record::registered_record_with(
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::registered_record_with(
             &Binding {
                 destination: destination.clone(),
                 destination_id: git_made,
                 admin: admin.clone(),
-                admin_id: crate::worktree::worktree_add_binding_registration_path::path_identity(
+                admin_id: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
                     admin.as_path(),
                 )
                 .expect("the admin's identity"),
@@ -3585,9 +3585,9 @@ fn an_entry_whose_name_the_worktree_holds_keeps_the_folder_and_is_named() {
     std::fs::write(container.join("notes.txt"), b"mine")
         .expect("a file written there before the kill");
     let git_made =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(container.as_path())
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(container.as_path())
             .expect("the identity of the directory Git made");
-    let snapshot = crate::worktree::worktree_add_binding_registration_path::path_identity(
+    let snapshot = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
         destination.as_path(),
     )
     .expect("the identity of the published snapshot");
@@ -3599,12 +3599,12 @@ fn an_entry_whose_name_the_worktree_holds_keeps_the_folder_and_is_named() {
     .expect("the record of the snapshot");
     std::fs::write(
         claim.path.with_extension("add").as_path(),
-        crate::worktree::worktree_add_binding_record::registered_record_with(
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::registered_record_with(
             &Binding {
                 destination: destination.clone(),
                 destination_id: git_made,
                 admin: admin.clone(),
-                admin_id: crate::worktree::worktree_add_binding_registration_path::path_identity(
+                admin_id: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
                     admin.as_path(),
                 )
                 .expect("the admin's identity"),
@@ -3654,7 +3654,7 @@ fn a_destination_that_holds_the_adds_snapshot_is_not_said_to_be_missing_its_file
     let (root, common, destination) = scene("claim-snapshot-placed");
     let admin: PathBuf = common.join("worktrees/topic");
     let pointer: Vec<u8> = registered_worktree(destination.as_path(), admin.as_path(), 1);
-    let owed: crate::worktree::worktree_add_binding_record::OwedCopy =
+    let owed: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedCopy =
         owed_copy_beside(destination.as_path());
     let claim: StageClaim = claim_stage_for_add_as_owing(
         common.as_path(),
@@ -3663,7 +3663,7 @@ fn a_destination_that_holds_the_adds_snapshot_is_not_said_to_be_missing_its_file
         Some(&owed),
     )
     .expect("claim");
-    let snapshot = crate::worktree::worktree_add_binding_registration_path::path_identity(
+    let snapshot = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
         destination.as_path(),
     )
     .expect("the identity of the published snapshot");
@@ -3676,12 +3676,12 @@ fn a_destination_that_holds_the_adds_snapshot_is_not_said_to_be_missing_its_file
     let record: PathBuf = claim.path.with_extension("add");
     std::fs::write(
         record.as_path(),
-        crate::worktree::worktree_add_binding_record::registered_record_with(
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::registered_record_with(
             &Binding {
                 destination: destination.clone(),
                 destination_id: snapshot,
                 admin: admin.clone(),
-                admin_id: crate::worktree::worktree_add_binding_registration_path::path_identity(
+                admin_id: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
                     admin.as_path(),
                 )
                 .expect("the admin's identity"),
@@ -3836,12 +3836,12 @@ fn killed_snapshot_add_before_its_record(
 ) -> Option<(PathBuf, PathBuf, PathBuf, PathBuf)> {
     let root: PathBuf = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
     let repo: PathBuf =
-        crate::worktree::worktree_ladder_test_support::subvolume_repository(root.as_path());
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::subvolume_repository(root.as_path());
     let common: PathBuf = repo.join(".git");
     let destination: PathBuf = root.join("topic");
-    let source = crate::worktree::worktree_snapshot_source::source_or_dirty(
+    let source = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_source::source_or_dirty(
         &git_context(),
-        &crate::worktree::worktree_ladder_test_support::main_identity(repo.as_path()),
+        &crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::main_identity(repo.as_path()),
     )
     .expect("source");
     let claim: StageClaim =
@@ -4014,7 +4014,7 @@ fn a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left()
         return;
     };
     let repo: PathBuf =
-        crate::worktree::worktree_ladder_test_support::subvolume_repository(root.as_path());
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::subvolume_repository(root.as_path());
     std::fs::write(repo.join("mine.txt"), b"the only copy of this file")
         .expect("the file a person keeps");
     let backup: PathBuf = root.join("a-persons-snapshot");
@@ -4040,9 +4040,9 @@ fn a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left()
         ],
     );
     let container: PathBuf = claim.container().to_path_buf();
-    let source = crate::worktree::worktree_snapshot_source::source_or_dirty(
+    let source = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_source::source_or_dirty(
         &git_context(),
-        &crate::worktree::worktree_ladder_test_support::main_identity(repo.as_path()),
+        &crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::main_identity(repo.as_path()),
     )
     .expect("source");
     let origin = crate::worktree_copying::worktree_copy_stage_snapshot_origin::origin_of_the_source(
@@ -4139,17 +4139,17 @@ fn settling_an_interrupted_add_removes_the_rungs_waiting_index() {
         let record: PathBuf = claim.path.with_extension("add");
         std::fs::write(
             record.as_path(),
-            crate::worktree::worktree_add_binding_record::registered_record_with(
+            crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::registered_record_with(
                 &Binding {
                     destination: destination.clone(),
                     destination_id:
-                        crate::worktree::worktree_add_binding_registration_path::path_identity(
+                        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
                             destination.as_path(),
                         )
                         .expect("the destination's identity"),
                     admin: admin.clone(),
                     admin_id:
-                        crate::worktree::worktree_add_binding_registration_path::path_identity(
+                        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
                             admin.as_path(),
                         )
                         .expect("the admin's identity"),

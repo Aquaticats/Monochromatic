@@ -18,7 +18,7 @@
 //! if (line) process.stderr.write(line);
 //! ```
 
-use crate::worktree::worktree_subvolume::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_subvolume::{
     CreatedDestinationSettlement,
     CreatedSubvolume,
     settle_created_destination,

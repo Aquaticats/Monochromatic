@@ -133,10 +133,10 @@ fn reset_file(
     // ```
     let root: std::fs::File =
         crate::subvolume::fs_beneath_open::open_root(around.layout.worktree_root.as_path()).ok()?;
-    let environment: crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment =
-        crate::worktree::worktree_clean_content_attribute_sources::for_context(git);
-    let target: crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget<'_> =
-        crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget {
+    let environment: crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::ConversionEnvironment =
+        crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::for_context(git);
+    let target: crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_tree_walk_by_content::ContentTarget<'_> =
+        crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_tree_walk_by_content::ContentTarget {
             root: around.layout.worktree_root.as_path(),
             git_dir: around.layout.git_dir.as_path(),
             common_dir: around.layout.common_dir.as_path(),

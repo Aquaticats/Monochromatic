@@ -57,7 +57,7 @@ use crate::testing::helper_process_test_support::{
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::worktree::worktree_identity::{
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::{
     WorktreeIdentity,
     resolve_worktree_identity,
 };

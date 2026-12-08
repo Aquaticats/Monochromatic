@@ -54,7 +54,7 @@ use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// The worktree top level an identity holds,
 /// which an absolute word is judged against.
-use crate::worktree::worktree_identity::worktree_root;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::worktree_root;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,

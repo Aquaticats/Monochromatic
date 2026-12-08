@@ -40,7 +40,7 @@ use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
-// What:     `use crate::worktree::worktree_identity::WorktreeIdentity;` imports the shape of the repository a
+// What:     `use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;` imports the shape of the repository a
 //           forwarded command runs in.
 // Why:      The facts of one invocation say which worktree the command stands in.
 //
@@ -48,8 +48,8 @@ use crate::testing::test_support::fixture_repository_makers::repository;
 // ```ts
 // import type { WorktreeIdentity } from '../worktree_identity';
 // ```
-use crate::worktree::worktree_identity::WorktreeIdentity;
-// What:     `use crate::worktree::worktree_removal_stops_units::WorktreeAboutToGo;` imports the worktree a
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
+// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_stops_units::WorktreeAboutToGo;` imports the worktree a
 //           removal is about to take, which the run's stop step is handed.
 // Why:      The step a control hands in must have the signature the run calls it with, and this
 //           control's step does nothing.
@@ -58,7 +58,7 @@ use crate::worktree::worktree_identity::WorktreeIdentity;
 // ```ts
 // import type { WorktreeAboutToGo } from '../worktree_removal_stops_units';
 // ```
-use crate::worktree::worktree_removal_stops_units::WorktreeAboutToGo;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_stops_units::WorktreeAboutToGo;
 // What:     `use crate::worktree_copying::worktree_copy_forward::{TheRunsOwnSteps,
 //           run_forwarded_git_with_its_own_steps};` imports the run this control serves, and the
 //           two steps it is handed.
@@ -247,7 +247,7 @@ fn a_folder_git_did_not_remove_is_kept_and_the_run_reports_gits_own_success() {
     // What: the plan the entry reads for this command, which is the plan the look acts on.
     // Why:  the look is owed only where the plan names the worktree Git removes, and this control has
     //       to run the real planner rather than hand itself the answer.
-    let plan: Option<RemovePlan> = crate::worktree::worktree_remove_plan::parse_remove_plan(
+    let plan: Option<RemovePlan> = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_plan::parse_remove_plan(
         argv.as_slice(),
         2,
         main.as_path(),
@@ -260,7 +260,7 @@ fn a_folder_git_did_not_remove_is_kept_and_the_run_reports_gits_own_success() {
         destination: None,
         add_plan: None,
         remove_plan: plan,
-        removal_target: crate::worktree::worktree_remove_plan::parse_removal_target(
+        removal_target: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_plan::parse_removal_target(
             argv.as_slice(),
             2,
             Some(main.as_path()),

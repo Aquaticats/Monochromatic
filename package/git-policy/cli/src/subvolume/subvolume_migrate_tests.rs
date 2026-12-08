@@ -771,7 +771,7 @@ fn a_run_says_the_risk_once_before_it_changes_anything() {
     assert_eq!(
         said(
             lines.as_slice(),
-            crate::worktree::worktree_convert_arguments::RISK_NOTICE
+            crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_arguments::RISK_NOTICE
         ),
         0,
         "the conversion's notice is not this command's: {lines:#?}"
@@ -845,7 +845,7 @@ fn the_deleting_modes_say_the_risk_once() {
     assert_eq!(
         said(
             rollback_lines.as_slice(),
-            crate::worktree::worktree_convert_arguments::RISK_NOTICE
+            crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_arguments::RISK_NOTICE
         ),
         0,
         "{rollback_lines:#?}"
@@ -875,7 +875,7 @@ fn the_deleting_modes_say_the_risk_once() {
     assert_eq!(
         said(
             remove_lines.as_slice(),
-            crate::worktree::worktree_convert_arguments::RISK_NOTICE
+            crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_arguments::RISK_NOTICE
         ),
         0,
         "{remove_lines:#?}"

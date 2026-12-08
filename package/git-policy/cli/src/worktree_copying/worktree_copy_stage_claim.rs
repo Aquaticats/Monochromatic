@@ -29,7 +29,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     hex_of_path,
     text_in_one_line,
 };
-use crate::worktree::worktree_add_binding_record::{
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
     OwedCopy,
     planned_record_with,
 };
@@ -68,7 +68,7 @@ use std::path::{
 // `worktree_copy_stage_claim_held_by_a_command.rs`, so the name stays here for the test build alone.
 #[cfg(test)]
 #[cfg(test)]
-use crate::worktree::worktree_add_binding_record::Binding;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Binding;
 
 /// What:
 ///  The suffix of a stage claim file.

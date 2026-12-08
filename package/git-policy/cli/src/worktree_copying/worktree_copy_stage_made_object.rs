@@ -488,6 +488,6 @@ pub fn is_the_recorded_object(
     let Some(recorded) = made.object else {
         return false;
     };
-    return crate::worktree::worktree_add_binding_registration_path::path_identity(container)
+    return crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(container)
         == Some(recorded);
 }

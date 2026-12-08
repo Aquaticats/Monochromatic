@@ -309,7 +309,7 @@ pub(crate) fn a_merge_that_could_not_be_kept(
         where = bytes.where_your_bytes_are(),
         waits_for = when_the_bytes_come_back(open),
         ending = how_a_person_ends_it(open),
-        operand_reference = crate::worktree::shell_quote::operand_after_the_end_of_options(reference.as_bytes())
+        operand_reference = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(reference.as_bytes())
     );
 }
 
@@ -346,7 +346,7 @@ pub(crate) fn a_merge_whose_save_could_not_be_recorded(
         where = bytes.where_your_bytes_are(),
         waits_for = when_the_bytes_come_back(open),
         ending = how_a_person_ends_it(open),
-        operand_side_ref = crate::worktree::shell_quote::operand_after_the_end_of_options(side_ref.as_bytes())
+        operand_side_ref = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(side_ref.as_bytes())
     );
 }
 

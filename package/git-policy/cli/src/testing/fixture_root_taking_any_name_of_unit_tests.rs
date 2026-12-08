@@ -15,7 +15,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! if (!inAFixtureRootTakingAnyName('worktree::worktree_audit::tests::a_pointer_to_a_directory_that_is_not_text_names_it')) return;
+//! if (!inAFixtureRootTakingAnyName('extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_audit::tests::a_pointer_to_a_directory_that_is_not_text_names_it')) return;
 //! ```
 
 use super::fixture_root_taking_any_name::in_a_root_taking_any_name;

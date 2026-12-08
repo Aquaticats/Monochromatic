@@ -65,8 +65,8 @@ use super::add_index::{
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::subvolume::fs_beneath_entries::entry_metadata_at;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
-use crate::worktree::worktree_trash_manifest::TrashManifest;
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::PendingTrash;
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_manifest::TrashManifest;
 use crate::worktree_clone_add_route::add_exchange_preparation::{
     PreparedExchange,
     prepare_the_exchange,

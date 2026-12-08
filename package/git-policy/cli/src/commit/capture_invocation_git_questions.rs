@@ -105,7 +105,7 @@ pub(crate) fn probe<S: AsRef<OsStr>>(
             // The words are a message here, so a name that is not text is shown as the shell reads it back.
             let mut shown: Vec<String> = Vec::with_capacity(arguments.len());
             for argument in arguments {
-                shown.push(crate::worktree::shell_quote::shell_quote(
+                shown.push(crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(
                     crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::argument_bytes(argument.as_ref()),
                 ));
             }

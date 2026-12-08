@@ -38,7 +38,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
-use crate::worktree::worktree_add_binding_record::{
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
     Recorded,
     decode_record,
 };
@@ -341,7 +341,7 @@ pub fn source_still_being_filled_notice(
 ) -> String {
     let shown_destination: String = quote(destination.to_string_lossy().as_ref());
     let operand_destination: String =
-        crate::worktree::shell_quote::operand_after_the_end_of_options(
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
             destination.as_os_str().as_encoded_bytes(),
         );
     let shown_source: String = quote(source.to_string_lossy().as_ref());

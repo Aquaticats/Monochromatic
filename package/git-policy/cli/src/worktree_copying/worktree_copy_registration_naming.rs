@@ -25,7 +25,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     read_plain_file,
 };
 use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::worktree::worktree_add_binding_registration_path::resolve_lexically;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::resolve_lexically;
 use std::path::{
     Path,
     PathBuf,
@@ -201,7 +201,7 @@ pub(crate) fn registered_object(
         };
         match registration_root(admin.as_path()) {
             Registered::Root(root)
-                if crate::worktree::worktree_add_binding_registration_path::path_identity(
+                if crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
                     root.as_path(),
                 ) == Some(identity) =>
             {

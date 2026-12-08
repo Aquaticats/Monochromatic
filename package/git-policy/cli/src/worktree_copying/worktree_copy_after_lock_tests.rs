@@ -31,13 +31,13 @@ use crate::testing::disposable_test_folders::{
 };
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use crate::testing::test_support::git_context;
-use crate::worktree::the_names_and_the_manifest_of_the_trash::{
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::{
     PendingTrash,
     TRASH_PARENT,
     TRASH_REFERENCE,
 };
-use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree::worktree_trash_manifest::{
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_manifest::{
     TrashManifest,
     entry_name,
 };

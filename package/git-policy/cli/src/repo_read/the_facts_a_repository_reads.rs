@@ -48,7 +48,7 @@ use crate::repo_read::repository_location::RepositoryLocation;
 /// Import the transaction Git context the interface hands to recovery work.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Import how a location's identity names its common and its own Git directory.
-use crate::worktree::worktree_identity::{
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::{
     common_directory,
     git_directory,
 };

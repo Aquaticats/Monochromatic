@@ -25,7 +25,7 @@ use crate::subvolume::subvolume_arguments::{
     MigrateArguments,
     parse_migrate_arguments,
 };
-use crate::worktree::worktree_convert_arguments::{
+use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_arguments::{
     ConvertArguments,
     parse_convert_arguments,
 };

@@ -114,9 +114,9 @@ fn a_preview_leaves_no_claim_behind() {
 /// even while the conversion holds no `index.lock` (during its first copy).
 #[test]
 fn a_migration_is_refused_while_a_worktree_is_being_converted() {
+    use crate::converting_the_main_checkout::worktree_convert_journal::CLAIM_PREFIX;
     use crate::lock::single_owner_claim::plant_claim_for_tests;
     use crate::process::process_identity::process_birth_identity;
-    use crate::worktree::worktree_convert_journal::CLAIM_PREFIX;
     let (parent, root) = checkout_with_worktree("ownership-conversion-running");
     // The stand-in must outlive this test however slow the host is: the migration reads the claim's owner when its
     // preflight reaches it, and a stand-in that has ended by then makes the claim stale, so the migration does not refuse.

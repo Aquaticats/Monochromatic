@@ -46,10 +46,10 @@ use crate::transaction::transaction_git_request_and_reply_types::{
     GitOutput,
     GitRequest,
 };
-use crate::worktree::worktree_clean_state::stored_stats;
-use crate::worktree::worktree_clean_untracked_scan::UNTRACKED_LISTING_WORDS;
-use crate::worktree::worktree_snapshot_source::SnapshotSource;
-use crate::worktree::worktree_snapshot_source_changed_paths::plain;
+use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_state::stored_stats;
+use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_untracked_scan::UNTRACKED_LISTING_WORDS;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_source::SnapshotSource;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_source_changed_paths::plain;
 use std::ffi::{
     OsStr,
     OsString,

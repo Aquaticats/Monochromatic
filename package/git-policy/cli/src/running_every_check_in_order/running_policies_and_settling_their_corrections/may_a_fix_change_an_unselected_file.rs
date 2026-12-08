@@ -71,7 +71,7 @@ use crate::transaction::transaction_git_request_and_reply_types::{
     GitRequest,
 };
 /// The worktree top the listing runs in.
-use crate::worktree::worktree_identity::worktree_root;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::worktree_root;
 /// `BTreeMap<K, V>` is a map kept sorted by key.
 use std::collections::BTreeMap;
 /// `Path` is a borrowed filesystem path.

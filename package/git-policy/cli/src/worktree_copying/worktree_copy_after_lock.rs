@@ -40,7 +40,7 @@ use crate::repair::package_repair_request::{
 };
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
-use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::worktree_copying::worktree_copy::Invocation;
 use std::io::Write;
 use std::path::PathBuf;
@@ -191,7 +191,7 @@ pub(crate) fn note_the_steps_the_repair_measured(did: WhatTheRepairDid) {
         // ```ts
         // addTiming.noteWork(name, spent);
         // ```
-        crate::worktree::add_timing::note_work(name.as_str(), spent);
+        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::note_work(name.as_str(), spent);
     }
 }
 
@@ -229,18 +229,18 @@ pub(crate) fn finish_trash_and_repair(
         // The hand-over is a step of its own: a record and a wake, timed beside the repair so the record of the add says what
         //  the service was told and how long that took.
         let hand_over_entered: bool =
-            crate::worktree::add_timing_steps::begin_step("handOverTrash");
+            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("handOverTrash");
         let mut notices = SharedNoticeStream {
             held: &stream,
             quiet: false,
         };
         let told: Result<(), String> =
-            crate::worktree::worktree_trash_hand_over::hand_over_to_the_service(
+            crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::hand_over_to_the_service(
                 &invocation.context,
                 pending,
                 &mut notices,
             );
-        crate::worktree::add_timing_steps::end_step(hand_over_entered);
+        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(hand_over_entered);
         if let Err(reason) = told {
             crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 "worktreeCopyAfterLock",

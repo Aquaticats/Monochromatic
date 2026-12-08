@@ -33,8 +33,8 @@ use crate::invocation::global_arguments::{
     global_layout,
 };
 use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
-use crate::worktree::worktree_add_plan::start_directory;
-use crate::worktree::worktree_add_plan_copy_destination::copy_start_directory;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::start_directory;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::copy_start_directory;
 use crate::worktree_clone_binding_record::registration_home::holds_a_record;
 use crate::worktree_clone_link_repair::link_report_lines;
 use crate::worktree_clone_link_repair::live_link_report::{
@@ -424,7 +424,7 @@ pub fn move_refusal_of(
     let common: &Path = common_dir?;
     let start: Option<PathBuf> =
         copy_start_directory(&command.arguments[..command.subcommand_index], current?);
-    let source = crate::worktree::worktree_move_source::parse_move_source(
+    let source = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_move_source::parse_move_source(
         command.arguments.as_slice(),
         command.subcommand_index,
         start.as_deref(),

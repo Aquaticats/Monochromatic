@@ -49,7 +49,7 @@ use crate::subvolume::fs_kind::{
     is_subvolume_root,
 };
 use crate::subvolume::fs_mount_options::read_mount_facts;
-use crate::worktree::shell_quote::shell_quote;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,

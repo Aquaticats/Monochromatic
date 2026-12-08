@@ -110,7 +110,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::repo_read::repository_location::RepositoryLocation;
 use crate::repository_link_check::repository_link_answer::EXIT_GIT_FATAL;
-use crate::worktree::worktree_identity::worktree_root;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::worktree_root;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might
@@ -625,7 +625,7 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
     let in_a_repository: bool = checks.facts.asked_location().is_some_and(|answer| {
         return answer.is_ok_and(|location| {
             return location.identity
-                != crate::worktree::worktree_identity::WorktreeIdentity::OutsideWorktree;
+                != crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity::OutsideWorktree;
         });
     });
     let (arguments, hook_notice): (Vec<OsString>, String) =

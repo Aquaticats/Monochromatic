@@ -648,8 +648,8 @@ fn a_record_that_cannot_be_taken_back_stays_queued() {
 
 /// A reach of a control whose starter starts nothing but records what it saw.
 fn reach<'a>(
-    router: crate::worktree::worktree_trash_hand_over::Router<'a>,
-    starter: crate::worktree::worktree_trash_hand_over::Starter<'a>,
+    router: crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::Router<'a>,
+    starter: crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::Starter<'a>,
 ) -> Reach<'a> {
     return Reach {
         router,

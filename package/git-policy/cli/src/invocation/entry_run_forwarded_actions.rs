@@ -71,7 +71,7 @@ pub(crate) fn run_announced(
                     "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
                      then reinstall Git or the wrapper; no Git command ran.\n",
                     real_git.display(),
-                    crate::worktree::shell_quote::shell_quote(real_git.as_os_str().as_encoded_bytes())
+                    crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(real_git.as_os_str().as_encoded_bytes())
                 )
                 .as_str(),
             );

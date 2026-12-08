@@ -726,10 +726,10 @@ fn a_registration_that_cannot_be_read_now_is_tried_again() {
         )
         .expect("the worktree is held open");
     let answered: Option<Verdict> = {
-        crate::worktree::worktree_registration_proof::THE_RECORD_READ_ANSWERS_UNDECIDED
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::THE_RECORD_READ_ANSWERS_UNDECIDED
             .with(|answer| answer.set(true));
         let refusal: Option<Verdict> = crate::repair::package_repair_relink_job_worktree_proof::refusal_of_a_replaced_or_unregistered_worktree(&item, &entry, &held);
-        crate::worktree::worktree_registration_proof::THE_RECORD_READ_ANSWERS_UNDECIDED
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::THE_RECORD_READ_ANSWERS_UNDECIDED
             .with(|answer| answer.set(false));
         refusal
     };

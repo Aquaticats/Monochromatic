@@ -15,7 +15,7 @@
 //! and who finishes it").
 //!  The pass is the wrapper's own driver in the place it already finishes an interrupted destroy,
 //!  with the plan folder in place of the destroy records
-//!  (`worktree/worktree_removal_finishes_an_interrupted_destroy.rs`).
+//!  (`extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_finishes_an_interrupted_destroy.rs`).
 //!  It settles nothing on a record's word:
 //!  it reads the pool,
 //!  proves the clone gone by its name and by no child of the pinned parent carrying its GUID,

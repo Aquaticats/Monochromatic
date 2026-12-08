@@ -39,11 +39,11 @@ use crate::repo_read::repository_location::{
 };
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_audit::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_audit::{
     removal_facts,
     removal_target,
 };
-use crate::worktree::worktree_identity::worktree_root;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::worktree_root;
 use std::ffi::OsString;
 use std::path::{
     Path,

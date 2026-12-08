@@ -28,6 +28,6 @@
 pub(crate) fn the_words_for_a_commit_no_reference_names(tip: &str) -> String {
     return format!(
         "and no reference is proven to name it, so a maintenance that drops what no reference names would take it; keep it with `git update-ref refs/heads/<the name you want> {tip}`",
-        tip = crate::worktree::shell_quote::shell_quote(tip.as_bytes())
+        tip = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(tip.as_bytes())
     );
 }

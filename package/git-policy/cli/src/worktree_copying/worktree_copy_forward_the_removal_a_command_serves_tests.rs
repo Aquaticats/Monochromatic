@@ -31,12 +31,12 @@ use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::worktree::worktree_command_facts::{
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::{
     CopyFacts,
     RemovePlan,
 };
-use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree::worktree_removal_stops_units::WorktreeAboutToGo;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_stops_units::WorktreeAboutToGo;
 use crate::worktree_copying::worktree_copy_forward::{
     TheRunsOwnSteps,
     run_forwarded_git_with_its_own_steps,
@@ -328,12 +328,12 @@ fn both_worktrees_and_the_nested_edit_still_stand(made: &AnOuterHoldingARegister
 /// ```
 fn the_sentence_of_a_worktree_inside(made: &AnOuterHoldingARegisteredOne) -> String {
     // The reason the reading answers for this fixture: the worktree inside, and nothing else.
-    let reason: String = crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(
+    let reason: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(
         made.common.as_path(),
         made.outer.as_path(),
     )
     .expect("the fixture registers a worktree inside the one the command names");
-    return crate::worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
+    return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
         made.outer.as_path(),
         reason.as_str(),
     );

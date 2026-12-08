@@ -25,7 +25,7 @@ use crate::invocation::child_environment::environment_value;
 use crate::lock::stale_ref_lock_judge::Judge;
 use crate::lock::stale_ref_locks::clear_stale_ref_locks;
 use crate::repo_read::git_directory_roots::roots_for;
-use crate::worktree::worktree_add_plan::start_directory;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::start_directory;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

@@ -9,7 +9,7 @@ use super::{
     name_the_add,
     request_of,
 };
-use crate::worktree::worktree_command_facts::AddPlan;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan;
 use crate::worktree_clone_add_route::add_route_gate::RouteFacts;
 use crate::worktree_clone_binding_record::binding_encoding::Request;
 use crate::worktree_clone_binding_record::binding_words::RequestForm;

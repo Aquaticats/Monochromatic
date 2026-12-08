@@ -47,7 +47,7 @@ use crate::push::push_trigger_log::{
     record_decision,
 };
 /// Where the worktree and its repository are.
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 /// A settled or plain run of the forwarded command.
 use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
 /// Standard error as a writable stream,

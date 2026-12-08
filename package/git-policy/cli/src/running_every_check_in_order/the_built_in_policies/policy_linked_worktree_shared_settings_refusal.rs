@@ -52,7 +52,7 @@ use crate::repository_link_check::repository_link_paths::{
 };
 /// The common Git directory,
 ///  for naming the file every worktree shares.
-use crate::worktree::worktree_identity::common_directory;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::common_directory;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw bytes.

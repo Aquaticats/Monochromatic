@@ -27,7 +27,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
-use crate::worktree::worktree_subvolume::Reservation;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_subvolume::Reservation;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_repository_path::shown_repository_path;
 use crate::worktree_copying::worktree_copy_stage_left_out::StagedLeftOut;
@@ -90,7 +90,7 @@ pub(crate) fn ownership_of(
         // establishes.
         Reservation::Mine(made) => match made.identity {
             Some(identity)
-                if crate::worktree::worktree_add_binding_registration_path::path_identity(
+                if crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
                     made.path.as_path(),
                 ) == Some(identity) =>
             {
@@ -103,7 +103,7 @@ pub(crate) fn ownership_of(
         // A different object is another command's replacement, which this command's ignored state is not written into.
         Reservation::Anothers(identity) => match identity {
             Some(seen)
-                if crate::worktree::worktree_add_binding_registration_path::path_identity(
+                if crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
                     destination,
                 ) != Some(*seen) =>
             {

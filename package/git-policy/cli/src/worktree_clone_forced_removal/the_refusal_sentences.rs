@@ -461,7 +461,7 @@ pub(crate) fn what_the_removal_has_changed(
             // Why:  a slot may hold a space, a quote, a `$` or a `;`, so printed bare it reaches a shell as several
             //       words or as shell syntax, and one that begins with a dash reaches the command as an option rather
             //       than as its slot.
-            // Gotcha: this folder may not take `crate::worktree::shell_quote` itself, because `rust/folder-uses-links` closes it
+            // Gotcha: this folder may not take `crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command` itself, because `rust/folder-uses-links` closes it
             //       against the folder that holds the quoter, so the clause asks the delegation the crate keeps
             //       beside it, which decides no spelling of its own.
             //

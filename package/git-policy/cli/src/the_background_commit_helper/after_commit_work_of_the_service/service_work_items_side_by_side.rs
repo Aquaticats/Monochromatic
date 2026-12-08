@@ -180,7 +180,7 @@ pub(crate) fn slow_items_side_by_side(
 /// the host read no bytes free and both side-by-side controls saw one item inside the handler).
 /// A control that asserts two items run beside each other states this host,
 /// as a control that asserts how many workers a budget allows names the host that budget is derived from
-/// (`A_HOST_THAT_BOUNDS_NO_WORKER` in `worktree/worktree_clone_slices.rs`,
+/// (`A_HOST_THAT_BOUNDS_NO_WORKER` in `extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_slices.rs`,
 /// issue 6537).
 ///
 /// In TS you'd write (pseudocode):

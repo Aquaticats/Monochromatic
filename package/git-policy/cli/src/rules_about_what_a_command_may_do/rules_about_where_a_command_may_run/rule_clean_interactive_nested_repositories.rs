@@ -53,7 +53,7 @@ use crate::invocation::global_arguments::{
 use crate::repo_read::repository_location::effective_directory;
 /// The facts interface this transform asks.
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::worktree::worktree_identity::worktree_root;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::worktree_root;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

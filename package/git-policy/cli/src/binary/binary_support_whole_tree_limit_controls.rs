@@ -24,7 +24,7 @@ use git_policy_cli::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
-use git_policy_cli::worktree::worktree_clone_rung_limits::the_fewest_tracked_bytes_that_keep_the_clone_rung;
+use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::the_fewest_tracked_bytes_that_keep_the_clone_rung;
 
 /// What:
 ///  The whole-tree limit the fixture root's filesystem gives the clone rung,

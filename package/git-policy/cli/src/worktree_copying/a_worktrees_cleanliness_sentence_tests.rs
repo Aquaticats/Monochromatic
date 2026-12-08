@@ -27,7 +27,7 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
-use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;
+use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_stat_verdicts::CleanRefusalKind;
 use crate::worktree_copying::the_slots_cleanliness::{
     TheLiveCleanliness,
     TheSlotToCheck,
@@ -114,7 +114,7 @@ const MODIFIED_OR_UNTRACKED: &str = "modified or untracked";
 fn the_refusal_of(
     repository: &Repository,
     kind: CleanRefusalKind,
-) -> crate::worktree::worktree_clean_stat_verdicts::CleanRefusal {
+) -> crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_stat_verdicts::CleanRefusal{
     let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let reading = TheLiveCleanliness {
@@ -501,7 +501,7 @@ fn every_kind_is_named_by_its_own_words() {
         ),
     ];
     for (label, kind, words) in named {
-        let refusal = crate::worktree::worktree_clean_stat_verdicts::CleanRefusal::new(
+        let refusal = crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_stat_verdicts::CleanRefusal::new(
             kind,
             "a.txt is what it is",
         );

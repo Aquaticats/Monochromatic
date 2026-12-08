@@ -1,0 +1,382 @@
+//! What:
+//!  The edits a tracked file holds under a mark that keeps Git from noticing them.
+//! Why:
+//!  `git update-index --assume-unchanged` and `--skip-worktree` tell every command of Git to believe the index entry
+//!  rather than the file,
+//!  so `git status` calls the worktree clean and `git worktree remove` deletes it without a word.
+//!  The wrapper's own proof of cleanliness refuses an `assume-unchanged` entry by name and hands the removal to Git,
+//!  which cannot see the mark,
+//!  and a `skip-worktree` entry that sparse-checkout wrote is no edit at all until its file differs.
+//!  An edit to a tracked file is Git work,
+//!  and the owner's rule is that no removal destroys it however it is hidden
+//!  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+//!  "How far the protection of a worktree being removed reaches").
+//!  So the file itself is compared with the blob its index entry names:
+//!  the bytes,
+//!  not the stat data Git was told to ignore.
+//!  The comparison reads the files in process under the attributes Git would apply,
+//!  as the copy and conversion paths prove a worktree (`paths_whose_content_differs`),
+//!  so a file whose bytes differ is named,
+//!  a file that is absent (a sparse checkout's entry) is not an edit here,
+//!  and no Git is started when no entry carries either mark.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const reasons = hiddenEditsBeneath(context, places, commonDir); // string[], or the reason nothing was proven
+//! ```
+
+// What:     `use crate::repo_read::repo_read_index::{IndexEntry, parse_index};` imports one parsed index entry and the reader of
+//           an index file.
+// Why:      The mark and the blob each entry names are read from the worktree's own index.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { parseIndex, type IndexEntry } from '../repo_read/repo_read_index';
+// ```
+use crate::repo_read::repo_read_index::{
+    IndexEntry,
+    parse_index,
+};
+// What:     `use crate::repo_read::repo_read_layout::ObjectFormat;` imports the two object-name lengths a repository can have.
+// Why:      An index file is written for one of them, and its entries cannot be read without knowing which.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { ObjectFormat } from '../repo_read/repo_read_layout';
+// ```
+use crate::repo_read::repo_read_object_format::ObjectFormat;
+// What:     `use crate::subvolume::subvolume_index_files::repository_hash_length;` imports the reading of the repository's own
+//           object format out of its configuration.
+// Why:      The index does not say which format it was written in, and the configuration does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { repositoryHashLength } from '../subvolume/subvolume_index_files';
+// ```
+use crate::subvolume::subvolume_index_file_options::repository_hash_length;
+// What:     `use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::for_context;` imports the environment Git's own
+//           attributes are read from.
+// Why:      A file's bytes are judged under the attributes Git would apply to it, and the caller's context names them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { for_context } from './worktree_clean_content_attribute_sources';
+// ```
+use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::for_context;
+// What:     `use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_stat_verdicts::{ASSUME_VALID, StatEntry};` imports the bit that marks an
+//           `assume-unchanged` entry and the stat fields an index entry records.
+// Why:      The bit is one of the two marks, and the walk that compares files with their entries reads the fields.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ASSUME_VALID, type StatEntry } from './worktree_clean_stat_verdicts';
+// ```
+use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_stat_verdicts::{
+    ASSUME_VALID,
+    StatEntry,
+};
+// What:     `use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_state::stored_stats;` imports the reader of the stat fields an index file
+//           records beside its entries.
+// Why:      `parse_index` leaves them out, and the content walk needs one row per parsed entry.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { stored_stats } from './worktree_clean_state';
+// ```
+use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_state::stored_stats;
+// What:     `use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_tree_walk::{ContentTarget, paths_whose_content_differs};` imports the walk that
+//           names the files whose bytes are not the ones their index entries name.
+// Why:      Its answer is the one question this file asks: which marked entries hold an edit.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { paths_whose_content_differs, type ContentTarget } from './worktree_clean_tree_walk';
+// ```
+use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_tree_walk_by_content::{
+    ContentTarget,
+    paths_whose_content_differs,
+};
+// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_keeps_git_work::Taken;` imports the list of worktrees a removal takes.
+// Why:      A removal of an outer worktree takes the checkouts of the worktrees registered inside it,
+//           so their hidden edits are asked about too.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Taken } from './worktree_removal_keeps_git_work';
+// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_keeps_git_work::Taken;
+// What:     `use std::os::unix::fs::MetadataExt;` imports the reading of a file's times from its own metadata.
+// Why:      The index file's modification time is what tells the walk whether an entry's stat data can be believed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { statSync } from 'node:fs';
+// ```
+use std::os::unix::fs::MetadataExt as _;
+// What:     `use std::path::Path;` imports the borrowed path type.
+// Why:      A worktree and its Git directory are lent to this question, never kept.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Path } from '../paths';
+// ```
+use std::path::Path;
+
+/// The extended-flags bit Git uses for a `skip-worktree` entry.
+/// Why:
+///  The reader keeps a version 3 or 4 entry's extended flags as the number Git wrote,
+///  and this bit is the mark itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SKIP_WORKTREE = 0x4000;
+/// ```
+const SKIP_WORKTREE: u16 = 0x4000;
+
+/// How many edited paths one answer names before it counts the rest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHOWN_PATHS = 3;
+/// ```
+const SHOWN_PATHS: usize = 3;
+
+/// How many bytes of a worktree's index this reads.
+/// Why:
+///  An index holds one entry per tracked path,
+///  so a file past this bound is not one Git wrote for a repository this program meets:
+///  on 2026-11-14 this repository's index held 3,333,744 bytes for about 13,500 tracked paths,
+///  and the readers of packed references and of one object stop at 256 MiB as well.
+///  A file past the bound keeps the worktree rather than being read whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INDEX_LIMIT = 256 * 1024 * 1024;
+/// ```
+const INDEX_LIMIT: u64 = 256 << 20;
+
+/// How many bytes one object name has when the repository is a SHA-256 one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHA256_HASH_LENGTH = 32;
+/// ```
+const SHA256_HASH_LENGTH: usize = 32;
+
+/// What:
+///  The tracked files of these worktrees whose bytes are not the blob their index entry names,
+///  under a mark that keeps Git from noticing,
+///  as the sentences a person reads,
+///  or the reason that could not be proven.
+/// Why:
+///  The one question a removal asks about hidden edits,
+///  and the same answer serves the sweep,
+///  the service's removal and the person's own command.
+///  A worktree with no marked entry costs one index read and no Git start,
+///  which is the ordinary case.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reasons = hiddenEditsBeneath(context, places, commonDir); // string[]; throws the reason
+/// ```
+///
+/// # Errors
+///
+/// The words for an index or a file this cannot read,
+/// which leaves the worktree kept rather than read as clear.
+pub(crate) fn hidden_edits_beneath(
+    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    places: &[Taken],
+    common_dir: &Path,
+) -> Result<Vec<String>, String> {
+    let mut said: Vec<String> = Vec::new();
+    for one in places {
+        let mut edits: Vec<String> =
+            hidden_edits_in_one(context, one.root.as_path(), one.admin.as_path(), common_dir)?;
+        said.append(&mut edits);
+    }
+    return Ok(said);
+}
+
+/// What:
+///  The tracked edits one worktree hides from Git behind a mark,
+///  as the sentences a person reads.
+/// Why:
+///  The worktree's own index says which entries are marked and its files say whether their bytes differ,
+///  so this is asked of one worktree at a time and the caller asks it of every worktree the removal takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// hiddenEditsInOne(context, worktree, admin, commonDir) // string[]; throws the reason
+/// ```
+fn hidden_edits_in_one(
+    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    worktree: &Path,
+    admin: &Path,
+    common_dir: &Path,
+) -> Result<Vec<String>, String> {
+    // The object format is a setting of the repository, whose configuration a linked worktree keeps in its common Git
+    // directory and no copy of its own, so it is read there and never from the worktree's own directory.
+    let hash_length: usize = repository_hash_length(common_dir).ok_or_else(|| {
+        return String::from(
+            "the repository configuration cannot be read, so no marked entry can be compared with its file",
+        );
+    })?;
+    let format: ObjectFormat = if hash_length == SHA256_HASH_LENGTH {
+        ObjectFormat::Sha256
+    } else {
+        ObjectFormat::Sha1
+    };
+    // One open file gives both the bytes and the time, so the time belongs to the bytes that were read.
+    let index_path: std::path::PathBuf = admin.join("index");
+    let index_file: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(index_path.as_path())
+        .map_err(|refusal| {
+            return format!(
+                "the index of {} cannot be read as one plain file ({}), so no marked entry can be compared with its file",
+                worktree.display(),
+                refusal_words(&refusal)
+            );
+        })?;
+    let index_seconds: u32 = index_file
+        .metadata()
+        .map_err(|error| {
+            return format!(
+                "the index of {} cannot be examined ({error})",
+                worktree.display()
+            );
+        })?
+        .mtime() as u32;
+    let mut bytes: Vec<u8> = Vec::new();
+    std::io::Read::read_to_end(
+        &mut std::io::Read::take(index_file, INDEX_LIMIT),
+        &mut bytes,
+    )
+    .map_err(|error| {
+        return format!(
+            "the index of {} cannot be read ({error})",
+            worktree.display()
+        );
+    })?;
+    let entries: Vec<IndexEntry> = parse_index(bytes.as_slice(), format).ok_or_else(|| {
+        return format!(
+            "the index of {} has a layout this program does not know, so no marked entry can be compared with its file",
+            worktree.display()
+        );
+    })?;
+    let stats: Vec<StatEntry> = stored_stats(bytes.as_slice(), hash_length).ok_or_else(|| {
+        return format!(
+            "the index entries of {} have a layout this program does not know",
+            worktree.display()
+        );
+    })?;
+    let mut marked: Vec<StatEntry> = Vec::new();
+    let mut indexed: Vec<IndexEntry> = Vec::new();
+    for (stat, entry) in stats.into_iter().zip(entries) {
+        if stat.flags & ASSUME_VALID != 0 || entry.extended & SKIP_WORKTREE != 0 {
+            marked.push(stat);
+            indexed.push(entry);
+        }
+    }
+    if marked.is_empty() {
+        return Ok(Vec::new());
+    }
+    let environment: crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::ConversionEnvironment =
+        for_context(context);
+    let target: ContentTarget<'_> = ContentTarget {
+        root: worktree,
+        git_dir: admin,
+        common_dir,
+        environment: &environment,
+        format,
+    };
+    let differing: Vec<Vec<u8>> =
+        paths_whose_content_differs(&target, marked.as_slice(), indexed.as_slice(), index_seconds)
+            .map_err(|refusal| {
+                return format!(
+                    "nothing proves the marked entries of {} hold what their index entries name, so nothing is removed: {}",
+                    worktree.display(),
+                    refusal.reason
+                );
+            })?;
+    let mut said: Vec<String> = Vec::new();
+    let mut counted: usize = 0;
+    for path in differing {
+        counted += 1;
+        if said.len() < SHOWN_PATHS {
+            said.push(sentence(worktree, path.as_slice()));
+        }
+    }
+    if counted > said.len() {
+        said.push(format!(
+            "and {} more files whose edits no command of Git sees",
+            counted - said.len()
+        ));
+    }
+    return Ok(said);
+}
+
+/// What:
+///  Why an index could not be read,
+///  in words a person reads.
+/// Why:
+///  A named pipe or a device at the name is the state this read must refuse rather than wait on,
+///  and a person has to know which of the two happened to them:
+///  nothing there is a file Git wrote,
+///  while an input-output error is the disk's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refusalWords(refusal): string;
+/// ```
+fn refusal_words(
+    refusal: &crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal
+) -> String {
+    return match refusal {
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing => {
+            String::from("nothing exists at that name")
+        }
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::NotRegular => {
+            String::from("it is not a plain file (a named pipe, a device or a directory)")
+        }
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::TooLarge => {
+            format!("it holds more than {INDEX_LIMIT} bytes")
+        }
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Io(error) => {
+            format!("the file system refused the read ({error})")
+        }
+    };
+}
+
+/// What:
+///  The sentence for one tracked file whose edit a mark hides.
+/// Why:
+///  The person decides about their own file,
+///  so the sentence names it,
+///  says why nothing has seen the edit,
+///  and gives the ways forward:
+///  commit it,
+///  move it,
+///  or remove the mark so Git itself refuses the removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sentence(worktree, path) // 'the tracked file base.txt in /a/b is marked ..., and its bytes are not ...'
+/// ```
+fn sentence(
+    worktree: &Path,
+    path: &[u8],
+) -> String {
+    let shown: String = String::from_utf8_lossy(path).into_owned();
+    // The worktree the edit is in is named too: a removal of an outer worktree takes the worktrees registered inside it,
+    // and a sentence that named only the file left a person looking for it in the directory they typed.
+    let inside: String = worktree.display().to_string();
+    // The path is quoted where it enters the commands the person copies: a name with a space, a quote, a dollar sign
+    // or a line break otherwise turns one of them into another one.
+    let quoted: String = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(path);
+    return format!(
+        "the tracked file {shown} in {inside} is marked assume-unchanged or skip-worktree, and its bytes are not the \
+         ones its index entry names, so no command of Git sees that edit. Commit it, move it somewhere else, or remove \
+         the mark (`git update-index --no-assume-unchanged -- {quoted}` or `git update-index --no-skip-worktree -- \
+         {quoted}`), and remove the worktree again"
+    );
+}

@@ -27,7 +27,7 @@
 // import { CurrentStepRecord } from './current_step_record';
 // ```
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
-// What:     `use crate::worktree::worktree_command_facts::CopyFacts;` imports the facts one forwarded
+// What:     `use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::CopyFacts;` imports the facts one forwarded
 //           invocation is served from: the removal it planned, the force it carries and the
 //           worktree it names.
 // Why:      Both functions read the plan and the force, so the facts are the one value each of
@@ -37,7 +37,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 // ```ts
 // import type { CopyFacts } from './worktree_command_facts';
 // ```
-use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::CopyFacts;
 // What:     `use crate::worktree_copying::worktree_copy_forward_outcome::{common_directory, ForwardedRun};` imports
 //           the directory a repository's common Git directory is, and the endings one forwarded
 //           run reports.
@@ -123,7 +123,7 @@ pub(super) fn a_typed_removal_of_git_work_refused(
         .as_deref()
         .or(common_directory(&facts.identity))?;
     let registration =
-        match crate::worktree::worktree_remove_registry::registered_worktree(common, target) {
+        match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree(common, target) {
             Ok(found) => found,
             Err(_reason) => return None,
         };
@@ -145,13 +145,13 @@ pub(super) fn a_typed_removal_of_git_work_refused(
     // const reason = aWorktreeInsideKeepsTheOuterOne(common, target) ?? gitWorkItWouldDestroy(context, common, target, registration.admin);
     // ```
     let inside: Option<String> =
-        crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(
             common, target,
         );
     let reason: String = match inside {
         Some(found) => found,
         None => {
-            crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
                 &context,
                 common,
                 target,
@@ -159,7 +159,7 @@ pub(super) fn a_typed_removal_of_git_work_refused(
             )?
         }
     };
-    let report: String = crate::worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
+    let report: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
         target,
         reason.as_str(),
     );
@@ -203,9 +203,9 @@ pub(super) fn remove_by_subvolume(
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
 ) -> Option<ServedAnswer> {
-    use crate::worktree::worktree_remove::remove_subvolume_worktree;
-    use crate::worktree::worktree_remove_outcome::RemoveOutcome;
-    use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove::remove_subvolume_worktree;
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome;
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::RemoveRequest;
     use std::io::Write;
     let plan = facts.remove_plan.as_ref()?;
     let common_dir: &Path = common_directory(&facts.identity)?;
@@ -217,7 +217,7 @@ pub(super) fn remove_by_subvolume(
             common_dir: None,
             step_record: CurrentStepRecord::nothing(),
         };
-    let outcome: crate::worktree::worktree_remove_outcome::RemoveOutcome =
+    let outcome: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome =
         remove_subvolume_worktree(&RemoveRequest {
             context: &context,
             plan,
@@ -230,7 +230,7 @@ pub(super) fn remove_by_subvolume(
             // Exact terminal output: the person runs a destroy that cannot be undone and accepts the risk that comes with it, which a forced removal words differently because nothing was checked for changes, and which a destroy made here words differently because nothing waits for the commit service then.
             let handed_over: bool = outcome == RemoveOutcome::Removed;
             let notice: &str =
-                crate::worktree::worktree_remove_notices::destroy_notice(plan.force, handed_over);
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_notices::destroy_notice(plan.force, handed_over);
             let _closed = writeln!(std::io::stderr(), "{notice}");
             // What:     the success of a destroy this command made, marked as an answer that already covers the name it
             //           freed, because the removal looked at that name before it answered.
@@ -246,7 +246,7 @@ pub(super) fn remove_by_subvolume(
             // The worktree is gone from Git's records and what was not this removal's stands where it was, so the command did
             // what it was asked and says the rest in the same breath: the path is still taken, and this is what frees it.
             let report: String =
-                crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::around_removal_report(
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_reports::around_removal_report(
                     plan.target.as_path(),
                     left.as_slice(),
                 );
@@ -267,7 +267,7 @@ pub(super) fn remove_by_subvolume(
             // one by one here, the volume that kept the root standing went away during that pass, and the empty root went
             // with one `rmdir`.
             let report: String =
-                crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::emptied_around_report(
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_reports::emptied_around_report(
                     plan.target.as_path(),
                 );
             let _closed = writeln!(std::io::stderr(), "{report}");

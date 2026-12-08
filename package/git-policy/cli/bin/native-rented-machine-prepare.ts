@@ -23,7 +23,7 @@ The packages that are here are the ones the crate's build and its controls use: 
  question of a throwaway `sshd`. The development packages beside them build the Git and OpenSSH releases below.
 
  A **shell** is installed for the control that asks every kind of printed word of a real shell
- (`src/worktree/shell_quote_tests.rs`, `every_shell_reads_every_kind_of_word_to_the_same_bytes`): `bash`,
+ (`src/fix_packages_after_copying_a_folder/repairing_installed_packages/quoting_bytes_for_a_shell_command_tests.rs`, `every_shell_reads_every_kind_of_word_to_the_same_bytes`): `bash`,
  `zsh`, `ksh` and `fish` are the shells the wrapper's printed commands are for, and `dash` is measured beside them and
  required by nothing, because whether printed commands are also for it is the owner's to decide
  (`doc/handover/questions-for-the-owner.md`, "Veto open: a printed command is read the same by bash, zsh, ksh and

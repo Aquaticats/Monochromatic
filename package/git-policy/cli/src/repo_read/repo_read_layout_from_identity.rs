@@ -38,7 +38,7 @@ use crate::repo_read::repo_read_layout_repository_format::format_of;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::the_switch_that_turns_the_answers_off::enabled;
 /// The repository shape Git answered for this invocation.
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
