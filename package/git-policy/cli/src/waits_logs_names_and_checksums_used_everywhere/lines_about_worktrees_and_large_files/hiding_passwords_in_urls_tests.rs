@@ -2,9 +2,9 @@
 //! with URLs written to break the boundary of the userinfo and of a path label.
 
 use super::*;
-use crate::lfs::lfs_output_mask_url_parts::CREDENTIALS_MASK;
-use crate::lfs::lfs_output_mask_url_parts::host_of;
-use crate::lfs::lfs_output_mask_url_parts::hosts_in;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::CREDENTIALS_MASK;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::host_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::hosts_in;
 
 /// The text with its credentials hidden.
 fn masked(text: &str) -> String {

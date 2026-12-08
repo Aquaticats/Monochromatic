@@ -38,7 +38,7 @@
 /// The diagnostic log of the wrapper.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The auto-push's bounded `git push` with the Git LFS upload.
-use crate::lfs::lfs_bounded_push::run_push;
+use crate::uploading_large_files::push_preceded_by_large_file_upload::run_push;
 /// The destination of the plain push of a branch,
 /// from the settings alone.
 use crate::push::auto_push_destination::read_destination;

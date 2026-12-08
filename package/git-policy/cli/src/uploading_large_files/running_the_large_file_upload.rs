@@ -44,20 +44,20 @@ use crate::invocation::forwarding::{
     ChildOutcome,
     exit_code,
 };
-use crate::lfs::lfs_command_line_configuration::child_configuration_variables;
+use crate::uploading_large_files::lfs_command_line_configuration::child_configuration_variables;
 /// The hosts a text names.
-use crate::lfs::lfs_output_mask_url_parts::hosts_in;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::hosts_in;
 /// The program lookup.
-use crate::lfs::lfs_pre_push::find_program;
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::find_program;
 /// The folders searched and the refusal that names them.
-use crate::lfs::lfs_program_search::{
+use crate::uploading_large_files::lfs_program_search::{
     ProgramSearch,
     missing_program_message,
 };
 /// The command of one upload run,
 /// its captured standard error,
 /// and the wait that ends it.
-use crate::lfs::lfs_upload_child_run::{
+use crate::uploading_large_files::lfs_upload_child_run::{
     CaptureError,
     UploadEnd,
     path_with_real_git_first,
@@ -67,17 +67,17 @@ use crate::lfs::lfs_upload_child_run::{
 /// The masked head of a run's captured standard error,
 /// which the controls of that read still ask for.
 #[cfg(test)]
-use crate::lfs::lfs_upload_child_run::{
+use crate::uploading_large_files::lfs_upload_child_run::{
     relayed_head,
     shortened_relay_notice,
 };
 /// The cap on the bytes of a standard error that are relayed,
 /// which the controls of the cut still ask for.
 #[cfg(test)]
-use crate::lfs::lfs_upload_explanations::MAX_RELAYED_BYTES;
+use crate::uploading_large_files::lfs_upload_explanations::MAX_RELAYED_BYTES;
 /// Every word about a failed,
 /// stopped or refused upload.
-use crate::lfs::lfs_upload_explanations::{
+use crate::uploading_large_files::lfs_upload_explanations::{
     capture_failed_message,
     explanation_after_failure,
     failed_upload,
@@ -88,7 +88,7 @@ use crate::lfs::lfs_upload_explanations::{
     stopped_upload_words,
 };
 /// What to upload.
-use crate::lfs::lfs_upload_plan_itself::UploadPlan;
+use crate::uploading_large_files::lfs_upload_plan_itself::UploadPlan;
 /// The push that clears a stale reference lock before it runs,
 /// named with the server a stop of the upload must say.
 use crate::lock::push_lock_clearing::run_bounded_push_naming;
@@ -436,5 +436,5 @@ pub(crate) fn refused_job(
 
 /// The runs are controlled in the test module.
 #[cfg(test)]
-#[path = "lfs_upload_tests.rs"]
+#[path = "running_the_large_file_upload_tests.rs"]
 mod tests;

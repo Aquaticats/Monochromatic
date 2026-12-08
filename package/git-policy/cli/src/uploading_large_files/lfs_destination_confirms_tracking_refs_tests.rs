@@ -3,7 +3,7 @@
 //!  and both faces of the plan that read it.
 
 use super::*;
-use crate::lfs::lfs_upload_settings::GitQueryAwaiting;
+use crate::uploading_large_files::settings_the_upload_plan_reads::GitQueryAwaiting;
 
 /// What a stubbed Git answers:
 /// the answer by the first word of the question,

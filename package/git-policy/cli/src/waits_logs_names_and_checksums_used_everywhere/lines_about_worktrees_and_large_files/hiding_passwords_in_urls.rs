@@ -72,10 +72,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 // The answer is the shared one: `is_line_feed_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
-use crate::lfs::lfs_output_mask_url_parts::CREDENTIALS_MASK;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::CREDENTIALS_MASK;
 /// Where a URL's authority and its rest end,
 /// which the one pass below walks.
-use crate::lfs::lfs_output_mask_url_parts::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::{
     SCHEME_SEPARATOR,
     authority_end_of,
     ends_scheme,
@@ -499,5 +499,5 @@ pub fn mask_url_secrets_within(
 
 /// Masking is controlled in the test module.
 #[cfg(test)]
-#[path = "lfs_output_mask_tests.rs"]
+#[path = "hiding_passwords_in_urls_tests.rs"]
 mod tests;

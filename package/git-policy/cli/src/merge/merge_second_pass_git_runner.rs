@@ -15,7 +15,7 @@
 //! A trait with an `async` method cannot be a `dyn` value,
 //! so a start is handed back as a boxed future,
 //! as the awaited query of the Git LFS step is
-//! (`lfs/lfs_upload_settings.rs`,
+//! (`uploading_large_files/settings_the_upload_plan_reads.rs`,
 //! `GitQueryAwaiting`).
 //! The alternative was a second copy of the whole pass for the awaited callers,
 //! and this folder is the code a person's conflict resolution depends on,

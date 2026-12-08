@@ -2,19 +2,19 @@
 //! including every way the plan must fail closed.
 
 use super::*;
-/// The same plan,
-/// worked out with every wait on the runtime.
-use crate::lfs::lfs_upload_plan_awaiting::plan_upload_awaiting;
-use crate::lfs::lfs_upload_plan_itself::UploadPlan;
-use crate::lfs::lfs_upload_settings::GitQueryAwaiting;
-use crate::lfs::lfs_upload_settings::PlanError;
-use crate::lfs::lfs_upload_settings::Settings;
-use crate::lfs::lfs_upload_settings::read_settings;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
 use crate::testing::test_support::REAL_GIT;
+/// The same plan,
+/// worked out with every wait on the runtime.
+use crate::uploading_large_files::lfs_upload_plan_awaiting::plan_upload_awaiting;
+use crate::uploading_large_files::lfs_upload_plan_itself::UploadPlan;
+use crate::uploading_large_files::settings_the_upload_plan_reads::GitQueryAwaiting;
+use crate::uploading_large_files::settings_the_upload_plan_reads::PlanError;
+use crate::uploading_large_files::settings_the_upload_plan_reads::Settings;
+use crate::uploading_large_files::settings_the_upload_plan_reads::read_settings;
 use std::path::PathBuf;
 
 /// An argument list from words.
@@ -1300,7 +1300,7 @@ fn the_query_pattern_selects_every_key_the_plan_reads() {
             "--file",
             file.to_str().expect("a UTF-8 path"),
             "--get-regexp",
-            crate::lfs::lfs_upload_settings::SETTINGS_REGEXP,
+            crate::uploading_large_files::settings_the_upload_plan_reads::SETTINGS_REGEXP,
         ]);
     // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it ends
     //       the child and names the program and the bound it waited for.
@@ -1351,7 +1351,7 @@ fn the_query_pattern_selects_every_key_the_plan_reads() {
             "the pattern misses {key}: {listed:?}"
         );
         assert!(
-            crate::lfs::lfs_upload_settings::wanted_key(key),
+            crate::uploading_large_files::settings_the_upload_plan_reads::wanted_key(key),
             "the snapshot filter refuses {key}"
         );
     }
@@ -1363,7 +1363,7 @@ fn the_query_pattern_selects_every_key_the_plan_reads() {
             "the pattern takes {key}: {listed:?}"
         );
         assert!(
-            !crate::lfs::lfs_upload_settings::wanted_key(key),
+            !crate::uploading_large_files::settings_the_upload_plan_reads::wanted_key(key),
             "the snapshot filter takes {key}"
         );
     }
@@ -1390,7 +1390,10 @@ fn only_the_keys_the_plan_reads_are_taken_from_a_snapshot() {
         "remote.origin.lfsurl",
         "remote.origin.lfspushurl",
     ] {
-        assert!(crate::lfs::lfs_upload_settings::wanted_key(key), "{key}");
+        assert!(
+            crate::uploading_large_files::settings_the_upload_plan_reads::wanted_key(key),
+            "{key}"
+        );
     }
     for key in [
         "remote.origin.fetch",
@@ -1399,7 +1402,10 @@ fn only_the_keys_the_plan_reads_are_taken_from_a_snapshot() {
         "core.bare",
         "remote.origin.tagopt",
     ] {
-        assert!(!crate::lfs::lfs_upload_settings::wanted_key(key), "{key}");
+        assert!(
+            !crate::uploading_large_files::settings_the_upload_plan_reads::wanted_key(key),
+            "{key}"
+        );
     }
 }
 

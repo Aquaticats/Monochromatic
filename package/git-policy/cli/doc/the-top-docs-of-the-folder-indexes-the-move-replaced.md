@@ -110,3 +110,16 @@ The commit `refactor(cli): the source folder landing moves into the folders the 
 //! Why:
 //!  The landing is the service's core and changes together.
 ````
+
+### `lfs/mod.rs`
+
+The commit `refactor(cli): the source folder lfs moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Git LFS support:
+//!  pre-push planning,
+//!  pointer scanning and bounded uploads.
+//! Why:
+//!  LFS is an optional feature with its own vocabulary.
+````

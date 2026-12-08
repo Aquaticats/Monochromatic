@@ -60,7 +60,7 @@ impl StartDirectory {
     ///  so no caller has to read the process's directory again and no test moves it.
     ///  Six places of the release executable still read it themselves,
     ///  which this type does not serve yet:
-    ///  `lfs/lfs_interactive.rs`,
+    ///  `uploading_large_files/large_file_step_before_a_typed_push.rs`,
     ///  `lock/forwarded_lock_notice.rs`,
     ///  `saving_copies_of_what_a_command_would_throw_away/discard_audit.rs`,
     ///  `repo_read/repo_read_query.rs`,

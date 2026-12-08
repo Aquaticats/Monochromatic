@@ -39,12 +39,12 @@ use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side:
 };
 /// The branches a destination reported,
 /// which the upload plan reads without a connection of its own.
-use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
+use crate::uploading_large_files::lfs_destination_confirms_tracking_refs::DestinationHeads;
 /// Removes userinfo from text that may name a remote.
-use crate::lfs::lfs_output_mask::mask_url_secrets_text;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
 /// The destination Git would pick for a bare push,
 /// and the questions the remote resolver asks through it.
-use crate::lfs::lfs_upload_settings::{
+use crate::uploading_large_files::settings_the_upload_plan_reads::{
     GitQuery,
     resolve_push_remote,
 };

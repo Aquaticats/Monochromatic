@@ -24,9 +24,9 @@
 //! if (usesLfs(snapshot) && !skipRequested(env)) { const code = await uploadObjects(plan); if (code) return code; }
 //! ```
 
-use crate::lfs::lfs_pre_push_host_key_refusal::own_lines_of;
 /// Whether the configuration snapshot holds LFS keys.
 use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
+use crate::uploading_large_files::lfs_pre_push_host_key_refusal::own_lines_of;
 /// Owned operating-system text for the arguments.
 use std::ffi::{
     OsStr,
@@ -205,7 +205,10 @@ pub fn hook_switched_off(
         }
     }
     let Some(pairs) =
-        crate::lfs::lfs_command_line_configuration::command_line_pairs(global_prefix, environment)
+        crate::uploading_large_files::lfs_command_line_configuration::command_line_pairs(
+            global_prefix,
+            environment,
+        )
     else {
         // Git refuses this command line, so the push never runs; a switch the numbered pairs set still stands.
         return off;
@@ -565,5 +568,5 @@ pub fn login_needed_message(
 
 /// Pure parts are controlled in the test module.
 #[cfg(test)]
-#[path = "lfs_pre_push_tests.rs"]
+#[path = "when_a_push_needs_the_large_file_upload_tests.rs"]
 mod tests;

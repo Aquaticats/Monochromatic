@@ -1,7 +1,6 @@
 //! Controls for the parent's run of the Git LFS upload.
 
 use super::*;
-use crate::lfs::lfs_pre_push::failed_message;
 use crate::push::stop_cause_and_words::{
     StopReport,
     StopWindow,
@@ -11,6 +10,7 @@ use crate::testing::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::fixture_executable::executable;
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::failed_message;
 use std::path::{
     Path,
     PathBuf,
@@ -543,7 +543,8 @@ const HELPER_MODE_VARIABLE: &str = "CLI_GIT_LFS_UPLOAD_TEST_MODE";
 const HELPER_ROOT_VARIABLE: &str = "CLI_GIT_LFS_UPLOAD_TEST_ROOT";
 
 /// The filter that selects this file's helper entry inside the helper process.
-const HELPER_FILTER: &str = "lfs::lfs_upload::tests::helper_entry";
+const HELPER_FILTER: &str =
+    "uploading_large_files::running_the_large_file_upload::tests::helper_entry";
 
 /// How long a control waits for one helper step before failing.
 const HELPER_STEP_TIMEOUT: Duration = Duration::from_secs(120);
@@ -1522,11 +1523,12 @@ fn an_upload_refused_for_an_unknown_host_key_says_how_to_add_it() {
 fn an_upload_refused_for_an_unknown_host_key_names_the_host_the_destination_gives() {
     let destination: &std::ffi::OsStr =
         std::ffi::OsStr::new("ssh://git@git.example.invalid/owner/repo.git");
-    let explanation: String = crate::lfs::lfs_upload_explanations::explanation_after_failure(
-        "exited with status 2",
-        destination,
-        b"Host key verification failed.\nfatal: Could not read from remote repository.",
-    );
+    let explanation: String =
+        crate::uploading_large_files::lfs_upload_explanations::explanation_after_failure(
+            "exited with status 2",
+            destination,
+            b"Host key verification failed.\nfatal: Could not read from remote repository.",
+        );
     assert!(
         explanation.contains("plain `ssh git.example.invalid`"),
         "the host is named: {explanation}"

@@ -34,7 +34,6 @@
 //! ```
 
 use crate::invocation::child_environment::service_child_overlay;
-use crate::lfs::lfs_program_search::PUSH_FROM_SERVICE;
 use crate::service::service_push_programs_held_in_memory::{
     CARRIED,
     FROM_THE_REQUEST,
@@ -42,6 +41,7 @@ use crate::service::service_push_programs_held_in_memory::{
     PushPrograms,
     TRANSPORT,
 };
+use crate::uploading_large_files::lfs_program_search::PUSH_FROM_SERVICE;
 use std::ffi::{
     OsStr,
     OsString,

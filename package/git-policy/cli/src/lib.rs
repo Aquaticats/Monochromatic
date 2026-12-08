@@ -125,10 +125,8 @@ pub mod kept_references;
 ///  retries and progress watching.
 pub mod push;
 
-/// Git LFS support:
-///  pre-push planning,
-///  pointer scanning and bounded uploads.
-pub mod lfs;
+/// Git LFS keeps big files on a separate server; this uploads them before a push.
+pub mod uploading_large_files;
 
 /// Merges:
 ///  the word-level second pass,

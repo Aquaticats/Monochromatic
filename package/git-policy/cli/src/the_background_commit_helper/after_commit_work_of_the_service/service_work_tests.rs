@@ -4721,11 +4721,11 @@ fn a_path_that_could_not_travel_keeps_the_services_own_list_and_says_so() {
     // What: The refusal names the list the push searched, and a push that searched nothing is what the fix removes.
     // Why:  A `PATH` whose value could not travel leaves the service's own list in the environment, so the words must not
     //  claim the request's.
-    let search: crate::lfs::lfs_program_search::ProgramSearch =
-        crate::lfs::lfs_program_search::ProgramSearch::of(environment.as_slice());
+    let search: crate::uploading_large_files::lfs_program_search::ProgramSearch =
+        crate::uploading_large_files::lfs_program_search::ProgramSearch::of(environment.as_slice());
     assert_eq!(
         search.source,
-        crate::lfs::lfs_program_search::ProgramSearchSource::ServiceEnvironment,
+        crate::uploading_large_files::lfs_program_search::ProgramSearchSource::ServiceEnvironment,
         "the refusal names the list the push really searched"
     );
     assert_eq!(

@@ -220,7 +220,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     ///  the LFS upload plan answers the tracking refs' question from them,
     ///  so a typed push opens no connection of its own for it.
     pub push_destination:
-        Option<crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads>,
+        Option<crate::uploading_large_files::lfs_destination_confirms_tracking_refs::DestinationHeads>,
 }
 
 /// What:

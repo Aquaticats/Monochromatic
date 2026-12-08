@@ -210,5 +210,5 @@ pub fn decode_pointer(blob: &[u8]) -> Verdict {
 
 /// The decoding is controlled in the test module.
 #[cfg(test)]
-#[path = "lfs_pointer_tests.rs"]
+#[path = "is_a_blob_a_large_file_pointer_tests.rs"]
 mod tests;

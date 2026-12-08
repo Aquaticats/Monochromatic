@@ -27,8 +27,8 @@
 //! const narrowed = narrowPlan(plan, layout); // undefined: nothing to upload; same plan: ask git-lfs
 //! ```
 
-use crate::lfs::lfs_upload_plan_itself::UploadPlan;
 use crate::repo_read::repo_read_layout::RepoLayout;
+use crate::uploading_large_files::lfs_upload_plan_itself::UploadPlan;
 
 /// What:
 ///  The plan to run:
@@ -80,11 +80,11 @@ mod unix {
     // The answer is the shared one: `is_line_feed_byte`.
     use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
     use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
-    use crate::lfs::lfs_pointer_scan::{
+    use crate::uploading_large_files::large_files_found_in_the_commits_to_push::{
         SCAN_BUDGET,
         new_pointer_objects,
     };
-    use crate::lfs::lfs_upload_plan_itself::UploadPlan;
+    use crate::uploading_large_files::lfs_upload_plan_itself::UploadPlan;
     use crate::repo_read::repo_read_layout::RepoLayout;
     use crate::repo_read::repo_read_object::{
         ObjectKind,
@@ -275,5 +275,5 @@ mod unix {
 
 /// The narrowing is controlled in the test module.
 #[cfg(test)]
-#[path = "lfs_object_plan_tests.rs"]
+#[path = "exact_large_files_a_push_introduces_tests.rs"]
 mod tests;

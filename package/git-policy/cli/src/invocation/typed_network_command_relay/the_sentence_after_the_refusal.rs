@@ -40,7 +40,7 @@ use std::sync::atomic::{
 /// Why:
 ///  The reading is the shipped detector's,
 ///  so one refusal cannot be read two ways by two faces of the wrapper
-///  (`lfs/lfs_pre_push.rs`).
+///  (`uploading_large_files/when_a_push_needs_the_large_file_upload.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,15 +118,18 @@ pub fn remember_printed() {
 /// ```
 pub fn refusal_in(tail: &str) -> Option<Refusal> {
     // The three readings below drop what Git relayed from the far end themselves, so a server's hook writing the refusal's words
-    //  on a push that then lands is not read as a refusal `lfs/lfs_pre_push.rs`, `own_lines_of`).
+    //  on a push that then lands is not read as a refusal `uploading_large_files/when_a_push_needs_the_large_file_upload.rs`, `own_lines_of`).
     // A strict refusal is also an unknown key's own line, so it is asked first: its advice overrides the person's setting.
-    if crate::lfs::lfs_pre_push_host_key_refusal::reads_as_a_strict_host_key_refusal(tail) {
+    if crate::uploading_large_files::lfs_pre_push_host_key_refusal::reads_as_a_strict_host_key_refusal(tail) {
         return Some(Refusal::StrictChecking);
     }
-    if crate::lfs::lfs_pre_push_host_key_refusal::reads_as_unknown_host_key(tail) {
+    if crate::uploading_large_files::lfs_pre_push_host_key_refusal::reads_as_unknown_host_key(tail)
+    {
         return Some(Refusal::HostKey);
     }
-    if crate::lfs::lfs_pre_push::reads_as_a_key_failure(tail) {
+    if crate::uploading_large_files::when_a_push_needs_the_large_file_upload::reads_as_a_key_failure(
+        tail,
+    ) {
         return Some(Refusal::KeyNotUsable);
     }
     return None;

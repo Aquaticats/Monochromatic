@@ -19,12 +19,12 @@
 
 /// The host a URL names,
 /// with any userinfo left out.
-use crate::lfs::lfs_output_mask_url_parts::host_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::host_of;
 /// The one test of a colon,
 /// which the destination of an upload reads too.
-use crate::lfs::lfs_upload_refspecs::is_colon_byte;
+use crate::uploading_large_files::lfs_upload_refspecs::is_colon_byte;
 /// One setting of the configuration the plan reads.
-use crate::lfs::lfs_upload_settings::setting;
+use crate::uploading_large_files::settings_the_upload_plan_reads::setting;
 /// Owned OS text for arguments.
 use std::ffi::{
     OsStr,

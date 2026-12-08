@@ -359,11 +359,15 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "reference-or-commit-id",
     ),
     (
-        "lfs/lfs_pre_push_host_key_refusal.rs",
+        "uploading_large_files/lfs_pre_push_host_key_refusal.rs",
         1,
         "a-name-in-another-grammar",
     ),
-    ("lfs/lfs_pre_push.rs", 1, "the-words-of-a-command"),
+    (
+        "uploading_large_files/when_a_push_needs_the_large_file_upload.rs",
+        1,
+        "the-words-of-a-command",
+    ),
     (
         "merge/merge_isolation_apply_findings.rs",
         1,

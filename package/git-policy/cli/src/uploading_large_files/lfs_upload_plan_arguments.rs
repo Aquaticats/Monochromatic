@@ -24,32 +24,32 @@
 //! const plan = thePlan(destinations, uniqueRefs(refs), ...);
 //! ```
 
-/// The switch and the skip variable that stop an upload.
-use crate::lfs::lfs_pre_push::{
-    hook_switched_off,
-    skip_requested,
-};
-/// What the destination of an upload is,
-/// and which remotes the configuration defines.
-use crate::lfs::lfs_upload_plan_destination::{
-    configured_remotes,
-    has_push_rewrite,
-    lfs_destination,
-};
-/// What an upload sends.
-use crate::lfs::lfs_upload_plan_itself::UploadPlan;
-/// The configuration the plan reads.
-use crate::lfs::lfs_upload_settings::{
-    default_remote,
-    setting,
-    values,
-};
 /// The push's own arguments,
 /// and what they say the upload is.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::{
     PushShape,
     parse_push_region,
     push_shape,
+};
+/// What the destination of an upload is,
+/// and which remotes the configuration defines.
+use crate::uploading_large_files::lfs_upload_plan_destination::{
+    configured_remotes,
+    has_push_rewrite,
+    lfs_destination,
+};
+/// What an upload sends.
+use crate::uploading_large_files::lfs_upload_plan_itself::UploadPlan;
+/// The configuration the plan reads.
+use crate::uploading_large_files::settings_the_upload_plan_reads::{
+    default_remote,
+    setting,
+    values,
+};
+/// The switch and the skip variable that stop an upload.
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::{
+    hook_switched_off,
+    skip_requested,
 };
 /// Owned OS text for arguments.
 use std::ffi::{

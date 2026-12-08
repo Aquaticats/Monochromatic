@@ -20,7 +20,7 @@
 
 /// The program the upload runs,
 /// named in the refusal.
-use crate::lfs::lfs_pre_push::LFS_PROGRAM;
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::LFS_PROGRAM;
 /// Owned operating-system text for the arguments.
 use std::ffi::OsString;
 

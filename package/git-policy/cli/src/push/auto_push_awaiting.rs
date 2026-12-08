@@ -22,7 +22,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
-use crate::lfs::lfs_bounded_push::run_push_awaiting;
+use crate::uploading_large_files::push_preceded_by_large_file_upload::run_push_awaiting;
 use crate::push::auto_push::{
     AutoPushOutcome,
     AutoPushResult,

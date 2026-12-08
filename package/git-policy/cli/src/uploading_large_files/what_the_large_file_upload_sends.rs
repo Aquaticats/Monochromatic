@@ -43,7 +43,7 @@
 //! ```
 
 /// Whether the destination confirms this clone's tracking refs.
-use crate::lfs::lfs_destination_confirms_tracking_refs::{
+use crate::uploading_large_files::lfs_destination_confirms_tracking_refs::{
     ConfirmedTrackingRefs,
     DestinationHeads,
     tracking_refs_confirmed_by,
@@ -51,7 +51,7 @@ use crate::lfs::lfs_destination_confirms_tracking_refs::{
 /// The host a URL names,
 /// with any userinfo left out.
 /// What the arguments and the configuration decide before Git is asked anything.
-use crate::lfs::lfs_upload_plan_arguments::{
+use crate::uploading_large_files::lfs_upload_plan_arguments::{
     Destinations,
     a_bare_push,
     a_branch_is_needed,
@@ -64,11 +64,11 @@ use crate::lfs::lfs_upload_plan_arguments::{
     unique_refs,
     uploads_nothing,
 };
-use crate::lfs::lfs_upload_plan_itself::UploadPlan;
-use crate::lfs::lfs_upload_settings::PlanError;
-use crate::lfs::lfs_upload_settings::Query;
+use crate::uploading_large_files::lfs_upload_plan_itself::UploadPlan;
+use crate::uploading_large_files::settings_the_upload_plan_reads::PlanError;
+use crate::uploading_large_files::settings_the_upload_plan_reads::Query;
 /// The configuration the plan reads.
-use crate::lfs::lfs_upload_settings::{
+use crate::uploading_large_files::settings_the_upload_plan_reads::{
     current_branch,
     git_says_true,
 };
@@ -77,11 +77,11 @@ use std::ffi::OsString;
 /// Locations.
 use std::path::Path;
 
-use crate::lfs::lfs_upload_plan_destination::lfs_server_of;
+use crate::uploading_large_files::lfs_upload_plan_destination::lfs_server_of;
 /// The source of one refspec,
 /// and the refs a pattern of it names,
 /// which `lfs_upload_refspecs.rs` owns.
-use crate::lfs::lfs_upload_refspecs::{
+use crate::uploading_large_files::lfs_upload_refspecs::{
     Source,
     expand_pattern,
     list,
@@ -206,5 +206,5 @@ pub fn plan_upload(
 
 /// The plan is controlled in the test module.
 #[cfg(test)]
-#[path = "lfs_upload_plan_tests.rs"]
+#[path = "what_the_large_file_upload_sends_tests.rs"]
 mod tests;

@@ -18,24 +18,24 @@
 //! const cause = finalFailure(output); if (outOfTries(output, tryNumber)) fail(outOfTriesWords(first));
 //! ```
 
-use crate::lfs::lfs_pre_push::PLAN_NOT_WORKED_OUT;
-/// The sentence a refusal prints for a host key this machine does not know,
-/// the reading that says OpenSSH's words are that refusal,
-/// and the opening words that say the sentence is already there.
-use crate::lfs::lfs_pre_push_host_key_refusal::HOST_KEY_NOT_KNOWN_SENTENCE_OPENING;
-use crate::lfs::lfs_pre_push_host_key_refusal::{
-    host_key_not_known_sentence,
-    reads_as_unknown_host_key,
-};
-/// The words of the LFS step's refusal that say `git-lfs` was not found,
-/// which the record below reads to tell that refusal from every other.
-use crate::lfs::lfs_program_search::LFS_PROGRAM_NOT_FOUND;
 /// The failed attempt a push leaves,
 /// whose exit code and signal are the whole cause of one that wrote nothing.
 use crate::push::one_push_attempt_and_its_failure::PushAttempt;
 /// The pause schedule of the plan,
 /// which the words of a counted failure measure their span with.
 use crate::push::push_retry_pauses::pause_before;
+/// The sentence a refusal prints for a host key this machine does not know,
+/// the reading that says OpenSSH's words are that refusal,
+/// and the opening words that say the sentence is already there.
+use crate::uploading_large_files::lfs_pre_push_host_key_refusal::HOST_KEY_NOT_KNOWN_SENTENCE_OPENING;
+use crate::uploading_large_files::lfs_pre_push_host_key_refusal::{
+    host_key_not_known_sentence,
+    reads_as_unknown_host_key,
+};
+/// The words of the LFS step's refusal that say `git-lfs` was not found,
+/// which the record below reads to tell that refusal from every other.
+use crate::uploading_large_files::lfs_program_search::LFS_PROGRAM_NOT_FOUND;
+use crate::uploading_large_files::when_a_push_needs_the_large_file_upload::PLAN_NOT_WORKED_OUT;
 use std::time::Duration;
 
 /// The words of the reconcile's report of a conflict,
