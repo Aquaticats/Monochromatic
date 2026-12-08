@@ -100,7 +100,7 @@ await describe({
              */
             const passOne = await passOneFor({
               crateDirectory,
-              scopes: [`src/native/${folderOf(module)}/${module}.rs`],
+              scopes: [`src/${folderOf(module)}/${module}.rs`],
               command,
             });
             expect(passOne.scope.mutatedModules).toEqual([folderOf(module)]);
@@ -119,7 +119,7 @@ await describe({
          */
         const passOne = await passOneFor({
           crateDirectory,
-          scopes: ['src/native/repo_read/repo_read_layout.rs'],
+          scopes: ['src/repo_read/repo_read_layout.rs'],
           command,
         });
         for (const target of slowTestTargets) {
@@ -137,7 +137,7 @@ await describe({
          */
         const passOne = await passOneFor({
           crateDirectory,
-          scopes: ['src/native/repo_read/object_abbreviation.rs'],
+          scopes: ['src/repo_read/object_abbreviation.rs'],
           command,
         });
         expect(passOne.command.slice(0, 2)).toEqual(['cargo', 'mutants']);
@@ -156,12 +156,12 @@ await describe({
         })).rejects.toThrow(CargoMutantsToolingError);
         await expect(passOneFor({
           crateDirectory,
-          scopes: ['src/native/repo_read_*.rs'],
+          scopes: ['src/repo_read_*.rs'],
           command,
         })).rejects.toThrow('literal --file paths');
         await expect(passOneFor({
           crateDirectory,
-          scopes: ['src/native/no_such_module.rs'],
+          scopes: ['src/no_such_module.rs'],
           command,
         })).rejects.toThrow('found no library module');
       },
