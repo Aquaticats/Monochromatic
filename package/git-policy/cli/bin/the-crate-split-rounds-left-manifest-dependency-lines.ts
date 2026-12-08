@@ -251,35 +251,42 @@ function opensATableItDoesNotClose({ value, }: {
   if (!value.startsWith('{',))
     return false;
   /**
-   The quote the walk is inside, and the empty text outside one.
+   How many inline tables the value has opened and not closed where it ends, or where a `#` outside a quoted text ends
+   what it writes.
    */
-  let quote = '';
-  /**
-   How many inline tables the walk has seen open and not yet close.
-   */
-  let open = 0;
-  for (let index = 0; index < value.length; index += 1) {
+  const stillOpen = (function tablesOpenAtTheEnd(): number {
     /**
-     The character at this place in the value.
+     The quote the walk is inside, and the empty text outside one.
      */
-    const at = value.charAt(index,);
-    if (quote !== '') {
-      if (at === quote)
-        quote = '';
-      continue;
+    let quote = '';
+    /**
+     How many inline tables the walk has seen open and not yet close.
+     */
+    let open = 0;
+    for (let index = 0; index < value.length; index += 1) {
+      /**
+       The character at this place in the value.
+       */
+      const at = value.charAt(index,);
+      if (quote !== '') {
+        if (at === quote)
+          quote = '';
+        continue;
+      }
+      if ((at === '"') || (at === '\'')) {
+        quote = at;
+        continue;
+      }
+      if (at === '#')
+        break;
+      if (at === '{')
+        open += 1;
+      if (at === '}')
+        open -= 1;
     }
-    if ((at === '"') || (at === '\'')) {
-      quote = at;
-      continue;
-    }
-    if (at === '#')
-      break;
-    if (at === '{')
-      open += 1;
-    if (at === '}')
-      open -= 1;
-  }
-  return open > 0;
+    return open;
+  })();
+  return stillOpen > 0;
 }
 
 //endregion One line of a manifest
