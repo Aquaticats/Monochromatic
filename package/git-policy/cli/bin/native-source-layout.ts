@@ -33,6 +33,8 @@ import {
   readPlacementData,
 } from './native-source-folder-placement.ts';
 
+export { underSourceRoot, } from './source-root-paths.ts';
+
 /**
  What a move must know about the crate it moves, read from the data and the crate's own manifest.
  */
@@ -269,15 +271,20 @@ export function manifestPaths({ text, }: {
 /**
  The source root the manifest's `[lib]` and `[[bin]]` paths share, as a path under the crate's `src/`.
 
+ A crate whose two paths stand at `src/lib.rs` and `src/main.rs` shares `src/` itself, which is the empty text: the
+ crate split's target tree has no folder between `src/` and the program's folders, so a move reads that state as the
+ empty source root rather than refusing it.
+
  @param paths - the manifest's paths, each as `Cargo.toml` writes it
 
- @returns the shared folder under `src/`, as in `native`
+ @returns the shared folder under `src/`, or the empty text when they stand at `src/` itself
 
  @throws SourceLayoutError when the manifest gives no path, a path outside `src/`, or two folders
 
  @example
  ```ts
  sourceFolder({ paths: ['src/native/lib.rs', 'src/native/main.rs'] }); // 'native'
+ sourceFolder({ paths: ['src/lib.rs', 'src/main.rs'] }); // ''
  ```
  */
 export function sourceFolder({ paths, }: {
@@ -291,7 +298,7 @@ export function sourceFolder({ paths, }: {
    */
   const folders: readonly string[] = paths.map(function folderOf(path): string {
     const folder: string = dirname(path,);
-    if (!folder.startsWith('src/',)) {
+    if (folder !== 'src' && !folder.startsWith('src/',)) {
       throw new SourceLayoutError(`the crate's Cargo.toml names '${path}', which stands outside 'src/', so the move cannot read a source root`,);
     }
     return relative(
@@ -305,10 +312,10 @@ export function sourceFolder({ paths, }: {
   },)) {
     throw new SourceLayoutError(`the crate's Cargo.toml names source roots in ${folders.length} folders (${[...new Set(folders,),].join(', ')}), so one move has no single source root`,);
   }
-  if (first === undefined || first === '' || first === '.') {
-    throw new SourceLayoutError('the crate\'s Cargo.toml names its sources at `src/` itself, so one move has no source folder',);
+  if (first === undefined) {
+    throw new SourceLayoutError('the crate\'s Cargo.toml names no source folder that one move could read',);
   }
-  return first;
+  return first === '.' ? '' : first;
 }
 
 /**

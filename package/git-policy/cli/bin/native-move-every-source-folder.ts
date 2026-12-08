@@ -421,6 +421,7 @@ function printSweep({
     console.log(`${dryRun ? 'would move' : 'moved'} ${attempt.folder}: ${String(report.placements.length,)} placed, ${String(report.refused.length,)} refused`);
     for (const placement of report.placements) console.log(`  ${placement.target} <- ${placement.source} (${placement.rule})`,);
     for (const refused of report.refused) console.log(`  REFUSED ${refused.message}`,);
+    if (report.levelTake !== undefined) console.log(`  level take: the source root's own level goes, and ${String(report.levelTake.entries,)} entries move up with it`,);
     if (report.commit !== undefined) console.log(`  committed ${report.commit.hash}: ${String(report.commit.paths.length,)} paths`,);
   }
   for (const atTarget of already) console.log(`already at its target: ${atTarget.folder} (${String(atTarget.files,)} files)`,);

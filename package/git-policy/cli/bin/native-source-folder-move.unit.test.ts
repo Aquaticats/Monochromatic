@@ -60,6 +60,9 @@ const FIXTURE_DATA = {
       a_module_of_a_folded_crate: ['a_folded_crate', 'a_folded_folder', 'a_module_of_a_folded_crate',],
       other: ['cli', 'the_notes', 'other',],
       sorts_after: ['cli', 'the_notes', 'sorts_after',],
+      grouped_module: ['cli', 'a_group_folder', 'grouped_module',],
+      lifted_module: ['a_lifted_crate', 'a_lifted_folder', 'lifted_module',],
+      folded_module: ['a_folded_crate', 'a_folded_folder', 'folded_module',],
     },
     folder_placement: {
       'native/source_folder': [{ target: 'cli/target_folder', files: 2, },],
@@ -89,6 +92,37 @@ package/fixture/src/
 `;
 
 /**
+ The group file one fixture writes: an entry of one folder for each target the cases already use, the group the whole-path
+ cases place into, and the shelves a folded library's folder and a lifted library's folders stand under.
+
+ A shelf named for the one folder it holds is an entry, so a target the data sends a file to before this round keeps its
+ own name under `src/`; only the group, the folded shelf and the lifted library's folder add a level.
+ */
+const FIXTURE_GROUP = {
+  shelves: {
+    target_folder: { kind: 'entry', purpose: "The fixture's entry of one folder, which a target folder needs.", children: ['target_folder',], },
+    target_one: { kind: 'entry', purpose: "The fixture's first entry of one folder.", children: ['target_one',], },
+    target_two: { kind: 'entry', purpose: "The fixture's second entry of one folder.", children: ['target_two',], },
+    the_notes: { kind: 'entry', purpose: "The fixture's entry of the folder whose two files a move rewrites.", children: ['the_notes',], },
+    a_group_of_two_folders: { kind: 'group', purpose: "The fixture's group of two folders.", children: ['a_group_folder', 'another_group_folder',], },
+    a_folded_shelf: { kind: 'group', purpose: "The fixture's shelf that holds a folded library's folder.", children: ['a_folded_folder',], },
+  },
+  target_folders: {
+    'cli/target_folder': { crate: 'cli', folder: 'target_folder', stands_under: 'target_folder', why: 'The fixture keeps this folder as an entry of one folder.', },
+    'cli/target_one': { crate: 'cli', folder: 'target_one', stands_under: 'target_one', why: 'The fixture keeps this folder as an entry of one folder.', },
+    'cli/target_two': { crate: 'cli', folder: 'target_two', stands_under: 'target_two', why: 'The fixture keeps this folder as an entry of one folder.', },
+    'cli/the_notes': { crate: 'cli', folder: 'the_notes', stands_under: 'the_notes', why: 'The fixture keeps this folder as an entry of one folder.', },
+    'cli/a_group_folder': { crate: 'cli', folder: 'a_group_folder', stands_under: 'a_group_of_two_folders', why: 'The fixture puts this folder in its group of two folders.', },
+    'a_lifted_crate/a_lifted_folder': { crate: 'a_lifted_crate', folder: 'a_lifted_folder', stands_under: 'a_lifted_crate', why: "The lifted library's folders stand under its own spelled folder.", },
+    'a_folded_crate/a_folded_folder': { crate: 'a_folded_crate', folder: 'a_folded_folder', stands_under: 'a_folded_shelf', why: "A folded library's folder stands under the group the owner's map gives it.", },
+  },
+  libraries: {
+    a_lifted_crate: { spelled_as: 'a_lifted_crate', stands: 'lifted', holds_target_folders: true, why: 'The fixture lifts this crate later.', },
+    a_folded_crate: { spelled_as: 'a_folded_crate', stands: 'folded into the program', holds_target_folders: true, why: 'The fixture folds this crate into the program.', },
+  },
+};
+
+/**
  One fixture crate and the paths a move of one of its folders reads.
 
  @returns the fixture's root, the paths and environment a move needs, and its libraries file
@@ -103,6 +137,7 @@ async function makeFixture(): Promise<{
   readonly dataPath: string;
   readonly decidedPath: string;
   readonly liftsPath: string;
+  readonly groupPath: string;
   readonly targetTreePath: string;
   readonly gitLog: string;
   readonly gitEnvironment: NodeJS.ProcessEnv;
@@ -169,6 +204,30 @@ path = "src/native/main.rs"
     }, null, 2,)}\n`,
   );
   /**
+   The group file, which names the shelf each target folder stands under.
+   */
+  const groupPath: string = join(
+    root,
+    'the-group-of-each-target-folder.json',
+  );
+  await writeFile(
+    groupPath,
+    `${JSON.stringify(FIXTURE_GROUP, null, 2,)}\n`,
+  );
+  /**
+   The decided rows of the source root itself, which place its two crate-root files at the crate's own root.
+   */
+  await writeFile(
+    join(
+      decidedPath,
+      'native.json',
+    ),
+    `${JSON.stringify({
+      'native/lib.rs': { crate: 'cli', folder: '', file: 'lib', why: 'The plan keeps the crate root module at the top of src/.', },
+      'native/main.rs': { crate: 'cli', folder: '', file: 'main', why: 'The plan keeps the entry file at the top of src/.', },
+    }, null, 2,)}\n`,
+  );
+  /**
    The `src/` tree: the one-target folder with its sidecars and its link, the folder that reads it, the folder that uses
    testing, and the folder whose files go to two targets.
    */
@@ -226,8 +285,46 @@ path = "src/native/main.rs"
       'native',
       'lib.rs',
     ),
-    '//! The fixture\'s crate root, whose `source_folder` folder one row places.\npub mod source_folder;\n',
+    [
+      '//! The fixture\'s crate root, whose `source_folder` folder one row places.',
+      '/// What one folder of the fixture does.',
+      'pub mod source_folder;',
+      '',
+      '/// The fixture\'s folder whose files go into a group, into a lifted library and into a folded one.',
+      'pub mod grouped_source;',
+      '',
+    ].join('\n',),
   );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'main.rs',
+    ),
+    '//! The fixture\'s entry file, which the level take moves beside its crate root.\nfn main() {}\n',
+  );
+  await mkdir(
+    join(
+      root,
+      'src',
+      'native',
+      'grouped_source',
+    ),
+    { recursive: true, },
+  );
+  for (const module of ['grouped_module', 'lifted_module', 'folded_module',]) {
+    await writeFile(
+      join(
+        root,
+        'src',
+        'native',
+        'grouped_source',
+        `${module}.rs`,
+      ),
+      `//! The module ${module}, which one row sends out of the source root.\npub fn ${module}() {}\n`,
+    );
+  }
   await writeFile(
     join(
       root,
@@ -600,6 +697,7 @@ path = "src/native/main.rs"
     dataPath,
     decidedPath,
     liftsPath,
+    groupPath,
     targetTreePath,
     gitLog,
     gitEnvironment: {
@@ -703,6 +801,7 @@ function moveOptions({ fixture, sourceFolder, dryRun = false, message, checkComm
     dataPath: fixture.dataPath,
     decidedPath: fixture.decidedPath,
     liftsPath: fixture.liftsPath,
+    groupPath: fixture.groupPath,
     targetTreeFilesPath: fixture.targetTreePath,
     dryRun,
     message,
@@ -885,7 +984,10 @@ await describe({
           ),
           'utf8',
         ),).toContain('`src/native/target_folder/`',);
-        expect(await readFile(
+        /**
+         The crate root, which declares the target folder where it declared the moved one, and keeps its other line.
+         */
+        const crateRoot: string = await readFile(
           join(
             fixture.root,
             'src',
@@ -893,7 +995,10 @@ await describe({
             'lib.rs',
           ),
           'utf8',
-        ),).toBe('//! The fixture\'s crate root, whose `target_folder` folder one row places.\npub mod target_folder;\n',);
+        );
+        expect(crateRoot,).toContain('pub mod target_folder;');
+        expect(crateRoot,).not.toContain('pub mod source_folder;');
+        expect(crateRoot,).toContain('pub mod grouped_source;');
         /**
          The link the reader folder held to the moved folder, which now names the target folder, and a link in the
          target folder for the folder the moved files use.
@@ -1452,7 +1557,7 @@ await describe({
           refused = error;
         }
         expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
-        expect((refused as Error).message,).toContain('places into 2 target folders (target_one, target_two)',);
+        expect((refused as Error).message,).toContain('places into 2 target folders (cli/target_one, cli/target_two)',);
         /**
          The placement a caller reads before a move still answers, and names the two targets.
          */
@@ -1462,6 +1567,7 @@ await describe({
           dataPath: fixture.dataPath,
           decidedPath: fixture.decidedPath,
           liftsPath: fixture.liftsPath,
+          groupPath: fixture.groupPath,
         },);
         expect(answer.targetFolders,).toEqual(['target_one', 'target_two',],);
       },

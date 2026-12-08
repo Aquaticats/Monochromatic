@@ -27,6 +27,10 @@ import {
   readPlacementData,
   readSourceFiles,
 } from './native-source-folder-placement.ts';
+import {
+  type TheGroupOfEachTargetFolder,
+  readGroupRecord,
+} from './the-group-of-each-target-folder.ts';
 
 /**
  The planning data one fixture writes, with a row, a split child, a one-target folder and a decided row.
@@ -37,6 +41,10 @@ const FIXTURE_DATA = {
       placed_module: ['cli', 'target_folder', 'placed_module',],
       renamed_module: ['cli', 'target_folder', 'the_new_name',],
       a_module_of_a_folded_crate: ['a_folded_crate', 'a_folded_folder', 'a_module_of_a_folded_crate',],
+      grouped_module: ['cli', 'a_group_folder', 'grouped_module',],
+      lifted_module: ['a_lifted_crate', 'a_lifted_folder', 'lifted_module',],
+      a_module_of_the_folder_that_has_no_row: ['cli', 'a_folder_the_group_file_leaves_out', 'a_module_of_the_folder_that_has_no_row',],
+      a_module_of_a_crate_no_file_names: ['a_crate_no_file_names', 'some_folder', 'a_module_of_a_crate_no_file_names',],
     },
     folder_placement: {
       'native/one_target_folder': [{ target: 'cli/other_target', files: 1, },],
@@ -66,6 +74,36 @@ const FIXTURE_DECIDED = {
 const FIXTURE_LIFTS = {
   'lifted, in the order of the lifts': ['a_lifted_crate',],
   'folded into the program': ['a_folded_crate',],
+};
+
+/**
+ The group file one fixture writes: two shelves named for the entries the existing cases place, a group of two folders, the
+ shelf of a folded library's folder, the folder of the lifted library, and the row of every target folder the data names
+ but the two the refusal cases name none.
+
+ A shelf named for the one folder it holds is an entry, and the folder sits directly in `src/`; a group adds its own
+ folder. The lifted library's folder is not a shelf of this file: its own name is the folder its folders stand under.
+ */
+const FIXTURE_GROUP = {
+  shelves: {
+    target_folder: { kind: 'entry', purpose: "The fixture's entry of one folder, which a target folder needs.", children: ['target_folder',], },
+    other_target: { kind: 'entry', purpose: "The fixture's second entry of one folder.", children: ['other_target',], },
+    decided_target: { kind: 'entry', purpose: "The fixture's entry of the folder a decided row places.", children: ['decided_target',], },
+    a_group_of_two_folders: { kind: 'group', purpose: "The fixture's group of two folders.", children: ['a_group_folder', 'another_group_folder',], },
+    a_folded_shelf: { kind: 'group', purpose: "The fixture's shelf that holds a folded library's folder.", children: ['a_folded_folder',], },
+  },
+  target_folders: {
+    'cli/target_folder': { crate: 'cli', folder: 'target_folder', stands_under: 'target_folder', why: 'The fixture keeps this folder as an entry of one folder.', },
+    'cli/other_target': { crate: 'cli', folder: 'other_target', stands_under: 'other_target', why: 'The fixture keeps this folder as an entry of one folder.', },
+    'cli/decided_target': { crate: 'cli', folder: 'decided_target', stands_under: 'decided_target', why: "The fixture keeps the decided row's folder as an entry of one folder.", },
+    'cli/a_group_folder': { crate: 'cli', folder: 'a_group_folder', stands_under: 'a_group_of_two_folders', why: 'The fixture puts this folder in its group of two folders.', },
+    'a_lifted_crate/a_lifted_folder': { crate: 'a_lifted_crate', folder: 'a_lifted_folder', stands_under: 'a_lifted_crate', why: "The lifted library's folders stand under its own spelled folder.", },
+    'a_folded_crate/a_folded_folder': { crate: 'a_folded_crate', folder: 'a_folded_folder', stands_under: 'a_folded_shelf', why: "A folded library's folder stands under the group the owner's map gives it.", },
+  },
+  libraries: {
+    a_lifted_crate: { spelled_as: 'a_lifted_crate', stands: 'lifted', holds_target_folders: true, why: 'The fixture lifts this crate later.', },
+    a_folded_crate: { spelled_as: 'a_folded_crate', stands: 'folded into the program', holds_target_folders: true, why: 'The fixture folds this crate into the program.', },
+  },
 };
 
 /**
@@ -102,6 +140,8 @@ async function makeFixture(): Promise<{
   readonly dataPath: string;
   readonly decidedPath: string;
   readonly liftsPath: string;
+  readonly groupPath: string;
+  readonly theGroup: TheGroupOfEachTargetFolder;
 }> {
   const root = await mkdtempDisposable(join(
     homedir(),
@@ -250,11 +290,88 @@ async function makeFixture(): Promise<{
     ),
     'pub fn decided() {}\n',
   );
+  /**
+   The group file, which names the shelf each target folder stands under.
+   */
+  const groupPath: string = join(
+    root.path,
+    'the-group-of-each-target-folder.json',
+  );
+  await writeFile(
+    groupPath,
+    `${JSON.stringify(FIXTURE_GROUP, null, 2,)}\n`,
+  );
+  /**
+   The folder a row sends into a group, one into a lifted library and one into a folded one, and the folder whose rows
+   name a target the group file leaves out and a crate neither file names.
+   */
+  for (const folder of ['native/grouped_folder', 'native/refused_folder',]) {
+    await mkdir(
+      join(
+        root.path,
+        'src',
+        folder,
+      ),
+      { recursive: true, },
+    );
+  }
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'grouped_folder',
+      'grouped_module.rs',
+    ),
+    'pub fn grouped() {}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'grouped_folder',
+      'a_module_of_a_folded_crate.rs',
+    ),
+    'pub fn folded() {}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'grouped_folder',
+      'lifted_module.rs',
+    ),
+    'pub fn lifted() {}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'refused_folder',
+      'a_module_of_the_folder_that_has_no_row.rs',
+    ),
+    'pub fn unheld() {}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'refused_folder',
+      'a_module_of_a_crate_no_file_names.rs',
+    ),
+    'pub fn unnamed() {}\n',
+  );
   return {
     root: root.path,
     dataPath,
     decidedPath,
     liftsPath,
+    groupPath,
+    theGroup: await readGroupRecord({ path: groupPath, },),
   };
 }
 
@@ -280,6 +397,7 @@ await describe({
           folder: 'native/one_target_folder',
           files: read.files,
           declarations: read.declarations,
+          group: fixture.theGroup,
         },);
         /**
          The placement of the module the data has a row for.
@@ -332,6 +450,7 @@ await describe({
           folder: 'native/split_folder',
           files: read.files,
           declarations: read.declarations,
+          group: fixture.theGroup,
         },);
         /**
          The child's placement, which joins its parent's target and keeps its own name.
@@ -361,6 +480,7 @@ await describe({
           folder: 'native/one_target_folder',
           files: read.files,
           declarations: read.declarations,
+          group: fixture.theGroup,
         },);
         /**
          The module the folder's one target places.
@@ -394,6 +514,7 @@ await describe({
           folder: 'native/decided_folder',
           files: read.files,
           declarations: read.declarations,
+          group: fixture.theGroup,
         },);
         expect(answer.placements[0]?.target,).toBe('native/decided_target/decided_module.rs',);
         expect(answer.placements[0]?.rule,).toBe('the decided row in layout-placement/decided/native__decided_folder.json',);
@@ -421,6 +542,7 @@ await describe({
           folder: 'native/one_target_folder',
           files: read.files,
           declarations: read.declarations,
+          group: fixture.theGroup,
         },);
         /**
          The sidecar of the module a row renames, which takes the new name with `_tests` on it.
@@ -450,6 +572,7 @@ await describe({
           folder: 'native/one_target_folder',
           files: read.files,
           declarations: read.declarations,
+          group: fixture.theGroup,
         },);
         /**
          The sidecar no name rule reaches, which the declaring module's `#[path]` line places.
@@ -502,6 +625,7 @@ await describe({
           folder: 'native/decided_folder',
           files: read.files,
           declarations: read.declarations,
+          group: fixture.theGroup,
         },);
         expect(answer.refused.map(function source(refused): string {
           return refused.source;
@@ -540,6 +664,7 @@ await describe({
           folder: 'native/decided_folder',
           files: read.files,
           declarations: read.declarations,
+          group: fixture.theGroup,
         },);
         /**
          The refusal, which names the sidecar and the two readings that found no subject.
@@ -551,48 +676,196 @@ await describe({
       },
     },),
 
+    //endregion Refusals
+
+    //region The whole path the group file gives
+
     it({
-      name: 'refuses a module the data places into a crate the libraries file names, naming the crate',
+      name: 'places a folder of a group under its shelf, an entry under its own name, a lifted library under its spelled folder and a folded one under its row\'s shelf',
       fn: async () => {
         const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/grouped_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/grouped_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         Each placement, by the module the data's row names.
+         */
+        const targets: ReadonlyMap<string, string> = new Map(answer.placements.map(function pair(placement): [string, string] {
+          return [placement.module, placement.target,];
+        },),);
+        expect(targets.get('grouped_module',),).toBe('native/a_group_of_two_folders/a_group_folder/grouped_module.rs',);
+        expect(targets.get('lifted_module',),).toBe('native/a_lifted_crate/a_lifted_folder/lifted_module.rs',);
+        expect(targets.get('a_module_of_a_folded_crate',),).toBe('native/a_folded_shelf/a_folded_folder/a_module_of_a_folded_crate.rs',);
+        /**
+         The shelf each of them takes, which the module path adds a segment for.
+         */
+        const shelves: ReadonlyMap<string, string | undefined> = new Map(answer.placements.map(function pair(placement): [string, string | undefined] {
+          return [placement.module, placement.shelf,];
+        },),);
+        expect(shelves.get('grouped_module',),).toBe('a_group_of_two_folders',);
+        expect(shelves.get('lifted_module',),).toBe('a_lifted_crate',);
+        expect(shelves.get('a_module_of_a_folded_crate',),).toBe('a_folded_shelf',);
+      },
+    },),
+
+    it({
+      name: 'places a folder of an entry of one folder directly in the source root, without a shelf of its own',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/one_target_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/one_target_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The placed module of the entry, which keeps the entry's own name and takes no shelf segment.
+         */
+        const placed = answer.placements.find(function isPlaced(placement): boolean {
+          return placement.module === 'placed_module';
+        },);
+        expect(placed?.target,).toBe('native/target_folder/placed_module.rs',);
+        expect(placed?.shelf,).toBeUndefined();
+      },
+    },),
+
+    it({
+      name: 'refuses a file whose target folder the group file does not hold, naming the folder and the file that sends it there',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/refused_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/refused_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The refusal of the row whose target folder the group file leaves out.
+         */
+        const refused = answer.refused.find(function isUnheld(entry): boolean {
+          return entry.source.endsWith('a_module_of_the_folder_that_has_no_row.rs',);
+        },);
+        expect(refused?.message,).toContain('cli/a_folder_the_group_file_leaves_out',);
+        expect(refused?.message,).toContain('does not hold as a target folder',);
+        expect(refused?.message,).toContain('native/refused_folder/a_module_of_the_folder_that_has_no_row.rs',);
+      },
+    },),
+
+    it({
+      name: 'refuses a file whose crate name neither file holds, naming the crate and the file',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/refused_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/refused_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The refusal of the row whose crate name neither the lifts file nor the group file names.
+         */
+        const refused = answer.refused.find(function isUnnamed(entry): boolean {
+          return entry.source.endsWith('a_module_of_a_crate_no_file_names.rs',);
+        },);
+        expect(refused?.message,).toContain('a_crate_no_file_names',);
+        expect(refused?.message,).toContain('neither layout-placement/the-libraries-the-split-lifts.json nor',);
+      },
+    },),
+
+    it({
+      name: 'gives an index the one target folder its own rows name, when the data gives the folder no entry of its own',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The folder of files that all go to one target folder, which no `folder_placement` entry names.
+         */
+        const folder = join(
+          fixture.root,
+          'src',
+          'native',
+          'no_folder_placement',
+        );
+        await mkdir(folder, { recursive: true, },);
         await writeFile(
-          join(
-            fixture.root,
-            'src',
-            'native',
-            'decided_folder',
-            'a_module_of_a_folded_crate.rs',
-          ),
-          'pub fn folded() {}\n',
+          join(folder, 'mod.rs',),
+          '//! The folder whose index takes the one target its own rows name.\npub mod only_module;\n',
+        );
+        await writeFile(
+          join(folder, 'only_module.rs',),
+          'pub fn only() {}\n',
         );
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'native/decided_folder',
+          folder: 'native/no_folder_placement',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data: {
+            ...data,
+            placements: new Map([
+              ...data.placements,
+              ['only_module', { crate: 'cli', folder: 'target_folder', file: 'only_module', },],
+            ],),
+          },
+          decided: new Map(),
+          folder: 'native/no_folder_placement',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
         },);
         /**
-         The refusal, which names the file, the crate the row places and the split that has not run.
+         The index, which goes to the one target folder the row of its own file names.
          */
-        let refused: unknown;
-        try {
-          placeSourceFiles({
-            programCrate: 'cli',
-            sourceFolder: 'native',
-            data,
-            decided: new Map(),
-            folder: 'native/decided_folder',
-            files: read.files,
-            declarations: read.declarations,
-          },);
-        }
-        catch (error) {
-          refused = error;
-        }
-        expect(refused,).toBeInstanceOf(PlacementDataError,);
-        expect((refused as Error).message,).toContain('places into crate \'a_folded_crate\'');
-        expect((refused as Error).message,).toContain('the crate split has not lifted \'a_folded_crate\' yet',);
+        const index = answer.placements.find(function isIndex(placement): boolean {
+          return placement.module === 'mod';
+        },);
+        expect(index?.target,).toBe('native/target_folder/mod.rs',);
+        expect(index?.rule,).toBe('the one target folder its own rows name',);
       },
     },),
+
+    //endregion The whole path the group file gives
 
     it({
       name: 'refuses a source folder the crate does not hold, naming it',
@@ -612,7 +885,5 @@ await describe({
         expect((refused as Error).message,).toContain('the source folder \'native/a_folder_no_round_made\' is not in this crate',);
       },
     },),
-
-    //endregion Refusals
   ],
 },);
