@@ -23,7 +23,8 @@ use super::{
 };
 /// A judgement that takes any lock as old enough and plants the processes it judges.
 use crate::lock::stale_ref_lock_killed_git::judge;
-/// The wait that reaps a child this control has killed, under a bound of its own.
+/// The wait that reaps a child this control has killed,
+/// under a bound of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// Its own disposable directory.
 use crate::testing::test_support::{
@@ -37,7 +38,8 @@ use std::time::{
     Instant,
 };
 
-/// How long the holder this control killed is waited for, so the control leaves nothing behind.
+/// How long the holder this control killed is waited for,
+/// so the control leaves nothing behind.
 /// Why:
 ///  `FIXTURE_GIT_BOUND`,
 ///  the bound the crate gives one child a control waits on,

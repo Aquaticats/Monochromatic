@@ -25,7 +25,8 @@ use crate::testing::test_support::{
     remove,
 };
 
-/// How long the child this control started is waited for, so its number names no running process.
+/// How long the child this control started is waited for,
+/// so its number names no running process.
 /// Why:
 ///  `FIXTURE_GIT_BOUND`,
 ///  the bound the crate gives one child a control waits on,

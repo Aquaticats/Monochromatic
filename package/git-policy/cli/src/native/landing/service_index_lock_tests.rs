@@ -473,7 +473,8 @@ fn where_no_watch_can_be_set_the_wait_polls_until_the_lock_goes() {
 /// and no control reads the host's speed for it.
 const LONG_HOLD: Duration = Duration::from_millis(2500);
 
-/// How long a child this control started is waited for, and how long one of its own short programs runs.
+/// How long a child this control started is waited for,
+/// and how long one of its own short programs runs.
 /// Why:
 ///  `FIXTURE_GIT_BOUND`,
 ///  the bound the crate gives one child a control waits on,
@@ -481,7 +482,8 @@ const LONG_HOLD: Duration = Duration::from_millis(2500);
 ///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
 ///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
 ///  so sixty seconds is more than ten times it.
-///  A child a `SIGKILL` ended, and a program as short as `true`,
+///  A child a `SIGKILL` ended,
+///  and a program as short as `true`,
 ///  ends at once,
 ///  so only a hang reaches this bound.
 const A_CHILD_ENDS_WITHIN: Duration = FIXTURE_GIT_BOUND;
