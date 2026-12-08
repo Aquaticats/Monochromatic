@@ -10,7 +10,7 @@
 # `source_guard/every_test_wait_is_bounded_tests.rs` reads every file of this folder at run time, and fails on
 # a wait none of them names and on a line whose site the tree no longer holds, so moving a site means
 # deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
-# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `native/binary/` pays this file, by one round that
+# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `binary/` pays this file, by one round that
 # deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
 binary/binary_fault_run.rs | wait_and_end | .wait( | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_fault_support.rs | run_to_end | .output( | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
