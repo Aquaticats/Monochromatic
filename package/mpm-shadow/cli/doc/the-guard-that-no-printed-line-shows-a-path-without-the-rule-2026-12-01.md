@@ -577,6 +577,11 @@ and the suite and test names are read from its output.
   because this round rented no machine and the brief forbids a call to that provider's API;
   `package/mvm/cli/src/branch-scan-main.ts` is what makes a listing when no file is handed,
   so the file keeps the scan off the network.
+  The rule of 2026-12-07 replaced that reading:
+  a file the round writes itself is not the provider's listing,
+  so this scan's `nothing of a refusing class` answered every class but the live-label one,
+  which a round that can reach no listing calls unverified and reads no clean line of its own
+  (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`).
 - `pandoc --from=gfm --to=html5` on this report,
   rendered once and read.
 
