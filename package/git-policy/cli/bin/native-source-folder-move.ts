@@ -1100,13 +1100,14 @@ export function rewriteText({ text, folder, placements, paths, superRewrites = [
     return placement.targetFolder === first.targetFolder;
   },)) {
     /**
-     The folder itself, named as a path with its items in a brace group under it (`use crate::<folder>::{ A, B };`):
-     the path stands on one line and the items on the lines below, so no `folder::module` pair is there to rewrite, and a
-     path left as it was names a folder the crate no longer holds.
+     The folder itself, named as a path: `use crate::<folder>::{ A, B };` puts the path on one line and its items on the
+     lines below, and `use crate::<folder>::<item>;` names an item the folder re-exports, so neither is a
+     `folder::module` pair this move's other rewrite reaches. A path left as it was names a folder the crate no longer
+     holds.
      */
     next = next.replaceAll(
       new RegExp(
-        `(?<![A-Za-z0-9_])${escapeForRegExp({ text: folder, },)}::(?![A-Za-z0-9_])`,
+        `(?<![A-Za-z0-9_])${escapeForRegExp({ text: folder, },)}::`,
         'gu',
       ),
       `${first.targetFolder}::`,
