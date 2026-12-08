@@ -4766,6 +4766,7 @@ landing::work_item_state_directories_and_claim_names const DONE
 landing::work_item_state_directories_and_claim_names const FAILED
 landing::work_item_state_directories_and_claim_names const HELD
 landing::work_item_state_directories_and_claim_names const PENDING
+landing::work_item_state_directories_and_claim_names const PLAN_DIRECTORY
 landing::work_item_state_directories_and_claim_names const RECOVERING
 landing::work_item_state_directories_and_claim_names fn claim_file_name
 landing::work_item_state_directories_and_claim_names fn id_of_entry
@@ -6523,7 +6524,6 @@ push::push_retry_failure fn retried_failure_record
 push::push_retry_failure fn unrecognised_rejection
 push::push_retry_pauses const FIRST_PAUSE
 push::push_retry_pauses const LONGEST_PAUSE
-push::push_retry_pauses const PLAN_DIRECTORY
 push::push_retry_pauses const RETRY_VARIABLE
 push::push_retry_pauses fn first_pause_from
 push::push_retry_pauses fn pause_before

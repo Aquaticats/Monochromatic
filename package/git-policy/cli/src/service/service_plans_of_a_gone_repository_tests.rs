@@ -84,7 +84,7 @@ fn a_deleted_repository(
 fn a_plan_of_a_deleted_repository_ends_and_the_plans_of_repositories_that_are_there_stay() {
     let root: PathBuf = fixture("plans-of-a-gone-repository");
     let journal: PathBuf = root.join("journal");
-    let plans: PathBuf = journal.join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+    let plans: PathBuf = journal.join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     // A repository that is there, whose push a later round must still be able to take.
     let alive_repository: PathBuf = root.join("alive");
     let alive_git_dir: PathBuf = alive_repository.join(".git");
@@ -157,7 +157,7 @@ fn a_plan_of_a_repository_behind_a_directory_that_cannot_be_searched_stays() {
     }
     let root: PathBuf = fixture("plans-of-a-denied-repository");
     let journal: PathBuf = root.join("journal");
-    let plans: PathBuf = journal.join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+    let plans: PathBuf = journal.join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let private: PathBuf = root.join("holder/private");
     let repository: PathBuf = private.join("repository");
     let git_dir: PathBuf = repository.join(".git");
@@ -208,7 +208,7 @@ fn a_valid_plan_that_cannot_be_read_stays_when_the_gone_plans_end() {
     }
     let root: PathBuf = fixture("plans-of-an-unreadable-plan");
     let journal: PathBuf = root.join("journal");
-    let plans: PathBuf = journal.join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+    let plans: PathBuf = journal.join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let repository: PathBuf = root.join("repository");
     let git_dir: PathBuf = repository.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory of a live repository");
@@ -237,7 +237,7 @@ fn a_valid_plan_that_cannot_be_read_stays_when_the_gone_plans_end() {
 fn ending_a_plan_leaves_the_other_records_of_the_journal_alone() {
     let root: PathBuf = fixture("plans-of-a-gone-journal");
     let journal: PathBuf = root.join("journal");
-    let plans: PathBuf = journal.join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+    let plans: PathBuf = journal.join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let (gone_git_dir, gone_repository) =
         a_deleted_repository(root.join("work").as_path(), "repository-a");
     save(
