@@ -7,7 +7,9 @@
 //!  This control is what holds the copies from creeping back:
 //!  the round's end state is one file holding the four answers,
 //!  plus the three published names,
-//!  which stay published as one line each that calls the shared answer
+//!  which stay published as one line each that calls the shared answer,
+//!  plus one file of a lifted library,
+//!  which keeps its own line
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
 //!  section "Round 8,
 //!  the byte tests:
@@ -63,7 +65,14 @@ const THE_EIGHT_NAMES: &[&str] = &[
 ///  the three after it are the published names,
 ///  which each keep one line that calls the shared answer
 ///  (`index::index_byte_search`,
-///  `merge::merge_second_pass_conflicts` and `worktree::worktree_add_plan_path_questions`).
+///  `merge::merge_second_pass_conflicts` and `worktree::worktree_add_plan_path_questions`);
+///  the last is a file the placement data gives a library the plan lifts,
+///  which keeps its own line because a library cannot call a file of the program
+///  (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  section "Round 8,
+///  the byte tests:
+///  three decisions taken ahead of its brief",
+///  its second decision and the fifth decision's second bullet).
 const THE_END_STATE: &[(&str, usize)] = &[
     (
         "foundation/the_bytes_that_separate_lines_paths_and_words.rs",
@@ -71,6 +80,10 @@ const THE_END_STATE: &[(&str, usize)] = &[
     ),
     ("index/index_byte_search.rs", 1),
     ("merge/merge_second_pass_conflicts.rs", 1),
+    (
+        "process/holder_identity_parts_and_the_readers_own_facts.rs",
+        1,
+    ),
     ("worktree/worktree_add_plan_path_questions.rs", 1),
 ];
 
@@ -195,20 +208,25 @@ fn end_state() -> Vec<(String, usize)> {
 
 /// What:
 ///  The count control:
-///  the files that declare a function of the eight names are exactly four,
-///  the shared home and the three published names,
+///  the files that declare a function of the eight names are exactly five,
+///  the shared home,
+///  the three published names,
+///  and one file of a library the plan lifts,
 ///  and the shared home declares the four answers.
 /// Why:
 ///  Debt ledger item 12 exists because 104 one-line byte tests were copied into 81 files.
-///  This fails while any copy but those four stands,
+///  This fails while any copy but those five stands,
 ///  and it fails if the shared home loses one of its four answers.
+///  Each of the four beside the shared home is one the plan keeps:
+///  a published name stays published as one line that calls the shared answer,
+///  and a file of a lifted library keeps its own line because the library may not name the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// expect(declaringFiles()).toEqual(endState());
 /// ```
 #[test]
-fn one_file_holds_the_shared_byte_tests_and_only_the_two_published_names_keep_one() {
+fn the_shared_home_the_three_published_names_and_the_lifted_library_s_own_copy_declare_one() {
     let declaring: Vec<(String, usize)> = declaring_files();
     let expected: Vec<(String, usize)> = end_state();
     // The reading is stated whole in the failure, so a copy that comes back is named by its file.
@@ -312,15 +330,21 @@ fn the_slash_separates_path_parts_and_the_backslash_does_not() {
 /// What:
 ///  The wide answer is true of the four bytes `GIT_SPACE` holds,
 ///  and false of the vertical tab and the form feed,
-///  which are `GIT_CNTRL` in the same table.
+///  which are `GIT_CNTRL` in the same table,
+///  and false of a byte above 127.
 /// Why:
 ///  A class one byte too wide splits a word Git keeps whole and runs a command Git never runs,
 ///  which is the reason the caller that splits an alias value asks it.
+///  The two calls that ask it in `invocation/alias_value.rs` are reached by
+///  `invocation::forwarded_command_tests::alias_values_split_as_git_splits_them`,
+///  which splits `a \t  b` and `  a` and a value that ends in a TAB,
+///  a line feed and a carriage return,
+///  and by `a_value_that_ends_with_whitespace_keeps_gits_empty_last_word`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// for (const byte of [0x20, 0x09, 0x0a, 0x0d]) expect(isGitSpaceByte(byte)).toBe(true);
-/// for (const byte of [0x0b, 0x0c, 0x61]) expect(isGitSpaceByte(byte)).toBe(false);
+/// for (const byte of [0x0b, 0x0c, 0x61, 0xe9]) expect(isGitSpaceByte(byte)).toBe(false);
 /// ```
 #[test]
 fn git_space_is_the_four_bytes_gits_word_split_separates_on() {
@@ -331,7 +355,8 @@ fn git_space_is_the_four_bytes_gits_word_split_separates_on() {
             "{byte} is one of the four bytes GIT_SPACE holds"
         );
     }
-    for byte in [0x0b, 0x0c, 0x61] {
+    // A byte above 127 is no separator either: the class is four bytes and no range.
+    for byte in [0x0b, 0x0c, 0x61, 0xe9] {
         assert!(
             !is_git_space_byte(&byte),
             "{byte} is no separator to Git's word splitting"
