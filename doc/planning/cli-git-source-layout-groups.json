@@ -10224,6 +10224,11 @@
         "the_service_program",
         "service_server_socket_binding"
       ],
+      "service_server_start_by_the_wrapper": [
+        "cli",
+        "asking_the_commit_service_to_save_a_commit",
+        "service_server_start_by_the_wrapper"
+      ],
       "service_server_work_loop": [
         "cli",
         "the_service_program",
