@@ -87,10 +87,13 @@ use std::process::{
     Output,
     Stdio,
 };
-use std::sync::Mutex;
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
+};
+use std::sync::{
+    Arc,
+    Mutex,
 };
 
 /// The unit of the address-space sweeps:
@@ -1133,6 +1136,103 @@ const A_WAIT_GIVES_UP_AFTER: std::time::Duration = std::time::Duration::from_mil
 /// How many callers the control of two waits puts on one fixture.
 const TWO_WAITS: usize = 2;
 
+/// How long the two threads of the copy wait are given to meet at their barrier.
+/// Why thirty seconds:
+///  the other side is a thread this control has already started,
+///  so the wait ends on that thread's arrival and only a thread that died spends this window;
+///  it is the patience a race elsewhere in this crate gives its own barrier for that same reason
+///  (`service/service_busy_tests.rs`'s `A_BARRIER_IS_MET_WITHIN`),
+///  and it is well inside the five minutes the test runner takes to end a test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_BARRIER_IS_MET_WITHIN = 30_000;
+/// ```
+const A_BARRIER_IS_MET_WITHIN: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// What:
+///  `work`'s value,
+///  or nothing when it did not finish within `deadline`;
+///  the thread that runs it is abandoned with the process.
+/// Why:
+///   a barrier's wait has no ending of its own,
+///  and this is where that ending is written as one argument list the source guard reads.
+///   The library holds the same helper (`testing/test_support_wait_bounds.rs`), and this target cannot link it,
+///  because the library is built without `cfg(test)`.
+///  A panic inside the work is the work's own failure and is raised here as itself,
+///  so this deadline cannot be blamed for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = await finishedWithinAt(30_000, () => barrier.wait()); // undefined when the deadline passed
+/// ```
+fn finished_within_at<T: Send + 'static>(
+    deadline: std::time::Duration,
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
+    // What: the two ends of the channel the worker thread answers on: `Sender` writes once, `Receiver` reads once.
+    // Why:  the deadline is a read on this channel, so the worker needs no join and cannot hold this thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [sender, receiver] = channel<Result<T>>();
+    // ```
+    let (sender, receiver) = std::sync::mpsc::channel::<std::thread::Result<T>>();
+    // What: `std::thread::spawn(move || ...)` starts the worker, and `move` hands it the sender it writes on.
+    //       `catch_unwind` turns a panic into a value, and `AssertUnwindSafe` promises the work may be run that way.
+    // Why:  the wait under the deadline is the read below, so the work has to run beside it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // thread.spawn(() => sender.send(tryCatch(work)));
+    // ```
+    std::thread::spawn(move || {
+        // What: the discarded `let` sends the worker's answer and ignores the error of a receiver already gone.
+        // Why:  a deadline that passed drops the receiver, and that is the answer this helper wants.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { sender.send(attempt(work)); } catch { /* the deadline passed */ }
+        // ```
+        let _ = sender.send(std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)));
+    });
+    // What: `recv_timeout` reads the worker's answer and gives up at `deadline`; the `match` reads its three answers:
+    //       a value, a panic carried out of the work, and the deadline.
+    // Why:  a value is the work's own answer, a panic is the work's failure raised as itself, and the deadline is the
+    //       `None` the caller turns into a named failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return receiver.receiveWithin(deadline); } catch (error) { throw error; } // and undefined on the deadline
+    // ```
+    return match receiver.recv_timeout(deadline) {
+        // What: `Ok(Ok(value))` is the worker's own value, wrapped as the present case of `Option`.
+        // Why:  the work finished, so its answer is what this call gives back.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return value; // Some(value)
+        // ```
+        Ok(Ok(value)) => Some(value),
+        // What: `Ok(Err(payload))` is a panic the worker caught, and `resume_unwind` re-raises it here.
+        // Why:  the work's own failure must not read as this deadline's.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw payload;
+        // ```
+        Ok(Err(payload)) => std::panic::resume_unwind(payload),
+        // What: `Err(_passed_or_abandoned)` is the deadline reached, answered as `None`: nothing, and no error text.
+        // Why:  the caller names what it waited for, because only the caller knows it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        Err(_passed_or_abandoned) => None,
+    };
+}
+
 /// What:
 ///  A wait for the copies of a service's stream that gives up leaves the copy it did not see end where a later wait finds
 ///  it,
@@ -1205,6 +1305,15 @@ fn a_wait_that_gives_up_leaves_the_copy_it_did_not_see_end_to_be_waited_for() {
 ///  The two callers are released together by a barrier and not by a sleep,
 /// so whichever reaches the wait first,
 ///  the answer of the other is the one this control judges.
+///  The barrier's own wait has no ending in it,
+///  so each caller waits for it through `finished_within_at` at `A_BARRIER_IS_MET_WITHIN`:
+///  no caller passes before both have counted themselves in,
+///  which is the same release the bare barrier gave,
+///  and a caller that never arrives now fails this control at that window, naming the barrier it did not reach,
+///  instead of holding the whole module until the test runner ends it.
+///  What this gives up:
+///  a rendezvous that is met but takes longer than the window, which a host that starves the second thread past
+///  thirty seconds would make, now fails where the bare barrier waited for it.
 #[test]
 fn two_waits_on_one_fixture_never_answer_that_a_running_copy_ended() {
     let fixture: Fixture = fixture("log-copies-two-waits");
@@ -1214,18 +1323,47 @@ fn two_waits_on_one_fixture_never_answer_that_a_running_copy_ended() {
         crate::support_fixture_service_log::kept_stderr_pipe(fixture.root.as_path())
             .expect("a pipe whose copy the test holds open");
     service.record_a_log_copy(when_the_copy_ends);
-    let together: std::sync::Barrier = std::sync::Barrier::new(TWO_WAITS);
+    // What: `Arc::new(...)` wraps the barrier in a reference counted handle, so each thread can hold one of its own.
+    // Why:  the work handed to `finished_within_at` must outlive this call and so must be `'static`, and `Arc` is the
+    //       sibling of `Rc` that may cross into another thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const together = new Barrier(TWO_WAITS); // held by reference, since TS threads share the object
+    // ```
+    let together: Arc<std::sync::Barrier> = Arc::new(std::sync::Barrier::new(TWO_WAITS));
     let answers: Mutex<Vec<bool>> = Mutex::new(Vec::new());
     let waited_on: &FixtureService = &service;
     std::thread::scope(|scope| {
         for _ in 0..TWO_WAITS {
+            // What: `Arc::clone(&together)` takes another handle to the one barrier, and the two borrowed locals hand
+            //       the scoped thread what it reads and writes after the rendezvous.
+            // Why:  one barrier is what makes the two callers meet, and the answers and the service outlive this loop.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const atTheSeam = together;
+            // ```
             let (at_the_seam, collected, waited): (
-                &std::sync::Barrier,
+                Arc<std::sync::Barrier>,
                 &Mutex<Vec<bool>>,
                 &FixtureService,
-            ) = (&together, &answers, waited_on);
+            ) = (Arc::clone(&together), &answers, waited_on);
             scope.spawn(move || {
-                let _released: std::sync::BarrierWaitResult = at_the_seam.wait();
+                // What: `finished_within_at(...)` runs the arrival on a thread of its own and answers `Some` once both
+                //       callers have arrived; `.is_some()` is false when the window ended with one of them away.
+                // Why:  the barrier never returns on its own, so this is the ending the wait is given, and a caller
+                //       that never arrives fails this control by name at the window rather than holding the module.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // assert(finishedWithinAt(A_BARRIER_IS_MET_WITHIN, () => atTheSeam.wait()) !== undefined);
+                // ```
+                assert!(
+                    finished_within_at(A_BARRIER_IS_MET_WITHIN, move || return at_the_seam.wait())
+                        .is_some(),
+                    "the second wait reached the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
+                );
                 let answered: bool = waited.settle_the_service_log(A_WAIT_GIVES_UP_AFTER);
                 collected.lock().expect("the answers").push(answered);
             });

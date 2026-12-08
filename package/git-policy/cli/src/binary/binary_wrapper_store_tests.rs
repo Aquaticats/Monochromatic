@@ -46,6 +46,7 @@ use std::sync::atomic::{
     Ordering,
 };
 use std::sync::{
+    Arc,
     Barrier,
     OnceLock,
 };
@@ -120,30 +121,158 @@ fn the_name_of_a_build_is_its_content() {
 /// How many callers ask for a build's name at the same moment.
 const NAME_CALLERS: usize = 4;
 
-/// How long the first read waits for the other callers to have asked;
-/// the wait ends sooner,
+/// How long the first read waits for the other callers to have asked,
+/// and how long the barrier before it waits for them to have arrived;
+/// both waits end sooner,
 /// as soon as they have,
 /// and
-/// only a caller that never arrives makes it run out.
+/// only a caller that never arrives makes them run out.
 const ARRIVAL_DEADLINE: Duration = Duration::from_secs(2);
+
+/// What:
+///  `work`'s value,
+///  or nothing when it did not finish within `deadline`;
+///  the thread that runs it is abandoned with the process.
+/// Why:
+///   a barrier's wait has no ending of its own,
+///  and this is where that ending is written as one argument list the source guard reads.
+///   The library holds the same helper (`testing/test_support_wait_bounds.rs`), and this target cannot link it,
+///  because the library is built without `cfg(test)`.
+///  A panic inside the work is the work's own failure and is raised here as itself,
+///  so this deadline cannot be blamed for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = await finishedWithinAt(2_000, () => barrier.wait()); // undefined when the deadline passed
+/// ```
+fn finished_within_at<T: Send + 'static>(
+    deadline: Duration,
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
+    // What: the two ends of the channel the worker thread answers on: `Sender` writes once, `Receiver` reads once.
+    // Why:  the deadline is a read on this channel, so the worker needs no join and cannot hold this thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [sender, receiver] = channel<Result<T>>();
+    // ```
+    let (sender, receiver) = std::sync::mpsc::channel::<std::thread::Result<T>>();
+    // What: `std::thread::spawn(move || ...)` starts the worker, and `move` hands it the sender it writes on.
+    //       `catch_unwind` turns a panic into a value, and `AssertUnwindSafe` promises the work may be run that way.
+    // Why:  the wait under the deadline is the read below, so the work has to run beside it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // thread.spawn(() => sender.send(tryCatch(work)));
+    // ```
+    std::thread::spawn(move || {
+        // What: the discarded `let` sends the worker's answer and ignores the error of a receiver already gone.
+        // Why:  a deadline that passed drops the receiver, and that is the answer this helper wants.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { sender.send(attempt(work)); } catch { /* the deadline passed */ }
+        // ```
+        let _ = sender.send(std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)));
+    });
+    // What: `recv_timeout` reads the worker's answer and gives up at `deadline`; the `match` reads its three answers:
+    //       a value, a panic carried out of the work, and the deadline.
+    // Why:  a value is the work's own answer, a panic is the work's failure raised as itself, and the deadline is the
+    //       `None` the caller turns into a named failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return receiver.receiveWithin(deadline); } catch (error) { throw error; } // and undefined on the deadline
+    // ```
+    return match receiver.recv_timeout(deadline) {
+        // What: `Ok(Ok(value))` is the worker's own value, wrapped as the present case of `Option`.
+        // Why:  the work finished, so its answer is what this call gives back.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return value; // Some(value)
+        // ```
+        Ok(Ok(value)) => Some(value),
+        // What: `Ok(Err(payload))` is a panic the worker caught, and `resume_unwind` re-raises it here.
+        // Why:  the work's own failure must not read as this deadline's.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw payload;
+        // ```
+        Ok(Err(payload)) => std::panic::resume_unwind(payload),
+        // What: `Err(_passed_or_abandoned)` is the deadline reached, answered as `None`: nothing, and no error text.
+        // Why:  the caller names what it waited for, because only the caller knows it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        Err(_passed_or_abandoned) => None,
+    };
+}
 
 /// However many callers ask for the name of a build at once,
 /// the build is read once:
 /// the first read is held open
 /// until every caller has asked,
 /// so a caller that would start a read of its own has started it.
+///  The barrier's own wait has no ending in it,
+///  so every caller waits for it through `finished_within_at` at `ARRIVAL_DEADLINE`,
+///  the window the read below is given:
+///  no caller passes before all `NAME_CALLERS` have counted themselves in,
+///  which is the same release the bare barrier gave,
+///  and a caller that never arrives fails this control at that one window, naming the barrier it did not reach,
+///  instead of holding the whole module until the test runner ends it.
+///  What this gives up:
+///  a rendezvous that is met but takes longer than the window, which a host that starves a caller past two seconds
+///  would make, now fails where the bare barrier waited for it.
 #[test]
 fn callers_that_ask_together_for_the_name_of_a_build_read_it_once() {
     let cell: OnceLock<BuildName> = OnceLock::new();
     let (reads, arrived): (AtomicUsize, AtomicUsize) = (AtomicUsize::new(0), AtomicUsize::new(0));
-    let start: Barrier = Barrier::new(NAME_CALLERS);
+    // What: `Arc::new(...)` wraps the barrier in a reference counted handle, so each caller can hold one of its own.
+    // Why:  the work handed to `finished_within_at` must outlive this control's loop and so must be `'static`, and
+    //       `Arc` is the sibling of `Rc` that may cross into another thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const start = new Barrier(NAME_CALLERS); // held by reference, since TS threads share the object
+    // ```
+    let start: Arc<Barrier> = Arc::new(Barrier::new(NAME_CALLERS));
     let names: Vec<String> = std::thread::scope(|scope| {
         let handles: Vec<_> = (0..NAME_CALLERS)
             .map(|_| {
-                return scope.spawn(|| {
-                    start.wait();
+                // What: `Arc::clone(&start)` takes another handle to the one barrier, and the three borrowed locals
+                //       hand the scoped closure what it reads and writes after the rendezvous.
+                // Why:  one barrier is what makes the callers meet, and the cell, the counters and the answers outlive
+                //       this loop.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const atTheStart = start;
+                // ```
+                let at_the_start: Arc<Barrier> = Arc::clone(&start);
+                let arrived: &AtomicUsize = &arrived;
+                let reads: &AtomicUsize = &reads;
+                let cell: &OnceLock<BuildName> = &cell;
+                return scope.spawn(move || {
+                    // What: `finished_within_at(...)` runs the arrival on a thread of its own and answers `Some` once
+                    //       all `NAME_CALLERS` have arrived; `.is_some()` is false when the window ended with one away.
+                    // Why:  the barrier never returns on its own, so this is the ending the wait is given, and a
+                    //       caller that never arrives fails this control by name at the window rather than holding it.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // assert(finishedWithinAt(ARRIVAL_DEADLINE, () => atTheStart.wait()) !== undefined);
+                    // ```
+                    assert!(
+                        finished_within_at(ARRIVAL_DEADLINE, move || return at_the_start.wait())
+                            .is_some(),
+                        "every caller reached the barrier within {ARRIVAL_DEADLINE:?}"
+                    );
                     arrived.fetch_add(1, Ordering::SeqCst);
-                    return name_once(&cell, || {
+                    return name_once(cell, || {
                         reads.fetch_add(1, Ordering::SeqCst);
                         let deadline: std::time::Instant =
                             std::time::Instant::now() + ARRIVAL_DEADLINE;
