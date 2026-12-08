@@ -19,6 +19,9 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
+/// The patience a clock of a push runs under,
+///  which the program fills with its two windows.
+use crate::push::push_progress::Patience;
 use std::ffi::{
     OsStr,
     OsString,
@@ -243,6 +246,28 @@ pub fn connected_window(environment: &[(OsString, OsString)]) -> Duration {
                 return positive_seconds(CONNECTED_WINDOW_VARIABLE, value.as_os_str());
             });
     return named.unwrap_or(crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW);
+}
+
+/// What:
+///  The patience a push runs under,
+///  from the environment the command was started with:
+///  the stall window a person set,
+///  and the connected window this release fixes.
+/// Why:
+///   Both windows are the program's figures,
+///  and the clock that judges a push is a library's job,
+///  so the program reads them here and hands them in as one value:
+///  a library that read the variable itself could not be lifted beside another program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ({ kind: 'progress', stallMs: pushDeadline(env), connectedMs: connectedWindow(env) })
+/// ```
+pub fn push_patience(environment: &[(OsString, OsString)]) -> Patience {
+    return Patience::Progress {
+        stall: push_deadline(environment),
+        connected: connected_window(environment),
+    };
 }
 
 /// Remove exactly one trailing `\n` or `\r\n`,

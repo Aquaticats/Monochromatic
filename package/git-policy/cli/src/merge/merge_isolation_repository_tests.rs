@@ -28,11 +28,40 @@ use crate::merge::merge_second_pass::tests::{
     corpus,
     tracked,
 };
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran `mkfifo` with no ceiling held the whole suite when that program never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+/// What:
+///  `wait_within` waits for a child this control started itself,
+///  for no longer than the ceiling it is given,
+///  and at that ceiling kills the child and answers an error naming what was left running.
+/// Why:
+///  A control that waited on Git with no ceiling held the whole suite when Git never ended
+///  (issue 6436),
+///  and the ceiling this helper is given is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
@@ -45,6 +74,23 @@ use crate::worktree::worktree_identity::resolve_worktree_identity;
 use std::ffi::OsString;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
+
+/// What:
+///  How long one command of this control may run before the wait ends it.
+/// Why:
+///  The crate gives one command of a control sixty seconds
+///  (`FIXTURE_GIT_BOUND`,
+///  `testing/fixture_git_query_bounds.rs`),
+///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
+///  4.74 s;
+///  `mkfifo` writes one directory entry and answers in milliseconds,
+///  and a program that has not answered in this long is a child the control would otherwise hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN = FIXTURE_GIT_BOUND; // 60 s
+/// ```
+const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN: std::time::Duration = FIXTURE_GIT_BOUND;
 
 /// A session over the repository at `repo`,
 /// the way `attempt` makes one.
@@ -208,7 +254,11 @@ fn unmerge(
     )
     .expect("entries written");
     assert!(
-        child.wait().expect("git finishes").success(),
+        // What: `wait_within` reaps this Git under `FIXTURE_GIT_BOUND`, so a Git that never ends fails this control
+        //       instead of holding the run.
+        wait_within(child, FIXTURE_GIT_BOUND)
+            .expect("git finishes")
+            .success(),
         "the entries of {path} were written"
     );
 }
@@ -1058,10 +1108,13 @@ fn a_pipe_over_a_tracked_path_the_merge_changes(name: &str) -> (PathBuf, PathBuf
 /// ```
 #[cfg(unix)]
 fn a_named_pipe(path: &Path) {
-    let made: std::process::ExitStatus = std::process::Command::new("mkfifo")
-        .arg(path)
-        .status()
-        .expect("mkfifo");
+    let mut mkfifo: std::process::Command = std::process::Command::new("mkfifo");
+    mkfifo.arg(path);
+    // What: the pipe is made under this control's own ceiling, so an `mkfifo` that never answers fails here.
+    let made: std::process::ExitStatus =
+        output_of_within_bound(&mut mkfifo, A_COMMAND_OF_THIS_CONTROL_IS_GIVEN)
+            .expect("mkfifo")
+            .status;
     assert!(made.success(), "mkfifo must create {}", path.display());
 }
 
@@ -1888,7 +1941,7 @@ fn the_scan_sees(
     let Ok(Some(metadata)) = crate::lock::index_lock_evidence::read_lock_metadata(lock) else {
         return false;
     };
-    let seen = crate::lock::index_lock_holders::scan_platform_holders_bounded(
+    let seen = crate::lock::index_lock_evidence::the_bounded_holder_scan(
         lock,
         metadata.device,
         metadata.inode,

@@ -18,6 +18,16 @@
 //! const unmerged = await listUnmergedIndexPaths({ gitPath, cwd, indexPath });
 //! ```
 
+// What:
+//  Whether one byte is the NUL byte that ends each record of a `-z` listing.
+//  `&u8` borrows the byte,
+// as `split` hands it over.
+// Why:
+//   `split` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// What:
 ///  The one Git start of a private-index step.
 use crate::commit::commit_index_private_git::private_git;
@@ -44,20 +54,6 @@ use crate::transaction::transaction_git_request_and_reply_types::{
 };
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
-/// What:
-///  Whether one byte is the NUL byte that ends each record of a `-z` listing.
-///  `&u8` borrows the byte,
-/// as `split` hands it over.
-/// Why:
-///   `split` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNulByte = (byte: number) => byte === 0;
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// What:
 ///  Whether one byte is the tab that separates the stage columns from the path in `git ls-files -u`.

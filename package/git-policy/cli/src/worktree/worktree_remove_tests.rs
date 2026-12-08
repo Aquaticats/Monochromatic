@@ -26,10 +26,7 @@ use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_create_at,
     subvolume_id,
 };
-use crate::subvolume::fs_btrfs_test_support::{
-    btrfs_fixture,
-    removal_allowed,
-};
+use crate::subvolume::fs_btrfs_test_support::removal_allowed;
 use crate::testing::disposable_test_folders::{
     age,
     remove,
@@ -37,6 +34,7 @@ use crate::testing::disposable_test_folders::{
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_command_facts::RemovePlan;
 use std::path::{

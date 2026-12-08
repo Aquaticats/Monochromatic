@@ -15,12 +15,6 @@
 //! const sharedPrefixLength = (left: string, right: string): number => ...;
 //! ```
 
-/// Whether `byte` is zero,
-/// the separator between pack names in a multi-pack-index.
-pub(crate) fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
-}
-
 /// Whether `byte` is an ASCII hexadecimal digit.
 pub(crate) fn is_hex_digit(byte: u8) -> bool {
     return byte.is_ascii_hexdigit();

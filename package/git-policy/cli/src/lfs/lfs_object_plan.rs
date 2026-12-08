@@ -71,7 +71,15 @@ pub fn narrow_plan(
 /// The readers' side of the narrowing.
 #[cfg(unix)]
 mod unix {
+    // What:
+    //  Whether one byte is the line feed that ends the first line of a tag object.
+    // Why:
+    //   `split` takes this answer by path where a closure would otherwise stand,
+    //  and the line ends the object's kind before its bytes are read.
+    //
+    // The answer is the shared one: `is_line_feed_byte`.
     use crate::foundation::diagnostic_log::debug;
+    use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
     use crate::lfs::lfs_pointer_scan::{
         SCAN_BUDGET,
         new_pointer_objects,
@@ -97,13 +105,6 @@ mod unix {
 
     /// How many tag objects are followed to a commit.
     const PEEL_LIMIT: usize = 5;
-
-    /// Whether one byte is the line feed that ends the first line of a tag object.
-    /// `&u8` borrows the byte,
-    /// as `split` hands it over.
-    fn is_line_feed_byte(byte: &u8) -> bool {
-        return *byte == b'\n';
-    }
 
     /// Whether a typed ref name is made only of slash-separated,
     /// non-empty parts of letters,

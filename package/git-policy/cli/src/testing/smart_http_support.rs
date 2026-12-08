@@ -22,7 +22,12 @@
 #![cfg(unix)]
 
 use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
 use std::collections::HashMap;
+use std::ffi::OsString;
 use std::io::{
     BufRead,
     BufReader,
@@ -37,16 +42,24 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::{
-    Command,
-    Stdio,
-};
 use std::sync::Arc;
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
 use std::thread::JoinHandle;
+
+/// How long one `git http-backend` request of this server may run before it is given up on.
+/// Why four times `FIXTURE_GIT_BOUND`:
+///  this window is the control's own stand-in and never the code's promise,
+///  so it is stated as a multiple of the bound the crate owes:
+///  the longest a control makes a backend stay silent is 65 s
+///  (`FORMER_LOW_SPEED_SECONDS` plus `PAST_THE_CUTOFF` in `push/push_slow_server_tests.rs`,
+///  the control that proves a push waits past the low-speed cutoff),
+///  and four times sixty is more than three times that silence and still under the harness's own five minutes,
+///  so a backend that never answers fails this control by name before the harness ends the run.
+const A_REQUEST_IS_GIVEN_UP_AT: std::time::Duration =
+    std::time::Duration::from_secs(FIXTURE_GIT_BOUND.as_secs() * 4);
 
 /// A running server:
 /// the port it listens on,
@@ -194,40 +207,55 @@ fn serve(
         bytes
     };
     let (path, query): (&str, &str) = target.split_once('?').unwrap_or((target, ""));
-    let mut cgi: Command = Command::new(REAL_GIT);
-    cgi.arg("http-backend")
-        .env_clear()
-        .env("PATH", "/usr/bin:/bin")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .env("GIT_PROJECT_ROOT", project_root)
-        .env("GIT_HTTP_EXPORT_ALL", "1")
-        .env("REQUEST_METHOD", method)
-        .env("PATH_INFO", path)
-        .env("QUERY_STRING", query)
-        .env("CONTENT_LENGTH", body.len().to_string())
-        .env("REMOTE_ADDR", "127.0.0.1")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+    // The CGI environment, as the pairs the bounded query takes.
+    let mut environment: Vec<(OsString, OsString)> = vec![
+        (OsString::from("PATH"), OsString::from("/usr/bin:/bin")),
+        (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
+        (
+            OsString::from("GIT_CONFIG_GLOBAL"),
+            OsString::from("/nonexistent-global-config"),
+        ),
+        (
+            OsString::from("GIT_PROJECT_ROOT"),
+            project_root.as_os_str().to_os_string(),
+        ),
+        (OsString::from("GIT_HTTP_EXPORT_ALL"), OsString::from("1")),
+        (OsString::from("REQUEST_METHOD"), OsString::from(method)),
+        (OsString::from("PATH_INFO"), OsString::from(path)),
+        (OsString::from("QUERY_STRING"), OsString::from(query)),
+        (
+            OsString::from("CONTENT_LENGTH"),
+            OsString::from(body.len().to_string()),
+        ),
+        (OsString::from("REMOTE_ADDR"), OsString::from("127.0.0.1")),
+    ];
     if let Some(kind) = headers.get("content-type") {
-        cgi.env("CONTENT_TYPE", kind);
+        environment.push((OsString::from("CONTENT_TYPE"), OsString::from(kind)));
     }
     if let Some(protocol) = headers.get("git-protocol") {
-        cgi.env("GIT_PROTOCOL", protocol);
+        environment.push((OsString::from("GIT_PROTOCOL"), OsString::from(protocol)));
     }
-    // The backend is started through `spawn_owned`, so a request that returns early leaves no
-    // `git http-backend` holding this process's output open.
-    let Ok(mut child) = crate::testing::test_process_owner::spawn_owned(&mut cgi) else {
+    // What:
+    //  the backend is one query of real Git, so it goes through `real_git_within`: the request's body is written on a
+    //  thread of the helper's own, both its pipes are drained beside it, and `A_REQUEST_IS_GIVEN_UP_AT` ends a backend
+    //  that never answers.
+    // Why not `spawn_owned` and `wait_with_output`:
+    //  that wait had no end, so one request the hidden Git never finished held the server's thread for ever, and the
+    //  helper's own start already owns the query's process group.
+    let words: [OsString; 1] = [OsString::from("http-backend")];
+    let answer: QueryAnswer = real_git_within(
+        Path::new(REAL_GIT),
+        None,
+        environment.as_slice(),
+        words.as_slice(),
+        Some(body.as_slice()),
+        A_REQUEST_IS_GIVEN_UP_AT,
+    );
+    if answer.ending != QueryEnding::Itself || answer.held_open {
+        // The request the client made gets no answer, as a backend that ended at its bound answered none.
         return;
-    };
-    if let Some(mut input) = child.stdin.take() {
-        let _written = input.write_all(&body);
     }
-    let Ok(finished) = child.wait_with_output() else {
-        return;
-    };
-    let output: Vec<u8> = finished.stdout;
+    let output: Vec<u8> = answer.output.stdout;
     let split: usize = output
         .windows(4)
         .position(|window| {

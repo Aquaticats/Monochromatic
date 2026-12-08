@@ -17,13 +17,13 @@
 use super::*;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::subvolume_remove_around_look::BoundaryLook;
 use crate::subvolume::subvolume_remove_around_look::look_for_boundaries;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use std::os::unix::fs::{
     MetadataExt,
     PermissionsExt,

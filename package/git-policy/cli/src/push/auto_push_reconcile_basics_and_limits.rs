@@ -48,7 +48,7 @@ use crate::push::one_push_attempt_and_its_failure::{
     PushAttempt,
     SingleFlightError,
 };
-use crate::push::push_progress::push_patience;
+use crate::push::push_deadline_and_patience_settings::push_patience;
 use crate::service::journald_native::CLIENT_IDENTIFIER;
 use crate::service::journald_native_the_fields_of_one_entry::IDENTIFIER;
 use crate::worktree::inner_git_words::record_text;

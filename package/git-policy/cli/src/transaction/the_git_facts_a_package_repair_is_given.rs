@@ -26,6 +26,12 @@
 //! const common = await commonDirectory(git, destination);
 //! ```
 
+// Whether one byte is the NUL byte that ends each path of `git ls-files -z`.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// The refusal a job of the blocking pool answers with.
 use crate::foundation::blocking_job::BlockingJobError;
 /// The runner that does a blocking job on the pool or in this thread.
@@ -50,13 +56,6 @@ use std::path::{
 /// The repair holds its own copy of the name (`package_repair_cargo_workspaces::MANIFEST`),
 /// because a library of its own owns no fact of this program.
 const MANIFEST_FILE_NAME: &str = "Cargo.toml";
-
-/// Whether one byte is the NUL byte that ends each path of `git ls-files -z`.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// What:
 ///  The directories of the tracked `Cargo.toml` files in one `git ls-files -z` listing.
