@@ -1,0 +1,80 @@
+{
+  "native/checkout_propagation/checkout_mount_checks.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "checkout_mount_checks",
+    "why": "The checks the private-propagation step makes before it changes a mount, and both root modes that decide about attaches call that step at their head, so it joins the root modes and their sweep."
+  },
+  "native/checkout_propagation/mount_descriptor_read.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "mount_descriptor_read",
+    "why": "One mount's facts as the kernel reports them for an open descriptor, which the private-propagation step reads before it sets a mount private, so it joins the root modes and their sweep."
+  },
+  "native/checkout_propagation/mount_propagation_set.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "mount_propagation_set",
+    "why": "One mount's propagation as three flags, the words the record carries for them and the reading of a mount table row's tags, all of the propagation step a root mode calls, so it joins the root modes and their sweep."
+  },
+  "native/checkout_propagation/propagation_calls.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "propagation_calls",
+    "why": "The kernel acts the propagation step makes, behind the one seam a control answers, so it joins the root modes and their sweep that call the step."
+  },
+  "native/checkout_propagation/propagation_record.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "propagation_record",
+    "why": "The propagation record one root run publishes and the text its file holds, so it joins the root modes and their sweep that file it."
+  },
+  "native/checkout_propagation/propagation_record_file.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "propagation_record_file",
+    "why": "Where one run's propagation record lives and how it is published and proved, so it joins the root modes and their sweep that write it."
+  },
+  "native/checkout_propagation/propagation_record_file_refusals.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "propagation_record_file_refusals",
+    "why": "Why the propagation record's directory or its file could not be used, with the sentence a person reads, so it joins the root modes and their sweep."
+  },
+  "native/checkout_propagation/propagation_record_parse.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "propagation_record_parse",
+    "why": "The parser of the propagation record, which the boot mode reads back before it attaches anything, so it joins the root modes and their sweep."
+  },
+  "native/checkout_propagation/propagation_step.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "propagation_step",
+    "why": "The private-propagation step itself in the accepted design's order, which both root modes call first, so it joins the root modes and their sweep."
+  },
+  "native/checkout_propagation/propagation_step_names.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "propagation_step_names",
+    "why": "What one run of the propagation step names, its places, its answer and its refusal, so it joins the root modes and their sweep that call the step."
+  },
+  "native/checkout_propagation/propagation_step_records.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "propagation_step_records",
+    "why": "The records the propagation step files and the one line a mode says about its answer, so it joins the root modes and their sweep that print them."
+  },
+  "native/checkout_propagation/propagation_words.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "propagation_words",
+    "why": "The propagation record's own names, keys, bounds and outcome words, so it joins the root modes and their sweep that write and read that record."
+  },
+  "native/checkout_propagation/shared_mounts_beneath.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "shared_mounts_beneath",
+    "why": "The count and the first names of the shared mounts beneath the checkout, which the propagation step reports before it repairs the setting, so it joins the root modes and their sweep."
+  }
+}
