@@ -10,22 +10,29 @@
  `the-crate-split-rounds-left-placements.ts`.
 
  The two parts of the goal a reading of a path needs beside a row are read by modules of their own, which this file
- joins into the one answer the rounds share: the group each target folder of the program stands under
- (`the-crate-split-rounds-left-groups-of-program-folders.ts`) and the decision about which libraries the split lifts
- (`the-crate-split-rounds-left-lifted-libraries.ts`).
+ joins into the one answer the rounds share: the shelf each target folder stands under after the move, read from the file
+ the project decides it in (`the-crate-split-rounds-left-where-each-target-folder-stands.ts`), and the decision about
+ which libraries the split lifts (`the-crate-split-rounds-left-lifted-libraries.ts`).
+
+ The shelf is read from the project's own file and from nowhere else. The older group map
+ `after_adopted_crates.program_groups` of the planning data names a group for some program folders and for no library,
+ spells no crate name as a folder, and gives no interim place to a folder of a folded library, so a tree the tool that
+ moves folders has moved by the newer file cannot be read as done by it. That map still stands in the planning data as
+ the record of the move the project made, and no reading of this command asks it anything.
  */
 import { join, } from 'node:path';
 
 import { decidedRowsOf, } from './the-crate-split-rounds-left-decided-rows.ts';
-import { groupsOfProgramFolders, } from './the-crate-split-rounds-left-groups-of-program-folders.ts';
-import { liftedLibrariesIn, } from './the-crate-split-rounds-left-lifted-libraries.ts';
 import {
   type PlacementData,
   type PlacementRow,
+  type WhereEachTargetFolderStands,
   isAnObject,
   memberOf,
   rowOf,
 } from './the-crate-split-rounds-left-data-shapes.ts';
+import { liftedLibrariesIn, } from './the-crate-split-rounds-left-lifted-libraries.ts';
+import { whereEachTargetFolderStandsOf, } from './the-crate-split-rounds-left-where-each-target-folder-stands.ts';
 import {
   PLACEMENT_DATA,
   type ReadingContext,
@@ -169,13 +176,21 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
   const after = parsed.after_the_reformat;
   if (!isAnObject(after,))
     throw new Error(`${PLACEMENT_DATA} holds no after_the_reformat object`,);
+  /**
+   Where each target folder stands after the move, and the refusal when the file that names it could not be read.
+   */
+  const stands: {
+    readonly stands?: WhereEachTargetFolderStands;
+    readonly problem?: string
+  } = await whereEachTargetFolderStandsOf(context,);
   return {
     placements: rowsIn({
       holder: after,
       name: 'placements',
     },),
     folderTargets: folderTargetsIn(after,),
-    groups: groupsOfProgramFolders({ data: parsed, },),
+    ...(stands.stands === undefined ? {} : { stands: stands.stands, }),
+    ...(stands.problem === undefined ? {} : { standsProblem: stands.problem, }),
     decided: await decidedRowsOf(context,),
     ...await liftedLibrariesIn(context,),
   };
