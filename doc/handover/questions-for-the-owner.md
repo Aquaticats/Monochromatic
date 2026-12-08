@@ -352,6 +352,33 @@ under the section named.
   which quotes a Rust path that the branch scan reads as a network address,
   was excused by name so that the command printing the loops could merge;
   a commit message on a pushed branch cannot be changed.
+- Until the commit that takes the `native` level out of the tree has merged,
+  no round that changes the crate's Rust or its two layout allow lists is merged
+  (section "Until the level has left:
+  which merges wait,
+  what the landing is not held for,
+  and what the gate's rounds are held to",
+  added 2026-12-08T04:08:04-05:00).
+  Data,
+  the TypeScript of the split's commands,
+  documents and other packages merge as before.
+  A Rust round that ends meanwhile gets a first read with no merge.
+  The landing is not held for the linter's findings in the moving tool's TypeScript files.
+- Three briefs of round 5 were started ahead of the brief they waited for,
+  after the session measured the files each pair shares
+  (the same section).
+- A round of the split's command is sent back when its own rule lets a real defect go uncounted,
+  even where no file of the tree holds the shape
+  (the same section).
+  Two rounds were sent back for that,
+  and one brief was written for a third shape that stood on `main` already.
+- The wording of round 5's line changed with the merge `5bb2503b2f`,
+  and no number in it;
+  the session accepted it
+  (the same section).
+- Two unit test files of the package were red on `main`,
+  and a brief mends each
+  (the same section).
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
