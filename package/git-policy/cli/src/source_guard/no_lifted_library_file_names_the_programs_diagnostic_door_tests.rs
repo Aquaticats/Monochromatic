@@ -15,7 +15,7 @@
 //!  The split's method counts exactly this
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
 //!  section "The crate split":
-//!  "for every surviving library,
+//!  "for every file of a surviving library,
 //!  every use of a file that goes into the program is printed with the item names,
 //!  and the run reports how many there are.
 //!  A surviving library must show none").
