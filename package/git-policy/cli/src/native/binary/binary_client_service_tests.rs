@@ -281,8 +281,9 @@ fn a_commit_git_builds_prints_one_summary_line_and_quiet_prints_none() {
         let mut arguments: Vec<&str> = vec!["commit"];
         arguments.extend_from_slice(options);
         arguments.extend_from_slice(&["--cleanup=scissors", "-m", "silent", "--", "a.txt"]);
-        let mut command: Command = served(&fixture, &repo, name.as_str(), arguments.as_slice());
-        let quiet: Output = output_of_within_bound(&mut command, commit_ceiling())
+        let mut quiet_command: Command =
+            served(&fixture, &repo, name.as_str(), arguments.as_slice());
+        let quiet: Output = output_of_within_bound(&mut quiet_command, commit_ceiling())
             .expect("the wrapped commit runs");
         assert!(
             quiet.status.success(),
@@ -315,14 +316,14 @@ fn a_root_commit_and_a_detached_head_are_worded_as_git_words_them() {
     );
     let name: String = format!("client-states-{}", std::process::id());
     let _service: Running = start(&fixture, name.as_str());
-    let mut command: Command = served(
+    let mut root_command: Command = served(
         &fixture,
         &unborn,
         name.as_str(),
         &["commit", "-m", "the root", "--", "a.txt"],
     );
     let first: Output =
-        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
+        output_of_within_bound(&mut root_command, commit_ceiling()).expect("the wrapped commit runs");
     assert!(
         first.status.success(),
         "{}",
@@ -347,14 +348,14 @@ fn a_root_commit_and_a_detached_head_are_worded_as_git_words_them() {
         &["checkout", "--quiet", "--detach"],
     );
     std::fs::write(unborn.join("a.txt"), b"first\nsecond\n").expect("edit");
-    let mut command: Command = served(
+    let mut detached_command: Command = served(
         &fixture,
         &unborn,
         name.as_str(),
         &["commit", "-m", "adrift", "--", "a.txt"],
     );
-    let detached: Output =
-        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
+    let detached: Output = output_of_within_bound(&mut detached_command, commit_ceiling())
+        .expect("the wrapped commit runs");
     assert!(
         detached.status.success(),
         "{}",
