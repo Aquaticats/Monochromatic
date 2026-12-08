@@ -976,7 +976,7 @@ in place of this crate's parts.
 so the kernel's own answer reaches the parts below
 (issue 6773).
 
-Every start this crate cannot make prints three parts on standard error
+A start this crate cannot make prints three parts on standard error
 and ends with status 126,
 each part on a line of its own,
 in that order:
@@ -987,10 +987,34 @@ search-shadow: what to do: <what to check>
 search-shadow: exit status: <what the number means>
 ```
 
-The shape is `pnpm-shadow`'s for the same event
-(`package/pnpm-shadow/cli/README.md`,
-"The three parts of a refused start"),
-so a person meets the same parts whichever shadow refuses.
+A fault this crate has no sentence for prints two of those parts,
+the cause and the status,
+with no part naming a repair,
+so a start it cannot make prints two parts or three.
+
+The shape is `pnpm-shadow`'s for the same event,
+and `pnpm-shadow` prints these same three parts for a refused start of its own,
+with its own program's name in the label and its tool's name in place of this one
+(`package/pnpm-shadow/cli/src/refused_start.rs`,
+`the_message`),
+so a person who meets either of the two shadows reads the same parts.
+The two other shadows this project ships do not print them yet (read on 2026-12-07):
+`cargo-shadow` prints its cause and then a status part of its own,
+which says three things:
+the number,
+the shell convention,
+and that nothing of the tool ran.
+It names `cargo` where this part names the tool the person typed,
+and it prints no repair part before them,
+so every refusal of that shadow is two parts
+(`package/cargo-shadow/cli/src/refused_start.rs`,
+`printed`),
+and `mpm-shadow` prints three parts for a start its own launcher mode meets,
+whose status part says the number and the shell convention and leaves out that nothing of the tool ran,
+and a longer message of its own parts for a start its shadow mode meets,
+with that same sentence indented and a separate part saying what completed
+(`package/mpm-shadow/cli/src/start_failure.rs`,
+`exit_status_sentence`).
 The parts are built in `src/refused_start.rs`
 and written by one function that gives each part its own line end,
 so a line break inside a part (one a path or the system's own words holds)
@@ -1031,7 +1055,8 @@ chosen from the causes this crate can tell apart:
 - The chosen file turned out to be a shadow.
   The second part names the shadow and says to put the real tool first on PATH.
 
-The third part is the one `pnpm-shadow` prints for the same event.
+The third part is the one `pnpm-shadow` prints for the same event,
+with this shadow's name in its label and the typed tool's name where that shadow names `pnpm`.
 It says that the command reports `126`,
 the shell convention for a program that was found and could not be started,
 rather than a status of the tool's own,

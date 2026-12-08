@@ -1,0 +1,185 @@
+# Report: the survey of which names count as understood for issue 574
+
+**Unapproved and non-final.**
+Read-only round; it decides nothing and the owner declares completion.
+The run was ended once by a provider's server error and resumed on the same tree; nothing of the task changed with it.
+
+Worktree: `/home/user/Monochromatic/.claude/worktrees/pi-survey-issue-574-which-names-count-as-understood-candidate-word-lists-measured-on-the-repositorys-own-branch-and-worktree-names`,
+branch `docs/survey-issue-574-which-names-count-as-understood-candidate-word-lists-measured-on-the-repositorys-own-branch-and-worktree-names`,
+fast-forwarded from `main` `aac197c6b8bb3166ca9ee0630ee7433761babec5` (2026-12-02T22:12:56-05:00) before the
+count was re-run, and every number is from that tree; the first reading, on `27ebe5759424`, is kept beside it as
+`measurement-summary-at-27ebe5759424.json` and the others so named.
+No file of the repository was changed and nothing was committed: the branch's own tree is `main`'s,
+so there is no change to commit, and the page the task asks for lives in this run's `keep/` folder.
+That is the one place the brief and the resume instruction meet: the brief forbids any write outside `keep/`,
+so the resume instruction's "commit what stands" had nothing to name.
+
+Deliverables, all in the run's own scratch folder, under its `keep/`:
+
+- `measurement.md`: steps 1 to 5 of the task, each number with the command that gives it.
+- `question.md`: step 6, the owner's question in the form of the kept draft.
+- `report.md`: this page.
+- the scripts the numbers come from: `collect-names.ts`, `split-segments.ts`, `build-repository-vocabulary.ts`,
+  `generate-hunspell-list.ts`, `measure-candidates.ts`, `classify-segments.ts`, `judge-short-segments.ts`,
+  `measure-with-must-pass-tokens.ts`, `split-allowlists.ts`, `build-table.ts`, `check-quotations.ts`.
+- the lists and the tables: `names-by-source.tsv`, `segments.tsv`, `segment-verdicts.tsv`,
+  `short-segment-judgements.tsv`, `unknown-under-*.tsv`, `allowlist-under-*.tsv`, `allowlist-shapes.tsv`,
+  `table-of-candidates.tsv`, `measurement-summary.json`, `false-flag-summary.json`, `miss-summary.json`,
+  and `lists/` (every word list read, with its sha256 below).
+- the logs: one `log-*` file for each command that made a number, `issue-574-body.json`, `issue-574.txt`,
+  `merge-subjects.txt`, `evidence/` (every licence, manifest and package record read).
+
+## The counts, in one place
+
+**3,058 distinct names**, by source: `branch-local` 1,287, `branch-remote` 897, `merge-subject` 2,338,
+`worktree` 58, `worktree-main` 1, `worktree-folder` 63.
+Rows behind them: 2,184 `git branch --all` lines, 8,430 `git log --merges` subjects of which 8,177 carry a name,
+59 `git worktree list` paths, 63 folders under `.claude/worktrees/` (all this repository's; 5 are leftovers with no
+`.git`, the rest point into `.git/worktrees`). The folder count moves as other sessions start and end rounds:
+readings twenty minutes apart saw 65, 63 and 61 folders
+(`log-worktree-folders-second-reading-mtime-2026-12-02T221258-0500.txt`), and every number here is the reading the
+whole measurement was taken at.
+
+**3,102 distinct segments**, of which 2,611 are word segments (the set every count is taken over) and 491 are runs
+of digits. Splitting at a letter-digit boundary as well would give 3,235 and 2,554.
+Judged: 2,601 word segments understood, 10 not understood (`4d`, `b3`, `c3`, `gh009`, `m057`, `nws`, `r11`, `t10`,
+`w354`, `w410`).
+
+Each candidate, with its licence, its size, and how it would reach the wrapper; the page each fact was read from is
+in `evidence/`:
+
+- **Hunspell en-US**, installed by `calibre 9.19.0-3` on this machine: 49,568 entries, 551,762 bytes of `.dic` and
+  3,090 bytes of `.aff`; 48,262 headwords and 118,451 forms with one affix applied.
+  Licence **not stated by either file**; the package's own licence is `GPL-3.0-only`
+  (`evidence/pacman-Qi-calibre.txt`, `evidence/pacman-Qo-hunspell-dic.txt`).
+  Reaches the wrapper as a file of the system read at run time, or vendored as a file of the repository.
+- **calibre's `common-english-words.txt`**: 3,000 words, 22,224 bytes, byte-identical to
+  `kovidgoyal/calibre`'s `resources/common-english-words.txt` (sha256 `5546a5ff9b5c…`).
+  Licence not stated by the file; package `GPL-3.0-only`. Same two routes.
+- **`top-english-words` 1.1.1**: 1,000 lines in 7,270 bytes (898 distinct), crate archive 7,131 bytes;
+  `MIT OR Apache-2.0`, `LICENSE` is the MIT text `Copyright (c) 2022 Hunter Lawson`
+  (`evidence/top-english-words-Cargo.toml`, `-LICENSE.txt`). Compiled in, as the crate does.
+- **`wordlists` 0.2.0** carrying EFF's large wordlist: 7,776 words; crate archive 311,154 bytes.
+  Licence **contradictory inside the crate**: `Cargo.toml` says `GPL-3.0`, `LICENSE` is the MIT text
+  (`evidence/wordlists-Cargo.toml`, `-LICENSE.txt`), the README shows an MIT badge; EFF's pages state
+  `Copyright (CC BY)` for the site and nothing for the list (`evidence/eff-deeplinks-page.txt`).
+  Compiled in, as the crate does.
+- **This repository's own vocabulary**: 2,540 entries, 18,105 bytes (2,205 from `AGENTS.md`, 335 from 250 package
+  names and folders). The repository's licence, `LGPL-3.0-or-later`. A file of the repository, or built at run time
+  from package and folder names.
+- **`dwyl/english-words` `words_alpha.txt`**: 370,105 words, 4,234,910 bytes.
+  Licence **disagreed between two of its own texts**: GitHub metadata `Unlicense`
+  (`evidence/dwyl-github-api.json`), README "Copyright still belongs to them."
+  (`evidence/dwyl-english-words-README.md`). A file of the repository, compiled in or read at run time.
+
+False flags, misses and the rest, as a share of the 3,058 names (`table-of-candidates.tsv` holds every column):
+
+- `system-hunspell-expanded`: false flags 2,532 (82.8%), misses 21 (0.7%), allowlist 466 entries of which 314 words.
+  Beside the repository's words: false flags 672 (**22.0%**), misses 33 (1.1%), allowlist 363 (213 words).
+- `system-hunspell-headwords`: 2,948 (96.4%), misses 18 (0.6%), allowlist 1,206.
+- `system-calibre`: 3,047 (99.6%), misses 0, allowlist 1,833. Beside the repository's words: 2,280 (74.6%).
+- `crate-top-english-words`: 3,056 (99.9%), allowlist 2,194. Beside: 2,502 (81.8%).
+- `crate-eff-large`: 3,058 (100.0%), allowlist 2,063. Beside: 2,299 (75.2%).
+- `repository-vocabulary` alone: 2,600 (85.0%), misses 25 (0.8%), allowlist 1,395 (1,245 words).
+- `repository-vendored-english-words`: 1,420 (46.4%), misses 33 (1.1%), allowlist 378 (226 words).
+  Beside the repository's words: false flags 483 (**15.8%**), misses 33, allowlist 296 (**146 words and
+  150 identifiers**).
+
+The positive control: **all twelve rows refuse `ccc`**, so no candidate fails it.
+By the issue's second arm, the lists fail where it matters: `e2e` is unknown to the Hunspell lists and to the big
+list, `ci` to the big list, `feat` and `ci` to calibre's list, and all four to the 1,000-word and EFF lists.
+The four tokens are four constants of the check, not a list.
+
+The allowlist each needs, with the identifier-shaped entries split out (`allowlist-shapes.tsv`):
+296 entries for the best row (146 words, 150 identifiers), 363 for the Hunspell row (213 words, 150 identifiers),
+1,395 for the repository's words alone (1,245 words, 150 identifiers), 1,833 to 2,194 for the small lists.
+After the whole allowlist is written, 24 names of the best row are still refused, which is the check working:
+they carry one of the ten not-understood segments or a short form the list knows.
+
+What a new name costs: nothing for a new package under any row that reads the repository's own words (its name and
+folder become vocabulary the moment they exist, 0 of 250 package names unknown); one allowlist entry per new word
+under a list read alone (133 to 719 segments over the 250 existing package names, by row); one entry per new tool
+name under every row.
+
+## The question in one sentence, and its first option
+
+One sentence: issue 574's check cannot be written until the owner picks which words it holds, and the three lists
+that could serve refuse 15.8, 22.0 and 85.0 percent of the names this repository already has, so the choice is
+between a 4.2 MB list kept in the package, a dictionary read from the machine, and the repository's own words plus
+1,245 allowlisted words.
+
+First-ranked option: **the published 370,105-word list kept in the wrapper's package, beside the repository's own
+vocabulary, the four tokens the issue names, an identifier rule and an allowlist of 146 names** (15.8 percent false
+flags today, 1.1 percent misses, the same answer on every machine), with its licence question stated to the owner
+rather than answered by this round.
+
+## What could not be sourced or counted
+
+- **The licence of each candidate list.** No list states its own licence in the file that would be used:
+  the dwyl README and GitHub's metadata disagree, the Hunspell and calibre files state nothing (their package is
+  `GPL-3.0-only`), the `wordlists` crate contradicts itself, and EFF's pages say nothing about the list.
+  Read: the five files in `evidence/` named above. What would settle them: a licence statement from each publisher.
+- **The forms a real Hunspell checker knows.** The 118,451 forms are this round's own 100-line reader of the `.aff`,
+  which applies one affix and ignores cross-product chaining. The real checker is a dependency this round could not
+  add; a measurement with `zspell` or `hunspell` on a fixed sample would settle it.
+- **The provenance of calibre's `en-US.dic`.** No page of calibre's says where the words came from.
+- **The names the four sources cannot reach**: deleted remote branches, other machines' clones, worktree folders
+  already removed, and the issue's own three control names, renamed before any source recorded them (so they are
+  carried by hand as the control and counted nowhere else).
+- **Judgements of the 2,414 longer segments** rest on the stated rules rather than a hand reading; a reader who
+  disagrees with one rule changes the false-flag count by the names carrying the segments it decides.
+  The 197 short segments were judged one by one in `short-segment-judgements.tsv`.
+
+## What this round chose that the brief did not decide
+
+- **The splitting rule**: a segment is a run of `a` to `z` and `0` to `9`, digits stay inside a segment so `e2e`
+  and `slice2` survive; the alternative count is reported rather than argued.
+- **The judgement rules** of step 4.1, and the ten segments called not understood, which is the one place a reader
+  can most reasonably disagree. Each is written with its reason in `segment-verdicts.tsv` and
+  `short-segment-judgements.tsv`.
+- **The repository's vocabulary is built from `AGENTS.md` plus package names and folders only**, and deliberately
+  not from existing branch segments, which would make every segment known by definition, the circle the question
+  exists to break.
+- **Every candidate is measured twice**, alone and beside the repository's vocabulary, because the issue's mechanism
+  reads both.
+- **A second read, `inflection-tolerant`**, strips one suffix and reads the stem; it is reported beside the plain
+  read and changes no ranking.
+- **The four must-pass tokens are counted as a constant of the check** rather than as part of any list, which is what
+  the issue's own words require.
+- **The identifier rule** (hex run with a digit, stamp, status code, word with a number) is measured as the split of
+  each allowlist into 150 identifiers and the rest, and stated as a design choice for the owner rather than assumed.
+- **Log names** carry the modification time of the file they logged, because the run's pause made wall-clock names
+  ambiguous.
+- **`evidence/` and the unpacked crate archives were re-made** after the run's scratch folder was cleared, from the
+  same URLs and the same versions, so a reader can check every licence and size claim again.
+
+## The state of the machine
+
+- No process, unit, container or guest of this round is left running: everything was `node`, `curl`, `gh`, `tar`,
+  `sha256sum`, `stat` and one `pandoc`, each in the foreground and ended before the next.
+  One `systemd-run --user --scope --slice=agent-work.slice` ran the linter and ended
+  (`run-p2163201-i48287093.scope`); `systemctl --user list-units --slice=agent-work.slice` now names no unit.
+  No container was started and no guest was started, so no `virsh` and no `mvm` call was made.
+- The linter was run from the worktree root on the three documents of `keep/`, since no file of the repository was
+  changed: it answered `No monochromatic-lint.config.jsonc was found for any of the 1 input file(s)` for the path
+  outside the worktree, so it checked no line of them. It had nothing of the round's to check inside the repository.
+- `git status --short` in the worktree is empty apart from the wrapper's own ignored-state notices on `git` calls,
+  and the branch tip is `main`'s `aac197c6b8`.
+- Downloaded during this round, all inside the run's scratch folder and none of it in the repository:
+  `words_alpha.txt` (4,234,910 bytes), `en-US`/calibre word lists read from the machine rather than downloaded,
+  the crate archives of `top-english-words` 1.1.1 (7,131 bytes), `wordlists` 0.2.0 (311,154 bytes),
+  `zspell` 0.5.5 (284,736 bytes) and `spellbook` 0.4.2, the EFF word list and two EFF pages,
+  calibre's `common-english-words.txt` and `wordcount.py`, the dwyl README, and crates.io metadata pages.
+  The copies a reader needs are the lower-case normalised lists under `keep/lists/`, with their sha256:
+  `system-calibre-common-english-words.txt` `5546a5ff…`, `system-hunspell-en-us-headwords.txt` and
+  `-expanded.txt` generated from the machine, `crate-top-english-words-1000.txt` `482f08da…`,
+  `crate-wordlists-eff-large-wordlist.txt` `6f5f9fc7…`, `repository-vocabulary.txt` `b975d8a9…`,
+  `repository-vendored-dwyl-english-words.txt` `1198a378…`, `package-names.txt`.
+- Nothing on the workstation was installed, enabled, masked or removed, no `sudo` was run, no service manager was
+  asked anything, and no network call went to OVHcloud or Hetzner.
+
+## Seen on the way
+
+- The wrapper's own `--version` prints `monochromatic-git-policy-cli 0.6.1-alpha.57, shadowing git at /usr/bin/git`,
+  and every `git` call in this worktree prints two notices about an ignored-state copy another worktree still owes;
+  both are states of the machine as it stood, named here once and acted on by nothing in this round.

@@ -11,6 +11,11 @@ whose section "The files" lists the batch that page committed on 2026-12-02.
 This index lists that batch and the batch beside it,
 so a reader who counts the folder against the page is not misled:
 the page's list is the record of 2026-12-02 and was not changed.
+One file here is the routing of 2026-12-04 and not of that page's day:
+`briefs-written-for-the-open-issues-no-round-had-taken-report-2026-12-04.txt`,
+the report of the briefs round that took the open issues no round had taken since that routing,
+with a verdict for each piece of work it left,
+copied here by the docs run of 2026-12-07.
 
 ## The 2026-12-02 batch
 
