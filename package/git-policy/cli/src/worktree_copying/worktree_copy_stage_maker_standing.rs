@@ -49,8 +49,9 @@ use crate::process::what_a_reader_makes_of_a_holders_identity::{
     WhyUnknown,
     holder_state_in,
 };
+use crate::transaction::transaction_owner::CopyOwner;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copying::worktree_copy_owner::CopyOwner;
+
 use crate::worktree_copying::worktree_copy_stage_claim_record::read_claim;
 use crate::worktree_copying::worktree_copy_stage_maker_record::{
     MakerRecord,

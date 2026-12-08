@@ -536,8 +536,8 @@ pub fn mark_writer_gone(journal: &Path) {
         Ok(found) => found,
         Err(_unreadable) => return,
     };
-    let dead: crate::worktree_copying::worktree_copy_owner::CopyOwner =
-        crate::worktree_copying::worktree_copy_owner::CopyOwner {
+    let dead: crate::transaction::transaction_owner::CopyOwner =
+        crate::transaction::transaction_owner::CopyOwner {
             pid: 4_194_304,
             birth_identity: String::from("0"),
             pid_namespace: crate::process::pid_namespace::current_pid_namespace(),

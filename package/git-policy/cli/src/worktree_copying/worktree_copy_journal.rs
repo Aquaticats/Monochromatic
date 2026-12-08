@@ -23,6 +23,7 @@
 
 use crate::foundation::json_record::quote;
 use crate::foundation::random_id::random_uuid;
+use crate::transaction::transaction_owner::CopyOwner;
 use crate::worktree_copying::worktree_copy_atomic_write::write_atomic_unsynced;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
@@ -45,7 +46,6 @@ use crate::worktree_copying::worktree_copy_journal_names_and_shapes::{
     Phase,
 };
 use crate::worktree_copying::worktree_copy_owner::{
-    CopyOwner,
     current_copy_owner,
     token_owner_is_dead,
 };

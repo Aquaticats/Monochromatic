@@ -570,11 +570,10 @@ pub(crate) fn registered_by_another_notice(
     other: &str,
 ) -> String {
     let shown: String = quote(destination.to_string_lossy().as_ref());
-    let owner: String =
-        match crate::worktree_copying::worktree_copy_owner::CopyOwner::from_token(other) {
-            Some(found) => format!("process {}", found.pid),
-            None => String::from("another command"),
-        };
+    let owner: String = match crate::transaction::transaction_owner::CopyOwner::from_token(other) {
+        Some(found) => format!("process {}", found.pid),
+        None => String::from("another command"),
+    };
     return format!(
         "monochromatic-git-policy-cli: {shown} was registered by another `git worktree add` ({owner}) while this one ran, so this command copied nothing into it. `git worktree list` shows the worktrees of this repository.\n"
     );

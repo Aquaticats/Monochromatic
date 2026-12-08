@@ -36,9 +36,8 @@
 //!   whether the worktree a copy takes its state from can still be one,
 //!   and the reason a copy is given up on when it cannot.
 //! - `worktree_copy_owner.rs`:
-//!   the process that owns one item of a copy transaction,
-//!   written into the item's name,
-//!   and the proof that it still runs.
+//!   the running process an item of a copy transaction is named by,
+//!   and the proof that its owner still runs.
 //! - `worktree_copy_publish_file_temporary_name.rs`:
 //!   the stable name a fallback's temporary is filled under,
 //!   computed from the stage token and the entry's path.

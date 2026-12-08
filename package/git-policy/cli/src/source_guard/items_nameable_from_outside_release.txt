@@ -175,7 +175,6 @@ worktree_copying::the_slots_cleanliness field TheLiveCleanliness::context
 worktree_copying::the_slots_cleanliness struct TheSlotToCheck
 worktree_copying::the_slots_cleanliness trait TheSlotsCleanliness
 worktree_copying::the_slots_cleanliness struct TheLiveCleanliness
-worktree_copying::worktree_copy_owner struct CopyOwner
 
 # New code of a commit after 0.6.1-alpha.47, published because the commit's own code is, one reason per name:
 #   007451ae0a fix(git-policy-cli): the self-exclusion control holds on a slow host
@@ -8769,16 +8768,23 @@ transaction::transaction_journal struct LandingState
 transaction::transaction_owner const TRANSACTION_OWNER_SCHEMA_VERSION
 transaction::transaction_owner enum OwnerLiveness
 transaction::transaction_owner enum OwnerLivenessError
+transaction::transaction_owner field CopyOwner::birth_identity
+transaction::transaction_owner field CopyOwner::pid
+transaction::transaction_owner field CopyOwner::pid_namespace
 transaction::transaction_owner field TransactionOwner::created_at
 transaction::transaction_owner field TransactionOwner::owner_identity
 transaction::transaction_owner field TransactionOwner::owner_pid
 transaction::transaction_owner field TransactionOwner::owner_pid_namespace
 transaction::transaction_owner field TransactionOwner::transaction_id
+transaction::transaction_owner fn CopyOwner::from_token
+transaction::transaction_owner fn CopyOwner::is_alive
+transaction::transaction_owner fn CopyOwner::token
 transaction::transaction_owner fn classify_transaction_owner
 transaction::transaction_owner fn classify_transaction_owner_record
 transaction::transaction_owner fn current_transaction_owner
 transaction::transaction_owner fn encode_transaction_owner
 transaction::transaction_owner fn parse_transaction_owner
+transaction::transaction_owner struct CopyOwner
 transaction::transaction_owner struct TransactionOwner
 transaction::transaction_phase const PHASE_SIGNAL_VARIABLE
 transaction::transaction_phase const TRANSACTION_TEST_PHASES
@@ -12579,12 +12585,6 @@ worktree_copying::worktree_copy_notices const UNKNOWN_DESTINATION_NOTICE
 worktree_copying::worktree_copy_owed_copy fn finish_owed_worktree_copies
 worktree_copying::worktree_copy_owed_copy fn owed_selection_of
 worktree_copying::worktree_copy_owed_copy_notices fn owed_in_another_worktree_notice
-worktree_copying::worktree_copy_owner field CopyOwner::birth_identity
-worktree_copying::worktree_copy_owner field CopyOwner::pid
-worktree_copying::worktree_copy_owner field CopyOwner::pid_namespace
-worktree_copying::worktree_copy_owner fn CopyOwner::from_token
-worktree_copying::worktree_copy_owner fn CopyOwner::is_alive
-worktree_copying::worktree_copy_owner fn CopyOwner::token
 worktree_copying::worktree_copy_owner fn copy_owner_of_process
 worktree_copying::worktree_copy_owner fn current_copy_owner
 worktree_copying::worktree_copy_owner fn token_owner_is_dead

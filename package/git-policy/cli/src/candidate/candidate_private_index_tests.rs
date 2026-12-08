@@ -239,8 +239,8 @@ fn a_copy_whose_owner_is_gone_is_removed_and_a_live_one_is_kept() {
     let abandoned: PathBuf = root.join(format!("{PRIVATE_INDEX_PREFIX}{dead}-1-0"));
     std::fs::create_dir(&abandoned).expect("abandoned directory");
     std::fs::write(abandoned.join("index"), b"stale copy").expect("stale copy");
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
-        crate::worktree_copying::worktree_copy_owner::CopyOwner {
+    let owner: crate::transaction::transaction_owner::CopyOwner =
+        crate::transaction::transaction_owner::CopyOwner {
             pid: dead,
             birth_identity: String::from("0"),
             pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
@@ -340,8 +340,8 @@ fn a_copy_without_an_owner_record_is_kept_and_every_published_copy_has_one() {
     // The record names this process, so a later sweep keeps the copy it is reading.
     let token: String =
         std::fs::read_to_string(live.path().parent().expect("dir").join("owner")).expect("record");
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
-        crate::worktree_copying::worktree_copy_owner::CopyOwner::from_token(token.trim())
+    let owner: crate::transaction::transaction_owner::CopyOwner =
+        crate::transaction::transaction_owner::CopyOwner::from_token(token.trim())
             .expect("a token");
     assert_eq!(owner.pid, i64::from(std::process::id()));
     drop(live);

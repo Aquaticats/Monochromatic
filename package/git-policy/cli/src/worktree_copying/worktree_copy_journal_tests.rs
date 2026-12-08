@@ -778,7 +778,7 @@ fn a_temporary_names_its_writer() {
         None,
         "only temporaries have writers"
     );
-    assert!(crate::worktree_copying::worktree_copy_owner::CopyOwner::from_token("stage").is_none());
+    assert!(crate::transaction::transaction_owner::CopyOwner::from_token("stage").is_none());
 }
 
 /// A write onto a name that cannot be replaced fails and removes its own temporary.
@@ -806,7 +806,7 @@ fn a_failed_write_removes_its_temporary() {
 /// whatever the platform's identity is.
 #[test]
 fn the_longest_names_fit_a_file_name() {
-    let owner = crate::worktree_copying::worktree_copy_owner::CopyOwner {
+    let owner = crate::transaction::transaction_owner::CopyOwner {
         pid: 4_194_304,
         birth_identity: String::from("linux:123456789012"),
         pid_namespace: Some(String::from("pid:[4026531836]")),
@@ -921,7 +921,7 @@ fn a_temporary_beside_a_path_that_is_not_text_keeps_its_bytes() {
     let path: PathBuf = root
         .join(OsStr::from_bytes(b"journals\xff"))
         .join("id.json");
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner = dead_copy_owner();
+    let owner: crate::transaction::transaction_owner::CopyOwner = dead_copy_owner();
     let temporary: PathBuf = temporary_path(path.as_path(), &owner, "unique");
     let mut expected: std::ffi::OsString = path.clone().into_os_string();
     expected.push(format!(".{}.unique.tmp", owner.token()));

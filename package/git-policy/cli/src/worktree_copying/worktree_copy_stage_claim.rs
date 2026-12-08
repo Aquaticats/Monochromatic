@@ -29,6 +29,7 @@ use crate::foundation::path_bytes_in_records::{
     hex_of_path,
     text_in_one_line,
 };
+use crate::transaction::transaction_owner::CopyOwner;
 use crate::worktree::worktree_add_binding_record::{
     OwedCopy,
     planned_record_with,
@@ -47,10 +48,7 @@ use crate::worktree_copying::worktree_copy_journal::{
     ensure_journal_root,
     journal_root,
 };
-use crate::worktree_copying::worktree_copy_owner::{
-    CopyOwner,
-    current_copy_owner,
-};
+use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
 use crate::worktree_copying::worktree_copy_repository_path::by_js_order;
 use crate::worktree_copying::worktree_copy_stage::new_stage_container;
 use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;

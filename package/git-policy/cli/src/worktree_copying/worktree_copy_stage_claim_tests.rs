@@ -1507,8 +1507,8 @@ fn an_absent_destination_record_costs_no_flush_and_loses_no_bytes() {
 
 /// An owner of another PID namespace,
 /// and the age that makes its item expired.
-fn foreign_owner() -> crate::worktree_copying::worktree_copy_owner::CopyOwner {
-    return crate::worktree_copying::worktree_copy_owner::CopyOwner {
+fn foreign_owner() -> crate::transaction::transaction_owner::CopyOwner {
+    return crate::transaction::transaction_owner::CopyOwner {
         pid: 31337,
         birth_identity: String::from("linux:1"),
         pid_namespace: Some(String::from("pid:[1]")),
@@ -1535,7 +1535,7 @@ fn claim_file(
     common: &Path,
     name: &str,
     container: &Path,
-    owner: &crate::worktree_copying::worktree_copy_owner::CopyOwner,
+    owner: &crate::transaction::transaction_owner::CopyOwner,
 ) -> PathBuf {
     let root: PathBuf = ensure_journal_root(common).expect("root");
     let path: PathBuf = root.join(format!("{name}{CLAIM_SUFFIX}"));
@@ -2093,7 +2093,7 @@ fn a_claim_keeps_the_bytes_of_a_container_path_that_is_not_text() {
         return;
     }
     let (root, common, destination) = scene_with_bytes("claim-bytes", b"par\xffnt");
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner = dead_copy_owner();
+    let owner: crate::transaction::transaction_owner::CopyOwner = dead_copy_owner();
     let claim: StageClaim =
         claim_stage_for(common.as_path(), destination.as_path(), &owner).expect("claim");
     assert_eq!(
@@ -2634,7 +2634,7 @@ fn the_stage_of_a_gone_maker_is_removed_without_a_record_of_its_object() {
 #[test]
 fn the_stage_of_a_live_maker_is_kept_and_its_add_finishes() {
     let (root, common, destination) = scene("claim-add-maker-lives");
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+    let owner: crate::transaction::transaction_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -2671,7 +2671,7 @@ fn the_stage_of_a_live_maker_is_kept_and_its_add_finishes() {
 #[test]
 fn a_claim_whose_owner_line_is_gone_keeps_its_stage_while_its_maker_runs() {
     let (root, common, destination) = scene("claim-add-owner-line-gone");
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+    let owner: crate::transaction::transaction_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");

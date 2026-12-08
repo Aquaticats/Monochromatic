@@ -48,10 +48,11 @@ use crate::process::holder_identity_parts_and_the_readers_own_facts::{
 };
 use crate::process::process_identity::is_birth_identity;
 
+use crate::transaction::transaction_owner::CopyOwner;
 use crate::worktree_copying::worktree_copy_atomic_write::write_atomic_unsynced;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_journal_removal::remove_file_if_present;
-use crate::worktree_copying::worktree_copy_owner::CopyOwner;
+
 use std::path::{
     Path,
     PathBuf,

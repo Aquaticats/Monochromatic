@@ -25,15 +25,13 @@ use crate::foundation::private_storage::{
     write_exclusive_synced,
 };
 use crate::foundation::random_id::random_uuid;
+use crate::transaction::transaction_owner::CopyOwner;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
 };
 use crate::worktree_copying::worktree_copy_journal_names_and_shapes::TEMPORARY_SUFFIX;
-use crate::worktree_copying::worktree_copy_owner::{
-    CopyOwner,
-    current_copy_owner,
-};
+use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
 use std::path::{
     Path,
     PathBuf,

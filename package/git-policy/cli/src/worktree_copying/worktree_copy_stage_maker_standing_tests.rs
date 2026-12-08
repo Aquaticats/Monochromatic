@@ -104,7 +104,7 @@ fn identity_with(
 #[test]
 fn the_process_a_record_names_and_that_runs_is_running() {
     let (root, common, destination) = scene("maker-standing-runs");
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+    let owner: crate::transaction::transaction_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -216,7 +216,7 @@ fn a_record_of_another_boot_of_this_machine_is_gone() {
         THIS_MACHINE,
     );
     let (root, common, destination) = scene("maker-standing-other-boot");
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+    let owner: crate::transaction::transaction_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -271,7 +271,7 @@ fn a_record_of_another_boot_that_names_no_machine_is_not_judged() {
 #[test]
 fn a_record_of_another_namespace_is_not_judged() {
     let (root, common, destination) = scene("maker-standing-other-namespace");
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+    let owner: crate::transaction::transaction_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -346,7 +346,7 @@ fn a_record_another_release_wrote_is_decided_by_the_number_and_the_start() {
 #[test]
 fn an_earlier_releases_claim_naming_a_live_process_is_running() {
     let (root, common, destination) = scene("maker-standing-earlier-release-live");
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+    let owner: crate::transaction::transaction_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -540,7 +540,7 @@ fn claim_whose_record_names(
     identity: &str,
 ) -> (PathBuf, PathBuf) {
     let (root, common, destination) = scene(name);
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+    let owner: crate::transaction::transaction_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -641,9 +641,9 @@ fn a_record_whose_namespace_is_not_the_kind_of_text_a_namespace_is_not_judged() 
 #[test]
 fn a_claim_that_names_no_namespace_is_not_judged() {
     let (root, common, destination) = scene("maker-standing-no-scope");
-    let dead: crate::worktree_copying::worktree_copy_owner::CopyOwner = dead_copy_owner();
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
-        crate::worktree_copying::worktree_copy_owner::CopyOwner {
+    let dead: crate::transaction::transaction_owner::CopyOwner = dead_copy_owner();
+    let owner: crate::transaction::transaction_owner::CopyOwner =
+        crate::transaction::transaction_owner::CopyOwner {
             pid: dead.pid,
             birth_identity: dead.birth_identity,
             pid_namespace: None,
@@ -675,7 +675,7 @@ fn a_claim_that_names_no_namespace_is_not_judged() {
 /// so nothing is proved about the maker here.
 #[test]
 fn a_reader_whose_proc_does_not_agree_with_it_is_not_judged() {
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+    let owner: crate::transaction::transaction_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let (root, common, destination) = scene("maker-standing-procfs-disagrees");
     let claim: StageClaim =

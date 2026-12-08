@@ -393,7 +393,7 @@ fn journal_for(
     main: &Path,
     common: &Path,
     destination: &Path,
-    owner: &crate::worktree_copying::worktree_copy_owner::CopyOwner,
+    owner: &crate::transaction::transaction_owner::CopyOwner,
 ) -> crate::worktree_copying::worktree_copy_journal_names_and_shapes::PendingJournal {
     use crate::worktree_copying::worktree_copy_selection::CopySelection;
     use crate::worktree_copying::worktree_copy_stage::{
@@ -2186,9 +2186,9 @@ impl Drop for LiveProcess {
 
 /// The owner a live process names,
 /// as a journal of the copy that process is making would.
-fn owner_named_by(child: &LiveProcess) -> crate::worktree_copying::worktree_copy_owner::CopyOwner {
+fn owner_named_by(child: &LiveProcess) -> crate::transaction::transaction_owner::CopyOwner {
     let pid: i64 = i64::from(child.0.id());
-    return crate::worktree_copying::worktree_copy_owner::CopyOwner {
+    return crate::transaction::transaction_owner::CopyOwner {
         pid,
         birth_identity: crate::process::process_identity::process_birth_identity(pid)
             .expect("identity")
@@ -2230,8 +2230,7 @@ fn a_creation_leaves_a_live_journal_alone_and_does_not_wait() {
         ],
     );
     let copy_in_progress: LiveProcess = LiveProcess::sleeping("86400");
-    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
-        owner_named_by(&copy_in_progress);
+    let owner: crate::transaction::transaction_owner::CopyOwner = owner_named_by(&copy_in_progress);
     let live = journal_for(main.as_path(), common.as_path(), older.as_path(), &owner);
     let topic: PathBuf = root.join("topic");
     let mut stderr: Vec<u8> = Vec::new();

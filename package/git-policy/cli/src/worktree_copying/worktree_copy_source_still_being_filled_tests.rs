@@ -13,6 +13,7 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
+use crate::transaction::transaction_owner::CopyOwner;
 use crate::worktree::worktree_add_binding_record::Binding;
 use crate::worktree::worktree_kept_folders::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_journal::{
@@ -20,10 +21,7 @@ use crate::worktree_copying::worktree_copy_journal::{
     ensure_journal_root,
 };
 use crate::worktree_copying::worktree_copy_journal_names_and_shapes::PendingJournal;
-use crate::worktree_copying::worktree_copy_owner::{
-    CopyOwner,
-    current_copy_owner,
-};
+use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
 use crate::worktree_copying::worktree_copy_selection::CopySelection;
 use crate::worktree_copying::worktree_copy_stage::{
     new_stage_container,

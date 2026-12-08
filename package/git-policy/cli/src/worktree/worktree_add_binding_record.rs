@@ -130,7 +130,7 @@ impl Binding {
 pub fn registered_record_with(
     binding: &Binding,
     owed: Option<&OwedCopy>,
-    child: Option<&crate::worktree_copying::worktree_copy_owner::CopyOwner>,
+    child: Option<&crate::transaction::transaction_owner::CopyOwner>,
 ) -> String {
     let mut text: String = binding.encode();
     if let Some(copy) = owed {
@@ -266,7 +266,7 @@ pub fn planned_record(destination: &Path) -> String {
 pub fn planned_record_with(
     destination: &Path,
     owed: Option<&OwedCopy>,
-    child: Option<&crate::worktree_copying::worktree_copy_owner::CopyOwner>,
+    child: Option<&crate::transaction::transaction_owner::CopyOwner>,
 ) -> String {
     let mut text: String = format!("destination={}\nphase=planned\n", encode_path(destination));
     if let Some(named) = child {
@@ -313,10 +313,8 @@ pub fn owed_copy_of(text: &str) -> Option<OwedCopy> {
 /// ```ts
 /// const child = CopyOwner.fromToken(fieldOf(text, 'running') ?? '');
 /// ```
-pub fn running_child_of(
-    text: &str
-) -> Option<crate::worktree_copying::worktree_copy_owner::CopyOwner> {
-    return crate::worktree_copying::worktree_copy_owner::CopyOwner::from_token(field_of(
+pub fn running_child_of(text: &str) -> Option<crate::transaction::transaction_owner::CopyOwner> {
+    return crate::transaction::transaction_owner::CopyOwner::from_token(field_of(
         text, "running",
     )?);
 }

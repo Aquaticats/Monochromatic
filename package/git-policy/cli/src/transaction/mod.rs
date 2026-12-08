@@ -46,7 +46,9 @@
 //!   the schema-version-2 journal records of one commit transaction and their filenames,
 //!   and the state a landing keeps for the task that runs it.
 //! - `transaction_owner.rs`:
-//!   the owner record of one commit-transaction directory and its liveness rule.
+//!   the owner record of one commit-transaction directory,
+//!   its liveness rule,
+//!   and the owner one item of a copy transaction is named by.
 //! - `transaction_phase.rs`:
 //!   test-only transaction phase markers,
 //!   whose call stands in the release executable and the read of the variable does not

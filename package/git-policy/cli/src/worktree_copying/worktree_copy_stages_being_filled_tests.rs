@@ -10,11 +10,9 @@ use crate::testing::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
+use crate::transaction::transaction_owner::CopyOwner;
 use crate::worktree::worktree_kept_folders::STAGE_PREFIX;
-use crate::worktree_copying::worktree_copy_owner::{
-    CopyOwner,
-    current_copy_owner,
-};
+use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
 use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
 use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 

@@ -13,9 +13,10 @@ use crate::testing::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
+use crate::transaction::transaction_owner::CopyOwner;
 use crate::worktree_copying::worktree_copy_journal::journal_root;
 use crate::worktree_copying::worktree_copy_owed_taking::take_the_copy;
-use crate::worktree_copying::worktree_copy_owner::CopyOwner;
+
 use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
 use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::worktree_copying::worktree_copy_stage_claim_swept_files::remove_records_nothing_claims;

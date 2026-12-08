@@ -1313,7 +1313,7 @@ fn a_journal_of_another_namespace_older_than_the_patience_stops_recovery_and_cha
         &CopySelection::Ignored,
     )
     .expect("staged");
-    let foreign = crate::worktree_copying::worktree_copy_owner::CopyOwner {
+    let foreign = crate::transaction::transaction_owner::CopyOwner {
         pid: 31337,
         birth_identity: String::from("linux:1"),
         pid_namespace: Some(String::from("pid:[1]")),
@@ -1365,7 +1365,7 @@ fn an_expired_foreign_journal_after_a_dead_one_stops_recovery_before_the_dead_on
     let root: PathBuf = fixture("recovery-foreign-after-dead");
     let (source, topic) = linked_source(root.as_path());
     let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
-    let foreign = crate::worktree_copying::worktree_copy_owner::CopyOwner {
+    let foreign = crate::transaction::transaction_owner::CopyOwner {
         pid: 31337,
         birth_identity: String::from("linux:1"),
         pid_namespace: Some(String::from("pid:[1]")),
@@ -1429,7 +1429,7 @@ fn an_expired_foreign_stage_claim_stops_recovery_before_a_dead_journal_is_touche
     let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
     let dead: PendingJournal = staged_journal(source.as_path(), topic.as_path());
     let dead_stage: PathBuf = PathBuf::from(dead.journal.stage_container.as_path());
-    let foreign = crate::worktree_copying::worktree_copy_owner::CopyOwner {
+    let foreign = crate::transaction::transaction_owner::CopyOwner {
         pid: 31337,
         birth_identity: String::from("linux:1"),
         pid_namespace: Some(String::from("pid:[1]")),

@@ -34,7 +34,7 @@ use std::process::Command;
 /// ```ts
 /// const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 /// ```
-pub(crate) fn dead_copy_owner() -> crate::worktree_copying::worktree_copy_owner::CopyOwner {
+pub(crate) fn dead_copy_owner() -> crate::transaction::transaction_owner::CopyOwner {
     use std::process::Stdio;
     // Owned, so an assertion between the start and the kill does not leave the sleeper for a minute.
     let mut child: std::process::Child = spawn_owned(
@@ -53,7 +53,7 @@ pub(crate) fn dead_copy_owner() -> crate::worktree_copying::worktree_copy_owner:
     // The reap is the crate's own stop grace: a `SIGKILL`ed child is reaped at once, so the bound only covers the
     //  kernel and the scheduler, and the file no longer waits for a child the host never lets go.
     wait_within(child, STOP_GRACE).expect("child is reaped within the stop grace");
-    return crate::worktree_copying::worktree_copy_owner::CopyOwner {
+    return crate::transaction::transaction_owner::CopyOwner {
         pid,
         birth_identity: birth,
         pid_namespace: crate::process::pid_namespace::current_pid_namespace(),

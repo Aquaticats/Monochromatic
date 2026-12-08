@@ -400,7 +400,7 @@ pub fn registered_transaction(repo: &Path) -> PathBuf {
 /// ```ts
 /// const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 /// ```
-pub fn dead_copy_owner() -> git_policy_cli::worktree_copying::worktree_copy_owner::CopyOwner {
+pub fn dead_copy_owner() -> git_policy_cli::transaction::transaction_owner::CopyOwner {
     let mut command: Command = Command::new("sleep");
     command
         .arg("60")
@@ -414,7 +414,7 @@ pub fn dead_copy_owner() -> git_policy_cli::worktree_copying::worktree_copy_owne
         .expect("the child runs");
     child.kill().expect("child is killed");
     child.wait().expect("child is reaped");
-    return git_policy_cli::worktree_copying::worktree_copy_owner::CopyOwner {
+    return git_policy_cli::transaction::transaction_owner::CopyOwner {
         pid,
         birth_identity: birth,
         pid_namespace: git_policy_cli::process::pid_namespace::current_pid_namespace(),

@@ -16,9 +16,9 @@
 //! const taking = await takeTheCopy(root, claim); // undefined when another command holds it
 //! ```
 
+use crate::transaction::transaction_owner::CopyOwner;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_owner::{
-    CopyOwner,
     current_copy_owner,
     token_owner_is_dead,
 };
