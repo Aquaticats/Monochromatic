@@ -1,7 +1,7 @@
 /**
  Rounds 3, 9 and 10 of the crate split, read out of one file of the tree each: the file-loop allow list round 3 empties,
- the folder-rule allow list round 9 empties, and the test-folders library's own manifest beside the list of libraries the
- plan lifts.
+ the folder-rule allow list round 9 empties, and the test-folders library's own lift beside the list of libraries the plan
+ lifts.
  */
 import { join, } from 'node:path';
 
@@ -9,20 +9,18 @@ import {
   FILE_RULE_ALLOW_LIST,
   FILE_USES_ENTRY,
   FOLDER_RULE_ALLOW_LIST,
-  CORE_RUST_FOLDER,
+  type CrateSources,
   type ReadingContext,
   type RoundReading,
   TEST_FOLDERS_LIBRARY,
 } from './the-crate-split-rounds-left-reading.ts';
-import {
-  entryLines,
-  nameInTree,
-} from './the-crate-split-rounds-left-lines.ts';
+import { entryLines, } from './the-crate-split-rounds-left-lines.ts';
 import { liftedLibrariesReadingOf, } from './the-crate-split-rounds-left-lifted-libraries.ts';
 import {
-  manifestStands,
-  readText,
-} from './the-crate-split-rounds-left-sources.ts';
+  liftedLibraryReadingsOf,
+  oneLibrarySentenceOf,
+} from './the-crate-split-rounds-left-whether-a-library-has-left.ts';
+import { readText, } from './the-crate-split-rounds-left-sources.ts';
 
 /**
  Round 3, `refactor/git-policy-cli-split-loop-breaks`: step 3's file loops.
@@ -118,56 +116,60 @@ export async function roundNine({ root, }: ReadingContext,): Promise<RoundReadin
 /**
  Round 10, `refactor/git-policy-cli-split-test-folders-library`: step 9's `disposable-test-folders`.
 
- The library stands when its package folder holds a manifest of its own, under the location the owner answered for on
- 2026-11-15: `package/<job>/core-rust`. This round is one of the rounds that read the list of lifted libraries
- (`layout-placement/the-libraries-the-split-lifts.json`), so a list that cannot be read keeps it not done: a manifest in
- a folder no lift names is no proof that the move's own library stands.
+ The library has left the program crate when four things hold, which
+ `the-crate-split-rounds-left-whether-a-library-has-left.ts` reads together: a manifest stands at
+ `package/<job>/core-rust/Cargo.toml` and declares a package, the package holds source of its own, no file the placing
+ gives the library still stands under the program crate's `src` folder, and the program's manifest names the library
+ wherever a file of the program names its crate. A manifest alone is what a round can write before the files move, so a
+ manifest in a folder no lift names is no proof that the move's own library stands either.
+
+ This round is one of the rounds that read the list of lifted libraries
+ (`layout-placement/the-libraries-the-split-lifts.json`), so a list that cannot be read keeps it not done beside the
+ library's own reading.
 
  @param root - repository root the package folder and the decision are read from
 
- @returns the reading, done when the manifest stands and the list of lifted libraries names the libraries to lift
+ @param sources - the program crate's sources, read once for every predicate
+
+ @returns the reading, done when the library has left the program crate and the list of lifted libraries was read
 
  @example
  ```ts
- const reading = await roundTen({ root: '/repo' });
+ const reading = await roundTen({ root: '/repo', sources });
  ```
  */
-export async function roundTen({ root, }: ReadingContext,): Promise<RoundReading> {
-  /**
-   The manifest the library would publish itself with.
-   */
-  const manifest = join(
-    root,
-    'package',
-    TEST_FOLDERS_LIBRARY,
-    CORE_RUST_FOLDER,
-    'Cargo.toml',
-  );
-  /**
-   Whether that manifest stands.
-   */
-  const stands = await manifestStands({ path: manifest, },);
+export async function roundTen({
+  root,
+  sources,
+}: ReadingContext & {
+  readonly sources: CrateSources;
+},): Promise<RoundReading> {
   /**
    The plan's own list of the libraries it lifts, and why it holds none when it does not.
    */
   const lists = await liftedLibrariesReadingOf({ root, },);
   /**
-   What the line says about the manifest, which stands or does not.
+   The library's lift, as the four facts of the tree answer it.
    */
-  const named = nameInTree({
+  const [reading,] = await liftedLibraryReadingsOf({
     root,
-    path: manifest,
+    sources,
+    libraries: [TEST_FOLDERS_LIBRARY,],
   },);
+  if (reading === undefined)
+    throw new Error(`no reading of ${TEST_FOLDERS_LIBRARY} was taken`,);
+  /**
+   What the line says about the library's lift, which stands or does not.
+   */
+  const said = oneLibrarySentenceOf({ reading, },);
   return {
     number: 10,
     round: 'split-test-folders-library',
-    done: stands && (lists.problem === undefined),
+    done: reading.lifted && (lists.problem === undefined),
     read: {
       count: 1,
       noun: 'entry',
     },
-    reason: lists.problem === undefined
-      ? stands ? `${named} stands` : `no manifest stands at ${named}`
-      : `${stands ? `${named} stands` : `no manifest stands at ${named}`}, and no lift is known: ${lists.problem}`,
+    reason: lists.problem === undefined ? said : `${said}, and no lift is known: ${lists.problem}`,
   };
 }
