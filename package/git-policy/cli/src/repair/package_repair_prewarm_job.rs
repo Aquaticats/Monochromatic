@@ -78,7 +78,21 @@ use crate::repair::package_repair_prewarm::{
 /// Import what one refusal of a worktree's registration settles this item as.
 use crate::repair::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
 /// Import what the process offers a filling.
-use crate::repair::package_repair_request::RepairEnvironment;
+use crate::repair::package_repair_request::{
+    PATH_VARIABLE,
+    REPAIR_TOOL_CEILING,
+    RepairEnvironment,
+    TOOL_QUIET_WINDOW,
+    workers_for,
+};
+/// Import the six bounds a tool of a repair runs under;
+/// this module reads four of them from here, the window a silent open connection is stopped at among them.
+use crate::service::wait_ceilings::{
+    CONNECTED_PUSH_QUIET_WINDOW,
+    REPAIR_NOTICE_WRITE_CEILING,
+    REPAIR_TOOL_NOTICE_AFTER,
+    REPAIR_TOOL_START_CEILING,
+};
 /// Import the proof that a directory is still one of this repository's registrations.
 use crate::worktree::worktree_registration_proof::registration_of;
 /// Import native paths.
@@ -148,6 +162,69 @@ fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> O
 }
 
 /// What:
+///  The environment this process hands every repair it starts:
+///  the person's search path,
+///  the six bounds a tool of a repair runs under,
+///  the most threads the repairs use together,
+///  and the directory this process was started in.
+/// Why:
+///   The values are the process's,
+///  so a caller that starts a repair builds its environment here,
+///  reading the directory and the search path as it does,
+///  and hands that one value to every repair it starts:
+///  no file of the repair reads the process's directory,
+///  and no file of the repair names a ceiling,
+///  so the library they are placed in stands alone
+///  (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  "Round 5's rest:
+///  the uses no change of the plan names,
+///  decided").
+///  The ceilings the program owns come from `wait_ceilings.rs`,
+///  the window a silent open connection is stopped at among them,
+///  and the two the repair owns come from its own request file,
+///  so each number keeps one owner.
+///  The directory arrives as the two outcomes `PathBuf` and `String` carry
+///  rather than as `foundation/start_directory.rs`'s own type,
+///  because a library may name no file of the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theEnvironmentOfThisProcess = () => ({
+///   searchPath: process.env.PATH,
+///   quietWindow: TOOL_QUIET_WINDOW,
+///   connectedWindow: CONNECTED_PUSH_QUIET_WINDOW,
+///   ceiling: REPAIR_TOOL_CEILING,
+///   noticeAfter: REPAIR_TOOL_NOTICE_AFTER,
+///   startCeiling: REPAIR_TOOL_START_CEILING,
+///   noticeWriteCeiling: REPAIR_NOTICE_WRITE_CEILING,
+///   workers: workersFor(hardwareConcurrency()),
+///   startDirectory: cwdOrError(),
+/// });
+/// ```
+pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
+    // What: how many threads this process may run, which the standard library reads from the CPU quota of the control group.
+    // Why:  a capped session gets its own share, and a host that reports nothing still runs one worker.
+    let available: usize =
+        std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+    // What: the directory this process was started in, or the operating system's own words for why there is none.
+    // Why:  a relative entry of the person's search path names a directory of it, and the value is read once per
+    //       environment built, as `from_process` read it once per call on main.
+    let start: crate::foundation::start_directory::StartDirectory =
+        crate::foundation::start_directory::StartDirectory::read_from_the_process();
+    return RepairEnvironment {
+        search_path: std::env::var_os(PATH_VARIABLE),
+        quiet_window: TOOL_QUIET_WINDOW,
+        connected_window: CONNECTED_PUSH_QUIET_WINDOW,
+        ceiling: REPAIR_TOOL_CEILING,
+        notice_after: REPAIR_TOOL_NOTICE_AFTER,
+        start_ceiling: REPAIR_TOOL_START_CEILING,
+        notice_write_ceiling: REPAIR_NOTICE_WRITE_CEILING,
+        workers: workers_for(available),
+        start_directory: start.into_outcome(),
+    };
+}
+
+/// What:
 ///  Fill every build directory one prewarm record names,
 /// awaited by the service's round,
 /// with the bounds and the search path the program hands in.
@@ -159,8 +236,9 @@ fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> O
 /// so no metadata read is repeated here.
 /// A record whose payload cannot be read is a failure that says why,
 /// and one workspace that fails does not stop the others.
-/// The environment arrives as a value,
-/// because a library that read the process for the program's own bounds could not stand beside another program.
+///  The environment arrives as the value the program built,
+///  so the library asks the process for nothing,
+///  and a control that proves where the worktree's own Cargo is found hands its own environment in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -4976,7 +4976,7 @@
       ],
       "branch_delete_audit": [
         "cli",
-        "what_each_git_command_accepts",
+        "saving_copies_of_what_a_command_would_throw_away",
         "branch_delete_audit"
       ],
       "call_catching_panics": [
@@ -10939,6 +10939,21 @@
         "converting_the_main_checkout",
         "subvolume_index"
       ],
+      "subvolume_index_bytes": [
+        "cli",
+        "reading_and_writing_the_index_file_of_git",
+        "subvolume_index_bytes"
+      ],
+      "subvolume_index_file_options": [
+        "cli",
+        "reading_and_writing_the_index_file_of_git",
+        "subvolume_index_file_options"
+      ],
+      "subvolume_index_file_stat_fields": [
+        "cli",
+        "reading_and_writing_the_index_file_of_git",
+        "subvolume_index_file_stat_fields"
+      ],
       "subvolume_index_files": [
         "cli",
         "converting_the_main_checkout",
@@ -10953,6 +10968,11 @@
         "cli",
         "converting_the_main_checkout",
         "subvolume_index_refresh_of_every_worktree"
+      ],
+      "subvolume_index_rewrite_contract": [
+        "cli",
+        "reading_and_writing_the_index_file_of_git",
+        "subvolume_index_rewrite_contract"
       ],
       "subvolume_journal": [
         "cli",

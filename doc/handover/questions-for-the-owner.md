@@ -1071,6 +1071,57 @@ under the section named.
 - The held brief that would have made a kill test's verdict wait for Git's own upkeep never starts.
   The round that merged as `7d359cdad2` ended the same reds another way,
   and its whole run shows none of them.
+- Recorded at 2026-12-08T12:04:53-05:00,
+  after one whole merge read was spent on a round that could not merge:
+  before a round of Rust gets a merge reader,
+  the session reads the commit in the first line of each of its six runs' logs against its tip,
+  beside the dry merge.
+  A round whose runs stand on an older commit from which Rust differs is resumed and not read.
+  Every running round was told the order that needs no second run:
+  merge `main`,
+  then all six runs on that one commit,
+  and no further merge of `main` unless the dry merge fails.
+- One exception to that bar,
+  for the round that bounds the waits of the remaining controls and fixtures of the `binary` folder.
+  Its Rust files are test files that only the executable's test target mounts,
+  so its whole library run on an older commit is accepted.
+  Its clippy,
+  format check and executable run stand on a commit that differs from its tip only by test files of another round,
+  none of which its files name.
+  The session measured both by script and its reader confirms them.
+- Everything the folder-moving tool still needs before a real move is one brief of several commits,
+  each with a control of its own,
+  where several rounds in a row were planned.
+  It takes the place of the held brief on widening,
+  which never starts.
+  The rows for the unplaced test files and the unvisited folders are one data brief that waits for nothing.
+- The round on the push,
+  hook,
+  SSH and LFS controls merged with one control asking for less than `main`'s did:
+  it moved the check that the command itself pushed nothing to before the command.
+  Its reader asked the session to rule.
+  The move is not accepted as the end state:
+  a later round puts the check back in a form that does not race,
+  and no kept log supports the round's sentence that `main` has the same race.
+- `lint:types` of `package/mpm-shadow/cli` now checks and lints both arms,
+  the one a release ships and the one a control runs.
+  A round chose that on its own and its reader named it for the owner;
+  the session keeps it,
+  because nothing checked before is checked no longer and undoing it is one line.
+- The new source guard of mpm-shadow misses shapes that no file of the crate holds today:
+  a guarded one-line item with a brace group,
+  and a read after a comment marker inside a string.
+  Its reader asked whether that holds the merge;
+  it does not.
+  Both are stated here and go to the package's next brief,
+  with one wrong doc comment,
+  and get no round of their own.
+- A test wait converted from `Command::output()` now inherits the test's own standard input,
+  where it had none.
+  No run has met a difference,
+  so it is stated here and gets no round.
+- A round built on a branch that has not merged gets no merge read while it conflicts with `main`.
+  The rounds on the repair's and the parallel test files wait that way for the lift of the test folders.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
