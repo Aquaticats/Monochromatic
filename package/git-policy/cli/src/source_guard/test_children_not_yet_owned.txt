@@ -15,7 +15,6 @@ binary/binary_zfs_add_grants_guest_tests.rs | the arm asks the guest's `doctor` 
 binary/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
 binary/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
 binary/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
-binary/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
 binary/binary_zfs_sweep_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
 binary/binary_zfs_sweep_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
 binary/binary_zfs_sweep_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
