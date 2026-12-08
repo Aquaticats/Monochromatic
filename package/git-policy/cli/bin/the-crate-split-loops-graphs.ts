@@ -103,7 +103,8 @@ export function mutualPairsOf({ graph, }: {
         continue;
       if (graph.edges
         .get(other,)
-        ?.has(one,))
+        ?.has(one,)
+        === true)
         pairs.push([
           one,
           other,

@@ -122,37 +122,40 @@ export function stronglyConnectedSetsOf({ graph, }: {
       readonly edges: readonly string[];
       at: number;
     };
+  /**
+   The walk's own stack, one frame per node whose edges are being read.
+   */
+    const frames: Frame[] = [];
+  /**
+   Begin one node's frame, which every root and every unseen neighbour of a root is begun by.
+
+   @param node - the node whose edges the walk begins to read
+   */
+    function begin({ node, }: { readonly node: string },): void {
+      index.set(
+        node,
+        seen,
+      );
+      low.set(
+        node,
+        seen,
+      );
+      seen += 1;
+      stack.push(node,);
+      onStack.add(node,);
+      frames.push({
+        node,
+        edges: [...(graph.edges
+          .get(node,)
+          ?? new Set<string>()),].toSorted(),
+        at: 0,
+      },);
+    }
     for (const root of graph.nodes) {
       if (index.has(root,))
         continue;
-    /**
-     The walk's own stack, one frame per node whose edges are being read.
-     */
-      const frames: Frame[] = [];
-    /**
-     Begin one node's frame.
-     */
-      function begin(node: string,): void {
-        index.set(
-          node,
-          seen,
-        );
-        low.set(
-          node,
-          seen,
-        );
-        seen += 1;
-        stack.push(node,);
-        onStack.add(node,);
-        frames.push({
-          node,
-          edges: [...(graph.edges
-            .get(node,)
-            ?? new Set<string>()),].toSorted(),
-          at: 0,
-        },);
-      }
-      begin(root,);
+      frames.length = 0;
+      begin({ node: root, },);
       while (frames.length > 0) {
       /**
        The frame being read.
@@ -171,7 +174,7 @@ export function stronglyConnectedSetsOf({ graph, }: {
           if (named === undefined)
             continue;
           if (!index.has(named,))
-            begin(named,);
+            begin({ node: named, },);
           else if (onStack.has(named,)) {
             low.set(
               frame.node,

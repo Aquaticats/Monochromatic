@@ -75,18 +75,21 @@ export function moduleTreeOf({
   /* The IIFE keeps the walk's cursors out of this function's own scope: a `let` at a function's root is what
      `no-function-root-let` refuses. */
   return (function walk(): ModuleTree {
-  /**
-   Every `.rs` file the walk found, which a declaration is placed against.
-   */
+    /**
+     Every `.rs` file the walk found, which a declaration is placed against.
+     */
     const known = new Set(files,);
-  /**
-   The file each chain names, and where each file stands.
-   */
+    /**
+     The file each chain names, and where each file stands.
+     */
     const fileOfChain = new Map<string, string>();
+      /**
+     Where each reached file stands, keyed by its path under the source folder.
+     */
     const positionOfFile = new Map<string, TreePosition>();
-  /**
-   The files still to read, in the order their declarations are written.
-   */
+    /**
+     The files still to read, in the order their declarations are written.
+     */
     const pending: {
       readonly file: string;
       readonly chain: readonly string[];
@@ -100,23 +103,23 @@ export function moduleTreeOf({
         ownsFolder: true,
       };
     },);
-  /**
-   Where in the work list the reader stands.
-   */
+    /**
+     Where in the work list the reader stands.
+     */
     const cursor = { at: 0, };
     while (cursor.at < pending.length) {
-    /**
-     The file being read.
-     */
+      /**
+       The file being read.
+       */
       const one = pending[cursor.at];
       cursor.at += 1;
       if (one === undefined)
         continue;
       if (!known.has(one.file,))
         continue;
-    /**
-     The chain this file is already known by, when a declaration reached it before.
-     */
+      /**
+       The chain this file is already known by, when a declaration reached it before.
+       */
       const earlier = positionOfFile.get(one.file,);
       if (earlier !== undefined) {
         if ((!earlier.testOnly) || one.testOnly)
@@ -144,16 +147,16 @@ export function moduleTreeOf({
         );
       }
       for (const declaration of declarationsOf({ text: textOf(one.file,), },)) {
-      /**
-       The file this declaration names, when it names one of the walk's files.
-       */
+        /**
+         The file this declaration names, when it names one of the walk's files.
+         */
         const child = locate({
           declaration,
           file: one.file,
           ownsFolder: one.ownsFolder,
           known,
         },);
-        if (child === undefined)
+        if (child.path === undefined)
           continue;
         pending.push({
           file: child.path,

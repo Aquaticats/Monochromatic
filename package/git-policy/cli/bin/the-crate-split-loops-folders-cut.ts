@@ -106,11 +106,15 @@ export function fewestFilesToMove({
   /**
    Add one edge of the residual graph.
    */
-    function addEdge(
-      from: number,
-      to: number,
-      weight: number,
-    ): void {
+    function addEdge({
+      from,
+      to,
+      weight,
+    }: {
+      readonly from: number;
+      readonly to: number;
+      readonly weight: number;
+    },): void {
       if (!capacity.has(from,))
         capacity.set(
           from,
@@ -153,11 +157,11 @@ export function fewestFilesToMove({
      */
       const number = numberOf.get(file,);
       if (number !== undefined)
-        addEdge(
-          source,
-          number,
-          1,
-        );
+        addEdge({
+          from: source,
+          to: number,
+          weight: 1,
+        });
     }
     for (const file of second) {
     /**
@@ -165,26 +169,29 @@ export function fewestFilesToMove({
      */
       const number = numberOf.get(file,);
       if (number !== undefined)
-        addEdge(
-          number,
-          sink,
-          1,
-        );
+        addEdge({
+          from: number,
+          to: sink,
+          weight: 1,
+        });
     }
     for (const use of uses) {
     /**
      The numbers of the use's two files.
      */
       const from = numberOf.get(use.from,);
+      /**
+       The number of the file the use names.
+       */
       const to = numberOf.get(use.to,);
       if ((from === undefined) || (to === undefined)
         || (from === to))
         continue;
-      addEdge(
-        to,
-        from,
-        unusable,
-      );
+      addEdge({
+        from: to,
+        to: from,
+        weight: unusable,
+      });
     }
   /**
    What walks from the source to the sink, one path per turn.
@@ -251,6 +258,9 @@ export function fewestFilesToMove({
        One edge of the path, from where it starts to where it ends.
        */
         const from = path[at];
+        /**
+         The place this edge of the path ends at.
+         */
         const to = path[at - 1];
         if ((from === undefined) || (to === undefined))
           continue;
@@ -281,13 +291,7 @@ export function fewestFilesToMove({
    The places to walk on from.
    */
     const walk: number[] = [source,];
-    for (let at = 0; at < walk.length; at += 1) {
-    /**
-     The place being walked on from.
-     */
-      const place = walk[at];
-      if (place === undefined)
-        break;
+    for (const place of walk) {
       for (const next of reached.get(place,)
         ?? new Set<number>()) {
         if (reaches.has(next,))
@@ -333,6 +337,9 @@ export function fewestFilesToMove({
      The side each end of the use stands on after the moves.
      */
       const toSide = onFirstSide.get(use.to,);
+      /**
+     The side the use's writing file stands on after the moves.
+     */
       const fromSide = onFirstSide.get(use.from,);
       if ((toSide === true) && (fromSide === false))
         return {

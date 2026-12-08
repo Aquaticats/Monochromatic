@@ -110,7 +110,10 @@ function countedLines({ reading, }: {
       === 0 ? ['every use was followed to the file that defines the item'] : [
         `could not follow ${String(reading.unfollowed
           .length,)} uses: ${
-        [...kinds.entries(),].map(function counted(entry) {
+        [...kinds.entries(),].map(function counted(entry: readonly [
+          string,
+          number
+        ],) {
           return `${entry[0]}, ${String(entry[1],)}`;
         },)
           .join('; ')

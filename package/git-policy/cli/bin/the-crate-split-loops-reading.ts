@@ -46,6 +46,10 @@ import { underSource, } from './the-crate-split-loops-module-file-location.ts';
 import { moduleTreeOf, } from './the-crate-split-loops-module-tree.ts';
 import { scanOf, } from './the-crate-split-loops-written-in-one-file.ts';
 import type { LoopsReading, } from './the-crate-split-loops-reading-shapes.ts';
+import {
+  type UsesReading,
+  usesOf,
+} from './the-crate-split-loops-uses.ts';
 
 export type {
   FileLoop,
@@ -54,10 +58,6 @@ export type {
   GroupLoop,
   LoopsReading,
 } from './the-crate-split-loops-reading-shapes.ts';
-import {
-  type UsesReading,
-  usesOf,
-} from './the-crate-split-loops-uses.ts';
 
 /**
  The package folder whose sources are read.
@@ -95,7 +95,14 @@ async function readOrNothing({ path, }: {
   try {
     return { text: await readText({ path, },), };
   }
-  catch {
+  catch (error) {
+    /**
+     Whether the file is simply not there, which is the one answer this reading treats as absence.
+     */
+    const absent = (Error.isError(error,)) && ('code' in error)
+      && (error.code === 'ENOENT');
+    if (!absent)
+      throw error;
     return {};
   }
 }
@@ -183,7 +190,8 @@ export async function readLoops({ root, }: {
    */
   const scans = new Map(files
     .filter(function reached(file) {
-      return tree.positionOfFile.has(file,);
+      return tree.positionOfFile
+        .has(file,);
     },)
     .map(function scanned(file) {
       return [
@@ -275,6 +283,7 @@ export async function readLoops({ root, }: {
         groups,
         folder,
       },)
+        .group
         === undefined;
     },);
   /**
@@ -309,9 +318,11 @@ export async function readLoops({ root, }: {
       unreachedFiles: tree.unreached,
       pathsWritten: followed.pathsWritten,
       usesInsideOneFile: followed.usesInsideOneFile,
-      targetFolders: folderGraph.nodes.length,
+      targetFolders: folderGraph.nodes
+        .length,
       mutualPairs: pairs.length,
-      usesFollowed: followed.uses.length,
+      usesFollowed: followed.uses
+        .length,
       usesNamingAnUnplacedFile: counted.usesNamingAnUnplacedFile,
       usesNamingATestOnlyFile: counted.usesNamingATestOnlyFile,
     },
@@ -327,9 +338,12 @@ export async function readLoops({ root, }: {
     groupLoops,
     pairs,
     unplaced: folders.unplaced,
-    anyLoop: (fileLoops.length > 0) || (folderLoops.length > 0) || (groupLoops.length > 0)
+    anyLoop: (fileLoops.length > 0) || (folderLoops.length > 0)
+      || (groupLoops.length > 0)
       || pairs.some(function unended(pair) {
-        return (pair.ends === 'ROW') && (pair.moved.length === 0);
+        return (pair.ends === 'ROW') && (pair.moved
+          .length
+          === 0);
       },),
   };
 }

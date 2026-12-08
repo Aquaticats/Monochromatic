@@ -36,7 +36,10 @@ import type { Use, } from './the-crate-split-loops-uses.ts';
  What one file's placement answers: the folder it stands in after the move, and whether a row places it at all.
  */
 export type PlacementAsking = {
-  readonly rowOf: (pathUnderSource: string,) => { readonly row?: { readonly crate: string; readonly folder: string } };
+  readonly rowOf: (pathUnderSource: string,) => { readonly row?: {
+    readonly crate: string;
+    readonly folder: string
+  } };
 };
 
 /**
@@ -59,7 +62,10 @@ export function readFolders({
 }: {
   readonly releaseFiles: readonly string[];
   readonly placements: PlacementAsking;
-},): { readonly folderOfFile: ReadonlyMap<string, string>; readonly unplaced: readonly string[] } {
+},): {
+  readonly folderOfFile: ReadonlyMap<string, string>;
+  readonly unplaced: readonly string[]
+} {
   /* The IIFE keeps the two accumulators out of this function's own scope: a `let` at a function's root is what
      `no-function-root-let` refuses. */
   return (function placedFiles(): {
@@ -300,6 +306,9 @@ export function groupLoopsOf({
        The folder each end of the use stands in.
        */
       const from = folderOfFile.get(use.from,);
+      /**
+       The folder the use names.
+       */
       const to = folderOfFile.get(use.to,);
       if ((from === undefined) || (to === undefined))
         return [];
@@ -309,12 +318,18 @@ export function groupLoopsOf({
       const fromGroup = groupOf({
         groups,
         folder: from,
-      },);
+      },)
+        .group;
+      /**
+       The group the folder the use names stands in.
+       */
       const toGroup = groupOf({
         groups,
         folder: to,
-      },);
-      if ((fromGroup === undefined) || (toGroup === undefined) || (fromGroup === toGroup))
+      },)
+        .group;
+      if ((fromGroup === undefined) || (toGroup === undefined)
+        || (fromGroup === toGroup))
         return [];
       return [{
         from: fromGroup,
@@ -382,6 +397,9 @@ export function pairsOf({
       const first = releaseFiles.filter(function inFirst(file) {
         return folderOfFile.get(file,) === pair[0];
       },);
+      /**
+       The files of the pair's second folder.
+       */
       const second = releaseFiles.filter(function inSecond(file) {
         return folderOfFile.get(file,) === pair[1];
       },);
@@ -401,7 +419,7 @@ export function pairsOf({
         .map(function members(name) {
           return name.split('\u0000',);
         },)
-        .find(function twoOfThem(loop) {
+        .find(function twoOfThem(loop: readonly string[],) {
           return [
             ...first,
             ...second,
@@ -442,15 +460,27 @@ export function pairsOf({
       };
     },)
     .toSorted(function codeFirst(
-      one,
-      other
+      one: FolderPair,
+      other: FolderPair,
     ) {
       if (one.ends !== other.ends)
         return one.ends === 'CODE' ? -1 : 1;
-      if ((one.ends === 'ROW') && (one.moved.length !== other.moved.length))
-        return one.moved.length - other.moved.length;
-      if ((one.ends === 'CODE') && (one.fileLoop.length !== other.fileLoop.length))
-        return other.fileLoop.length - one.fileLoop.length;
+      if ((one.ends === 'ROW') && (one.moved
+        .length
+        !== other.moved
+          .length))
+        return one.moved
+          .length
+          - other.moved
+            .length;
+      if ((one.ends === 'CODE') && (one.fileLoop
+        .length
+        !== other.fileLoop
+          .length))
+        return other.fileLoop
+          .length
+          - one.fileLoop
+            .length;
       /**
        The two folders, which break a tie of two equal pairs.
        */

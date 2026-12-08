@@ -10,7 +10,7 @@
  @module
  */
 
-import { type Declaration, } from './the-crate-split-loops-module-declarations.ts';
+import type { Declaration, } from './the-crate-split-loops-module-declarations.ts';
 
 /**
  The `.rs` ending every source file of the crate carries.
@@ -142,9 +142,9 @@ export function locate({
   readonly ownsFolder: boolean;
   readonly known: ReadonlySet<string>;
 },): {
-  readonly path: string;
+  readonly path?: string;
   readonly ownsFolder: boolean
-} | undefined {
+} {
   /**
    The folder the declaring file sits in.
    */
@@ -160,7 +160,7 @@ export function locate({
     return known.has(target,) ? {
       path: target,
       ownsFolder: true,
-    } : undefined;
+    } : { ownsFolder: false, };
   }
   /**
    The folder this declaration's name is looked for in.
@@ -176,12 +176,15 @@ export function locate({
     folder: moduleFolder,
     part: `${declaration.name}${RUST_ENDING}`,
   },);
+  /**
+   The file a folder's own index would be.
+   */
   const nested = joinNames({
     folder: moduleFolder,
     part: `${declaration.name}/${FOLDER_INDEX_NAME}${RUST_ENDING}`,
   },);
   if (known.has(plain,) && known.has(nested,))
-    return undefined;
+    return { ownsFolder: false, };
   if (known.has(plain,))
     return {
       path: plain,
@@ -192,7 +195,7 @@ export function locate({
       path: nested,
       ownsFolder: true,
     };
-  return undefined;
+  return { ownsFolder: false, };
 }
 
 /**

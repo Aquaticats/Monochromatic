@@ -563,11 +563,15 @@ function pairOf({
   readonly reading: Awaited<ReturnType<typeof readLoops>>;
   readonly first: string;
   readonly second: string;
-},): Awaited<ReturnType<typeof readLoops>>['pairs'][number] | undefined {
-  return reading.pairs.find(function thePair(pair) {
+},): { readonly pair?: Awaited<ReturnType<typeof readLoops>>['pairs'][number] } {
+  /**
+   The pair the two folders make, when they use each other.
+   */
+  const found = reading.pairs.find(function thePair(pair) {
     return ((pair.first === first) && (pair.second === second))
       || ((pair.first === second) && (pair.second === first));
   },);
+  return found === undefined ? {} : { pair: found, };
 }
 
 /**
@@ -705,7 +709,7 @@ await describe({
         /**
          The pair of the two folders that end through a change of code.
          */
-        const pair = pairOf({
+        const { pair, } = pairOf({
           reading,
           first: 'cli/ex',
           second: 'cli/why',
@@ -734,7 +738,7 @@ await describe({
         /**
          The pair of the two folders that end through a placement row.
          */
-        const pair = pairOf({
+        const { pair, } = pairOf({
           reading,
           first: 'cli/pee',
           second: 'cli/queue',

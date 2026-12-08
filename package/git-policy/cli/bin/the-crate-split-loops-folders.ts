@@ -89,54 +89,74 @@ export function crateOfFolder({ folder, }: {
 export function groupsIn({ written, }: {
   readonly written: unknown;
 },): ReadonlyMap<string, string> {
-  /**
-   The groups found so far.
-   */
-  const groups = new Map<string, string>();
-  /**
-   The members still to read, each with what it holds.
-   */
-  const pending: unknown[] = [written,];
-  for (let at = 0; at < pending.length; at += 1) {
+  /* The IIFE keeps the queue out of this function's own scope: a `let` at a function's root is what
+     `no-function-root-let` refuses. */
+  return (function readMembers(): ReadonlyMap<string, string> {
     /**
-     The value being read.
+     The groups found so far.
      */
-    const one = pending[at];
-    if ((typeof one) !== 'object')
-      continue;
-    if (one === null)
-      continue;
-    for (const [name, value] of Object.entries(one,)) {
-      if ((typeof value) === 'string') {
-        groups.set(
-          name,
-          value,
-        );
-        continue;
-      }
-      if ((typeof value) !== 'object')
-        continue;
-      if (value === null)
-        continue;
+    const groups = new Map<string, string>();
+    /**
+     The values still to read, which grows as a nested member is met.
+     */
+    const pending: unknown[] = [written,];
+    for (const one of pending) {
       /**
-       The group this member names, when it names one.
+       The members of this value, which a value that is no object holds none of.
        */
-      const named = Object.entries(value,)
-        .find(function isTheGroup(entry) {
-          return (entry[0] === 'group') || (entry[0] === 'the group')
-            || (entry[0] === 'in the group');
-        },);
-      if ((named !== undefined) && ((typeof named[1]) === 'string')) {
-        groups.set(
-          name,
-          named[1],
-        );
-        continue;
+      const members = membersOf({ value: one, },);
+      for (const [name, value] of members) {
+        if ((typeof value) === 'string') {
+          groups.set(
+            name,
+            value,
+          );
+          continue;
+        }
+        /**
+         The group this member names, when it names one.
+         */
+        const named = membersOf({ value, },)
+          .find(function isTheGroup(entry) {
+            return GROUP_MEMBER_NAMES.has(entry[0],);
+          },);
+        if ((named !== undefined) && ((typeof named[1]) === 'string')) {
+          groups.set(
+            name,
+            named[1],
+          );
+          continue;
+        }
+        pending.push(value,);
       }
-      pending.push(value,);
     }
-  }
-  return groups;
+    return groups;
+  })();
+}
+
+/**
+ The members of one value, which a value that is no object holds none of.
+
+ @param value - the value to read
+
+ @returns each member's name and value, in the order the value writes them
+
+ @example
+ ```ts
+ const members = membersOf({ value: { 'cli/a': 'reading' } });
+ ```
+ */
+function membersOf({ value, }: {
+  readonly value: unknown;
+},): readonly (readonly [
+  string,
+  unknown
+])[] {
+  if ((typeof value) !== 'object')
+    return [];
+  if (value === null)
+    return [];
+  return Object.entries(value,);
 }
 
 /**
@@ -159,14 +179,18 @@ export function groupOf({
 }: {
   readonly groups: ReadonlyMap<string, string>;
   readonly folder: string;
-},): string | undefined {
+},): { readonly group?: string } {
   /**
    The folder's own name without its crate, which a writer may key the data by.
    */
   const bare = folder.slice(folder.indexOf('/',) + 1,);
-  return groups.get(folder,)
+  /**
+   The group this folder stands in, under any of the spellings a writer may key the data by.
+   */
+  const group = groups.get(folder,)
     ?? groups.get(bare,)
     ?? groups.get(`cli/${bare}`,);
+  return group === undefined ? {} : { group, };
 }
 
 /**
@@ -204,12 +228,18 @@ export function usesBetween({
    The uses of each direction.
    */
   const firstToSecond: Use[] = [];
+  /**
+   The uses running from the pair's second folder into its first.
+   */
   const secondToFirst: Use[] = [];
   for (const use of uses) {
     /**
      The folder each end of the use stands in.
      */
     const from = folderOfFile.get(use.from,);
+    /**
+     The folder the use names.
+     */
     const to = folderOfFile.get(use.to,);
     if ((from === pair[0]) && (to === pair[1])) {
       firstToSecond.push(use,);

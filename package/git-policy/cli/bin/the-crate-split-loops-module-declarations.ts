@@ -315,9 +315,10 @@ export function moduleNameOf({ declaration, }: {
     -1,
   )
     .trim();
-  if ((name === '') || ((name.length > 0) && (![...name,].every(function named(character) {
-    return isNameCode(character.codePointAt(0,) ?? 0,);
-  },))))
+  if ((name === '') || (!Array.from(name,)
+    .every(function named(character) {
+      return isNameCode(character.codePointAt(0,) ?? 0,);
+    },)))
     return {};
   return { name, };
 }
