@@ -40,9 +40,8 @@ use super::zfs_sweep_guest::{
     write_passing_probe_record,
 };
 use crate::support_observation_bound::{
-    LineBound,
     exited_without_reaping,
-    wait_under_bound,
+    output_of_the_wait,
 };
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_instance::{
@@ -384,22 +383,10 @@ impl Fixture {
             }
             std::thread::sleep(POLL);
         }
-        // What: `wait_under_bound` waits for the add under `ADD_WAIT` and drains both its pipes.
-        // Why:  the add's output is what this arm reports, and `wait_with_output` waits with no bound of its own.
-        let answer = wait_under_bound(
-            child,
-            None,
-            LineBound {
-                kept: ADD_WAIT,
-                stated: None,
-            },
-            &[],
-        );
-        let output: Output = Output {
-            status: answer.status,
-            stdout: answer.stdout,
-            stderr: answer.stderr,
-        };
+        // What: `output_of_the_wait` waits for the add under `ADD_WAIT` and drains both its pipes.
+        // Why:  the add's output is what this arm reports, and `wait_with_output` waits with no bound of its own;
+        //       the loop above only watches for the mount's moment, so the add is waited for here.
+        let output: Output = output_of_the_wait(child, ADD_WAIT, &[]);
         return AddRound {
             elapsed: started.elapsed(),
             status: output.status.code(),

@@ -63,6 +63,7 @@ use std::os::unix::process::ExitStatusExt as _;
 use std::process::{
     Child,
     Command,
+    Output,
 };
 
 /// How long a command this wait has ended may take to be reaped.
@@ -523,6 +524,40 @@ pub fn line_bound_of(command: &Command) -> LineBound {
     return LineBound {
         kept,
         stated,
+    };
+}
+
+/// What:
+///  `wait_under_bound`'s answer as the plain `Output` a control reads,
+///  for a child the control started itself and owns,
+///  under a bound the control states.
+/// Why:
+///  A control that must own its child (to act while the command runs) still wants the two pipes afterwards,
+///  and `Child::wait_with_output` waits with no bound of its own;
+///  this face gives that control the same answer under the bound it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfTheWait(child, ADD_WAIT, []); // { status, stdout, stderr }
+/// ```
+pub fn output_of_the_wait(
+    child: Child,
+    bound: std::time::Duration,
+    input: &[u8],
+) -> Output {
+    let answer: Answer = wait_under_bound(
+        child,
+        None,
+        LineBound {
+            kept: bound,
+            stated: None,
+        },
+        input,
+    );
+    return Output {
+        status: answer.status,
+        stdout: answer.stdout,
+        stderr: answer.stderr,
     };
 }
 
