@@ -110,21 +110,11 @@ pub(crate) mod recording_git;
 #[cfg(unix)]
 pub(crate) mod a_blob_name_the_host_git_gives;
 
-/// A test body run in a child process of its own,
-/// for a control whose state belongs to the whole process,
-/// and the only process a test may set that state in;
-/// never part of the release executable.
-#[cfg(test)]
-
 /// The journal socket one control binds to read back the entry a shipped call sends,
 /// and the readers that turn one entry and one line of an act into their pairs;
 /// never part of the release executable.
 #[cfg(test)]
 pub(crate) mod a_journal_socket_of_a_control;
-
-/// A point where threads must all arrive,
-/// for controls that prove work overlapped.
-#[cfg(test)]
 
 /// The real `git-lfs` a control proves the upload against,
 /// and what a control does in a run that has none;
