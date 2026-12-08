@@ -31,11 +31,11 @@ use crate::merge::merge_isolation_the_merges_paths_judged::{
     Standing,
 };
 use crate::transaction::recovery_error::RecoveryError;
-use crate::transaction::transaction_git::GitRequest;
 use crate::transaction::transaction_git_awaiting::{
     run_git_awaiting,
     run_git_checked_awaiting,
 };
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use std::path::Path;
 
 /// What:

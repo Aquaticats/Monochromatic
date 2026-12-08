@@ -32,7 +32,6 @@ use crate::command::rule_branch_worktree::{
     remote_guess_creates_branch,
     remote_guess_query_arguments,
 };
-use crate::command::rule_linked_worktree::GuardedCommand;
 use crate::command::rule_repository_stash::{
     stash_from_output,
     stash_query_arguments,
@@ -42,13 +41,7 @@ use crate::command::rule_worktree_dirty::{
     dirty_from_output,
     dirty_query_arguments,
 };
-/// Which index marks a form writes over,
-///  which is the one question of that interface whose answer is taken as a value of this type.
-/// A provider outside this crate writes that question's signature,
-///  so the type must be nameable from outside;
-///  its own module stays crate-visible,
-///  since nothing else of it is a caller's to read.
-pub use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+use crate::command::the_guarded_commands::GuardedCommand;
 use crate::commit::rule_commit_index::{
     IndexVsHead,
     index_query_arguments,
@@ -79,8 +72,6 @@ use crate::commit::rule_commit_sequencer::{
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::foundation::kept_names_in_the_git_directories::settle_kept_names;
-/// The captured-query runner and its byte helpers.
-use crate::repo_read::git_metadata::MetadataOutput;
 use crate::repo_read::repo_read_adapter::{
     location_of,
     sequencer_of,
@@ -91,26 +82,25 @@ use crate::repo_read::repo_read_main_worktree::{
     main_worktree_from_answer,
     main_worktree_query_arguments,
 };
-/// What one abort form would discard,
-/// and the forms that ask.
-use crate::repo_read::repository_facts_abort_discard::AbortDiscard;
-pub use crate::repo_read::repository_facts_git_provider::GitFacts;
+use crate::repo_read::repository_facts_git_provider::GitFacts;
 /// The reading of a dry run written with one force,
 ///  which names the nested repositories that force keeps.
 /// The answer one `git add` selection question gives.
 use crate::repo_read::repository_facts_git_provider::error_as_message;
-pub use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::repo_read::repository_location::{
     RepositoryLocation,
     location_query_arguments,
     parse_location_output,
 };
 use crate::repo_read::sequencer_marker::head_file_exists;
-/// The interface every repository-fact provider answers,
-///  which lives in a file of its own so that the readings it names can use it in turn.
-pub use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+/// What one abort form would discard,
+/// and the forms that ask.
+use crate::repo_read::the_facts_a_repository_reads::AbortDiscard;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+/// The captured-query runner and its byte helpers.
+use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// The transaction Git context.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// The common directory of a location's identity.
 use crate::worktree::worktree_identity::{
     common_directory,

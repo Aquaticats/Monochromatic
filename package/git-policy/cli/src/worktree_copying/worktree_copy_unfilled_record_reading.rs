@@ -21,12 +21,12 @@ use crate::worktree_copying::worktree_copy_error::{
     raw_failure,
     raw_failure_of,
 };
-use crate::worktree_copying::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_journal::journal_root;
+use crate::worktree_copying::worktree_copy_private_path::{
     Role,
     assert_private_path,
-    journal_root,
 };
-use crate::worktree_copying::worktree_copy_selection::js_order;
+use crate::worktree_copying::worktree_copy_repository_path::js_order;
 use crate::worktree_copying::worktree_copy_unfilled_record_words::UNFILLED_SUFFIX;
 pub(crate) use crate::worktree_copying::worktree_copy_unfilled_record_words::UnfilledCopy;
 use crate::worktree_copying::worktree_copy_unfilled_record_words::decode_unfilled;

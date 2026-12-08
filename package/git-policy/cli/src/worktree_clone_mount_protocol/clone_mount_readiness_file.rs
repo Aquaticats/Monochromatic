@@ -31,14 +31,14 @@
 /// The staging name one publish writes under,
 /// and the write of one whole record.
 #[path = "clone_mount_readiness_file_publish.rs"]
-mod clone_mount_readiness_file_publish;
+pub mod clone_mount_readiness_file_publish;
 /// The directory opened and proved,
 /// and the read of one whole record.
 #[path = "clone_mount_readiness_file_read.rs"]
 mod clone_mount_readiness_file_read;
 /// Why the readiness directory or its record could not be used.
 #[path = "clone_mount_readiness_file_refusals.rs"]
-mod clone_mount_readiness_file_refusals;
+pub mod clone_mount_readiness_file_refusals;
 
 use crate::worktree_clone_mount_protocol::clone_mount_readiness::{
     READINESS_DIRECTORY,
@@ -58,17 +58,11 @@ use std::path::{
 /// The write of one whole record,
 /// behind the directory already proved.
 use self::clone_mount_readiness_file_publish::write_the_record;
-/// The staging name one publish writes under.
-pub use self::clone_mount_readiness_file_publish::{
-    READINESS_STAGING_NAME,
-    readiness_staging_name,
-};
+use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::clone_mount_readiness_file_publish::readiness_staging_name;
 /// The read of one whole record,
 /// behind the directory already proved.
 use self::clone_mount_readiness_file_read::read_the_record;
-/// The refusal the directory,
-/// the write and the read answer with.
-pub use self::clone_mount_readiness_file_refusals::ReadinessFileRefusal;
+use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::clone_mount_readiness_file_refusals::ReadinessFileRefusal;
 /// What:
 ///  Where one boot's readiness lives and which account must own it.
 /// Why:

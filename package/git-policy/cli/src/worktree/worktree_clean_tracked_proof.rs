@@ -29,11 +29,11 @@ use crate::repo_read::repo_read_tree::{
     FlatEntry,
     MODE_GITLINK,
 };
-use crate::worktree::add_timing::{
+use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
 };
-use crate::worktree::worktree_clean_content::ConversionEnvironment;
+use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::worktree::worktree_clean_stat_verdicts::{
     ASSUME_VALID,
     CleanRefusal,
@@ -47,10 +47,10 @@ use crate::worktree::worktree_clean_state::{
     operation_in_progress,
     read_state,
 };
-use crate::worktree::worktree_clean_tree_walk::{
+use crate::worktree::worktree_clean_tree_walk::tree_refusal;
+use crate::worktree::worktree_clean_tree_walk_by_content::{
     ContentTarget,
     tree_differs_from_index_by_content,
-    tree_refusal,
 };
 use std::collections::HashSet;
 use std::path::{

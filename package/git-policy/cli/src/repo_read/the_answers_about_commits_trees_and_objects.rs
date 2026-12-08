@@ -40,6 +40,8 @@ use crate::repo_read::repo_read_tree::{
     FlatEntry,
     flatten_pair,
     flatten_tree_shared,
+};
+use crate::repo_read::the_fields_and_subject_of_a_commit::{
     parse_commit,
     subject_of,
 };

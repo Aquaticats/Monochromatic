@@ -28,11 +28,11 @@ use crate::subvolume::subvolume_journal::Journal;
 use crate::subvolume::subvolume_lock::relative_lock_paths;
 use crate::subvolume::subvolume_pass_report::what_a_pass_could_not_carry;
 use crate::subvolume::subvolume_platform::Platform;
-use crate::subvolume::subvolume_preflight::Layout;
-use crate::subvolume::subvolume_sync::{
+use crate::subvolume::subvolume_preflight_paths::Layout;
+use crate::subvolume::subvolume_sync::sync_tree;
+use crate::subvolume::subvolume_sync_pass_state_and_checks::{
     SyncOptions,
     SyncStats,
-    sync_tree,
 };
 use std::collections::BTreeSet;
 use std::path::{

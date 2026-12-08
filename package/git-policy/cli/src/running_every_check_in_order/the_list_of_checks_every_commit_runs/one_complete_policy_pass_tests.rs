@@ -42,10 +42,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     StageRequest,
     pass_exit_code,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
-    FindingEvent,
-    PolicyEvent,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, PolicyEvent};
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyId,
@@ -331,7 +328,7 @@ fn a_transform_rejection_or_failure_ends_the_pass() {
                 arguments: os_arguments(&["commit", "-m", "x"]),
                 events: vec![PolicyEvent::EngineFailure {
                     code: EngineFailureCode::CoreIncomplete,
-                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                     message: String::from("no sequencer answer"),
                     trigger: None,
                     policy: None,
@@ -388,7 +385,7 @@ fn content_policies_read_fail_or_refuse_in_registry_order() {
             arguments: os_arguments(&["add", "file"]),
             events: vec![PolicyEvent::EngineFailure {
                 code: EngineFailureCode::ContentUnavailable,
-                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from("the scripted facts prepare no candidates"),
                 trigger: Some(Trigger::PreForward),
                 policy: Some(PolicyId::FinalNewline),

@@ -24,11 +24,13 @@
 //! confirm(held, registration);              // throws the reason the names are not the proven objects any more
 //! ```
 
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_identity::{
     ObjectId,
-    handle_path,
     identity_at,
     identity_of,
+};
+use crate::subvolume::fs_beneath_names::handle_path;
+use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_file_at,
     open_root,

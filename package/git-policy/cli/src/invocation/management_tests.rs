@@ -943,7 +943,7 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
                 git_dir.as_path(),
             ));
     std::fs::create_dir_all(&journal).expect("the earlier journal");
-    let intent = crate::service::service_journal::Intent {
+    let intent = crate::service::service_journal_intent_text_and_parse::Intent {
         seq: 1,
         repository: repo.clone(),
         common_dir: git_dir.clone(),
@@ -971,10 +971,10 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         "{stderr}"
     );
     assert!(
-        crate::service::service_journal::batch_path(
+        crate::service::service_journal_file_names::batch_path(
             journal.as_path(),
             1,
-            crate::service::service_journal::OPEN_EXTENSION
+            crate::service::service_journal_file_names::OPEN_EXTENSION
         )
         .exists(),
         "the doctor changed nothing"
@@ -1206,9 +1206,9 @@ impl GreetingService {
             std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let seen: std::sync::Arc<std::sync::atomic::AtomicBool> = std::sync::Arc::clone(&stopped);
         let serving: std::thread::JoinHandle<()> = std::thread::spawn(move || {
-            let mut greeting: String = crate::service::service_protocol::encode_service(
-                &crate::service::service_protocol::ServiceMessage::Welcome {
-                    version: crate::service::service_protocol::PROTOCOL_VERSION,
+            let mut greeting: String = crate::service::service_protocol_encode_service_messages::encode_service(
+                &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                     release: Some(String::from("the release this control stands in for")),
                 },
             );

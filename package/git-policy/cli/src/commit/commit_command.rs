@@ -19,23 +19,13 @@
 //! renderPolicyEvents(commit.policyResult.events);
 //! const post = await runPostCommitLifecycle({ ... }); await handOverPush({ ... });
 //! ```
-
-/// The effective invocation directory after every `-C`,
-/// kept in a file of its own,
-/// re-exported where every caller of it already looks.
-pub use crate::commit::commit_command_directory::effective_directory;
 /// The directory the commit's own Git runs in.
 use crate::commit::commit_command_directory::where_the_commit_runs;
 /// The refusal of a form real Git refuses,
 /// kept in a file of its own.
 use crate::commit::commit_command_form_refusal::refuse_a_form_git_refuses;
-/// What the command is handed and how it ends,
-/// kept in a file of their own,
-/// re-exported where every caller of them already looks.
-pub use crate::commit::commit_command_input::{
-    CommitCommand,
-    CommitEnding,
-};
+use crate::commit::commit_command_input::CommitCommand;
+use crate::commit::commit_command_input::CommitEnding;
 /// The words a stopped command is reported with.
 use crate::commit::commit_command_words::{
     report_stop,
@@ -67,10 +57,8 @@ use crate::foundation::standard_error_off_the_calling_thread::{
 };
 use crate::foundation::time_spent_outside_the_phases::MeasuredStandardError;
 use crate::invocation::git_version::check_git_version;
-use crate::landing::service_commit::{
-    ServiceCommit,
-    service_commit,
-};
+use crate::landing::service_landed_aftermath::ServiceCommit;
+use crate::landing::service_commit::service_commit;
 use crate::landing::service_handoff::{
     ServiceHandoff,
     forget_the_push,
@@ -87,13 +75,11 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
 /// The events a policy pass or the gate reports.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
-    PolicyEvent,
-    render_policy_events,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_events;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::repo_read::repository_facts::RepositoryFacts;
-use crate::transaction::transaction_git::GitContext;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
 /// `Instant` is a monotonic reading the phases are measured with.

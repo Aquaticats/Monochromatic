@@ -41,10 +41,7 @@ use crate::command::rule_require_root::{
 use crate::config::config_file::CONFIG_FILE_NAME;
 /// The private mode the wrapper gives every file it creates alone and the routine that sets a mode outright,
 ///  which is the mode the crate's own rule states for a binding record.
-use crate::foundation::private_storage::{
-    PRIVATE_FILE_MODE,
-    protect_path,
-};
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{PRIVATE_FILE_MODE, protect_path};
 use crate::invocation::action::Action;
 use crate::invocation::child_environment::invocation_overlay;
 use crate::invocation::forwarded_command::{
@@ -53,11 +50,8 @@ use crate::invocation::forwarded_command::{
 };
 use crate::invocation::real_git::ResolutionInputs;
 /// The rule's own finding and the renderer that prints the engine's events.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
-    FindingEvent,
-    PolicyEvent,
-    render_policy_events,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, PolicyEvent};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_events;
 /// The identities and severity of the policy a control turns down.
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
@@ -102,12 +96,8 @@ use crate::worktree_clone_slot_state::slot_state_live_read::{
 /// The way forward the unreadable record's sentence prints,
 ///  which the control below asserts rather than spelling its words again.
 use crate::worktree_copying::a_bound_slots_removal_sentences::THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ;
-use crate::worktree_copying::worktree_copy_forward::{
-    ForwardedRun,
-    TheRunsOwnSteps,
-    run_forwarded_git,
-    run_forwarded_git_with_its_own_steps,
-};
+use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
+use crate::worktree_copying::worktree_copy_forward::{TheRunsOwnSteps, run_forwarded_git, run_forwarded_git_with_its_own_steps};
 use crate::worktree_copying::worktree_removal_of_a_bound_clone::{
     RemovalReads,
     TheRemovalsReadings,

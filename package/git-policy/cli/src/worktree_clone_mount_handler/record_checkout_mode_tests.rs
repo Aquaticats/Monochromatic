@@ -16,15 +16,15 @@
 //! const line = runWith(places, { checkout: fixture.checkout }, true, 0);
 //! ```
 
-use super::{
+use super::run_with;
+use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::RecordCheckoutRequest;
+use crate::worktree_clone_mount_handler::record_checkout_mode_places::RecordCheckoutPlaces;
+use crate::worktree_clone_mount_handler::record_checkout_mode_record::{
     RECORD_VERSION,
     RecordCheckoutFailure,
-    RecordCheckoutPlaces,
     RecordedCheckout,
-    run_with,
 };
-use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
-use crate::worktree_clone_mount_handler::handler_mode_arguments::RecordCheckoutRequest;
 use crate::worktree_clone_mount_handler::sweep_checkout_mount::{
     CheckoutMount,
     CheckoutMountRefusal,
@@ -618,7 +618,7 @@ fn a_restored_guid_refuses_and_names_the_replace_command() {
     assert_eq!(recorded, &GUID.to_string());
     assert_eq!(kernel, &RESTORED_GUID.to_string());
     assert!(
-        matches!(field, super::DifferingField::Guid { .. }),
+        matches!(field, crate::worktree_clone_mount_handler::record_checkout_mode_record::DifferingField::Guid { .. }),
         "{field:?}"
     );
     let said: String = failure.message();
@@ -738,7 +738,7 @@ fn the_kernels_guid_does_not_replace_a_differing_container() {
         "the refusal names the container the configuration names"
     );
     assert!(
-        matches!(field, super::DifferingField::Container { .. }),
+        matches!(field, crate::worktree_clone_mount_handler::record_checkout_mode_record::DifferingField::Container { .. }),
         "{field:?}"
     );
     let said: String = failure.message();
@@ -801,7 +801,11 @@ fn the_folder_is_made_and_a_folder_another_account_could_write_is_refused() {
         .permissions()
         .mode()
         & 0o777;
-    assert_eq!(mode, super::RECORD_FOLDER_MODE, "the folder is 0755");
+    assert_eq!(
+        mode,
+        crate::worktree_clone_mount_handler::record_checkout_mode_record::RECORD_FOLDER_MODE,
+        "the folder is 0755"
+    );
     // `0o777` is widened on purpose:
     // a folder another account could write is the refusal this control is about,
     // and the mode the release's own writer gives that folder is 0755.

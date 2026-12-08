@@ -33,6 +33,7 @@ use super::reading_a_bounded_file::{
 use super::recorded_lock_facts::RecordedLockFacts;
 use crate::health::hooks_path_values::without_trailing_newlines;
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
+use crate::worktree_clone_managed_lock::registration_proof_two_facts_refusals::TwoFactRefusal;
 use crate::worktree_clone_mount::clone_slot_git_pointer::POINTER_BOUND;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_slot_state::slot_state_mounts::{
@@ -48,20 +49,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-// What:     the refusal a caller of the proof names through this module, whose
-//           enum and sentences now live in a sibling, re-exported where it was
-//           declared before the split.
-// Why:      the lock's own classification and another folder's link facts name
-//           it through this module's path, and the control file that is named
-//           for this module reaches it with `super::`, so a split that moved it
-//           would break each of them.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// export { TwoFactRefusal } from './registrationProofTwoFactsRefusals.js';   // for the controls
-// ```
-pub use super::registration_proof_two_facts_refusals::TwoFactRefusal;
 
 /// The name of a registration's back-link to its worktree.
 pub const GITDIR_FILE_NAME: &str = "gitdir";

@@ -28,7 +28,7 @@ use crate::foundation::diagnostic_log::debug;
 use crate::foundation::random_id::is_canonical_uuid;
 use crate::invocation::child_environment::environment_home;
 use crate::merge::merge_isolation_kept_copies::any_kept_copy;
-use crate::merge::merge_isolation_recovery::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// The records a command reads at its start,
 /// and the walk over them the merge folder owns.
 use crate::merge::merge_isolation_recovery_records::{
@@ -45,7 +45,7 @@ use crate::repository_link_check::repository_link_gate::{
 };
 use crate::transaction::recovery_error::RecoveryError;
 use crate::transaction::recovery_files::recovery_path_exists;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::io::Write;

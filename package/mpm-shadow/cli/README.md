@@ -41,6 +41,16 @@ and shadows `mpm` ([Meta Package Manager](https://mpm.run)).
   type `mpm installed` for the list,
   and run the real `mpm` by its path for the others.
 
+## The C library the Linux archive needs
+
+The Linux archive of this tool is built on the Ubuntu 24.04 runner of its release job,
+so it is linked against glibc 2.39 and starts on a host with glibc 2.39 or newer,
+and no archive of it runs on a `musl` machine,
+because no build job of it names a `musl` target
+(`doc/decision/container-base-distro.md`,
+section "Shipped release binaries keep their glibc floor",
+which records `ldd --version` in `docker.io/library/ubuntu:24.04` printing glibc 2.39).
+
 ## Design rule: pnpm answers first
 
 Where pnpm's behaviour answers a toolchain question
@@ -460,11 +470,18 @@ or a Java major line such as `21`).
   and is the only way to ask for one.
 - A `musl` platform takes only an asset whose name says `musl`,
   so a release that names none leaves that platform with no row.
-  The chooser reads a name that says no C library as a glibc build;
-  that a glibc build cannot start on a musl machine is the assumption the rule rests on,
-  and no release this plan names was measured for it
-  (a Go program built without cgo is statically linked and starts there,
-  and its name says neither shape).
+  The rule rests on the loader a dynamically linked build against glibc asks for,
+  which a `musl` machine does not have:
+  measured on 2026-12-08 on `cmake` 4.5.1's `linux-x64` archive,
+  whose binary exits 1 in `docker.io/library/alpine:latest` (Alpine 3.25.0)
+  with the kernel's `No such file or directory` for the `/lib64/ld-linux-x86-64.so.2` it asks for
+  (`doc/what-a-platform-with-no-artifact-row-is-told-2026-12-07.md`,
+  "What three archives were measured to do").
+  No name says which library the program inside an archive was built against:
+  a Go program built without cgo is statically linked and starts there,
+  and both shapes are named the same way,
+  so the chooser refuses the platform rather than guess.
+  Which of the other archives this plan names are linked against glibc is what no run measured.
 - A `gnu` platform prefers an asset whose name says no `musl`,
   and takes a static `musl` build when the release names nothing else.
 - Both then prefer `.tar.gz`,
@@ -476,16 +493,68 @@ or a Java major line such as `21`).
   `options.asset` (a glob with `*`) settles it,
   for example `"asset": "harper-cli-*"` for a release that ships two programs.
 - A platform with no matching asset is left out of the lock
-  and fails at `install` with a refusal naming the platform and the steps that settle it:
-  name a version in the plan's request whose release carries a build that platform can take,
-  then run the `update` the refusal prints and install again;
-  or install the program there by a step that reads no artifact row
-  (its own installer,
-  the system package manager,
-  or a plan request that installs it from a package registry).
-  An `options.asset` glob cannot help here:
-  it narrows which asset names are considered,
-  and cannot give a platform a name the release does not carry.
+  and fails at `install` with a refusal naming the platform,
+  the rule that left the row out,
+  and the steps that settle it.
+  A name is dropped when it is a checksum,
+  a signature,
+  a metadata file,
+  an installer package,
+  a script,
+  a baseline build,
+  a debug build,
+  a source or documentation bundle,
+  a profile-guided build,
+  or an extras bundle,
+  when it says another operating system or CPU,
+  and,
+  unless an `options.asset` pattern matches it,
+  when it says a GPU build.
+  For a platform the lock records,
+  the refusal prints `update <id>` alone,
+  which re-reads a request that names a range.
+  It prints a version step as well.
+  Write the release's tag,
+  as it is written or with a leading `v`,
+  into that entry's `request` in the plan file the refusal names,
+  which pins every platform that reads the plan,
+  and then run `update <id>` and `install`.
+  A package-registry request ends the refusal only when it is set on that entry's `request` and `route` together,
+  and its `bins` name the programs the new request's package holds.
+  `cargo:` with `cargo-binstall` is printed on every arm.
+  `cargo binstall` places the crate itself,
+  so it needs only `cargo` and `cargo-binstall` on `PATH`.
+  Each manager form starts the plan's own manager row:
+  `npm:` starts `pnpm`,
+  `pipx:` starts `uv`,
+  and `go:` starts `go`.
+  A form is printed only where the plan declares that row,
+  where the lock holds a row of it for the platform,
+  and where its route reads that row.
+  The refusal names the row a form needs instead,
+  and where that row has no artifact for the platform,
+  it says that row's own install is refused too.
+  Deleting the entry ends the refusal,
+  and a platform the lock never records gets one more step:
+  set the entry's `os` to a family list that platform is not in,
+  for example `"os": ["linux"]` on a macOS host,
+  or delete the entry,
+  and the next install writes the lock without it.
+  Neither a program placed by its own installer or by the system package manager
+  nor a new entry added beside the refused one ends it.
+  `options.asset` narrows the names the chooser may pick from:
+  it lets a GPU build's name through,
+  and a pattern of your own that matches none of the release's names takes every name away,
+  so it cannot give a platform a name the release does not carry.
+  On a platform the lock never records,
+  no name a pattern matches gives that platform a row at all.
+- A tool this repository publishes gets one more line.
+  Its crates are never compiled from a `cargo:` request,
+  so the step is `cargo build --release --target <target>` for the platform's target in the crate's own folder,
+  and a release of it carries a `musl` archive only where a build job of
+  `.github/workflows/cargo-publish.yml` lists a `musl` target.
+  That build gives the machine the program and does not end the refusal by itself:
+  the entry stays refused until it is edited or deleted.
 - The version is the tag without its `v` or `name-v` prefix.
 - `options.tagPrefix` picks one program's releases in a repository that tags several
   (this repository tags `monochromatic-mpm-shadow-v0.2.0`,
@@ -536,18 +605,32 @@ or a Java major line such as `21`).
 
 - A downloaded tool is recorded for the four Linux platforms only
   (the repository's Linux-only stopgap).
-  Every other platform has no row for it:
+  Every other platform has no row for it.
+  Two of them are hosts this crate runs on,
   macOS,
-  Windows,
   and a Linux CPU those four do not name.
-  `install` there prints the refusal that names the platform and one step:
-  an install that reads no artifact row.
-  It names no version step,
-  because no plan and no release can give that platform a row.
+  A third,
+  Windows,
+  is no host at all,
+  because the crate's `shadow_identity` module is `std::os::unix`.
+  `install` there prints the refusal that names the platform and the steps that end it:
+  a `cargo:` request set on that entry's `request` and `route` together,
+  the entry deleted,
+  or the entry's `os` set to a family list that platform is not in.
+  It names no version step and no `update`,
+  because no plan and no release can give that platform a row,
+  and it prints no `npm:` form,
+  no `pipx:` form,
+  and no `go:` form,
+  because each of those starts a row of the plan.
+  Such a row's own install has no artifact for that platform.
   A platform the lock does record,
   whose release carries nothing that platform can take,
-  is the other case:
-  there the refusal names the version step as well.
+  is the other case.
+  There the refusal names the rules that left the row out,
+  the `update` that re-reads a range request,
+  the version step,
+  and the two plan edits as well.
 - Zig,
   Go,
   Node,
@@ -608,13 +691,16 @@ A literal such as `nightly-2026-10-30` there would make the first `update` move 
 while `packageId` keeps the old date,
 and `rustup toolchain install` would install the stale channel.
 
-Requests for today's downloaded tools,
-each checked by a live `update` in a disposable home against the current lock
-(the four Linux platforms resolve to the same files
+Requests for today's downloaded tools.
+A run has checked some of them by a live `update` in a disposable home against the current lock;
+the four Linux platforms resolve to the same files
 except that a `musl` platform gets a row only where the release names a `musl` build,
-so a release naming none leaves both `musl` keys out;
-the `musl` rows today's lock still holds for an asset whose name says no `musl` were resolved before that rule,
-and the next `update` leaves each of them out):
+so a release naming none leaves both `musl` keys out.
+The `musl` rows today's lock still holds for an asset whose name says no `musl` were resolved before that rule,
+and they go in one of two ways:
+an exact request the lock already holds keeps every row it holds,
+so the pinned `github:ggml-org/llama.cpp@b9829` keeps both of its `musl` keys while its request text is unchanged,
+and a floating request's keys go on the next `update` that resolves that request:
 
 - `bin`:
   `github:marcosnils/bin@0.29.4` (pinned;

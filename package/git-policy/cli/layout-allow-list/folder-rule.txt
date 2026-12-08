@@ -5,7 +5,6 @@
 # How: a line is `uses <folder> -> <folder>`, paths relative to package/git-policy/cli.
 #      A line matches only while the use is still made and its two folders are still in one loop.
 #      A line that matches nothing is a finding, so a round that untangles a use deletes its line.
-glob src/landing/service_work.rs crate::landing::service_work_handlers_replanning_and_acceptance
 glob src/service/service_server_land_group.rs crate::service::service_server_land_group_owed_pushes
 glob src/worktree_copying/worktree_copy_stage_claim_reaping.rs crate::worktree_copying::worktree_copy_interrupted_add_settlement
 group-file src/health checkout_layout.rs
@@ -165,11 +164,12 @@ missing-link src/invocation/typed_network_command_relay -> src/lock
 missing-link src/invocation/typed_network_command_relay -> src/process
 missing-link src/invocation/typed_network_command_relay -> src/push
 missing-link src/invocation/typed_network_command_relay -> src/service
+missing-link src/kept_references -> src
 missing-link src/kept_references -> src/foundation
 missing-link src/kept_references -> src/landing
-missing-link src/kept_references -> src/native
 missing-link src/kept_references -> src/push
 missing-link src/kept_references -> src/transaction
+missing-link src/landing -> src
 missing-link src/landing -> src/candidate
 missing-link src/landing -> src/command
 missing-link src/landing -> src/commit
@@ -182,7 +182,6 @@ missing-link src/landing -> src/kept_references
 missing-link src/landing -> src/lfs
 missing-link src/landing -> src/lock
 missing-link src/landing -> src/merge
-missing-link src/landing -> src/native
 missing-link src/landing -> src/process
 missing-link src/landing -> src/push
 missing-link src/landing -> src/repair
@@ -248,6 +247,7 @@ missing-link src/process -> src/foundation
 missing-link src/process -> src/lock
 missing-link src/process -> src/push
 missing-link src/process -> src/service
+missing-link src/push -> src
 missing-link src/push -> src/candidate
 missing-link src/push -> src/command
 missing-link src/push -> src/config
@@ -257,7 +257,6 @@ missing-link src/push -> src/landing
 missing-link src/push -> src/lfs
 missing-link src/push -> src/lock
 missing-link src/push -> src/merge
-missing-link src/push -> src/native
 missing-link src/push -> src/process
 missing-link src/push -> src/repo_read
 missing-link src/push -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
@@ -265,9 +264,9 @@ missing-link src/push -> src/service
 missing-link src/push -> src/transaction
 missing-link src/push -> src/worktree
 missing-link src/push -> src/worktree_copying
+missing-link src/repair -> src
 missing-link src/repair -> src/foundation
 missing-link src/repair -> src/landing
-missing-link src/repair -> src/native
 missing-link src/repair -> src/process
 missing-link src/repair -> src/push
 missing-link src/repair -> src/service
@@ -289,12 +288,12 @@ missing-link src/repo_read -> src/worktree
 missing-link src/repository_link_check -> src/foundation
 missing-link src/repository_link_check -> src/landing
 missing-link src/repository_link_check -> src/subvolume
+missing-link src/service -> src
 missing-link src/service -> src/commit
 missing-link src/service -> src/foundation
 missing-link src/service -> src/landing
 missing-link src/service -> src/lfs
 missing-link src/service -> src/lock
-missing-link src/service -> src/native
 missing-link src/service -> src/process
 missing-link src/service -> src/push
 missing-link src/service -> src/repo_read
@@ -332,6 +331,7 @@ missing-link src/transaction -> src/push
 missing-link src/transaction -> src/repo_read
 missing-link src/transaction -> src/service
 missing-link src/transaction -> src/worktree
+missing-link src/worktree -> src
 missing-link src/worktree -> src/config
 missing-link src/worktree -> src/conflict
 missing-link src/worktree -> src/foundation
@@ -341,7 +341,6 @@ missing-link src/worktree -> src/landing
 missing-link src/worktree -> src/lfs
 missing-link src/worktree -> src/lock
 missing-link src/worktree -> src/merge
-missing-link src/worktree -> src/native
 missing-link src/worktree -> src/process
 missing-link src/worktree -> src/push
 missing-link src/worktree -> src/repo_read
@@ -410,11 +409,9 @@ names-group src/landing src/health
 names-group src/landing src/invocation
 names-group src/lfs src/invocation
 names-group src/lock src/invocation
-names-group src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps src/invocation
 names-group src/merge src/invocation
 names-group src/process src/invocation
 names-group src/push src/invocation
-names-group src/repair src/invocation
 names-group src/repo_read src/health
 names-group src/repo_read src/invocation
 names-group src/repository_link_check src/invocation
@@ -430,6 +427,7 @@ names-group src/worktree src/invocation
 names-group src/worktree_clone_add_route src/invocation
 names-group src/worktree_clone_managed_lock src/health
 names-group src/worktree_clone_managed_lock src/invocation
+names-group src/worktree_clone_move_refusal src/invocation
 names-group src/worktree_clone_prune_pointer src/health
 names-group src/worktree_copying src/invocation
 summary-missing src/health src/subvolume
@@ -647,10 +645,6 @@ uses src/lock -> src/subvolume
 uses src/lock -> src/transaction
 uses src/lock -> src/worktree
 uses src/lock -> src/worktree_copying
-uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/invocation
-uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree
-uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_binding_record
-uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_slot_state
 uses src/markdown -> src/candidate
 uses src/markdown -> src/config
 uses src/markdown -> src/foundation
@@ -703,7 +697,6 @@ uses src/reading_what_a_commit_would_save/putting_corrected_files_into_the_priva
 uses src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/running_every_check_in_order/the_built_in_policies
 uses src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/worktree_copying
 uses src/repair -> src/foundation
-uses src/repair -> src/invocation
 uses src/repair -> src/landing
 uses src/repair -> src/process
 uses src/repair -> src/push
@@ -892,6 +885,10 @@ uses src/worktree_clone_mount_handler -> src/worktree_clone_mount_protocol
 uses src/worktree_clone_mount_handler -> src/worktree_clone_unmount
 uses src/worktree_clone_mount_handler -> src/zfs_mounted_dataset
 uses src/worktree_clone_mount_protocol -> src/foundation
+uses src/worktree_clone_move_refusal -> src/invocation
+uses src/worktree_clone_move_refusal -> src/worktree
+uses src/worktree_clone_move_refusal -> src/worktree_clone_binding_record
+uses src/worktree_clone_move_refusal -> src/worktree_clone_slot_state
 uses src/worktree_clone_origin_cleanup -> src/foundation
 uses src/worktree_clone_origin_cleanup -> src/worktree_clone_binding_record
 uses src/worktree_clone_origin_cleanup -> src/worktree_clone_mount_protocol

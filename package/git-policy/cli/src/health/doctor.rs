@@ -44,7 +44,7 @@
 //! ```
 
 /// Configured external hooks and the retired `hooks` key.
-use crate::conflict::discarded_prune::doctor_section;
+use crate::conflict::discarded_report::doctor_section;
 /// What a command that only finishes hands back.
 use crate::foundation::a_finished_command::Finished;
 /// The status of a wrapper failure that is not a finding.
@@ -66,25 +66,17 @@ use crate::health::doctor_config::{
 /// Whether Git's own fsmonitor is off,
 /// or which setting turns it on.
 use crate::health::doctor_fsmonitor::fsmonitor_report;
-/// The entries of a hooks directory the report lists,
-/// and the bytes it prints them as.
-pub use crate::health::doctor_hook_entries::{
-    EntryListing,
-    find_traditional_hooks,
-    is_hook_entry,
-    render_hooks,
-    scan_hooks_directory,
-    scan_hooks_directory_with,
-};
+use crate::health::doctor_hook_entries::find_traditional_hooks;
+use crate::health::doctor_hook_entries::render_hooks;
 /// The ceiling of each file system read of the report.
 use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
+/// The same Git start awaited by a task of the runtime.
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// One required Git start with the caller's context.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
-/// The same Git start awaited by a task of the runtime.
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
@@ -423,13 +415,8 @@ use crate::health::hooks_path_values::{
     path_answer,
     without_the_terminator,
 };
-/// The Git LFS shims a repository holds,
-/// recognized by name and by the exact bytes git-lfs writes.
-pub use crate::health::lfs_shims::{
-    is_lfs_shim,
-    lfs_shim_text,
-    render_lfs_shims,
-};
+use crate::health::lfs_shims::is_lfs_shim;
+use crate::health::lfs_shims::render_lfs_shims;
 
 /// What:
 ///  Decide what `git monochromatic-git-policy-cli doctor` prints and exits with,

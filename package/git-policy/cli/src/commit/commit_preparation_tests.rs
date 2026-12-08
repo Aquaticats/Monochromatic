@@ -18,11 +18,9 @@ use crate::commit::commit_convergence::{
     CommitConvergenceInput,
     converge_commit_policies,
 };
-use crate::commit::commit_index::{
-    IndexSelection,
-    initialize_commit_index,
-    write_private_tree,
-};
+use crate::commit::commit_index_selection::IndexSelection;
+use crate::commit::commit_index::initialize_commit_index;
+use crate::commit::commit_index_listings::write_private_tree;
 use crate::commit::private_index_request::CaptureIndexes;
 use crate::commit::private_index_stage::{
     PrivateStage,
@@ -40,7 +38,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repeating_a_pass_until_it_settles::Convergence;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::repo_read::repository_facts::git_facts;
+use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::shadow::shadow_create::create_shadow_repository;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::REAL_GIT;
@@ -1867,7 +1865,7 @@ fn preparation_starts(
     //  (`service_land_attempt_values.rs` names the batch's own common directory), so this fixture names the one it is
     //  about, as `testing/test_support.rs` and `kept_references/kept_reference_pass.rs` do.
     let (recorded, log) = crate::testing::recording_git::recording_context(root);
-    let context = crate::transaction::transaction_git::GitContext {
+    let context = crate::transaction::transaction_git_request_and_reply_types::GitContext {
         common_dir: Some(repo.join(".git")),
         ..recorded
     };
@@ -1902,7 +1900,7 @@ fn a_commit_starts_no_git_child_over_the_whole_ref_store() {
             .iter()
             .map(|start| {
                 let words: Vec<OsString> = start.split(' ').map(OsString::from).collect();
-                return crate::worktree::add_timing::git_step_label(words.as_slice());
+                return crate::worktree::add_timing_steps::git_step_label(words.as_slice());
             })
             .collect();
     };

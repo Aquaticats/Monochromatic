@@ -373,11 +373,10 @@ impl SignalGuard {
     ) -> io::Result<ChildOutcome> {
         let unheeded: crate::process::child_number_told_at_start::ChildNumber =
             crate::process::child_number_told_at_start::ChildNumber::not_started();
+        // A step this face starts runs under no ceiling, so nothing a ceiling is told about it travels.
         let duty: CeilingDuty<'_> = CeilingDuty {
             told: &unheeded,
-            bound: None,
-            while_held: None,
-            stall: None,
+            ceiling: None,
         };
         let (outcome, _no_ceiling): (ChildOutcome, Option<CeilingStop>) =
             run_relayed(command, self.relaying, duty).await?;
@@ -435,19 +434,6 @@ impl Drop for SignalGuard {
         RELAYING.store(false, std::sync::atomic::Ordering::SeqCst);
     }
 }
-
-/// The guard of a system with no signal relay,
-/// which keeps the same name at every call site.
-/// Why:
-///   The two implementations are the same API and only one is compiled,
-/// so the call sites name `SignalGuard` and never a platform.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { SignalGuard } from './signal-relay-without-relay';
-/// ```
-#[cfg(not(unix))]
-pub use crate::process::signal_relay_without_relay::SignalGuard;
 
 /// Signal controls live beside the guard.
 #[cfg(test)]

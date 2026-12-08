@@ -44,7 +44,11 @@ use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
 use crate::foundation::log_lines_appended_without_a_lock::append_line;
 use crate::foundation::wrapper_names_old_and_new::WORKTREE_ADD_TIMING_LOG;
 use crate::process::quiet_ledger::drain;
+use crate::worktree::add_timing_record::Recorder;
 use crate::worktree::add_timing_steps::TAG;
+/// Whether a global Git option is followed by its value,
+/// which the step name of a Git run reads.
+pub(crate) use crate::worktree::add_timing_steps::option_takes_value;
 use crate::worktree::add_timing_steps::{
     ACTIVE,
     NOTICE,
@@ -54,27 +58,6 @@ use std::path::PathBuf;
 use std::time::{
     Duration,
     Instant,
-};
-
-/// The accounting and the JSON line that is written for it.
-pub use crate::worktree::add_timing_record::{
-    ADD_TIMING_SCHEMA_VERSION,
-    Recorder,
-};
-/// Whether a global Git option is followed by its value,
-/// which the step name of a Git run reads.
-pub(crate) use crate::worktree::add_timing_steps::option_takes_value;
-/// The recording of one thread,
-/// the steps it publishes,
-/// the note of one fact,
-/// and the name of one Git run.
-pub use crate::worktree::add_timing_steps::{
-    begin,
-    begin_on_route,
-    begin_step,
-    end_step,
-    git_step_label,
-    note,
 };
 
 /// The file inside the common Git directory that collects the add timing records of every worktree of the repository.

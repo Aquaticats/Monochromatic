@@ -23,12 +23,14 @@
 //! logEntry('warning', 'cannot listen', [['CLI_GIT_REQUEST_ID', id]])
 //! ```
 use crate::lfs::lfs_output_mask::mask_url_secrets_text;
-use crate::service::journald_native::{
+use crate::service::journald_native_the_bounds_of_one_entry::MESSAGE_LIMIT;
+use crate::service::journald_native_the_sink::{
     Delivery,
-    MESSAGE_LIMIT,
-    Priority,
     Sink,
-    StreamWriter,
+};
+use crate::service::journald_native_the_stream_writer::StreamWriter;
+use crate::service::journald_native_the_words_of_one_entry::{
+    Priority,
     cut,
     one_line,
 };
@@ -197,7 +199,7 @@ pub fn log_entry(
 macro_rules! service_warn {
     ($($argument:tt)*) => {
         {
-            let _delivered = $crate::service::service_timing::log_entry($crate::service::journald_native::Priority::Warning, format!($($argument)*).as_str(), &[]);
+            let _delivered = $crate::service::service_timing_log_entry::log_entry($crate::service::journald_native_the_words_of_one_entry::Priority::Warning, format!($($argument)*).as_str(), &[]);
         }
     };
 }
@@ -217,7 +219,7 @@ macro_rules! service_warn {
 macro_rules! service_error {
     ($($argument:tt)*) => {
         {
-            let _delivered = $crate::service::service_timing::log_entry($crate::service::journald_native::Priority::Error, format!($($argument)*).as_str(), &[]);
+            let _delivered = $crate::service::service_timing_log_entry::log_entry($crate::service::journald_native_the_words_of_one_entry::Priority::Error, format!($($argument)*).as_str(), &[]);
         }
     };
 }
@@ -236,7 +238,7 @@ macro_rules! service_error {
 #[macro_export]
 macro_rules! service_log {
     ($($argument:tt)*) => {
-        $crate::service::service_timing::log(format!($($argument)*).as_str())
+        $crate::service::service_timing_log_entry::log(format!($($argument)*).as_str())
     };
 }
 

@@ -19,29 +19,26 @@ use crate::invocation::forwarding::git_command;
 use crate::invocation::hooks_off::StartOwner;
 /// The read of a step's output through pipes,
 /// which carries a step's ceiling when nothing else ends it.
-use crate::process::step_output_read_whole_through_pipes::{
+use crate::process::step_output_ceiling_carried_by_the_wait::{
     CarriedCeiling,
     CeilingWhy,
+    carried_by,
+};
+use crate::process::step_output_pipes_attached_before_the_child_starts::{
     StepPipes,
     attach_pipes,
-    carried_by,
     release_write_ends,
 };
 /// The ceiling every read carries,
 ///  and the watch that ends a read which reaches it.
 use crate::push::child_class::ChildClass;
-use crate::push::child_watch::{
-    StepBound,
-    WatchTerms,
-};
+use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop;
+use crate::push::child_watch_step_bounds_and_errors::StepBound;
 /// A start that rides out a short shortage of processes.
 use crate::push::start_retry::RetryStart;
 use crate::repo_read::repo_read_hook::try_metadata;
-/// The answer type this runner hands back,
-/// which the hook that tries an answer first also names,
-/// and which lives in a file of its own so that those two do not use each other.
-pub use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// The longest a read of a check runs.
 use crate::service::wait_ceilings::PLUMBING_STEP_CEILING;
 /// What:
@@ -425,7 +422,7 @@ fn run_a_metadata_read(
     //  (`started_as_git.rs`).
     crate::invocation::started_as_git::mark_real_git_start(
         &mut command,
-        crate::invocation::started_as_git::StartMode::Query,
+        crate::invocation::start_marker::StartMode::Query,
     );
     command.stdin(Stdio::null());
     // What: The clock of the child this read starts, kept as the step the commit's timing record lists.
@@ -473,7 +470,7 @@ fn run_a_metadata_read(
     // if (error.code === 'ETIMEDOUT') throw new Error(`${subject} showed no sign of work for ${quiet}s, or ran ${ceiling}s, and was ended; nothing changed; run the command again`);
     // ```
     crate::transaction::transaction_step_durations::note_step(
-        crate::worktree::add_timing::git_step_label(arguments).as_str(),
+        crate::worktree::add_timing_steps::git_step_label(arguments).as_str(),
         began,
         began.elapsed(),
     );

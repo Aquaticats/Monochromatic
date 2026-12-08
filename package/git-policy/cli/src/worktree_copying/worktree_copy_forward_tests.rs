@@ -17,6 +17,7 @@ use crate::worktree::worktree_command_facts::{
 };
 /// The two plans a settled run's facts may carry.
 use crate::worktree_clone_removal_proof_and_plan::removal_command_path::REMOVED_EXIT_CODE;
+use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 /// The words a failed step is named with,
 /// written in the file that reports every run's ending.
 use crate::worktree_copying::worktree_copy_forward_outcome::words_of;
@@ -760,7 +761,7 @@ fn a_stopped_step_is_named_as_the_shell_reads_it() {
 fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
     use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
     use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-    use crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX;
+    use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
     let Some(root) = btrfs_fixture("forward-trash-not-carried") else {
         return;
     };
@@ -870,8 +871,10 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
     //  person's next `git add --all` stages any of it, which the repository's own exclude line is what prevents here.
     //  The target commit does not ignore `.claude/`, so anything still there would be staged without that line.
     assert!(
-        std::fs::symlink_metadata(topic.join(crate::worktree::worktree_trash::TRASH_PARENT))
-            .is_ok(),
+        std::fs::symlink_metadata(
+            topic.join(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
+        )
+        .is_ok(),
         "the trash stands until the service empties it, so the exclusion below is what keeps it out of the index"
     );
     git(topic.as_path(), &["add", "--all"]);
@@ -1116,7 +1119,7 @@ fn a_removal_the_sweep_handed_over(
     common: &Path,
     worktree: &Path,
     registration: &Path,
-) -> crate::landing::work_item::WorkItem {
+) -> crate::landing::work_item_record::WorkItem {
     let context: GitContext = GitContext {
         real_git: PathBuf::from(REAL_GIT),
         overlay: isolated_overlay(),
@@ -1124,7 +1127,7 @@ fn a_removal_the_sweep_handed_over(
         common_dir: Some(common.to_path_buf()),
         step_record: CurrentStepRecord::nothing(),
     };
-    return crate::worktree::worktree_remove_hand_over::hand_over_worktree_removal(
+    return crate::worktree::worktree_remove_hand_over_queue_and_wake::hand_over_worktree_removal(
         &context,
         common,
         worktree,

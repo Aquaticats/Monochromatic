@@ -29,12 +29,10 @@ use super::support::{
     run_wrapped,
     stderr_of,
 };
-use git_policy_cli::worktree::worktree_add_binding::path_identity;
+use git_policy_cli::worktree::worktree_add_binding_registration_path::path_identity;
 use git_policy_cli::worktree_copying::worktree_copy_journal::ensure_journal_root;
-use git_policy_cli::worktree_copying::worktree_copy_unfilled_record::{
-    remember_unfilled,
-    unfilled_path_of,
-};
+use git_policy_cli::worktree_copying::worktree_copy_unfilled_record::remember_unfilled;
+use git_policy_cli::worktree_copying::worktree_copy_unfilled_record_words::unfilled_path_of;
 use std::ffi::OsStr;
 use std::path::{
     Path,

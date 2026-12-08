@@ -22,13 +22,13 @@
 //! const value = valueOf(git, repository, scratchRef(seq)); // {names} | {symbolic} | 'absent' | 'unasked'
 //! ```
 
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::Path;
 
 /// The exit status `git rev-parse --verify --quiet` gives for a name that is no object:
@@ -414,6 +414,6 @@ pub(crate) fn left(
 ) {
     crate::service_warn!(
         "batch {seq} {}: {reason}",
-        crate::service::service_timing::in_the_repository_at(repository)
+        crate::service::service_timing_life_lines::in_the_repository_at(repository)
     );
 }

@@ -23,11 +23,11 @@ use super::slot_walk_calls::{
     SlotWalk,
 };
 use super::staged_folder_identity::StagedFolderIdentity;
-use super::staging_calls::StagingCalls;
 use super::unmount_checks::ExpectedMount;
 use super::unmount_turn_preflight::ThePreflightBeforeTheBind;
-use super::user_cache_pin::UserCachePin;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
+use crate::worktree_clone_unmount::user_cache_pin_record::UserCachePin;
 use std::path::Path;
 
 /// What:

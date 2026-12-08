@@ -4,7 +4,7 @@
 //! and a preparation with no unmerged file starts no Git at all.
 
 use super::*;
-use crate::commit::commit_index::list_unmerged_index_paths;
+use crate::commit::commit_index_listings::list_unmerged_index_paths;
 use crate::testing::test_support::{
     fixture,
     git,

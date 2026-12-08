@@ -38,7 +38,7 @@ use crate::health::doctor_zfs_route::route_test_facts::{
     POOL,
 };
 /// The device's state and the layout gate's three answers.
-use crate::health::doctor_zfs_route::zfs_checks::{
+use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
     AbiFacts,
     DeviceState,
 };

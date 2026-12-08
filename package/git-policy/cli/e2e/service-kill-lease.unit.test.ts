@@ -85,7 +85,7 @@ async function serviceClaimLease(): Promise<number> {
     )
     : '';
   if ((seconds === '') || (String(Number(seconds,),) !== seconds))
-    throw new Error(`src/native/landing/service_work.rs must declare CLAIM_LEASE once, on one line, as ${LEASE_HEAD}<n>${LEASE_TAIL} found ${String(declarations.length,)} declarations; update service-kill-lease.unit.test.ts and scenario-service-kill-fixture.ts`,);
+    throw new Error(`src/landing/service_work.rs must declare CLAIM_LEASE once, on one line, as ${LEASE_HEAD}<n>${LEASE_TAIL} found ${String(declarations.length,)} declarations; update service-kill-lease.unit.test.ts and scenario-service-kill-fixture.ts`,);
   return Number(seconds,) * MILLISECONDS_PER_SECOND;
 }
 

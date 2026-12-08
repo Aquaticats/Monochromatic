@@ -10,6 +10,7 @@
 use super::*;
 use crate::process::output_capture::STEP_OUTPUT_LIMIT;
 use crate::push::child_class::ChildClass;
+use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
@@ -181,5 +182,81 @@ fn the_one_shot_run_that_ends_at_a_ceiling_no_longer_blocks_a_thread_on_the_chil
     assert!(
         !code.contains("wait_with_output"),
         "the run still waits for its child with `wait_with_output`"
+    );
+}
+
+/// What:
+///  The one-shot run ends a child the caller abandoned before it was published,
+///  and the word it compares against is the word that caller gave it.
+/// Why:
+///   The owner may abandon a run before its child exists,
+///  and the runner then ends the child the moment it publishes it
+///  (`worktree_clone_conversion_size_read.rs`,
+///  `abandon`),
+///  so the cell holds one value that is no process id and the runner reads it.
+///  That word is the program's,
+///  and a run that held a word of its own would end a child on a marker only it knows:
+///  a second caller's word must leave a child running,
+///  and it does,
+///  so the value the caller handed over is the one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const cell = 7; const out = await run(..., { cell, abandoned: 7 }); expect(out.signal).toBe('SIGKILL');
+/// // const cell = 7; const out = await run(..., { cell, abandoned: -1 }); expect(out.code).toBe(0);
+/// ```
+#[cfg(unix)]
+#[test]
+fn the_run_ends_a_child_the_caller_abandoned_with_the_word_that_caller_gave_it() {
+    use crate::push::child_watch_one_shot_run::TheChildACallerWatches;
+    use std::os::unix::process::ExitStatusExt;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicI32;
+    /// The word one control states as its own,
+    /// which is no number a process has.
+    const THE_CALLERS_WORD: i32 = 7;
+    let abandoned_cell: Arc<AtomicI32> = Arc::new(AtomicI32::new(THE_CALLERS_WORD));
+    let abandoned: Output =
+        crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop(
+            &mut shell("sleep 0.2; exit 0"),
+            "an abandoned step",
+            "an abandoned step",
+            long_window_terms(),
+            true,
+            StepBound::EndAt(OBJECT_STEP_CEILING),
+            false,
+            None,
+            Some(TheChildACallerWatches {
+                cell: &abandoned_cell,
+                abandoned: THE_CALLERS_WORD,
+            }),
+        )
+        .expect("the step was ended and its output read");
+    assert_eq!(
+        abandoned.status.signal(),
+        Some(libc::SIGKILL),
+        "the cell held the word this control stated, so the child was ended the moment it was published"
+    );
+    // The same cell and a word it does not hold, so the step runs its whole length.
+    let kept_cell: Arc<AtomicI32> = Arc::new(AtomicI32::new(THE_CALLERS_WORD));
+    let ran: Output = crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop(
+        &mut shell("sleep 0.2; exit 0"),
+        "a kept step",
+        "a kept step",
+        long_window_terms(),
+        true,
+        StepBound::EndAt(OBJECT_STEP_CEILING),
+        false,
+        None,
+        Some(TheChildACallerWatches {
+            cell: &kept_cell,
+            abandoned: THE_CALLERS_WORD + 1,
+        }),
+    )
+    .expect("the step ran to its end");
+    assert_eq!(
+        ran.status.code(),
+        Some(0),
+        "the cell held no word this control stated, so the child ran its whole length"
     );
 }

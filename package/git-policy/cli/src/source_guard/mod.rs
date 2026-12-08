@@ -402,6 +402,14 @@ mod the_zfs_compatibility_gate_folder_is_gone_tests;
 #[path = "packaged_uses_links_tests.rs"]
 mod packaged_uses_links_tests;
 
+/// No release file of `starting-and-watching-programs` names a program file for the step records the watcher
+/// reads or for the marker word a step is abandoned with:
+/// the plan's stand-alone check for this library,
+/// read over the whole library rather than its four files.
+#[cfg(test)]
+#[path = "no_library_file_names_a_program_step_record_tests.rs"]
+mod no_library_file_names_a_program_step_record_tests;
+
 /// The add route names no entry that destroys a clone,
 /// an origin snapshot or a snapshot set,
 /// which is why its grant table refuses six and warns on the three a removal
@@ -527,6 +535,13 @@ mod the_removals_moment_comes_through_its_own_reader_tests;
 #[cfg(test)]
 #[path = "the_policy_folder_stands_no_more_tests.rs"]
 pub(crate) mod the_policy_folder_stands_no_more_tests;
+
+/// The ban on a file of the library target outside an index file re-exporting a name by name,
+/// with the two statements it still excuses;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_file_outside_an_index_re_exports_a_name_tests.rs"]
+pub(crate) mod no_file_outside_an_index_re_exports_a_name_tests;
 
 /// The scan a ban over part of the release tree reads:
 /// which sources it covers,

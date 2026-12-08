@@ -57,22 +57,13 @@ use crate::merge::merge_isolation_take_aside_names::aside_name;
 /// The proof that nothing can write into a file the take moved aside,
 /// asked the way a removal asks it.
 pub(crate) use crate::merge::merge_isolation_take_asides_finish::may_remove_the_aside_awaiting;
-/// What comes of the files one take moved aside,
-/// named here so a caller of the take keeps one path.
-pub use crate::merge::merge_isolation_take_asides_finish::{
-    TakenOnDisk,
-    finish_asides,
-    finish_asides_awaiting,
-    put_back_awaiting,
-    restore_what_git_did_not_write_awaiting,
-};
 use crate::merge::merge_isolation_take_asides_proof::are_the_file_form_of_awaiting;
 use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
 use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::io::Write;
 use std::path::{
     Path,

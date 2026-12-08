@@ -41,6 +41,8 @@ use crate::foundation::diagnostic_log::debug;
 /// One round of an isolated merge,
 /// which this loop makes again when the branch moved under it.
 use crate::merge::merge_isolation_round::attempt_round;
+use crate::merge::merge_isolation_run_types::IsolatedMerge;
+use crate::merge::merge_isolation_run_types::IsolatedMergeInput;
 /// The ending every early stop of a merge takes,
 /// how many rounds one merge may take,
 /// and the tag this file's log lines carry.
@@ -49,11 +51,6 @@ use crate::merge::merge_isolation_run_types::{
     MAX_ROUNDS,
     TAG,
     refused,
-};
-/// Owned operating-system text.
-pub use crate::merge::merge_isolation_run_types::{
-    IsolatedMerge,
-    IsolatedMergeInput,
 };
 /// The notices of a round that is made again.
 use std::io::Write;

@@ -18,12 +18,12 @@
 //! ```
 
 use crate::subvolume::subvolume_file_write_steps::write_all_then_sync;
-use crate::subvolume::subvolume_index::{
+use crate::subvolume::subvolume_index::rewrite_index_stat_with;
+use crate::subvolume::subvolume_index_rewrite_contract::{
     AcceptEveryStat,
     IndexOutcome,
     RewriteContext,
     StatLookup,
-    rewrite_index_stat_with,
 };
 use std::ffi::OsStr;
 
@@ -90,12 +90,12 @@ pub fn install_index_in_with(
     hash_length: usize,
     seams: &mut InstallSeams<'_>,
 ) -> Result<String, String> {
-    use crate::subvolume::fs_beneath::{
+    use crate::subvolume::fs_beneath_entries::{
         create_file_at,
         entry_metadata_at,
-        identity_of,
-        link_open_file_at,
     };
+    use crate::subvolume::fs_beneath_identity::identity_of;
+    use crate::subvolume::fs_beneath_owned_removal::link_open_file_at;
     let lock: &OsStr = OsStr::new("index.lock");
     let index: &OsStr = OsStr::new("index");
     let mut created: std::fs::File = match create_file_at(admin, lock, 0o600) {
@@ -156,7 +156,8 @@ pub fn install_index_in_with(
     (seams.after_publish)();
     // The lock name and the index are the same file now; the lock is released only if the name still holds it, so the lock
     // of the next Git command is never removed.
-    let _released = crate::subvolume::fs_beneath::remove_if_identical(admin, lock, ours);
+    let _released =
+        crate::subvolume::fs_beneath_owned_removal::remove_if_identical(admin, lock, ours);
     return Ok(report);
 }
 
@@ -226,11 +227,11 @@ pub fn write_index_under_a_name(
     hash_length: usize,
     name: &OsStr,
 ) -> Result<(std::fs::File, String), String> {
-    use crate::subvolume::fs_beneath::{
+    use crate::subvolume::fs_beneath_entries::{
         create_file_at,
         entry_metadata_at,
-        identity_of,
     };
+    use crate::subvolume::fs_beneath_identity::identity_of;
     let index: &OsStr = OsStr::new("index");
     let mut created: std::fs::File = match create_file_at(admin, name, 0o600) {
         Ok(opened) => opened,
@@ -298,11 +299,11 @@ pub fn publish_index_under_a_name(
     held: &std::fs::File,
     name: &OsStr,
 ) -> Result<(), String> {
-    use crate::subvolume::fs_beneath::{
+    use crate::subvolume::fs_beneath_entries::{
         entry_metadata_at,
-        identity_of,
         rename_at,
     };
+    use crate::subvolume::fs_beneath_identity::identity_of;
     let index: &OsStr = OsStr::new("index");
     match entry_metadata_at(admin, index) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
@@ -318,7 +319,8 @@ pub fn publish_index_under_a_name(
     }
     return match identity_of(held) {
         Ok(ours) => {
-            let _removed = crate::subvolume::fs_beneath::remove_if_identical(admin, name, ours);
+            let _removed =
+                crate::subvolume::fs_beneath_owned_removal::remove_if_identical(admin, name, ours);
             Ok(())
         }
         Err(error) => Err(format!("the published index cannot be examined ({error})")),
@@ -343,10 +345,11 @@ pub fn discard_index_under_a_name(
     held: &std::fs::File,
     name: &OsStr,
 ) {
-    let Ok(ours) = crate::subvolume::fs_beneath::identity_of(held) else {
+    let Ok(ours) = crate::subvolume::fs_beneath_identity::identity_of(held) else {
         return;
     };
-    let _removed = crate::subvolume::fs_beneath::remove_if_identical(admin, name, ours);
+    let _removed =
+        crate::subvolume::fs_beneath_owned_removal::remove_if_identical(admin, name, ours);
 }
 
 /// On a failure the name this install made is ours to remove,
@@ -355,9 +358,9 @@ pub fn discard_index_under_a_name(
 fn give_up<T>(
     admin: &std::fs::File,
     name: &OsStr,
-    ours: crate::subvolume::fs_beneath::ObjectId,
+    ours: crate::subvolume::fs_beneath_identity::ObjectId,
     reason: String,
 ) -> Result<T, String> {
-    let _kept = crate::subvolume::fs_beneath::remove_if_identical(admin, name, ours);
+    let _kept = crate::subvolume::fs_beneath_owned_removal::remove_if_identical(admin, name, ours);
     return Err(reason);
 }

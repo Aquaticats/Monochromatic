@@ -60,7 +60,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     PolicyOutcome,
 };
 /// The facts interface the real index is listed through.
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// The repository location the listing names.
 use crate::repo_read::repository_location::RepositoryLocation;
 /// `BTreeMap<K, V>` is a map kept sorted by key.
@@ -89,7 +89,7 @@ pub fn noted(message: &str) -> PolicyOutcome {
         notes: vec![note_of(
             message,
             None,
-            Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::LEFT_ALONE_HINT),
+            Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::LEFT_ALONE_HINT),
         )],
     };
 }
@@ -189,9 +189,9 @@ pub fn left_behind(
         ),
     };
     let hint: Option<&'static str> = match left {
-        LeftBehind::Unlisted(_) => Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::UNPROVEN_RIPPLE_HINT),
+        LeftBehind::Unlisted(_) => Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::UNPROVEN_RIPPLE_HINT),
         LeftBehind::Holds(_) | LeftBehind::Unreadable(_) => {
-            Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::LEFT_ALONE_HINT)
+            Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::LEFT_ALONE_HINT)
         }
     };
     return note_of(message.as_str(), Some(bump.path.as_slice()), hint);

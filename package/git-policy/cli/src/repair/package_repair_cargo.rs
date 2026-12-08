@@ -100,21 +100,9 @@ use self::jobs::{
 #[path = "package_repair_cargo_hand_over.rs"]
 mod hand_over;
 use self::hand_over::hand_the_filling_over;
-/// Import the plan of what a workspace's build state needs.
-pub use crate::repair::package_repair_cargo_build_state_plan::{
-    BuildStatePlan,
-    StateFacts,
-    plan_build_state,
-};
 /// Import the program the person's environment resolves.
 use crate::repair::package_repair_cargo_clean_arguments::PROGRAM;
-/// Import the clean's arguments and the command a person runs instead,
-/// so the paths their callers already name are unchanged.
-pub use crate::repair::package_repair_cargo_clean_arguments::{
-    clean_arguments,
-    locked_clean_arguments,
-    manual_command,
-};
+use crate::repair::package_repair_cargo_clean_arguments::manual_command;
 /// Import the tag every line of this repair's diagnostic log carries.
 use crate::repair::package_repair_cargo_one_workspace::TAG;
 /// Import the repair of one workspace and what it came to,

@@ -2,13 +2,16 @@
 //! which launcher records are stale,
 //! and the order and gating of the two mpm-shadow runs.
 
-use super::*;
 use crate::repair::package_repair_report::{
     Finding,
     Outcome,
     Tool,
 };
 use crate::repair::package_repair_request::RepairEnvironment;
+use crate::repair::package_repair_toolchain::install::repair_toolchain;
+use crate::repair::package_repair_toolchain::install::repair_toolchain_awaiting;
+use crate::repair::package_repair_toolchain::launcher_records::stale_launch_records;
+use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
 use crate::testing::test_support::executable;
 use crate::testing::test_support::{
     fixture,

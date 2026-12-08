@@ -265,6 +265,15 @@ pub mod add_source_the_restore_cannot_prove;
 /// The account's answer to a removal that a holder stopped.
 pub mod the_removals_cancelling;
 
+pub use crate::worktree_clone_add_route::add_capture_record_bound::{
+    CAPTURE_HEADER,
+    capture_bound,
+};
+pub use crate::worktree_clone_add_route::add_fill_input_and_result::{
+    FillInput,
+    Filled,
+};
+pub use crate::worktree_clone_add_route::add_registration_reads::ScanInput;
 pub use add_capture::{
     Capture,
     CaptureInput,
@@ -274,8 +283,6 @@ pub use add_capture::{
     capture_the_source,
 };
 pub use add_capture_record::{
-    CAPTURE_HEADER,
-    capture_bound,
     encode_capture,
     parse_capture,
 };
@@ -286,11 +293,7 @@ pub use add_capture_store::{
     read_capture,
     remove_capture,
 };
-pub use add_fill::{
-    FillInput,
-    Filled,
-    fill_the_clone,
-};
+pub use add_fill::fill_the_clone;
 pub use add_frozen_proof::prove_the_clone;
 pub use add_git_words::{
     ROUTE_OPTIONS,
@@ -304,7 +307,6 @@ pub use add_grants::{
 };
 pub use add_registration::{
     Registration,
-    ScanInput,
     ScanOutcome,
     scan_and_settle,
 };

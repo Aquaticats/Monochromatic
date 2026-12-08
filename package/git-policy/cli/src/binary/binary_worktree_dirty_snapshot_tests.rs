@@ -413,7 +413,7 @@ fn the_refusals_that_are_no_ordinary_change_still_hold() {
         return observe(
             wrapped(&fixture)
                 .env(
-                    git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
+                    git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                     journal.as_str(),
                 )
                 .current_dir(repo.as_path())
@@ -674,7 +674,7 @@ fn the_journal_records_that_changes_were_left_out_even_when_quiet() {
     let created: Observed = observe(
         wrapped(&fixture)
             .env(
-                git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
+                git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                 format!("@{name}"),
             )
             .current_dir(repo.as_path())

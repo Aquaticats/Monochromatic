@@ -94,7 +94,7 @@ pub mod dependent_version_yaml;
 
 /// The scalar forms and the spacing and indicator tests a line and its scalar
 /// both ask.
-pub(crate) mod dependent_version_yaml_lines_scalar;
+pub mod dependent_version_yaml_lines_scalar;
 
 /// One line of that YAML:
 /// its indentation,

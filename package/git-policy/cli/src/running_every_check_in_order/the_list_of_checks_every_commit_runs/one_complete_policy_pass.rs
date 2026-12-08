@@ -40,7 +40,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     StageResult,
     run_policy_stage,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyId,
@@ -50,7 +50,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     apply_fixed_transforms,
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might

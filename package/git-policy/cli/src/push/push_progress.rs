@@ -128,15 +128,11 @@
 use crate::push::push_deadline_and_patience_settings::push_deadline;
 /// Whether a control holds a limit for an ordering it needs first.
 use crate::push::push_limit_held_for_an_ordering::limit_has_passed;
+use crate::push::push_progress_meter::Meter;
+use crate::push::push_progress_meter::SAMPLE_INTERVAL;
+use crate::push::push_progress_meter::WaitReport;
 /// What the clock reads of the system itself.
 use crate::push::push_progress_meter::system_measures;
-/// What a look at the push's tree found (`push_progress_meter.rs`),
-/// and the two readings of a `/proc` line the run-progress controls share.
-pub use crate::push::push_progress_meter::{
-    Meter,
-    SAMPLE_INTERVAL,
-    WaitReport,
-};
 pub(crate) use crate::push::push_progress_meter::{
     RemoteConnection,
     is_working,

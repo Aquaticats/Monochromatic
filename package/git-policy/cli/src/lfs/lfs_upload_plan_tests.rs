@@ -5,6 +5,11 @@ use super::*;
 /// The same plan,
 /// worked out with every wait on the runtime.
 use crate::lfs::lfs_upload_plan_awaiting::plan_upload_awaiting;
+use crate::lfs::lfs_upload_plan_itself::UploadPlan;
+use crate::lfs::lfs_upload_settings::GitQueryAwaiting;
+use crate::lfs::lfs_upload_settings::PlanError;
+use crate::lfs::lfs_upload_settings::Settings;
+use crate::lfs::lfs_upload_settings::read_settings;
 use crate::testing::test_support::{
     REAL_GIT,
     fixture,

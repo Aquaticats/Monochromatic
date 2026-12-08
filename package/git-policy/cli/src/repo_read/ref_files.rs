@@ -20,7 +20,7 @@
 //! ```
 
 /// Bounded no-follow reading of a regular file.
-use crate::foundation::private_storage::read_regular_file;
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// The ref storage backend and the symbolic `HEAD` answer.
 use crate::transaction::transaction_journal::{
     RefFormat,

@@ -28,10 +28,8 @@ use crate::command::command_clean::{
 /// Which nested Git repositories that answer says the clean would delete.
 use crate::command::command_clean_nested_repositories::nested_repositories_the_clean_deletes;
 /// The linked-worktree rule core.
-use crate::command::rule_linked_worktree::{
-    GuardedCommand,
-    LINKED_WORKTREE_REQUIRED_CODE,
-};
+use crate::command::the_guarded_commands::GuardedCommand;
+use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
 /// The notice that names where a saved nested repository went,
 ///  and the rejection when it could not be moved there.
 use crate::command::rule_linked_worktree_nested_repository_messages::{
@@ -45,15 +43,12 @@ use crate::conflict::conflict_sides::{
     prune_after_save,
 };
 /// The record of every decision.
-use crate::conflict::discard_audit::{
-    AuditOutcome,
-    record_audit,
-    record_audit_with_copies,
-};
+use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::conflict::discard_audit::{record_audit, record_audit_with_copies};
 /// The move of a nested repository the clean would delete.
 use crate::conflict::discarded_nested_repository::set_nested_repositories_aside;
 /// The limits of the folder of saved copies.
-use crate::conflict::discarded_prune::Limits;
+use crate::conflict::discarded_prune_limits::Limits;
 /// The place saved copies live.
 use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
 /// The engine's findings and outcomes.
@@ -64,7 +59,7 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
     rejected,
 };
 /// The facts interface every check asks.
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// Where the command runs inside its worktree,
 ///  which is the directory Git prints a clean's names from.
 use crate::repo_read::repository_location::{

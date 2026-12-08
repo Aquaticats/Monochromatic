@@ -5625,7 +5625,13 @@ read with `gh release view` on 2026-12-07).
 Under the rule `0.2.7-alpha.41` shipped,
 the lock step after this release leaves `linux-arm64-musl` and `linux-x64-musl` out of this tool's row,
 as it did for `cargo:monochromatic-cargo-shadow` and `cargo:monochromatic-search-shadow`.
-A person on a `musl` machine is then refused with the sentence this release mends.
+A person on a `musl` machine meets another refusal first:
+`mise run toolchain:install` reads the lock's `mpm-shadow` row for the platform,
+and with none it stops in `package/monorepo-task/core-exec/src/mpm-shadow-lock-logic.ts`,
+in a sentence that names version `0.2.7-alpha.42`,
+which the release workflow says goes to GitHub releases only,
+so no registry install gives it and no release archive of this tool runs on `musl`.
+The sentence this release mended is printed only by a copy of the tool already built for `musl`.
 No container file or workflow of the repository installs the toolchain on a `musl` platform,
 so no recorded run meets the refusal.
 Corrected at 2026-12-07T22:01:40-05:00:

@@ -35,7 +35,7 @@ use crate::lock::single_owner_claim::{
     OwnerClaim,
     take_claim,
 };
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
@@ -51,47 +51,40 @@ use crate::worktree::worktree_convert_abandon::{
     abandon_leftover_stage_seamed,
     abandon_seamed,
 };
-pub use crate::worktree::worktree_convert_inspection::{
-    CONVERTING_SUFFIX,
-    Candidate,
-    Owned,
-    Refusal,
-    RefusalKind,
-    converting_path,
-    inspect,
-    refusals,
+use crate::worktree::worktree_convert_candidate::Candidate;
+use crate::worktree::worktree_convert_candidate::inspect;
+use crate::worktree::worktree_convert_inspection::Owned;
+use crate::worktree::worktree_convert_inspection::Refusal;
+use crate::worktree::worktree_convert_inspection::converting_path;
+use crate::worktree::worktree_convert_inspection::refusals;
+use crate::worktree::worktree_convert_job::{
+    Job,
+    hold_index_lock,
+    release_index_lock,
 };
 use crate::worktree::worktree_convert_journal::{
     CLAIM_PREFIX,
-    Journal,
     legacy_lock_is_held,
 };
-pub use crate::worktree::worktree_convert_journal::{
-    JOURNAL_NAME,
-    Phase,
-};
+use crate::worktree::worktree_convert_journal_text::Journal;
+use crate::worktree::worktree_convert_journal_text::Phase;
 use crate::worktree::worktree_convert_leftover_stage_record::{
     LeftoverStage,
     record_leftover_stage,
 };
-use crate::worktree::worktree_convert_phases::{
-    Job,
+use crate::worktree::worktree_convert_phases::copy_phase;
+use crate::worktree::worktree_convert_stage_identity::stage_free_identity;
+use crate::worktree::worktree_convert_swap_and_removal::{
     Where,
-    copy_phase,
     finish,
-    hold_index_lock,
     index_phase,
     old_tree_is_at,
-    release_index_lock,
     removal_phase,
-    stage_free_identity,
     swap_phase,
     verify_swap,
 };
-pub use crate::worktree::worktree_convert_verdict_and_options::{
-    ConvertOptions,
-    Verdict,
-};
+use crate::worktree::worktree_convert_verdict_and_options::ConvertOptions;
+use crate::worktree::worktree_convert_verdict_and_options::Verdict;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,

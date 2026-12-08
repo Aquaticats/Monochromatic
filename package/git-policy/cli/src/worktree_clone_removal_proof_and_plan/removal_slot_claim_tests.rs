@@ -28,12 +28,14 @@
 
 use crate::lock::single_owner_claim::{
     ClaimOutcome,
-    ClaimRecord,
-    decode,
     live_owner_of,
     plant_claim_for_tests,
     take_claim,
     unused_pid_for_tests,
+};
+use crate::lock::single_owner_claim_record::{
+    ClaimRecord,
+    decode,
 };
 use crate::worktree_clone_binding_record::registration_home::{
     binding_name,

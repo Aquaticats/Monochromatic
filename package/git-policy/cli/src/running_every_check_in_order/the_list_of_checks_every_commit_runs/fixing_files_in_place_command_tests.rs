@@ -62,10 +62,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     Unavailable,
     pass_exit_code,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
-    FindingEvent,
-    PolicyEvent,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, PolicyEvent};
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::PassResult;
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
@@ -234,7 +231,7 @@ fn passes_propose_apply_and_compare_states() {
 
 /// The pathname of an install change.
 fn change_path(
-    change: crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::InstallChange
+    change: crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange
 ) -> Vec<u8> {
     return change.path;
 }
@@ -485,7 +482,7 @@ fn every_ending_reports_what_the_installed_wrapper_reports() {
             arguments: os_arguments(&["kept"]),
             events: vec![PolicyEvent::EngineFailure {
                 code: EngineFailureCode::FixCycle,
-                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from(DIRECT_FIX_CYCLE_MESSAGE),
                 trigger: Some(Trigger::DirectFix),
                 policy: None,
@@ -623,7 +620,7 @@ fn a_fix_with_nothing_to_correct_still_reports_a_journal() {
         reported.events,
         [PolicyEvent::EngineFailure {
             code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
             message: crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_journal_sweep::reported_leftover(
                 journal.as_path()
             ),

@@ -30,7 +30,7 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
     fact_unavailable,
     rejected,
 };
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 

@@ -42,11 +42,9 @@ use crate::foundation::diagnostic_log::{
 // ```ts
 // import { handlePath, identityAt, removeAt } from '../fs_beneath';
 // ```
-use crate::subvolume::fs_beneath::{
-    handle_path,
-    identity_at,
-    remove_at,
-};
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_identity::identity_at;
+use crate::subvolume::fs_beneath_names::handle_path;
 // What:     `use crate::subvolume::subvolume_remove_walk::{Boundary, empty_directory, verify_below};`
 //           imports the proof that a directory holds no nested subvolume and the
 //           emptying that follows it. `Boundary` is the record of one such volume,

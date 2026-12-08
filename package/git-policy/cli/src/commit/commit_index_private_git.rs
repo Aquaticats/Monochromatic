@@ -16,15 +16,15 @@
 /// One required Git start,
 /// its request builder and the failure text.
 use crate::commit::private_index_request::indexed_request;
+use crate::transaction::transaction_git::run_git_checked;
 /// The transaction Git wrapper:
 ///  the context a step runs in,
 ///  the failure it reports,
 ///  the output it prints and the start that requires success.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
-    run_git_checked,
 };
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;

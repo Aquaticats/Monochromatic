@@ -28,12 +28,12 @@ use crate::index::index_flags::{
     IndexFlags,
     read_index_flags,
 };
+use crate::transaction::transaction_git::run_git_checked;
 /// The failure a step of the commit reports.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitRequest,
-    run_git_checked,
 };
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;

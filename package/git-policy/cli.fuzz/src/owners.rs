@@ -27,10 +27,10 @@ use git_policy_cli::transaction::transaction_owner::{
     parse_transaction_owner,
 };
 /// The file name suffixes and the readers of the owner token in a journal name and a temporary file name.
-use git_policy_cli::worktree_copying::worktree_copy_journal::temporary_writer_token;
+use git_policy_cli::worktree_copying::worktree_copy_atomic_write::temporary_writer_token;
 /// The journal suffix,
 /// the temporary suffix and the journal name reader.
-use git_policy_cli::worktree_copying::worktree_copy_journal_encoding_and_validation::{
+use git_policy_cli::worktree_copying::worktree_copy_journal_names_and_shapes::{
     JOURNAL_SUFFIX,
     TEMPORARY_SUFFIX,
     owner_token_of,

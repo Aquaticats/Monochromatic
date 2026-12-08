@@ -15,7 +15,7 @@
 //! return withChangedFixSummary({ result: pass, trigger: 'pre-forward', passes, changedPaths });
 //! ```
 
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 
 /// What:
 ///  The settled pass's events with the fix summary the corrections earned.

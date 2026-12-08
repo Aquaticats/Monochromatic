@@ -47,7 +47,7 @@ use crate::kept_references::kept_references_reading::{
     bytes_only_these_reach,
 };
 /// The Git context the survivors' commits are counted through.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// The common Git directory every question is asked of.
 use std::path::Path;
 /// The moment the pass began,

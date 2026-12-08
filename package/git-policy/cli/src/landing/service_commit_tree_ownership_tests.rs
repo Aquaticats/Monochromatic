@@ -14,11 +14,11 @@
 /// The decision under control.
 use super::the_service_never_took;
 /// Why a submission failed.
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 /// A tree the command made and the place it is made in.
 use crate::landing::service_prepare_ready_shapes::Scratch;
 /// What a submission came to.
-use crate::service::service_client::Submitted;
+use crate::service::service_client_what_a_request_came_to::Submitted;
 /// Its own disposable directory.
 use crate::testing::test_support::{
     fixture,
@@ -75,8 +75,8 @@ fn an_unanswered_submission_keeps_the_tree_and_a_definite_refusal_does_not() {
         ClientFailure::Refused,
         ClientFailure::DidNotStart {
             unit: None,
-            answer: crate::landing::service_messages::ManagerLastWords::Silent,
-            asked: crate::landing::service_messages::RequestedStart::Nothing,
+            answer: crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
+            asked: crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing,
         },
         // What: the platform whose remedy applies on a machine with no user service manager, named here as one of the
         //       enums the `service_messages` module itself publishes.
@@ -88,7 +88,7 @@ fn an_unanswered_submission_keeps_the_tree_and_a_definite_refusal_does_not() {
         // ClientFailure.noActivation('linux-without-user-services')
         // ```
         ClientFailure::NoActivation(
-            crate::landing::service_messages::Platform::LinuxWithoutUserServices,
+            crate::landing::service_messages_the_failures_a_person_can_meet::Platform::LinuxWithoutUserServices,
         ),
         // The manager was never answered, so the request was never sent and no landing can read this tree.
         ClientFailure::ManagerDidNotAnswer {

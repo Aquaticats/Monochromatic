@@ -24,23 +24,9 @@
 //! ```
 
 use super::{
-    DEFAULT_MAX_AGE_DAYS,
-    DEFAULT_MAX_BYTES,
-    Identity,
-    Limits,
-    Reason,
-    STAMP_RESOLUTION_MILLISECONDS,
-    Stamped,
-    YOUNG_FLOOR_MILLISECONDS,
     directory_name_of,
-    doctor_section,
     list_stamped,
-    parse_size,
-    parse_stamp,
-    plan,
     prune,
-    prune_line,
-    report,
 };
 use crate::command::command_test_support::{
     audit_records,
@@ -48,6 +34,28 @@ use crate::command::command_test_support::{
     remove,
 };
 use crate::conflict::discarded_nested_repository::set_nested_repositories_aside;
+use crate::conflict::discarded_prune_audit_line::prune_line;
+use crate::conflict::discarded_prune_limits::{
+    DEFAULT_MAX_AGE_DAYS,
+    DEFAULT_MAX_BYTES,
+    Limits,
+    parse_size,
+};
+use crate::conflict::discarded_prune_plan::{
+    Reason,
+    plan,
+};
+use crate::conflict::discarded_prune_stamps::{
+    STAMP_RESOLUTION_MILLISECONDS,
+    Stamped,
+    YOUNG_FLOOR_MILLISECONDS,
+    parse_stamp,
+};
+use crate::conflict::discarded_report::{
+    doctor_section,
+    report,
+};
+use crate::conflict::discarded_store_records::Identity;
 use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
 use crate::foundation::iso_time::format_iso_milliseconds;
 use std::path::{
@@ -341,7 +349,7 @@ fn a_pass_removes_the_chosen_directories_and_audits_each() {
 /// A line names at most a hundred copies and states how many there were.
 #[test]
 fn a_line_for_a_directory_of_many_copies_lists_a_hundred_and_counts_all() {
-    let removed = super::Removed {
+    let removed = crate::conflict::discarded_prune_audit_line::Removed {
         path: PathBuf::from("/c/x"),
         bytes: 1,
         reason: Reason::Age,

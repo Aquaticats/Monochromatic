@@ -26,7 +26,7 @@ use crate::worktree_copying::worktree_copy_manifest::{
     WorktreeCopyEntry,
 };
 use crate::worktree_copying::worktree_copy_prune::Prune;
-use crate::worktree_copying::worktree_copy_selection::shown_repository_path;
+use crate::worktree_copying::worktree_copy_repository_path::shown_repository_path;
 use std::collections::{
     BTreeMap,
     BTreeSet,
@@ -39,13 +39,7 @@ use std::path::{
 /// The buffer size one comparison reads with,
 /// re-exported for the comparison beside the stage.
 pub(crate) use crate::worktree_copying::worktree_copy_compare_entry_match::COMPARE_BUFFER_BYTES;
-
-/// The comparison of one entry against the filesystem,
-/// re-exported so no caller changes.
-pub use crate::worktree_copying::worktree_copy_compare_entry_match::{
-    entry_matches,
-    entry_matches_stamped,
-};
+use crate::worktree_copying::worktree_copy_compare_entry_match::entry_matches_stamped;
 
 /// One walk of the source and one of the stage,
 /// as `differences_from_the_source` starts them.
@@ -53,10 +47,6 @@ use crate::worktree_copying::worktree_copy_compare_walks::{
     walk_source_pruned,
     walk_stage,
 };
-
-// The metadata question a comparison asks of both sides is the one every walk of a live checkout asks, so it has one
-//  home (`worktree_copy_vanished_entry.rs`): a missing entry is an answer, and every other failure is not.
-pub use crate::worktree_copying::worktree_copy_vanished_entry::lstat_or_absent;
 
 /// What:
 ///  Checks that the source still matches the initial manifest after staging,

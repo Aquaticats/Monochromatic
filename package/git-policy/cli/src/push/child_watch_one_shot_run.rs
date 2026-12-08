@@ -18,7 +18,7 @@
 //! ```
 
 use crate::process::output_capture::Capture;
-use crate::process::step_output_read_whole_through_pipes::{
+use crate::process::step_output_pipes_attached_before_the_child_starts::{
     StepPipes,
     attach_pipes,
     release_write_ends,
@@ -57,7 +57,34 @@ use std::process::{
     Command,
     Output,
 };
+/// The shared handle a caller keeps of the cell it publishes its child's number into,
+/// and the number type that cell holds.
+use std::sync::Arc;
+/// The three atomic operations the cell's publishes and clears are made with.
+use std::sync::atomic::AtomicI32;
 use std::time::Duration;
+
+/// What:
+///  `TheChildACallerWatches` is the cell a caller publishes the number of the step it watches into,
+///  and the one value that cell holds when the caller abandoned the run before the child existed.
+/// Why:
+///   The runner reads that value where it publishes the child and ends the child at once,
+///  so an abandon lands whether it comes before or after the publication,
+///  and the word for "abandoned" is the caller's:
+///  the library reads it and names no file of the program for it.
+///  A positive value in the cell is a process id and zero is no published child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheChildACallerWatches = { cell: AtomicI32; abandoned: number };
+/// ```
+pub struct TheChildACallerWatches<'a> {
+    /// The cell the caller published its child's number into,
+    /// and where an abandon writes the marker.
+    pub cell: &'a Arc<AtomicI32>,
+    /// The value the cell holds once the caller abandoned the run before a child was published.
+    pub abandoned: i32,
+}
 
 /// What:
 ///  Run a command to its end and collect its output,
@@ -180,7 +207,7 @@ pub fn output_watched_within_for_a_stop(
     after_the_stop: Option<
         std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
     >,
-    started_child: Option<&std::sync::Arc<std::sync::atomic::AtomicI32>>,
+    started_child: Option<TheChildACallerWatches<'_>>,
 ) -> std::io::Result<Output> {
     // The words of a quiet ending are the caller's variable's, and the terms are moved into the watch below.
     let window_variable: &'static str = terms.window_variable;
@@ -223,24 +250,21 @@ pub fn output_watched_within_for_a_stop(
     //  which the platform reports no birth identity, so the note is dropped and the record holds nothing that explains a
     //  lock this child took (issue 6535).
     crate::lock::lock_holder_records::note_child_started(child.id());
-    let published_child: Option<i32> = match started_child {
+    let published_child: Option<i32> = match started_child.as_ref() {
         Some(cell) => {
             let published: i32 = child.id().try_into().unwrap_or(i32::MAX);
             // The owner may have abandoned the run before the child existed (the early size read, whose add refuses or
-            //  declines the source before this thread reached its spawn). The abandon writes `ABANDONED_CHILD`, and the
+            //  declines the source before this thread reached its spawn). The abandon writes the caller's own marker, and the
             //  child then ends here, the moment it is published, rather than running its whole length beside the command
             //  that will not use its answer (`worktree_clone_conversion_size_read.rs`, `abandon`).
-            match cell.compare_exchange(
+            match cell.cell.compare_exchange(
                 0,
                 published,
                 std::sync::atomic::Ordering::SeqCst,
                 std::sync::atomic::Ordering::SeqCst,
             ) {
                 Ok(_) => {}
-                Err(current)
-                    if current
-                        == crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD =>
-                {
+                Err(current) if current == cell.abandoned => {
                     // SAFETY: `published` is the id `spawn_retrying` just returned, so the child exists and is this process's.
                     let _ = unsafe { libc::kill(published, libc::SIGKILL) };
                     crate::foundation::diagnostic_log::debug("childWatch", format!("{waiting_for} was abandoned before its child was published, so child {published} is ended at publication").as_str());
@@ -281,8 +305,8 @@ pub fn output_watched_within_for_a_stop(
     // that may announce a wait but must not end it, both leave this wait as the only thing that ends the step at its ceiling
     // (the third review's finding 2). A watch whose pin proves the process is the one that ends the step, and this wait is then the
     // backstop behind it, later by the ending such a watch needs. A step with no ceiling is waited for as before.
-    let carried: Option<crate::process::step_output_read_whole_through_pipes::CarriedCeiling> =
-        crate::process::step_output_read_whole_through_pipes::carried_for(
+    let carried: Option<crate::process::step_output_ceiling_carried_by_the_wait::CarriedCeiling> =
+        crate::process::step_output_ceiling_carried_by_the_wait::carried_for(
             ceiling,
             watch.what_watches_the_step(),
         );
@@ -355,12 +379,12 @@ pub fn output_watched_within_for_a_stop(
                 //  before this clear the cell can still name an id no process has, and an abandon then signals that
                 //  id, which is one of the two windows the integration recheck's Low 3 of 2026-11-22 names. The
                 //  caller parses nothing before this line, which closed the wider window of Low 1. The value is
-                //  cleared only when it is still this child's: an abandon that came earlier wrote `ABANDONED_CHILD`,
+                //  cleared only when it is still this child's: an abandon that came earlier wrote the caller's marker,
                 //  and a store would erase that marker (latent today, because `git ls-tree` is not rerunnable).
                 #[cfg(test)]
                 hold_the_clear_where_a_control_asked();
-                if let (Some(cell), Some(published)) = (started_child, published_child) {
-                    let _ = cell.compare_exchange(
+                if let (Some(cell), Some(published)) = (started_child.as_ref(), published_child) {
+                    let _ = cell.cell.compare_exchange(
                         published,
                         0,
                         std::sync::atomic::Ordering::SeqCst,

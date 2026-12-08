@@ -21,7 +21,7 @@ fn registered_worktree(
 ) -> (
     PathBuf,
     PathBuf,
-    crate::worktree::worktree_add_binding::Binding,
+    crate::worktree::worktree_add_binding_record::Binding,
 ) {
     let root: PathBuf = fixture(name);
     let source: PathBuf = repository(root.as_path(), "source");
@@ -50,7 +50,7 @@ fn registered_worktree(
 /// made private as the staging step makes it.
 fn container(root: &Path) -> PathBuf {
     let made: PathBuf = root.join(".cli-git-worktree-copy-stage");
-    crate::foundation::private_storage::create_private_directory(made.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(made.as_path())
         .expect("container");
     return made;
 }
@@ -210,19 +210,21 @@ fn a_named_pipe_where_the_binding_record_sits_is_a_failure_not_a_wait() {
     let stage: PathBuf = container(root.as_path());
     make_pipe(stage.join(STAGE_BINDING_NAME).as_path());
     let (sender, receiver) = std::sync::mpsc::channel::<
-        Result<Option<crate::worktree::worktree_add_binding::Binding>, WorktreeCopyError>,
+        Result<Option<crate::worktree::worktree_add_binding_record::Binding>, WorktreeCopyError>,
     >();
     let settled: PathBuf = stage.clone();
     std::thread::spawn(move || {
         let _ = sender.send(stage_binding(settled.as_path()));
     });
-    let answer: Result<Option<crate::worktree::worktree_add_binding::Binding>, WorktreeCopyError> =
-        match receiver.recv_timeout(PATIENCE) {
-            Ok(found) => found,
-            Err(_) => {
-                panic!("the stage's binding record waited for a writer of a pipe for {PATIENCE:?}")
-            }
-        };
+    let answer: Result<
+        Option<crate::worktree::worktree_add_binding_record::Binding>,
+        WorktreeCopyError,
+    > = match receiver.recv_timeout(PATIENCE) {
+        Ok(found) => found,
+        Err(_) => {
+            panic!("the stage's binding record waited for a writer of a pipe for {PATIENCE:?}")
+        }
+    };
     let failure: WorktreeCopyError =
         answer.expect_err("a pipe is not a registration this stage can carry");
     assert!(

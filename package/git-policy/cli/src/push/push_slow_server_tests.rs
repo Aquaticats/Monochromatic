@@ -23,17 +23,13 @@
 #![cfg(unix)]
 
 use crate::lfs::lfs_bounded_push::run_push;
-use crate::push::auto_push_single_flight::{
-    PushAttempt,
-    PushGit,
-};
-use crate::push::bounded_push::{
-    PUSH_DEADLINE_VARIABLE,
-    Patience,
-    STOPPED_EXIT_CODE,
-    WAIT_NOTE_PHRASE,
-    run_bounded_push,
-};
+use crate::push::auto_push_single_flight::PushGit;
+use crate::push::bounded_push::run_bounded_push;
+use crate::push::one_push_attempt_and_its_failure::PushAttempt;
+use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
+use crate::push::push_progress::Patience;
+use crate::push::push_wait_until_done::WAIT_NOTE_PHRASE;
+use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::testing::smart_http_support::SmartHttp;
 use crate::testing::test_support::{
     REAL_GIT,

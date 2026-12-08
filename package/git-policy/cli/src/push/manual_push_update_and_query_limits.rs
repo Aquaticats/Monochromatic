@@ -238,8 +238,10 @@ fn run_git_bytes_starting_with(
     //  nothing, and both streams are read by the runtime in one place that holds the cap-free read and the post-exit drain.
     // This is the reader `process/step_output_read_whole_through_pipes.rs` already uses for a step's streams
     // (the fourth review's findings about reader threads, their unbounded queues and their blocked reads).
-    let pipes: crate::process::step_output_read_whole_through_pipes::StepPipes =
-        match crate::process::step_output_read_whole_through_pipes::attach_pipes(&mut command) {
+    let pipes: crate::process::step_output_pipes_attached_before_the_child_starts::StepPipes =
+        match crate::process::step_output_pipes_attached_before_the_child_starts::attach_pipes(
+            &mut command,
+        ) {
             Ok(opened) => opened,
             Err(error) => {
                 return Err(range_error(
@@ -302,7 +304,9 @@ fn run_git_bytes_starting_with(
     let spawned = command.spawn_retrying();
     // The write ends of the answers are this process's until the command lets them go, and a pipe whose write end this process
     //  holds never reaches its end: the readers are given them back whether or not the start worked.
-    crate::process::step_output_read_whole_through_pipes::release_write_ends(&mut command);
+    crate::process::step_output_pipes_attached_before_the_child_starts::release_write_ends(
+        &mut command,
+    );
     let child: Child = match spawned {
         Ok(running) => running,
         Err(error) => {
@@ -315,10 +319,10 @@ fn run_git_bytes_starting_with(
     // The runtime reads both streams and waits for the child, and this wait carries the ceiling: one place holds the read, the
     //  post-exit drain and the end of the wait, so no reader thread and no queue stands between the query and its answer.
     let shown: String = words_of(arguments);
-    let carried: crate::process::step_output_read_whole_through_pipes::CarriedCeiling =
-        crate::process::step_output_read_whole_through_pipes::carried_by(
+    let carried: crate::process::step_output_ceiling_carried_by_the_wait::CarriedCeiling =
+        crate::process::step_output_ceiling_carried_by_the_wait::carried_by(
             RANGE_QUERY_CEILING,
-            crate::process::step_output_read_whole_through_pipes::CeilingWhy::TheQueryIsBounded,
+            crate::process::step_output_ceiling_carried_by_the_wait::CeilingWhy::TheQueryIsBounded,
         );
     let answered: std::process::Output = match pipes.read_until_the_child_ends(
         child,

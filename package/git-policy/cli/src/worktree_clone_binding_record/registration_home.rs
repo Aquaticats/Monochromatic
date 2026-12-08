@@ -341,7 +341,7 @@ pub fn claim_generation_of(
 /// A parent cannot be made or the home folder cannot be opened.
 pub fn open_or_create_home(common_dir: &Path) -> std::io::Result<std::fs::File> {
     let home: PathBuf = home_folder(common_dir);
-    crate::foundation::private_storage::create_private_directory_all(&home)?;
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(&home)?;
     return std::fs::File::open(home);
 }
 

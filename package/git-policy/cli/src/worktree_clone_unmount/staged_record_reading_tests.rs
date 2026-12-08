@@ -14,16 +14,14 @@
 use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
-use crate::worktree_clone_unmount::staged_folder_record::{
-    StagedFolderRecord,
-    write_record,
-};
+use crate::worktree_clone_unmount::staged_folder_record::write_record;
+use crate::worktree_clone_unmount::staged_folder_record_text::StagedFolderRecord;
 use crate::worktree_clone_unmount::staged_record_reading::{
     BindingDecision,
     RecordReading,
     read_staged_record,
 };
-use crate::worktree_clone_unmount::staging_calls::{
+use crate::worktree_clone_unmount::staging_call_words::{
     StagingCall,
     StagingCallRefusal,
 };

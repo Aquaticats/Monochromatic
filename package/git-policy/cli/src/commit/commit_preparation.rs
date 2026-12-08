@@ -38,13 +38,13 @@ use crate::shadow::shadow_git::{
     git_dir_option,
     shadow_request,
 };
+use crate::transaction::transaction_git::run_git_checked;
 /// Context,
 /// one required Git start and failure text.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
-    run_git_checked,
 };
 /// `OsString` is owned operating-system text.
 use std::ffi::OsString;
@@ -237,7 +237,7 @@ pub fn run_native_commit(
         context,
         cwd,
         request,
-        crate::commit::native_commit_waiting_notice::scratch_ceiling(),
+        crate::commit::native_commit_waiting_notice_ceiling::scratch_ceiling(),
     );
 }
 
@@ -278,7 +278,7 @@ pub fn run_native_commit_within(
     }
     // This step runs with the terminal attached and no watch, so no other record knows it: its own entry says how long it took,
     //  signing and an editor included.
-    let step: String = crate::worktree::add_timing::git_step_label(arguments.as_slice());
+    let step: String = crate::worktree::add_timing_steps::git_step_label(arguments.as_slice());
     let cadence: crate::push::wait_progress::Cadence =
         crate::transaction::transaction_git::watch_terms_of(
             crate::push::child_class::ChildClass::Object,
@@ -309,19 +309,23 @@ pub fn run_native_commit_within(
     //  child is the one that waits and says so (`wait_ceilings::SCRATCH_COMMIT_STEP_STALL_CEILING`).
     // The stand-aside is one decision the two share (`scratch_step_stall_decided_once.rs`), so neither can end the step at
     //  the usual ceiling after the other has stood aside, and the words name the bound that really ended it.
+    // What: The step's ceiling, with everything its wait is told.
+    // Why:  The wait that owns the child is a file of the library, so its look, its decision, its queue and the
+    //       commit's words all arrive from the program, and they are built in
+    //       `commit_preparation_ceiling_duty.rs`, which keeps this file inside `rust/max-lines`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const duty = ceilingDutyOf(notice);
+    // ```
     let duty: crate::process::signal_relay::CeilingDuty<'_> =
-        crate::process::signal_relay::CeilingDuty {
-            told: notice.step_number(),
-            bound: notice.ceiling_that_applies().map(
-                crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::Ceilings::of,
-            ),
-            while_held: notice.lines_for_the_wait(),
-            stall: Some(notice.the_stall_decided_once()),
-        };
+        crate::commit::commit_preparation_ceiling_duty::of(&notice);
     let finished = run_guarded_child(&mut command, duty);
     // The decision both enforcers read, taken before the notice is ended: it can change no more than the step it watched.
-    let the_stall: crate::commit::scratch_step_stall_decided_once::TheStall =
-        notice.the_stall_decided_once().state();
+    let the_stall: crate::push::child_watch_step_bounds_and_errors::TheStall =
+        crate::push::child_watch_step_bounds_and_errors::TheOneDecisionTwoEnforcersMake::what_is_decided(
+            notice.the_stall_decided_once(),
+        );
     // The step's own figure is the child alone. The notice's own end is reported beside it in `scratchSteps`, and the time
     // the signing program ran below the step is there too, so a long step names no work the person's terminal did and no
     // line the notice could not hand to a reader that stopped reading.
@@ -345,7 +349,7 @@ pub fn run_native_commit_within(
             facts.stall_ceiling = facts.stall_ceiling.or(Some(stall.bound));
             if matches!(
                 stall.why,
-                crate::commit::scratch_step_stall_decided_once::WhyTheStepWasWaitedFor::TheKernelHeldIt(_)
+                crate::push::child_watch_step_bounds_and_errors::WhyTheStepWasWaitedFor::TheKernelHeldIt(_)
             ) && facts.held_after_ceiling.is_none()
             {
                 facts.held_after_ceiling = Some(stall.stood_aside_after);
@@ -362,7 +366,7 @@ pub fn run_native_commit_within(
                 },
                 the_stall: &the_stall,
                 the_usual_ceiling: ceiling,
-                signs: crate::commit::native_commit_waiting_notice::signs_commit(
+                signs: crate::commit::native_commit_waiting_notice_signing::signs_commit(
                     snapshot,
                     request.commit_args,
                 ),

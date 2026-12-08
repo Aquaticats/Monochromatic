@@ -29,8 +29,6 @@
 //! export { OriginRefusal } from './planned_origin.ts';
 //! ```
 
-pub use super::planned_origin::OriginRefusal;
-
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "origin_refusal_tests.rs"]

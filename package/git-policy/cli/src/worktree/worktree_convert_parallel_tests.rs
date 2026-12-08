@@ -26,9 +26,14 @@ use crate::testing::test_support::{
     remove,
     wait_until,
 };
-use crate::worktree::worktree_convert::CONVERTING_SUFFIX;
 use crate::worktree::worktree_convert_arguments::RISK_NOTICE;
-use crate::worktree::worktree_convert_journal::JOURNAL_NAME;
+use crate::worktree::worktree_convert_budget::CONVERSION_MEMORY;
+use crate::worktree::worktree_convert_budget::CONVERSION_STORAGE_CEILING;
+use crate::worktree::worktree_convert_budget::conversion_workers;
+use crate::worktree::worktree_convert_inspection::CONVERTING_SUFFIX;
+use crate::worktree::worktree_convert_journal_text::JOURNAL_NAME;
+use crate::worktree::worktree_convert_run_awaiting::ConvertRun;
+use crate::worktree::worktree_convert_run_awaiting::FAILED_EXIT_CODE;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{
@@ -158,7 +163,7 @@ impl Platform for Watched {
     }
     fn conversion_environment(
         &self
-    ) -> crate::worktree::worktree_clean_content::ConversionEnvironment {
+    ) -> crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment {
         return self.inner.conversion_environment();
     }
 }

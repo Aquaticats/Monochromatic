@@ -21,9 +21,9 @@
 //! const examined = examineAndRemove(place, told, registration, registrations, operations);
 //! ```
 
-use crate::landing::work_item::WorkItem;
-use crate::subvolume::subvolume_remove_walk::Boundary;
-use crate::transaction::transaction_git::GitContext;
+use crate::landing::work_item_record::WorkItem;
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_added_by_the_wrapper::added_by_the_wrapper;
 use crate::worktree::worktree_command_facts::RemovePlan;
 use crate::worktree::worktree_landed_registrations::RegisteredWorktree;
@@ -35,13 +35,11 @@ use crate::worktree::worktree_removal_second_look::{
     why_the_worktree_stays_and_the_programs_it_went_past,
     worktrees_inside,
 };
-use crate::worktree::worktree_remove::{
-    RemoveOperations,
-    RemoveOutcome,
-    RemoveRequest,
-    remove_with,
-};
-use crate::worktree::worktree_remove_hand_over::hand_over_worktree_removal;
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::hand_over_worktree_removal;
+use crate::worktree::worktree_remove_operations::RemoveOperations;
+use crate::worktree::worktree_remove_outcome::RemoveOutcome;
+use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;
+use crate::worktree::worktree_remove_when_every_condition_holds::remove_with;
 use std::ffi::OsString;
 use std::path::Path;
 

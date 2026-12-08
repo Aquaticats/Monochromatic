@@ -29,11 +29,6 @@ pub(crate) use crate::landing::work_item_claim_taking::{
     ClaimsOfALook,
     claim_all_of,
 };
-pub use crate::landing::work_item_claim_taking::{
-    claim_next,
-    claim_next_of,
-    find_claim,
-};
 /// Controls reach the claim step with a stamp they can refuse.
 #[cfg(test)]
 pub(crate) use crate::landing::work_item_claim_taking::{
@@ -42,47 +37,7 @@ pub(crate) use crate::landing::work_item_claim_taking::{
 };
 /// The one producer of a record that names the command its programs come from.
 pub(crate) use crate::landing::work_item_enqueue::enqueue_waiting_for_its_programs;
-pub use crate::landing::work_item_enqueue::{
-    Enqueued,
-    enqueue,
-    enqueue_all,
-};
-pub use crate::landing::work_item_holding::{
-    block,
-    forget_held,
-    hold,
-    promote,
-    record_pass,
-    record_refusal,
-    record_verdict,
-    requeue_after_giving_up,
-};
-pub use crate::landing::work_item_kinds_and_their_names::WorkKind;
 pub(crate) use crate::landing::work_item_names_a_writer_writes::the_names_a_writer_writes;
-pub use crate::landing::work_item_queued_ids::queued_ids;
-pub use crate::landing::work_item_record::{
-    Claimed,
-    VERSION,
-    WORK_DIRECTORY,
-    WorkItem,
-};
-pub use crate::landing::work_item_settling::{
-    oldest_pending_age,
-    renew_claim,
-    settle,
-    settle_named,
-};
-pub use crate::landing::work_item_state_directories_and_claim_names::{
-    CLAIMED,
-    DONE,
-    FAILED,
-    HELD,
-    PENDING,
-    RECOVERING,
-    claim_file_name,
-    id_of_entry,
-    state_directory,
-};
 pub(crate) use crate::landing::work_item_state_directories_and_claim_names::{
     entries_oldest_first,
     new_generation,

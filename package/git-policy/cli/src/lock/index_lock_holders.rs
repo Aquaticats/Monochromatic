@@ -33,29 +33,14 @@
 //! const evidence = await scanPlatformHolders({ lockPath, lock });
 //! ```
 
+use crate::lock::holder_scan_evidence::HolderEvidence;
+#[cfg(unix)]
+use crate::lock::proc_fd_holder_scan::scan_proc_fd_holders;
+#[cfg(unix)]
+use crate::lock::proc_fd_holder_scan::scan_proc_fd_holders_until;
 /// `Path` is a borrowed filesystem path,
 /// and not the owned `PathBuf`.
 use std::path::Path;
-
-/// The records one scan reports and the seam a control reads a descriptor through,
-///  re-exported so a caller of this module names them here.
-pub use crate::lock::holder_scan_evidence::{
-    Holder,
-    HolderEvidence,
-    OpenedFileReader,
-};
-
-/// The `/proc` scan and the limit that cuts it short,
-///  re-exported so a caller of this module names them here.
-#[cfg(unix)]
-pub use crate::lock::proc_fd_holder_scan::{
-    ScanLimit,
-    scan_proc_fd_holders,
-    scan_proc_fd_holders_stopping,
-    scan_proc_fd_holders_stopping_with,
-    scan_proc_fd_holders_until,
-    scan_proc_fd_holders_with,
-};
 
 /// The incumbent's Restart Manager script,
 ///  byte for byte.
@@ -269,16 +254,6 @@ fn scan_restart_manager_holders(lock_path: &Path) -> HolderEvidence {
         }
     }
 }
-
-/// Holders found by the parsers,
-///  re-exported for the scans and their controls.
-pub use crate::lock::index_lock_holder_parsers::{
-    LsofProcess,
-    matching_holders,
-    parse_lsof_fields,
-    parse_lsof_number,
-    parse_restart_manager_output,
-};
 
 /// Holder-scan controls stay out of the release executable.
 #[cfg(test)]

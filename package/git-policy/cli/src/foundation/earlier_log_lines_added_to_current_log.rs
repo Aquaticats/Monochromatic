@@ -81,6 +81,7 @@
 //! await foldLog(gitDir, COMMIT_TIMING_LOG); // cli-git-commit-timing.jsonl is gone, its lines end the new log
 //! ```
 
+use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
 /// The journal a fold holds,
 /// the round it records and the call that holds it.
 use crate::foundation::earlier_log_lines_journal_held_and_recorded::{
@@ -94,16 +95,8 @@ use crate::foundation::file_open_for_write_by_any_process::{
 };
 /// The rename that never replaces an existing name,
 /// and the sync that makes a folder's entries durable.
-use crate::foundation::private_storage::{
-    rename_noreplace,
-    sync_directory,
-};
-/// How a fold of one log ended,
-/// and the numbered older copies a log keeps.
-pub use crate::foundation::the_lines_of_a_log_compared_and_appended::{
-    LogFold,
-    numbered_copies,
-};
+use crate::foundation::private_storage::rename_noreplace;
+use crate::foundation::the_lines_of_a_log_compared_and_appended::LogFold;
 /// The bytes of a log:
 /// whether it exists,
 /// a range of it,

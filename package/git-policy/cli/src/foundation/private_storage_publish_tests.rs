@@ -8,6 +8,7 @@
 use super::*;
 #[cfg(unix)]
 use crate::foundation::a_record_made_durable_with_a_sync::settle_directory_sync;
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
 use crate::source_guard::{
     HoldingLine,
     MayHold,

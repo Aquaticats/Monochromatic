@@ -21,26 +21,22 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::transaction::transaction_git::GitContext;
-use crate::worktree::worktree_add_binding::Binding;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::worktree::worktree_add_binding_record::Binding;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure_of,
 };
 use crate::worktree_copying::worktree_copy_journal::create_journal;
-use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::PendingJournal;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::PendingJournal;
 use crate::worktree_copying::worktree_copy_notices::registration_changed;
 use crate::worktree_copying::worktree_copy_selection::CopySelection;
-use crate::worktree_copying::worktree_copy_stage::{
-    StagedSnapshot,
-    stage_ignored_snapshot_for,
-};
+use crate::worktree_copying::worktree_copy_stage::stage_ignored_snapshot_for;
 use crate::worktree_copying::worktree_copy_stage_binding::verify_stage_binding;
-use crate::worktree_copying::worktree_copy_stage_claim::{
-    StageClaim,
-    claim_stage_for_add,
-};
+use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
 use crate::worktree_copying::worktree_copy_transaction::{
     Outcome,
     SnapshotSource,

@@ -1,9 +1,9 @@
 //! Tests of the stage claim and the cleanup of stages an interrupted copy left behind.
 
 use super::*;
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 use crate::foundation::json_record::quote;
 use crate::foundation::private_storage::{
-    create_private_directory,
     take_directory_syncs,
     take_file_syncs,
 };
@@ -16,21 +16,25 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::worktree::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::bind_registration;
+use crate::worktree::worktree_add_binding_record::{
     Recorded,
-    bind_registration,
     decode_record,
 };
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::INDEX;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::INDEX_LOCK;
 use crate::worktree_copying::worktree_copy_journal::{
     create_journal,
     ensure_journal_root,
     journal_root,
 };
-use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::JOURNAL_PARENT_NAME;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::JOURNAL_PARENT_NAME;
 use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
 use crate::worktree_copying::worktree_copy_selection::CopySelection;
 use crate::worktree_copying::worktree_copy_stage::stage_ignored_snapshot;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::worktree_copying::worktree_copy_stage_claim_reaping::*;
+use crate::worktree_copying::worktree_copy_stage_claim_record::read_claim;
 use std::ffi::OsString;
 use std::os::unix::ffi::{
     OsStrExt as _,
@@ -2435,7 +2439,7 @@ fn make_removable(container: &Path) {
 fn made_record_by_hand(
     claim: &Path,
     container: &Path,
-    object: crate::subvolume::fs_beneath::ObjectId,
+    object: crate::subvolume::fs_beneath_identity::ObjectId,
     written: std::time::SystemTime,
 ) -> PathBuf {
     let path: PathBuf = made_record_beside_claim(claim);
@@ -2475,8 +2479,9 @@ fn killed_add_with_its_object_recorded(name: &str) -> (PathBuf, PathBuf, PathBuf
             .expect("claim");
     abandoned_stage(claim.container());
     let container: PathBuf = claim.container().to_path_buf();
-    let object = crate::worktree::worktree_add_binding::path_identity(container.as_path())
-        .expect("the object's identity");
+    let object =
+        crate::worktree::worktree_add_binding_registration_path::path_identity(container.as_path())
+            .expect("the object's identity");
     let record: PathBuf = made_record_by_hand(
         claim.path.as_path(),
         container.as_path(),
@@ -2766,7 +2771,7 @@ fn a_stage_another_object_took_the_name_of_is_left_alone() {
     let elsewhere: PathBuf = container.parent().expect("parent").join("moved-away");
     std::fs::rename(container.as_path(), elsewhere.as_path())
         .expect("the wrapper's object moved away");
-    crate::foundation::private_storage::create_private_directory(container.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("another directory at the name");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
     assert!(
@@ -2820,7 +2825,7 @@ fn a_stage_holding_a_persons_file_below_the_document_folder_is_kept() {
         killed_add_with_its_object_recorded("claim-add-person-below-claude");
     std::thread::sleep(std::time::Duration::from_millis(20));
     let notes: PathBuf = container.join(".claude/notes");
-    crate::foundation::private_storage::create_private_directory_all(notes.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(notes.as_path())
         .expect("a person's directory beside the trash");
     std::fs::write(notes.join("mine.txt"), b"a person's only copy").expect("a person's file");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
@@ -2847,7 +2852,7 @@ fn a_stage_the_wrapper_wrote_later_is_still_accounted_for() {
         killed_add_with_its_object_recorded("claim-add-wrappers-own");
     std::thread::sleep(std::time::Duration::from_millis(20));
     let trash: PathBuf = container.join(".claude/cli-git-trash").join("0".repeat(40));
-    crate::foundation::private_storage::create_private_directory_all(trash.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(trash.as_path())
         .expect("the trash the leave-out makes");
     std::fs::write(trash.join("set-aside"), b"a directory the leave-out moved")
         .expect("a set-aside entry");
@@ -2944,8 +2949,9 @@ fn recording_the_object_writes_the_container_the_identity_and_the_instant() {
             .expect("claim");
     abandoned_stage(claim.container());
     let container: PathBuf = claim.container().to_path_buf();
-    let object = crate::worktree::worktree_add_binding::path_identity(container.as_path())
-        .expect("identity");
+    let object =
+        crate::worktree::worktree_add_binding_registration_path::path_identity(container.as_path())
+            .expect("identity");
     let written: std::time::SystemTime = std::time::SystemTime::now();
     record_made_at(common.as_path(), container.as_path(), object, written).expect("record");
     let record: PathBuf = made_record_beside_claim(claim.path.as_path());
@@ -2996,7 +3002,8 @@ fn a_stage_name_no_claim_reserves_gets_no_record() {
     let stage: PathBuf = common.parent().expect("parent").join("stage");
     std::fs::create_dir(stage.as_path()).expect("a stage of another shape");
     let object =
-        crate::worktree::worktree_add_binding::path_identity(stage.as_path()).expect("identity");
+        crate::worktree::worktree_add_binding_registration_path::path_identity(stage.as_path())
+            .expect("identity");
     record_made(common.as_path(), stage.as_path(), object).expect("nothing to write");
     assert!(
         !journal_root(common.as_path()).exists(),
@@ -3128,13 +3135,13 @@ fn btrfs_the_stage_a_killed_snapshot_add_left_is_removed() {
 /// ```ts
 /// const owed = { source: dirname(destination), selection: 'ignored' };
 /// ```
-fn owed_copy_beside(destination: &Path) -> crate::worktree::worktree_add_binding::OwedCopy {
-    return crate::worktree::worktree_add_binding::OwedCopy {
+fn owed_copy_beside(destination: &Path) -> crate::worktree::worktree_add_binding_record::OwedCopy {
+    return crate::worktree::worktree_add_binding_record::OwedCopy {
         source: destination
             .parent()
             .expect("a destination has a parent")
             .to_path_buf(),
-        selection: crate::worktree::worktree_add_binding::OwedSelection::Ignored,
+        selection: crate::worktree::worktree_add_binding_record::OwedSelection::Ignored,
     };
 }
 
@@ -3151,7 +3158,7 @@ fn owed_copy_beside(destination: &Path) -> crate::worktree::worktree_add_binding
 #[test]
 fn the_records_of_an_add_are_published_without_flushing() {
     let (root, common, destination) = scene("claim-add-records-unflushed");
-    let owed: crate::worktree::worktree_add_binding::OwedCopy =
+    let owed: crate::worktree::worktree_add_binding_record::OwedCopy =
         owed_copy_beside(destination.as_path());
     take_file_syncs();
     take_directory_syncs();
@@ -3171,7 +3178,7 @@ fn the_records_of_an_add_are_published_without_flushing() {
     let recorded: String =
         std::fs::read_to_string(claim.path.with_extension("add")).expect("the record");
     assert_eq!(
-        crate::worktree::worktree_add_binding::owed_copy_of(recorded.as_str()),
+        crate::worktree::worktree_add_binding_record::owed_copy_of(recorded.as_str()),
         Some(owed),
         "the record still names the copy it owes"
     );
@@ -3206,11 +3213,15 @@ fn the_record_of_a_binding_is_published_without_flushing() {
             .expect("claim");
     let binding = Binding {
         destination: destination.clone(),
-        destination_id: crate::worktree::worktree_add_binding::path_identity(destination.as_path())
-            .expect("the destination's identity"),
+        destination_id: crate::worktree::worktree_add_binding_registration_path::path_identity(
+            destination.as_path(),
+        )
+        .expect("the destination's identity"),
         admin: admin.clone(),
-        admin_id: crate::worktree::worktree_add_binding::path_identity(admin.as_path())
-            .expect("the admin's identity"),
+        admin_id: crate::worktree::worktree_add_binding_registration_path::path_identity(
+            admin.as_path(),
+        )
+        .expect("the admin's identity"),
         pointer: b"gitdir: /nowhere/worktrees/topic\n".to_vec(),
     };
     take_file_syncs();
@@ -3221,7 +3232,7 @@ fn the_record_of_a_binding_is_published_without_flushing() {
     let recorded: String =
         std::fs::read_to_string(claim.path.with_extension("add")).expect("the record");
     assert_eq!(
-        crate::worktree::worktree_add_binding::decode_record(recorded.as_str()),
+        crate::worktree::worktree_add_binding_record::decode_record(recorded.as_str()),
         Some(Recorded::Registered(binding)),
         "the record holds the binding whole"
     );
@@ -3371,7 +3382,7 @@ fn the_directory_git_made_is_removed_from_the_stage_name_once_the_snapshot_is_in
     let (root, common, destination) = scene("claim-displaced-git-directory");
     let admin: PathBuf = common.join("worktrees/topic");
     let pointer: Vec<u8> = registered_worktree(destination.as_path(), admin.as_path(), 1);
-    let owed: crate::worktree::worktree_add_binding::OwedCopy =
+    let owed: crate::worktree::worktree_add_binding_record::OwedCopy =
         owed_copy_beside(destination.as_path());
     let claim: StageClaim = claim_stage_for_add_as_owing(
         common.as_path(),
@@ -3384,10 +3395,13 @@ fn the_directory_git_made_is_removed_from_the_stage_name_once_the_snapshot_is_in
     // The swap put the snapshot at the destination, and Git's directory, with the pointer Git wrote, at the stage name.
     std::fs::create_dir_all(container.as_path()).expect("the directory Git made");
     std::fs::write(container.join(".git"), pointer.as_slice()).expect("Git's pointer");
-    let git_made = crate::worktree::worktree_add_binding::path_identity(container.as_path())
-        .expect("the identity of the directory Git made");
-    let snapshot = crate::worktree::worktree_add_binding::path_identity(destination.as_path())
-        .expect("the identity of the published snapshot");
+    let git_made =
+        crate::worktree::worktree_add_binding_registration_path::path_identity(container.as_path())
+            .expect("the identity of the directory Git made");
+    let snapshot = crate::worktree::worktree_add_binding_registration_path::path_identity(
+        destination.as_path(),
+    )
+    .expect("the identity of the published snapshot");
     crate::worktree_copying::worktree_copy_stage_made_object::record_made(
         common.as_path(),
         container.as_path(),
@@ -3396,13 +3410,15 @@ fn the_directory_git_made_is_removed_from_the_stage_name_once_the_snapshot_is_in
     .expect("the record of the snapshot");
     std::fs::write(
         claim.path.with_extension("add").as_path(),
-        crate::worktree::worktree_add_binding::registered_record_with(
+        crate::worktree::worktree_add_binding_record::registered_record_with(
             &Binding {
                 destination: destination.clone(),
                 destination_id: git_made,
                 admin: admin.clone(),
-                admin_id: crate::worktree::worktree_add_binding::path_identity(admin.as_path())
-                    .expect("the admin's identity"),
+                admin_id: crate::worktree::worktree_add_binding_registration_path::path_identity(
+                    admin.as_path(),
+                )
+                .expect("the admin's identity"),
                 pointer: pointer.clone(),
             },
             Some(&owed),
@@ -3458,10 +3474,13 @@ fn an_entry_in_the_directory_git_made_moves_into_the_worktree_it_belongs_to() {
     std::fs::write(container.join(".git"), pointer.as_slice()).expect("Git's pointer");
     std::fs::write(container.join("notes.txt"), b"mine")
         .expect("a file written there before the kill");
-    let git_made = crate::worktree::worktree_add_binding::path_identity(container.as_path())
-        .expect("the identity of the directory Git made");
-    let snapshot = crate::worktree::worktree_add_binding::path_identity(destination.as_path())
-        .expect("the identity of the published snapshot");
+    let git_made =
+        crate::worktree::worktree_add_binding_registration_path::path_identity(container.as_path())
+            .expect("the identity of the directory Git made");
+    let snapshot = crate::worktree::worktree_add_binding_registration_path::path_identity(
+        destination.as_path(),
+    )
+    .expect("the identity of the published snapshot");
     crate::worktree_copying::worktree_copy_stage_made_object::record_made(
         common.as_path(),
         container.as_path(),
@@ -3470,13 +3489,15 @@ fn an_entry_in_the_directory_git_made_moves_into_the_worktree_it_belongs_to() {
     .expect("the record of the snapshot");
     std::fs::write(
         claim.path.with_extension("add").as_path(),
-        crate::worktree::worktree_add_binding::registered_record_with(
+        crate::worktree::worktree_add_binding_record::registered_record_with(
             &Binding {
                 destination: destination.clone(),
                 destination_id: git_made,
                 admin: admin.clone(),
-                admin_id: crate::worktree::worktree_add_binding::path_identity(admin.as_path())
-                    .expect("the admin's identity"),
+                admin_id: crate::worktree::worktree_add_binding_registration_path::path_identity(
+                    admin.as_path(),
+                )
+                .expect("the admin's identity"),
                 pointer: pointer.clone(),
             },
             None,
@@ -3524,10 +3545,13 @@ fn an_entry_whose_name_the_worktree_holds_keeps_the_folder_and_is_named() {
     std::fs::write(container.join(".git"), pointer.as_slice()).expect("Git's pointer");
     std::fs::write(container.join("notes.txt"), b"mine")
         .expect("a file written there before the kill");
-    let git_made = crate::worktree::worktree_add_binding::path_identity(container.as_path())
-        .expect("the identity of the directory Git made");
-    let snapshot = crate::worktree::worktree_add_binding::path_identity(destination.as_path())
-        .expect("the identity of the published snapshot");
+    let git_made =
+        crate::worktree::worktree_add_binding_registration_path::path_identity(container.as_path())
+            .expect("the identity of the directory Git made");
+    let snapshot = crate::worktree::worktree_add_binding_registration_path::path_identity(
+        destination.as_path(),
+    )
+    .expect("the identity of the published snapshot");
     crate::worktree_copying::worktree_copy_stage_made_object::record_made(
         common.as_path(),
         container.as_path(),
@@ -3536,13 +3560,15 @@ fn an_entry_whose_name_the_worktree_holds_keeps_the_folder_and_is_named() {
     .expect("the record of the snapshot");
     std::fs::write(
         claim.path.with_extension("add").as_path(),
-        crate::worktree::worktree_add_binding::registered_record_with(
+        crate::worktree::worktree_add_binding_record::registered_record_with(
             &Binding {
                 destination: destination.clone(),
                 destination_id: git_made,
                 admin: admin.clone(),
-                admin_id: crate::worktree::worktree_add_binding::path_identity(admin.as_path())
-                    .expect("the admin's identity"),
+                admin_id: crate::worktree::worktree_add_binding_registration_path::path_identity(
+                    admin.as_path(),
+                )
+                .expect("the admin's identity"),
                 pointer: pointer.clone(),
             },
             None,
@@ -3589,7 +3615,7 @@ fn a_destination_that_holds_the_adds_snapshot_is_not_said_to_be_missing_its_file
     let (root, common, destination) = scene("claim-snapshot-placed");
     let admin: PathBuf = common.join("worktrees/topic");
     let pointer: Vec<u8> = registered_worktree(destination.as_path(), admin.as_path(), 1);
-    let owed: crate::worktree::worktree_add_binding::OwedCopy =
+    let owed: crate::worktree::worktree_add_binding_record::OwedCopy =
         owed_copy_beside(destination.as_path());
     let claim: StageClaim = claim_stage_for_add_as_owing(
         common.as_path(),
@@ -3598,8 +3624,10 @@ fn a_destination_that_holds_the_adds_snapshot_is_not_said_to_be_missing_its_file
         Some(&owed),
     )
     .expect("claim");
-    let snapshot = crate::worktree::worktree_add_binding::path_identity(destination.as_path())
-        .expect("the identity of the published snapshot");
+    let snapshot = crate::worktree::worktree_add_binding_registration_path::path_identity(
+        destination.as_path(),
+    )
+    .expect("the identity of the published snapshot");
     crate::worktree_copying::worktree_copy_stage_made_object::record_made(
         common.as_path(),
         claim.container(),
@@ -3609,13 +3637,15 @@ fn a_destination_that_holds_the_adds_snapshot_is_not_said_to_be_missing_its_file
     let record: PathBuf = claim.path.with_extension("add");
     std::fs::write(
         record.as_path(),
-        crate::worktree::worktree_add_binding::registered_record_with(
+        crate::worktree::worktree_add_binding_record::registered_record_with(
             &Binding {
                 destination: destination.clone(),
                 destination_id: snapshot,
                 admin: admin.clone(),
-                admin_id: crate::worktree::worktree_add_binding::path_identity(admin.as_path())
-                    .expect("the admin's identity"),
+                admin_id: crate::worktree::worktree_add_binding_registration_path::path_identity(
+                    admin.as_path(),
+                )
+                .expect("the admin's identity"),
                 pointer: pointer.clone(),
             },
             Some(&owed),
@@ -3876,7 +3906,7 @@ fn a_plain_directory_is_not_taken_for_the_snapshot_a_kill_left() {
     // Another party's own directory at the name the record holds.
     crate::subvolume::fs_btrfs_ioctl::subvolume_destroy_at(container.as_path())
         .expect("the snapshot goes");
-    crate::foundation::private_storage::create_private_directory(container.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("a person's directory");
     std::fs::write(container.join("notes.txt"), b"a person's only copy").expect("a person's file");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
@@ -4070,15 +4100,19 @@ fn settling_an_interrupted_add_removes_the_rungs_waiting_index() {
         let record: PathBuf = claim.path.with_extension("add");
         std::fs::write(
             record.as_path(),
-            crate::worktree::worktree_add_binding::registered_record_with(
+            crate::worktree::worktree_add_binding_record::registered_record_with(
                 &Binding {
                     destination: destination.clone(),
-                    destination_id: crate::worktree::worktree_add_binding::path_identity(
-                        destination.as_path(),
-                    )
-                    .expect("the destination's identity"),
+                    destination_id:
+                        crate::worktree::worktree_add_binding_registration_path::path_identity(
+                            destination.as_path(),
+                        )
+                        .expect("the destination's identity"),
                     admin: admin.clone(),
-                    admin_id: crate::worktree::worktree_add_binding::path_identity(admin.as_path())
+                    admin_id:
+                        crate::worktree::worktree_add_binding_registration_path::path_identity(
+                            admin.as_path(),
+                        )
                         .expect("the admin's identity"),
                     pointer,
                 },

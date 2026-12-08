@@ -51,23 +51,13 @@ use crate::invocation::child_environment::{
     FORWARD_TARGET_VARIABLE,
     environment_value,
 };
-/// What:
-///  The marker's own format and the one lookup of it in an environment,
-/// kept in a module both this guard and the chain record
-///  read.
-/// Why:
-///   A record a launcher cannot erase and the guard that reads it speak the same text,
-/// and neither may own it alone.
-pub use crate::invocation::start_marker::{
-    FIELD_SEPARATOR,
-    MOST_STARTS_IN_ONE_CHAIN,
-    STARTED_AS_GIT_VARIABLE,
-    StartMarker,
-    StartMode,
-    marker_of,
-    marker_value,
-    parse_marker,
-};
+use crate::invocation::start_marker::MOST_STARTS_IN_ONE_CHAIN;
+use crate::invocation::start_marker::STARTED_AS_GIT_VARIABLE;
+use crate::invocation::start_marker::StartMarker;
+use crate::invocation::start_marker::StartMode;
+use crate::invocation::start_marker::marker_of;
+use crate::invocation::start_marker::marker_value;
+use crate::invocation::start_marker::parse_marker;
 /// What:
 ///  The birth identity of a process,
 /// which changes when its number is reused.

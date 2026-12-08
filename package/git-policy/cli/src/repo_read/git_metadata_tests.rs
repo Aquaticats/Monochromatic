@@ -10,15 +10,15 @@
 //! ```
 #![cfg(unix)]
 
-/// Import the query helpers under test and shared fixtures.
 use super::{
-    MetadataOutput,
     path_from_git_bytes,
     read_stopped_text,
     run_metadata_git,
     run_metadata_git_within,
     strip_git_line,
 };
+/// Import the query helpers under test and shared fixtures.
+use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 use crate::testing::test_support::{
     FIXTURE_GIT_BOUND,
     QueryAnswer,
@@ -360,7 +360,7 @@ fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
             let output: MetadataOutput = run_metadata_git_within(
                 Path::new(REAL_GIT),
                 arguments.as_slice(),
-                crate::repo_read::repo_read_hook::switch_off().as_slice(),
+                crate::repo_read::the_switch_that_turns_the_answers_off::switch_off().as_slice(),
                 std::time::Duration::from_secs(30),
             )
             .expect("the read runs");
@@ -449,7 +449,7 @@ fn a_read_named_after_a_global_option_is_announced_by_its_subcommand() {
             OsString::from("--porcelain=v1"),
             OsString::from("--untracked-files=no"),
         ],
-        crate::repo_read::repo_read_hook::switch_off().as_slice(),
+        crate::repo_read::the_switch_that_turns_the_answers_off::switch_off().as_slice(),
         ceiling,
     )
     .expect_err("a read that never returns");
@@ -465,7 +465,7 @@ fn a_read_named_after_a_global_option_is_announced_by_its_subcommand() {
     let unnamed: std::io::Error = run_metadata_git_within(
         hang.as_path(),
         &[OsString::from("-C"), OsString::from("/some/where")],
-        crate::repo_read::repo_read_hook::switch_off().as_slice(),
+        crate::repo_read::the_switch_that_turns_the_answers_off::switch_off().as_slice(),
         ceiling,
     )
     .expect_err("a read that never returns");
@@ -547,7 +547,7 @@ fn a_read_whose_git_ignores_the_request_to_end_returns_at_its_ceiling() {
     let ended: std::io::Error = run_metadata_git_within(
         shim.as_path(),
         &[OsString::from("status")],
-        crate::repo_read::repo_read_hook::switch_off().as_slice(),
+        crate::repo_read::the_switch_that_turns_the_answers_off::switch_off().as_slice(),
         ceiling,
     )
     .expect_err("a read that never returns");

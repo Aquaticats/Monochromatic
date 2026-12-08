@@ -260,9 +260,12 @@ fn a_refused_commit_is_not_published_by_the_next_commit() {
     // a command that says nothing is
     //  either a record that is gone or a question that answered nothing.
     let work: PathBuf =
-        git_policy_cli::landing::service_work::work_directory(setup.repo.join(".git").as_path());
-    let verdicts: Vec<git_policy_cli::landing::work_item_holding::BlockedVerdict> =
-        git_policy_cli::landing::work_item_holding::blocked_verdicts(work.as_path());
+        git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory(
+            setup.repo.join(".git").as_path(),
+        );
+    let verdicts: Vec<
+        git_policy_cli::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict,
+    > = git_policy_cli::landing::work_item_holding::blocked_verdicts(work.as_path());
     assert_eq!(
         verdicts.len(),
         1,

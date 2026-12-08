@@ -32,17 +32,17 @@ use crate::commit::commit_transaction::{
     failed,
 };
 use crate::landing::service_commit_args::ServiceCommitArgs;
-use crate::landing::service_message::{
+use crate::landing::service_message_the_identity::{
     author_overrides,
     identity,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::Path;
 
 /// What an amend reads from the commit it replaces.

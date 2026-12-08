@@ -11,7 +11,8 @@
  - a group that holds one folder only,
  - a name that is not a Rust module name,
  - a row whose shelf is not the shelf that names it,
- - a library crate whose spelled folder or whose own rows disagree with the lifts file.
+ - a library crate whose spelled folder or whose own rows disagree with the lifts file,
+ - a row whose `what_it_holds` is absent, empty, more than one sentence, or only the folder's name in other words.
 
  Nothing here moves a file or reads the tree's sources: the placement data is a goal, and this is the goal's own shape.
  */
@@ -77,13 +78,19 @@ export type Library = {
 };
 
 /**
- One row of the record: the crate and folder the placement data gives, the shelf, and the sentence saying why.
+ One row of the record: the crate and folder the placement data gives, the shelf, the sentence saying why, and the
+ sentence saying what the folder holds.
+
+ `what_it_holds` is the sentence the tool that moves folders writes as the first line of a target folder's new index, and
+ it is optional here for one reason: a row without it is a finding this check names by the folder, where a throw from
+ reading the row would answer with nothing a person can act on.
  */
 export type TargetRow = {
   readonly crate: string;
   readonly folder: string;
   readonly stands_under: string;
   readonly why: string;
+  readonly what_it_holds?: string;
 };
 
 /**
@@ -199,6 +206,271 @@ export class TheGroupOfEachTargetFolderError extends Error {
 }
 
 //endregion What the record holds
+
+//region What a sentence of what a folder holds is
+
+/**
+ The words that carry no subject of their own, so a sentence made of these and the folder's own name says nothing about
+ the folder.
+ */
+const WORDS_THAT_CARRY_NO_SUBJECT: ReadonlySet<string> = new Set([
+  'a',
+  'an',
+  'and',
+  'as',
+  'at',
+  'by',
+  'for',
+  'from',
+  'in',
+  'into',
+  'is',
+  'it',
+  'its',
+  'of',
+  'on',
+  'or',
+  'that',
+  'the',
+  'their',
+  'these',
+  'they',
+  'this',
+  'to',
+  'with',
+],);
+
+/**
+ The endings English adds to a noun or a verb, longest first, which a comparison of a sentence with a folder's name takes
+ off so that `moves` and `moving` meet.
+ */
+const ENDINGS_A_NOUN_OR_VERB_TAKES: readonly string[] = [
+  'ing',
+  'ed',
+  'es',
+  's',
+];
+
+/**
+ The consonants a last letter may be doubled into, which the ending leaves behind when two of one stand before it.
+ */
+const CONSONANTS_AN_ENDING_DOUBLES = 'bdfglmnprt';
+
+/**
+ The length a word must pass before a last `e` is taken off it, so that a short word such as `the` keeps its shape.
+ */
+const SHORTEST_WORD_WITH_A_STEM = 4;
+
+/**
+ The words of one text, lowercase and without punctuation.
+
+ @param text - the text to read
+
+ @returns its words in order, each as it stands, and an empty list for a text that holds none
+
+ @example
+ ```ts
+ wordsOf({ text: 'The second, folded folder.' });
+ ```
+ */
+function wordsOf({
+  text,
+}: {
+  readonly text: string;
+},): readonly string[] {
+  /**
+   The text in the letters words are compared in.
+   */
+  const lower = text.toLowerCase();
+  /**
+   The words read so far, and where the word being read began.
+   */
+  const words: string[] = [];
+  /**
+   Where the word being read begins.
+   */
+  let start = 0;
+  for (let index = 0; index <= lower.length; index += 1) {
+    /**
+     The character at this place, which is nothing at the end of the text, where its last word ends.
+     */
+    const character = lower[index] ?? '';
+    /**
+     Whether a character is a letter a word may hold.
+     */
+    const isLetter = (character >= 'a') && (character <= 'z');
+    /**
+     Whether a character is a digit a word may hold.
+     */
+    const isDigit = (character >= '0') && (character <= '9');
+    if (isLetter || isDigit)
+      continue;
+    if (index > start) {
+      words.push(lower.slice(
+        start,
+        index,
+      ),);
+    }
+    start = index + 1;
+  }
+  return words;
+}
+
+/**
+ The shape of a word that a change of tense or number leaves alone.
+
+ @param word - one word, lowercase
+
+ @returns the word with one ending taken off, so `moves` and `moving` answer alike
+
+ @example
+ ```ts
+ stemOf({ word: 'moving' });
+ ```
+ */
+function stemOf({
+  word,
+}: {
+  readonly word: string;
+},): string {
+  for (const ending of ENDINGS_A_NOUN_OR_VERB_TAKES) {
+    /**
+     The length a word must pass before this ending may be taken off it.
+     */
+    const shortest = ending.length + 2;
+    if ((word.length <= shortest) || (!word.endsWith(ending,)))
+      continue;
+    /**
+     The word without the ending taken off it.
+     */
+    let stem = word.slice(
+      0,
+      -ending.length,
+    );
+    /**
+     The last letter of the stem.
+     */
+    const last = stem.at(-1) ?? '';
+    /**
+     The letter before the last one, which an ending doubles.
+     */
+    const before = stem.at(-2) ?? '';
+    if ((last === before) && CONSONANTS_AN_ENDING_DOUBLES.includes(last,)) {
+      stem = stem.slice(
+        0,
+        -1,
+      );
+    }
+    if ((stem.length >= SHORTEST_WORD_WITH_A_STEM) && stem.endsWith('e',)) {
+      stem = stem.slice(
+        0,
+        -1,
+      );
+    }
+    return stem;
+  }
+  if ((word.length >= SHORTEST_WORD_WITH_A_STEM) && word.endsWith('e',)) {
+    return word.slice(
+      0,
+      -1,
+    );
+  }
+  return word;
+}
+
+/**
+ Whether a text is one sentence of one line: it ends with a full stop, no second sentence begins after its first full
+ stop, and no line break stands in it.
+
+ A full stop after which no space follows closes a name rather than a sentence, so `index.lock` and `.git` are words of a
+ sentence and not its end.
+
+ @param text - the sentence a row holds
+
+ @returns whether the text is one sentence of one line
+
+ @example
+ ```ts
+ isOneSentence('The row says one thing.');
+ ```
+ */
+function isOneSentence(text: string,): boolean {
+  if ((text === '') || (text !== text.trim()))
+    return false;
+  if (text.includes('\n',) || text.includes('\r',))
+    return false;
+  if (!text.endsWith('.',))
+    return false;
+  /**
+   The sentence without the full stop that ends it.
+   */
+  const body = text.slice(
+    0,
+    -1,
+  );
+  if (body.includes('!',) || body.includes('?',))
+    return false;
+  for (let index = 0; index < body.length; index += 1) {
+    if (body[index] !== '.')
+      continue;
+    /**
+     The character after a full stop, which starts a second sentence when it is a space.
+     */
+    const next = body[index + 1] ?? '';
+    if ((next === ' ') || (next === '\t'))
+      return false;
+  }
+  return true;
+}
+
+/**
+ Whether a sentence says nothing but the folder's own name in other words.
+
+ Every word of the sentence that carries a subject is either a word of the folder's name or a form of one, so the sentence
+ adds nothing a reader did not already read in the name.
+
+ @param sentence - the sentence the row holds
+
+ @param folder - the folder the row is about
+
+ @returns whether the sentence only repeats the folder's name
+
+ @example
+ ```ts
+ onlyRepeatsTheFolderName({ sentence: 'The second folder.', folder: 'the_second_folder' });
+ ```
+ */
+function onlyRepeatsTheFolderName({
+  sentence,
+  folder,
+}: {
+  readonly sentence: string;
+  readonly folder: string;
+},): boolean {
+  /**
+   Every word the folder's name holds, and the shape of each.
+   */
+  const named = new Set<string>();
+  for (const word of wordsOf({
+    text: folder.replaceAll(
+      '_',
+      ' ',
+    ),
+  },)) {
+    named.add(word,);
+    named.add(stemOf({ word, },),);
+  }
+  for (const word of wordsOf({ text: sentence, },)) {
+    if (WORDS_THAT_CARRY_NO_SUBJECT.has(word,))
+      continue;
+    if (named.has(word,) || named.has(stemOf({ word, },),))
+      continue;
+    return false;
+  }
+  return true;
+}
+
+//endregion What a sentence of what a folder holds is
 
 //region Reading the record
 
@@ -389,7 +661,7 @@ function shelfOf({
 
  @param value - the row's value
 
- @returns the row as a reading uses it
+ @returns the row as a reading uses it, whose `what_it_holds` is absent when the row holds none
 
  @throws TheGroupOfEachTargetFolderError when the row lacks one of its four strings
  */
@@ -412,11 +684,24 @@ function rowOfRecord({
   {
     throw new TheGroupOfEachTargetFolderError([`the row ${key} does not hold four strings`],);
   }
+  /**
+   The sentence saying what the folder holds, left absent when the row holds none so that the finding names the folder.
+   */
+  const whatItHolds: unknown = held.what_it_holds;
+  if ((typeof whatItHolds) !== 'string') {
+    return {
+      crate,
+      folder,
+      stands_under: standsUnder,
+      why,
+    };
+  }
   return {
     crate,
     folder,
     stands_under: standsUnder,
     why,
+    what_it_holds: whatItHolds,
   };
 }
 
@@ -645,6 +930,19 @@ export function findingsOfTheGroup({
   for (const [key, row] of theGroup.rows) {
     if (!placement.targets.has(key,))
       findings.push(`the row ${key} names a target folder no row source holds`);
+    /**
+     The sentence saying what the folder holds, which every row must carry before anything moves.
+     */
+    const sentence = row.what_it_holds;
+    if ((sentence === undefined) || (sentence.trim() === ''))
+      findings.push(`the row ${key} holds no sentence saying what it holds`);
+    else if (!isOneSentence(sentence,))
+      findings.push(`the row ${key} says what it holds in more than one sentence`);
+    else if (onlyRepeatsTheFolderName({
+      sentence,
+      folder: row.folder,
+    },))
+      findings.push(`the row ${key} says what it holds in words that only repeat the folder's name`);
     const lifted = liftedFolderOf.get(row.crate,);
     if (lifted !== undefined) {
       if (row.stands_under !== lifted)

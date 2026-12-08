@@ -35,15 +35,15 @@ use crate::conflict::conflict_side_state::{
     conflicted_paths,
     operation_in_progress,
 };
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::foundation::diagnostic_log::debug;
-use crate::foundation::private_storage::read_regular_file;
 use crate::invocation::global_arguments::command_tokens;
 use crate::repo_read::repo_read_index::parse_index;
 use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::collections::BTreeSet;
 use std::ffi::{
     OsStr,

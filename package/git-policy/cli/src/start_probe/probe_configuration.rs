@@ -31,14 +31,6 @@
 //! const checkout = checkoutPath(textOrNone, configurationPath, liveMountedDatasets);
 //! const source = sourceName(textOrNone, configurationPath, liveMountedDatasets, checkout);
 //! ```
-
-/// The keys of the one object the project answered holds both names,
-/// re-exported under the paths they had in this file.
-pub use super::probe_configuration_refusal::{
-    CHECKOUT_KEY,
-    DATASET_KEY,
-    START_PROBE_KEY,
-};
 use super::probe_configuration_refusal::{
     CheckoutRefusal,
     SourceRefusal,
@@ -51,6 +43,9 @@ use crate::foundation::jsonc_member_text::{
     MemberReading,
     text_of_member,
 };
+use crate::start_probe::probe_configuration_refusal::CHECKOUT_KEY;
+use crate::start_probe::probe_configuration_refusal::DATASET_KEY;
+use crate::start_probe::probe_configuration_refusal::START_PROBE_KEY;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
 use crate::zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::{
     the_checkout_dataset_at,

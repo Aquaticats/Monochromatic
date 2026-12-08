@@ -15,7 +15,7 @@
 use super::one_look::look;
 use super::*;
 use crate::process::thread_quiet::current_thread_id;
-use crate::push::push_progress::SAMPLE_INTERVAL;
+use crate::push::push_progress_meter::SAMPLE_INTERVAL;
 use crate::testing::helper_process_test_support::{
     helper_directory,
     in_a_helper,

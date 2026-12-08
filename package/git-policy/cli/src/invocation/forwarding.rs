@@ -19,10 +19,8 @@ use crate::invocation::hooks_off::StartOwner;
 /// and the two ways a start can be made.
 /// Why:
 ///   A monochromatic-git-policy-cli executable that is started as "Git" finds the marker and stops instead of starting one more wrapper.
-use crate::invocation::started_as_git::{
-    StartMode,
-    mark_real_git_start,
-};
+use crate::invocation::start_marker::StartMode;
+use crate::invocation::started_as_git::mark_real_git_start;
 /// Starts that ride out a short shortage of processes.
 use crate::push::start_retry::RetryStart;
 /// Starts that ride out a short shortage of processes.

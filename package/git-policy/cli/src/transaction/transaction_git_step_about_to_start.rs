@@ -45,12 +45,10 @@ use crate::invocation::hooks_off::StartOwner;
 /// The kind of step a request's subcommand names,
 /// for the sentence that names the step.
 use crate::push::child_class::class_of;
+use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 /// The bound of one step,
 /// and the terms of the watch that holds the step to it.
-use crate::push::child_watch::{
-    StepBound,
-    WatchTerms,
-};
+use crate::push::child_watch_step_bounds_and_errors::StepBound;
 /// The Git child's request and answer,
 /// and the text of a command line.
 use crate::transaction::transaction_git_request_and_reply_types::{
@@ -202,7 +200,7 @@ pub(crate) fn step_about_to_start(
     // const ledgerStep = gitStepLabel(request.arguments);
     // ```
     let ledger_step: String =
-        crate::worktree::add_timing::git_step_label(request.arguments.as_slice());
+        crate::worktree::add_timing_steps::git_step_label(request.arguments.as_slice());
     // What:     `step_bound(request)` is what ends the step: a ceiling, a stop, or nothing.
     // Why:      Both faces pass the same bound, so a step cannot be waited for longer on one of them.
     //

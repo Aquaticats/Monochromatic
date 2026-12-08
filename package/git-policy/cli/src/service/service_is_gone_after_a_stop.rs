@@ -51,11 +51,11 @@ use crate::process::holder_identity_parts_and_the_readers_own_facts::{
 };
 use crate::service::service_address_of_a_worktree::socket_address_of;
 use crate::service::service_instance::SOCKET_DIRECTORY;
-use crate::service::service_server::Bind;
 use crate::service::service_server_pid_note_of_an_instance::{
     path as pid_note,
     read as read_note,
 };
+use crate::service::service_server_socket_binding::Bind;
 use crate::service::wait_ceilings::{
     SERVICE_GONE_AFTER_A_STOP,
     WARM_REQUEST_CONNECT_CEILING,

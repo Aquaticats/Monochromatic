@@ -1,0 +1,239 @@
+===== refs.py (a script the read-only round kept; copied by the coordinating session) =====
+import json, glob, os, re, collections
+
+crate = 'package/git-policy/cli'
+decided = {}
+for f in glob.glob(crate + '/layout-placement/decided/*.json'):
+    decided.update(json.load(open(f)))
+lib = sorted(k for k, v in decided.items() if v['crate'] == 'disposable-test-folders')
+mods = {os.path.basename(k)[:-3] for k in lib}
+print('library modules:', len(mods))
+
+# every rust source of the crate
+srcs = []
+for root, dirs, files in os.walk(crate):
+    if '/target' in root or '/node_modules' in root:
+        continue
+    for f in files:
+        if f.endswith('.rs'):
+            srcs.append(os.path.join(root, f))
+print('rust files of the crate:', len(srcs))
+
+pats = {
+  'testing::<m>': re.compile(r'\btesting::(' + '|'.join(sorted(mods, key=len, reverse=True)) + r')\b'),
+  'path=<m>.rs': re.compile(r'#\[path\s*=\s*"(?:[^"]*/)?(' + '|'.join(sorted(mods, key=len, reverse=True)) + r')\.rs"\s*\]'),
+  'super::<m>': re.compile(r'\bsuper::(' + '|'.join(sorted(mods, key=len, reverse=True)) + r')\b'),
+  'mod <m>;': re.compile(r'^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(' + '|'.join(sorted(mods, key=len, reverse=True)) + r')\s*;'),
+}
+hits = collections.defaultdict(list)  # (form, file) -> [lines]
+for p in srcs:
+    text = open(p, encoding='utf-8', errors='replace').read().splitlines()
+    for i, line in enumerate(text, 1):
+        for form, pat in pats.items():
+            if pat.search(line):
+                hits[(form, p)].append(i)
+tot = collections.Counter()
+for (form, p), lines in hits.items():
+    tot[form] += len(lines)
+print()
+for form in pats:
+    print(form, 'lines:', tot[form], 'files:', len({p for (f,p) in hits if f==form}))
+print()
+for form in pats:
+    print('###', form)
+    for (f, p), lines in sorted(hits.items()):
+        if f != form: continue
+        print(f'  {p}  lines={len(lines)} {lines if len(lines)<=12 else str(lines[:12])+"..."}')
+
+===== remeasure.py (a script the read-only round kept; copied by the coordinating session) =====
+import json, glob, os, re, subprocess
+REF='origin/main'
+crate='package/git-policy/cli'
+d={}
+for f in glob.glob(crate+'/layout-placement/decided/*.json'): d.update(json.load(open(f)))
+librel=sorted(k for k,v in d.items() if v['crate']=='disposable-test-folders')
+mods={os.path.basename(k)[:-3] for k in librel}
+print('rows into library:', len(librel))
+def show(path):
+    return subprocess.run(['git','show',f'{REF}:{path}'],capture_output=True,text=True).stdout
+# sidecar namers in native/testing
+folder=crate+'/src/native/testing'
+names=subprocess.run(['git','ls-tree','--name-only',f'{REF}:{folder}'],capture_output=True,text=True).stdout.split()
+pat=re.compile(r'#\[path\s*=\s*"([^"]+)"\]')
+namers={}
+for f in names:
+    txt=show(f'{folder}/{f}')
+    for m in pat.finditer(txt):
+        namers.setdefault(m.group(1),[]).append(f)
+sidecars=[f for f in names if f.endswith('_tests.rs')]
+placed=[s for s in sidecars if any(n[:-3]+'.rs' in [k.split('/')[-1] for k in librel] for n in namers.get(s,[]))]
+print('sidecars in folder:', len(sidecars))
+for s in sidecars:
+    n=namers.get(s,[])
+    subj=[x for x in n if x[:-3]+'.rs' in [k.split('/')[-1] for k in librel]]
+    if subj: print('  placed by subject:', s, '<-', subj)
+print('placed sidecars:', len(placed))
+# the three unplaced of library subjects
+for s in ['fixture_repository_copy_tests.rs','pid_namespace_controls_that_ran_elsewhere_tests.rs','strace_the_controls_run_under_tests.rs']:
+    print('  unplaced:', s, '<-', namers.get(s))
+# four forms
+pats={'testing::<m>':r'\btesting::('+'|'.join(sorted(mods,key=len,reverse=True))+r')\b',
+ 'path':r'#\[path\s*=\s*"[^"]*?\b('+'|'.join(sorted(mods,key=len,reverse=True))+r')\.rs"\s*\]',
+ 'super::<m>':r'\bsuper::('+'|'.join(sorted(mods,key=len,reverse=True))+r')\b',
+ 'mod <m>;':r'^[[:space:]]*(pub(\([^)]*\))?[[:space:]]+)?mod[[:space:]]+('+'|'.join(sorted(mods,key=len,reverse=True))+r')[[:space:]]*;'}
+libpaths={crate+'/src/'+r for r in librel}|{folder+'/'+s for s in ['a_printed_command_and_its_words_tests.rs','a_writer_a_nested_namespace_gives_its_number_tests.rs','no_threads_child_test_support_tests.rs','run_progress_tests.rs','text_without_the_paths_a_fixture_chose_tests.rs']}
+tot=0; allf=set()
+for name,p in pats.items():
+    out=subprocess.run(['git','grep','-n','-E',p,REF,'--',crate+'/src'],capture_output=True,text=True).stdout.splitlines()
+    keep=[r for r in out if r.split(':',2)[1] not in libpaths]
+    print(f'{name}: {len(keep)} lines in {len({r.split(":",2)[1] for r in keep})} files')
+    tot+=len(keep); allf|={r.split(':',2)[1] for r in keep}
+print('total', tot, 'lines in', len(allf), 'files')
+# ledger
+led=show(crate+'/src/native/source_guard/test_waits_not_yet_bounded.txt').splitlines()
+hits=[(i+1,l) for i,l in enumerate(led) if 'testing/' in l]
+print('ledger testing lines:', len(hits), 'in moved files:', sum(1 for _,l in hits if l.split('|')[0].strip().split('/')[-1][:-3]+'.rs' in [k.split('/')[-1] for k in librel]))
+# helper_process
+hp=show(folder+'/helper_process_test_support.rs').splitlines()
+for i,l in enumerate(hp,1):
+    if 'super::' in l or 'crate::' in l: print('helper_process:', i, l.strip()[:100])
+
+===== requote.py (a script the read-only round kept; copied by the coordinating session) =====
+"""Check the brief's quotations against origin/main's own copies, kept under main-copies/."""
+import os
+import re
+
+BASE = 'main-copies'
+
+QUOTES = [
+    'doc/planning/cli-git-source-layout-target-tree.md\t'
+    'the Git-free half of `testing/` lifted as `disposable-test-folders`',
+    'doc/planning/cli-git-source-layout-target-tree.md\t'
+    'Round 10 lifts the test-folders library, and round 11 lifts the four in this order:',
+    'doc/planning/cli-git-source-layout-target-tree.md\t'
+    'Extract `disposable-test-folders` (every lifted library uses it as a dev-dependency).',
+    'doc/planning/cli-git-source-layout-target-tree.md\t'
+    'Makes disposable folders, helper child processes and output sinks for tests, '
+    'and runs a child under a file-size limit.',
+    'doc/planning/cli-git-source-layout-target-tree.md\t'
+    'Its own tests pass from its own folder with `CARGO_TARGET_DIR` unset, through its `mise.toml` tasks, '
+    'in a throwaway copy that holds only that package and its listed dependencies.',
+    'doc/planning/cli-git-source-layout-target-tree.md\t'
+    'The test helpers split. The Git-free half of `test_support` and its neighbours go to '
+    '`disposable-test-folders`; the Git half stays with the program\'s tests.',
+    'doc/planning/cli-git-source-layout-target-tree.md\t'
+    'Round 10 closes them: the test-folders library takes the helpers that use no Git, '
+    'and a test that needs the program stays with the program',
+    'doc/planning/cli-git-source-layout-target-tree.md\t'
+    'The test-folders library is lifted first, from the files where they stand, by their rows; '
+    'then each of the four in the owner\'s order as its count reaches nothing.',
+    'doc/planning/cli-git-source-layout-target-tree.md\t'
+    'A lift rewrites paths in the files that use the library, so each merges alone among the rounds that change '
+    'the crate\'s Rust, and the move of every folder, which a tool makes, is run over whatever stands when its '
+    'turn comes.',
+    'doc/planning/cli-git-source-layout-target-tree.md\t'
+    'Registering publishes nothing, and every release until then is an alpha, which stays off crates.io.',
+    'doc/planning/cli-git-source-layout-target-tree.md\t'
+    '`shell_quote` is placed in `fix-packages-after-copying-a-folder`, the lowest crate that uses it',
+    'doc/planning/cli-git-source-layout-target-tree.md\t'
+    'Until its lift, a library\'s folders stand together under one folder named for the library, '
+    'so the lift moves one folder.',
+    'doc/planning/cli-git-source-layout-target-tree.md\tThe test-only ninth library.',
+    'doc/handover/cli-git-rust-implementation.md\t'
+    'Prioritize the split. Because we\'re losing tons of money and time on this.',
+    'package/git-policy/cli/layout-placement/README.md\t'
+    'A sidecar whose subject moves into a lifted library and whose tests need the program does not follow it',
+    'package/git-policy/cli/layout-placement/decided/native__testing.json\t'
+    'the test-folders library stands below every library and may use none of them',
+    'package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json\t'
+    'It stands under the folder named for the library that holds it until round 10 lifts the library, '
+    'and the lift moves one folder.',
+    'package/git-policy/cli/bin/the-crate-split-rounds-left-placement-faults.ts\t'
+    'both are the data\'s to mend rather than a reading\'s to guess at',
+    'package/git-policy/cli/bin/the-crate-split-rounds-left-placement-faults.ts\t'
+    'A row of the data is the record of a move and is never rewritten after it',
+    'package/git-policy/cli/bin/native-source-folder-placement.ts\t'
+    'and this tool moves the program crate\'s folder only: the crate split has not lifted',
+    'package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt\t'
+    'whose site the file no longer holds, so moving a site means deleting its line',
+    'package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md\t'
+    'an item a sibling calls inside the crate takes `pub(crate)`, `pub(super)` or `pub(in path)`, '
+    'never bare `pub`.',
+    'package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md\t'
+    'A change\'s report says how many lines of code it adds and removes outside test files, names each state '
+    'whose code it cut, and says what it refactored.',
+    'package/git-policy/cli/bin/native-wrapper-snapshot.unit.test.ts\t'
+    'lists exactly the path crates the manifests link, transitively',
+]
+
+
+def normalize(text):
+    return re.sub(r'\s+', ' ', text).strip()
+
+
+def main() -> None:
+    failures = 0
+    for row in QUOTES:
+        path, quote = row.split('\t')
+        copy = os.path.join(BASE, path)
+        if not os.path.exists(copy):
+            print('NO COPY', path)
+            failures += 1
+            continue
+        found = normalize(quote) in normalize(open(copy, encoding='utf-8').read())
+        print('OK  ' if found else 'FAIL', path, '|', quote[:60])
+        failures += 0 if found else 1
+    print('checked', len(QUOTES), 'failures', failures)
+
+
+if __name__ == '__main__':
+    main()
+
+===== sidecars.py (a script the read-only round kept; copied by the coordinating session) =====
+import json, glob, os, re, collections
+
+root = 'package/git-policy/cli/src'
+folder = 'native/testing'
+files = sorted(os.listdir(os.path.join(root, folder)))
+
+# decided rows
+decided = {}
+for f in glob.glob('package/git-policy/cli/layout-placement/decided/*.json'):
+    d = json.load(open(f))
+    for k, v in d.items():
+        decided[k] = v
+
+# planning rows
+plan = json.load(open('doc/planning/cli-git-source-layout-groups.json'))
+placements = plan['after_the_reformat']['placements']
+
+# subjects: sidecar -> file of same folder naming it by #[path]
+pat = re.compile(r'#\[path\s*=\s*"([^"]+)"\]')
+namers = collections.defaultdict(list)
+for f in files:
+    text = open(os.path.join(root, folder, f), encoding='utf-8', errors='replace').read()
+    for m in pat.finditer(text):
+        namers[m.group(1)].append(f)
+
+sidecars = [f for f in files if f.endswith('_tests.rs')]
+print('files in folder:', len(files), 'sidecars:', len(sidecars))
+lib_rows = {k: v for k, v in decided.items() if v['crate'] == 'disposable-test-folders'}
+print('decided rows into library:', len(lib_rows))
+libsubjects = {os.path.basename(k)[:-3] + '.rs' for k in lib_rows}
+print()
+print('--- sidecars and their namers ---')
+lib_sidecars = []
+for s in sidecars:
+    n = namers.get(s, [])
+    chain = ''
+    if len(n) > 1:
+        chain = ' MULTI:' + ','.join(n)
+    if not n:
+        chain = ' NO-NAMER'
+    print(f'{s:70s} <- {n}{chain}')
+    if n and n[0] in libsubjects:
+        lib_sidecars.append(s)
+print()
+print('sidecars whose subject is a library subject:', len(lib_sidecars))
+for s in lib_sidecars:
+    print('  ', s, '<-', namers[s])

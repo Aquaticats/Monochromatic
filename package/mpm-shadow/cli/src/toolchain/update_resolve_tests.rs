@@ -738,7 +738,10 @@ fn chosen(
 /// statically:
 /// `caddy` and `opentofu` are Go programs,
 /// and a Go build without cgo is statically linked and starts on a musl machine,
-/// while `cmake` is built against glibc and does not.
+/// while `cmake` is built against glibc and does not,
+/// which a run measured on 2026-12-08 for `cmake` 4.5.1's `linux-x64` archive in `docker.io/library/alpine:latest`
+/// (`doc/what-a-platform-with-no-artifact-row-is-told-2026-12-07.md`,
+/// "What three archives were measured to do").
 /// The rule the coordinating session chose on 2026-12-07T11:20:03-05:00,
 /// with the owner's veto open
 /// (`doc/handover/questions-for-the-owner.md`,

@@ -446,3 +446,264 @@ pub(crate) fn ending_of_a_watched_step(
     }
     return None;
 }
+
+/// What:
+///  `TheProgramTheKernelHolds` is one process the kernel is holding in a call a signal cannot end:
+///  its number and the kernel's own name of it.
+/// Why:
+///   A person reads the line about a step the kernel holds with `ps` in hand,
+///  so the process a line names must be the one `ps` shows in state `D`;
+///  the name says what that process is,
+///  the step itself or a program it started.
+///  The watcher reads this fact from a look its caller makes
+///  (`process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`),
+///  so the library names no file of the program for the records of the step it watches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheProgramTheKernelHolds = { number: number; name: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TheProgramTheKernelHolds {
+    /// The process number the look found in uninterruptible sleep.
+    pub number: i32,
+    /// The name the kernel gives that process.
+    pub name: String,
+}
+
+/// What:
+///  `WhyTheStepWasWaitedFor` is why a step's ceiling stopped ending the step:
+///  the kernel was holding a process of the step,
+///  or nothing could be learned about the step at all.
+/// Why:
+///   The two reasons give the person different things to check and different words:
+///  a step the kernel holds is waiting for the disk,
+///  and one whose state could not be read is one the wrapper knew nothing about,
+///  so the words and the record keep them apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhyTheStepWasWaitedFor = { theKernelHeldIt: TheProgramTheKernelHolds } | 'its-state-could-not-be-read';
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum WhyTheStepWasWaitedFor {
+    /// The kernel held a process of the step in a call a signal cannot end.
+    TheKernelHeldIt(TheProgramTheKernelHolds),
+    /// Nothing could be learned about the step:
+    /// the look at `/proc` could not be made.
+    ItsStateCouldNotBeRead,
+}
+
+/// What:
+///  `TheStallItWaitsThrough` is a ceiling that stood aside for a step,
+///  and the bound the step then runs under.
+/// Why:
+///   One stand-aside has these facts and no others,
+///  and every one of them is something the person or the record needs:
+///  when the ceiling stopped ending the step,
+///  the bound that now ends it,
+///  and why it was waited for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheStallItWaitsThrough = { stoodAsideAfter: number; bound: number; why: WhyTheStepWasWaitedFor };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TheStallItWaitsThrough {
+    /// How long the step had lasted when its ceiling came and stood aside.
+    pub stood_aside_after: Duration,
+    /// The longest the step may last while the ceiling stands aside,
+    /// counted from the step's start.
+    pub bound: Duration,
+    /// Why the ceiling stood aside.
+    pub why: WhyTheStepWasWaitedFor,
+}
+
+/// What:
+///  `TheStall` is what is decided about one step's ceiling.
+/// Why:
+///  Three states stay apart:
+/// nothing is decided yet,
+///  so an enforcer may still stand aside;
+/// the ceiling stood aside,
+///  and the step is waited for to the bound it names;
+/// and the usual ceiling ends the step,
+/// so no enforcer may stand aside for it afterwards and no words may claim a wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheStall = 'undecided' | { stoodAside: TheStallItWaitsThrough } | 'the-usual-ceiling-ends-it';
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum TheStall {
+    /// No enforcer has decided anything yet.
+    Undecided,
+    /// The ceiling stands aside,
+    /// and the step is waited for to the bound this names.
+    StoodAside(TheStallItWaitsThrough),
+    /// The usual ceiling ends this step.
+    TheUsualCeilingEndsIt,
+}
+
+/// What:
+///  `WhatTheLookSays` is what one look at a step answered about the kernel holding it.
+/// Why:
+///  A process of the step the kernel holds,
+///  a look that found none of them in that state,
+///  and a look that could not be made at all are three different facts,
+///  and a ceiling must treat the last one as nothing known:
+///  reading it as a step with nothing held is what ended a held step at the usual ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatTheLookSays = { held: TheProgramTheKernelHolds } | 'not-held' | 'could-not-look';
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum WhatTheLookSays {
+    /// The process the kernel is holding,
+    /// which is the step itself or a program it started.
+    TheKernelHoldsIt(TheProgramTheKernelHolds),
+    /// No process of the step is in an uninterruptible call.
+    NotHeld,
+    /// `/proc` could not be read,
+    /// so nothing about the step is known.
+    CouldNotLook,
+}
+
+/// What:
+///  `ALookAtTheStep` is one look at the step a ceiling watches,
+///  which the caller makes.
+/// Why:
+///  The kernel's answer about a process is read one small file per process,
+///  and the file that reads it belongs to the commit's own step,
+///  so the library knows the question and never the file:
+///  the caller hands the look over
+///  and the watcher asks it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface ALookAtTheStep { whatItSays(step: number): WhatTheLookSays }
+/// ```
+pub trait ALookAtTheStep: Send + Sync {
+    /// What one look at the step says about the kernel holding it.
+    fn what_it_says(
+        &self,
+        step: u32,
+    ) -> WhatTheLookSays;
+}
+
+/// What:
+///  `TheOneDecisionTwoEnforcersMake` is the one decision two enforcers of a step's ceiling make together:
+///  whether that ceiling stands aside,
+///  what it stood aside with,
+///  and whether the usual ceiling ends the step.
+/// Why:
+///   The wait that owns the step and the notice's thread are two enforcers of one bound,
+///  and two answers to "did it stand aside" is how a step was ended at the usual ceiling
+///  while the person was told it was waited for to the later bound,
+///  so the library reads and writes one value its caller made and holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheOneDecisionTwoEnforcersMake { whatIsDecided(): TheStall; standAside(stall: TheStallItWaitsThrough): TheStall; theUsualCeilingEndsIt(): boolean }
+/// ```
+pub trait TheOneDecisionTwoEnforcersMake: Send + Sync {
+    /// The decision as it stands,
+    /// without making one.
+    fn what_is_decided(&self) -> TheStall;
+
+    /// Stand aside for this step,
+    /// unless an enforcer has already had the usual ceiling end it.
+    fn stand_aside(
+        &self,
+        stall: TheStallItWaitsThrough,
+    ) -> TheStall;
+
+    /// Have the usual ceiling end this step,
+    /// unless the ceiling already stood aside for it.
+    fn the_usual_ceiling_ends_it(&self) -> bool;
+}
+
+/// What:
+///  `TheStepTheKernelHolds` is the facts a line about a step the kernel holds is built from:
+///  the step,
+///  how long it had lasted when the stop was sent,
+///  and the process the kernel is holding.
+/// Why:
+///   One stop of one step has these facts and no others,
+///  and the line a person reads names each of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheStepTheKernelHolds = { step: number; waited: number; held: TheProgramTheKernelHolds };
+/// ```
+pub struct TheStepTheKernelHolds<'a> {
+    /// The process number of the step the command waited for.
+    pub step: i32,
+    /// How long that step had lasted when the ceiling sent the stop.
+    pub waited: Duration,
+    /// The process the kernel is holding,
+    /// which is the step itself or a program it started.
+    pub held: &'a TheProgramTheKernelHolds,
+}
+
+/// What:
+///  `TheStallTheWordsName` is the facts a line about a ceiling that stood aside is built from:
+///  the step,
+///  how long it had lasted,
+///  the bound it now runs under,
+///  and why it was waited for.
+/// Why:
+///   One stall of one step has these facts and no others,
+///  and each of them is something the person checks with `ps` or waits for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheStallTheWordsName = { step: number; waited: number; until: number; why: WhyTheStepWasWaitedFor };
+/// ```
+pub struct TheStallTheWordsName<'a> {
+    /// The process number of the step the command waited for.
+    pub step: i32,
+    /// How long that step had lasted when its ceiling came and stopped ending it.
+    pub waited: Duration,
+    /// The longest that step may last while the ceiling stands aside.
+    pub until: Duration,
+    /// Why the ceiling stood aside.
+    pub why: &'a WhyTheStepWasWaitedFor,
+}
+
+/// The values a control of the watcher hands it:
+/// the looks it states,
+/// the decisions it states,
+/// and the words it writes,
+/// all of them the control's own and none of them the program's.
+#[cfg(test)]
+#[path = "child_watch_step_bounds_and_errors_values_a_control_hands.rs"]
+pub(crate) mod values_a_control_hands;
+
+/// What:
+///  `TheLinesAboutAStep` is the lines a caller builds about the step its ceiling watches:
+///  the one said while a step the kernel holds is waited for,
+///  and the one said when the stop it sent did not end that step.
+/// Why:
+///   The words belong to the command and the words of a commit name a commit,
+///  so the library says where and when and lets its caller say what,
+///  and the two lines travel as one value the caller made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheLinesAboutAStep { theStallIsWaitedFor(stall: TheStallTheWordsName): string; theKernelHoldsTheStep(held: TheStepTheKernelHolds): string }
+/// ```
+pub trait TheLinesAboutAStep: Send + Sync {
+    /// The line said once while a step the kernel holds is waited for.
+    fn the_stall_is_waited_for(
+        &self,
+        stall: TheStallTheWordsName<'_>,
+    ) -> String;
+
+    /// The line said once when the stop a ceiling sent did not end the step.
+    fn the_kernel_holds_the_step(
+        &self,
+        held: TheStepTheKernelHolds<'_>,
+    ) -> String;
+}

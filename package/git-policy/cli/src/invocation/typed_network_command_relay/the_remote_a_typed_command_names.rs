@@ -34,14 +34,7 @@ use crate::invocation::global_arguments::command_tokens;
 // import { remoteOperand } from './the-options-before-the-remote';
 // ```
 use super::the_options_before_the_remote::remote_operand;
-// What: The four command words, whose home is the option table each one selects.
-// Why:  The index of this folder names the four through this module, so they are re-exported here.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// export type { TypedNetworkCommand } from './the-options-before-the-remote';
-// ```
-pub use super::the_options_before_the_remote::TypedNetworkCommand;
+use crate::invocation::typed_network_command_relay::the_options_before_the_remote::TypedNetworkCommand;
 
 /// What:
 ///  The typed network command this argument list names,

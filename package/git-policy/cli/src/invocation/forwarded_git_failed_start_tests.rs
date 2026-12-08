@@ -59,7 +59,7 @@ use crate::testing::child_test_process::{
 // ```ts
 // import { StartMode, markerValue } from '../started_as_git';
 // ```
-use crate::invocation::started_as_git::{
+use crate::invocation::start_marker::{
     StartMode,
     marker_value,
 };

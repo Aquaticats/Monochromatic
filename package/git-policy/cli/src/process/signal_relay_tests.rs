@@ -252,9 +252,7 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
                 crate::process::child_number_told_at_start::ChildNumber::not_started();
             let duty: CeilingDuty<'_> = CeilingDuty {
                 told: &told,
-                bound: None,
-                while_held: None,
-                stall: None,
+                ceiling: None,
             };
             let waited = run_on_runtime(run_relayed(&mut command, false, duty));
             interrupter.join().expect("the interrupter finishes");
@@ -294,7 +292,7 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
             });
             match joined {
                 Ok((Err(error), Settled::Completely)) => {
-                    if !crate::push::child_watch::is_ended_by_stop(&error) {
+                    if !crate::push::child_watch_step_bounds_and_errors::is_ended_by_stop(&error) {
                         failures.push(format!("a stopped step has no outcome: {error}"));
                     }
                 }
@@ -584,9 +582,7 @@ fn a_signal_pending_before_spawn_is_relayed_when_the_pid_is_published() {
                 true,
                 CeilingDuty {
                     told: &told,
-                    bound: None,
-                    while_held: None,
-                    stall: None,
+                    ceiling: None,
                 },
             ))
             .expect("the runtime runs the child")
@@ -914,9 +910,7 @@ fn waiting_ends_at_the_childs_exit_and_reports_it() {
                 crate::process::child_number_told_at_start::ChildNumber::not_started();
             let duty: CeilingDuty<'_> = CeilingDuty {
                 told: &told,
-                bound: None,
-                while_held: None,
-                stall: None,
+                ceiling: None,
             };
             // The wait publishes the child's number to the relay statics, so it holds the same lock the other in-process controls do.
             let _statics: std::sync::MutexGuard<'_, ()> = hold_the_relay_statics();

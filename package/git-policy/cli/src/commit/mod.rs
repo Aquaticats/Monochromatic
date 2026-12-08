@@ -150,6 +150,13 @@
 //!   the entries two index files hold at the paths a named selection spells,
 //!   read in process,
 //!   so the staged-deletion question and the staged-additions question start no Git over a long list of names.
+//! - `commit_index_checks.rs`:
+//!   the questions about the private index this process answers without a Git start:
+//!   whether it holds exactly the base revision's tree,
+//!   and which selected paths the real index stages as additions.
+//! - `commit_objects_pack.rs`:
+//!   the one pack file a commit's staged worktree bytes are written into, and its index,
+//!   so the entries naming them are ones `git write-tree` accepts.
 //! - `commit_index_named_worktree_entries.rs`:
 //!   the named worktree files an explicit-path commit writes into its private index in process,
 //!   each with the object name and the bytes the policies then read,
@@ -160,10 +167,6 @@
 //! - `commit_index_private_git.rs`:
 //!   the one Git start every private-index step makes,
 //!   and the empty index a repository with no index file starts from.
-//! - `commit_index_checks.rs`:
-//!   the questions about the private index this process answers without a Git start:
-//!   whether it holds exactly the base revision's tree,
-//!   and which selected paths the real index stages as additions.
 //! - `commit_index_staging.rs`:
 //!   the staging of one selection into the private commit index:
 //!   the copy of the index this preparation read,
@@ -291,6 +294,10 @@
 //! - `scratch_step_stop_record.rs`:
 //!   the record of one stop of the scratch `git commit`,
 //!   taken whole from the enforcer of its ceiling that ended the step.
+//! - `commit_preparation_ceiling_duty.rs`:
+//!   the duty one native commit hands the wait that owns its step:
+//!   the spot the step's number is published into,
+//!   and its ceiling with everything that wait is told.
 //! - `commit_preparation.rs`:
 //!   native `git commit` in the shadow,
 //!   the prepared commit read back and `prepared.json`.
@@ -608,6 +615,11 @@ pub mod commit_index_stat_staleness_reading;
 /// the choices that shape its private index,
 /// its `git add` arguments and the interactive selection.
 pub mod commit_index_selection;
+
+/// The duty one native commit hands the wait that owns its step:
+/// the spot the step's number is published into,
+/// and its ceiling with everything that wait is told.
+pub mod commit_preparation_ceiling_duty;
 
 /// Native `git commit` in the shadow,
 /// the prepared commit read back and `prepared.json`.

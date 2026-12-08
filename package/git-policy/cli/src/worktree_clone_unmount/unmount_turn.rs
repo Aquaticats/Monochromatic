@@ -67,17 +67,10 @@ use super::unmount_turn_preflight::{
 use super::user_cache_pin::check_live_pin;
 use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::unmount_turn_answers::ReattachCause;
+use crate::worktree_clone_unmount::unmount_turn_answers::UnmountOutcome;
+use crate::worktree_clone_unmount::unmount_turn_request::UnmountRequest;
 use std::ffi::OsStr;
-
-/// What one turn did,
-/// and the words it answers with.
-pub use super::unmount_turn_answers::UnmountOutcome;
-
-/// Why a mount was moved back to its slot.
-pub use super::unmount_turn_answers::ReattachCause;
-
-/// Everything one unmount turn reads and acts on.
-pub use super::unmount_turn_request::UnmountRequest;
 
 /// What:
 ///  The refusal one turn is answered with before its first mount call,
@@ -175,7 +168,7 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
         Err(refusal) => return slot_refused(refusal),
     };
     let name: String = component_name(request.expected.guid);
-    let staging: std::fs::File = match crate::subvolume::fs_beneath::open_directory_at(
+    let staging: std::fs::File = match crate::subvolume::fs_beneath_open::open_directory_at(
         request.cache,
         OsStr::new(name.as_str()),
     ) {

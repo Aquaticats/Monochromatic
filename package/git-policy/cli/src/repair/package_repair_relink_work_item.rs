@@ -21,11 +21,9 @@
 
 /// Import the moment a record is stamped with.
 use crate::foundation::iso_time::now_iso;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
 /// Import the queue's item and the kind of work a relink is.
-use crate::landing::work_item::{
-    WorkItem,
-    WorkKind,
-};
+use crate::landing::work_item_record::WorkItem;
 /// Import the record's entry,
 /// the tool names it carries,
 /// and the text it is stored as.

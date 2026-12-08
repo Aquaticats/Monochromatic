@@ -47,12 +47,12 @@
 //! ```
 #![cfg(unix)]
 
-use crate::push::bounded_push::{
-    Patience,
+use crate::push::push_progress::Clock;
+use crate::push::push_progress::Patience;
+use crate::push::stop_cause_and_words::{
     StopCause,
     StopWindow,
 };
-use crate::push::push_progress::Clock;
 use crate::testing::test_support::spawn_owned;
 use std::io::{
     ErrorKind,

@@ -87,15 +87,15 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
         "the_add_s_own_steps_are_what_the_notice_names",
         || {
             let root: PathBuf = crate::testing::test_support::fixture("add-standing-published");
-            add_timing::begin(root.join("common"), false);
+            crate::worktree::add_timing_steps::begin(root.join("common"), false);
             the_add_ended();
             assert_eq!(
                 published(),
                 None,
                 "no step is published before one is entered"
             );
-            let outer: bool = add_timing::begin_step("copyIgnored");
-            let inner: bool = add_timing::begin_step("git ls-files");
+            let outer: bool = crate::worktree::add_timing_steps::begin_step("copyIgnored");
+            let inner: bool = crate::worktree::add_timing_steps::begin_step("git ls-files");
             assert_eq!(
                 published().map(|(step, _began, _plain)| {
                     return step;
@@ -103,7 +103,7 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
                 Some(Some(String::from("git ls-files"))),
                 "the innermost step is the one named"
             );
-            add_timing::end_step(inner);
+            crate::worktree::add_timing_steps::end_step(inner);
             assert_eq!(
                 published().map(|(step, _began, _plain)| {
                     return step;
@@ -111,7 +111,7 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
                 Some(Some(String::from("copyIgnored"))),
                 "leaving a step names the one that encloses it"
             );
-            add_timing::end_step(outer);
+            crate::worktree::add_timing_steps::end_step(outer);
             assert_eq!(
                 published().map(|(step, _began, _plain)| {
                     return step;
@@ -148,8 +148,8 @@ fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
         "a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value",
         || {
             let root: PathBuf = crate::testing::test_support::fixture("add-standing-printed");
-            add_timing::begin(root.join("common"), false);
-            let standing: bool = add_timing::begin_step("gitAdd");
+            crate::worktree::add_timing_steps::begin(root.join("common"), false);
+            let standing: bool = crate::worktree::add_timing_steps::begin_step("gitAdd");
             let (announced, heard): (std::sync::mpsc::Sender<String>, Receiver<String>) = channel();
             let notice: StandingNotice = begin_after(
                 Box::new(move |line: String| {
@@ -172,7 +172,7 @@ fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
                 said[0]
             );
             drop(notice);
-            add_timing::end_step(standing);
+            crate::worktree::add_timing_steps::end_step(standing);
             add_timing::finish(0);
             crate::testing::test_support::remove(root.as_path());
         },
@@ -266,8 +266,8 @@ fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
         "a_quiet_add_prints_no_line_and_a_loud_one_does",
         || {
             let root: PathBuf = crate::testing::test_support::fixture("add-standing-quiet");
-            add_timing::begin(root.join("common"), false);
-            let standing: bool = add_timing::begin_step("gitAdd");
+            crate::worktree::add_timing_steps::begin(root.join("common"), false);
+            let standing: bool = crate::worktree::add_timing_steps::begin_step("gitAdd");
             let (quiet_lines, quiet_heard): (std::sync::mpsc::Sender<String>, Receiver<String>) =
                 channel();
             let quiet: StandingNotice = begin_quiet_after(
@@ -299,7 +299,7 @@ fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
                 "the same add without `--quiet` prints the line: {said:?}"
             );
             drop(loud);
-            add_timing::end_step(standing);
+            crate::worktree::add_timing_steps::end_step(standing);
             add_timing::finish(0);
             crate::testing::test_support::remove(root.as_path());
         },

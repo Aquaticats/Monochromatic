@@ -72,11 +72,11 @@ use super::worktree_removal_what_a_record_holds::NAME_RECORD_LIMIT;
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 // What:     `use std::ffi::OsString;` imports owned operating-system text.
 // Why:      A Git argument is an `OsString`, because a path may hold bytes no `String` can.
@@ -355,10 +355,12 @@ fn the_logs_of_the_common_directory(common_dir: &Path) -> Result<Vec<OneLog>, St
         let Some(reference) = the_reference_a_log_belongs_to(common_dir, path.as_path()) else {
             continue;
         };
-        let Ok(text) = crate::foundation::private_storage::read_regular_file(
-            path.as_path(),
-            NAME_RECORD_LIMIT,
-        ) else {
+        let Ok(text) =
+            crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+                path.as_path(),
+                NAME_RECORD_LIMIT,
+            )
+        else {
             // A log this cannot read proves nothing, and the caller keeps the worktree: the answer below names none of
             // its objects, which would read as "nothing there".
             return Err(String::from(

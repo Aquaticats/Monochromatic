@@ -20,7 +20,6 @@
 //! cause.form(); cause.whatItLeaves(); cause.message(history);
 //! ```
 
-use super::origin_refusal::OriginRefusal;
 use super::origin_refusal_words::message;
 use super::origin_refusals::{
     RefusalForm,
@@ -28,6 +27,7 @@ use super::origin_refusals::{
     WhatARefusalLeaves,
 };
 use super::removal_history::RemovalHistory;
+use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
 
 impl OriginRefusal {
     /// What:

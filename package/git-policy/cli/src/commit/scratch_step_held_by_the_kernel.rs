@@ -31,19 +31,23 @@
 //! aStallIsWaitedFor({ step, waited, until, held }); heldByTheKernelLine({ step, waited, held })
 //! ```
 
-/// The process the kernel is holding,
-/// and why a ceiling stood aside for a step,
-/// which the lines of this file say.
-use crate::commit::scratch_step_stall_decided_once::{
-    HeldProgram,
-    WhyTheStepWasWaitedFor,
-};
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the backticks that line puts around it.
 use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
+};
+/// The process the kernel is holding,
+/// why a ceiling stood aside for a step,
+/// the facts each line of this file is built from,
+/// and the value a caller hands the watcher so it says these words.
+use crate::push::child_watch_step_bounds_and_errors::{
+    TheLinesAboutAStep,
+    TheProgramTheKernelHolds,
+    TheStallTheWordsName,
+    TheStepTheKernelHolds,
+    WhyTheStepWasWaitedFor,
 };
 /// Time spans,
 /// for the figures each line names.
@@ -61,7 +65,7 @@ use std::time::Duration;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HeldByTheKernel = { step: number; waited: number; held: HeldProgram };
+/// type HeldByTheKernel = { step: number; waited: number; held: TheProgramTheKernelHolds };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HeldByTheKernel {
@@ -71,7 +75,7 @@ pub struct HeldByTheKernel {
     pub waited: Duration,
     /// The process the kernel is holding,
     /// which is the step itself or a program it started.
-    pub held: HeldProgram,
+    pub held: TheProgramTheKernelHolds,
 }
 
 /// What:
@@ -110,7 +114,7 @@ pub fn held_by_the_kernel_line(held: HeldByTheKernel) -> String {
              Nothing was committed, and nothing of yours is at risk: your index and files are as they were. The terminal stays here until the kernel lets go.\n"
         );
     }
-    let HeldProgram {
+    let TheProgramTheKernelHolds {
         number,
         name,
     } = the_held;
@@ -208,6 +212,63 @@ pub fn a_stall_is_waited_for(stall: AStall) -> String {
          it runs in a scratch repository on a copy of your index.\n"
     );
 }
+
+/// What:
+///  The lines a commit says about a step the kernel holds,
+///  built from the facts the wait for that step hands over.
+/// Why:
+///   The wait that lasts is a file of the library and knows when to say a line,
+///  and the words of a commit name a commit,
+///  so the words travel as one value the commit made and the library says nothing of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheLinesAboutTheCommitStep implements TheLinesAboutAStep { theStallIsWaitedFor(s) { return aStallIsWaitedFor(s); } theKernelHoldsTheStep(h) { return heldByTheKernelLine(h); } }
+/// ```
+pub(crate) struct TheLinesAboutTheCommitStep;
+
+impl TheLinesAboutAStep for TheLinesAboutTheCommitStep {
+    /// The line said once while a step the kernel holds is waited for.
+    fn the_stall_is_waited_for(
+        &self,
+        stall: TheStallTheWordsName<'_>,
+    ) -> String {
+        return a_stall_is_waited_for(AStall {
+            step: stall.step,
+            waited: stall.waited,
+            until: stall.until,
+            why: stall.why.clone(),
+        });
+    }
+
+    /// The line said once when the stop a ceiling sent did not end the step.
+    fn the_kernel_holds_the_step(
+        &self,
+        held: TheStepTheKernelHolds<'_>,
+    ) -> String {
+        return held_by_the_kernel_line(HeldByTheKernel {
+            step: held.step,
+            waited: held.waited,
+            held: TheProgramTheKernelHolds {
+                number: held.held.number,
+                name: held.held.name.clone(),
+            },
+        });
+    }
+}
+
+/// What:
+///  The one value of these lines the commit hands its ceiling.
+/// Why:
+///   The type holds nothing,
+///  so one static serves every call and the reference it gives outlives the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_LINES_ABOUT_THE_COMMIT_STEP: TheLinesAboutAStep = new TheLinesAboutTheCommitStep();
+/// ```
+pub(crate) static THE_LINES_ABOUT_THE_COMMIT_STEP: TheLinesAboutTheCommitStep =
+    TheLinesAboutTheCommitStep;
 
 /// The lines and their controls stay out of the release executable.
 #[cfg(test)]
