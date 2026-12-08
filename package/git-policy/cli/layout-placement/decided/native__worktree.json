@@ -1,119 +1,119 @@
 {
-  "path_git_resolves_an_operand_to.rs": {
+  "native/worktree/path_git_resolves_an_operand_to.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "path_git_resolves_an_operand_to",
     "why": "Resolving the operand of a git worktree remove the way Git does is that folder's own reading, and the registry it is called from is there."
   },
-  "the_names_and_the_manifest_of_the_trash.rs": {
+  "native/worktree/the_names_and_the_manifest_of_the_trash.rs": {
     "crate": "cli",
     "folder": "the_trash_a_worktree_removal_sets_aside",
     "file": "the_names_and_the_manifest_of_the_trash",
     "why": "The trash directory's name and the manifest every trash file shares are the vocabulary of the folder that sets a worktree's trash aside."
   },
-  "worktree_command_facts.rs": {
+  "native/worktree/worktree_command_facts.rs": {
     "crate": "cli",
-    "folder": "making_a_worktree_quickly",
+    "folder": "what_the_wrapper_asks_git_about_a_repository",
     "file": "worktree_command_facts",
-    "why": "The plain facts of a worktree add and a worktree remove, kept apart so the lock and push folders need not name a worktree folder, sit beside the ladder that serves an add."
+    "why": "The plain facts of one worktree command, which a lock, a push, a clone route and the top level carry, stand with the identity of the worktree they name so that no other folder of the program names a worktree folder for them."
   },
-  "worktree_process_mount_namespace.rs": {
+  "native/worktree/worktree_process_mount_namespace.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_process_mount_namespace",
     "why": "Whether a process this account may not look into stands at this worktree's path is a question the proof of a removal asks before it keeps the folder for the process's age."
   },
-  "worktree_removal_a_notes_merge_that_stopped.rs": {
+  "native/worktree/worktree_removal_a_notes_merge_that_stopped.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_a_notes_merge_that_stopped",
     "why": "The records a stopped git notes merge keeps are read before a removal deletes them, which is that folder's proof of the Git work it would destroy."
   },
-  "worktree_removal_a_worktree_inside_keeps_the_outer_one.rs": {
+  "native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_a_worktree_inside_keeps_the_outer_one",
     "why": "The question whether another registered worktree stands inside the one a removal names is asked by both landed routes, which that folder holds."
   },
-  "worktree_removal_deletions.rs": {
+  "native/worktree/worktree_removal_deletions.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_deletions",
     "why": "Writing the entries a removal is about to take into the repository's log before anything is deleted is a step of the removal that folder performs."
   },
-  "worktree_removal_detached_head.rs": {
+  "native/worktree/worktree_removal_detached_head.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_detached_head",
     "why": "The commit a worktree's detached HEAD names is one of the records the proof of a removal reads, and that folder holds the proof."
   },
-  "worktree_removal_git_work_it_would_destroy.rs": {
+  "native/worktree/worktree_removal_git_work_it_would_destroy.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_git_work_it_would_destroy",
     "why": "The one question a removal asks about the Git work its destroy would destroy, and the words a person reads for it, is asked at each removal site that folder holds."
   },
-  "worktree_removal_hidden_edits.rs": {
+  "native/worktree/worktree_removal_hidden_edits.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_hidden_edits",
     "why": "The edits a tracked file holds under a mark that keeps Git from noticing them are the hidden half of the Git work a removal must not destroy."
   },
-  "worktree_removal_keeps_git_work.rs": {
+  "native/worktree/worktree_removal_keeps_git_work.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_keeps_git_work",
     "why": "The Git work a removal would leave named by nothing is the question the removal's proof answers before it destroys anything."
   },
-  "worktree_removal_nested_repository.rs": {
+  "native/worktree/worktree_removal_nested_repository.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_nested_repository",
     "why": "The branch tips of a nested repository, read before the removal that deletes it writes its log, belong with the record that log is written from."
   },
-  "worktree_removal_the_entries_gits_own_expiry_keeps.rs": {
+  "native/worktree/worktree_removal_the_entries_gits_own_expiry_keeps.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_the_entries_gits_own_expiry_keeps",
     "why": "Reading which reflog entries Git's own expiry keeps is the surviving side of the removal's question about stranded objects."
   },
-  "worktree_removal_the_folder_a_removal_left.rs": {
+  "native/worktree/worktree_removal_the_folder_a_removal_left.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_the_folder_a_removal_left",
     "why": "The last look a removal takes at the name it removed, and the words for a folder that stays, is the end of the removal that folder performs."
   },
-  "worktree_removal_the_lines_of_a_reflog.rs": {
+  "native/worktree/worktree_removal_the_lines_of_a_reflog.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_the_lines_of_a_reflog",
     "why": "The lines of a reflog as Git reads them are read by the two readers of a worktree's logs that folder holds."
   },
-  "worktree_removal_the_names_that_die_with_the_worktree.rs": {
+  "native/worktree/worktree_removal_the_names_that_die_with_the_worktree.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_the_names_that_die_with_the_worktree",
     "why": "The names a removal deletes with a worktree's own Git directory are one side of the question about stranded objects the removal's proof asks."
   },
-  "worktree_removal_the_names_that_survive_it.rs": {
+  "native/worktree/worktree_removal_the_names_that_survive_it.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_the_names_that_survive_it",
     "why": "The names that outlive a removal are the other side of the same question, and only that folder's proof asks it."
   },
-  "worktree_removal_the_sentence_a_person_reads.rs": {
+  "native/worktree/worktree_removal_the_sentence_a_person_reads.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_the_sentence_a_person_reads",
     "why": "The sentence a person reads about a commit a removal would strand is written from the records that folder's proof reads."
   },
-  "worktree_removal_what_a_record_holds.rs": {
+  "native/worktree/worktree_removal_what_a_record_holds.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_what_a_record_holds",
     "why": "The pieces every reading of a worktree's own records stands on are read by four files of the removal's proof, which that folder holds."
   },
-  "worktree_removal_what_no_surviving_name_reaches.rs": {
+  "native/worktree/worktree_removal_what_no_surviving_name_reaches.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_what_no_surviving_name_reaches",

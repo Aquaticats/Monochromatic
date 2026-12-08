@@ -1,77 +1,77 @@
 {
-  "command_commit.rs": {
+  "native/command/command_commit.rs": {
     "crate": "cli",
     "folder": "what_each_git_command_accepts",
     "file": "command_commit",
     "why": "The facts about the arguments after git commit are the commit command's own table, which is that folder's job."
   },
-  "command_test_cases.rs": {
+  "native/command/command_test_cases.rs": {
     "crate": "cli",
     "folder": "what_each_git_command_accepts",
     "file": "command_test_cases",
     "why": "It is a test-only module: disposable fixture copies for independent cases, used by the tables' own sidecars."
   },
-  "command_test_completion.rs": {
+  "native/command/command_test_completion.rs": {
     "crate": "cli",
     "folder": "what_each_git_command_accepts",
     "file": "command_test_completion",
     "why": "It is a test-only module: the oracle that compares a copied option table with the real Git's completion helper, so it belongs with the tables."
   },
-  "command_test_parseopt.rs": {
+  "native/command/command_test_parseopt.rs": {
     "crate": "cli",
     "folder": "what_each_git_command_accepts",
     "file": "command_test_parseopt",
     "why": "It is a test-only module: one of the two oracles that compare this crate's reading with the real Git 2.56.0 binary, so it stands beside the tables and the completion oracle."
   },
-  "command_test_support.rs": {
+  "native/command/command_test_support.rs": {
     "crate": "cli",
     "folder": "what_each_git_command_accepts",
     "file": "command_test_support",
     "why": "It is a test-only module: argument builders and real-Git fixtures for the commands whose tables that folder holds."
   },
-  "rule_name_description.rs": {
+  "native/command/rule_name_description.rs": {
     "crate": "cli",
     "folder": "the_built_in_policies",
     "file": "rule_name_description",
     "why": "The names one Git command creates are read for the name policy the program ships, whose judgement that folder holds."
   },
-  "rule_name_description_branch.rs": {
+  "native/command/rule_name_description_branch.rs": {
     "crate": "cli",
     "folder": "the_built_in_policies",
     "file": "rule_name_description_branch",
     "why": "The branch names git branch, git checkout and git switch create explicitly are one half of the reading the name policy judges."
   },
-  "rule_name_description_text.rs": {
+  "native/command/rule_name_description_text.rs": {
     "crate": "cli",
     "folder": "the_built_in_policies",
     "file": "rule_name_description_text",
     "why": "A name's bytes as text, and the last name in a worktree's path, are the reading the name policy's two halves share."
   },
-  "rule_name_description_worktree_add.rs": {
+  "native/command/rule_name_description_worktree_add.rs": {
     "crate": "cli",
     "folder": "the_built_in_policies",
     "file": "rule_name_description_worktree_add",
     "why": "The names one git worktree add region creates are the worktree half of the reading the name policy judges."
   },
-  "rule_name_description_worktree_add_options.rs": {
+  "native/command/rule_name_description_worktree_add_options.rs": {
     "crate": "cli",
     "folder": "the_built_in_policies",
     "file": "rule_name_description_worktree_add_options",
     "why": "Reading one git worktree add region into what it names decides which token is a name, which the name policy's worktree half reads."
   },
-  "rule_submodules_a_form_recurses_into.rs": {
+  "native/command/rule_submodules_a_form_recurses_into.rs": {
     "crate": "cli",
     "folder": "rules_about_where_a_command_may_run",
     "file": "rule_submodules_a_form_recurses_into",
     "why": "Whether a guarded form moves each submodule's worktree is a reading the linked-worktree guard makes, whose rules and texts that folder holds."
   },
-  "rule_worktree_the_marks_the_index_hides.rs": {
+  "native/command/rule_worktree_the_marks_the_index_hides.rs": {
     "crate": "cli",
     "folder": "rules_about_where_a_command_may_run",
     "file": "rule_worktree_the_marks_the_index_hides",
     "why": "Which of the two index marks a guarded form writes over is the second reading the linked-worktree guard makes, whose rules that folder holds."
   },
-  "the_guarded_commands.rs": {
+  "native/command/the_guarded_commands.rs": {
     "crate": "cli",
     "folder": "rules_about_where_a_command_may_run",
     "file": "the_guarded_commands",

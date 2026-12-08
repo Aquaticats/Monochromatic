@@ -1,83 +1,83 @@
 {
-  "service_address_takeover_claim.rs": {
+  "native/service/service_address_takeover_claim.rs": {
     "crate": "cli",
     "folder": "the_service_program",
     "file": "service_address_takeover_claim",
     "why": "The claim one take-over of a stale socket file holds is taken by the server that binds the address, which that folder holds."
   },
-  "service_commit_starts_the_server.rs": {
+  "native/service/service_commit_starts_the_server.rs": {
     "crate": "cli",
     "folder": "landing_commits",
     "file": "service_commit_starts_the_server",
     "why": "The first thing a commit does about its service when it needs one, at the first submission and nowhere else, is a step of the commit that folder lands."
   },
-  "service_ended_through_a_pinned_handle.rs": {
+  "native/service/service_ended_through_a_pinned_handle.rs": {
     "crate": "cli",
     "folder": "the_service_program",
     "file": "service_ended_through_a_pinned_handle",
     "why": "Ending a service through a handle tied to the process its note names is read from the note the server writes, which that folder holds."
   },
-  "service_files_a_gone_instance_left.rs": {
+  "native/service/service_files_a_gone_instance_left.rs": {
     "crate": "cli",
     "folder": "the_service_program",
     "file": "service_files_a_gone_instance_left",
     "why": "The note, socket file and claim a gone instance left are removed under the take-over claim and the proof that no service stands there, both of which that folder holds."
   },
-  "service_host_of_a_worktree.rs": {
+  "native/service/service_host_of_a_worktree.rs": {
     "crate": "cli",
     "folder": "naming_the_service_of_one_worktree",
     "file": "service_host_of_a_worktree",
     "why": "What a command knows about a worktree's service is the address, the instance record, the journal folder and the unit name that folder names."
   },
-  "service_own_worktree_gone_and_the_stop_of_its_socket.rs": {
+  "native/service/service_own_worktree_gone_and_the_stop_of_its_socket.rs": {
     "crate": "cli",
     "folder": "the_service_program",
     "file": "service_own_worktree_gone_and_the_stop_of_its_socket",
     "why": "The question a service asks itself about the worktree its units are its own is asked while it serves, which is that folder's file."
   },
-  "service_release_order.rs": {
+  "native/service/service_release_order.rs": {
     "crate": "cli",
     "folder": "names_this_release_and_the_one_before",
     "file": "service_release_order",
     "why": "Which of two release texts is the newer one is a question about the names of this release and the one before, which is that folder's job."
   },
-  "service_step_instants.rs": {
+  "native/service/service_step_instants.rs": {
     "crate": "cli",
     "folder": "log_lines_of_the_commit_service",
     "file": "service_step_instants",
     "why": "The instants at which the named steps of one request were reached belong with the timing records and log lines of the commit service."
   },
-  "service_step_instants_kept_while_the_process_runs.rs": {
+  "native/service/service_step_instants_kept_while_the_process_runs.rs": {
     "crate": "cli",
     "folder": "log_lines_of_the_commit_service",
     "file": "service_step_instants_kept_while_the_process_runs",
     "why": "It is a test-only module: the list of step instants a test build keeps, beside the step record whose release build it is left out of."
   },
-  "service_stop_clauses_of_a_note_it_could_not_prove.rs": {
+  "native/service/service_stop_clauses_of_a_note_it_could_not_prove.rs": {
     "crate": "cli",
     "folder": "the_service_program",
     "file": "service_stop_clauses_of_a_note_it_could_not_prove",
     "why": "The clauses a service stop prints for a note it could not act on are the words of the ending whose note that folder writes."
   },
-  "service_sweep_of_the_markers_at_the_stop.rs": {
+  "native/service/service_sweep_of_the_markers_at_the_stop.rs": {
     "crate": "cli",
     "folder": "the_service_program",
     "file": "service_sweep_of_the_markers_at_the_stop",
     "why": "The thread that removes the markers a service made ahead is started by the stop of the service, which that folder holds."
   },
-  "service_unit_manager_recorder_test_support.rs": {
+  "native/service/service_unit_manager_recorder_test_support.rs": {
     "crate": "cli",
     "folder": "naming_the_service_of_one_worktree",
     "file": "service_unit_manager_recorder_test_support",
     "why": "It is a test-only module: a manager that records the stops a control asks for, beside the instance and unit records of one worktree's service that name them."
   },
-  "the_earlier_releases_unit_files_and_their_markers.rs": {
+  "native/service/the_earlier_releases_unit_files_and_their_markers.rs": {
     "crate": "cli",
     "folder": "the_service_program",
     "file": "the_earlier_releases_unit_files_and_their_markers",
     "why": "The unit files an earlier release left on a machine are read and removed by the server at its start, whose own folder holds the sweep that names the marker."
   },
-  "the_program_link_a_service_unit_runs.rs": {
+  "native/service/the_program_link_a_service_unit_runs.rs": {
     "crate": "cli",
     "folder": "the_service_program",
     "file": "the_program_link_a_service_unit_runs",
