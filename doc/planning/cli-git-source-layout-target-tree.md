@@ -7176,6 +7176,41 @@ What the session decided:
   as their decided rows say,
   until step 9 makes the test-folders library.
 
+### Round 8, the byte tests: three decisions taken ahead of its brief
+
+Decided by the coordinating session at 2026-12-07T21:16:43-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A read-only round measured the item and wrote no brief
+(`package/git-policy/cli/doc/the-byte-tests-of-split-round-8-measured-and-what-their-brief-waits-for-2026-12-07.md`).
+What it measured on `main`:
+the ledger's eight names of a one-line byte test stand at 104 sites in 81 files,
+and none of them is in a file over the line budget.
+Nobody has met a failure from the copies,
+and nothing is lost while they stand.
+The round is work only because it is one of the thirteen of the section "Next".
+
+- When it runs:
+  after the mover's sweep,
+  as the order says.
+  Before the sweep its one new file would need a placement row written by a round that also writes Rust,
+  which the section "How round 7 runs:
+  one placement table and one mover" does not allow.
+  After the sweep the file is made in its target folder and needs no row.
+- Where the shared tests live:
+  in a file of their own in the library `text-time-and-log-line-formats`,
+  in the folder that holds its text operations.
+  That library uses no other crate,
+  so every crate that may depend on it can call them.
+  A site in a library that does not depend on it keeps its own line.
+- The two published names `is_slash` stay published,
+  each as one line that calls the shared test,
+  because taking a name out of the published list is a change of the release's surface that this item does not ask for.
+- The scope is the ledger's eight names,
+  with the one site that writes the NUL test another way.
+  The other one-line byte tests under other names are not this round's.
+
 ### Where each step stands today (2026-11-26)
 
 Measured on `aba76005c3` against the steps above,
