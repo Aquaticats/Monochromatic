@@ -117,9 +117,6 @@ fn setup(name: &str) -> Setup {
     //       remote's own record tells them apart (`pushes_a_command_carried`). The push above is the fixture's own and
     //       stands before the record, so the record holds no push this fixture did not make after it.
     record_every_push_the_remote_takes(&fixture, remote.as_path());
-    // PLANT: the fixture holds a `git` that pushes when a marker arms it, so a control can be shown its own process tree
-    //  pushing (this block leaves in the commit after the red one).
-    plant_a_git_that_pushes_after_the_question(&fixture, repo.as_path());
     let service: FixtureService = start_fixture_service(&fixture);
     service.serve(&fixture, repo.join(".git").as_path());
     return Setup {
@@ -246,11 +243,6 @@ fn run_without_settling(
     //  push of its process tree from a service's (`pushes_a_command_carried`). The file stays open here so the number is
     //  written while this call holds the descriptor, and `_numbers` is kept for that reason alone.
     let _numbers: std::fs::File = give_the_command_a_place_to_say_its_number(setup, &mut command);
-    // PLANT: the command's PATH names the planted folder and nothing else, so the wrapper's real Git is this `git`:
-    //  `candidate_sequence` puts the candidates that match a common path first, so a planted folder beside `/usr/bin`
-    //  would lose to `/usr/bin/git` (`invocation/real_git.rs:508`).
-    let planted: String = setup.fixture.root.join("planted-bin").display().to_string();
-    command.env("PATH", planted.as_str());
     // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
     //  harness's own reader of that line, so this wait ends the command where its line's `timeout` does.
     let within: Duration = line_bound_of(&command).kept;
@@ -366,64 +358,6 @@ fn record_every_push_the_remote_takes(
     std::fs::write(hook.as_path(), source.as_str()).expect("the hook's source");
     std::fs::set_permissions(hook.as_path(), std::fs::Permissions::from_mode(0o755))
         .expect("the hook's mode");
-}
-
-/// PLANT:
-///  the marker whose presence arms the planted `git`.
-const PLANT_MARKER: &str = "plant-push-now";
-
-/// PLANT:
-///  the file the planted `git` writes each call of it into,
-///  so a plant that does not push can say what it was asked.
-const PLANT_CALLS: &str = "planted-git-calls";
-
-/// PLANT:
-///  a `git` the command finds first,
-///  which answers the wrapper's question with real Git and then pushes the branch,
-///  so the push is made by the command's own process tree.
-const PLANTED_GIT: &str = r#"#!/bin/sh
-printf 'called: %s %s\n' "$PWD" "$*" >> "<CALLS>"
-<REAL_GIT> "$@"
-status=$?
-case " $* " in
-*" merge-base "*)
-if [ -e <MARKER> ]; then
-<REAL_GIT> -C <REPO> push --quiet origin main
-fi
-;;
-esac
-exit $status
-"#;
-
-/// PLANT:
-///  writes the planted `git` into a folder the command's PATH names first.
-fn plant_a_git_that_pushes_after_the_question(
-    fixture: &Fixture,
-    repo: &Path,
-) {
-    let folder: PathBuf = fixture.root.join("planted-bin");
-    std::fs::create_dir_all(folder.as_path()).expect("the planted folder");
-    let marker: PathBuf = fixture.root.join(PLANT_MARKER);
-    let source: String = PLANTED_GIT
-        .replace("<MARKER>", marker.display().to_string().as_str())
-        .replace("<REPO>", repo.display().to_string().as_str())
-        .replace(
-            "<CALLS>",
-            fixture
-                .root
-                .join(PLANT_CALLS)
-                .display()
-                .to_string()
-                .as_str(),
-        )
-        .replace(
-            "<REAL_GIT>",
-            super::support_program_names_and_time_bound::REAL_GIT,
-        );
-    let shim: PathBuf = folder.join("git");
-    std::fs::write(shim.as_path(), source.as_str()).expect("the planted git's source");
-    std::fs::set_permissions(shim.as_path(), std::fs::Permissions::from_mode(0o755))
-        .expect("the planted git's mode");
 }
 
 /// What:
@@ -667,26 +601,7 @@ fn the_command_after_the_kill_says_the_push_is_queued() {
         .expect("the record opens")
         .set_modified(aged)
         .expect("the record is aged");
-    // PLANT: from here the planted `git` pushes, so the command itself makes the push.
-    std::fs::write(setup.fixture.root.join(PLANT_MARKER), b"").expect("the plant's marker");
     let said: Observed = run_without_settling(&setup, &["status", "--short"]);
-    // PLANT: wait, bounded, for the push the plant made, so the evidence has it before the control reads it.
-    let planted_calls: String =
-        std::fs::read_to_string(setup.fixture.root.join(PLANT_CALLS)).unwrap_or_default();
-    let every_push: Vec<String> = pushes(&setup).iter().map(RecordedPush::describe).collect();
-    wait_until(
-        format!(
-            "the planted command pushed the commit; it ended {} and said {}; it is on the remote: {}; the pushes the remote took: {}; the planted git was called:\n{planted_calls}",
-            said.code.map_or_else(|| String::from("nothing"), |code| code.to_string()),
-            stderr_of(&said),
-            remote_has(&setup, commit.as_str()),
-            every_push.join(" | ")
-        )
-        .as_str(),
-        &|| {
-            return !pushes_a_command_carried(&setup, commit.as_str()).is_empty();
-        },
-    );
     let text: String = stderr_of(&said);
     assert_eq!(said.code, Some(0), "{text}");
     assert!(
@@ -758,26 +673,7 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
         !remote_has(&setup, commit.as_str()),
         "nothing pushed it while no service ran"
     );
-    // PLANT: from here the planted `git` pushes, so the command itself makes the push.
-    std::fs::write(setup.fixture.root.join(PLANT_MARKER), b"").expect("the plant's marker");
     let said: Observed = run_without_settling(&setup, &["status", "--short"]);
-    // PLANT: wait, bounded, for the push the plant made, so the evidence has it before the control reads it.
-    let planted_calls: String =
-        std::fs::read_to_string(setup.fixture.root.join(PLANT_CALLS)).unwrap_or_default();
-    let every_push: Vec<String> = pushes(&setup).iter().map(RecordedPush::describe).collect();
-    wait_until(
-        format!(
-            "the planted command pushed the commit; it ended {} and said {}; it is on the remote: {}; the pushes the remote took: {}; the planted git was called:\n{planted_calls}",
-            said.code.map_or_else(|| String::from("nothing"), |code| code.to_string()),
-            stderr_of(&said),
-            remote_has(&setup, commit.as_str()),
-            every_push.join(" | ")
-        )
-        .as_str(),
-        &|| {
-            return !pushes_a_command_carried(&setup, commit.as_str()).is_empty();
-        },
-    );
     let text: String = stderr_of(&said);
     assert!(
         text.contains(commit.as_str()),
