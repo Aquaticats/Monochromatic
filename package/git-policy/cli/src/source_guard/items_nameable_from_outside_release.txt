@@ -7673,7 +7673,6 @@ service::wait_ceilings const MERGE_LOCK_CEILING
 service::wait_ceilings const MOVED_BRANCH_REBUILD_CEILING
 service::wait_ceilings const NEVER_ENDED_STEP_SLOW_AFTER
 service::wait_ceilings const OBJECT_STEP_CEILING
-service::wait_ceilings const PHASE_PATIENCE
 service::wait_ceilings const PLUMBING_STEP_CEILING
 service::wait_ceilings const PREPARATION_READ_CEILING
 service::wait_ceilings const PROCESS_LOOK_CEILING
@@ -8790,6 +8789,7 @@ transaction::transaction_owner fn current_transaction_owner
 transaction::transaction_owner fn encode_transaction_owner
 transaction::transaction_owner fn parse_transaction_owner
 transaction::transaction_owner struct TransactionOwner
+transaction::transaction_phase const PHASE_PATIENCE
 transaction::transaction_phase const PHASE_SIGNAL_VARIABLE
 transaction::transaction_phase const TRANSACTION_TEST_PHASES
 transaction::transaction_phase enum Phase
