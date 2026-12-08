@@ -33,7 +33,7 @@ use std::path::PathBuf;
 
 /// One empty fixture folder for a control.
 fn fixture(name: &str) -> PathBuf {
-    return crate::testing::test_support::fixture_with_prefix("native-log-fold", name);
+    return crate::testing::disposable_test_folders::fixture_with_prefix("native-log-fold", name);
 }
 
 /// A stop that ends the fold when it has been told of `limit` steps,
@@ -179,7 +179,7 @@ fn a_kill_at_any_step_then_a_second_fold_loses_and_repeats_no_line() {
             // The sweep's subject is the steps of the fold and the lines they leave, not what a crash leaves, so its syncs are
             //  no-ops here: one walk of the whole fold made 306 `fsync` calls in its sibling sweep (`earlier_names_folded_into_current_tests.rs`),
             //  and the filesystem's commits decided whether that walk finished inside the run's own bound.
-            crate::foundation::private_storage::skip_the_durability_syncs_here();
+            crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
             let expected: String = format!("{CURRENT_LINES}{EARLIER_LINES}");
             let mut limit: usize = 0;
             loop {
@@ -725,7 +725,7 @@ fn a_kill_at_any_step_with_a_writer_open_then_later_folds_loses_and_repeats_no_l
         "a_kill_at_any_step_with_a_writer_open_then_later_folds_loses_and_repeats_no_line",
         || {
             // As its sibling above: the steps and the lines are the subject, and the syncs of every step are not.
-            crate::foundation::private_storage::skip_the_durability_syncs_here();
+            crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
             let expected: String = format!(
                 "{CURRENT_LINES}{EARLIER_LINES}{}",
                 std::str::from_utf8(LATE_LINE).expect("text")

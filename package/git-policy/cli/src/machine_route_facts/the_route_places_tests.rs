@@ -19,7 +19,7 @@
 /// and the two ways a machine's own places are made.
 use super::TheRoutePlaces;
 /// A fixture folder of this call's own.
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 /// The constants the live places are built from.
 use crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
 /// The configuration's own place.

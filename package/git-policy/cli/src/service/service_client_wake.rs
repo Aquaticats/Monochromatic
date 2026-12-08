@@ -25,10 +25,12 @@ use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailu
 use crate::service::service_client_listen_and_ask_to_retire::{
     Heard,
     Reached,
-    Wrote,
     listen,
     reach,
     read_message,
+};
+use crate::service::service_client_listen_and_ask_to_retire_write_within::{
+    Wrote,
     write_within,
 };
 use crate::service::service_client_reach_service::reach_current;

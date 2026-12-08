@@ -19,19 +19,19 @@ use crate::subvolume::subvolume_arguments::{
 };
 use crate::subvolume::subvolume_error::Interrupt;
 use crate::subvolume::subvolume_platform::Platform;
-use crate::subvolume::subvolume_sync::watch_entries;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
+use crate::subvolume::subvolume_sync_directory_visit::watch_entries;
+use crate::subvolume::subvolume_test_support_fixtures::{
     make_checkout,
     migrate_arguments,
     run_command,
 };
-use crate::testing::test_support::{
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_text,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,

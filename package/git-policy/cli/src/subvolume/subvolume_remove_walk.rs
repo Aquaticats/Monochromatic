@@ -1,43 +1,3 @@
-//! What:
-//!  Empty a directory that is held open,
-//! one descriptor-relative step at a time,
-//! refusing every nested subvolume and mount
-//!  point before anything is deleted.
-//! Why:
-//!  `std::fs::remove_dir_all` crosses into a nested subvolume (it is a directory to the kernel) and into a bind mount,
-//! and
-//!  deletes what is there;
-//! those hold data that is not part of the tree being removed.
-//! Every directory is opened below the
-//!  descriptor of its parent without following links or crossing a mount (`openat2`),
-//! compared with the device of the top
-//!  directory (a nested subvolume has its own),
-//! and then emptied through its own descriptor,
-//! so a path swapped for another
-//!  directory or a link after the check cannot redirect any deletion.
-//! A first pass visits the whole tree and deletes nothing;
-//!  the second pass does the same checks again at each directory,
-//! which catches a boundary that appeared in between.
-//! A directory the kernel then refuses as not empty is looked at again through the descriptor still held:
-//! a boundary that appeared after that directory was listed is named there,
-//! with the ways forward,
-//! and the entries that appeared are named as what the removal deletes nothing of.
-//!
-//! In TS you'd write (pseudocode):
-//! ```ts
-//! await verifyBelow(top);  // throws on a nested subvolume or a mount point, deletes nothing
-//! await emptyDirectory(top); // checks again at every directory, then unlinks everything below
-//! ```
-//!
-//! The boundary such a walk may not cross,
-//! and the words of the refusal it gives,
-//! are `subvolume_remove_walk_boundary_and_refusal.rs`.
-pub(crate) use super::subvolume_remove_walk_boundary_and_refusal::{
-    A_MOUNT_POINT,
-    ANOTHER_FILESYSTEM,
-    refused_as_not_empty,
-    what_is_there_now,
-};
 use super::subvolume_remove_walk_boundary_and_refusal::{
     WalkRefusal,
     boundary_met_after_the_listing,
@@ -50,7 +10,11 @@ use crate::subvolume::fs_beneath_permissions::{
     open_directory_widening,
     widen_directory,
 };
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::A_MOUNT_POINT;
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::ANOTHER_FILESYSTEM;
 use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::refused_as_not_empty;
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::what_is_there_now;
 use std::ffi::{
     OsStr,
     OsString,

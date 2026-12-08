@@ -31,7 +31,7 @@ use crate::landing::landing_state_carried_by_its_task::{
     on_the_landing_state,
 };
 use crate::landing::service_land_context::LandContext;
-use crate::landing::service_scratch_ref_of_a_dropped_batch::kept_ref;
+use crate::landing::service_scratch_ref_names_and_values::kept_ref;
 use crate::landing::the_answer_of_one_git_step_of_a_side_reference::{
     StepAnswer,
     answering,
@@ -49,11 +49,11 @@ use crate::landing::the_write_of_a_side_reference::{
     the_reference_itself_names_awaiting,
 };
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
-use crate::transaction::transaction_git::NO_REFLOG_SETTING;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
+use crate::transaction::transaction_git_step_rerun_and_end_rules::NO_REFLOG_SETTING;
 use std::path::Path;
 
 /// What became of keeping the commit a batch built on the reference a commit that did not land is kept on,

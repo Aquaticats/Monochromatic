@@ -47,7 +47,7 @@ fn the_server_of(
 /// const root = fixture('program-link'); writeFileSync(join(root, 'monochromatic-git-policy-cli'), '');
 /// ```
 fn a_release_program(name: &str) -> (PathBuf, PathBuf) {
-    let root: PathBuf = crate::testing::test_support::fixture(name);
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
     let program: PathBuf = root.join("monochromatic-git-policy-cli");
     std::fs::write(program.as_path(), "a release's program\n").expect("a program's file");
     return (root, program);

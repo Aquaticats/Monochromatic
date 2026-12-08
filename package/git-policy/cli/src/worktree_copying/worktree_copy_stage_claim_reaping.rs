@@ -51,20 +51,11 @@ use crate::worktree_copying::worktree_copy_stage_claim::claim_names;
 /// which lives beside this file so this one stays under the line limit.
 use crate::worktree_copying::worktree_copy_stage_claim_reaping_of_a_claim::reap_the_stage_of_one_claim;
 use crate::worktree_copying::worktree_copy_stage_claim_swept_files::remove_dead_temporaries;
-pub(crate) use crate::worktree_copying::worktree_copy_stage_claim_swept_files::remove_records_nothing_claims;
+use crate::worktree_copying::worktree_copy_stage_claim_swept_files::remove_records_nothing_claims;
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// What an interrupted `git worktree add` settles to,
-/// the proof its checkout is whole or gone,
-/// and the names of the files that proof reads:
-/// re-exported so a reader of the claims and a control of them reach them here.
-/// The settlement lives in a file of its own (`worktree_copy_interrupted_add_settlement.rs`),
-/// which is where this
-///  branch's proof of the destination's pointer now is too.
-pub use crate::worktree_copying::worktree_copy_interrupted_add_settlement::*;
 
 /// Which claim owners were found dead,
 /// decided before anything is removed:
