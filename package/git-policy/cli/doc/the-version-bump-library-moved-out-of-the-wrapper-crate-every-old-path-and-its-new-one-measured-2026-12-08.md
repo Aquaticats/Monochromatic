@@ -170,24 +170,54 @@ Two more entries stay there and are not modules of the policy:
 - `dependent_version_fixtures/unit_cases.json`,
   which its `include_str!` reads.
 
-## What the placement data lost, and how a reader finds it
+## The placement data keeps its rows, and what that costs
 
-The lift took the delete route the round's brief recommends,
-so no row stands at neither end:
+The lift keeps every row the placing gave the library,
+and the measurement of the split command's own line is what
+decided it.
+Two runs of `mise run //package/git-policy/cli:split:left` on this branch,
+nothing else different:
+
+- with the 14 planning rows and the decided row deleted,
+  round 11 said
+  `5 of 5 libraries do not read lifted` and named this library as
+  `no row of doc/planning/cli-git-source-layout-groups.json names it, so the plan gives it no file`;
+- with them kept,
+  round 11 says `4 of 5 libraries do not read lifted` and does not name this library at all.
+
+`bin/the-crate-split-rounds-left-whether-a-library-has-left.ts` refuses a library that no row of the plan's data names,
+and a planted control of its own holds that reading
+(`bin/the-crate-split-rounds-left-whether-a-library-the-plan-gives-no-file-has-left.unit.test.ts`),
+so a lift that
+deleted its rows could never read lifted.
+
+What keeping the rows costs,
+stated:
+`bin/the-crate-split-rounds-left-placement-faults.ts` names the 15 rows as rows
+whose file stands at neither end,
+and no command prints that reading yet,
+so nothing fails.
+What it does not cost:
+`bin/the-group-of-each-target-folder.unit.test.ts` and
+`bin/the-crate-split-rounds-left-placements-of-a-moved-file-a-split-file-and-a-sidecar.unit.test.ts` are green over the
+tree with the rows in place.
+
+So these stay exactly as they stood on `main`:
 
 - the 14 planning rows of `doc/planning/cli-git-source-layout-groups.json`
-  (`after_the_reformat.placements`) whose crate was this library;
+  (`after_the_reformat.placements`) whose crate is this library;
 - its one decided row,
-  which was the whole of
+  the whole of
   `package/git-policy/cli/layout-placement/decided/native__dependent_version.json`;
 - its target-folder entry in `package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`,
-  which held the `what_it_holds` sentence the package's own folder index now opens with;
-- its target in `after_the_reformat.folder_placement["native/dependent_version"]`.
+  with
+  `holds_target_folders: true` and its `what_it_holds` sentence,
+  which is the sentence the package's own folder index
+  opens with;
+- its target in `after_the_reformat.folder_placement["native/dependent_version"]`,
+  beside the two `cli/...` targets
+  whose files stay in the program.
 
-The library keeps its entry in that file's `libraries` map,
-with `holds_target_folders: false`,
-because the file's own
-check requires a library that `the-libraries-the-split-lifts.json` names to hold one.
 The keys of `after_the_reformat.target` are the record of 2026-11-07 and are left as they were,
 as that file's own
 `_note` says.
