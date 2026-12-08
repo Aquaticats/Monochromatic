@@ -939,7 +939,8 @@ enum TheSecondFile {
 }
 
 /// What:
-///  `fn the_second_reading_of_the_judged_path` answers, of the reading a control took before a pid file was replaced
+///  `fn the_second_reading_of_the_judged_path` answers,
+///  of the reading a control took before a pid file was replaced
 ///  and the one it takes after its own write,
 ///  whether the removal would take the second file for the judged one.
 /// Why:
@@ -978,13 +979,17 @@ const THE_PID_FILE_CONTROLS_WRITES: usize = 2;
 
 /// What:
 ///  `fn a_pid_line_one_digit_wider_than` builds the text of a pid file for a number one digit wider than the one given:
-///  `pid `, the number times ten, and a newline.
+///  `pid `,
+///  the number times ten,
+///  and a newline.
 /// Why:
 ///  The control has to make the second pid file's size differ from the judged one by a fact,
-///  and one more digit is one more byte, which no clock and no allocator can undo.
+///  and one more digit is one more byte,
+///  which no clock and no allocator can undo.
 /// Gotcha:
 ///  The number that results names some process or none;
-///  the removal reads no number (its identity is the file's, not the text's),
+///  the removal reads no number (its identity is the file's,
+///  not the text's),
 ///  and what the control needs from this write is the byte of size alone.
 ///
 /// In TS you'd write (pseudocode):
@@ -1058,7 +1063,8 @@ fn a_pid_file_that_a_live_writer_made_after_the_judgement_is_not_removed_with_th
 /// Why:
 ///  A removal refuses a file only when a part of its identity differs,
 ///  and a delete followed by a write can leave every part equal:
-///  the inode comes back by reuse, the two files are the same size when their numbers hold the same digits,
+///  the inode comes back by reuse,
+///  the two files are the same size when their numbers hold the same digits,
 ///  and both timestamps come from a clock that ticks coarsely,
 ///  so a control that read such a pair as the judged file asked the removal for a refusal it did not give
 ///  (four whole runs of this library on 2026-12-08).
