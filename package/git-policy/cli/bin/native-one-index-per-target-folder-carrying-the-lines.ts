@@ -66,7 +66,7 @@ function reasonClause({ reason, }: {
 
  @example
  ```ts
- unsplitLine({ finding, folder: 'native/lock' });
+ unsplitLine({ finding, folder: 'lock' });
  ```
  */
 export function unsplitLine({
@@ -100,7 +100,7 @@ export function unsplitLine({
 
  @example
  ```ts
- findingsOf({ findings, folder: 'native/lock' });
+ findingsOf({ findings, folder: 'lock' });
  ```
  */
 export function findingsOf({
@@ -170,7 +170,7 @@ function pathOfBlock({ block, }: {
 
  @example
  ```ts
- carriedItemsOf({ parsed, folder: 'native/lock', placements });
+ carriedItemsOf({ parsed, folder: 'lock', placements });
  ```
  */
 export function carriedItemsOf({
