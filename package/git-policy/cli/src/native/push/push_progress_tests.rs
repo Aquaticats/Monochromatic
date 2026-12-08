@@ -273,7 +273,11 @@ fn a_missing_process_moves_nothing_and_this_system_counts_bytes() {
 fn a_fixed_patience_stops_at_its_limit() {
     let child: Child = spawn_owned(Command::new("sleep").arg("60")).expect("sleep");
     let limit: Duration = Duration::from_millis(400);
-    let mut clock: Clock = Clock::start(child.id(), Patience::Fixed(limit));
+    let mut clock: Clock = Clock::start(
+        child.id(),
+        Patience::Fixed(limit),
+        crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+    );
     let began: Instant = Instant::now();
     assert!(clock.check().is_none(), "not yet");
     let cause: StopCause = loop {
@@ -300,6 +304,7 @@ fn a_tree_that_moves_nothing_stalls_at_its_window() {
         Patience::Progress {
             stall,
         },
+        crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
     );
     let began: Instant = Instant::now();
     let cause: StopCause = loop {
@@ -345,6 +350,7 @@ fn a_tree_that_keeps_moving_is_never_stopped_for_time() {
         Patience::Progress {
             stall,
         },
+        crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
     );
     let began: Instant = Instant::now();
     let mut stopped: Option<StopCause> = None;
@@ -464,6 +470,7 @@ fn without_a_measure_the_stall_window_is_a_fixed_deadline() {
         Patience::Progress {
             stall,
         },
+        crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
     )
     .unmeasured();
     let began: Instant = Instant::now();
@@ -740,6 +747,7 @@ fn a_clock_does_not_stall_a_tree_in_disk_wait_and_stalls_it_after() {
         Patience::Progress {
             stall,
         },
+        crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
     );
     // The probe's own start-up counts as work; the hold begins after it and lasts well past the window.
     let began: Instant = Instant::now();
@@ -793,8 +801,8 @@ fn a_silent_open_connection_is_ended_at_the_connected_window() {
         Patience::Progress {
             stall,
         },
-    )
-    .with_connected_window(window);
+        window,
+    );
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = loop {
         if let Some(cause) = clock.check() {
@@ -886,8 +894,8 @@ fn a_connected_tree_that_only_uses_processor_time_is_waiting() {
         Patience::Progress {
             stall,
         },
-    )
-    .with_connected_window(window);
+        window,
+    );
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = loop {
         if let Some(cause) = clock.check() {
@@ -965,8 +973,8 @@ fn a_connected_tree_that_only_writes_its_own_meter_is_waiting() {
         Patience::Progress {
             stall,
         },
-    )
-    .with_connected_window(window);
+        window,
+    );
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = loop {
         if let Some(cause) = clock.check() {
@@ -1198,6 +1206,7 @@ fn a_child_that_has_just_started_is_looked_at_without_listing_the_machine() {
         Patience::Progress {
             stall: PATIENCE,
         },
+        crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
     );
     assert!(
         clock.measures(),

@@ -327,8 +327,8 @@ fn clock(
         Patience::Progress {
             stall: STALL_WINDOW,
         },
+        CONNECTED_WINDOW,
     )
-    .with_connected_window(CONNECTED_WINDOW)
     .with_minimum_rate(floor);
 }
 

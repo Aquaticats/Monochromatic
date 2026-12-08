@@ -138,7 +138,7 @@ pub struct QueryOutput {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// Clock.start(pid, { stall: windowMs }) // the wall fallback kept
+/// Clock.start(pid, { stall: windowMs }, CONNECTED_PUSH_QUIET_WINDOW) // the wall fallback kept
 /// ```
 pub fn query_clock(
     pid: u32,
@@ -149,6 +149,15 @@ pub fn query_clock(
         Patience::Progress {
             stall: window,
         },
+        // What: The window a query's tree may show no sign of work for while a connection to a remote is open.
+        // Why:  A query is read-only and holds no connection, so its own clock never consults that window;
+        //       it is the program's figure, and the program is where it is named.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // CONNECTED_PUSH_QUIET_WINDOW
+        // ```
+        crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
     );
 }
 

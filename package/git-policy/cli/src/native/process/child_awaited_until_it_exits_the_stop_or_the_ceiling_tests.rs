@@ -41,6 +41,24 @@ use std::time::{
 ///  longer than a `SIGKILL` on its way takes.
 const STILL_RUNNING_BOUND: Duration = Duration::from_millis(500);
 
+/// What:
+///  The value a control hands the wait when a stop of its step has nothing to run once the step's tree is gone.
+///  `None` is `Option`'s absent variant,
+///  the sibling of `Some(...)`,
+///  so the wait runs no action at all rather than an empty one.
+/// Why:
+///   Every control of this file starts a throwaway child that leaves no lock file and writes no repository,
+///  so a value built for it would be an action that finds nothing;
+///  handing it here says so at the call site and keeps the wait's own body free of the program's folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOTHING_AFTER_THE_STOP: AfterTheStop | undefined = undefined;
+/// ```
+const NOTHING_AFTER_THE_STOP: Option<
+    std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
+> = None;
+
 /// A step that would outlive every ceiling a control gives it.
 fn a_step_that_never_answers() -> Child {
     return crate::testing::test_support::spawn_owned(
@@ -121,12 +139,13 @@ fn a_step_that_ends_by_itself_is_reported_with_no_ceiling_stop() {
             wait_until_it_exits_the_stop_or_the_ceiling(
                 adopt(step),
                 None,
-                Ceilings::of(Duration::from_secs(30)),
+                Ceilings::of(Duration::from_secs(30), Duration::from_secs(30)),
                 "a step",
                 told_through(
                     &ALookAControlStates::not_held(),
                     &ADecisionNothingIsDecidedAbout,
                 ),
+                NOTHING_AFTER_THE_STOP,
             ),
         )
         .expect("the runtime")
@@ -163,12 +182,13 @@ fn a_step_that_outlasts_its_ceiling_is_ended_and_reaped_here() {
             wait_until_it_exits_the_stop_or_the_ceiling(
                 adopt(step),
                 None,
-                Ceilings::of(ceiling),
+                Ceilings::of(ceiling, ceiling),
                 "a step",
                 told_through(
                     &ALookAControlStates::not_held(),
                     &ADecisionNothingIsDecidedAbout,
                 ),
+                NOTHING_AFTER_THE_STOP,
             ),
         )
         .expect("the runtime")
@@ -227,12 +247,13 @@ fn a_step_that_ended_before_the_signal_is_reported_by_its_own_status() {
             return wait_until_it_exits_the_stop_or_the_ceiling(
                 adopt(step),
                 None,
-                Ceilings::of(Duration::from_millis(20)),
+                Ceilings::of(Duration::from_millis(20), Duration::from_millis(20)),
                 "a step",
                 told_through(
                     &ALookAControlStates::not_held(),
                     &ADecisionNothingIsDecidedAbout,
                 ),
+                None,
             )
             .await
             .expect("the wait answers");
@@ -285,12 +306,13 @@ fn a_program_the_kernel_refused_to_signal_is_recorded_in_the_stop() {
             wait_until_it_exits_the_stop_or_the_ceiling(
                 owned,
                 None,
-                Ceilings::of(Duration::from_millis(400)),
+                Ceilings::of(Duration::from_millis(400), Duration::from_millis(400)),
                 "a step",
                 told_through(
                     &ALookAControlStates::not_held(),
                     &ADecisionNothingIsDecidedAbout,
                 ),
+                NOTHING_AFTER_THE_STOP,
             ),
         )
         .expect("the runtime")
@@ -350,6 +372,7 @@ fn the_ceiling_asks_the_look_its_caller_handed_it() {
                     ceilings,
                     "a step",
                     told_through(&held, &ADecisionNothingIsDecidedAbout),
+                    NOTHING_AFTER_THE_STOP,
                 ),
             )
             .expect("the runtime")
@@ -379,6 +402,7 @@ fn the_ceiling_asks_the_look_its_caller_handed_it() {
                     ceilings,
                     "a step",
                     told_through(&not_held, &ADecisionNothingIsDecidedAbout),
+                    NOTHING_AFTER_THE_STOP,
                 ),
             )
             .expect("the runtime")
@@ -428,6 +452,7 @@ fn the_ceiling_reads_the_decision_its_caller_made() {
                     ceilings,
                     "a step",
                     told_through(&not_held, &undecided),
+                    NOTHING_AFTER_THE_STOP,
                 ),
             )
             .expect("the runtime")
@@ -458,6 +483,7 @@ fn the_ceiling_reads_the_decision_its_caller_made() {
                     ceilings,
                     "a step",
                     told_through(&not_held, &stood_aside),
+                    NOTHING_AFTER_THE_STOP,
                 ),
             )
             .expect("the runtime")
@@ -527,12 +553,13 @@ fn a_program_the_step_started_is_ended_with_it() {
             wait_until_it_exits_the_stop_or_the_ceiling(
                 adopt(step),
                 None,
-                Ceilings::of(ceiling),
+                Ceilings::of(ceiling, ceiling),
                 "a step",
                 told_through(
                     &ALookAControlStates::not_held(),
                     &ADecisionNothingIsDecidedAbout,
                 ),
+                NOTHING_AFTER_THE_STOP,
             ),
         )
         .expect("the runtime")
@@ -597,9 +624,10 @@ fn a_stop_of_the_service_ends_the_step_before_its_ceiling() {
                         let answered = wait_until_it_exits_the_stop_or_the_ceiling(
                             adopt(step),
                             stop,
-                            Ceilings::of(Duration::from_secs(60)),
+                            Ceilings::of(Duration::from_secs(60), Duration::from_secs(60)),
                             "a step",
                             told_through(&ALookAControlStates::not_held(), &ADecisionNothingIsDecidedAbout),
+                            NOTHING_AFTER_THE_STOP,
                         )
                         .await;
                         drop(unfinished);
@@ -666,6 +694,7 @@ fn a_step_the_kernel_holds_past_its_ceiling_lands_when_it_ends() {
                 ceilings,
                 "a step",
                 told_through(&held, &ADecisionNothingIsDecidedAbout),
+                NOTHING_AFTER_THE_STOP,
             ),
         )
         .expect("the runtime")
@@ -729,6 +758,7 @@ fn a_step_the_kernel_never_releases_is_ended_at_the_bound_it_is_waited_for() {
                 ceilings,
                 "a step",
                 told_through(&held, &ADecisionNothingIsDecidedAbout),
+                NOTHING_AFTER_THE_STOP,
             ),
         )
         .expect("the runtime")
@@ -793,6 +823,7 @@ fn a_step_the_kernel_holds_that_ends_after_the_bound_is_reported_by_its_own_stat
                 ceilings,
                 "a step",
                 told_through(&held, &ADecisionNothingIsDecidedAbout),
+                NOTHING_AFTER_THE_STOP,
             )
             .await
             .expect("the wait answers");
@@ -855,6 +886,7 @@ fn a_step_the_kernel_holds_whose_look_failed_is_waited_for() {
                 ceilings,
                 "a step",
                 told_through(&held, &ADecisionNothingIsDecidedAbout),
+                NOTHING_AFTER_THE_STOP,
             ),
         )
         .expect("the runtime")
@@ -873,4 +905,144 @@ fn a_step_the_kernel_holds_whose_look_failed_is_waited_for() {
         lasted >= Duration::from_millis(600),
         "the step was ended at its ceiling and never waited for: {lasted:?}"
     );
+}
+
+/// What:
+///  A wait handed both of a step's bounds waits for the pair its caller gave,
+///  and for neither figure the program's own rule would have made of one of them.
+/// Why:
+///   The rule that turns a ceiling into the bound a step the kernel holds is waited for belongs to the program
+///  (`wait_ceilings::stall_ceiling_of`),
+///  and this wait takes both durations so that it names no rule of its own.
+///  A control therefore hands it two pairs no rule can produce:
+///  one whose bound for a held step is far under the minutes that rule picks,
+///  and one whose bound for a held step is sooner than the usual ceiling,
+///  which that rule never answers.
+///  The step is a real child that never ends by itself,
+///  and the kernel's answer about it is the control's own,
+///  because no run on this host can put a process into an uninterruptible disk wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const ruleBound = stallCeilingOf(usually); const [outcome, stop] = await wait(adopt(sh('sleep 600')), undefined, { usually, whileTheKernelHoldsIt: 700 }, toldThrough(holding)); expect(stop.waited >= 700).toBe(true); expect(stop.waited < ruleBound).toBe(true)
+/// // const [outcome2, stop2] = await wait(adopt(sh('sleep 600')), undefined, { usually: 1_000, whileTheKernelHoldsIt: 300 }, toldThrough(holding)); expect(stop2.waited >= 1_000).toBe(true)
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn the_bound_a_step_the_kernel_holds_is_waited_for_is_the_one_its_caller_gave() {
+    // What: The usual ceiling of both arms, which each arm pairs with a bound for a held step of its own.
+    // Why:  One figure serves both arms, so the only difference between them is the bound the caller gave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const usually = Duration.fromMillis(100);
+    // ```
+    let usually: Duration = Duration::from_millis(100);
+    // What: The bound this package's rule would make of that ceiling, which neither arm may reach.
+    // Why:  A wait that asked the rule instead of its caller would end the step at this figure, and the arms below assert
+    //       it did not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theRuleBound = stallCeilingOf(usually);
+    // ```
+    let the_rule_bound: Duration = crate::service::wait_ceilings::stall_ceiling_of(usually);
+    {
+        // What: The bound for a held step this arm's caller gives, which is far sooner than the rule's.
+        // Why:  The rule answers the measurement this package made, so a figure this small can only come from a caller.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const given = Duration.fromMillis(700);
+        // ```
+        let given: Duration = Duration::from_millis(700);
+        let ceilings: Ceilings = Ceilings {
+            usually,
+            while_the_kernel_holds_it: given,
+        };
+        let step: Child = a_step_that_never_answers();
+        let number: i32 = i32::try_from(step.id()).expect("a process number");
+        let held: ALookAControlStates = ALookAControlStates::holding(number, "git");
+        let began: Instant = Instant::now();
+        let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
+            crate::foundation::lazy_runtime::run_on_runtime(
+                wait_until_it_exits_the_stop_or_the_ceiling(
+                    adopt(step),
+                    None,
+                    ceilings,
+                    "a step",
+                    told_through(&held, &ADecisionNothingIsDecidedAbout),
+                    NOTHING_AFTER_THE_STOP,
+                ),
+            )
+            .expect("the runtime")
+            .expect("the wait answers");
+        let lasted: Duration = began.elapsed();
+        let stop: CeilingStop = a_stop.expect("the bound this arm gave came");
+        assert_eq!(
+            outcome,
+            ChildOutcome::Signaled(libc::SIGKILL),
+            "the bound this arm gave ended the step"
+        );
+        assert!(
+            stop.waited >= given,
+            "the wait did not wait the bound its caller gave: {:?} of {given:?}",
+            stop.waited
+        );
+        assert!(
+            stop.waited < the_rule_bound && lasted < the_rule_bound,
+            "the wait waited a figure of its own and not the one its caller gave: {:?} against the rule's {the_rule_bound:?}",
+            stop.waited
+        );
+    }
+    {
+        // What: A bound for a held step that is sooner than the usual ceiling, which this package's rule never answers.
+        // Why:  The rule always makes the bound for a held step later than the ceiling it is given, so a wait that read
+        //       this pair as given ends the step at the usual ceiling and one that asked a rule could not.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const sooner = Duration.fromMillis(30);
+        // ```
+        let sooner: Duration = Duration::from_millis(30);
+        // What: The usual ceiling of this arm, which is later than the bound the caller gave for a held step.
+        // Why:  A bound for a held step sooner than the ceiling is a pair no rule answers, so only a caller can.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const standing = Duration.fromSeconds(1);
+        // ```
+        let standing: Duration = Duration::from_secs(1);
+        let ceilings: Ceilings = Ceilings {
+            usually: standing,
+            while_the_kernel_holds_it: sooner,
+        };
+        let step: Child = a_step_that_never_answers();
+        let number: i32 = i32::try_from(step.id()).expect("a process number");
+        let held: ALookAControlStates = ALookAControlStates::holding(number, "git");
+        let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
+            crate::foundation::lazy_runtime::run_on_runtime(
+                wait_until_it_exits_the_stop_or_the_ceiling(
+                    adopt(step),
+                    None,
+                    ceilings,
+                    "a step",
+                    told_through(&held, &ADecisionNothingIsDecidedAbout),
+                    NOTHING_AFTER_THE_STOP,
+                ),
+            )
+            .expect("the runtime")
+            .expect("the wait answers");
+        let stop: CeilingStop = a_stop.expect("the usual ceiling came");
+        assert_eq!(
+            outcome,
+            ChildOutcome::Signaled(libc::SIGKILL),
+            "a pair whose held bound is sooner ends the step at its usual ceiling"
+        );
+        assert!(
+            stop.waited >= standing,
+            "the step was ended at the bound this arm gave for a held step, which no rule answers: {:?}",
+            stop.waited
+        );
+    }
 }

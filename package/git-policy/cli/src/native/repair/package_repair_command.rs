@@ -337,11 +337,20 @@ pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> b
             };
         }
     };
+    // What: The clock of this tool's child, whose quiet window came from the request it was asked and
+    //       whose connected window is the program's own figure.
+    // Why:  Both figures are the program's, named here, so the library that owns the clock names neither.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const clock = Clock.start(child.id, { kind: 'progress', stall: limits.window }, CONNECTED_PUSH_QUIET_WINDOW).withoutWallFallback();
+    // ```
     let mut clock: Clock = Clock::start(
         child.id(),
         Patience::Progress {
             stall: limits.window,
         },
+        crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
     )
     .without_wall_fallback();
     let mut at_ceiling: bool = false;

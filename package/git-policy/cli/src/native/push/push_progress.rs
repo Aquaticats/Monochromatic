@@ -99,7 +99,7 @@
 //! The owner's answer "Wait while connected (Recommended)"
 //!  (2026-11-03) was replaced the same day by "Bound it,
 //! keep retrying":
-//!  a connection that stays open with nothing moving for `CONNECTED_PUSH_QUIET_WINDOW` ends the run as a stall,
+//!  a connection that stays open with nothing moving for the window its caller gives ends the run as a stall,
 //! and the
 //!  service's retry plan keeps the push and tries it again.
 //! The rest is pick 5 of `doc/planning/cli-git-shipped-limits-audit.md`,
@@ -145,8 +145,6 @@ use crate::push::stop_cause_and_words::{
     StopReport,
     StopWindow,
 };
-/// The window a connected push may stay silent for.
-use crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
 /// Operating-system text of the environment a push was started with.
 use std::ffi::OsString;
 /// Time spans and the monotonic clock.
@@ -269,10 +267,24 @@ pub struct Clock {
 }
 
 impl Clock {
-    /// Start the clock of a child that has just been started.
+    /// What:
+    ///  Start the clock of a child that has just been started,
+    ///  with the window its tree may show no sign of work for while a connection to a remote is open.
+    ///  That window is the caller's figure and not this file's:
+    ///  it is a bound of the program's own settings, which a person may change,
+    ///  so a library that watched a started program names no file of the program for it.
+    /// Why:
+    ///  The window is read only while a connection is open, so a caller that measures no connection passes any figure and
+    ///  the clock never consults it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Clock.start(pid, { kind: 'progress', stallMs }, connectedWindowMs)
+    /// ```
     pub fn start(
         pid: u32,
         patience: Patience,
+        connected_window: Duration,
     ) -> Self {
         let now: Instant = Instant::now();
         let measured: bool = matches!(patience, Patience::Progress { .. }) && system_measures();
@@ -290,7 +302,7 @@ impl Clock {
             wait_noted: false,
             longest_quiet: Duration::ZERO,
             wall_fallback: true,
-            connected_window: CONNECTED_PUSH_QUIET_WINDOW,
+            connected_window,
             minimum_rate: 0,
             carried: 0,
         };
@@ -310,15 +322,6 @@ impl Clock {
     /// where nothing is counted it is never judged stalled.
     pub fn without_wall_fallback(mut self) -> Self {
         self.wall_fallback = false;
-        return self;
-    }
-
-    /// The same clock with another window for a tree whose connection is open and silent.
-    pub fn with_connected_window(
-        mut self,
-        window: Duration,
-    ) -> Self {
-        self.connected_window = window;
         return self;
     }
 

@@ -373,10 +373,12 @@ impl SignalGuard {
     ) -> io::Result<ChildOutcome> {
         let unheeded: crate::process::child_number_told_at_start::ChildNumber =
             crate::process::child_number_told_at_start::ChildNumber::not_started();
-        // A step this face starts runs under no ceiling, so nothing a ceiling is told about it travels.
+        // A step this face starts runs under no ceiling, so nothing a ceiling is told about it travels,
+        // and this face is given nothing to run once a stop has ended the step it started.
         let duty: CeilingDuty<'_> = CeilingDuty {
             told: &unheeded,
             ceiling: None,
+            after_the_stop: None,
         };
         let (outcome, _no_ceiling): (ChildOutcome, Option<CeilingStop>) =
             run_relayed(command, self.relaying, duty).await?;
