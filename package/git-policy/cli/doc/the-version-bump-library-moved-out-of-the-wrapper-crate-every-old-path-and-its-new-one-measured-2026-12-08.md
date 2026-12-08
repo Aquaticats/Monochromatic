@@ -1,8 +1,7 @@
 # The version-bump library left the wrapper's crate: every old path and its new one
 
 Unapproved and non-final.
-This page records what round 11 of the crate split did to
-`dependent-version-bump-check`,
+This page records what round 11 of the crate split did to `dependent-version-bump-check`,
 measured on the branch that did it
 (`refactor/git-policy-cli-split-lift-dependent-version-bump-check`,
 2026-12-08).
@@ -49,8 +48,7 @@ word for word
   `monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.1.3" }`.
   Nothing else is named:
   after the fixtures round moved the three fixture modules out,
-  the only crate name left in the
-  library's files is `monochromatic_jsonc_edit`,
+  the only crate name left in the library's files is `monochromatic_jsonc_edit`,
   in `dependent_version_manifest.rs`.
 - No `[dev-dependencies]` table:
   no file of the library names a test helper of another crate.
@@ -58,12 +56,10 @@ word for word
   `release:wait` or `publish` task in its `mise.toml`,
   and the `mise.toml` says why:
   one round after the last lift registers the four libraries together,
-  and every release until then is an alpha that
-  stays off crates.io.
+  and every release until then is an alpha that stays off crates.io.
 - The two layout rules,
   with allow lists of its own,
-  in `monochromatic-lint.config.jsonc` and
-  `package/dependent-version-bump-check/core-rust/layout-allow-list/`.
+  in `monochromatic-lint.config.jsonc` and `package/dependent-version-bump-check/core-rust/layout-allow-list/`.
   Both lists are empty:
   the lift leaves no folder loop,
   no file loop and no missing link to tolerate yet,
@@ -79,8 +75,7 @@ Three further files the placement data once gave it
 (`dependent_version_fixture_cases.rs`,
 `dependent_version_fixture_json.rs`,
 `dependent_version_fixture_output.rs`) left the folder in the fixtures round,
-for the program's
-`src/running_every_check_in_order/checking_version_bumps_in_a_commit/`,
+for the program's `src/running_every_check_in_order/checking_version_bumps_in_a_commit/`,
 and this lift did not touch them.
 
 - `package/git-policy/cli/src/dependent_version/dependent_version_bundled.rs` stands at
@@ -148,8 +143,7 @@ and `package/dependent-version-bump-check/core-rust/src/lib.rs` declares that fo
 ## What stayed in the program
 
 The four modules whose rows send them to `checking_version_bumps_in_a_commit`,
-and which stand in
-`package/git-policy/cli/src/dependent_version/` until the move of every folder sends them there:
+and which stand in `package/git-policy/cli/src/dependent_version/` until the move of every folder sends them there:
 
 - `dependent_version_lifecycle.rs`,
   with `dependent_version_lifecycle_tests.rs`;
@@ -165,22 +159,19 @@ Two more entries stay there and are not modules of the policy:
   the native planner against the incumbent's recorded results.
   It needs the program's three fixture modules and the fixture data,
   so a lift cannot carry it,
-  and it names the
-  library through the same path a program module does.
+  and it names the library through the same path a program module does.
 - `dependent_version_fixtures/unit_cases.json`,
   which its `include_str!` reads.
 
 ## The placement data keeps its rows, and what that costs
 
 The lift keeps every row the placing gave the library,
-and the measurement of the split command's own line is what
-decided it.
+and the measurement of the split command's own line is what decided it.
 Two runs of `mise run //package/git-policy/cli:split:left` on this branch,
 nothing else different:
 
 - with the 14 planning rows and the decided row deleted,
-  round 11 said
-  `5 of 5 libraries do not read lifted` and named this library as
+  round 11 said `5 of 5 libraries do not read lifted` and named this library as
   `no row of doc/planning/cli-git-source-layout-groups.json names it, so the plan gives it no file`;
 - with them kept,
   round 11 says `4 of 5 libraries do not read lifted` and does not name this library at all.
@@ -188,8 +179,7 @@ nothing else different:
 `bin/the-crate-split-rounds-left-whether-a-library-has-left.ts` refuses a library that no row of the plan's data names,
 and a planted control of its own holds that reading
 (`bin/the-crate-split-rounds-left-whether-a-library-the-plan-gives-no-file-has-left.unit.test.ts`),
-so a lift that
-deleted its rows could never read lifted.
+so a lift that deleted its rows could never read lifted.
 
 What keeping the rows costs,
 stated:
@@ -207,35 +197,28 @@ So these stay exactly as they stood on `main`:
 - the 14 planning rows of `doc/planning/cli-git-source-layout-groups.json`
   (`after_the_reformat.placements`) whose crate is this library;
 - its one decided row,
-  the whole of
-  `package/git-policy/cli/layout-placement/decided/native__dependent_version.json`;
+  the whole of `package/git-policy/cli/layout-placement/decided/native__dependent_version.json`;
 - its target-folder entry in `package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`,
-  with
-  `holds_target_folders: true` and its `what_it_holds` sentence,
-  which is the sentence the package's own folder index
-  opens with;
+  with `holds_target_folders: true` and its `what_it_holds` sentence,
+  which is the sentence the package's own folder index opens with;
 - its target in `after_the_reformat.folder_placement["native/dependent_version"]`,
   beside the two `cli/...` targets
   whose files stay in the program.
 
 The keys of `after_the_reformat.target` are the record of 2026-11-07 and are left as they were,
-as that file's own
-`_note` says.
+as that file's own `_note` says.
 
 ## The names another crate reaches, and the lines that went with them
 
 The program's published-surface list,
 `src/source_guard/items_nameable_from_outside_release.txt`,
-held 128 lines whose
-module was one of the folder's:
+held 128 lines whose module was one of the folder's:
 91 named a module that left and were deleted,
-and 37 name the four program modules that
-stay and stand as they were.
+and 37 name the four program modules that stay and stand as they were.
 
 `package/git-policy/cli/layout-allow-list/folder-rule.txt` held 14 lines naming the folder:
 12 stand,
-because the
-folder's remaining files still use the folders they name,
+because the folder's remaining files still use the folders they name,
 and 2 were deleted because the move removed their finding:
 
 - `missing-link src/dependent_version -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index`;
@@ -243,28 +226,23 @@ and 2 were deleted because the move removed their finding:
 
 The ledger of test waits given no bound,
 `src/source_guard/test_waits_not_yet_bounded/`,
-named no line of this folder
-at the round's base,
+named no line of this folder at the round's base,
 so no line followed a moved file.
 
 ## One name that is public because the program names it
 
 `dependent_version_test_support` was `#[cfg(test)] pub(crate) mod` in the program's folder,
-and the library declares it
-`pub mod`.
+and the library declares it `pub mod`.
 The program's three fixture modules and its two sidecars read `MemoryWorkspace` from it while they build the
 program's own test targets,
 and a `#[cfg(test)]` module of a dependency is not compiled then:
-a test-only module of the
-library could not be named from beside the program at all.
-Its 22 items that nothing outside the library names stay
-`pub(crate)`.
+a test-only module of the library could not be named from beside the program at all.
+Its 22 items that nothing outside the library names stay `pub(crate)`.
 
 ## What a reader of the program's own prose should know
 
 `SPEC.md` named `dependent_version_publishable.rs`,
-`dependent_version_yaml` and `dependent_version_yaml_lines` without
-a path,
+`dependent_version_yaml` and `dependent_version_yaml_lines` without a path,
 and both places now say that those files stand in the library's package.
 `README.md` names the folder `dependent_version/`,
 which still stands with the program's four modules.
