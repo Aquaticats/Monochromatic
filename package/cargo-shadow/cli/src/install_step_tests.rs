@@ -19,12 +19,19 @@ use crate::cargo_run::{
     CargoOutcome,
     CargoRunner,
 };
-use crate::constants::CATALOG_MARKER;
-use crate::git_base::LockBaseRead;
+use crate::constants::{
+    CATALOG_MARKER,
+    WARNING_LEAD,
+};
+use crate::git_base::{
+    LockBaseRead,
+    crate_root_spelled_for_a_person,
+};
 use crate::http::RegistryError;
 use crate::install_step::{
     StepOutcome,
     StepRequest,
+    line_for_a_crate_at_the_catalog_root,
     run_install_step,
 };
 use crate::policy::VersionRecord;
@@ -459,8 +466,20 @@ fn a_skip_that_is_not_a_crate_at_the_catalog_root_carries_no_line() {
         // A catalog repository whose nearest workspace stands above it:
         // the skip a crate at the catalog root took until this round, for the state that sentence is true of.
         let above: tempfile::TempDir = scratch();
-        fs::write(above.path().join(CATALOG_MARKER), CATALOG).expect("catalog");
-        let outcome: StepOutcome = step(above.path(), false, &runner, &registry());
+        fs::create_dir_all(above.path().join("work/catalog"))
+            .expect("the workspace root and the catalog root below it");
+        fs::write(above.path().join("work/Cargo.toml"), MANIFEST).expect("manifest");
+        fs::write(
+            above.path().join("work/catalog").join(CATALOG_MARKER),
+            CATALOG,
+        )
+        .expect("catalog");
+        let outcome: StepOutcome = step(
+            &above.path().join("work/catalog"),
+            false,
+            &runner,
+            &registry(),
+        );
         assert_a_quiet_skip(
             &outcome,
             "a catalog repository whose workspace is not below it",
@@ -496,14 +515,44 @@ fn a_crate_at_the_catalog_root_is_not_skipped_without_a_line() {
     if is_the_child() {
         let root = repository_at_the_catalog_root(SATISFIED);
         let runner: FakeCargo = cargo(SATISFIED);
-        let outcome = step(root.path(), false, &runner, &registry());
-        let _line = preflight_of(outcome);
+        let outcome: StepOutcome = step(root.path(), false, &runner, &registry());
+        assert_eq!(
+            outcome,
+            StepOutcome::SkippedWithALine(line_for_a_crate_at_the_catalog_root()),
+            "a crate at the catalog root is skipped with another outcome than the line that says so: {outcome:?}"
+        );
+        assert_eq!(
+            preflight_of(outcome),
+            None,
+            "the skip changed or stopped the user's command; it says a line and the command runs as typed"
+        );
+        assert!(
+            runner.commands.borrow().is_empty(),
+            "the step started cargo for a crate at the catalog root: {:?}",
+            runner.commands.borrow()
+        );
         return;
     }
     let heard: String = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    let line: String = line_for_a_crate_at_the_catalog_root();
     assert!(
-        !heard.trim().is_empty(),
-        "the shim printed no line for a crate at the catalog root; the child said: {heard:?}"
+        heard
+            .lines()
+            .any(|said| said == format!("{WARNING_LEAD}{line}")),
+        "the shim printed no line for a crate at the catalog root: {heard:?}"
+    );
+    // The words the state demands of that line, each of them a fact about this layout and not a copy of the sentence.
+    assert!(
+        !line.contains("not below the catalog repository"),
+        "the line says the workspace is not below the catalog repository, which is false of a crate whose folder IS the catalog root: {line}"
+    );
+    assert!(
+        line.contains(&format!("({})", crate_root_spelled_for_a_person(""))),
+        "the line does not name the crate root as a person would: {line}"
+    );
+    assert!(
+        line.contains("cargo update"),
+        "the line does not name the route that does check this layout: {line}"
     );
 }
 
