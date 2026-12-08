@@ -16,7 +16,6 @@
 //! expect(parseDatagram(datagram('info', 'a\nPRIORITY=0', []))).toEqual({ PRIORITY: '6', MESSAGE: 'a PRIORITY=0' });
 //! ```
 
-use super::CUT_MARK;
 use crate::service::journald_native_socket_target::Target;
 use crate::service::journald_native_the_bounds_of_one_entry::{
     FIELD_LIMIT,
@@ -38,6 +37,7 @@ use crate::service::journald_native_the_stream_writer::{
     StreamWriter,
     send_without_waiting,
 };
+use crate::service::journald_native_the_words_of_one_entry::CUT_MARK;
 use crate::service::journald_native_the_words_of_one_entry::{
     Priority,
     cut,
@@ -573,7 +573,7 @@ fn a_stream_writer_on_a_file_writes_the_line() {
         std::fs::read_to_string(&path).expect("file"),
         "<6>monochromatic-git-policy-cli-service: ready at_ms=1\n"
     );
-    crate::command::command_test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// One field of a native entry as journald reads it:

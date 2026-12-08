@@ -20,7 +20,7 @@
 //! const fixture = Fixture.new('a-verified-lock'); fixture.writeRecord({ nonce }); fixture.writeRegistration('slot');
 //! ```
 
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::binding_words::BINDING_HEADER;
 use crate::worktree_clone_binding_record::lock_words::lock_file_bytes;

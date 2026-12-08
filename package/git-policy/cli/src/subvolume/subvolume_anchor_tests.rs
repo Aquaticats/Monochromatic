@@ -5,7 +5,7 @@
 //! and a directory that was replaced after it was opened.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

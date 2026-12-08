@@ -12,6 +12,16 @@
 //! // const fixture = await mkdtemp(...); await symlink(wrapper, join(fixture, 'bin/git'));
 //! ```
 
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::service_runtime;
+use crate::support_native_git_command::direct;
+use crate::support_native_git_command::native_git_output;
+use crate::support_observation_waiting_for_the_after_commit_work::settle_service_work;
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_program_names_and_time_bound::TIME_BOUND_SECONDS;
+use crate::test_process_owner::spawn_owned;
 /// Native string,
 ///  path and process types used by the helpers.
 use std::ffi::{
@@ -28,29 +38,6 @@ use std::process::{
     Output,
     Stdio,
 };
-
-pub use crate::support_a_fillings_record_moves::*;
-/// The helpers that moved to files of their own,
-/// named here so every `support::name` path stays the same.
-pub use crate::support_btrfs_controls::*;
-pub use crate::support_first_physical_extent::*;
-pub use crate::support_fixture_directories::*;
-pub use crate::support_fixture_service::*;
-pub use crate::support_fixture_service_log::*;
-pub use crate::support_fixture_service_readiness::*;
-pub use crate::support_native_git_command::*;
-pub use crate::support_observation::*;
-pub use crate::support_package_filling::*;
-pub use crate::support_pipes_and_pseudo_terminals::*;
-pub use crate::support_process_cpu_counters::*;
-pub use crate::support_process_group_members::*;
-pub use crate::support_program_names_and_time_bound::*;
-pub use crate::support_reflink_controls::*;
-pub use crate::support_resource_limits::*;
-pub use crate::support_running_a_command_and_reading_the_answer::*;
-pub use crate::support_scratch_left_behind::*;
-pub use crate::support_whole_tree_limit_controls::*;
-pub use crate::support_zfs_controls::*;
 
 /// Apply the hermetic environment every wrapped and direct run shares.
 pub fn hermetic(
@@ -132,7 +119,7 @@ pub fn bounded_for(
 ) -> Command {
     if seconds == TIME_BOUND_SECONDS {
         // The shared bound is the supervisor's; its thread finds the command among the test's children once it runs.
-        super::supervisor::ensure_monitor();
+        crate::supervisor_monitor::ensure_monitor();
     }
     let mut command: Command = Command::new("/usr/bin/timeout");
     command.arg("--signal=KILL").arg(seconds).arg(program);

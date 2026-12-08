@@ -25,17 +25,7 @@ use super::commit::{
     remove_settled,
 };
 use super::support::{
-    Fixture,
-    FixtureService,
-    Observed,
     bounded_for,
-    fixture,
-    git,
-    observe,
-    paths_the_fixture_chose,
-    repository,
-    start_fixture_service,
-    without_the_paths,
     wrapper_first_path,
 };
 /// The full pipe nobody drains,
@@ -47,6 +37,24 @@ use super::support_a_full_standard_error::{
     wait_bounded,
 };
 use super::support_fixture_service_log::service_log;
+use crate::support_fixture_directories::text_without_the_paths_a_fixture_chose::without_the_paths;
+use crate::support_fixture_directories::{
+    fixture,
+    paths_the_fixture_chose,
+};
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.
 use std::os::fd::AsRawFd;

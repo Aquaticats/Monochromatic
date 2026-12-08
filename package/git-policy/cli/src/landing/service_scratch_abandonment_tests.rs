@@ -27,7 +27,7 @@ use crate::service::service_scratch_trees_of_queued_requests::{
     note,
     release,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

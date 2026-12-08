@@ -180,6 +180,12 @@ and a line of `source_guard/test_waits_not_yet_bounded.txt`.
 None of the six files this round changed was in it,
 and the merged tree's copies of them are this round's.
 
+A note of 2026-12-08 records that the ledger is a folder of files now,
+`source_guard/test_waits_not_yet_bounded/`,
+one `.txt` file for each source folder,
+so the line this page names stood in the one file until that day
+(see `doc/the-ledger-of-unbounded-test-waits-is-one-file-for-each-source-folder-2026-12-08.md`).
+
 The machine was destroyed at the end of the round,
 after those calls and before the commit of this page's last words,
 and a listing of the round's prefix answered that no machine begins it.

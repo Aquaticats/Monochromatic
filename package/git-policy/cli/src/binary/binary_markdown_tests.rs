@@ -20,17 +20,23 @@
 //! // const added = spawnSync(join(fixture, 'bin/git'), ['add', '--', 'pkg/README.md'], { env: { PATH: `${bin}:/usr/bin:/bin` } });
 //! ```
 
-/// Import the shared fixtures and bounded process helpers.
 use super::support::{
-    Fixture,
-    Observed,
     bounded,
     bounded_for,
+};
+use crate::support_fixture_directories::{
     fixture,
-    git,
-    observe,
-    porcelain,
     remove,
+};
+/// Import the shared fixtures and bounded process helpers.
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    porcelain,
     repository,
 };
 use std::ffi::{

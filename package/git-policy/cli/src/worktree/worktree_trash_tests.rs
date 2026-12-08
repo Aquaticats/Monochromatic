@@ -32,14 +32,14 @@ use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     age,
     fixture,
-    git,
-    git_context,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE;
@@ -914,7 +914,8 @@ mod safety;
 #[test]
 fn the_trash_location_question_starts_check_ignore_without_quiet() {
     let root: PathBuf = fixture("trash-check-ignore-no-quiet");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     std::fs::write(
         repo.join(".gitignore"),
         format!("{TRASH_PARENT}/\n").as_bytes(),

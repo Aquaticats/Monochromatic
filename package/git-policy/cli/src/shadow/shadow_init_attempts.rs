@@ -101,7 +101,7 @@ pub(crate) fn clear_the_planted_cut() {
     CUT_AT.with(|cell| {
         cell.set(None);
     });
-    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
 }
@@ -125,12 +125,14 @@ fn apply_the_planted_cut(attempt: u32) {
         return;
     };
     if attempt == 1 {
-        crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
-            cell.set(Some(ceiling));
-        });
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(
+            |cell| {
+                cell.set(Some(ceiling));
+            },
+        );
         return;
     }
-    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
     CUT_AT.with(|cell| {

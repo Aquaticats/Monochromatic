@@ -26,21 +26,10 @@ use crate::commit::capture_invocation::InvocationCapture;
 /// The build phase's stretches,
 /// which the creation marks as it goes.
 use crate::commit::commit_build_part_durations::BuildPartClock;
-/// The checks and parts that belong to one commit alone,
-/// re-exported under the path they had in this file.
-pub(crate) use crate::shadow::shadow_create_for_one_commit::may_be_handed_a_tree;
+use crate::shadow::shadow_create_for_one_commit::may_be_handed_a_tree;
 use crate::shadow::shadow_create_for_one_commit::{
     carry_the_commit_parts,
     conclusion_state_present,
-};
-/// The number of those starts,
-/// and what a start the ceiling ended or the system refused was,
-/// re-exported under the paths they had in this file;
-/// only the controls of this module name them.
-#[cfg(test)]
-pub(crate) use crate::shadow::shadow_create_init::{
-    SHADOW_CREATION_ATTEMPTS,
-    start_was_cut_or_refused,
 };
 /// The private parent of a shadow.
 use crate::shadow::shadow_create_private_storage::create_parent;

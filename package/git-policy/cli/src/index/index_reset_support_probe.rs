@@ -2,12 +2,12 @@
 //! taken from a fixture,
 //! for the controls of the readers and writers.
 
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     age,
     fixture,
-    git,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 
 /// The bytes of the extension `signature` in an index file,
 /// or `None` when the file has none.

@@ -145,6 +145,40 @@ Ranking:
 the first over the second,
 because both leave the shim's check in place,
 and the first also makes the three commands work in the layout where they find nothing today.
+Corrected by the coordinating session at 2026-12-08T07:22:24-05:00,
+from the read of the release 0.1.5-alpha.41:
+the shim's install step does not check that layout either.
+It skips a crate at the catalog root and runs the command,
+and the sentence it carries for the skip is not printed.
+That is read from the code:
+`relative_crate_dir` in `src/install_step.rs` answers nothing for an empty path,
+and `preflight_of` in `src/shadow_step.rs` turns the skip into running the command.
+No run has met it.
+Measured since,
+at 2026-12-08T08:36:46-05:00 (the merge `07f9dde094`):
+a round ran the shipped release 0.1.5-alpha.41 on a scratch repository whose crate is the catalog root
+and whose manifest declares one dependency its lockfile does not hold.
+Cargo locked and downloaded that dependency,
+and the tool printed no line about the step and checked nothing.
+The merge reader read that in the round's kept logs;
+that nothing is checked rests on the code,
+which is the same in the release and at the round's base.
+With that merge the tool prints one line before the command runs,
+saying that the install step checks no dependency of that crate and why;
+what is checked did not change,
+because that is this question.
+The release that carries the line is 0.1.5-alpha.42.
+One more layout reads the same way and is not checked either:
+a workspace with no crate at its root,
+whose root is the catalog root,
+when a command runs in a member crate.
+There the new line speaks of a crate at the catalog root,
+where none stands.
+So the second option's README sentence would say that the layout is not checked,
+and the ranking's reason is this:
+the first makes the tool check the layout,
+and the second writes down that it does not.
+A change that prints the skip's sentence is briefed and does not wait for this answer.
 The round that drafted this is recorded in
 `package/cargo-shadow/cli/doc/the-two-briefs-after-the-second-pass-read-of-0.1.5-alpha.40-and-one-sentence-for-each-finding-with-no-brief-measured-2026-12-08.md`.
 
@@ -567,6 +601,159 @@ under the section named.
   and within one library there is one copy.
 - `invocation/real_git.rs` loses three helpers to `real_git_candidate.rs` in the round that ended its loop,
   which takes it under the line budget.
+- The first lifted library (the test folders) was sent back after its first read with these rulings:
+  its manifest says `publish = false` and names no documentation page,
+  because no new crate name goes to the registry on the session's decision;
+  no code line of the package spells a `CLI_GIT_` variable name or the name of a test of the program,
+  which the program's tests hand in,
+  as the plan's line on `CLI_GIT_KEEP_FIXTURES` says,
+  and one control holds that;
+  an item of the package is `pub` only where a file outside the package names it,
+  and no list or guard of the library's published names is built now;
+  a ledger line of an unbounded test wait follows its file into the package,
+  as the plan decided at 2026-12-08T02:33:03-05:00;
+  three small copies of the program's values stay,
+  held equal by one control in the program;
+  the package's line in the linter's scope of older files is debt that moved with the files,
+  and the count it names may only go down.
+  The four later lifts copy this shape.
+- Round 6's count in the split's command leaves a re-export out only when its walk is certain at every step:
+  exactly one inline module of that name,
+  and an item written in it at the end.
+  Everything else counts,
+  two inline modules of one name and a glob over a module body that declares a file module among them.
+  The round was sent back a fourth time for such a shape,
+  which no file of the tree has.
+- Round 6's count round was merged as it stood after its sixth run
+  (`b54cae0045` at 2026-12-08T07:55:51-05:00),
+  and with it round 6 reads done on `main`.
+  Each of six readers had held it for one more shape that no file of the tree has.
+  The sixth read every line `main` still counted in the source and found each left out rightly:
+  two re-exports of an inline module of their own file,
+  each under the gate of its body,
+  and nine lines inside text literals of two test files.
+  The last shape is a name an inline body declares twice.
+  The session mended it by hand after the merge,
+  each case committed first and red by name:
+  `eee23d81d0` and `01b5ad3805`,
+  then `cee5e3ea3a` and `4c371313aa` for a `const fn` that the first mend read as two declarations,
+  which the session's own rerun of the readers' probes found.
+  At `4c371313aa` the earlier readers' probes read as in the sixth reader's logs except the two mended,
+  and every line of the split's command equals the one before the mend.
+- From that merge on,
+  a reader of a round of the split's command or of its tools holds for three things only:
+  a difference on the real tree,
+  a test the round turns red,
+  and an item of its note that is not done.
+  A shape no file of the tree has that reads wrongly is named with its fixture,
+  and the session mends it by hand.
+  This replaces the ruling that such a round is run again,
+  because each of the six runs met one more such shape and none met a difference on the real tree.
+- One thing round 6's reading does not read is a gate:
+  a body declared under one `cfg` and a statement that names it under another are read as if both stood on one build.
+  The function's doc and the round's page say so,
+  and nothing is built for it:
+  the tree's two statements of this kind each stand under the gate of their body.
+- A round of Rust is merged only when its tip holds the removal of the re-exports outside index files,
+  which is `c1d16c93bf` of 2026-12-08T07:24:25-05:00,
+  and when its builds and tests were made after that merge.
+  A round built before it can merge with no conflict and still not compile,
+  because a `use` of its own that went through a removed re-export no longer resolves,
+  and nothing builds `main`'s tip.
+  Three rounds at their merge reads were read without merging and run once more for it:
+  the byte tests,
+  the cut of the ledger of test waits,
+  and the forty-seven-file loop.
+- Two test files that `main` places and the round on the tool that moves source files refuses stay refused:
+  `push/push_minimum_rate_socket_tests.rs` and `testing/fixture_root_taking_any_name_of_unit_tests.rs`.
+  Each is declared by its folder's index with a plain `mod` line,
+  the name rule had given it a subject that does not declare it,
+  and the index itself is refused until the round that splits an index has merged.
+- The second run of the round on the tool that moves source files was merged as it stood (`0665434f6f`),
+  with four findings of the package's `oxlint` on three lines it added.
+  They change no answer of the tool,
+  and on its files the branch removes more such findings than it adds.
+  They go to the round that clears that package's `oxlint` findings,
+  which starts when no round of the split's tools runs on those files.
+- The round that has round 5 read a lifted library's manifest was merged (`5877508815`),
+  and its one named shape was mended by hand:
+  an entry whose inline table does not close on its own line counts as one the reading cannot place
+  (`2a56cf0322`,
+  `a61bf47fe8` and `c520c91b68`,
+  the cases first and red by name).
+- One test of the library target is ruled `main`'s own and not a round's:
+  `subvolume::subvolume_index_files::parallel_tests::the_lines_of_a_run_are_the_ones_recorded_before_the_step`.
+  It passes alone,
+  it failed inside the whole run of two rounds that share none of each other's changes,
+  and the round held for it changes no compiled line against `main`.
+  That round was merged as it stood (`3f54963066`),
+  and a task holds the search for the cause.
+- A round of Rust whose only missing run is the format check gets that check from its merge reader:
+  `rustfmt --check` by its own binary on the round's files of the merged tree,
+  after a control that shows the check can fail.
+  The six runs are not made again for it.
+- Several rounds of Rust each move an item and edit the list of published names.
+  Hunks that do not touch are no hold:
+  the reader shows that each line a round added names an item that stands `pub` at its file,
+  and each line it removed names one that no longer does.
+- The fix that makes a launcher of the Pi driver end when its run has ended was sent back for a third run.
+  After its one wake,
+  the resumed launcher took the process it had been told about for a stranger,
+  and could remove the worktree that process still works in;
+  the comparison of a process's start with the run's start had no control that fails when it is broken;
+  and ten findings of the package's `oxlint` stood on lines the round added.
+- The round that builds `main`'s tip and runs its test targets is counted among the split's own briefs,
+  because a tree that does not build stops every round of the split.
+- Stated and not built,
+  in the reading of rounds 10 and 11:
+  a lift that loses a file together with the test file that file declares is reported by the missing file alone.
+  The library still reads not lifted.
+- Among the tests that kill the service at a system call,
+  a count of leftover files that names Git's own lock files of its pack index
+  is the same family as a count that names Git's temporary pack files:
+  `main`'s own,
+  and no round's.
+- Recorded at 2026-12-08T09:02:44-05:00:
+  the three lifts that follow each other keep their order,
+  because the code needs it.
+  Measured on `main` at `7fe9e39d00`,
+  each release file placed in its library and the uses between libraries counted:
+  the files of `fix-packages-after-copying-a-folder` use `parallel-work-within-a-budget` 23 times
+  and `starting-and-watching-programs` 17 times,
+  and the files of `starting-and-watching-programs` use `parallel-work-within-a-budget` 11 times.
+  `dependent-version-bump-check` uses none of the other four and none of them uses it,
+  so its lift runs beside the first lift.
+- A held brief whose waits have all merged is queued by a background unit each time `main` moves,
+  and no longer only when the session looks:
+  the lift of the version-bump library had stood ready for ten minutes on 2026-12-08.
+  The unit fetches `main`,
+  runs the scanner the session ran by hand,
+  and changes nothing in the checkout.
+- The round that gives the lifted library's wait two durations was read a second time and stays held.
+  Its repair still waits 600 seconds on a silent open connection where `main` waits 150,
+  until the round on the program's ceilings has merged and it takes that round's clock,
+  as ruled before.
+  Ruled now,
+  for its next run:
+  the wait after the kill is the grace alone,
+  counted from the kill,
+  as `main`'s wait for the tree is;
+  the longer bound the round built for a process in uninterruptible sleep comes out,
+  because a move changes no wait.
+  The child the library owns is sent the polite signal as `main` sends it,
+  whatever the read of its process record answers,
+  with one control.
+- One more control fails only inside a whole run of the library's tests and is `main`'s own there:
+  `the_started_process_leaves_the_commands_session_and_writes_to_its_file`,
+  which read the started process's session before that process had made its own.
+  It failed once,
+  in a round that changes no file in its path,
+  and passes in that round's own module run.
+  A task holds the fix.
+- Thirteen rounds of round 12 had ended before the ledger's cut merged;
+  each was resumed with one note,
+  built from the words of the reader who merged the cut;
+  the round still running was sent the same words.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

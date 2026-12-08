@@ -20,7 +20,7 @@ use super::{
     ThePlansFate,
     the_plan_a_cancellation_leaves,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_removal_cancel::cancel_refusal::CancelRefusal;
 use crate::worktree_clone_removal_cancel::cancel_stand_ins::{

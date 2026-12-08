@@ -1,7 +1,7 @@
 //! Controls of the answer a source's own directory gives about a copy that can never be made.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

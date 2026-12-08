@@ -16,6 +16,7 @@
 
 use crate::foundation::json_record::quote;
 use crate::foundation::side_by_side_on_the_runtime::run_beside_the_caller_on_the_runtime;
+use crate::worktree_copying::worktree_copy_compare_entry_match::entry_matches_stamped;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
@@ -35,11 +36,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The buffer size one comparison reads with,
-/// re-exported for the comparison beside the stage.
-pub(crate) use crate::worktree_copying::worktree_copy_compare_entry_match::COMPARE_BUFFER_BYTES;
-use crate::worktree_copying::worktree_copy_compare_entry_match::entry_matches_stamped;
 
 /// One walk of the source and one of the stage,
 /// as `differences_from_the_source` starts them.

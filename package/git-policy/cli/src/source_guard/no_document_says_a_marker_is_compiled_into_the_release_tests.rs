@@ -46,10 +46,12 @@ use std::path::{
     PathBuf,
 };
 
-use crate::source_guard::source_scan_tests::{
+use crate::source_guard::source_scan_tests::tree::{
     CrateRoot,
     SourceFile,
     classified_sources,
+};
+use crate::source_guard::source_scan_tests::{
     real_roots,
     release_root,
     source_root,
@@ -492,7 +494,8 @@ fn the_places_and_the_excuse_name_sources_this_crate_builds() {
 ///  so the control plants the wording where it belongs and reads the line it lands on.
 #[test]
 fn the_scan_finds_a_planted_sentence() {
-    let root: PathBuf = crate::testing::test_support::fixture("source-guard-marker-compiled-in");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("source-guard-marker-compiled-in");
     write_tree(
         root.as_path(),
         &[
@@ -512,5 +515,5 @@ fn the_scan_finds_a_planted_sentence() {
         vec![String::from("markers.rs:2")],
         "the planted sentence was not found on its own line, or the file the scan excuses was read"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }

@@ -17,6 +17,7 @@
 //! ```
 #![cfg(unix)]
 
+use crate::lock::push_lock_clearing::run_bounded_push;
 use crate::lock::stale_ref_lock_names::{
     LOCK_SUFFIX,
     PID_LOCK_SUFFIX,
@@ -28,7 +29,6 @@ use crate::process::stop_waits_while_a_member_cannot_be_interrupted::{
     STOP_CEILING,
     rules_for_this_thread,
 };
-use crate::push::bounded_push::run_bounded_push;
 use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
@@ -40,18 +40,20 @@ use crate::push::push_limit_held_for_an_ordering::{
 use crate::push::push_progress::Patience;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::strace_the_controls_run_under::{
     strace_available_or_acknowledged,
     strace_program,
 };
+use crate::testing::test_alive::while_test_lives;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
-    fixture,
-    git,
     git_text,
-    remove,
-    repository,
     scratch_environment,
-    while_test_lives,
 };
 use std::cell::Cell;
 use std::os::unix::process::CommandExt;
@@ -578,7 +580,7 @@ fn holder(
     //  (`a_stall_stop_of_an_unresponsive_holder_leaves_the_lock_it_cannot_prove`, measured 2026-11-11).
     let lives: String = while_test_lives(stage.root.as_path());
     let watcher: PathBuf = stage.root.join("hold-the-pipe-open.sh");
-    crate::testing::test_support::executable(
+    crate::testing::test_support::fixture_executable::executable(
         watcher.as_path(),
         format!("#!/bin/sh\nwhile {lives}; do sleep 0.1; done\n").as_bytes(),
     );

@@ -30,7 +30,7 @@ use std::path::PathBuf;
 
 /// One empty fixture folder for a control.
 fn fixture(name: &str) -> PathBuf {
-    return crate::testing::test_support::fixture_with_prefix("native-names-fold", name);
+    return crate::testing::disposable_test_folders::fixture_with_prefix("native-names-fold", name);
 }
 
 /// The names the controls fold.
@@ -103,7 +103,7 @@ fn world(name: &str) -> World {
     return World {
         git_dir,
         surroundings: FoldSurroundings {
-            state_dir: None,
+            earlier_journals_folder: None,
             proc_root,
         },
     };
@@ -192,7 +192,7 @@ impl FoldSteps for RecordingSteps {
 /// so that every kill point can be named.
 fn steps_of_one_fold() -> Vec<&'static str> {
     // The sweep's subject is the fold's steps and their outcomes, not what a crash leaves, so its syncs are no-ops here.
-    crate::foundation::private_storage::skip_the_durability_syncs_here();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
     let world: World = world("kill-points");
     let mut recording: RecordingSteps = RecordingSteps {
         names: Vec::new(),
@@ -245,7 +245,7 @@ fn kill_then_fold(point: KillPoint<'_>) {
     } = point;
     // The stop this point makes is the fold's own step boundary and not a crash, so what the fold leaves on the disk is not
     //  what this control asks about, and its syncs are no-ops here.
-    crate::foundation::private_storage::skip_the_durability_syncs_here();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
     let world: World = world(format!("kill-{limit}").as_str());
     let mut stop: StopAfter = StopAfter {
         limit,
@@ -316,18 +316,13 @@ fn an_earlier_program_whose_journal_word_a_removed_link_no_longer_resolves_holds
     let root: PathBuf = world.git_dir.parent().expect("root").to_path_buf();
     let instance: String = instance_of(world.git_dir.as_path());
     let state: PathBuf = root.join("state");
-    let per_instance: PathBuf =
-        crate::landing::earlier_service_journal_adopted::earlier_journals_in_state(
-            state.as_path(),
-            instance.as_str(),
-        )
-        .per_instance;
+    // The folder an earlier release kept one journal per worktree in, under that state folder.
+    let shared: PathBuf = state
+        .join(DATA_FOLDER.earlier)
+        .join(crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER);
+    let per_instance: PathBuf = shared.join(instance.as_str());
     std::fs::create_dir_all(per_instance.as_path()).expect("the earlier journal");
-    world.surroundings.state_dir = Some(state);
-    let shared: PathBuf = per_instance
-        .parent()
-        .expect("the shared journal")
-        .to_path_buf();
+    world.surroundings.earlier_journals_folder = Some(shared.clone());
     let link: PathBuf = root.join("a-link-to-the-state-folder");
     std::os::unix::fs::symlink(shared.as_path(), link.as_path())
         .expect("the link the program starts with");
@@ -717,7 +712,7 @@ fn a_name_that_exists_once_costs_no_look() {
     std::fs::create_dir_all(root.join(WORKTREE_COPY_RECORD_FOLDER.current)).expect("current only");
     // A process table that cannot be read would hold the fold if the look were made.
     let surroundings: FoldSurroundings = FoldSurroundings {
-        state_dir: None,
+        earlier_journals_folder: None,
         proc_root: root.join("no-such-proc"),
     };
     let names: [KeptName; 1] = [KeptName {

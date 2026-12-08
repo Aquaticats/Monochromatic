@@ -46,16 +46,6 @@
 //! `fs_beneath_owned_removal` the lock file's removal and the publishing of an open file,
 //! and `fs_beneath_permissions` the widening of a directory.
 
-pub(crate) use super::fs_beneath_entries::a_directory_stands_at;
-// The `RESOLVE_*` bits and the open they go to are the folder's own: `fs_beneath_walk_chain` builds its last hop from
-// them, so they are re-exported at the visibility they had here.
-pub(super) use super::fs_beneath_open::{
-    RESOLVE_BENEATH,
-    RESOLVE_NO_MAGICLINKS,
-    RESOLVE_NO_SYMLINKS,
-    open_beneath_by,
-};
-
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "fs_beneath_tests.rs"]

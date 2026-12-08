@@ -20,7 +20,7 @@ use super::{
     binary_identity,
     hexadecimal,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::path::{
     Path,
     PathBuf,
