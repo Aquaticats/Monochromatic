@@ -105,7 +105,7 @@ export const nestedSlug: string = 'output';
 
  Why a second one: `mount-path-descendant` places a mount on the descriptor its walk to the mountpoint held, and a
  one-component relative path leaves that walk holding nothing. Until 2026-12-05 the mode refused that state
- (`src/native/worktree_clone_mount_handler/mount_path_descendant_mount_placement.rs`, "the walk held no descriptor"), so
+ (`src/worktree_clone_mount_handler/mount_path_descendant_mount_placement.rs`, "the walk held no descriptor"), so
  the fixture took the design's four-component path and nothing held the one-component one. The mode places the mount on
  the checkout's own descriptor now, and this dataset is what holds it on a real boot.
  */

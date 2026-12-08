@@ -74,6 +74,24 @@ package/fixture/src/
 `;
 
 /**
+ The group file the fixture writes: one entry of one folder for each target the data names, so the sweep reads a whole
+ path for each of them.
+ */
+const FIXTURE_GROUP = {
+  shelves: {
+    first_target: { kind: 'entry', purpose: 'The fixture\'s first entry of one folder.', children: ['first_target',], },
+    second_target: { kind: 'entry', purpose: 'The fixture\'s second entry of one folder.', children: ['second_target',], },
+    kept_folder: { kind: 'entry', purpose: 'The fixture\'s entry of the folder a first sweep already moved.', children: ['kept_folder',], },
+  },
+  target_folders: {
+    'cli/first_target': { crate: 'cli', folder: 'first_target', stands_under: 'first_target', why: 'The fixture keeps this folder as an entry of one folder.', },
+    'cli/second_target': { crate: 'cli', folder: 'second_target', stands_under: 'second_target', why: 'The fixture keeps this folder as an entry of one folder.', },
+    'cli/kept_folder': { crate: 'cli', folder: 'kept_folder', stands_under: 'kept_folder', why: 'The fixture keeps this folder as an entry of one folder.', },
+  },
+  libraries: {},
+};
+
+/**
  The crate's manifest the fixture writes.
  */
 const FIXTURE_MANIFEST = `[package]
@@ -130,6 +148,17 @@ async function makeFixture({ root: givenRoot, refuseTheIndex = false, }: {
       'Cargo.toml',
     ),
     FIXTURE_MANIFEST,
+  );
+  /**
+   The group file, which gives each target the data names its whole path.
+   */
+  const groupPath: string = join(
+    root,
+    'the-group-of-each-target-folder.json',
+  );
+  await writeFile(
+    groupPath,
+    `${JSON.stringify(FIXTURE_GROUP, null, 2,)}\n`,
   );
   const liftsPath: string = join(
     root,
@@ -329,6 +358,7 @@ async function makeFixture({ root: givenRoot, refuseTheIndex = false, }: {
         'target-tree.md',
       ),
       liftsPath,
+      groupPath,
     ],
   };
 }
@@ -861,6 +891,7 @@ async function runCommand({ fixture, words, environment = {}, }: {
     fixture.words[2] ?? '',
     '--lifts',
     fixture.words[3] ?? '',
+    ...fixture.words[4] === undefined ? [] : ['--group', fixture.words[4],],
     '--message-prefix',
     'refactor',
     ...words,
