@@ -9,22 +9,11 @@
 //! const (scene, staging) = aSceneWithAStagingIndex(); const done = landingResetCarrying(.., staging); expect(entryOf('a').stat).toEqual(statOfFile('a'));
 //! ```
 
-use super::support::{
-    Edit,
-    Plan,
-    Scene,
-    copy_of,
-    entry_of,
-    finish,
-    git_with,
-    index_bytes,
-    landing_reset,
-    landing_reset_carrying,
-    listing,
-    named,
-    scene,
-    stat_of_file,
-};
+use crate::index::index_reset_file::support::scene_asked_for::{Edit, Plan, Scene};
+use crate::index::index_reset_file::support::scene_and_copy::{copy_of, finish, scene};
+use crate::index::index_reset_file::support::reads_after_a_reset::{entry_of, index_bytes, listing, named, stat_of_file};
+use crate::index::index_reset_file::support::git_starts::git_with;
+use crate::index::index_reset_file::support::the_landings_reset::{landing_reset, landing_reset_carrying};
 use crate::index::index_reset_worktree_stat_carried::{
     Carried,
     INDEX_ENTRIES_PER_PROVEN_PATH,

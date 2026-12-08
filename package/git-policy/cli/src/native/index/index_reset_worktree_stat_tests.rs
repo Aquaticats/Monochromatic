@@ -62,7 +62,7 @@ fn blob_in(
     repo: &Path,
     content: &[u8],
 ) -> Vec<u8> {
-    let output: std::process::Output = crate::index::index_reset_file::support::git_with(
+    let output: std::process::Output = crate::index::index_reset_file::support::git_starts::git_with(
         repo,
         &[],
         &["hash-object", "-w", "--stdin"],

@@ -8,20 +8,11 @@
 //! entries a copy's changed inode numbers made stale,
 //! which the landing does not want and the fallback command does not do.
 
-use super::support::{
-    Edit,
-    Plan,
-    Scene,
-    copy_of,
-    finish,
-    git_reset,
-    git_with,
-    index_bytes,
-    landing_reset,
-    listing,
-    named,
-    scene,
-};
+use crate::index::index_reset_file::support::scene_asked_for::{Edit, Plan, Scene};
+use crate::index::index_reset_file::support::scene_and_copy::{copy_of, finish, scene};
+use crate::index::index_reset_file::support::git_starts::{git_reset, git_with};
+use crate::index::index_reset_file::support::reads_after_a_reset::{index_bytes, listing, named};
+use crate::index::index_reset_file::support::the_landings_reset::landing_reset;
 use super::*;
 use crate::testing::test_support::{
     git,

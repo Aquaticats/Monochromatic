@@ -7,18 +7,10 @@
 //! and the commit that follows a landing asks for no refresh for the paths
 //!  the previous commit landed.
 
-use super::support::{
-    Edit,
-    Plan,
-    Scene,
-    copy_of,
-    entry_of,
-    finish,
-    landing_reset,
-    named,
-    scene,
-    stat_of_file,
-};
+use crate::index::index_reset_file::support::scene_asked_for::{Edit, Plan, Scene};
+use crate::index::index_reset_file::support::scene_and_copy::{copy_of, finish, scene};
+use crate::index::index_reset_file::support::reads_after_a_reset::{entry_of, named, stat_of_file};
+use crate::index::index_reset_file::support::the_landings_reset::landing_reset;
 use super::*;
 use crate::commit::commit_index_stat_staleness::stale_stat_data;
 use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
