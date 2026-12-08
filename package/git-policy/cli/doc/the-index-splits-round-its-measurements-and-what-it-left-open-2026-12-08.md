@@ -5,7 +5,9 @@ The owner declares completion.
 Round of 2026-12-08,
 branch `feat/git-policy-cli-the-folder-mover-splits-an-index-so-a-folder-of-several-targets-moves-whole-in-one-move`,
 made from `main` at `486d75fa38ca75626d51123b1028853a2a9b3055`,
-with `origin/main` at `3ebca85667` merged at `0fef960188`.
+with `origin/main` at `3ebca85667` merged at `0fef960188`,
+and `origin/main` at `59ee32d372` merged at `d4e325b2db`,
+which is the tip this page describes.
 
 The round's own commits,
 each with `git log --format=%cI`:
@@ -502,4 +504,4 @@ Carried here unchanged:
   unit or process of the round stands:
   every run was a `systemd-run --user --scope` in `agent-work.slice` that ended with its command,
   and no `native-rented-machine` process of the round's prefixes runs.
-- The worktree is clean (`git status --porcelain` names no path) and stands at `fc737dcaba`.
+- The worktree is clean (`git status --porcelain` names no path) and stands at the tip this page names.
