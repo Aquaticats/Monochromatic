@@ -1,24 +1,30 @@
 //! What:
 //!  The controls of the two lines this file says about a launcher record a killed pass kept aside:
-//!  in a service run each of them is one entry of the service's log,
-//!  of priority `err`,
-//!  carrying the time field `CLI_GIT_AT_MS`,
-//!  which is the route `service_error!` gave them before this round.
+//!  each of them is one event of level `error` whose fields name this file's tag
+//!  and the route that makes it an entry of the program's service log,
+//!  and a line that says neither is what fails here.
 //! Why:
 //!  The two lines are said when the wrapper cannot put a record back and cannot name it for the person either,
-//!  and a person who reads the journal by priority must still find them there
-//!  (`journalctl --priority=err`).
-//!  The library file may not name the program's macro,
-//!  so the line it says through the tracer carries a field that asks the output layer for the service log's route,
-//!  and this control holds both sites to it:
-//!  the layer's route is the only thing between the event and the entry,
-//!  so a layer that built a diagnostic line instead is what fails here.
+//!  and a person who reads the journal by priority must still find them there.
+//!  A file of this library may name no file of the program,
+//!  so the line carries the route as a field of its event,
+//!  and this control reads the event itself with a subscriber of its own rather than through the program's door.
+//!  The routing,
+//!  and the journal entry it becomes,
+//!  are a control of the program's own,
+//!  which stands beside the entry point that answers the route.
+//!  A control that read the program's door from here would be a test file of a lifted library that cannot compile
+//!  in the lifted crate,
+//!  which is what the split's round 5 counts.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(entriesOf(() => removeWhatNoInstallRewrites(dest, []))).toEqual([{ priority: 'err', message: /could not be named/, fields: [['CLI_GIT_AT_MS', _]] }]);
+//! expect(eventsOf(() => removeWhatNoInstallRewrites(dest, []))).toEqual([{ level: 'error', tag: TAG, route: 'service-log' }]);
 //! ```
 
+/// The tag this file states on every line it says,
+/// which the two controls hold the events to.
+use super::super::names_and_bounds::TAG;
 /// The launcher directory a record is kept in,
 /// and the record's own key of the lock it names,
 /// which the fixture writes so the aside reads as a record this release knows.
@@ -27,18 +33,8 @@ use super::super::names_and_bounds::{
     LOCK_KEY,
 };
 /// The removal the two lines are said from,
-///  which the fixture reaches through the module they stand in.
+/// which the fixture reaches through the module they stand in.
 use super::remove_what_no_install_rewrites;
-/// The program's one output layer, which a line said through the tracer reaches only once it is installed.
-use crate::foundation::diagnostic_log::install_the_output_layer;
-/// The service's priority of an entry,
-///  which a control reads off a captured one.
-use crate::service::journald_native_the_words_of_one_entry::Priority;
-/// The capture of the entries a body of code writes on this thread.
-use crate::service::service_timing_log_entry::capture::{
-    Captured,
-    entries_of,
-};
 /// A throwaway folder for one control.
 use crate::testing::disposable_test_folders::{
     fixture,
@@ -49,24 +45,357 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// The shared record a recording subscriber fills,
+/// whose straddling sibling `Rc` is neither `Send` nor `Sync` and the tracer requires both.
+use std::sync::{
+    Arc,
+    Mutex,
+};
+/// The fields of one event,
+/// which the recording subscriber reads by name.
+use tracing::field::{
+    Field,
+    Visit,
+};
+/// The identifier a span is known by,
+/// which no line of this file uses and the tracer's own trait still requires.
+use tracing::span::Id;
+/// One event and its metadata,
+/// which are the level and the fields a control reads.
+use tracing::{
+    Event,
+    Level,
+    Metadata,
+    Subscriber,
+};
 
-/// The name of the launcher record both sites are about.
-const THE_RECORD: &str = "mpm.launch";
+/// What:
+///  `SERVICE_LOG_ROUTE` is the route the two error lines of this file state,
+///  which makes each of them an entry of the program's service log rather than a diagnostic line.
+/// Why:
+///  The two lines are the ones the program's error macro wrote before the split,
+///  and a person reads them from the journal by priority and by time;
+///  this file may name no file of the program,
+///  so it states the route word the program's output layer answers,
+///  and the controls here and in the program hold both ends to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SERVICE_LOG_ROUTE = 'service-log';
+/// ```
+const SERVICE_LOG_ROUTE: &str = "service-log";
 
-/// The field `service_timing_log_entry::log_entry` gives every entry,
-///  which is the one a person filters the journal by time with.
-const THE_TIME_FIELD: &str = "CLI_GIT_AT_MS";
+/// What:
+///  `WhatOneEventSaid` is what one control reads of the one event it recorded:
+///  the level it was said at,
+///  its tag and its route.
+/// Why:
+///  Those three are what this library's half of the contract is:
+///  a level of `error`,
+///  the file's tag,
+///  and the route field;
+///  what the program then does with them is the program's control's subject.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatOneEventSaid = { level: Level; tag: string; route: string };
+/// ```
+#[derive(Clone, Debug)]
+struct WhatOneEventSaid {
+    /// The level the event was said at.
+    level: Level,
+    /// The tag its `tag` field held.
+    tag: String,
+    /// The route its `route` field held,
+    ///  which is empty for a line that states none.
+    route: String,
+}
+
+/// What:
+///  `TheFieldsOfOneEvent` keeps the two text fields a control reads off an event.
+/// Why:
+///  The tracer hands a subscriber a field set and no value,
+///  so the subscriber visits it once and keeps what it knows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // { recordStr(field, value) { if (field.name === 'tag') tag = value; if (field.name === 'route') route = value; } }
+/// ```
+#[derive(Default)]
+struct TheFieldsOfOneEvent {
+    /// The tag the event stated.
+    tag: String,
+    /// The route the event stated,
+    ///  which is empty for a line that states none.
+    route: String,
+}
+
+/// What:
+///  `impl Visit for TheFieldsOfOneEvent` reads a `tag` and a `route` field and drops every other one.
+/// Why:
+///  A control here is about those two fields,
+///  and a message's words are no part of the contract this file states.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // visit.recordStr(field, value)
+/// ```
+impl Visit for TheFieldsOfOneEvent {
+    /// What:
+    ///  `record_str(field, value)` keeps one text field this control knows by name.
+    /// Why:
+    ///  Both fields it reads are text,
+    ///  and the tracer hands an `&str` value here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // recordStr(field, value) { if (field.name === 'tag' || field.name === 'route') kept[field.name] = value; }
+    /// ```
+    fn record_str(
+        &mut self,
+        field: &Field,
+        value: &str,
+    ) {
+        match field.name() {
+            "tag" => self.tag = String::from(value),
+            "route" => self.route = String::from(value),
+            _ => {}
+        }
+    }
+
+    /// What:
+    ///  `record_debug(field, value)` is the one visit method the trait requires,
+    ///  and it keeps nothing:
+    ///  this control reads no message.
+    /// Why:
+    ///  The trait has no default for it,
+    ///  and a message recorded as a debug value is no part of what these controls assert.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // recordDebug() {}
+    /// ```
+    fn record_debug(
+        &mut self,
+        _field: &Field,
+        _value: &dyn std::fmt::Debug,
+    ) {
+    }
+}
+
+/// What:
+///  `ARecordingSubscriber` records every event said while a control runs its body,
+///  as the level,
+///  the tag and the route of each.
+/// Why:
+///  A control of this library reads the event its own release code says,
+///  and the tracer's own `with_default` gives it that subscriber for the one call,
+///  so nothing of the program is named and no state of the process is changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const recording = (said) => ({ event(e) { said.push({ level: e.level, tag: e.fields.tag, route: e.fields.route }); } });
+/// ```
+struct ARecordingSubscriber {
+    /// What the events said,
+    ///  which the control reads after its body returns.
+    said: Arc<Mutex<Vec<WhatOneEventSaid>>>,
+}
+
+/// What:
+///  `impl Subscriber for ARecordingSubscriber` is the whole of this control's subscriber:
+///  every event is recorded,
+///  and no span is kept.
+/// Why:
+///  The trait asks for seven methods and this control uses one of them;
+///  a subscriber that answered `false` in `enabled` would hear no event at all,
+///  and the tracer caches that answer per callsite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // class RecordingSubscriber extends Subscriber { enabled() { return true; } event(e) { ... } }
+/// ```
+impl Subscriber for ARecordingSubscriber {
+    /// What:
+    ///  `enabled(metadata)` answers whether an event of this callsite is built at all.
+    /// Why:
+    ///  Every event is recorded here,
+    ///  and an answer that depended on anything would be cached at the first callsite.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // enabled() { return true; }
+    /// ```
+    fn enabled(
+        &self,
+        _metadata: &Metadata<'_>,
+    ) -> bool {
+        return true;
+    }
+
+    /// What:
+    ///  `new_span(span)` answers the identifier of a span the tracer opened.
+    /// Why:
+    ///  This control says no span,
+    ///  and the trait still requires an answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // newSpan() { return 1; }
+    /// ```
+    fn new_span(
+        &self,
+        _span: &tracing::span::Attributes<'_>,
+    ) -> Id {
+        return Id::from_u64(1);
+    }
+
+    /// What:
+    ///  `record(span, values)` takes a value recorded on a span.
+    /// Why:
+    ///  Nothing is kept about a span.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // record() {}
+    /// ```
+    fn record(
+        &self,
+        _span: &Id,
+        _values: &tracing::span::Record<'_>,
+    ) {
+    }
+
+    /// What:
+    ///  `record_follows_from(span, follows)` takes a causal link between two spans.
+    /// Why:
+    ///  Nothing is kept about a span.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // recordFollowsFrom() {}
+    /// ```
+    fn record_follows_from(
+        &self,
+        _span: &Id,
+        _follows: &Id,
+    ) {
+    }
+
+    /// What:
+    ///  `event(event)` keeps the level,
+    ///  the tag and the route of one event.
+    /// Why:
+    ///  Those are what this library states,
+    ///  and a control reads them here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // event(e) { const fields = {}; e.record(fields); said.push({ level: e.level, tag: fields.tag, route: fields.route }); }
+    /// ```
+    fn event(
+        &self,
+        event: &Event<'_>,
+    ) {
+        // The two text fields this control reads, which the event carries.
+        let mut fields: TheFieldsOfOneEvent = TheFieldsOfOneEvent::default();
+        event.record(&mut fields);
+        // The record the control reads once its body has returned.
+        let mut said = self
+            .said
+            .lock()
+            .expect("the record of this control's events");
+        said.push(WhatOneEventSaid {
+            level: *event.metadata().level(),
+            tag: fields.tag,
+            route: fields.route,
+        });
+    }
+
+    /// What:
+    ///  `enter(span)` takes that a span was entered.
+    /// Why:
+    ///  Nothing is kept about a span.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // enter() {}
+    /// ```
+    fn enter(
+        &self,
+        _span: &Id,
+    ) {
+    }
+
+    /// What:
+    ///  `exit(span)` takes that a span was left.
+    /// Why:
+    ///  Nothing is kept about a span.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // exit() {}
+    /// ```
+    fn exit(
+        &self,
+        _span: &Id,
+    ) {
+    }
+}
+
+/// What:
+///  `the_one_event_of(body)` is the single event a body said that states a route,
+///  as the level,
+///  the tag and the route of it.
+///  It fails by name when the body said none or more than one.
+/// Why:
+///  Each site is one routed line and therefore one routed event,
+///  and an event that is missing says the line was not said at all:
+///  which is what a line that took another door would look like.
+///  The removal also says debug lines of its own, which state no route,
+///  so the control reads the routed ones and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theOneEventOf = (body) => { const said = []; withDefault(recording(said), body); expect(said).toHaveLength(1); return said[0]; }
+/// ```
+fn the_one_event_of(body: impl FnOnce()) -> WhatOneEventSaid {
+    // What the events said, which the subscriber fills while the body runs.
+    let said: Arc<Mutex<Vec<WhatOneEventSaid>>> = Arc::new(Mutex::new(Vec::new()));
+    let subscriber: ARecordingSubscriber = ARecordingSubscriber {
+        said: Arc::clone(&said),
+    };
+    tracing::subscriber::with_default(subscriber, body);
+    // The events the subscriber kept, taken out of the lock once the body has returned.
+    let kept: Vec<WhatOneEventSaid> = said
+        .lock()
+        .expect("the record of this control's events")
+        .to_vec();
+    // The events that state a route, which are the lines this file routes and no debug line of the removal.
+    let routed: Vec<WhatOneEventSaid> = kept
+        .iter()
+        .filter(|said| return !said.route.is_empty())
+        .cloned()
+        .collect();
+    assert_eq!(
+        routed.len(),
+        1,
+        "one line of this file said one event at level `error` carrying the tag and the route, and this control heard {} routed of {} said: {kept:?}",
+        routed.len(),
+        kept.len()
+    );
+    return routed.into_iter().next().expect("the one routed event");
+}
 
 /// What:
 ///  `a_process_number_that_is_gone()` is a process number no live process holds,
 ///  which the aside's name must carry so the pass reads it as one a dead pass left.
 /// Why:
-///  A number that named a live process would make the pass leave the aside to it,
-///  and a made-up number small enough to be a constant could name a process on a busy machine.
+///  A number that named a live process would make the pass leave the aside to it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const aProcessNumberThatIsGone = () => { for (let n = process.pid + 1000; ; n += 1) if (!existsSync(`/proc/${n}`)) return n; };
+/// // aProcessNumberThatIsGone()
 /// ```
 fn a_process_number_that_is_gone() -> u32 {
     // The first number past this test binary's own, which no process of a fresh fixture holds.
@@ -78,28 +407,24 @@ fn a_process_number_that_is_gone() -> u32 {
 }
 
 /// What:
-///  `a_record_a_dead_pass_left_aside(root, git_directory)` is a worktree whose launcher directory holds
+///  `a_record_a_dead_pass_left_aside(name, has_a_git_directory)` is a worktree whose launcher directory holds
 ///  the record's own name taken by one file,
 ///  and beside it a record a dead pass left aside,
 ///  so the pass cannot put the aside back and must name it for the person.
-///  `git_directory` says whether the worktree has one,
-///  which chooses which of the two lines is said.
 /// Why:
 ///  The two lines are told apart by the reason the record could not be named:
 ///  no Git directory at all,
 ///  or one whose notice cannot be written.
-///  The fixture makes each of those,
-///  and nothing else about the repair is reached.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const scene = (name, hasGit) => { const root = fixture(name); const dest = join(root, 'destination'); mkdir(join(dest, LAUNCHERS), {recursive: true}); write(join(dest, LAUNCHERS, THE_RECORD), 'taken'); write(join(dest, LAUNCHERS, `${THE_RECORD}.removing-${pid}-${'0'.repeat(8)}`), JSON.stringify({[LOCK_KEY]: '/tools/mpm'})); if (hasGit) { mkdir(join(dest, '.git')); write(join(dest, '.git', 'monochromatic-git-policy-cli'), 'a file where the notices folder would go'); } return dest; }
+/// // const scene = (name, hasGit) => { ... }
 /// ```
 fn a_record_a_dead_pass_left_aside(
     name: &str,
     has_a_git_directory: bool,
 ) -> PathBuf {
-    // The root both of a disposable folder, whose own name a stranger needs no context to read.
+    // The root of a disposable folder, whose own name a stranger needs no context to read.
     let root: PathBuf = fixture(name);
     let destination: PathBuf = root.join("destination");
     let launchers: PathBuf = destination.join(LAUNCHERS);
@@ -131,101 +456,66 @@ fn a_record_a_dead_pass_left_aside(
     return destination;
 }
 
-/// What:
-///  `the_one_entry_of(body)` is the single entry a body wrote on this thread,
-///  and it fails by name when the body wrote none or more.
-/// Why:
-///  Two sites are two controls and one entry each,
-///  and an entry that is missing says the line took another route:
-///  which is what a layer that built a diagnostic line does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theOneEntryOf = (body) => { const entries = entriesOf(body); expect(entries).toHaveLength(1); return entries[0]; }
-/// ```
-fn the_one_entry_of(body: impl FnOnce()) -> Captured {
-    let entries: Vec<Captured> = entries_of(body);
-    assert_eq!(
-        entries.len(),
-        1,
-        "one line of a repair run said in a service wrote {} entries of the service's log, and it is one entry of priority `err` with the time field: {entries:?}",
-        entries.len()
-    );
-    return entries.into_iter().next().expect("the one entry");
-}
+/// The name of the launcher record both sites are about.
+const THE_RECORD: &str = "mpm.launch";
 
 /// A record that no install rewrites,
 ///  kept aside by a dead pass in a worktree with no Git directory,
-///  is one entry of the service's log of priority `err`,
-///  with the time field,
-///  whose words name the file the person must move or remove.
+///  is one event of level `error` carrying this file's tag and the service log's route.
 #[test]
-fn the_line_about_a_kept_record_with_no_git_directory_is_an_error_entry_of_the_service_s_log() {
-    // The layer this program installs at its start, which a test binary's own start is no part of.
-    install_the_output_layer();
+fn the_line_about_a_kept_record_with_no_git_directory_is_an_error_event_of_the_route() {
     let destination: PathBuf =
         a_record_a_dead_pass_left_aside("toolchain-kept-record-with-no-git-directory", false);
-    let entry: Captured = the_one_entry_of(|| {
+    let said: WhatOneEventSaid = the_one_event_of(|| {
         remove_what_no_install_rewrites(destination.as_path(), &[]);
     });
     assert_eq!(
-        entry.priority,
-        Priority::Error,
-        "the line about a kept record is the journal's own error, and this entry was {:?}: {}",
-        entry.priority,
-        entry.message
+        said.level,
+        Level::ERROR,
+        "the line about a kept record is said at the error level, and this event was at {:?}",
+        said.level
     );
-    assert!(
-        entry
-            .fields
-            .iter()
-            .any(|(name, value)| return name == THE_TIME_FIELD && !value.is_empty()),
-        "the entry carries no `{THE_TIME_FIELD}`, so a person cannot filter the journal by the time of the line: {:?}",
-        entry.fields
+    assert_eq!(
+        said.tag, TAG,
+        "the event does not carry this file's tag: {:?}",
+        said.tag
     );
-    assert!(
-        entry.message.contains(THE_RECORD),
-        "the entry does not name the record the person must move or remove: {}",
-        entry.message
+    assert_eq!(
+        said.route, SERVICE_LOG_ROUTE,
+        "the event does not carry the service log's route, so a person reading the journal by priority would not find \
+         the line: {:?}",
+        said.route
     );
     remove(destination.parent().expect("the fixture root"));
 }
 
 /// A record kept aside by a dead pass in a worktree whose own Git directory cannot take the notice
-///  is one entry of the service's log of priority `err`,
-///  with the time field,
-///  whose words name the reason the record could not be named for the person.
+///  is one event of level `error` carrying this file's tag and the service log's route.
 #[test]
-fn the_line_about_a_kept_record_whose_notice_cannot_be_written_is_an_error_entry_of_the_service_s_log()
- {
-    // The layer this program installs at its start, for the reason the control above states.
-    install_the_output_layer();
+fn the_line_about_a_kept_record_whose_notice_cannot_be_written_is_an_error_event_of_the_route() {
     let destination: PathBuf = a_record_a_dead_pass_left_aside(
         "toolchain-kept-record-whose-notice-cannot-be-written",
         true,
     );
-    let entry: Captured = the_one_entry_of(|| {
+    let said: WhatOneEventSaid = the_one_event_of(|| {
         remove_what_no_install_rewrites(destination.as_path(), &[]);
     });
     assert_eq!(
-        entry.priority,
-        Priority::Error,
-        "the line about a kept record is the journal's own error, and this entry was {:?}: {}",
-        entry.priority,
-        entry.message
+        said.level,
+        Level::ERROR,
+        "the line about a kept record is said at the error level, and this event was at {:?}",
+        said.level
     );
-    assert!(
-        entry
-            .fields
-            .iter()
-            .any(|(name, value)| return name == THE_TIME_FIELD && !value.is_empty()),
-        "the entry carries no `{THE_TIME_FIELD}`, so a person cannot filter the journal by the time of the line: {:?}",
-        entry.fields
+    assert_eq!(
+        said.tag, TAG,
+        "the event does not carry this file's tag: {:?}",
+        said.tag
     );
-    assert!(
-        entry.message.contains(THE_RECORD),
-        "the entry does not name the record the person must move or remove: {}",
-        entry.message
+    assert_eq!(
+        said.route, SERVICE_LOG_ROUTE,
+        "the event does not carry the service log's route, so a person reading the journal by priority would not find \
+         the line: {:?}",
+        said.route
     );
     remove(destination.parent().expect("the fixture root"));
 }

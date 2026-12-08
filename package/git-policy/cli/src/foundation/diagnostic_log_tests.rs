@@ -330,6 +330,84 @@ const THE_PROGRAMS_FIELD: &str = "monochromatic-git-policy-cli";
 /// ```
 const A_BOUND_NO_LINE_REACHES: std::time::Duration = std::time::Duration::from_millis(250);
 
+/// The variable that marks the child of the fall-back control.
+const ROUTE_WITHOUT_AN_ENTRY_CHILD: &str = "CLI_GIT_ROUTE_WITHOUT_AN_ENTRY_CHILD";
+
+/// The words the fall-back control's event says,
+///  which the parent reads in the child's standard error.
+const ROUTE_WITHOUT_AN_ENTRY_MESSAGE: &str = "a kept record could not be named for the person";
+
+/// What:
+///  The body the fall-back control's parent starts:
+///  it installs the layer and says one error event that asks for the service log's route,
+///  in a process that states no function for that route.
+/// Why:
+///  The stated function is the program's,
+///  and this child's start is no `main`;
+///  a routed line must not be lost there,
+///  it must be said as the plain diagnostic line.
+/// Run without the child's variable it returns at once and checks nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!env.CLI_GIT_ROUTE_WITHOUT_AN_ENTRY_CHILD) return; installTheOutputLayer(); tracing.error({ tag: LAYER_TAG, message: ROUTE_WITHOUT_AN_ENTRY_MESSAGE, route: THE_SERVICE_LOG_ROUTE });
+/// ```
+#[test]
+fn child_says_a_routed_line_in_a_process_that_states_no_entry() {
+    if std::env::var_os(ROUTE_WITHOUT_AN_ENTRY_CHILD).is_none() {
+        return;
+    }
+    // The layer, and no function for the route: this process states none, as a fuzz target's or a library child's
+    //  start states none.
+    install_the_output_layer();
+    tracing::error!(
+        tag = LAYER_TAG,
+        message = ROUTE_WITHOUT_AN_ENTRY_MESSAGE,
+        route = THE_SERVICE_LOG_ROUTE
+    );
+}
+
+/// What:
+///  The fall-back's control:
+///  a line that asks for the service log's route in a process that stated no function for it says the plain
+///  diagnostic line,
+///  and loses nothing.
+/// Why:
+///  A process that installs the layer and states no entry is a test binary's child and a fuzz target,
+///  and a routed line there must still reach the person rather than vanish:
+///  the control reads the child's standard error for the line the builder builds for that very event.
+///  It runs in a child of its own because the stated function and the layer are stated once for a process,
+///  and another control of this suite states the function (`repair/package_repair_toolchain_copy_removal_tests.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runChild('child_says_a_routed_line_in_a_process_that_states_no_entry').stderr).toMatch(new RegExp(`^\\[error\\] \\[[^\\]]+\\] \\[${LAYER_TAG}\\] ${ROUTE_WITHOUT_AN_ENTRY_MESSAGE}$`, 'm'));
+/// ```
+#[test]
+fn a_routed_line_in_a_process_that_states_no_entry_says_the_plain_diagnostic_line() {
+    let path: String = a_child_runs("child_says_a_routed_line_in_a_process_that_states_no_entry");
+    let environment: Vec<(&str, &std::ffi::OsStr)> =
+        vec![(ROUTE_WITHOUT_AN_ENTRY_CHILD, std::ffi::OsStr::new("1"))];
+    // The child's pass is this control's assertion; what this reads is its standard error.
+    let output: std::process::Output =
+        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+            exact_test: path.as_str(),
+            environment: environment.as_slice(),
+            cleared_environment: &["MONOCHROMATIC_WARN", "MONOCHROMATIC_VERBOSE"],
+            ..crate::testing::child_test_process::ChildTest::default()
+        });
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    let found: Option<&str> = said.lines().find(|line| {
+        return line.starts_with("[error] ")
+            && line.contains(format!("[{LAYER_TAG}]").as_str())
+            && line.ends_with(ROUTE_WITHOUT_AN_ENTRY_MESSAGE);
+    });
+    assert!(
+        found.is_some(),
+        "a routed line in a process that states no entry must say the plain diagnostic line, and the child's standard error held none: {said}"
+    );
+}
+
 /// A tab is a control character:
 ///  a line that kept it would let one record start a second column,
 ///  or reach a terminal as a cursor motion.
