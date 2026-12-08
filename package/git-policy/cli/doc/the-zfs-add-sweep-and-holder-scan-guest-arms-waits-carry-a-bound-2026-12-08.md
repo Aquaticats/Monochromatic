@@ -583,7 +583,7 @@ each now waited for under a bound.
 No `uses/` link is owed.
 `package/git-policy/cli/src/binary/` holds no `uses/` folder at this base:
 `ls -d package/git-policy/cli/src/binary/uses` answers `No such file or directory`,
-where 34 of the crate's source folders hold one.
+where 33 of the crate's source folders hold one.
 The folder rule reads a `uses/` folder against its code only where the folder has one,
 so this round's new imports inside `binary/` add no link.
 What the round does import from elsewhere is `git_policy_cli::process::…`
