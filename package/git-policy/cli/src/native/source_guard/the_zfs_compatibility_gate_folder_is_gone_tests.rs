@@ -93,7 +93,8 @@ fn folder_names_below(folder: &Path) -> Vec<String> {
 }
 
 /// What:
-///  The names of `folders` that are `name`, each once,
+///  The names of `folders` that are `name`,
+///  each once,
 ///  so an assertion can say whether a list holds one.
 /// Why:
 ///  The real reading and the planted arms ask the same question,
@@ -118,7 +119,8 @@ fn folders_named(
 ///  A line names its folders between `/` and blanks,
 ///  so `src/native/zfs_compatibility_gate` names the folder while
 ///  `zfs_compatibility_gate.rs` names a file and `the_zfs_kernel_gate` names neither:
-///  the rule matches folders, and a name is only one where a whole segment equals it.
+///  the rule matches folders,
+///  and a name is only one where a whole segment equals it.
 fn line_names_the_folder(
     line: &str,
     folder: &str,
