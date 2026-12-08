@@ -1,14 +1,12 @@
-# Dolphin 26.08.3 on KIO 6.32.0: a window off the session bus fails every file open with "Not connected to D-Bus server"
+# apparmor.d's dbus-session profile refuses a file descriptor from /var/mnt, so dbus-broker 37 drops the Dolphin window that sent it
 
 Status:
-diagnosis incomplete and unapproved.
-What is established:
-one Dolphin process had no session-bus connection while its sibling Dolphin processes still had theirs,
-and AppArmor did not cause it.
-What is open:
-why that connection closed.
-Investigated on 2026-12-08T07:41:29-05:00 by a Claude Code session;
+cause found and a local rule applied,
+unapproved and non-final.
+Investigated and fixed on 2026-12-08 by a Claude Code session;
 nobody else has checked this.
+The window that lost its bus connection was still open when this was written,
+so the restart that brings it back had not been checked.
 
 ## Symptom
 
@@ -22,8 +20,7 @@ Dec 08 07:37:47 cachyos-pc1 dolphin[1614774]: Failed to launch process as servic
 Dec 08 07:38:10 cachyos-pc1 dolphin[1614774]: Failed to launch process as service: "app-vlc@978b8d343f734caf99ff761c0deaba3a.service" "org.freedesktop.DBus.Error.Disconnected" "Not connected to D-Bus server"
 ```
 
-The same process failed at everything else that needs the session bus,
-which tells this apart from a launcher-only fault:
+The same process failed at everything else that needs the session bus:
 
 ```text
 Dec 08 07:33:22 cachyos-pc1 dolphin[1614774]: Some files could not be exported.  QDBusError("org.freedesktop.DBus.Error.Disconnected", "Not connected to D-Bus server")
@@ -32,125 +29,167 @@ Dec 08 07:33:57 cachyos-pc1 dolphin[1614774]: Failed to inhibit suspend for "org
 Dec 08 07:38:32 cachyos-pc1 dolphin[1614774]: failed to start transfer QDBusError("org.freedesktop.DBus.Error.Disconnected", "Not connected to D-Bus server")
 ```
 
-"Some files could not be exported" and "failed to start transfer" are what a drag out of that window logs.
-The first of these lines is 2026-12-08T07:33:22-05:00,
-and it is also the earliest line in the user journal (searched back 26 hours) containing "Not connected to D-Bus server";
-every such line came from that one process.
+The first of these lines,
+at 2026-12-08T07:33:22-05:00,
+is the earliest line containing "Not connected to D-Bus server" in the user journal (searched back 26 hours),
+and every such line came from that one process.
+The other six Dolphin processes stayed on the bus.
 
 ## Root cause
 
-### What the evidence establishes
+The chain,
+from the drag to the dead window:
 
-1.  The failing process was not on the session bus.
-    `busctl --user --list` named six of the seven running `dolphin` processes (pids 462376,
-    766668,
-    858172,
-    1827981,
-    2191305, 3903377) and not pid 1614774.
-    `ss --unix --processes --all` showed pid 1614774 holding connected sockets to `/run/dbus/system_bus_socket`,
-    `/run/user/1000/wayland-1`,
-    `/run/user/1000/pulse/native`
-    and `/run/systemd/journal/stdout`,
-    and none to `/run/user/1000/bus`.
-2.  It had been connected earlier in its life.
-    KIO picks its launch mode once per process,
-    over the session bus,
-    and falls back to forking when that query fails
-    ([`systemd/systemdprocessrunner.cpp:26-71`][systemdprocessrunner-cpp-26-71]):
+1.  A drag out of Dolphin exports the dragged files to the document portal
+    by sending an open descriptor for each file over the session bus
+    ([`kurlmimedata.cpp:353-370`][kurlmimedata-cpp-353-370]):
 
     ```cpp
-    // src/gui/systemd/systemdprocessrunner.cpp (kio v6.32.0)
-    QDBusConnection bus = QDBusConnection::sessionBus();
+    // src/lib/io/kurlmimedata.cpp (kcoreaddons v6.32.0)
+    auto reply = iface->AddFiles(transferId, pendingFds, {});
+    reply.waitForFinished();
+    if (reply.isError()) {
+        qCWarning(KCOREADDONS_DEBUG) << "Some files could not be exported. " << reply.error();
     // ...
-    if (systemdVersion.isNull()) {
-        qCWarning(KIO_GUI) << "Failed to determine systemd version, falling back to extremely legacy forking mode.";
-        return KProcessRunner::Forking;
-    }
+    const int fd = open(QFile::encodeName(path).constData(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
     // ...
-    static std::once_flag launchModeCalculated;
-    static KProcessRunner::LaunchMode launchMode = Forking;
-    std::call_once(launchModeCalculated, [] {
-        launchMode = calculateLaunchMode();
+    pendingFds << QDBusUnixFileDescriptor(fd);
     ```
 
-    The runner that logs "Failed to launch process as service" is only built when that cached mode is `SystemdAsService`
-    ([`kprocessrunner.cpp:67-76`][kprocessrunner-cpp-67-76]):
+2.  The user's bus daemon runs confined by the `dbus-session` profile in enforce mode
+    (`/proc/4981/attr/apparmor/current` reads `dbus-session (enforce)`).
+    That profile lets it read the files it is handed only under the home folder and `@{MOUNTS}`
+    (`/etc/apparmor.d/dbus-session:98-100`):
 
-    ```cpp
-    // src/gui/kprocessrunner.cpp (kio v6.32.0)
-    switch (SystemdProcessRunner::modeAvailable()) {
-    case KProcessRunner::SystemdAsService:
-        return new SystemdProcessRunner();
+    ```text
+    # /etc/apparmor.d/dbus-session
+      owner @{HOME}/** r,
+      owner @{att}/@{HOME}/** rk,
+      owner @{MOUNTS}/** r,
     ```
 
-    So the first launch in this process got an answer from systemd over the session bus,
-    and the connection closed some time after that.
-    The process's `DBUS_SESSION_BUS_ADDRESS` was `unix:path=/run/user/1000/bus`,
-    the same as a healthy sibling's (pid 1827981).
-3.  Once the session bus connection is gone,
-    Qt never reconnects it.
-    Qt's documentation for `QDBusConnection`
-    ([`qdbusconnection.cpp:50-51`][qdbusconnection-cpp-50-51]):
+    and `@{MOUNTS}` does not include `/var/mnt`
+    (`/etc/apparmor.d/tunables/multiarch.d/system:13-16`,
+    the same as upstream's [`system:13-16`][apparmord-system-13-16]):
+
+    ```text
+    # /etc/apparmor.d/tunables/multiarch.d/system
+    @{MOUNTDIRS}=/media/ @{run}/media/@{user}/ /mnt/
+    @{MOUNTS}=@{MOUNTDIRS}/*/ @{run}/user/@{uid}/gvfs/
+    ```
+
+    So when Dolphin sent a descriptor for a folder under `/var/mnt/encrypted`,
+    AppArmor refused it to the bus daemon,
+    in the same second as Dolphin's first error:
+
+    ```text
+    type=AVC msg=audit(1796733202.526:1246903): apparmor="DENIED" operation="file_receive" class="file" profile="dbus-session" name="/var/mnt/encrypted/old-nvme-live-files-2026-11-28/home/user/low/" pid=4981 comm="dbus-broker" requested_mask="r" denied_mask="r"
+    ```
+
+    AppArmor checks a passed descriptor only when the sender was confined;
+    a descriptor opened by an unconfined process counts as delegated and passes
+    ([`file.c:652-659`][apparmor-file-c-652-659]).
+    Dolphin runs under its own `dolphin` profile (complain mode),
+    so its descriptors are checked:
+
+    ```c
+    // security/apparmor/file.c (linux v7.3)
+    	 * Note: the test for !unconfined(flabel) is to handle file
+    	 *       delegation from unconfined tasks
+    	 */
+    	denied = request & ~fctx->allow;
+    	if (unconfined(label) || __file_is_delegated(flabel) ||
+    ```
+
+3.  The kernel drops a refused descriptor and marks the message's control data as truncated
+    ([`scm.c:396-420`][scm-c-396-420]):
+
+    ```c
+    // net/core/scm.c (linux v7.3)
+    	for (i = 0; i < fdmax; i++) {
+    		err = scm_recv_one_fd(scm->fp->fp[i], cmsg_data + i, o_flags, notrunc);
+    		if (err < 0)
+    			break;
+    	}
+    // ...
+    	if (i < scm->fp->count || (scm->fp->count && fdmax <= 0))
+    		msg->msg_flags |= MSG_CTRUNC;
+    ```
+
+4.  dbus-broker disconnects any client whose message arrives with `MSG_CTRUNC`,
+    by design ([`socket.c:598-634`][socket-c-598-634]):
+
+    ```c
+    // src/dbus/socket.c (dbus-broker v37)
+                     * However, FDs are also dropped if the security layer refused
+                     * the transmission of the FD in question. This means, if an
+                     * LSM refuses the D-Bus client to send us an FD, the FD is
+                     * just dropped and MSG_CTRUNC will be set. This can be
+                     * triggered by clients.
+    // ...
+                     * Our only possible way to deal with this is
+                     * to disconnect the client.
+                     */
+                    socket_close(socket);
+    ```
+
+    No journal line from the broker records the disconnect.
+
+5.  Qt never reconnects a lost bus connection
+    ([`qdbusconnection.cpp:50-51`][qdbusconnection-cpp-50-51]),
+    and every later call on it fails at once with Qt's constant text
+    ([`qdbusconnection.cpp:439-443`][qdbusconnection-cpp-439-443],
+    [`qdbusutil_p.h:143-144`][qdbusutil-p-h-143-144]):
 
     ```cpp
     // src/dbus/qdbusconnection.cpp (qtbase v6.12.1)
         Once disconnected, calling connectToBus() will not reestablish a
         connection, you must create a new QDBusConnection instance.
-    ```
-
-    Every later asynchronous call on the dead connection returns at once without touching a socket
-    ([`qdbusconnection.cpp:439-443`][qdbusconnection-cpp-439-443]):
-
-    ```cpp
-    // src/dbus/qdbusconnection.cpp (qtbase v6.12.1)
-    QDBusPendingCall QDBusConnection::asyncCall(const QDBusMessage &message, int timeout) const
-    {
+    // ...
         if (!d || !d->connection) {
             return QDBusPendingCall(nullptr); // null pointer -> disconnected
         }
-    ```
-
-    The error text is Qt's own constant
-    ([`qdbusutil_p.h:143-144`][qdbusutil-p-h-143-144]):
-
-    ```cpp
     // src/dbus/qdbusutil_p.h (qtbase v6.12.1)
-        inline QString disconnectedErrorMessage()
         { return QStringLiteral("Not connected to D-Bus server"); }
     ```
 
-4.  KIO does not fall back to forking when the transient-unit call fails.
-    The failure path logs and emits the error
-    ([`systemdprocessrunner.cpp:165-171`][systemdprocessrunner-cpp-165-171]
-    and [`systemdprocessrunner.cpp:255-259`][systemdprocessrunner-cpp-255-259]):
+6.  KIO picked its launch mode once,
+    over the session bus,
+    while the connection was alive,
+    and keeps it for the life of the process
+    ([`systemdprocessrunner.cpp:26-71`][systemdprocessrunner-cpp-26-71],
+    [`kprocessrunner.cpp:67-76`][kprocessrunner-cpp-67-76]).
+    In that mode a failed transient-unit call only reports the error;
+    it does not fall back to starting the program directly
+    ([`systemdprocessrunner.cpp:165-171`][systemdprocessrunner-cpp-165-171],
+    [`systemdprocessrunner.cpp:255-259`][systemdprocessrunner-cpp-255-259]):
 
     ```cpp
     // src/gui/systemd/systemdprocessrunner.cpp (kio v6.32.0)
+    static std::once_flag launchModeCalculated;
+    // ...
     if (reply.isError()) {
         qCWarning(KIO_GUI) << "Failed to launch process as service:" << m_serviceName << reply.error().name() << reply.error().message();
         return systemdError(reply.error().message());
     }
-    // ...
-    void SystemdProcessRunner::systemdError(const QString &message)
-    {
-        Q_EMIT error(message);
-        deleteLater();
-    }
     ```
 
-    Because the mode was cached as `SystemdAsService`,
-    the process keeps building this runner and every open fails the same way until the process exits.
+    So every file open from that window fails until the process exits.
+    The process had no `_KDE_APPLICATIONS_AS_*` override in its environment,
+    so the mode came from the bus query.
 
-### What is not known
+### The earlier reading was wrong
 
-Why the session-bus socket closed,
-and when.
-Neither side left a record found by the searches in "What does not work".
-The process logged nothing to the journal between its start
-(the first journal line naming its unit,
-`app-org.kde.dolphin@613ff54199f647ff8bf3e8254f696c84.service`,
-is at 2026-12-07T16:45:00-05:00)
-and the first failure at 2026-12-08T07:33:22-05:00.
+A first pass,
+committed as `8de0c2fe3d`,
+concluded that AppArmor was not the cause and that the cause was unknown.
+Every AppArmor search in that pass looked at the `dolphin` profile,
+at pid 1614774,
+or at records naming the bus socket's path.
+The refusal was recorded against the bus daemon's profile and pid (4981) and named the dragged folder,
+so none of those searches could match it.
+The six healthy Dolphin windows under the same profile ruled out Dolphin's profile,
+not AppArmor.
 
 ## Verification
 
@@ -158,203 +197,205 @@ and the first failure at 2026-12-08T07:33:22-05:00.
 
 - `qt6-base 6.12.1-1` (upstream tag `v6.12.1`,
   commit `5af1a37e31a869cd6eb8a73d82e2c71a450e6634`)
-- `kio 6.32.0-1.1` (upstream tag `v6.32.0`,
+- `kio 6.32.0-1.1` (tag `v6.32.0`,
   commit `4a93c0a703bd132da1628b73c22f4a5a08ae988f`)
+- `kcoreaddons 6.32.0-1.1` (tag `v6.32.0`,
+  commit `19b95cd96ca7d81e392661b463dbf55b3c7a9e79`)
 - `dolphin 26.08.3-1.1`
-- `dbus-broker 37-3.1` (upstream tag `v37`,
+- `dbus-broker 37-3.1` (tag `v37`,
   commit `e5b413f573b2c158bff88370944d571379977b7e`)
-- `apparmor 4.1.8-2.1`,
-  with the `dolphin` profile in complain mode
-- Kernel `7.3.6-3-cachyos`,
-  Plasma on Wayland
+- `apparmor 4.1.8-2.1`;
+  the apparmor.d profiles under `/etc/apparmor.d` belong to no package
+- Kernel `7.3.6-3-cachyos` (source cited at tag `v7.3`,
+  commit `c03c1a14507dfaf8b856c2608f9ac216021fc222`)
 
-### Harness: is a given Qt process still on the session bus
+### Harness
 
-```sh
-# Every connected peer is listed with its pid; a Qt process missing here has lost its session bus for good.
-busctl --user --list --no-pager | rg ' dolphin '
-# The process's unix sockets; a live session-bus client holds one whose peer is /run/user/1000/bus.
-ss --unix --processes --all | rg 'pid=1614774,'
-ss --unix --processes --all | rg ' <peer inode> '
+The probe sends one descriptor over the session bus to a name nobody owns,
+so nothing receives it and nothing changes;
+the bus daemon still has to receive the descriptor first:
+
+```py
+# send-one-fd-over-the-session-bus.py
+# Sends one file descriptor over the session bus to a name nobody owns, then reports whether the bus kept the connection.
+import os, sys
+from gi.repository import Gio, GLib
+path = sys.argv[1]
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+fd = os.open(path, os.O_RDONLY)
+fds = Gio.UnixFDList.new()
+fds.append(fd)
+os.close(fd)
+try:
+    bus.call_with_unix_fd_list_sync('org.example.FdProbeThatDoesNotExist', '/', 'org.example.FdProbe', 'Take',
+        GLib.Variant('(h)', (0,)), None, Gio.DBusCallFlags.NONE, 5000, fds, None)
+    print('reply: success')
+except GLib.Error as error:
+    print('reply error:', error.message)
+print('connection closed afterwards:', bus.is_closed())
 ```
 
-### Harness: which window belongs to a pid
+Run it confined like Dolphin;
+an unconfined run never reproduces,
+because of the delegation rule in step 2:
 
-KWin's scripting interface maps pids to window titles.
-The script prints to the `kwin_wayland` journal:
+```sh
+aa-exec --profile=dolphin -- python3 -I send-one-fd-over-the-session-bus.py /var/mnt/encrypted/Archive.sqfs
+sudo tail -n 2000 /var/log/audit/audit.log | grep --fixed-strings 'operation="file_receive"'
+```
+
+### Before the rule, 2026-12-08T08:00:26-05:00
+
+- Sender confined as `dolphin`,
+  file `/home/user/.bashrc`:
+  `ServiceUnknown: The name is not activatable`,
+  connection kept,
+  no denial.
+- Sender confined as `dolphin`,
+  file `/var/mnt/encrypted/Archive.sqfs`:
+  `The connection is closed`,
+  connection closed,
+  and `apparmor="DENIED" operation="file_receive" class="file" profile="dbus-session" name="/var/mnt/encrypted/Archive.sqfs" pid=4981`.
+- Sender unconfined,
+  either file:
+  `ServiceUnknown`,
+  connection kept,
+  no denial.
+
+### After the rule, 2026-12-08T08:00:47-05:00
+
+- Sender confined as `dolphin`,
+  both files:
+  `ServiceUnknown`,
+  connection kept,
+  no denial.
+
+## Verified workarounds
+
+### Widen the dbus-session profile for /var/mnt
+
+Applied at 2026-12-08T08:00:47-05:00 in a new `/etc/apparmor.d/local/dbus-session`,
+then `apparmor_parser --replace /etc/apparmor.d/dbus-session`:
+
+```text
+# /etc/apparmor.d/local/dbus-session (new; the file did not exist)
+owner /var/mnt/*/** r,
+```
+
+The rule mirrors the profile's own `owner @{MOUNTS}/** r,` for drives mounted under `/var/mnt/<name>/`.
+Tradeoffs:
+the bus daemon may now read the user's own files on every drive mounted there,
+not only `encrypted`;
+a file owned by another user under `/var/mnt` is still refused,
+and a drag of one still disconnects the window,
+just as it would under the home folder;
+a drive mounted anywhere else outside `@{MOUNTS}` still has this failure.
+The rule and its proof are also logged in
+[`cachyos-apparmor-enforcement-workload-tuning.md`](cachyos-apparmor-enforcement-workload-tuning.md).
+
+### Restart the window that lost its connection
+
+The rule prevents new disconnects but cannot reconnect a window already cut off.
+Close that window and open a new one;
+a new process opens its own connection on first use
+([`qdbusconnection.cpp:53-56`][qdbusconnection-cpp-53-56]).
+Tradeoff:
+its tabs and split views go with it,
+unless Dolphin is set to restore the previous session.
+Not yet checked:
+`busctl --user --list` should name the new pid,
+and a file should open from it.
+To find which window a pid belongs to,
+ask KWin through its scripting interface:
 
 ```js
 // list-dolphin-windows.js, loaded with org.kde.kwin.Scripting.loadScript and started with org.kde.kwin.Script.run
 const out = [];
 for (const w of workspace.windowList()) {
   if (w.resourceClass === 'org.kde.dolphin' || w.resourceClass === 'dolphin') {
-    const g = w.frameGeometry;
-    out.push({ pid: w.pid, caption: w.caption, output: w.output ? w.output.name : null, x: g.x, y: g.y, minimized: w.minimized });
+    out.push({ pid: w.pid, caption: w.caption, output: w.output ? w.output.name : null, minimized: w.minimized });
   }
 }
 print('DOLPHIN-WINDOWS ' + JSON.stringify(out));
 ```
 
-```sh
-id=$(dbus-send --session --print-reply --dest=org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript string:"$PWD/list-dolphin-windows.js" string:list-dolphin-windows | awk '/int32/ {print $2}')
-dbus-send --session --print-reply --dest=org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.run
-dbus-send --session --print-reply --dest=org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript string:list-dolphin-windows
-journalctl --user --since '-1min' | rg 'DOLPHIN-WINDOWS'
-```
-
-On 2026-12-08T07:45:25-05:00 pid 1614774 was a minimized window titled `Telegram Desktop — Dolphin` on output `DP-2`;
-a second window with the same title (pid 2191305,
-output `HDMI-A-2`) was healthy.
-
-### Processes on the bus
-
-- On the bus at 2026-12-08T07:41-05:00:
-  `dolphin` pids 462376,
-  766668,
-  858172,
-  1827981,
-  2191305, 3903377.
-- Not on the bus:
-  `dolphin` pid 1614774.
-
-### Calls that fail in the disconnected process
-
-All return `org.freedesktop.DBus.Error.Disconnected` with "Not connected to D-Bus server":
-
-- launching an application for a file (`StartTransientUnit` on the systemd user manager)
-- exporting dragged files to the document portal and starting the transfer
-- checking the job-progress API
-- inhibiting suspend during a move
-
-## Workarounds, not yet verified
-
-### Close the broken window and open a new one
-
-A new Dolphin process opens its own session-bus connection on first use
-(`sessionBus()` connections "are opened when first used",
-[`qdbusconnection.cpp:53-56`][qdbusconnection-cpp-53-56]).
-Tradeoff:
-the window's tabs and split views go with it unless Dolphin is set to restore the previous session at startup.
-Opening the file from another Dolphin window that is still on the bus works around it without closing anything.
-Status:
-neither had been run when this was written;
-the check is `busctl --user --list` naming the new pid,
-then opening a file from it.
+The script prints to the `kwin_wayland` journal.
 
 ## What does not work
 
-### AppArmor as the cause
+### Looking for the refusal under Dolphin's profile
 
-Excluded.
-The six healthy siblings run under the same `dolphin` profile in the same complain mode (`/proc/<pid>/attr/apparmor/current` reads `dolphin (complain)` for all seven),
-so the profile cannot tell the broken process apart from them.
-Across every file in `/var/log/audit/`
-(the oldest begins about 47 hours before the check,
-before the process started),
-pid 1614774 has 637 AppArmor records,
-all `apparmor="ALLOWED"` and all `class="file"`,
-from 2026-12-08T07:31:41-05:00 to 07:37:26-05:00.
-No AppArmor record names `/run/user/1000/bus`,
-and there is no `USER_AVC` record (the D-Bus mediation record) for any process.
-The profile's `deny` rules name only file paths
-(`@{efi}`,
-`/opt`,
-`/root`,
-hidden entries in `/tmp`,
-and through `abstractions/deny-sensitive-home` the keyring under `@{run}/user/@{uid}/keyring`),
-none of them the bus socket.
-An earlier pass of this investigation searched only for `apparmor="DENIED"`;
-that search could never match a complain-mode profile,
-which logs `ALLOWED`,
-so its empty result proved nothing on its own.
+Dolphin's `dolphin` profile is in complain mode,
+and its 637 AppArmor records for pid 1614774 are all `apparmor="ALLOWED"`.
+The refusal is on the receiving side,
+so search every profile's `operation="file_receive"` records,
+or every `DENIED` record in the minute of the first error.
 
-### dbus-broker disconnecting the peer for quota or protocol reasons
+### Reproducing from an unconfined shell
 
-No record found,
-and the emitter is unverified.
-dbus-broker 37 has catalog entries for disconnecting a peer that violated the protocol
-or could not receive a message it requested
-([`dbus-broker.catalog:34-49`][dbus-broker-catalog-34-49]).
-Neither message ID (`b209c0d9d1764ab38d13b8e00d1784d6`,
-`6fa70fa776044fa28be7a21daf42a108`) appears in the user or system journal at any time.
-But the user broker process (pid 4981) has no journal line of its own at all,
-only its launcher (`dbus-broker-launch`) does,
-so this absence does not prove the broker stayed silent.
-The user broker runs with very large quotas (`--max-bytes 100000000000000`),
-which makes a quota kick unlikely but not impossible.
+A descriptor opened by an unconfined process passes the bus daemon's profile
+whatever its path,
+so the probe must run under a confining profile (`aa-exec --profile=dolphin`).
 
-### Descriptor exhaustion
+### Bus quotas, descriptor exhaustion, a wrong bus address
 
-Excluded for now:
-the process held 37 descriptors against a soft limit of 1024 at the time of the check.
-That shows the state at the check,
-not at the moment of the disconnect.
-
-### A wrong bus address, or a process that never connected
-
-Excluded by the identical `DBUS_SESSION_BUS_ADDRESS` and by the cached `SystemdAsService` launch mode,
-both under "Root cause".
-
-## What to capture next time
-
-The evidence goes away when the window closes,
-so before closing a window that shows this:
-
-- `busctl --user --list --no-pager` and `ss --unix --processes --all` for the pid
-- `journalctl --user _PID=<pid>` in full,
-  and the broker's unit around the same time
-- `ls /proc/<pid>/fd | wc --lines` and `/proc/<pid>/limits`
-- what the window was doing when it last worked (a drag to another application,
-  a large copy,
-  a suspend and resume)
+Each was checked in the first pass and gave no sign:
+dbus-broker's quota and protocol-violation catalog messages
+([`dbus-broker.catalog:34-49`][dbus-broker-catalog-34-49]) appear nowhere in the journal,
+the process held 37 descriptors against a limit of 1024,
+and its `DBUS_SESSION_BUS_ADDRESS` matched a healthy window's.
 
 ## Upstream filing decision
 
-Decided 2026-12-08T07:41:29-05:00:
-nothing to file,
-because the cause has not been found.
-`.out-of-scope/` has no entry for Qt,
-KDE or dbus-broker.
+Decided 2026-12-08:
+nothing to file.
+`.out-of-scope/` has no entry for apparmor.d,
+dbus-broker,
+Qt or KDE.
 
 1.  Is it really upstream's fault?
-    Not shown.
-    Qt's no-reconnect behaviour is documented
-    ([`qdbusconnection.cpp:50-51`][qdbusconnection-cpp-50-51]),
-    and why the socket closed is unknown,
-    so no component is known to be at fault.
-    A narrower candidate exists:
-    KIO could fall back to forking when its cached systemd mode meets a disconnected bus,
-    but that only softens the symptom.
+    No.
+    dbus-broker disconnects on `MSG_CTRUNC` by design,
+    as its own comment explains.
+    apparmor.d's `@{MOUNTS}` lists the common mount folders,
+    and the profile includes `local/dbus-session` for site paths such as this machine's `/var/mnt`.
+    Qt's no-reconnect behaviour is documented.
+    The one candidate change is in KIO,
+    which could start the program directly when its cached systemd mode meets a closed bus,
+    but that would only hide this window's state.
 2.  Can upstream fix it?
-    Unknown until the cause is known.
-    The KIO fallback is within KIO's reach.
+    Not needed,
+    by constraint 1.
 3.  Do they support this use case?
-    Yes:
-    opening files from Dolphin is the core use.
+    Dolphin drags and opens files,
+    yes;
+    a mount folder outside `@{MOUNTS}` is a local layout.
 4.  Would the repository welcome our contribution?
-    Not checked;
-    KIO and Dolphin take reports on `bugs.kde.org`,
-    not GitHub issues.
+    Not checked,
+    since constraint 1 fails.
 5.  Will they likely fix it?
     Not checked.
 6.  Prototype?
     None,
-    since constraint 1 does not hold.
+    since constraint 1 fails.
 
-Duplicate search:
-one web search on 2026-12-08 for the launcher error text together with "Not connected to D-Bus server"
-found only a 2019 Debian report about running Dolphin as root without a session bus,
-which is a different cause.
-`bugs.kde.org` was not searched.
-No draft is kept,
-because there is nothing to report until the cause is found.
+Duplicate search,
+2026-12-08:
+`gh search issues --repo roddhjav/apparmor.d 'file_receive dbus-session'` returned nothing,
+and `gh search issues --repo roddhjav/apparmor.d 'var/mnt'` returned only issues about other profiles.
+No draft is kept.
 
-[systemdprocessrunner-cpp-26-71]: https://github.com/KDE/kio/blob/4a93c0a703bd132da1628b73c22f4a5a08ae988f/src/gui/systemd/systemdprocessrunner.cpp#L26-L71
+[apparmor-file-c-652-659]: https://github.com/torvalds/linux/blob/c03c1a14507dfaf8b856c2608f9ac216021fc222/security/apparmor/file.c#L652-L659
+[apparmord-system-13-16]: https://github.com/roddhjav/apparmor.d/blob/4d09f60e830a2c8a0ed4a56a7a804e8a679db460/apparmor.d/tunables/multiarch.d/system#L13-L16
+[dbus-broker-catalog-34-49]: https://github.com/bus1/dbus-broker/blob/e5b413f573b2c158bff88370944d571379977b7e/src/catalog/dbus-broker.catalog#L34-L49
 [kprocessrunner-cpp-67-76]: https://github.com/KDE/kio/blob/4a93c0a703bd132da1628b73c22f4a5a08ae988f/src/gui/kprocessrunner.cpp#L67-L76
-[qdbusconnection-cpp-50-51]: https://github.com/qt/qtbase/blob/5af1a37e31a869cd6eb8a73d82e2c71a450e6634/src/dbus/qdbusconnection.cpp#L50-L51
+[kurlmimedata-cpp-353-370]: https://github.com/KDE/kcoreaddons/blob/19b95cd96ca7d81e392661b463dbf55b3c7a9e79/src/lib/io/kurlmimedata.cpp#L353-L370
 [qdbusconnection-cpp-439-443]: https://github.com/qt/qtbase/blob/5af1a37e31a869cd6eb8a73d82e2c71a450e6634/src/dbus/qdbusconnection.cpp#L439-L443
+[qdbusconnection-cpp-50-51]: https://github.com/qt/qtbase/blob/5af1a37e31a869cd6eb8a73d82e2c71a450e6634/src/dbus/qdbusconnection.cpp#L50-L51
+[qdbusconnection-cpp-53-56]: https://github.com/qt/qtbase/blob/5af1a37e31a869cd6eb8a73d82e2c71a450e6634/src/dbus/qdbusconnection.cpp#L53-L56
 [qdbusutil-p-h-143-144]: https://github.com/qt/qtbase/blob/5af1a37e31a869cd6eb8a73d82e2c71a450e6634/src/dbus/qdbusutil_p.h#L143-L144
+[scm-c-396-420]: https://github.com/torvalds/linux/blob/c03c1a14507dfaf8b856c2608f9ac216021fc222/net/core/scm.c#L396-L420
+[socket-c-598-634]: https://github.com/bus1/dbus-broker/blob/e5b413f573b2c158bff88370944d571379977b7e/src/dbus/socket.c#L598-L634
 [systemdprocessrunner-cpp-165-171]: https://github.com/KDE/kio/blob/4a93c0a703bd132da1628b73c22f4a5a08ae988f/src/gui/systemd/systemdprocessrunner.cpp#L165-L171
 [systemdprocessrunner-cpp-255-259]: https://github.com/KDE/kio/blob/4a93c0a703bd132da1628b73c22f4a5a08ae988f/src/gui/systemd/systemdprocessrunner.cpp#L255-L259
-[qdbusconnection-cpp-53-56]: https://github.com/qt/qtbase/blob/5af1a37e31a869cd6eb8a73d82e2c71a450e6634/src/dbus/qdbusconnection.cpp#L53-L56
-[dbus-broker-catalog-34-49]: https://github.com/bus1/dbus-broker/blob/e5b413f573b2c158bff88370944d571379977b7e/src/catalog/dbus-broker.catalog#L34-L49
+[systemdprocessrunner-cpp-26-71]: https://github.com/KDE/kio/blob/4a93c0a703bd132da1628b73c22f4a5a08ae988f/src/gui/systemd/systemdprocessrunner.cpp#L26-L71
