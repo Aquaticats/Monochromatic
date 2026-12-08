@@ -25,7 +25,6 @@ use crate::invocation::real_git_candidate::{
     CandidateKind,
     classify_candidate,
 };
-use crate::invocation::real_git_resolution::RecordedGit;
 /// What:
 ///  `OsStr`/`OsString` are borrowed/owned operating-system text of raw OS bytes
 ///       (siblings `&str`/`String` must be UTF-8).
@@ -147,6 +146,32 @@ pub struct SearchedCandidate {
     pub path: PathBuf,
     /// The verdict about it.
     pub kind: CandidateKind,
+}
+
+/// What:
+///  The real Git a record names,
+///  with the verdict the `PATH` candidate checks gave it.
+/// Why:
+///   When the fallback is refused,
+///  the failure names the file the record was read from and the recorded path,
+///  so the person sees that the record was read and why it was not used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RecordedGit = { recordFile: string; candidate: SearchedCandidate };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RecordedGit {
+    /// What:
+    ///  The file the path was read from:
+    ///  the record beside the worktree's socket,
+    ///  or an earlier release's unit text.
+    /// Why:
+    ///  The failure names it,
+    ///  so a person can read the record and see what it holds.
+    pub record_file: PathBuf,
+    /// The recorded path and the verdict about it.
+    pub candidate: SearchedCandidate,
 }
 
 /// What:

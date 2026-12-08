@@ -187,6 +187,14 @@ and no row of it says whether a file has moved.
   the ledger `test_waits_not_yet_bounded.txt` holds no entry and the guard that reads it stands.
   Both are found by name and never by path,
   because round 7 moves every source folder.
+
+A note written on 2026-12-08:
+  the ledger is a folder of files now,
+  `source_guard/test_waits_not_yet_bounded/`,
+  one `.txt` file for each source folder,
+  and round 12 counts the entries of every file of it,
+  so the file named above and in the command's output above stood where the folder stands
+  (see `package/git-policy/cli/doc/the-ledger-of-unbounded-test-waits-is-one-file-for-each-source-folder-2026-12-08.md`).
 - Round 13,
   `split-program-leftovers`:
   the program's manifest keeps its binary,

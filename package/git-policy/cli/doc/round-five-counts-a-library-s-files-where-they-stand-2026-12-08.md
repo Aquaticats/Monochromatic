@@ -99,6 +99,9 @@ A manifest entry is counted under a fifth beginning the line prints,
 and each one is named by the manifest's path,
 the table and the entry's key,
 as `package/<job>/core-rust/Cargo.toml: [dependencies] program`.
+An entry whose inline table does not close on its own line writes its `package` key on a line below,
+where the reading takes it for another entry,
+so such an entry is counted among those that cannot be placed and is named the same way.
 The count of that beginning is printed only when the reading counted one,
 so a tree whose lifted packages hold no manifest prints the four beginnings a path may carry and its line reads as it
 did.
