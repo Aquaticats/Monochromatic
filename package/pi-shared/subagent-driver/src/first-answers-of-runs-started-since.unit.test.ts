@@ -187,212 +187,217 @@ function linesOfRead(read: Awaited<ReturnType<typeof readOf>>,): readonly string
 await describe({
   name: '',
   children: [
-    it({
-      name: 'prints an answer inside the bound as within it, and an answer past the bound as over it',
-      fn: async () => {
-        await using folder = await makeFolder();
+    describe({
+      name: 'the first answers of the runs started since a time',
+      children: [
+        it({
+          name: 'prints an answer inside the bound as within it, and an answer past the bound as over it',
+          fn: async () => {
+            await using folder = await makeFolder();
         /**
          The runs folder, which holds one run that answered inside the bound and one that answered past it.
          */
-        const runsFolder = join(folder.path, 'runs',);
+            const runsFolder = join(folder.path, 'runs',);
         /**
          The first answer inside the bound, and the first answer past it.
          */
-        const inside = BOUND - 1;
-        const over = BOUND + 1;
-        await writeRunFolder({
-          runsFolder,
-          name: 'inside-1',
-          lines: [
-            { t: 0, kind: 'turn_start', },
-            { t: inside, kind: 'assistant', stop: 'toolUse', },
-          ],
-        },);
-        await writeRunFolder({
-          runsFolder,
-          name: 'over-1',
-          lines: [
-            { t: 0, kind: 'turn_start', },
-            { t: over, kind: 'assistant', stop: 'toolUse', },
-          ],
-        },);
+            const inside = BOUND - 1;
+            const over = BOUND + 1;
+            await writeRunFolder({
+              runsFolder,
+              name: 'inside-1',
+              lines: [
+                { t: 0, kind: 'turn_start', },
+                { t: inside, kind: 'assistant', stop: 'toolUse', },
+              ],
+            },);
+            await writeRunFolder({
+              runsFolder,
+              name: 'over-1',
+              lines: [
+                { t: 0, kind: 'turn_start', },
+                { t: over, kind: 'assistant', stop: 'toolUse', },
+              ],
+            },);
         /**
          The reading of the two.
          */
-        const read = await readOf({ runsFolder, since: 0, },);
+            const read = await readOf({ runsFolder, since: 0, },);
         /**
          The lines, oldest first.
          */
-        const lines = linesOfRead(read,);
-        expect(lines,).toHaveLength(2,);
-        expect(lines[0],).toBe(
-          `${new Date((await stat(join(runsFolder, 'inside-1', FEED_FILE_NAME,),)).birthtimeMs,)
+            const lines = linesOfRead(read,);
+            expect(lines,).toHaveLength(2,);
+            expect(lines[0],).toBe(
+              `${new Date((await stat(join(runsFolder, 'inside-1', FEED_FILE_NAME,),)).birthtimeMs,)
             .toISOString()}\tinside-1\tfirst answer ${String(inside,)} ms, within the bound of ${String(BOUND,)} ms`,
-        );
-        expect(lines[1],).toContain(`over-1\tfirst answer ${String(over,)} ms, over the bound of ${String(BOUND,)} ms`,);
-      },
-    },),
-    it({
-      name: 'says in one line that a run with no answer gave none, and says how long one still going has been up',
-      fn: async () => {
-        await using folder = await makeFolder();
+            );
+            expect(lines[1],).toContain(`over-1\tfirst answer ${String(over,)} ms, over the bound of ${String(BOUND,)} ms`,);
+          },
+        },),
+        it({
+          name: 'says in one line that a run with no answer gave none, and says how long one still going has been up',
+          fn: async () => {
+            await using folder = await makeFolder();
         /**
          The runs folder, which holds a run still going, one that ended before it answered, and one whose first assistant line is a
          model error.
          */
-        const runsFolder = join(folder.path, 'runs',);
+            const runsFolder = join(folder.path, 'runs',);
         /**
          How long the run still going has been up, which is past the bound.
          */
-        const up = BOUND * 2;
-        await writeRunFolder({
-          runsFolder,
-          name: 'going-1',
-          lines: [
-            { t: 0, kind: 'prompt_sent', },
-            { t: 1, kind: 'turn_start', },
-          ],
-        },);
-        await writeRunFolder({
-          runsFolder,
-          name: 'ended-1',
-          lines: [{ t: 0, kind: 'prompt_sent', },],
-          endReason: 'pi-exited-before-prompt',
-        },);
+            const up = BOUND * 2;
+            await writeRunFolder({
+              runsFolder,
+              name: 'going-1',
+              lines: [
+                { t: 0, kind: 'prompt_sent', },
+                { t: 1, kind: 'turn_start', },
+              ],
+            },);
+            await writeRunFolder({
+              runsFolder,
+              name: 'ended-1',
+              lines: [{ t: 0, kind: 'prompt_sent', },],
+              endReason: 'pi-exited-before-prompt',
+            },);
         /**
          The reading, whose clock is far enough past the start that the run going has waited over the bound.
          */
-        const read = await readOf({
-          runsFolder,
-          since: 0,
-          now: function twoBoundsLater() {
-            return Date.now() + up;
-          },
-        },);
+            const read = await readOf({
+              runsFolder,
+              since: 0,
+              now: function twoBoundsLater() {
+                return Date.now() + up;
+              },
+            },);
         /**
          The lines of the three.
          */
-        const lines = linesOfRead(read,);
-        expect(lines,).toHaveLength(2,);
-        expect(lines[0],).toContain('going-1\tno answer yet, up ',);
-        expect(lines[0],).toContain(`, over the bound of ${String(BOUND,)} ms`,);
-        expect(lines[1],).toContain('ended-1\tno answer, and the run ended: list-runs-that-ended-since names when and how it ended',);
-      },
-    },),
-    it({
-      name: 'leaves out a run folder older than the time given, and its count is not in the summary line',
-      fn: async () => {
-        await using folder = await makeFolder();
+            const lines = linesOfRead(read,);
+            expect(lines,).toHaveLength(2,);
+            expect(lines[0],).toContain('going-1\tno answer yet, up ',);
+            expect(lines[0],).toContain(`, over the bound of ${String(BOUND,)} ms`,);
+            expect(lines[1],).toContain('ended-1\tno answer, and the run ended: list-runs-that-ended-since names when and how it ended',);
+          },
+        },),
+        it({
+          name: 'leaves out a run folder older than the time given, and its count is not in the summary line',
+          fn: async () => {
+            await using folder = await makeFolder();
         /**
          The runs folder, whose older run is written before the time the caller gives and whose newer one is written after it.
          */
-        const runsFolder = join(folder.path, 'runs',);
-        await writeRunFolder({
-          runsFolder,
-          name: 'older-1',
-          lines: [{ t: BOUND, kind: 'assistant', stop: 'toolUse', },],
-        },);
+            const runsFolder = join(folder.path, 'runs',);
+            await writeRunFolder({
+              runsFolder,
+              name: 'older-1',
+              lines: [{ t: BOUND, kind: 'assistant', stop: 'toolUse', },],
+            },);
         /**
          The time the caller asks from, which is one millisecond after the older run's feed was made.
          */
-        const since = (await stat(join(runsFolder, 'older-1', FEED_FILE_NAME,),)).birthtimeMs + 1;
-        await wait(WAIT_FOR_A_LATER_CREATION_MILLISECONDS,);
-        await writeRunFolder({
-          runsFolder,
-          name: 'newer-1',
-          lines: [{ t: 1, kind: 'assistant', stop: 'toolUse', },],
-        },);
+            const since = (await stat(join(runsFolder, 'older-1', FEED_FILE_NAME,),)).birthtimeMs + 1;
+            await wait(WAIT_FOR_A_LATER_CREATION_MILLISECONDS,);
+            await writeRunFolder({
+              runsFolder,
+              name: 'newer-1',
+              lines: [{ t: 1, kind: 'assistant', stop: 'toolUse', },],
+            },);
         /**
          The moment the newer run's feed was made, which the reading prints.
          */
-        const startedAt = (await stat(join(runsFolder, 'newer-1', FEED_FILE_NAME,),)).birthtimeMs;
-        expect(startedAt,).toBeGreaterThan(since,);
+            const startedAt = (await stat(join(runsFolder, 'newer-1', FEED_FILE_NAME,),)).birthtimeMs;
+            expect(startedAt,).toBeGreaterThan(since,);
         /**
          The reading of the two.
          */
-        const read = await readOf({ runsFolder, since, },);
+            const read = await readOf({ runsFolder, since, },);
         /**
          The lines, which name the newer run alone.
          */
-        const lines = linesOfRead(read,);
-        expect(lines,).toEqual([
-          `${new Date(startedAt,)
+            const lines = linesOfRead(read,);
+            expect(lines,).toEqual([
+              `${new Date(startedAt,)
             .toISOString()}\tnewer-1\tfirst answer 1 ms, within the bound of ${String(BOUND,)} ms`,
-        ],);
-        expect(
-          packageEntry.firstAnswersSummaryLineOf({ read, since, boundMilliseconds: BOUND, },),
-        ).toBe(`1 Pi run started since ${new Date(since,).toISOString()}: 1 answered, slowest 1 ms, 0 over the bound of ${
+            ],);
+            expect(
+              packageEntry.firstAnswersSummaryLineOf({ read, since, boundMilliseconds: BOUND, },),
+            ).toBe(`1 Pi run started since ${new Date(since,).toISOString()}: 1 answered, slowest 1 ms, 0 over the bound of ${
           String(BOUND,)
         } ms`,);
-      },
-    },),
-    it({
-      name: 'says what it left out when a name in the runs folder is not a run, and reads the runs beside it',
-      fn: async () => {
-        await using folder = await makeFolder();
+          },
+        },),
+        it({
+          name: 'says what it left out when a name in the runs folder is not a run, and reads the runs beside it',
+          fn: async () => {
+            await using folder = await makeFolder();
         /**
          The runs folder, which holds a batch list, a folder that was a run and holds no feed, one run, and a run folder whose feed
          is not written yet.
          */
-        const runsFolder = join(folder.path, 'runs',);
-        await mkdir(join(runsFolder, 'was-a-run-1',), { recursive: true, },);
+            const runsFolder = join(folder.path, 'runs',);
+            await mkdir(join(runsFolder, 'was-a-run-1',), { recursive: true, },);
         /**
          The time the caller asks from, which is one millisecond after the folder that holds no feed was made.
          */
-        const since = (await stat(join(runsFolder, 'was-a-run-1',),)).birthtimeMs + 1;
-        await wait(WAIT_FOR_A_LATER_CREATION_MILLISECONDS,);
-        await writeRunFolder({
-          runsFolder,
-          name: 'a-run-1',
-          lines: [{ t: 1, kind: 'assistant', stop: 'toolUse', },],
-        },);
-        await mkdir(join(runsFolder, 'feed-not-written-1',), { recursive: true, },);
-        await writeFile(join(runsFolder, 'a-batch.json',), '[]\n',);
+            const since = (await stat(join(runsFolder, 'was-a-run-1',),)).birthtimeMs + 1;
+            await wait(WAIT_FOR_A_LATER_CREATION_MILLISECONDS,);
+            await writeRunFolder({
+              runsFolder,
+              name: 'a-run-1',
+              lines: [{ t: 1, kind: 'assistant', stop: 'toolUse', },],
+            },);
+            await mkdir(join(runsFolder, 'feed-not-written-1',), { recursive: true, },);
+            await writeFile(join(runsFolder, 'a-batch.json',), '[]\n',);
         /**
          The reading of that runs folder.
          */
-        const read = await readOf({ runsFolder, since, },);
+            const read = await readOf({ runsFolder, since, },);
         /**
          The lines of the runs it read, and the line saying what it left out.
          */
-        const lines = linesOfRead(read,);
-        expect(read.runs,).toHaveLength(1,);
-        expect(lines,).toHaveLength(1,);
-        expect(lines[0],).toContain('a-run-1\tfirst answer 1 ms, within the bound of ');
-        expect(packageEntry.leftOutLineOf({ leftOut: read.leftOut, },),)
-          .toBe('left out 1 name of the runs folder because it is no folder, so it is no run: a-batch.json\n'
-            + 'left out 1 name of the runs folder because its folder holds no feed yet, so no start of it can be read: '
-            + 'feed-not-written-1',);
-        expect(
-          packageEntry.firstAnswersSummaryLineOf({ read, since, boundMilliseconds: BOUND, },),
-        ).toContain('1 Pi run started since ',);
-      },
-    },),
-    it({
-      name: 'says a feed it could not read as such, and never counts that run as answered',
-      fn: async () => {
-        await using folder = await makeFolder();
+            const lines = linesOfRead(read,);
+            expect(read.runs,).toHaveLength(1,);
+            expect(lines,).toHaveLength(1,);
+            expect(lines[0],).toContain('a-run-1\tfirst answer 1 ms, within the bound of ');
+            expect(packageEntry.leftOutLineOf({ leftOut: read.leftOut, },),)
+              .toBe('left out 1 name of the runs folder because it is no folder, so it is no run: a-batch.json\n'
+                + 'left out 1 name of the runs folder because its folder holds no feed yet, so no start of it can be read: '
+                + 'feed-not-written-1',);
+            expect(
+              packageEntry.firstAnswersSummaryLineOf({ read, since, boundMilliseconds: BOUND, },),
+            ).toContain('1 Pi run started since ',);
+          },
+        },),
+        it({
+          name: 'says a feed it could not read as such, and never counts that run as answered',
+          fn: async () => {
+            await using folder = await makeFolder();
         /**
          The runs folder, which holds one run whose feed is a folder rather than a file.
          */
-        const runsFolder = join(folder.path, 'runs',);
-        await mkdir(join(runsFolder, 'unreadable-1', FEED_FILE_NAME,), { recursive: true, },);
+            const runsFolder = join(folder.path, 'runs',);
+            await mkdir(join(runsFolder, 'unreadable-1', FEED_FILE_NAME,), { recursive: true, },);
         /**
          The reading of it.
          */
-        const read = await readOf({ runsFolder, since: 0, },);
+            const read = await readOf({ runsFolder, since: 0, },);
         /**
          Its one line, which says the feed could not be read and names the operating system's own answer.
          */
-        const lines = linesOfRead(read,);
-        expect(lines,).toHaveLength(1,);
-        expect(lines[0],).toContain('unreadable-1\tno answer read: the feed could not be read (EISDIR)',);
-        expect(
-          packageEntry.firstAnswersSummaryLineOf({ read, since: 0, boundMilliseconds: BOUND, },),
-        ).toBe(`1 Pi run started since 1970-01-01T00:00:00.000Z: 0 answered, slowest none, 0 over the bound of ${
+            const lines = linesOfRead(read,);
+            expect(lines,).toHaveLength(1,);
+            expect(lines[0],).toContain('unreadable-1\tno answer read: the feed could not be read (EISDIR)',);
+            expect(
+              packageEntry.firstAnswersSummaryLineOf({ read, since: 0, boundMilliseconds: BOUND, },),
+            ).toBe(`1 Pi run started since 1970-01-01T00:00:00.000Z: 0 answered, slowest none, 0 over the bound of ${
           String(BOUND,)
         } ms`,);
-      },
+          },
+        },),
+      ],
     },),
   ],
 },);
