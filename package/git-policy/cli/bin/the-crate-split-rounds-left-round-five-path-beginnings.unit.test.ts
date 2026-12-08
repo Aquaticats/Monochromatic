@@ -469,10 +469,10 @@ await describe({
         },);
         expect(reading.done,).toBe(true,);
         expect(reading.read.count,).toBe(2,);
-        expect(reading.reason,).toContain('1 paths in library files (crate::0, super::1, self::0)',);
-        expect(reading.reason,).toContain('0 name the program (crate::0, super::0, self::0)',);
+        expect(reading.reason,).toContain('1 paths in library files (crate::0, super::1, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('0 name the program (crate::0, super::0, self::0, a crate name::0)',);
         expect(reading.reason,).toContain(
-          '1 name the file\'s own crate, which is not counted (crate::0, super::1, self::0)',
+          '1 name the file\'s own crate, which is not counted (crate::0, super::1, self::0, a crate name::0)',
         );
       },
     },),
@@ -504,7 +504,7 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('1 name the program (crate::0, super::1, self::0)',);
+        expect(reading.reason,).toContain('1 name the program (crate::0, super::1, self::0, a crate name::0)',);
         expect(reading.reason,).toContain('first: one_module/reaching.rs: super::ONE',);
       },
     },),
@@ -532,7 +532,7 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('2 name the program (crate::0, super::2, self::0)',);
+        expect(reading.reason,).toContain('2 name the program (crate::0, super::2, self::0, a crate name::0)',);
         expect(reading.reason,).toContain('of which 2 are entries of a brace list',);
       },
     },),
@@ -561,7 +561,7 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('2 name the program (crate::2, super::0, self::0)',);
+        expect(reading.reason,).toContain('2 name the program (crate::2, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -588,7 +588,7 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('1 name the program (crate::0, super::1, self::0)',);
+        expect(reading.reason,).toContain('1 name the program (crate::0, super::1, self::0, a crate name::0)',);
         expect(reading.reason,).toContain('of which 1 are entries of a brace list',);
       },
     },),
@@ -621,7 +621,7 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('1 name the program (crate::0, super::0, self::1)',);
+        expect(reading.reason,).toContain('1 name the program (crate::0, super::0, self::1, a crate name::0)',);
       },
     },),
 
@@ -664,7 +664,7 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('1 name the program (crate::0, super::1, self::0)',);
+        expect(reading.reason,).toContain('1 name the program (crate::0, super::1, self::0, a crate name::0)',);
       },
     },),
 
@@ -691,7 +691,7 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('2 name the program (crate::0, super::2, self::0)',);
+        expect(reading.reason,).toContain('2 name the program (crate::0, super::2, self::0, a crate name::0)',);
       },
     },),
 
@@ -732,7 +732,7 @@ await describe({
         },);
         expect(reading.done,).toBe(false,);
         expect(reading.reason,).toContain(
-          '1 name a library the order puts below their own (crate::0, super::1, self::0)',
+          '1 name a library the order puts below their own (crate::0, super::1, self::0, a crate name::0)',
         );
       },
     },),
@@ -760,7 +760,7 @@ await describe({
         },);
         expect(reading.done,).toBe(true,);
         expect(reading.reason,).toContain(
-          '1 name a library the order puts above their own, which the plan lets a library use (crate::0, super::1, self::0)',
+          '1 name a library the order puts above their own, which the plan lets a library use (crate::0, super::1, self::0, a crate name::0)',
         );
       },
     },),
@@ -788,7 +788,7 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('1 cannot be placed (crate::0, super::1, self::0)',);
+        expect(reading.reason,).toContain('1 cannot be placed (crate::0, super::1, self::0, a crate name::0)',);
       },
     },),
 
@@ -821,7 +821,7 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('1 cannot be placed (crate::0, super::1, self::0)',);
+        expect(reading.reason,).toContain('1 cannot be placed (crate::0, super::1, self::0, a crate name::0)',);
       },
     },),
 
@@ -859,9 +859,9 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('2 paths in library files (crate::2, super::0, self::0)',);
-        expect(reading.reason,).toContain('2 name the program (crate::2, super::0, self::0)',);
-        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+        expect(reading.reason,).toContain('2 paths in library files (crate::2, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('2 name the program (crate::2, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -903,7 +903,7 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0)',);
+        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -935,9 +935,9 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('3 paths in library files (crate::3, super::0, self::0)',);
-        expect(reading.reason,).toContain('3 name the program (crate::3, super::0, self::0)',);
-        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+        expect(reading.reason,).toContain('3 paths in library files (crate::3, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('3 name the program (crate::3, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -964,9 +964,9 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('1 paths in library files (crate::1, super::0, self::0)',);
-        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0)',);
-        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+        expect(reading.reason,).toContain('1 paths in library files (crate::1, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -994,9 +994,9 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('3 paths in library files (crate::3, super::0, self::0)',);
-        expect(reading.reason,).toContain('3 name the program (crate::3, super::0, self::0)',);
-        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+        expect(reading.reason,).toContain('3 paths in library files (crate::3, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('3 name the program (crate::3, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -1024,9 +1024,9 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('5 paths in library files (crate::0, super::5, self::0)',);
-        expect(reading.reason,).toContain('5 name the program (crate::0, super::5, self::0)',);
-        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+        expect(reading.reason,).toContain('5 paths in library files (crate::0, super::5, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('5 name the program (crate::0, super::5, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -1057,9 +1057,9 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('2 paths in library files (crate::0, super::0, self::2)',);
-        expect(reading.reason,).toContain('2 name the program (crate::0, super::0, self::2)',);
-        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+        expect(reading.reason,).toContain('2 paths in library files (crate::0, super::0, self::2, a crate name::0)',);
+        expect(reading.reason,).toContain('2 name the program (crate::0, super::0, self::2, a crate name::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -1087,9 +1087,9 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('5 paths in library files (crate::5, super::0, self::0)',);
-        expect(reading.reason,).toContain('5 name the program (crate::5, super::0, self::0)',);
-        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+        expect(reading.reason,).toContain('5 paths in library files (crate::5, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('5 name the program (crate::5, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -1115,8 +1115,8 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('2 paths in library files (crate::2, super::0, self::0)',);
-        expect(reading.reason,).toContain('2 name the program (crate::2, super::0, self::0)',);
+        expect(reading.reason,).toContain('2 paths in library files (crate::2, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('2 name the program (crate::2, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -1142,8 +1142,8 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('1 paths in library files (crate::1, super::0, self::0)',);
-        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0)',);
+        expect(reading.reason,).toContain('1 paths in library files (crate::1, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -1169,9 +1169,9 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('3 paths in library files (crate::3, super::0, self::0)',);
-        expect(reading.reason,).toContain('3 name the program (crate::3, super::0, self::0)',);
-        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+        expect(reading.reason,).toContain('3 paths in library files (crate::3, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('3 name the program (crate::3, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -1198,9 +1198,9 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('1 paths in library files (crate::1, super::0, self::0)',);
-        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0)',);
-        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+        expect(reading.reason,).toContain('1 paths in library files (crate::1, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0, a crate name::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0, a crate name::0)',);
       },
     },),
 
