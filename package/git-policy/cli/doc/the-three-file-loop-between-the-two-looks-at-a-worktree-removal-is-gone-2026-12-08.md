@@ -142,6 +142,15 @@ and each ran in its own `systemd-run --user --scope --slice=agent-work.slice` sc
 - `format:rust -- --check`:
   exit 0,
   printing nothing
+- on the last commit `e68e78bec4`,
+  after the last merge of `main`:
+  `native:rented:check` exit 0,
+  `source_guard::` `290 tests run: 290 passed, 12356 skipped`,
+  the four controls of the nested-worktree question,
+  the `73` controls of the five modules above,
+  and the `7` of the executable's target,
+  which are the same figures the merged tip answered because the crate's Rust did not change between them,
+  printing nothing
 
 The five reds of the executable's target that the brief names are where the brief puts them:
 `fault_trace::a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository`,
