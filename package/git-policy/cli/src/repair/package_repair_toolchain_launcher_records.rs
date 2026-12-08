@@ -28,8 +28,9 @@ use super::names_and_bounds::{
     LOCK_FILE,
     LONGEST_LOCK,
 };
-/// Import the object comparisons a record is judged by,
-/// and the one bounded read both readers of this directory take.
+/// Import the object comparisons a record is judged by.
+///  The one bounded read both readers of this directory take is named by its whole path below,
+///  because the split's round 5 reading cannot place a `super::` path that names a module.
 use super::object_identity::{
     Identity,
     ThisWorktreesLock,

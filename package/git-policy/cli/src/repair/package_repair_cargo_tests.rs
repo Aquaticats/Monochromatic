@@ -408,6 +408,7 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         source.as_path(),
         None,
         &steps,
+        crate::foundation::private_storage::write_exclusive_synced,
     ))
     .expect("this process's runtime starts");
     let recorded: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();
@@ -493,6 +494,7 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
         source.as_path(),
         Some(git_directory.as_path()),
         &steps,
+        crate::foundation::private_storage::write_exclusive_synced,
     ))
     .expect("this process's runtime starts");
     let recorded: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();

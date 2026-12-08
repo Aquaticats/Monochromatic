@@ -257,6 +257,8 @@ const NOT_TEXT: &str = "it is not text";
 ///  `rustix`'s `open` is the published crate's call that asks for them.
 ///  The launcher records and the lock beside them share this one read,
 ///  so a file here cannot be read in a way the other reader does not.
+///  The process library has a reader of its own for the kernel's own text files,
+///  and this file may name no file of it and the two libraries share no file-reading call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -8,6 +8,7 @@ use crate::process::member_signalled_through_its_pidfd::{
     terminate_members,
 };
 use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
+use crate::process::process_tree_thread_child_lists::read_proc_text_at;
 use std::io::{
     BufRead,
     BufReader,
@@ -248,6 +249,85 @@ fn the_cheap_walk_finds_the_descendants_the_pass_finds() {
         by_pass.len(),
         "both find the same number of processes: {by_walk:?} against {by_pass:?}"
     );
+}
+
+/// What:
+///  The one read of the kernel's own text files,
+///  on the arms it owns:
+///  a link is refused,
+///  a file of exactly the bound is read and one byte more is refused,
+///  a pipe with no writer answers at once instead of waiting,
+///  and bytes that are not text are refused.
+/// Why:
+///  Both readers of this library read the kernel's own small text files through this one function,
+///  and each arm decides whether a thread's child list or a process's mount table is read at all:
+///  a name under `/proc` a person cannot make a link,
+///  and the mount table's reader is that same body,
+///  so the arms are asked where a fixture can hold them.
+///  A pipe must answer at once because a wait there would hold whichever command owns the worktree
+///  (`crate::foundation::plain_file`'s own reason,
+///  held here for this read since it names no program file).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(readProcTextAt(throughALink, bound)).toReject('ELOOP');
+/// expect(readProcTextAt(exactlyTheBound, bytes.length)).toEqual(bytes);
+/// expect(readProcTextAt(exactlyTheBound, bytes.length - 1)).toReject('too large');
+/// expect(readProcTextAt(aPipe, bound)).toReject();
+/// expect(readProcTextAt(notText, bound)).toReject('it is not text');
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn the_read_of_the_kernels_own_text_refuses_a_link_a_pipe_and_bytes_that_are_not_text() {
+    let root: PathBuf = crate::testing::test_support::fixture("read-the-kernels-own-text");
+    let held: PathBuf = root.join("held");
+    let through_a_link: PathBuf = root.join("linked");
+    let bytes: &[u8] = b"7 1 0:43 / / rw - btrfs none rw\n";
+    std::fs::write(held.as_path(), bytes).expect("the file a link names");
+    std::os::unix::fs::symlink(held.as_path(), through_a_link.as_path()).expect("a link");
+    assert!(
+        read_proc_text_at(through_a_link.as_path(), 4096).is_err(),
+        "a link is refused: the type is taken from the open handle, and the open refuses a link"
+    );
+    let exact: u64 = u64::try_from(bytes.len()).expect("a bound");
+    assert_eq!(
+        read_proc_text_at(held.as_path(), exact).expect("a file of exactly the bound is read"),
+        String::from_utf8_lossy(bytes),
+        "the file of exactly the bound is read whole"
+    );
+    assert!(
+        read_proc_text_at(held.as_path(), exact - 1).is_err(),
+        "one byte past the bound is refused"
+    );
+    let stalled: PathBuf = root.join("stalled");
+    let name: std::ffi::CString =
+        std::ffi::CString::new(std::os::unix::ffi::OsStrExt::as_bytes(stalled.as_os_str()))
+            .expect("no NUL in a fixture path");
+    // SAFETY: `name` is a NUL-terminated string that outlives the call.
+    let made: libc::c_int = unsafe { libc::mkfifo(name.as_ptr(), 0o600) };
+    assert_eq!(made, 0, "mkfifo {}", stalled.display());
+    let answered: Option<std::io::Result<String>> =
+        crate::testing::test_support::finished_within_at(
+            std::time::Duration::from_secs(10),
+            || {
+                return read_proc_text_at(stalled.as_path(), 4096);
+            },
+        );
+    assert!(
+        answered.is_some_and(|answer| return answer.is_err()),
+        "a pipe with no writer is refused at once instead of waiting for one"
+    );
+    let not_text: PathBuf = root.join("not-text");
+    std::fs::write(not_text.as_path(), [0xff, 0xfe, 0x7d]).expect("bytes that are not text");
+    let words: String = match read_proc_text_at(not_text.as_path(), 4096) {
+        Ok(text) => panic!("bytes that are not text were read as {text:?}"),
+        Err(error) => error.to_string(),
+    };
+    assert!(
+        words.contains("it is not text"),
+        "the refusal says the bytes are not text: {words}"
+    );
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// How long a control waits for a process it did not signal to still be there,

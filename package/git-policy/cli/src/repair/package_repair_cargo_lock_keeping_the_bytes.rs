@@ -9,8 +9,16 @@
 //! and the checked-out bytes are staged in the same directory,
 //! outside the worktree,
 //! so the checked-out tree never shows them.
-//! Both are written through a staging name and published whole,
+//! Both are written by the write the program hands this repair,
+//!  which stages the bytes under a random name and publishes them whole,
 //!  so a power cut leaves one of the two files whole or neither of them there.
+//! Why the write is handed in:
+//! the program's own publisher keeps the owner's fallback for a disk that has neither a
+//!  rename that refuses to replace nor hard links (2026-11-07,
+//!  "Keep the fallback (Recommended)"),
+//!  and a library the placement data lifts may name no file of the program
+//!  (`doc/planning/cli-git-source-layout-target-tree.md`,
+//!  section "Verdict for each library").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,103 +42,28 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// The end of a staging name:
-///  the file a copy is written into before it takes its own name.
-/// Why:
-///   Recovery finds a copy by exact names,
-///  each of them the lock's own name followed by nothing or by a number,
-///  so a staging name may never look like one,
-///  and the published crate's own staging names end this way.
-const STAGED_SUFFIX: &str = ".partial";
-
 /// What:
-///  `bytes` at `path`,
-///  written into a staging name and published whole,
-///  or the operating system's refusal.
-///  `&Path` lends the name and `&[u8]` borrows the bytes.
+///  The one exclusive,
+///  synced write of a private file this repair is handed:
+///  the path and the bytes go in,
+///  and the operating system's own error comes back.
+///  `&Path` lends the target and `&[u8]` borrows the bytes written;
+///  the `std::io::Result<()>` is the answer the caller reads as "written whole" or as the system's refusal.
 /// Why:
-///   The published calls take every step:
-///  `tempfile::Builder` makes the staging name with `create_new` and mode `0600` beside the copy,
-///  the file is synced itself,
-///  and `persist_noclobber` publishes it with `renameat2` and `RENAME_NOREPLACE`,
-///  falling back to a hard link where the kernel has neither,
-///  so a name that is taken answers `AlreadyExists` and nothing is written over it.
-///  `create_new` is `O_EXCL`,
-///  which refuses a link at the last component and creates nothing through it,
-///  so a planted link at the staging name is refused rather than written through.
-///  A kill or a full disk therefore leaves `path` whole or absent.
-///  The checked rename the program's own publisher falls back to on a filesystem with neither stays the program's,
-///  and this reader reports that refusal to its caller instead.
+///   The program makes this write (`foundation/private_storage.rs`,
+///  `write_exclusive_synced`),
+///  so the lock repair keeps the in-process hold,
+///  the checked rename that a disk without hard links and without `renameat2` still serves,
+///  and the sync that makes the bytes durable,
+///  and this library names no file of the program and no crate the write needs.
+///  The write owns no staging name of this repair's:
+///  the caller decides what is written and the function decides how.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const publishExclusively = (path: string, bytes: Uint8Array) => { const staged = tempfileIn(dirname(path), `.${basename(path)}.`, '.partial'); writeAll(staged, bytes); fsync(staged); persistNoClobber(staged, path); };
+/// type ExclusiveWrite = (path: string, bytes: Uint8Array) => void; // throws the system's own error
 /// ```
-fn publish_exclusively(
-    path: &Path,
-    bytes: &[u8],
-) -> std::io::Result<()> {
-    // What: `file_name()` is the last part of the path as a borrowed `OsStr`, and `OsString` is an owned file name whose
-    //  borrowed sibling is `OsStr`.
-    // Why: the staging name is made from the name the copy will have, so a person listing the directory reads it.
-    // In TS: `const prefix = `.${basename(path)}.``
-    let Some(name) = path.file_name() else {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            format!("{} names no file", path.display()),
-        ));
-    };
-    let mut prefix: std::ffi::OsString = std::ffi::OsString::from(".");
-    prefix.push(name);
-    prefix.push(".");
-    // What: `parent()` is the folder the name stands in, and an empty path stands for the current folder.
-    // Why: a staging file is written in the folder it is published in, so the publish never crosses a file system.
-    // In TS: `const directory = dirname(path) || '.'`
-    let directory: &Path = match path.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => parent,
-        _ => Path::new("."),
-    };
-    // What: `tempfile::Builder` names a staging file with a prefix, a suffix and six random characters, and
-    //  `tempfile_in` makes it in `directory` exclusively with mode `0600`.
-    // Why: the published crate owns the random name and the exclusive, private creation, so a second writer of this copy
-    //  cannot share the name and a person cannot read the half-written bytes.
-    // In TS: `const staged = tempfileIn(directory, prefix, '.partial')`
-    let mut staged: tempfile::NamedTempFile = tempfile::Builder::new()
-        .prefix(prefix.as_os_str())
-        .suffix(STAGED_SUFFIX)
-        .tempfile_in(directory)?;
-    // What: `write_all` writes every byte or answers the error, and `as_file_mut` lends the handle it writes to.
-    // Why: the copy's bytes are what the person reads, so a short write is the caller's to hear about.
-    // In TS: `writeAll(staged, bytes)`
-    std::io::Write::write_all(staged.as_file_mut(), bytes)?;
-    // What: `sync_all` is `fsync(2)` on the staging file, and `as_file` lends the handle it is asked of.
-    // Why: the bytes are on the disk before the name appears, which is what a power cut needs from this step.
-    // In TS: `fsyncSync(staged)`
-    staged.as_file().sync_all()?;
-    // A control may plant the refusal of a filesystem with neither `renameat2` with `RENAME_NOREPLACE` nor hard links, which
-    //  no filesystem of a test host gives.
-    #[cfg(test)]
-    if THE_PUBLISH_IS_REFUSED.with(std::cell::Cell::get) {
-        THE_PUBLISH_IS_REFUSED.with(|flag| return flag.set(false));
-        return Err(std::io::Error::from_raw_os_error(libc::ENOTSUP));
-    }
-    // What: `persist_noclobber` publishes the staging file at `path`, and answers either the published file or a
-    //  `PersistError` holding the operating system's error and the staging file.
-    // Why: this is the one step that makes the name appear, and it refuses a name another writer took.
-    // In TS: `const published = persistNoClobber(staged, path)`
-    return match staged.persist_noclobber(path) {
-        // What: the published file at `path`, which this caller does not need.
-        // Why: the copy's name is what the caller answers with, and the handle has nothing left to write.
-        // In TS: `return;`
-        Ok(_published) => Ok(()),
-        // What: `refusal.error` is the operating system's own error, and the staging file it also holds is removed when
-        //  this value drops.
-        // Why: `AlreadyExists` is how a second displacement of one lock finds its next name, and every other refusal is
-        //  the caller's to report.
-        // In TS: `throw error;`
-        Err(refusal) => Err(refusal.error),
-    };
-}
+pub type ExclusiveWrite = fn(&Path, &[u8]) -> std::io::Result<()>;
 
 /// What:
 ///  Put the bytes a clean displaced where they survive it,
@@ -148,12 +81,13 @@ fn publish_exclusively(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const dir = join(keptIn, DISPLACED_DIRECTORY, hexOf(lock)); mkdir(dir); const copy = nextFree(join(dir, 'Cargo.lock')); await publishExclusively(copy, bytes); syncDirectory(dir); return copy;
+/// const dir = join(keptIn, DISPLACED_DIRECTORY, hexOf(lock)); mkdir(dir); const copy = nextFree(join(dir, 'Cargo.lock')); write(copy, bytes); syncDirectory(dir); return copy;
 /// ```
 pub(super) fn keep_the_bytes(
     kept_in: &Path,
     lock: &Path,
     bytes: &[u8],
+    write: ExclusiveWrite,
 ) -> Result<PathBuf, String> {
     let directory: PathBuf = copies_directory(kept_in, lock);
     if let Err(error) = create_private_directory_all(directory.as_path()) {
@@ -171,7 +105,7 @@ pub(super) fn keep_the_bytes(
             format!("{LOCK_FILE}.{step}")
         };
         let copy: PathBuf = directory.join(name);
-        match publish_exclusively(copy.as_path(), bytes) {
+        match write(copy.as_path(), bytes) {
             Ok(()) => {
                 if let Err(error) = sync_directory(directory.as_path()) {
                     return Err(format!(
@@ -203,33 +137,24 @@ pub(super) fn keep_the_bytes(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const staged = freeStagingName(dir, lock); await publishExclusively(staged, checkout); return staged;
+/// const staged = freeStagingName(dir, lock); write(staged, checkout); return staged;
 /// ```
 pub(super) fn stage_the_checkout(
     directory: &Path,
     lock: &Path,
     checkout: &[u8],
+    write: ExclusiveWrite,
 ) -> Result<PathBuf, String> {
     let copies: PathBuf = copies_directory(directory, lock);
     if let Err(error) = create_private_directory_all(copies.as_path()) {
         return Err(format!("{} could not be made ({error})", copies.display()));
     }
     let staged: PathBuf = a_free_staging_name(directory, lock);
-    if let Err(error) = publish_exclusively(staged.as_path(), checkout) {
+    if let Err(error) = write(staged.as_path(), checkout) {
         return Err(format!(
             "{} could not be written ({error})",
             staged.display()
         ));
     }
     return Ok(staged);
-}
-
-// What: a control may make the next publish on this thread answer the refusal of a filesystem with neither
-//  `renameat2` with `RENAME_NOREPLACE` nor hard links, which no filesystem of a test host gives
-//  (`doc/audit/tech-safe-file-saving-published-crates-vet-2026-11-07.md`, "What no crate gives").
-// Why: the refusal is a state a real run could meet on such a disk, and no fixture root on this host answers it.
-#[cfg(test)]
-thread_local! {
-    /// Whether this thread's next publish stops the way a disk with neither exclusive publish makes it stop.
-    pub(crate) static THE_PUBLISH_IS_REFUSED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }

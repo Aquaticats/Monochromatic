@@ -117,104 +117,11 @@ fn mount_id_of(
 /// this process's own table was 5,250 bytes.
 ///  A table past the bound is refused rather than read,
 ///  and a caller that refuses a mount it cannot see treats the file as one that may be held.
+///  The number stands here rather than read from the program's own reader,
+///  because a library the placement data lifts may name no file of the program
+///  (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  section "Verdict for each library").
 const MOUNT_TABLE_LIMIT: u64 = 4 << 20;
-
-/// What:
-///  The words that refuse everything but a plain file:
-///  a named pipe,
-///  a device or a directory.
-/// Why:
-///   A person meets this text when a table this read cannot take is not a plain file,
-/// and it names what the path holds instead.
-const NOT_A_PLAIN_FILE: &str = "it is not a plain file (a named pipe, a device or a directory)";
-
-/// What:
-///  The refusal of a file larger than the caller's bound.
-/// Why:
-///   A bound is what keeps a file under `/proc` from deciding how much memory a command reads,
-/// and the refusal says which of the reader's two limits was met.
-const TOO_LARGE: &str = "it is larger than this command reads";
-
-/// What:
-///  The refusal of bytes that are not text.
-/// Why:
-///   Every caller here parses lines,
-///  so bytes that are not text are refused where they are read rather than where they are parsed.
-const NOT_TEXT: &str = "it is not text";
-
-/// What:
-///  The text of the plain file at `path`,
-///  read without blocking and without following a link,
-///  and refused past `limit` bytes or when it is not text.
-///  `&Path` lends a path and `u64` is the bound the caller chose.
-/// Why:
-///   A file under `/proc` is text the kernel writes,
-///  and a table past the bound is not read whole;
-///  `rustix`'s `open` is the published crate's call that asks for the two flags,
-///  which the standard library's `File::open` cannot.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readTextAt(path: string, limit: number): string;
-/// ```
-fn read_text_at(
-    path: &Path,
-    limit: u64,
-) -> std::io::Result<String> {
-    // What: `rustix::fs::open` is the published crate's `open(2)`, `OFlags` are the flags it passes, and `Mode` is the
-    //  creation mode, which this read uses nothing of.
-    // Why: `NOFOLLOW` refuses a link, `NONBLOCK` answers at once rather than waiting for a writer of a pipe, and
-    //  `CLOEXEC` keeps the handle away from any child.
-    // In TS: `openSync(path, 'r', 0o666, O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)`
-    let opened: std::os::fd::OwnedFd = rustix::fs::open(
-        path,
-        rustix::fs::OFlags::RDONLY
-            | rustix::fs::OFlags::NONBLOCK
-            | rustix::fs::OFlags::CLOEXEC
-            | rustix::fs::OFlags::NOFOLLOW,
-        rustix::fs::Mode::empty(),
-    )?;
-    // What: `File::from` takes the open descriptor over, so the standard library reads it and the handle closes when
-    //  this value drops.
-    // Why: the type is taken from the open handle, so a name swapped for a pipe between the open and the read is never
-    //  waited on.
-    // In TS: `const file = new FileHandle(fd)`
-    let file: std::fs::File = std::fs::File::from(opened);
-    // What: `metadata()` is `stat(2)` of the open handle, and `is_file()` says it is a regular file.
-    // Why: `/proc` entries are regular files, and anything else at that name is refused instead of read.
-    // In TS: `if (!statSync(file).isFile()) throw new Error(NOT_A_PLAIN_FILE)`
-    if !file.metadata()?.file_type().is_file() {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            NOT_A_PLAIN_FILE,
-        ));
-    }
-    // What: `Read::take(limit + 1)` puts one byte more than the bound in front of the reader, and `read_to_end` reads
-    //  every byte it is given into `Vec<u8>`.
-    // Why: a byte past the bound is what tells a file that fits from one that does not.
-    // In TS: `const bytes = readAllSync(file, limit + 1)`
-    let mut bytes: Vec<u8> = Vec::new();
-    std::io::Read::read_to_end(&mut std::io::Read::take(&file, limit + 1), &mut bytes)?;
-    // What: `Vec<u8>::len()` is the count of bytes read, and `usize as u64` widens it to compare with the bound.
-    // Why: a table past the bound is refused rather than read into memory, which is the whole reason for a bound.
-    // In TS: `if (bytes.length > limit) throw new Error(TOO_LARGE)`
-    if bytes.len() as u64 > limit {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            TOO_LARGE,
-        ));
-    }
-    // What: `String::from_utf8` answers the text or the bytes that are not one, and `match` returns the pair's answer.
-    // Why: every caller parses lines, so text is the only answer it can use.
-    // In TS: `return new TextDecoder().decode(bytes)`
-    return match String::from_utf8(bytes) {
-        Ok(text) => Ok(text),
-        Err(_not_text) => Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            NOT_TEXT,
-        )),
-    };
-}
 
 /// What:
 ///  The type of the mount with this number in the process's own mount table,
@@ -234,7 +141,10 @@ fn file_system_of_mount(
 ) -> std::io::Result<Option<String>> {
     // The table's length is the system's state, not this command's: a process of a container host can hold tens of
     //  thousands of mounts, and one past the bound is refused rather than read whole (`MOUNT_TABLE_LIMIT`).
-    let table: String = read_text_at(process.join("mountinfo").as_path(), MOUNT_TABLE_LIMIT)?;
+    let table: String = crate::process::process_tree_thread_child_lists::read_proc_text_at(
+        process.join("mountinfo").as_path(),
+        MOUNT_TABLE_LIMIT,
+    )?;
     for line in table.lines() {
         let fields: Vec<&str> = line.split(' ').collect();
         let first: Option<u64> = match fields.first() {

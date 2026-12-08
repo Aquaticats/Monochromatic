@@ -120,6 +120,7 @@ pub(super) fn finish_the_add(
             destination: steps.route.destination.as_path(),
             switch,
             environment: &environment,
+            exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
         };
         let mut findings = std::io::stderr();
         // The repair measures its own steps, so each duration is noted here as the repair's own calls noted it before

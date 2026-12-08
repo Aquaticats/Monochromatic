@@ -19,8 +19,13 @@
 //! const replaceTheCleansOwn = (path, before, after, keptIn) => Restored; // never replaces an unkept file
 //! ```
 
-/// Import the staged copy the checked-out bytes are taken from.
-use crate::repair::package_repair_cargo_lock_keeping_the_bytes::stage_the_checkout;
+/// Import the staged copy the checked-out bytes are taken from,
+/// and the write the program handed this repair,
+/// which the staging is made with.
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::{
+    ExclusiveWrite,
+    stage_the_checkout,
+};
 /// Import the name a file taken aside is moved to.
 use crate::repair::package_repair_cargo_lock_names::a_free_staging_name;
 /// Import the borrowed and owned filesystem paths a step names.
@@ -78,13 +83,14 @@ pub(super) enum Restored {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// replaceTheCleansOwn(path, before, after, keptIn) // never replaces an unkept file
+/// replaceTheCleansOwn(path, before, after, keptIn, write) // never replaces an unkept file
 /// ```
 pub(super) fn replace_the_clean_s_own(
     path: &Path,
     before: Option<&[u8]>,
     after: Option<&[u8]>,
     kept_in: Option<&Path>,
+    write: ExclusiveWrite,
 ) -> Restored {
     #[cfg(test)]
     BETWEEN_THE_READING_AND_THE_RESTORE.with(|hook| {
@@ -94,7 +100,7 @@ pub(super) fn replace_the_clean_s_own(
     });
     return match (before, after, kept_in) {
         (Some(checkout), Some(read), Some(directory)) => {
-            exchange_the_file_read(path, checkout, read, directory)
+            exchange_the_file_read(path, checkout, read, directory, write)
         }
         // The clean created a lock the checkout has not, so the file goes, and a write that landed since keeps its file.
         (None, Some(read), Some(directory)) => take_the_file_away(path, read, directory),
@@ -116,15 +122,16 @@ pub(super) fn replace_the_clean_s_own(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const staged = stageTheCheckout(dir, lock, checkout); await exchange(staged, lock); return judge(staged, read);
+/// const staged = stageTheCheckout(dir, lock, checkout, write); await exchange(staged, lock); return judge(staged, read);
 /// ```
 fn exchange_the_file_read(
     path: &Path,
     checkout: &[u8],
     read: &[u8],
     directory: &Path,
+    write: ExclusiveWrite,
 ) -> Restored {
-    let staged: PathBuf = match stage_the_checkout(directory, path, checkout) {
+    let staged: PathBuf = match stage_the_checkout(directory, path, checkout, write) {
         Ok(staged) => staged,
         Err(reason) => return Restored::LeftAsFound(reason),
     };
@@ -149,7 +156,7 @@ fn exchange_the_file_read(
                 path.display()
             ));
         }
-        return replace_after_a_second_look(path, checkout, read, directory);
+        return replace_after_a_second_look(path, checkout, read, directory, write);
     }
     return judge_the_displaced(path, staged.as_path(), read);
 }
@@ -252,6 +259,9 @@ fn exchange(
 ///   Such a filesystem takes the second look this caller keeps for it rather than reporting a repair the wrapper
 ///  cannot make;
 ///  `Unsupported` is the answer the platform with no `renameat2` gives above.
+///  The program has a function of its own that answers this (`foundation/rename_that_never_replaces.rs`),
+///  and this file may name no file of the program and the two libraries share no call,
+///  so these ten lines stand here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -313,9 +323,10 @@ fn replace_after_a_second_look(
     checkout: &[u8],
     read: &[u8],
     directory: &Path,
+    write: ExclusiveWrite,
 ) -> Restored {
     // The exchange's staging file went, so the bytes are staged again for this step.
-    let staged: PathBuf = match stage_the_checkout(directory, path, checkout) {
+    let staged: PathBuf = match stage_the_checkout(directory, path, checkout, write) {
         Ok(staged) => staged,
         Err(reason) => return Restored::LeftAsFound(reason),
     };
