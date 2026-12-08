@@ -570,7 +570,8 @@ impl RefusedStart {
 /// `the_message`).
 /// The two other shadows this project ships do not print these parts yet (read 2026-12-07):
 /// `cargo-shadow` prints its cause and then this same sentence with `cargo` named where this one names the tool,
-/// and no repair part comes before them, so every refusal of that shadow is two parts
+/// and no repair part comes before them,
+/// so every refusal of that shadow is two parts
 /// (`package/cargo-shadow/cli/src/refused_start.rs`,
 /// `printed`),
 /// and `mpm-shadow` prints three parts for a start its launcher mode meets,
@@ -579,7 +580,8 @@ impl RefusedStart {
 /// with that same sentence indented and a separate part saying what completed
 /// (`package/mpm-shadow/cli/src/start_failure.rs`,
 /// `exit_status_sentence`).
-/// A control reads the label, the number and the tool's name out of the printed part itself,
+/// A control reads the label,
+/// the number and the tool's name out of the printed part itself,
 /// and holds the part equal to this function's answer,
 /// so neither the words nor the print can drift from the other.
 ///

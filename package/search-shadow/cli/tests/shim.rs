@@ -102,7 +102,9 @@ use std::os::unix::fs::PermissionsExt;
 /// `PathBuf` is the owned path (`&Path` is the borrowed sibling and `Path` alone the unsized one).
 use std::path::PathBuf;
 
-/// Imports `Command` (start a program), `ExitStatus` (how it ended), `Output` (its collected result)
+/// Imports `Command` (start a program),
+/// `ExitStatus` (how it ended),
+/// `Output` (its collected result),
 /// and `Stdio` (what each of its streams is attached to).
 use std::process::{
     Command,
@@ -127,7 +129,8 @@ use std::ffi::CStr;
 /// `use std::io::Read;` imports the trait that adds `read` to a file,
 /// which is how the master end of a terminal is read.
 /// Why:
-/// Everything the shadow writes at a terminal is read from the master end, one chunk at a time.
+/// Everything the shadow writes at a terminal is read from the master end,
+/// one chunk at a time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1599,7 +1602,8 @@ fn run_in_its_own_world(
 struct AtATerminal {
     /// How the shadow ended.
     status: ExitStatus,
-    /// Everything the terminal carried, which is both of the run's streams.
+    /// Everything the terminal carried,
+    /// which is both of the run's streams.
     carried: String,
     /// The process number the kernel gave the shadow,
     /// which the start that replaces the shadow keeps and a start that runs a child does not.
@@ -1677,7 +1681,9 @@ fn a_pseudo_terminal_pair() -> (fs::File, fs::File) {
 /// What:
 /// `fn run_at_a_terminal_on_both_streams(...) -> AtATerminal` runs the `rg` shadow link with both of its streams
 /// attached to one pseudo-terminal,
-/// and answers its status, everything the terminal carried, and the shadow's process number.
+/// and answers its status,
+/// everything the terminal carried,
+/// and the shadow's process number.
 /// Why:
 /// This is the wiring a person at a terminal gives the shadow,
 /// and the only one that reaches the start which replaces the shadow's process (`src/shim.rs`).
@@ -2034,8 +2040,11 @@ const THIS_CONTROL_IS_A_CHILD: &str = "SEARCH_SHADOW_START_CHECK_CHILD";
 ///     A run whose streams are pipes takes the capped path,
 ///     so a control of the replacing start has to be shown to reach it rather than assumed to.
 ///     The marker is written by that start alone
-///     (`src/launch.rs`, `arrival_for_exec`),
-///     and its first word says which start wrote it: `exec` here, and `spawn` on the child paths.
+///     (`src/launch.rs`,
+///     `arrival_for_exec`),
+///     and its first word says which start wrote it:
+///     `exec` here,
+///     and `spawn` on the child paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2082,7 +2091,8 @@ fn a_terminal_on_both_streams_reaches_the_start_that_replaces_the_shadow() {
 /// What:
 ///     `fn a_refused_start_at_a_terminal_prints_the_three_parts_the_replacing_start_writes()` is the control the
 ///     second-pass read of `0.2.3-alpha.7` asked for:
-///     the start a person at a terminal meets, which replaces the shadow's process,
+///     the start a person at a terminal meets,
+///     which replaces the shadow's process,
 ///     must print the three parts for a program the kernel refuses.
 /// Why:
 ///     Both end-to-end controls of a refused start give the shadow pipes on both streams,
@@ -2156,7 +2166,9 @@ fn a_refused_start_at_a_terminal_prints_the_three_parts_the_replacing_start_writ
 
 /// What:
 ///     `fn run_the_arm_this_child_was_given()` runs `run_capped` or `run_announced` with a program the start check
-///     refuses, in the child process this file started for it, and holds the status each answered.
+///     refuses,
+///     in the child process this file started for it,
+///     and holds the status each answered.
 /// Why:
 ///     Those two functions write the refused start's parts to standard error,
 ///     so what this child printed is what the parent control reads.
