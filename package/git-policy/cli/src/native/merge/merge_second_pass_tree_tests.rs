@@ -5,7 +5,6 @@
 //! with the other files of the tree untouched and no scratch index left.
 
 use super::*;
-use crate::merge::merge_second_pass::ContextRunner;
 use crate::merge::merge_second_pass::tests::{
     Change,
     World,
@@ -15,6 +14,7 @@ use crate::merge::merge_second_pass::tests::{
     runner,
     world,
 };
+use crate::merge::merge_second_pass_git_runner::ContextRunner;
 use crate::testing::test_support::{
     git,
     git_context,
@@ -516,7 +516,7 @@ impl GitRunner for Refusing {
     ) -> std::pin::Pin<
         Box<
             dyn std::future::Future<
-                    Output = Result<crate::merge::merge_second_pass::GitReply, String>,
+                    Output = Result<crate::merge::merge_second_pass_git_runner::GitReply, String>,
                 > + Send
                 + 'a,
         >,

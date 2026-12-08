@@ -15,7 +15,7 @@
 //! const output = await runAwaiting(git, repository, arguments, input, index); // or throw classify(output)
 //! ```
 
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,

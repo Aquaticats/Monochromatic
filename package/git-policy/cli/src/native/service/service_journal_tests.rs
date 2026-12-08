@@ -6,7 +6,7 @@
 use super::*;
 use crate::landing::claim_time::ClaimTime;
 use crate::service::service_journal_record_age::stamp_line;
-use crate::service::service_protocol::Cleanup;
+use crate::service::service_protocol_messages_and_name_checks::Cleanup;
 use crate::service::wait_ceilings::A_FINISHED_RECORD_IS_READ;
 use crate::testing::test_support::{
     fixture,

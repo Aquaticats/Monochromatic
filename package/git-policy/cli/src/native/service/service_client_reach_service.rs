@@ -85,10 +85,10 @@ use crate::service::service_client_settings_and_watches::{
     CONNECT_PAUSE,
     ClientConfig,
 };
-use crate::service::service_protocol::{
+use crate::service::service_protocol_encode_client_messages::encode_retire;
+use crate::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     RELEASE,
-    encode_retire,
 };
 use std::io::{
     BufReader,

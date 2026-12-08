@@ -12,7 +12,7 @@
 //! ```
 
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };

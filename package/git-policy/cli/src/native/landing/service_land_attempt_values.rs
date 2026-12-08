@@ -25,12 +25,12 @@ use crate::landing::service_land_settings::{
 };
 use crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref;
 use crate::landing::the_names_of_the_index_lock::Announcer;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
     is_zero_object,
 };
-use crate::service::service_timing::LandTiming;
+use crate::service::service_timing_records::LandTiming;
 use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,

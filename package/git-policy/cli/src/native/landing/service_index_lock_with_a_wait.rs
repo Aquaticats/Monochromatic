@@ -47,7 +47,7 @@ use crate::landing::the_names_of_the_index_lock::{
     LockFailure,
     lock_path_of,
 };
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use std::path::{
     Path,
     PathBuf,

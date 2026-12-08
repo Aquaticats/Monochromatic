@@ -6,13 +6,13 @@
 //! so the controls hold addresses rather than a manager.
 
 use super::*;
+use crate::service::service_files_of_a_stopped_instance_note_beside_socket::{
+    note_path,
+    record_worktree,
+};
 use crate::service::service_instance::{
     instance_of,
     socket_path,
-};
-use crate::service::service_units_of_removed_worktrees::{
-    note_path,
-    record_worktree,
 };
 use crate::testing::test_support::{
     fixture,

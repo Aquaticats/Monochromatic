@@ -39,12 +39,12 @@ use crate::landing::service_land_reference_lock::{
     Waiting,
     wait_out_the_reference_locks,
 };
-use crate::service::service_journal::{
+use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
-    remove_start,
 };
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_journal_records_read_from_the_journal::remove_start;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::transaction::transaction_git::GitOutput;
 use std::time::Instant;
 

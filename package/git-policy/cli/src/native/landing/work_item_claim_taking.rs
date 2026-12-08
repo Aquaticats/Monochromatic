@@ -35,7 +35,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     new_generation,
     state_directory,
 };
-use crate::service::service_timing::log;
+use crate::service::service_timing_log_entry::log;
 use std::path::{
     Path,
     PathBuf,

@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::service::service_instance::instance_of;
-use crate::service::service_timing::capture::Captured;
+use crate::service::service_timing_log_entry::capture::capture::Captured;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::OsString;
 use std::os::unix::fs::FileTypeExt;
@@ -60,9 +60,10 @@ fn restored_within(store: &Path) -> Option<(ClaimWatch, Vec<Captured>)> {
     let asked: PathBuf = store.to_path_buf();
     return answered_within(PATIENCE, move || {
         let mut held: Option<ClaimWatch> = None;
-        let entries: Vec<Captured> = crate::service::service_timing::capture::entries_of(|| {
-            held = Some(ClaimWatch::restored(asked.as_path(), None));
-        });
+        let entries: Vec<Captured> =
+            crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
+                held = Some(ClaimWatch::restored(asked.as_path(), None));
+            });
         return (held.expect("the read answered"), entries);
     });
 }
@@ -76,7 +77,8 @@ fn warnings_about(
     return entries
         .iter()
         .filter(|entry| {
-            return entry.priority == crate::service::journald_native::Priority::Warning
+            return entry.priority
+                == crate::service::journald_native_the_words_of_one_entry::Priority::Warning
                 && entry.message.contains(named.as_str());
         })
         .map(|entry| {

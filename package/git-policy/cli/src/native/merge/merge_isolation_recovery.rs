@@ -25,57 +25,28 @@ use crate::merge::merge_isolation_recovery_carry::{
 use crate::merge::merge_isolation_recovery_cleanup::SideRef;
 /// Settling a saved merge whose paths hold the person's own newer edits.
 use crate::merge::merge_isolation_recovery_cleanup::settle_a_saved_merge_over_newer_edits;
-use crate::merge::merge_isolation_recovery_cleanup::{
+/// The install and the branch move of a merge that is finished from its record.
+use crate::merge::merge_isolation_recovery_complete::complete_awaiting;
+use crate::merge::merge_isolation_recovery_notice::saved_merge_waits_for_the_index_lock;
+/// The ancestry question the moved-branch settling asks,
+/// named here so its callers outside this file keep one import.
+pub(crate) use crate::merge::merge_isolation_recovery_reads::is_ancestor_awaiting;
+use crate::merge::merge_isolation_recovery_refusals::{
     edits_on_the_merges_own_paths,
     no_commit_names_the_merges_parent,
     staged_work_on_the_merges_paths,
 };
-/// The install and the branch move of a merge that is finished from its record.
-use crate::merge::merge_isolation_recovery_complete::complete_awaiting;
-use crate::merge::merge_isolation_recovery_notice::saved_merge_waits_for_the_index_lock;
-pub use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
-/// The ancestry question the moved-branch settling asks,
-/// named here so its callers outside this file keep one import.
-pub(crate) use crate::merge::merge_isolation_recovery_reads::is_ancestor_awaiting;
-/// The reads the decision rests on,
-/// named here so a caller keeps one import.
-pub use crate::merge::merge_isolation_recovery_reads::{
-    holds_the_merge,
-    holds_the_merges_entry,
-    paths_the_branch_does_not_hold_awaiting,
-    resolve_commit_awaiting,
-    symbolic_ref_awaiting,
-    the_capture_holds_every_file_in_the_way,
-    the_paths_hold_only_the_persons_own_bytes_awaiting,
-};
-/// The intent record a settle is given,
-/// named here so a caller of the recovery keeps one import.
-pub use crate::merge::merge_isolation_recovery_record::MergeRecoveryOutcome;
-pub use crate::merge::merge_isolation_recovery_record::partly_installed;
-pub use crate::merge::merge_isolation_recovery_record::{
-    IndexHeldAt,
-    Installed,
-    MergeRecoveryAction,
-    MergeRefusal,
-};
-pub use crate::merge::merge_isolation_recovery_steps::TakenOnDisk;
-/// The synchronous faces this file keeps,
-/// so the controls of the folder reach the names they had.
-#[cfg(test)]
-use crate::merge::merge_isolation_recovery_steps::{
-    finish_asides,
-    merge_changes,
-};
+use crate::merge::merge_isolation_recovery_steps::merge_changes;
 /// What this worktree already holds of the merge,
 /// and the reading that says whether it began.
 use crate::merge::merge_isolation_recovery_the_evidence_of_an_install::{
     TheEvidence,
     the_evidence_of_an_install_awaiting,
 };
-pub use crate::merge::merge_isolation_the_merges_paths_judged::{
-    Judged,
-    Standing,
-};
+/// The synchronous faces this file keeps,
+/// so the controls of the folder reach the names they had.
+#[cfg(test)]
+use crate::merge::merge_isolation_take_asides_finish::finish_asides;
 /// The fail-closed recovery failure.
 use crate::transaction::recovery_error::RecoveryError;
 /// Writing the notices of what recovery did.

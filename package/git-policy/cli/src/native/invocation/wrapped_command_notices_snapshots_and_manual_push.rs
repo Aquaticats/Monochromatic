@@ -70,14 +70,16 @@ use crate::push::blocked_commit_questions::{
 use crate::push::manual_push_cause::ManualPushCause;
 use crate::push::manual_push_lifecycle::manual_push_scope_with_destination;
 use crate::push::push_failure_notice::{
-    CommitNamer,
-    Notice,
-    ORPHAN_NOTICE_DIRECTORY,
-    is_machine_read,
-    notice_directory,
     orphaned_push_failures,
     push_failures_for,
 };
+use crate::push::push_failure_notice_machine_output::is_machine_read;
+use crate::push::push_failure_notice_record_text::{
+    ORPHAN_NOTICE_DIRECTORY,
+    notice_directory,
+};
+use crate::push::push_failure_notice_shown_then_removed::Notice;
+use crate::push::push_failure_notice_worktrees::CommitNamer;
 use crate::repo_read::repository_facts::RepositoryFacts;
 use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_identity::{

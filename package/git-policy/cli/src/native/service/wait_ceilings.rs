@@ -592,7 +592,8 @@ pub const CONNECT_CEILING: Duration = Duration::from_secs(5);
 /// so a write that puts no byte anywhere for this
 ///  long is a service that stopped reading,
 /// and it is five beats of a service that is working.
-pub const REQUEST_WRITE_SILENCE: Duration = crate::service::service_protocol::HEARTBEAT_SILENCE;
+pub const REQUEST_WRITE_SILENCE: Duration =
+    crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 
 /// The longest the whole request of a commit is written into its connection.
 ///  Measured on this host,

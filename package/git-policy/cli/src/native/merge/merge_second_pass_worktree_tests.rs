@@ -8,6 +8,7 @@
 //!  `binary_word_merge_tests.rs`.
 
 use super::*;
+use crate::merge::merge_second_pass::second_pass;
 use crate::merge::merge_second_pass::tests::{
     Change,
     World,
@@ -16,15 +17,16 @@ use crate::merge::merge_second_pass::tests::{
     runner,
     world,
 };
-use crate::merge::merge_second_pass::{
+use crate::merge::merge_second_pass_conflicts::Stage;
+use crate::merge::merge_second_pass_git_runner::{
     GitReply,
     GitRunner,
-    Stage,
-    Verdict,
+};
+use crate::merge::merge_second_pass_objects::{
     resolved_record,
-    second_pass,
     write_blob,
 };
+use crate::merge::merge_second_pass_verdicts::Verdict;
 use crate::merge::merge_second_pass_worktree_install::{
     install,
     restore_records,

@@ -17,16 +17,14 @@ use crate::landing::service_index_hold::IndexLock;
 use crate::landing::service_index_lock::acquire_noting_wait_within;
 use crate::landing::service_land_side_reference_write::keep_an_unlanded_commit;
 use crate::landing::the_names_of_the_index_lock::Announcer;
-use crate::service::journald_native::Priority;
-use crate::service::service_journal::OPEN_EXTENSION;
-use crate::service::service_protocol::{
+use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::service::service_journal_file_names::OPEN_EXTENSION;
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
-use crate::service::service_timing::{
-    LandTiming,
-    wait_line,
-};
+use crate::service::service_timing_records::LandTiming;
+use crate::service::service_timing_wait_line::wait_line;
 use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 use std::time::Duration;
@@ -103,7 +101,7 @@ pub(crate) fn take_index_lock(
         } else {
             Priority::Error
         };
-        crate::service::service_timing::log_entry(
+        crate::service::service_timing_log_entry::log_entry(
             priority,
             line.as_str(),
             &[("CLI_GIT_BATCH", seq.to_string())],
@@ -144,9 +142,12 @@ pub(crate) fn take_index_lock(
             //  held it on. The commit is on no branch whatever refused the lock, so the lock's own code decides nothing about it:
             //  a refusal that is not another program's lock (a read-only Git directory, a permission, a full disk, a stale lock
             //  nothing can remove) loses the commit exactly as one that is.
-            let _intent_removed = std::fs::remove_file(
-                crate::service::service_journal::batch_path(journal, seq, OPEN_EXTENSION),
-            );
+            let _intent_removed =
+                std::fs::remove_file(crate::service::service_journal_file_names::batch_path(
+                    journal,
+                    seq,
+                    OPEN_EXTENSION,
+                ));
             let _kept = keep_an_unlanded_commit(git, repository, seq, scratch, new, announce);
             return Err(failure.code);
         }

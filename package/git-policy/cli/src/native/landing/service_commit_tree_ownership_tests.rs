@@ -18,7 +18,7 @@ use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailu
 /// A tree the command made and the place it is made in.
 use crate::landing::service_prepare_ready_shapes::Scratch;
 /// What a submission came to.
-use crate::service::service_client::Submitted;
+use crate::service::service_client_what_a_request_came_to::Submitted;
 /// Its own disposable directory.
 use crate::testing::test_support::{
     fixture,

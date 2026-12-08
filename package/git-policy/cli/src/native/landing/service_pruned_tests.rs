@@ -1,7 +1,7 @@
 //! Controls for recognizing content that was removed before a commit landed.
 
 use super::*;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
 };

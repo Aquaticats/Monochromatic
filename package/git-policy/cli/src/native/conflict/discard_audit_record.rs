@@ -28,7 +28,7 @@ use crate::foundation::json_record::{
 };
 /// The bytes of a path as the hexadecimal digits a record holds beside its text.
 use crate::foundation::path_bytes_in_records::hex_of_path;
-use crate::service::service_protocol::RELEASE;
+use crate::service::service_protocol_messages_and_name_checks::RELEASE;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw bytes.

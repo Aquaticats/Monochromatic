@@ -23,15 +23,15 @@ use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::merge::merge_second_pass::{
+use crate::merge::merge_second_pass::second_pass;
+use crate::merge::merge_second_pass_conflicts::Conflict;
+use crate::merge::merge_second_pass_git_runner::ContextRunner;
+use crate::merge::merge_second_pass_objects::write_blob;
+use crate::merge::merge_second_pass_verdicts::{
     AttributeSource,
-    Conflict,
-    ContextRunner,
     Left,
     Merged,
     Verdict,
-    second_pass,
-    write_blob,
 };
 use crate::merge::merge_second_pass_worktree_install::install;
 use crate::merge::merge_second_pass_worktree_unchanged::{

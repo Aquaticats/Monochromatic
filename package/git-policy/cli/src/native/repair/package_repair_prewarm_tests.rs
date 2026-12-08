@@ -24,7 +24,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     state_directory,
 };
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_server::Bind;
+use crate::service::service_server_socket_binding::Bind;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
     fixture,

@@ -37,12 +37,6 @@
 //! ```ts
 //! await recordPushFailure(gitDir, { branchRef, oid, reason }); stderr.write(await takePushFailures(gitDir));
 //! ```
-
-/// Publish the step that removes a branch's records once a push of it succeeded.
-pub use super::push_failure_notice_cleared_after_a_push::{
-    clear_push_failures,
-    clear_push_failures_before,
-};
 /// Import the reading of a record's lines back into its kind,
 /// and the first line of a report of a push that succeeded,
 /// which the reading compares against.
@@ -78,25 +72,6 @@ use super::push_failure_notice_record_text::{
     UNFINISHED_NO_RETRY_MAGIC,
     file_name_of,
 };
-/// Publish the names of a record's directories and of its files,
-/// and the words it carries,
-/// under the names a caller already reads them by.
-pub use super::push_failure_notice_record_text::{
-    NOTICE_DIRECTORY,
-    ORPHAN_NOTICE_DIRECTORY,
-    clean_reason,
-    clean_words,
-    notice_directory,
-    record_name,
-};
-/// Publish the branches each worktree has checked out,
-/// and the way a commit is named for the person.
-pub use super::push_failure_notice_worktrees::{
-    CommitNamer,
-    Worktrees,
-    branch_of_head,
-    checked_out_branches,
-};
 /// Import the rule that says a record is the asking worktree's.
 use super::push_failure_notice_worktrees::{
     FullCommitName,
@@ -111,9 +86,6 @@ use crate::foundation::private_storage::{
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 #[cfg(test)]
 use crate::lfs::lfs_output_mask::mask_url_secrets_text;
-/// Publish the hash a record's name is built from,
-/// which the file that names one branch's push files defines.
-pub use crate::push::auto_push_branch_key::fnv_hex;
 /// Import the name a command holds a record under while it shows it,
 /// and who may take one over.
 use crate::push::push_failure_notice_claimed_by_one_command::{
@@ -124,23 +96,7 @@ use crate::push::push_failure_notice_claimed_by_one_command::{
     record_of_claim,
     take_over,
 };
-/// Publish whether a command's output is read by a program,
-/// so that no notice is shown to it.
-pub use crate::push::push_failure_notice_machine_output::is_machine_read;
 use crate::push::push_failure_notice_reports::REPORT_MAGIC;
-/// Publish the record of what a push that succeeded did,
-/// and the first line that tells it from a failure.
-pub use crate::push::push_failure_notice_reports::record_push_report;
-/// Publish one record as a command holds it before it shows it,
-/// with the claim it was taken under and the step that removes that claim.
-pub use crate::push::push_failure_notice_shown_then_removed::Notice;
-/// Publish the words a notice carries,
-/// the text of the failed backup push,
-/// and what the push came to.
-pub use crate::push::push_failure_notice_words::{
-    PushOutcome,
-    push_failure_text,
-};
 pub(crate) use crate::push::push_failure_notice_words::{
     worded,
     worded_lost,

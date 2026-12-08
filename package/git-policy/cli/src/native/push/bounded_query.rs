@@ -42,13 +42,6 @@ pub(crate) use crate::push::bounded_query_input::{
 /// One read-only command run to its end,
 /// which every face below names.
 use crate::push::bounded_query_run_of_one_command::run_bounded_git_held;
-/// The answer of one query,
-/// and the clock its wait runs under,
-/// which the controls of this module name.
-pub use crate::push::bounded_query_run_of_one_command::{
-    QueryOutput,
-    query_clock,
-};
 /// The failure type of the auto-push coordination.
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// The deadline a push may show nothing for.

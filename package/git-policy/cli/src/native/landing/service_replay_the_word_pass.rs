@@ -20,17 +20,17 @@ use super::service_replay_the_captured_change::{
 };
 
 use crate::invocation::child_environment::environment_with_overlay;
-use crate::merge::merge_second_pass::{
-    Conflict,
-    ContextRunner,
-    Merged as MergedFile,
-};
+use crate::merge::merge_second_pass_conflicts::Conflict;
+use crate::merge::merge_second_pass_git_runner::ContextRunner;
 use crate::merge::merge_second_pass_tree::{
-    AttributeProbe,
     announce,
-    attribute_tree_variables_on_the_runtime,
     resolve_tree_on_the_runtime,
 };
+use crate::merge::merge_second_pass_tree_attributes::{
+    AttributeProbe,
+    attribute_tree_variables_on_the_runtime,
+};
+use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
 use crate::policy::policy_events::PolicyEvent;
 use crate::service::journald_native::CLIENT_IDENTIFIER;
 use crate::transaction::transaction_git::{

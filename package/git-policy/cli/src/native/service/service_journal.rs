@@ -23,41 +23,9 @@
 //! ```ts
 //! await writeIntent(dir, intent); // file fsync, rename, directory fsync: the batch's only synchronous write
 //! ```
-
-pub use super::service_journal_file_names::{
-    CLAIM_EXTENSION,
-    CONCLUSION_COPY_EXTENSION,
-    DONE_EXTENSION,
-    INDEXED_EXTENSION,
-    OPEN_EXTENSION,
-    SCRATCH_EXTENSION,
-    START_EXTENSION,
-    TEMPORARY_EXTENSION,
-    batch_path,
-};
-pub use super::service_journal_records_read_from_the_journal::{
-    DONE_RETAINED,
-    Indexed,
-    Started,
-    TEMPORARY_GRACE,
-    indexed_state,
-    landed_commits,
-    landed_commits_read_only,
-    list_intents,
-    list_intents_read_only,
-    newest_finished_batches_read_only,
-    prune_done,
-    read_start,
-    remove_start,
-};
 use crate::landing::service_land_start::{
     IndexWitness,
     encode,
-};
-pub use crate::service::service_journal_intent_text_and_parse::{
-    Intent,
-    intent_text,
-    parse_intent,
 };
 use std::fs::{
     self,

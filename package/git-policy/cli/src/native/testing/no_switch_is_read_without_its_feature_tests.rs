@@ -53,7 +53,7 @@ use crate::push::push_deadline_and_patience_settings::{
     CONNECTED_WINDOW_VARIABLE,
     connected_window,
 };
-use crate::service::journald_native::TEST_SOCKET_VARIABLE;
+use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
 use crate::service::service_fault::{
     FAULT_VARIABLE,
     FIRST_BATCH_VARIABLE,

@@ -11,10 +11,8 @@ use crate::commit::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::service::service_protocol::{
-    ServiceMessage,
-    encode_service,
-};
+use crate::service::service_protocol_encode_service_messages::encode_service;
+use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
 use crate::shadow::shadow_drawn::drawn_root;
 use crate::testing::test_support::{
     fixture,
@@ -96,7 +94,8 @@ fn a_stand_in(
         let welcome: String = format!(
             "{}\n",
             encode_service(&ServiceMessage::Welcome {
-                version: crate::service::service_protocol::PROTOCOL_VERSION,
+                version:
+                    crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                 release: Some(String::from("test"))
             })
         );

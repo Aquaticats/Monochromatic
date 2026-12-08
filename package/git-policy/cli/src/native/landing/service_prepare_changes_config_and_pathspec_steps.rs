@@ -39,7 +39,7 @@ use crate::landing::service_land_follow::index_reset::IndexPaths;
 use crate::landing::service_land_follow::update_index;
 use crate::landing::service_prepare_ready_shapes::Prepared;
 use crate::policy::policy_events::PolicyEvent;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     MAX_CHANGES,

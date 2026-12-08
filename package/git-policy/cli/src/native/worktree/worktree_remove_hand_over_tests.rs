@@ -1698,7 +1698,7 @@ fn the_service_carries_a_push_failure_recorded_after_the_hand_over_to_the_person
         admin.as_path(),
         "refs/heads/topic",
         commit.as_str(),
-        crate::push::push_failure_notice::PushOutcome::Refused,
+        crate::push::push_failure_notice_words::PushOutcome::Refused,
         "refused after the hand over",
     )
     .expect("a failed push nobody has seen yet, recorded after the hand over");

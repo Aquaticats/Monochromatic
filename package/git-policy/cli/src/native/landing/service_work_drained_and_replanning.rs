@@ -20,7 +20,7 @@
 //! ```
 
 use crate::landing::work_item_record::WorkItem;
-use crate::push::push_retry::{
+use crate::push::push_retry_waiting_branches::{
     Due,
     RetryChange,
 };
@@ -190,7 +190,9 @@ impl Replanning {
         {
             crate::service_warn!(
                 "the retry plan file of {branch} {} could not be removed, so the next start reads it again: {reason}",
-                crate::service::service_timing::in_the_repository_at(repository.as_path())
+                crate::service::service_timing_life_lines::in_the_repository_at(
+                    repository.as_path()
+                )
             );
         }
     }
@@ -242,8 +244,8 @@ impl Replanning {
             // A plan kept in memory only is kept as long as the service that keeps it lives.
             return true;
         };
-        let plan: crate::push::push_retry_store::StoredPlan =
-            crate::push::push_retry_store::StoredPlan {
+        let plan: crate::push::push_retry_store_plan_record::StoredPlan =
+            crate::push::push_retry_store_plan_record::StoredPlan {
                 git_dir: git_dir.to_path_buf(),
                 item: item.clone(),
                 attempt,
@@ -254,7 +256,9 @@ impl Replanning {
                 crate::service_warn!(
                     "the plan to push {:?} again {} could not be kept for a restart: {reason}",
                     item.branch_ref,
-                    crate::service::service_timing::in_the_repository_at(item.repository.as_path())
+                    crate::service::service_timing_life_lines::in_the_repository_at(
+                        item.repository.as_path()
+                    )
                 );
                 false
             }

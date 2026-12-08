@@ -433,7 +433,7 @@ fn what_maintenance_says_is_kept_in_the_journal() {
         "#!/bin/sh\ncase \" $* \" in *\" maintenance \"*) printf '%s\\n' '{words}' >&2;; esac\nexit 0\n"
     );
     executable(path.as_path(), script.as_bytes());
-    let entries = crate::service::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
         let outcome = run_auto_maintenance(&stand_context(path.clone(), &[]), root.as_path())
             .expect("maintenance ran");
         assert_eq!(outcome, AutoMaintenanceOutcome::Exited(0));

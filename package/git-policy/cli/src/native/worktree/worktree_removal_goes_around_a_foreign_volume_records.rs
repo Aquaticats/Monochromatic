@@ -29,7 +29,7 @@ use crate::foundation::private_storage::{
     create_private_directory_all,
     write_private_file_unsynced,
 };
-use crate::push::push_failure_notice::fnv_hex;
+use crate::push::auto_push_branch_key::fnv_hex;
 use crate::push::push_failure_notice_claimed_by_one_command::{
     ClaimToken,
     claim,

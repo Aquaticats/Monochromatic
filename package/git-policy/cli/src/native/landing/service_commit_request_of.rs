@@ -52,7 +52,7 @@ use crate::landing::service_prepare_ready_shapes::{
     Ready,
 };
 /// The commit's request shape.
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use std::ffi::OsString;
 
 /// What:

@@ -27,49 +27,9 @@ use crate::merge::merge_isolation_changes::{
     Change,
     parse_raw_changes,
 };
-/// The index reading,
-/// and the take of a worktree file a merge must replace or delete,
-/// re-exported so a caller of the recovery keeps one path.
-pub use crate::merge::merge_isolation_index_reading::{
-    entries_by_path,
-    index_entries,
-    index_entries_awaiting,
-    index_standings,
-    index_standings_awaiting,
-    standing_of_index,
-};
 use crate::merge::merge_isolation_journal::{
     MergeIntent,
     remove_merge_intent,
-};
-/// The write of a merge into the index and the worktree,
-/// named here so a caller of the recovery keeps one import.
-pub use crate::merge::merge_isolation_recovery_install::{
-    install_entries,
-    install_entries_awaiting,
-    remove_empty_parents,
-};
-/// Where recovery runs Git,
-/// named here so a caller of the recovery keeps one path.
-pub use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
-pub use crate::merge::merge_isolation_take_asides::{
-    Take,
-    TakeFailure,
-    TakenOnDisk,
-    finish_asides,
-    finish_asides_awaiting,
-    put_back_awaiting,
-    put_back_stranded_takes_awaiting,
-    restore_what_git_did_not_write_awaiting,
-    take_aside_awaiting,
-};
-/// How each path of the merge was judged,
-/// named here so a caller of the recovery keeps one path.
-pub use crate::merge::merge_isolation_the_merges_paths_judged::{
-    Judged,
-    Standing,
-    judge_changes_awaiting,
-    standing,
 };
 use crate::transaction::recovery_error::{
     RecoveryError,

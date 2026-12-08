@@ -343,7 +343,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("mode");
     let mut git = push_git(&repo);
     git.environment.push((
-        OsString::from(crate::push::bounded_push::PUSH_DEADLINE_VARIABLE),
+        OsString::from(crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE),
         OsString::from("1"),
     ));
     let mut err: Vec<u8> = Vec::new();
@@ -357,7 +357,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     assert_eq!(result.outcome, AutoPushOutcome::Failed);
     assert_eq!(
         result.exit_code,
-        crate::push::bounded_push::STOPPED_EXIT_CODE
+        crate::push::stop_cause_and_words::STOPPED_EXIT_CODE
     );
     assert!(
         result.shown.contains("made no progress for 1 seconds"),
@@ -366,7 +366,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     );
     assert!(shown.contains(PUSH_FAILED_NOTE), "{shown}");
     assert!(
-        shown.contains(crate::push::bounded_push::PUSH_QUEUED_LINE),
+        shown.contains(crate::push::stop_cause_and_words::PUSH_QUEUED_LINE),
         "the command's output says the push is queued: {shown}"
     );
     assert_eq!(read_log(&log), "", "the replaced hook logs nothing");

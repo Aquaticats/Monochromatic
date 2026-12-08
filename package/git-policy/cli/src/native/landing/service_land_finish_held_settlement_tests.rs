@@ -38,13 +38,17 @@ use crate::landing::service_land_finish::{
 use crate::landing::service_land_start::witness_of;
 use crate::service::service_fault::hooks;
 use crate::service::service_journal::{
-    Intent,
-    OPEN_EXTENSION,
     Recovery,
-    batch_path,
-    parse_intent,
     write_intent,
     write_start,
+};
+use crate::service::service_journal_file_names::{
+    OPEN_EXTENSION,
+    batch_path,
+};
+use crate::service::service_journal_intent_text_and_parse::{
+    Intent,
+    parse_intent,
 };
 use crate::testing::test_support::{
     fixture,

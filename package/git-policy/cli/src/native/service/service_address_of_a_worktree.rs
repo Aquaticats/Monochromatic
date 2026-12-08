@@ -50,7 +50,7 @@ use crate::service::service_instance::{
     digest_of_bytes,
     socket_path,
 };
-use crate::service::service_server::Bind;
+use crate::service::service_server_socket_binding::Bind;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Component,

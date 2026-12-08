@@ -47,14 +47,14 @@ use crate::landing::service_route::{
     remembered_own_executable,
     worktree_git_dir,
 };
-use crate::service::service_client::{
+use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
+use crate::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
-    START_WAIT,
 };
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_protocol::HEARTBEAT_SILENCE;
-use crate::service::service_server::Bind;
+use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+use crate::service::service_server_socket_binding::Bind;
 use crate::service::service_server_start_what_a_start_needs::ServerToStart;
 use crate::transaction::transaction_git::{
     GitRequest,

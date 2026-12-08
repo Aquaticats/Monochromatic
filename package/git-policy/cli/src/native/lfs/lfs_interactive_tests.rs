@@ -58,7 +58,9 @@ fn request(root: &std::path::Path) -> (PathBuf, Vec<(OsString, OsString)>, Vec<O
             root.join("state").into_os_string(),
         ),
         (
-            OsString::from(crate::push::bounded_push::PUSH_DEADLINE_VARIABLE),
+            OsString::from(
+                crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE,
+            ),
             OsString::from(STALL_SECONDS),
         ),
     ];

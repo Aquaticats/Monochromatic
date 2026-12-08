@@ -16,12 +16,10 @@ use crate::commit::commit_build_part_durations::BuildPartClock;
 /// The one rename that publishes a reading whole,
 /// which a control writes a renewal reading through.
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::service::service_protocol_encode_service_messages::encode_service;
 /// The stand-in service of one control,
 /// and the protocol lines it answers.
-use crate::service::service_protocol::{
-    ServiceMessage,
-    encode_service,
-};
+use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
 /// The stock the service keeps its drawn trees in,
 /// which a control asks exactly as the service's answer does.
 use crate::service::service_shadow_draw::DrawnShadows;
@@ -774,7 +772,8 @@ fn a_stand_in_a_drawn_tree(
         let welcome: String = format!(
             "{}\n",
             encode_service(&ServiceMessage::Welcome {
-                version: crate::service::service_protocol::PROTOCOL_VERSION,
+                version:
+                    crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                 release: Some(String::from("test"))
             })
         );

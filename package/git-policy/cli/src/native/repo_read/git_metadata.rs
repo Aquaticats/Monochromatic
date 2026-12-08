@@ -30,11 +30,9 @@ use crate::process::step_output_read_whole_through_pipes::{
 /// The ceiling every read carries,
 ///  and the watch that ends a read which reaches it.
 use crate::push::child_class::ChildClass;
-use crate::push::child_watch::{
-    StepBound,
-    WatchTerms,
-};
+use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop;
+use crate::push::child_watch_step_bounds_and_errors::StepBound;
 /// A start that rides out a short shortage of processes.
 use crate::push::start_retry::RetryStart;
 use crate::repo_read::repo_read_hook::try_metadata;

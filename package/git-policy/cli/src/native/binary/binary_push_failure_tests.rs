@@ -49,17 +49,17 @@ use git_policy_cli::landing::work_item_enqueue::enqueue;
 use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
 use git_policy_cli::landing::work_item_record::WorkItem;
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::claim_file_name;
-use git_policy_cli::push::push_failure_notice::{
+use git_policy_cli::push::push_failure_notice_record_text::{
     ORPHAN_NOTICE_DIRECTORY,
     notice_directory,
 };
-use git_policy_cli::service::service_client::{
+use git_policy_cli::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
-    wake,
 };
+use git_policy_cli::service::service_client_wake::wake;
 use git_policy_cli::service::service_instance::socket_for;
-use git_policy_cli::service::service_server::Bind;
+use git_policy_cli::service::service_server_socket_binding::Bind;
 use git_policy_cli::worktree::worktree_removal_rescue::SNAPSHOT_DIRECTORY;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;

@@ -23,8 +23,8 @@ use crate::commit::commit_transaction::{
 use crate::commit::private_index_request::indexed_request;
 use crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
 use crate::landing::service_prepare_ready_shapes::Ready;
-use crate::merge::merge_second_pass::Merged as MergedFile;
-use crate::service::service_protocol::LandedCapture;
+use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
+use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
 use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,

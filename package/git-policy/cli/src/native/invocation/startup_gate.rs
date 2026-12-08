@@ -28,7 +28,7 @@ use crate::foundation::diagnostic_log::debug;
 use crate::foundation::random_id::is_canonical_uuid;
 use crate::invocation::child_environment::environment_home;
 use crate::merge::merge_isolation_kept_copies::any_kept_copy;
-use crate::merge::merge_isolation_recovery::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// The records a command reads at its start,
 /// and the walk over them the merge folder owns.
 use crate::merge::merge_isolation_recovery_records::{

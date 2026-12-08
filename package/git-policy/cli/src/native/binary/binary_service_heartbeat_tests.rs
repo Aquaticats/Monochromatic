@@ -32,22 +32,26 @@ use git_policy_cli::landing::service_messages_of_a_wait_for_the_service::{
     silent_notice,
 };
 use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use git_policy_cli::service::service_client::{
+use git_policy_cli::service::service_client_send_and_wait::{
+    submit,
+    submit_traced,
+};
+use git_policy_cli::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
     FreshScratch,
     ManagerAnswer,
     ManagerWatch,
-    Submitted,
-    submit,
-    submit_traced,
 };
+use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
 
 /// The words a commit the service named no place for is told,
 /// as the person reads them,
 /// without the seconds it waited.
 const UNPLACED_SAID: &str = "has not said where this commit stands";
-use git_policy_cli::service::service_protocol::{
+use git_policy_cli::service::service_protocol_decode_lines_to_messages::decode_client;
+use git_policy_cli::service::service_protocol_encode_service_messages::encode_service;
+use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
@@ -55,10 +59,8 @@ use git_policy_cli::service::service_protocol::{
     PROTOCOL_VERSION,
     RELEASE,
     ServiceMessage,
-    decode_client,
-    encode_service,
 };
-use git_policy_cli::service::service_server::Bind;
+use git_policy_cli::service::service_server_socket_binding::Bind;
 use std::io::{
     BufRead,
     BufReader,

@@ -41,16 +41,20 @@ use crate::landing::service_scratch_ref_marker_of_a_batch::clear_recorded_scratc
 use crate::landing::service_scratch_ref_of_a_dropped_batch::clear_after_dropped_batch;
 use crate::service::service_instance::instance_of;
 use crate::service::service_journal::{
-    INDEXED_EXTENSION,
-    Intent,
-    OPEN_EXTENSION,
     Recovery,
+    mark_done,
+};
+use crate::service::service_journal_file_names::{
+    INDEXED_EXTENSION,
+    OPEN_EXTENSION,
+};
+use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::service::service_journal_intent_text_and_parse::parse_intent;
+use crate::service::service_journal_records_read_from_the_journal::{
     list_intents,
     list_intents_read_only,
-    mark_done,
     remove_start,
 };
-use crate::service::service_journal_intent_text_and_parse::parse_intent;
 use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
@@ -315,7 +319,9 @@ settled from the worktree's own record of it, and the file may be removed once t
                 "batch {} stays open: Git gave no answer about {} {}, so its intent is kept",
                 intent.seq,
                 intent.reference,
-                crate::service::service_timing::in_the_repository_at(intent.repository.as_path())
+                crate::service::service_timing_life_lines::in_the_repository_at(
+                    intent.repository.as_path()
+                )
             );
             continue;
         };
@@ -341,7 +347,7 @@ settled from the worktree's own record of it, and the file may be removed once t
                 );
                 let _removed = std::fs::remove_file(&path);
                 let _record_removed =
-                    std::fs::remove_file(crate::service::service_journal::batch_path(
+                    std::fs::remove_file(crate::service::service_journal_file_names::batch_path(
                         context.journal.as_path(),
                         intent.seq,
                         INDEXED_EXTENSION,
@@ -452,7 +458,9 @@ pub fn say_settled_batch_record_cannot_be_read(
         "batch {} {}: its open record {} cannot be read after the batch was settled, so it is kept and nothing of it is \
 settled; its owed index update is settled from the worktree's own record of it",
         intent.seq,
-        crate::service::service_timing::in_the_repository_at(intent.repository.as_path()),
+        crate::service::service_timing_life_lines::in_the_repository_at(
+            intent.repository.as_path()
+        ),
         path.display()
     );
 }

@@ -37,7 +37,7 @@ use crate::landing::service_land_requests_whose_client_is_gone::{
     take,
 };
 use crate::landing::service_pruned::batch_content_missing;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };

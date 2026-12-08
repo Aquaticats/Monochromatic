@@ -53,8 +53,8 @@ use crate::landing::service_prepare_ready_shapes::{
     NativeInputs,
     Ready,
 };
-use crate::service::service_client::Submitted;
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use std::io::Write;
 use std::time::Instant;
 

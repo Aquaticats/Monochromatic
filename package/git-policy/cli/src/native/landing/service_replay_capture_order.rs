@@ -33,7 +33,7 @@ use crate::landing::service_replay_the_captured_change::{
     Captured,
     MergeSite,
 };
-use crate::service::service_protocol::LandedCapture;
+use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
 use crate::shadow::replay_capture_order::CaptureOrderDecision;
 use crate::shadow::replay_shared_paths::SharedPath;
 use crate::transaction::transaction_git::{

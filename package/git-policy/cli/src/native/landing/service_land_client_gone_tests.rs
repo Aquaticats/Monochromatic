@@ -18,7 +18,7 @@ use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,
 };
-use crate::service::service_journal::OPEN_EXTENSION;
+use crate::service::service_journal_file_names::OPEN_EXTENSION;
 use crate::testing::test_support::{
     git_text,
     remove,
@@ -172,7 +172,7 @@ fn a_commit_whose_client_is_gone_is_not_made() {
         "the worktree is as it was"
     );
     assert!(
-        !crate::service::service_journal::batch_path(
+        !crate::service::service_journal_file_names::batch_path(
             world.context.journal.as_path(),
             1,
             OPEN_EXTENSION
@@ -226,7 +226,7 @@ fn a_commit_whose_client_goes_away_while_the_index_lock_is_waited_for_is_not_mad
         "the worktree is as it was"
     );
     assert!(
-        !crate::service::service_journal::batch_path(
+        !crate::service::service_journal_file_names::batch_path(
             world.context.journal.as_path(),
             1,
             OPEN_EXTENSION
@@ -305,7 +305,7 @@ fn a_batch_whose_client_is_gone_makes_no_commit() {
     use crate::landing::service_captures::CaptureMemory;
     use crate::service::service_reply::Reply;
     use crate::service::service_server_land_group::land_group;
-    use crate::service::service_timing::Arrival;
+    use crate::service::service_timing_records::Arrival;
     let world: World = world("land-group-client-gone");
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let asked: CommitRequest = request(&world, "gone", "gone.txt", "gone\n");

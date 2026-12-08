@@ -105,7 +105,7 @@ pub(crate) fn init_with_git(
                 shadow.display()
             );
             crate::service::client_journal::record_entry(
-                crate::service::journald_native::Priority::Warning,
+                crate::service::journald_native_the_words_of_one_entry::Priority::Warning,
                 note.as_str(),
                 &[],
             );

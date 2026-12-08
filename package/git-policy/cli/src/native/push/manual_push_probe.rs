@@ -61,34 +61,15 @@ use crate::push::manual_push_porcelain::{
     PorcelainBlock,
     parse_porcelain,
 };
-/// One destination's confirmation,
-/// the step that confirms it,
-/// and the pattern that makes it list every branch head.
-pub use crate::push::manual_push_probe_confirmation::{
-    ALL_HEADS_PATTERN,
-    ConfirmedDestination,
-    confirm_group,
-};
 /// The work one destination's block is given,
 /// and the events that keep the confirmations in block order.
 use crate::push::manual_push_probe_destination_blocks::{
     ConfirmEachDestination,
     KeepConfirmedUntilTheFirstFailure,
 };
-pub use crate::push::manual_push_probe_error::{
-    GitRefusal,
-    ManualPushProbeError,
-};
 use crate::push::manual_push_probe_error::{
     cause_of_query,
     probe_error,
-};
-pub use crate::push::manual_push_update_and_query_limits::{
-    LOCAL_QUERY_GAIN_STOPS_AT,
-    MEASURED_WHOLE_HISTORY_QUERY,
-    MOST_CONCURRENT_LOCAL_QUERIES,
-    MOST_CONCURRENT_REMOTE_QUERIES,
-    PushUpdate,
 };
 /// Owned OS strings for the probe's Git arguments.
 use std::ffi::OsString;

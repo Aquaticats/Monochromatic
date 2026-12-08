@@ -12,13 +12,13 @@ use crate::landing::service_land_git_steps_and_import_stream::{
     overlaps,
 };
 use crate::landing::the_names_of_the_index_lock::Announce;
-use crate::service::service_journal::{
+use crate::service::service_journal::Recovery;
+use crate::service::service_journal_file_names::{
     DONE_EXTENSION,
-    Recovery,
     batch_path,
-    parse_intent,
 };
-use crate::service::service_protocol::{
+use crate::service::service_journal_intent_text_and_parse::parse_intent;
+use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
 };
@@ -107,7 +107,7 @@ fn land_with_failed_index_in_a_landing(
         batch_path(
             world.context.journal.as_path(),
             seq,
-            crate::service::service_journal::OPEN_EXTENSION
+            crate::service::service_journal_file_names::OPEN_EXTENSION
         )
         .exists(),
         "the batch stays open"
@@ -500,7 +500,7 @@ fn a_branch_that_moves_under_the_batch_is_built_again() {
     let mut outcomes: Vec<Outcome> = Vec::new();
     // The batch is built again under the number it already holds, so the record its first attempt wrote is the one that stays, and
     //  a second write of it is no failure to report.
-    let entries = crate::service::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
         outcomes = land_batch(&world.context, 1, &[first]).expect("landed after a second attempt");
     });
     assert!(matches!(outcomes[0], Outcome::Landed { .. }));
@@ -1233,7 +1233,7 @@ fn a_restart_keeps_the_commit_of_a_batch_whose_intent_was_never_written_and_remo
         !batch_path(
             world.context.journal.as_path(),
             1,
-            crate::service::service_journal::OPEN_EXTENSION
+            crate::service::service_journal_file_names::OPEN_EXTENSION
         )
         .exists(),
         "no intent names the batch"
@@ -1792,8 +1792,8 @@ fn a_restart_finishes_drops_and_removes_what_a_kill_left() {
     )
     .expect("torn");
     let mut reports: Vec<RecoveryReport> = Vec::new();
-    let entries: Vec<crate::service::service_timing::capture::Captured> =
-        crate::service::service_timing::capture::entries_of(|| {
+    let entries: Vec<crate::service::service_timing_log_entry::capture::capture::Captured> =
+        crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
             reports = recover(&world.context);
         });
     let by_seq: Vec<(u64, Recovery)> = reports
@@ -1806,12 +1806,14 @@ fn a_restart_finishes_drops_and_removes_what_a_kill_left() {
     assert!(by_seq.contains(&(2, Recovery::Drop)), "{by_seq:?}");
     // The second batch names a commit that is no object, so its kept ref cannot be written, and Git's own words say why; the
     //  third is a record this build cannot read, which is kept and named rather than destroyed.
-    let failures: Vec<&crate::service::service_timing::capture::Captured> = entries
-        .iter()
-        .filter(|entry| {
-            return entry.priority == crate::service::journald_native::Priority::Error;
-        })
-        .collect();
+    let failures: Vec<&crate::service::service_timing_log_entry::capture::capture::Captured> =
+        entries
+            .iter()
+            .filter(|entry| {
+                return entry.priority
+                    == crate::service::journald_native_the_words_of_one_entry::Priority::Error;
+            })
+            .collect();
     assert_eq!(failures.len(), 2, "{entries:?}");
     assert!(
         failures.iter().any(|failure| {
@@ -1834,8 +1836,10 @@ fn a_restart_finishes_drops_and_removes_what_a_kill_left() {
         "the index shows the landing again"
     );
     assert!(
-        crate::service::service_journal::landed_commits(world.context.journal.as_path())
-            .contains_key("landed")
+        crate::service::service_journal_records_read_from_the_journal::landed_commits(
+            world.context.journal.as_path()
+        )
+        .contains_key("landed")
     );
     assert_eq!(
         list_intents(world.context.journal.as_path(), OPEN_EXTENSION).len(),
@@ -3146,8 +3150,8 @@ fn a_restart_does_not_replay_an_index_update_that_was_installed_and_unlocked() {
 /// removal does not replay the index update over what another session staged after the lock was given up.
 #[test]
 fn a_cleanup_that_fails_does_not_make_the_index_update_replayable() {
-    use crate::service::service_journal::{
-        INDEXED_EXTENSION,
+    use crate::service::service_journal_file_names::INDEXED_EXTENSION;
+    use crate::service::service_journal_records_read_from_the_journal::{
         Indexed,
         indexed_state,
     };
@@ -3176,11 +3180,13 @@ fn a_cleanup_that_fails_does_not_make_the_index_update_replayable() {
         b"{",
     )
     .expect("a torn record");
-    intent.cleanup = Some(crate::service::service_protocol::Cleanup {
-        git_dir: world.root.join("no-such-git-dir"),
-        scratch,
-        reftable: false,
-    });
+    intent.cleanup = Some(
+        crate::service::service_protocol_messages_and_name_checks::Cleanup {
+            git_dir: world.root.join("no-such-git-dir"),
+            scratch,
+            reftable: false,
+        },
+    );
     crate::service::service_journal::write_intent(world.context.journal.as_path(), &intent)
         .expect("intent with a cleanup");
     let landing_git: GitContext = world.context.git.clone();
@@ -3676,7 +3682,7 @@ fn a_restart_that_cannot_read_the_completion_record_leaves_the_index_alone() {
     std::fs::create_dir(batch_path(
         world.context.journal.as_path(),
         1,
-        crate::service::service_journal::INDEXED_EXTENSION,
+        crate::service::service_journal_file_names::INDEXED_EXTENSION,
     ))
     .expect("an unreadable record");
     let before: Vec<u8> = std::fs::read(world.repo.join(".git/index")).expect("index");
@@ -3787,11 +3793,13 @@ fn a_restart_after_a_switch_keeps_the_batch_open_while_its_cleanup_is_pending() 
         b"{",
     )
     .expect("a torn record");
-    intent.cleanup = Some(crate::service::service_protocol::Cleanup {
-        git_dir: world.root.join("no-such-git-dir"),
-        scratch,
-        reftable: false,
-    });
+    intent.cleanup = Some(
+        crate::service::service_protocol_messages_and_name_checks::Cleanup {
+            git_dir: world.root.join("no-such-git-dir"),
+            scratch,
+            reftable: false,
+        },
+    );
     crate::service::service_journal::write_intent(world.context.journal.as_path(), &intent)
         .expect("intent with a cleanup");
     recover(&world.context);

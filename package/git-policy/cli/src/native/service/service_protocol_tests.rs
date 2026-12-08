@@ -7,7 +7,7 @@ use crate::command::command_test_support::{
     fixture,
     remove,
 };
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     LandingFigures,
     LandingSync,
 };

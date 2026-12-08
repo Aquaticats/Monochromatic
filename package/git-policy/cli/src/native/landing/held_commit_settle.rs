@@ -56,7 +56,7 @@ use crate::landing::held_commit_settle_what_the_move_owes::{
     finish_a_moved_branch,
     index_lock_of,
 };
-use crate::service::service_journal::Intent;
+use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
@@ -227,7 +227,9 @@ fn one_for(
             return finish_a_moved_branch(git, held, &intent, current.as_str(), lock.take());
         }
         let unborn: bool = current.is_empty()
-            && crate::service::service_protocol::is_zero_object(intent.old.as_str());
+            && crate::service::service_protocol_messages_and_name_checks::is_zero_object(
+                intent.old.as_str(),
+            );
         let (written, commit): (Intent, String) = if current == intent.old || unborn {
             (intent.clone(), intent.new.clone())
         } else {

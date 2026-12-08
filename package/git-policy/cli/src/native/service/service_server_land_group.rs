@@ -56,7 +56,7 @@ use crate::service::service_journal::{
     BatchClaim,
     claim_batch,
 };
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
     ServiceMessage,
@@ -66,7 +66,7 @@ use crate::service::service_server_land_group_answer_log::{
     log_answer,
 };
 use crate::service::service_server_queue_types_and_send::Queued;
-use crate::service::service_timing::LandTiming;
+use crate::service::service_timing_records::LandTiming;
 use std::collections::HashMap;
 use std::time::{
     Duration,

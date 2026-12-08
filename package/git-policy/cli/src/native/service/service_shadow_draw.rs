@@ -31,7 +31,7 @@ use crate::foundation::scoped_start::{
     spawn_named,
 };
 /// What a commit request names.
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 /// The facts a creation is made from,
 /// and where the pool's members are made from them.
 use crate::shadow::shadow_create::ShadowTemplate;

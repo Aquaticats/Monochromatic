@@ -32,8 +32,8 @@ use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 use crate::service::client_journal::record_entry;
 /// The priority an entry carries,
 /// and the service's way to write one.
-use crate::service::journald_native::Priority;
-use crate::service::service_timing::{
+use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::service::service_timing_log_entry::{
     in_service,
     log_entry,
 };

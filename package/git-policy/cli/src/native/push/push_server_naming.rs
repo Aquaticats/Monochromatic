@@ -27,13 +27,13 @@ use crate::lfs::lfs_output_mask::{
     host_of,
     hosts_in,
 };
-/// The bounded query that answers where a remote name sends a push,
-/// and the answer it gives.
 use crate::push::bounded_query::{
-    QueryOutput,
     query_window,
     run_bounded_query_awaiting,
 };
+/// The bounded query that answers where a remote name sends a push,
+/// and the answer it gives.
+use crate::push::bounded_query_run_of_one_command::QueryOutput;
 /// The grace a stopped query gets.
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// Owned OS strings of the child environment.

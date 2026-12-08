@@ -28,10 +28,10 @@ use crate::service::service_client_reach_service::reach_current;
 use crate::service::service_client_settings_and_watches::ClientConfig;
 use crate::service::service_client_what_a_request_came_to::Submitted;
 use crate::service::service_client_why_withdrawn::WhyWithdrawn;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_encode_client_messages::encode_client;
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     ServiceMessage,
-    encode_client,
 };
 use std::time::{
     Duration,

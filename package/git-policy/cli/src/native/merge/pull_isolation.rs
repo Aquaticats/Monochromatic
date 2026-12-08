@@ -63,14 +63,12 @@ use crate::merge::pull_isolation_options::{
     PullPlan,
     plan_pull,
 };
+use crate::merge::pull_untracked_paths_in_the_way::keep_the_untracked_paths_in_the_way;
 /// The untracked files the fetch's branch move would overwrite,
 /// kept before the failure is worded,
 /// and the words that name every copy.
-use crate::merge::pull_untracked_paths_in_the_way::{
-    UntrackedInTheWay,
-    keep_the_untracked_paths_in_the_way,
-    recovery_words,
-};
+use crate::merge::pull_untracked_paths_in_the_way_kept::UntrackedInTheWay;
+use crate::merge::pull_untracked_paths_in_the_way_words::recovery_words;
 /// Running real Git for the queries.
 use crate::transaction::transaction_git::{
     GitContext,

@@ -39,10 +39,10 @@ use crate::service::service_client_wait_for_the_answer::{
 use crate::service::service_client_what_a_request_came_to::Submitted;
 use crate::service::service_client_why_withdrawn::WhyWithdrawn;
 use crate::service::service_client_withdraw_a_request::withdraw;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_encode_client_messages::encode_client;
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     CommitRequest,
-    encode_client,
 };
 use std::io::{
     BufReader,

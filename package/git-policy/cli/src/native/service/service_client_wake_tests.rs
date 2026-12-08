@@ -20,15 +20,15 @@ use crate::service::service_client_settings_and_watches::{
     ManagerAnswer,
     ManagerWatch,
 };
-use crate::service::service_protocol::{
+use crate::service::service_protocol_decode_lines_to_messages::decode_client;
+use crate::service::service_protocol_encode_service_messages::encode_service;
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     PROTOCOL_VERSION,
     RELEASE,
     ServiceMessage,
-    decode_client,
-    encode_service,
 };
-use crate::service::service_server::Bind;
+use crate::service::service_server_socket_binding::Bind;
 use std::io::{
     BufRead,
     Write,

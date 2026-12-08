@@ -54,10 +54,8 @@ use crate::process::stop_of_the_service_noticed_by_its_children::{
 };
 /// The watch of one child,
 /// its terms and the wording of its endings.
-use crate::push::child_watch::{
-    ChildWatch,
-    WatchTerms,
-};
+use crate::push::child_watch::ChildWatch;
+use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 /// The bound of a step and the errors of its endings.
 use crate::push::child_watch_step_bounds_and_errors::{
     NotKnown,

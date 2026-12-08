@@ -26,17 +26,6 @@ use crate::merge::merge_isolation_journal::{
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merge::merge_isolation_recovery_reads::resolve_commit_awaiting;
 use crate::merge::merge_isolation_recovery_record::MergeRefusal;
-/// The words a recovery refuses a merge with,
-/// named here so a caller of the recovery keeps one path.
-pub use crate::merge::merge_isolation_recovery_refusals::{
-    a_branch_that_could_not_be_put_back,
-    a_landed_merge_in_another_branchs_worktree,
-    a_worktree_that_switched,
-    an_installed_merge_behind_a_held_index,
-    edits_on_the_merges_own_paths,
-    no_commit_names_the_merges_parent,
-    staged_work_on_the_merges_paths,
-};
 use crate::transaction::recovery_error::RecoveryError;
 use crate::transaction::transaction_git::GitRequest;
 use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;

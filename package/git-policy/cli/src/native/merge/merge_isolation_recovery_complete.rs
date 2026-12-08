@@ -22,12 +22,7 @@
 
 use crate::merge::merge_isolation_changes::Change;
 use crate::merge::merge_isolation_journal::MergeIntent;
-use crate::merge::merge_isolation_recovery_cleanup::{
-    a_branch_that_could_not_be_put_back,
-    a_landed_merge_in_another_branchs_worktree,
-    a_worktree_that_switched,
-    an_installed_merge_behind_a_held_index,
-};
+use crate::merge::merge_isolation_recovery_install::install_entries_awaiting;
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merge::merge_isolation_recovery_reads::{
     resolve_commit_awaiting,
@@ -38,7 +33,12 @@ use crate::merge::merge_isolation_recovery_record::{
     Installed,
     MergeRefusal,
 };
-use crate::merge::merge_isolation_recovery_steps::install_entries_awaiting;
+use crate::merge::merge_isolation_recovery_refusals::{
+    a_branch_that_could_not_be_put_back,
+    a_landed_merge_in_another_branchs_worktree,
+    a_worktree_that_switched,
+    an_installed_merge_behind_a_held_index,
+};
 use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
 use crate::transaction::recovery_error::RecoveryError;
 use crate::transaction::transaction_git::GitRequest;

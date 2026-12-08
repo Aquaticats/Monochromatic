@@ -64,10 +64,6 @@ use crate::push::child_watch_clock_marks_and_stopping::{
     Mark,
     WatchFlags,
 };
-pub use crate::push::child_watch_clock_marks_and_stopping::{
-    WatchTerms,
-    grace_for,
-};
 /// The refusal a control arms,
 /// which only a control build can reach.
 #[cfg(test)]
@@ -76,24 +72,6 @@ use crate::push::child_watch_running_task::{
     RunningWatcher,
     WATCHER_END_BOUND,
     running_watcher_of,
-};
-/// The sentence for a step whose watcher could not exist,
-/// kept beside the other wordings of a watch's ending.
-pub use crate::push::child_watch_step_bounds_and_errors::no_watcher_text;
-/// The sentence a quiet step is reported with,
-/// kept beside the other wordings of a watch's ending.
-pub use crate::push::child_watch_step_bounds_and_errors::watched_timeout_text;
-pub use crate::push::child_watch_step_bounds_and_errors::{
-    CeilingReached,
-    EndedByStop,
-    NotKnown,
-    StepBound,
-    ended_by_the_stop,
-    is_ceiling,
-    is_ended_by_stop,
-    is_not_known,
-    not_known_text,
-    refused_while_stopping,
 };
 use crate::push::child_watch_task_loop_and_notice::watch_loop;
 /// The lock files a stopped step leaves.

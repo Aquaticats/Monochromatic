@@ -20,13 +20,13 @@ use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     scratch_ref,
 };
 use crate::landing::the_names_of_the_index_lock::Announce;
-use crate::service::service_journal::{
-    Intent,
+use crate::service::service_journal::write_intent;
+use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
-    write_intent,
 };
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::testing::test_support::{
     fixture,
     git,

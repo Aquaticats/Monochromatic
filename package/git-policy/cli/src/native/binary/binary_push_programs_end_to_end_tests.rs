@@ -245,7 +245,7 @@ fn world_with(
     let journal: Arc<Mutex<Vec<u8>>> = capture_journal(journal_name.as_str());
     give_service_environment(
         &fixture,
-        git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
+        git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
         format!("@{journal_name}").as_str(),
     );
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
@@ -424,7 +424,7 @@ fn shell(
     let mut command: Command = wrapped_commit(&world.fixture, world.repo.as_path(), arguments);
     command.env("PATH", shell_path(world, with_stand_in));
     command.env(
-        git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
+        git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
         format!("@{}", world.journal_name),
     );
     command.env("GIT_EXEC_PATH", world.exec_alias.as_path());
@@ -718,7 +718,7 @@ fn red_with_no_stand_in_on_the_shells_list_the_services_push_is_refused_naming_t
         String::from_utf8_lossy(committed.stderr.as_slice())
     );
     let commit: String = head_of(&world);
-    let notice: PathBuf = git_policy_cli::push::push_failure_notice::notice_directory(
+    let notice: PathBuf = git_policy_cli::push::push_failure_notice_record_text::notice_directory(
         world.repo.join(".git").as_path(),
     );
     wait_until("the push records what stopped it", &|| {
@@ -839,7 +839,7 @@ fn restart_a_push_of_a_pointer_with_no_transport_names_the_services_list_and_the
     );
     // The manager's next instance of this worktree, which holds nothing of the memory the last one had.
     serve_the_service(&world.fixture, git_dir(&world).as_path());
-    let notice: PathBuf = git_policy_cli::push::push_failure_notice::notice_directory(
+    let notice: PathBuf = git_policy_cli::push::push_failure_notice_record_text::notice_directory(
         world.repo.join(".git").as_path(),
     );
     wait_until("the push records what stopped it", &|| {

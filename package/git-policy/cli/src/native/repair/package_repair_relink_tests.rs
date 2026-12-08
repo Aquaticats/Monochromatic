@@ -45,7 +45,7 @@ use crate::repair::package_repair_report::{
     render,
 };
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_server::Bind;
+use crate::service::service_server_socket_binding::Bind;
 use crate::testing::test_support::{
     fixture,
     git_context,
@@ -420,8 +420,8 @@ fn a_hand_over_a_service_answers_keeps_its_record_queued() {
     )
     .expect("a service took the record");
     let heard: Vec<String> = service.finish();
-    let work: String = crate::service::service_protocol::encode_client(
-        &crate::service::service_protocol::ClientMessage::Work {
+    let work: String = crate::service::service_protocol_encode_client_messages::encode_client(
+        &crate::service::service_protocol_messages_and_name_checks::ClientMessage::Work {
             git_dir: common.clone(),
             review_key: None,
             push_programs: Vec::new(),
@@ -714,10 +714,10 @@ fn serve_this_release(name: &str) -> FixtureService {
                 continue;
             };
             stream.set_nonblocking(false).expect("blocking");
-            let mut greeting: String = crate::service::service_protocol::encode_service(
-                &crate::service::service_protocol::ServiceMessage::Welcome {
-                    version: crate::service::service_protocol::PROTOCOL_VERSION,
-                    release: Some(String::from(crate::service::service_protocol::RELEASE)),
+            let mut greeting: String = crate::service::service_protocol_encode_service_messages::encode_service(
+                &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                    release: Some(String::from(crate::service::service_protocol_messages_and_name_checks::RELEASE)),
                 },
             );
             greeting.push('\n');

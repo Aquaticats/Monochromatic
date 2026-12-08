@@ -46,7 +46,7 @@ use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,
 };
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 

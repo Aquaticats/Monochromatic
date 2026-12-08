@@ -9,21 +9,21 @@
 use super::*;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_decode_service_answers::decode_service;
+use crate::service::service_protocol_encode_service_messages::encode_service;
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     CommitRequest,
     HEARTBEAT_EVERY,
     HEARTBEAT_SILENCE,
     ServiceMessage,
-    encode_service,
 };
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     RELEASE,
-    decode_service,
 };
 /// The socket a stand-in service listens on and the address it names.
-use crate::service::service_server::Bind;
+use crate::service::service_server_socket_binding::Bind;
 use std::io::{
     BufReader,
     Write,
@@ -140,7 +140,7 @@ fn a_read_only_failure_is_the_frozen_move_one_only_when_the_move_record_covers_t
 /// which is the refusal two runs' commits met on 2026-11-12.
 #[test]
 fn a_sent_commit_carries_the_programs_of_this_command() {
-    use crate::service::service_protocol::decode_client;
+    use crate::service::service_protocol_decode_lines_to_messages::decode_client;
     use std::io::BufRead;
     let name: String = an_address("carries-programs");
     let service: UnixListener = a_listener_on(name.as_str());
@@ -653,13 +653,13 @@ fn a_request_of_many_changes(id: &str) -> CommitRequest {
         while path.len() < A_PATH_THIS_LONG {
             path.push('p');
         }
-        request
-            .changes
-            .push(crate::service::service_protocol::Change {
+        request.changes.push(
+            crate::service::service_protocol_messages_and_name_checks::Change {
                 path: std::path::PathBuf::from(path),
                 mode: 33_188,
                 blob: Some(String::from("0123456789abcdef0123456789abcdef01234567")),
-            });
+            },
+        );
     }
     return request;
 }

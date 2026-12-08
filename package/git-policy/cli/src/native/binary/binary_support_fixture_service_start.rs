@@ -68,9 +68,9 @@ pub fn service_command() -> Command {
         .args(git_policy_cli::service::service_main::SERVICE_WORDS)
         .env_remove("XDG_RUNTIME_DIR")
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
-        .env_remove(git_policy_cli::service::journald_native::STREAM_VARIABLE)
+        .env_remove(git_policy_cli::service::journald_native_the_sink::STREAM_VARIABLE)
         .env(
-            git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
+            git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             journal_nobody_listens_at(),
         )
         .stdin(Stdio::null())

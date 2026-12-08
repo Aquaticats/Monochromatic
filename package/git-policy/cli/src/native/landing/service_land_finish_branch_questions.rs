@@ -27,10 +27,10 @@
 //! ```
 
 use crate::service::service_journal::{
-    Intent,
     Recovery,
     recovery_for,
 };
+use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,

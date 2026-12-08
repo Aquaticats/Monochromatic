@@ -53,9 +53,9 @@ use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note
 /// `ServiceHost` is what one command knows about this worktree's service,
 /// and what a start is handed.
 use crate::service::service_host_of_a_worktree::ServiceHost;
-#[cfg(test)]
-use crate::service::service_server::Bind;
 use crate::service::service_server_earlier_release_units::retire_the_earlier_release;
+#[cfg(test)]
+use crate::service::service_server_socket_binding::Bind;
 #[cfg(test)]
 use crate::service::service_server_start_greeting::waits_for_a_greeting;
 use crate::service::service_server_start_greeting::{

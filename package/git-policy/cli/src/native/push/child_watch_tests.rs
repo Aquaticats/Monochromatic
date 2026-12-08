@@ -1821,7 +1821,7 @@ fn the_wait_after_the_kill_is_bounded() {
     );
     let past_the_grace: bool =
         crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
-            crate::push::bounded_push::STOP_GRACE + Duration::from_secs(1),
+            crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE + Duration::from_secs(1),
             tree.as_slice(),
         );
     let past_the_ceiling: bool =
@@ -1947,7 +1947,7 @@ fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
         };
     let tree: [crate::process::process_tree::TreeMember; 1] = [member];
     // The stop's ceiling is a multiple of the longest delay measured, so it sits above the grace; a control keeps that order.
-    let ceiling: Duration = crate::push::bounded_push::STOP_GRACE * 2;
+    let ceiling: Duration = crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE * 2;
     let inside_grace: bool;
     let after_the_grace: bool;
     let past_the_ceiling: bool;
@@ -1967,7 +1967,7 @@ fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
         );
         after_the_grace =
             crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
-                crate::push::bounded_push::STOP_GRACE,
+                crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE,
                 tree.as_slice(),
             );
         past_the_ceiling =

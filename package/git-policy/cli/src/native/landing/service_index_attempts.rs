@@ -87,7 +87,7 @@ use crate::lock::index_lock_evidence_words::{
 /// The holders one walk of the process table reported,
 ///  which this file keeps for the look that follows the removal.
 use crate::lock::index_lock_holders::HolderEvidence;
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use std::path::Path;
 use std::time::{
     Duration,

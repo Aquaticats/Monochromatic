@@ -47,25 +47,27 @@ use crate::lfs::lfs_upload_plan::{
 /// The same plan,
 /// worked out with every wait on the runtime.
 use crate::lfs::lfs_upload_plan_awaiting::plan_upload_awaiting;
-/// The attempt record,
-/// the coordinator's Git and its error type.
 use crate::push::auto_push_single_flight::{
-    PushAttempt,
     PushGit,
-    SingleFlightError,
     git_command,
     run_query,
     run_query_awaiting,
 };
-/// The patience,
-/// the grace and the two faces of the push itself.
 use crate::push::bounded_push::{
-    STOP_GRACE,
-    push_patience,
     run_bounded_push,
     run_bounded_push_awaiting,
-    strip_one_line_break,
 };
+/// The patience,
+/// the grace and the two faces of the push itself.
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+/// The attempt record,
+/// the coordinator's Git and its error type.
+use crate::push::one_push_attempt_and_its_failure::{
+    PushAttempt,
+    SingleFlightError,
+};
+use crate::push::push_deadline_and_patience_settings::strip_one_line_break;
+use crate::push::push_progress::push_patience;
 /// The repository found from the files.
 use crate::repo_read::git_system_config::with_real_git;
 use crate::repo_read::repo_read_layout::read_layout_after_success;

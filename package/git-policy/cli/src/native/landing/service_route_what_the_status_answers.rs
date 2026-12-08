@@ -26,7 +26,7 @@ use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     try_instance_of,
 };
-use crate::service::service_server::Bind;
+use crate::service::service_server_socket_binding::Bind;
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 use std::path::{
     Path,
@@ -226,7 +226,9 @@ pub fn service_status(
     let where_it_listens: String = match (runtime_dir, instance.as_deref()) {
         (Some(runtime), Some(found)) => format!(
             " Its address is {}.",
-            crate::service::service_server::address_text(&socket_address_of(runtime, found))
+            crate::service::service_server_socket_binding::address_text(&socket_address_of(
+                runtime, found
+            ))
         ),
         _ => String::new(),
     };

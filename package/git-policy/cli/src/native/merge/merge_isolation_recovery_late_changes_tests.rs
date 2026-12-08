@@ -32,14 +32,12 @@ use super::readings::{
     snapshot,
 };
 use crate::merge::merge_isolation_changes::file_identity;
-use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The install of a merge's index entries and files,
 /// which a placement of the merge's own bytes makes,
 /// and the put-back of the files a killed take left beside their paths.
-use crate::merge::merge_isolation_recovery_steps::{
-    install_entries,
-    put_back_stranded_takes_awaiting,
-};
+use crate::merge::merge_isolation_recovery_install::install_entries;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_take_asides::put_back_stranded_takes_awaiting;
 use crate::testing::test_support::{
     git,
     git_text,

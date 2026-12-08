@@ -41,7 +41,7 @@ use crate::landing::service_amend_replayed::AmendedCommit;
 /// What the branch shows once the service went silent.
 use crate::landing::service_branch_shows::the_silent_service_after_a_prepare;
 /// How to reach the service.
-use crate::service::service_client::ClientConfig;
+use crate::service::service_client_settings_and_watches::ClientConfig;
 /// The result and the after-commit work.
 /// What the service path returns:
 /// the transaction result for the lifecycle,

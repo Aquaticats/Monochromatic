@@ -25,7 +25,7 @@ use crate::landing::service_prepare_ready_shapes::{
     NativeInputs,
     Ready,
 };
-use crate::service::service_protocol::commit_request_fits;
+use crate::service::service_protocol_encode_the_commit_line::commit_request_fits;
 
 /// What:
 ///  The commit the embedded route may ask the service to make:

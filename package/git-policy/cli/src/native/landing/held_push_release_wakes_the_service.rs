@@ -34,12 +34,12 @@ use crate::landing::service_route::{
     Route,
     route_from_environment,
 };
-use crate::service::service_client::{
+use crate::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
-    wake,
 };
-use crate::service::service_protocol::HEARTBEAT_SILENCE;
+use crate::service::service_client_wake::wake;
+use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 /// The one step that starts this worktree's service and reports a start that sent no greeting.
 use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
 use crate::service::wait_ceilings::{

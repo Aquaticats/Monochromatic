@@ -245,7 +245,7 @@ async fn run_git_once_with_awaiting<Terms: WatchTermsSource + Sync>(
         Err(error)
             if error.kind() == std::io::ErrorKind::TimedOut
                 && may_be_rerun(request)
-                && !crate::push::child_watch::is_ceiling(&error) =>
+                && !crate::push::child_watch_step_bounds_and_errors::is_ceiling(&error) =>
         {
             step_is_run_again(request);
             run_git_watched_awaiting(context, request, terms.terms()).await
@@ -271,7 +271,7 @@ async fn run_git_once_with_awaiting<Terms: WatchTermsSource + Sync>(
 async fn run_git_watched_awaiting(
     context: &GitContext,
     request: &GitRequest,
-    terms: crate::push::child_watch::WatchTerms,
+    terms: crate::push::child_watch_clock_marks_and_stopping::WatchTerms,
 ) -> std::io::Result<GitOutput> {
     // What:     `step_about_to_start(...)` makes the command, the words, the terms, the bound and the record of the step,
     //           exactly as the synchronous face does.

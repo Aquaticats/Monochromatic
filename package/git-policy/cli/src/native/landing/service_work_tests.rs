@@ -35,17 +35,15 @@ use crate::landing::work_item_state_directories_and_claim_names::{
 };
 use crate::merge::merge_second_pass::tests::await_it;
 use crate::push::auto_push_single_flight::PushGit;
-use crate::push::push_failure_notice::{
+use crate::push::push_failure_notice::push_failures;
+use crate::push::push_failure_notice_record_text::notice_directory;
+use crate::push::push_failure_notice_words::{
     PushOutcome,
-    notice_directory,
     push_failure_text,
-    push_failures,
 };
-use crate::push::push_retry::FIRST_PAUSE;
-use crate::push::push_retry::{
-    Due,
-    PushRetries,
-};
+use crate::push::push_retry::PushRetries;
+use crate::push::push_retry_pauses::FIRST_PAUSE;
+use crate::push::push_retry_waiting_branches::Due;
 use crate::service::service_review_key::ReviewKey;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
@@ -1684,9 +1682,9 @@ fn a_review_runs_through_the_real_handlers_in_a_service_context() {
 
 /// The `message` of the first captured entry that starts with `start`.
 fn entry_starting<'a>(
-    entries: &'a [crate::service::service_timing::capture::Captured],
+    entries: &'a [crate::service::service_timing_log_entry::capture::capture::Captured],
     start: &str,
-) -> &'a crate::service::service_timing::capture::Captured {
+) -> &'a crate::service::service_timing_log_entry::capture::capture::Captured {
     return entries
         .iter()
         .find(|entry| {
@@ -1704,7 +1702,7 @@ fn entry_starting<'a>(
 /// with Git's words after it.
 #[test]
 fn every_push_leaves_an_entry_that_names_the_branch_and_how_it_ended() {
-    use crate::service::journald_native::Priority;
+    use crate::service::journald_native_the_words_of_one_entry::Priority;
     let repo: Repo = repo("work-push-entry");
     enqueue_all(
         &repo,
@@ -1713,7 +1711,7 @@ fn every_push_leaves_an_entry_that_names_the_branch_and_how_it_ended() {
             item(&repo, WorkKind::Push, OTHER_OID, BRANCH),
         ],
     );
-    let done = crate::service::service_timing::capture::entries_of(|| {
+    let done = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
         drain(
             repo.common.as_path(),
             &Recorder::answering(Verdict::Done),
@@ -1740,7 +1738,7 @@ fn every_push_leaves_an_entry_that_names_the_branch_and_how_it_ended() {
         pushed.fields
     );
     enqueue_all(&repo, &[item(&repo, WorkKind::Push, THIRD_OID, BRANCH)]);
-    let failed = crate::service::service_timing::capture::entries_of(|| {
+    let failed = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
         drain(
             repo.common.as_path(),
             &Recorder::answering(Verdict::Failed(String::from("remote: permission denied"))),
@@ -1771,7 +1769,7 @@ fn upkeep_and_review_that_ran_leave_entries() {
             item(&repo, WorkKind::Review, OTHER_OID, BRANCH),
         ],
     );
-    let entries = crate::service::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
         drain(
             repo.common.as_path(),
             &Recorder::answering(Verdict::Done),
@@ -2001,7 +1999,9 @@ fn a_drain_of_many_claims_lists_the_state_directories_once() {
 fn the_retry_a_notice_promises_is_on_disk_before_the_notice_exists() {
     let repo: Repo = repo("work-retry-plan-first");
     enqueue_all(&repo, &[item(&repo, WorkKind::Push, OID, BRANCH)]);
-    let plans: PathBuf = repo.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = repo
+        .root
+        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let recorder: Recorder =
         Recorder::answering(Verdict::Retry(String::from("the network is down")));
     // The worker's changes are never applied, as a kill before the loop applies them leaves them.
@@ -2096,7 +2096,9 @@ fn a_retryable_push_keeps_its_programs_only_while_a_plan_carries_it() {
         planned_item.id().as_str(),
         kept.clone(),
     );
-    let plans: PathBuf = planned.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = planned
+        .root
+        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let _planned_drain: Drained = drain_planned(
         planned.common.as_path(),
         &retrying,
@@ -2150,7 +2152,9 @@ fn a_later_push_that_lands_gives_up_the_values_of_the_plan_it_cancels() {
             )]);
         };
     let planned: Repo = repo("work-retry-plan-cancelled-values");
-    let plans: PathBuf = planned.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = planned
+        .root
+        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let mut retries: PushRetries = PushRetries::restored(FIRST_PAUSE, plans.as_path());
     // The first push cannot finish: a plan carries it, so the values of the command that asked for it wait for that plan's next try.
     let first: WorkItem = item(&planned, WorkKind::Push, OID, BRANCH);
@@ -2260,7 +2264,9 @@ fn a_plan_replaced_by_a_later_pushs_plan_gives_up_the_values_of_the_record_it_ca
             )]);
         };
     let planned: Repo = repo("work-retry-plan-replaced-values");
-    let plans: PathBuf = planned.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = planned
+        .root
+        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let mut retries: PushRetries = PushRetries::restored(FIRST_PAUSE, plans.as_path());
     let first: WorkItem = item(&planned, WorkKind::Push, OID, BRANCH);
     enqueue_all(&planned, std::slice::from_ref(&first));
@@ -2356,7 +2362,9 @@ fn a_plan_replaced_by_a_later_pushs_plan_gives_up_the_values_of_the_record_it_ca
 fn a_plan_kept_after_an_older_forget_survives_its_replay() {
     use std::os::unix::fs::MetadataExt as _;
     let repo: Repo = repo("work-retry-plan-replayed-forget");
-    let plans: PathBuf = repo.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = repo
+        .root
+        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let newest: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
     // The round asks, in this order, for the branch to be forgotten (the earlier push landed) and for the next try to be planned;
     //  the plan reaches the disk at once, as the worker's keeps do.
@@ -2375,7 +2383,7 @@ fn a_plan_kept_after_an_older_forget_survives_its_replay() {
         "the network is down",
     ));
     let published: PathBuf = plans.join(crate::push::push_retry_store::name_of(
-        &crate::push::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store_plan_record::StoredPlan {
             git_dir: repo.common.clone(),
             item: newest.clone(),
             attempt: 1,
@@ -2417,7 +2425,9 @@ fn a_plan_kept_after_an_older_forget_survives_its_replay() {
 #[test]
 fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes() {
     let repo: Repo = repo("work-retry-plan-forget-plan");
-    let plans: PathBuf = repo.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = repo
+        .root
+        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let older: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
     let newer: WorkItem = item(&repo, WorkKind::Push, OTHER_OID, BRANCH);
     let mut replanning: Replanning = Replanning {
@@ -2443,12 +2453,13 @@ fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes()
         "the network is down",
     ));
     assert_eq!(replanning.changes.len(), 3, "a plan, a forget and a plan");
-    let newest_name: String =
-        crate::push::push_retry_store::name_of(&crate::push::push_retry_store::StoredPlan {
+    let newest_name: String = crate::push::push_retry_store::name_of(
+        &crate::push::push_retry_store_plan_record::StoredPlan {
             git_dir: repo.common.clone(),
             item: newer.clone(),
             attempt: 1,
-        });
+        },
+    );
     for stopped_after in 0..replanning.changes.len() {
         // The state the workers left: the plan they published,
         // and the earlier one their own saves took away.
@@ -2461,7 +2472,7 @@ fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes()
         }
         crate::push::push_retry_store::save(
             plans.as_path(),
-            &crate::push::push_retry_store::StoredPlan {
+            &crate::push::push_retry_store_plan_record::StoredPlan {
                 git_dir: repo.common.clone(),
                 item: newer.clone(),
                 attempt: 1,
@@ -2474,8 +2485,8 @@ fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes()
             let _stopped = crate::push::push_retry::stop_after_in_a_control(stopped_after);
             retries.apply(replanning.changes.clone());
         }
-        let on_disk: Vec<crate::push::push_retry_store::StoredPlan> =
-            crate::push::push_retry_store::load(plans.as_path());
+        let on_disk: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
+            crate::push::push_retry_store_loaded::load(plans.as_path());
         assert_eq!(
             on_disk.len(),
             1,
@@ -2505,7 +2516,9 @@ fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes()
 fn a_retry_the_plan_cannot_keep_is_not_promised() {
     let repo: Repo = repo("work-retry-plan-unwritable");
     enqueue_all(&repo, &[item(&repo, WorkKind::Push, OID, BRANCH)]);
-    let plans: PathBuf = repo.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = repo
+        .root
+        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     // A file where the plan directory must be makes saving any plan fail.
     std::fs::write(plans.as_path(), "in the way").expect("blocker");
     let recorder: Recorder =
@@ -2608,10 +2621,12 @@ fn the_record_of_a_terminal_failure_is_written_before_the_plans_file_goes() {
                 crate::testing::parallel_test_support::ONE_PLACE,
             );
             let repo: Repo = repo("work-terminal-record-before-the-plan-goes");
-            let plans: PathBuf = repo.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+            let plans: PathBuf = repo
+                .root
+                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
             let due: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
-            let waiting: crate::push::push_retry_store::StoredPlan =
-                crate::push::push_retry_store::StoredPlan {
+            let waiting: crate::push::push_retry_store_plan_record::StoredPlan =
+                crate::push::push_retry_store_plan_record::StoredPlan {
                     git_dir: repo.common.clone(),
                     item: due.clone(),
                     attempt: 1,
@@ -2720,7 +2735,9 @@ fn keeping_a_plan_writes_it_as_a_job_of_the_blocking_pool() {
                 std::sync::mpsc::Receiver<bool>,
             ) = crate::testing::parallel_test_support::hold_the_only_place();
             let repo: Repo = repo("work-plan-kept-in-a-job");
-            let plans: PathBuf = repo.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+            let plans: PathBuf = repo
+                .root
+                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
             let due: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
             let replanning: Replanning = Replanning {
                 first: Some(FIRST_PAUSE),
@@ -2744,7 +2761,7 @@ fn keeping_a_plan_writes_it_as_a_job_of_the_blocking_pool() {
                 "the plan the write kept is promised, so the write answered that it is on disk"
             );
             assert_eq!(
-                crate::push::push_retry_store::load(plans.as_path()).len(),
+                crate::push::push_retry_store_loaded::load(plans.as_path()).len(),
                 1,
                 "the control's own plan is on disk after the write"
             );
@@ -2785,11 +2802,13 @@ fn forgetting_a_branch_takes_its_plan_file_as_a_job_of_the_blocking_pool() {
                 std::sync::mpsc::Receiver<bool>,
             ) = crate::testing::parallel_test_support::hold_the_only_place();
             let repo: Repo = repo("work-plan-removed-in-a-job");
-            let plans: PathBuf = repo.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+            let plans: PathBuf = repo
+                .root
+                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
             let due: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
             crate::push::push_retry_store::save(
                 plans.as_path(),
-                &crate::push::push_retry_store::StoredPlan {
+                &crate::push::push_retry_store_plan_record::StoredPlan {
                     git_dir: repo.common.clone(),
                     item: due.clone(),
                     attempt: 1,
@@ -2814,7 +2833,7 @@ fn forgetting_a_branch_takes_its_plan_file_as_a_job_of_the_blocking_pool() {
                 "the place went back on the ask the removal made"
             );
             assert!(
-                crate::push::push_retry_store::load(plans.as_path()).is_empty(),
+                crate::push::push_retry_store_loaded::load(plans.as_path()).is_empty(),
                 "the plan of a branch the service is done with is gone"
             );
             assert_eq!(
@@ -2871,9 +2890,9 @@ fn the_after_commit_work_of_a_repository_whose_path_is_not_utf8_runs() {
     std::fs::create_dir_all(repository.as_path()).expect("worktree");
     std::fs::create_dir_all(common.as_path()).expect("Git directory");
     let handoff: ServiceHandoff = ServiceHandoff {
-        config: crate::service::service_client::ClientConfig {
-            address: crate::service::service_server::Bind::Path(root.join("no-service.sock")),
-            activation: crate::service::service_client::Activation::Unsupported(
+        config: crate::service::service_client_settings_and_watches::ClientConfig {
+            address: crate::service::service_server_socket_binding::Bind::Path(root.join("no-service.sock")),
+            activation: crate::service::service_client_settings_and_watches::Activation::Unsupported(
                 crate::landing::service_messages_the_failures_a_person_can_meet::Platform::LinuxWithoutUserServices,
             ),
             start_wait: Duration::from_millis(100),
@@ -3170,7 +3189,10 @@ fn the_awaited_drain_runs_every_kind_of_item() {
     // A push that went through forgets an earlier plan; nothing of this drain keeps a try for later.
     assert!(
         !drained.changes.iter().any(|change| {
-            return matches!(change, crate::push::push_retry::RetryChange::Plan { .. });
+            return matches!(
+                change,
+                crate::push::push_retry_waiting_branches::RetryChange::Plan { .. }
+            );
         }),
         "a drain that runs every kind plans no retry: {:?}",
         drained.changes
@@ -3181,7 +3203,7 @@ fn the_awaited_drain_runs_every_kind_of_item() {
 /// The messages the code under test wrote on this thread while `body` ran,
 /// in the order it wrote them.
 fn journal_of(body: impl FnOnce()) -> Vec<String> {
-    return crate::service::service_timing::capture::entries_of(body)
+    return crate::service::service_timing_log_entry::capture::capture::entries_of(body)
         .into_iter()
         .map(|entry| {
             return entry.message;
@@ -3378,7 +3400,10 @@ fn the_awaited_drain_deletes_a_removed_worktrees_subvolume() {
     );
     assert!(
         !drained.changes.iter().any(|change| {
-            return matches!(change, crate::push::push_retry::RetryChange::Plan { .. });
+            return matches!(
+                change,
+                crate::push::push_retry_waiting_branches::RetryChange::Plan { .. }
+            );
         }),
         "a drain that deletes a subvolume plans no retry: {:?}",
         drained.changes
@@ -3444,7 +3469,10 @@ fn the_awaited_drain_makes_a_snapshot_ahead() {
     );
     assert!(
         !drained.changes.iter().any(|change| {
-            return matches!(change, crate::push::push_retry::RetryChange::Plan { .. });
+            return matches!(
+                change,
+                crate::push::push_retry_waiting_branches::RetryChange::Plan { .. }
+            );
         }),
         "a drain that makes a snapshot ahead plans no retry: {:?}",
         drained.changes
@@ -3475,11 +3503,13 @@ fn the_awaited_drain_makes_a_snapshot_ahead() {
 #[test]
 fn the_worker_that_forgets_a_branch_removes_its_plan_file() {
     let repo: Repo = repo("work-retry-forget-takes-the-file");
-    let plans: PathBuf = repo.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = repo
+        .root
+        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let landed: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
     crate::push::push_retry_store::save(
         plans.as_path(),
-        &crate::push::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store_plan_record::StoredPlan {
             git_dir: repo.common.clone(),
             item: landed.clone(),
             attempt: 3,
@@ -3498,7 +3528,7 @@ fn the_worker_that_forgets_a_branch_removes_its_plan_file() {
         "the loop still drops the branch from the list it owns"
     );
     assert!(
-        crate::push::push_retry_store::load(plans.as_path()).is_empty(),
+        crate::push::push_retry_store_loaded::load(plans.as_path()).is_empty(),
         "the plan of the push that landed is out of the journal, so no later service tries it again"
     );
     remove(repo.root.as_path());
@@ -3523,13 +3553,13 @@ fn a_gone_repository_takes_the_file_of_its_plan() {
     let gone_repository: Repo = repo("work-retry-forget-when-unreachable");
     let plans: PathBuf = gone_repository
         .root
-        .join(crate::push::push_retry::PLAN_DIRECTORY);
+        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     // A Git directory the fixture never made, which is what the proof of a deleted repository leaves.
     let gone: PathBuf = gone_repository.root.join("gone").join(".git");
     let due: WorkItem = item(&gone_repository, WorkKind::Push, OID, BRANCH);
     crate::push::push_retry_store::save(
         plans.as_path(),
-        &crate::push::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store_plan_record::StoredPlan {
             git_dir: gone.clone(),
             item: due.clone(),
             attempt: 3,
@@ -3550,13 +3580,13 @@ fn a_gone_repository_takes_the_file_of_its_plan() {
         },
     ));
     assert!(
-        crate::push::push_retry_store::load(plans.as_path()).is_empty(),
+        crate::push::push_retry_store_loaded::load(plans.as_path()).is_empty(),
         "a repository the filesystem still proves gone ends its plan's file, so no later service tries it again"
     );
     assert!(
         matches!(
             &replanning.changes[0],
-            crate::push::push_retry::RetryChange::Forget {
+            crate::push::push_retry_waiting_branches::RetryChange::Forget {
                 only_while_unreachable: true,
                 ..
             }
@@ -3588,11 +3618,11 @@ fn a_repository_that_is_back_keeps_the_file_of_its_plan() {
     let back_repository: Repo = repo("work-retry-forget-when-reachable");
     let plans: PathBuf = back_repository
         .root
-        .join(crate::push::push_retry::PLAN_DIRECTORY);
+        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let back: WorkItem = item(&back_repository, WorkKind::Push, OID, BRANCH);
     crate::push::push_retry_store::save(
         plans.as_path(),
-        &crate::push::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store_plan_record::StoredPlan {
             git_dir: back_repository.common.clone(),
             item: back.clone(),
             attempt: 3,
@@ -3614,14 +3644,14 @@ fn a_repository_that_is_back_keeps_the_file_of_its_plan() {
         },
     ));
     assert_eq!(
-        crate::push::push_retry_store::load(plans.as_path()).len(),
+        crate::push::push_retry_store_loaded::load(plans.as_path()).len(),
         1,
         "the file of a repository that is back stays, so the next start tries the push the service still holds"
     );
     assert!(
         matches!(
             &replanning.changes[0],
-            crate::push::push_retry::RetryChange::Forget {
+            crate::push::push_retry_waiting_branches::RetryChange::Forget {
                 only_while_unreachable: true,
                 ..
             }
@@ -3646,12 +3676,14 @@ fn a_repository_that_is_back_keeps_the_file_of_its_plan() {
 #[test]
 fn a_repository_that_returns_before_the_forget_lands_keeps_its_retry() {
     let returning: Repo = repo("work-retry-forget-returns");
-    let plans: PathBuf = returning.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = returning
+        .root
+        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let gone: PathBuf = returning.root.join("gone").join(".git");
     let due: WorkItem = item(&returning, WorkKind::Push, OID, BRANCH);
     crate::push::push_retry_store::save(
         plans.as_path(),
-        &crate::push::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store_plan_record::StoredPlan {
             git_dir: gone.clone(),
             item: due.clone(),
             attempt: 3,
@@ -3672,7 +3704,7 @@ fn a_repository_that_returns_before_the_forget_lands_keeps_its_retry() {
         },
     ));
     assert!(
-        crate::push::push_retry_store::load(plans.as_path()).is_empty(),
+        crate::push::push_retry_store_loaded::load(plans.as_path()).is_empty(),
         "the proof of a gone repository ends the file of its plan where it is made"
     );
     // The repository is renamed back while the round still holds the change.
@@ -3701,7 +3733,7 @@ fn a_repository_that_returns_before_the_forget_lands_keeps_its_retry() {
         "the try's plan is kept"
     );
     assert_eq!(
-        crate::push::push_retry_store::load(plans.as_path()).len(),
+        crate::push::push_retry_store_loaded::load(plans.as_path()).len(),
         1,
         "a service restarted before the try reads the plan of a repository that is there"
     );
@@ -3836,8 +3868,8 @@ fn the_line_a_planned_retry_writes_names_its_repository() {
         changes: Vec::new(),
         plans: None,
     };
-    let entries: Vec<crate::service::service_timing::capture::Captured> =
-        crate::service::service_timing::capture::entries_of(|| {
+    let entries: Vec<crate::service::service_timing_log_entry::capture::capture::Captured> =
+        crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
             let _said: PlannedRetry = await_it(planned_retry(
                 repo.common.as_path(),
                 &mut replanning,
@@ -4409,7 +4441,9 @@ fn a_plan_that_carries_the_newest_push_gives_up_the_older_records_values() {
         newest.id().as_str(),
         programs("/newest/bin:/usr/bin"),
     );
-    let plans: PathBuf = planned.root.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = planned
+        .root
+        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let _drained: Drained = drain_planned(
         planned.common.as_path(),
         &retrying,
@@ -4771,8 +4805,8 @@ fn the_line_a_planned_retry_writes_never_leaves_its_cause_empty() {
         changes: Vec::new(),
         plans: None,
     };
-    let entries: Vec<crate::service::service_timing::capture::Captured> =
-        crate::service::service_timing::capture::entries_of(|| {
+    let entries: Vec<crate::service::service_timing_log_entry::capture::capture::Captured> =
+        crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
             // A handler that answered with no words at all leaves the text every line here is built from empty.
             let _said: PlannedRetry = await_it(planned_retry(
                 repo.common.as_path(),
@@ -4809,8 +4843,8 @@ fn the_line_a_planned_retry_writes_never_leaves_its_cause_empty() {
         changes: Vec::new(),
         plans: None,
     };
-    let second_entries: Vec<crate::service::service_timing::capture::Captured> =
-        crate::service::service_timing::capture::entries_of(|| {
+    let second_entries: Vec<crate::service::service_timing_log_entry::capture::capture::Captured> =
+        crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
             let _said: PlannedRetry = await_it(planned_retry(
                 repo.common.as_path(),
                 &mut second_replanning,

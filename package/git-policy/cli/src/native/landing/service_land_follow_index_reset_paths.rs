@@ -22,7 +22,7 @@ use crate::landing::service_land_follow_index_reset_git_questions::{
     run,
     run_awaiting,
 };
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     FailureCode,
     is_zero_object,
 };

@@ -18,7 +18,7 @@
 
 use crate::landing::service_land_outcomes::Outcome;
 use crate::landing::the_names_of_the_index_lock::Announcer;
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 
 /// What became of the places of a batch whose client went away.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

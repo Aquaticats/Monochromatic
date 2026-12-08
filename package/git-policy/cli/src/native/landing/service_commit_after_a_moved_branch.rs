@@ -38,7 +38,7 @@ use crate::landing::service_replay_the_captured_change::{
     Captured,
     retry_of,
 };
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::transaction::transaction_journal::Base;
 use std::ffi::OsString;
 use std::path::PathBuf;

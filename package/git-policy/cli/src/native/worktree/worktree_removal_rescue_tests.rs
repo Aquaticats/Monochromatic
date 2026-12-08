@@ -11,10 +11,10 @@ use crate::landing::service_work::work_directory;
 use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_record::WorkItem;
 use crate::push::push_failure_notice::{
-    ORPHAN_NOTICE_DIRECTORY,
     orphaned_push_failures,
     record_push_failure,
 };
+use crate::push::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
     fixture,
@@ -120,7 +120,7 @@ fn records(repo: &Repo) {
         repo.linked.as_path(),
         BRANCH,
         COMMIT,
-        crate::push::push_failure_notice::PushOutcome::Refused,
+        crate::push::push_failure_notice_words::PushOutcome::Refused,
         "refused by test policy",
     )
     .expect("notice");
@@ -504,7 +504,7 @@ fn a_recorded_failure_keeps_its_words_over_the_pending_push_of_the_same_commit()
         repo.linked.as_path(),
         BRANCH,
         COMMIT,
-        crate::push::push_failure_notice::PushOutcome::Refused,
+        crate::push::push_failure_notice_words::PushOutcome::Refused,
         "refused by test policy",
     )
     .expect("notice");

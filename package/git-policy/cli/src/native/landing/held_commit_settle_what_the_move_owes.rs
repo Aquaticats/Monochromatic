@@ -30,7 +30,7 @@ use crate::landing::held_commit_record::{
     forget,
 };
 use crate::landing::held_commit_settle_outcomes::Settled;
-use crate::service::service_journal::Intent;
+use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::transaction::transaction_git::GitContext;
 
 /// What:
@@ -73,7 +73,7 @@ pub(crate) fn index_lock_of(
                 crate::service_warn!(
                     "batch {} {}: the index file the settlement saw could not be recorded ({error}); the entries are left to the owed record",
                     intent.seq,
-                    crate::service::service_timing::in_the_repository_at(
+                    crate::service::service_timing_life_lines::in_the_repository_at(
                         intent.repository.as_path()
                     )
                 );
@@ -82,7 +82,9 @@ pub(crate) fn index_lock_of(
         Err(error) => crate::service_warn!(
             "batch {} {}: the index file cannot be looked at ({error}); the entries are left to the owed record",
             intent.seq,
-            crate::service::service_timing::in_the_repository_at(intent.repository.as_path())
+            crate::service::service_timing_life_lines::in_the_repository_at(
+                intent.repository.as_path()
+            )
         ),
     }
     return Some(lock);
@@ -115,7 +117,7 @@ fn install_entries(
     lock: crate::landing::service_index_hold::IndexLock,
 ) -> bool {
     let own_index: bool = intent.index == intent.git_dir.join("index");
-    let ours: Result<bool, crate::service::service_protocol::FailureCode> =
+    let ours: Result<bool, crate::service::service_protocol_messages_and_name_checks::FailureCode> =
         crate::landing::service_head::still_checked_out(
             git,
             intent.repository.as_path(),
@@ -138,7 +140,9 @@ fn install_entries(
             crate::service_error!(
                 "batch {} {} stays open: the head of the worktree cannot be read ({code:?}), so the index is left as it is",
                 intent.seq,
-                crate::service::service_timing::in_the_repository_at(intent.repository.as_path())
+                crate::service::service_timing_life_lines::in_the_repository_at(
+                    intent.repository.as_path()
+                )
             );
             false
         }
@@ -152,7 +156,10 @@ fn install_entries(
     };
     if installed {
         crate::landing::owed_index_update::settle(intent.git_dir.as_path(), intent.seq);
-        crate::service::service_journal::remove_start(held.journal.as_path(), intent.seq);
+        crate::service::service_journal_records_read_from_the_journal::remove_start(
+            held.journal.as_path(),
+            intent.seq,
+        );
     }
     return !installed;
 }

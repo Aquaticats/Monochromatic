@@ -11,7 +11,7 @@ use crate::commit::commit_transaction::TransactionStop;
 use crate::landing::service_messages_what_a_failure_gives_a_person::DENYLIST;
 use crate::landing::service_replay_the_word_pass::toplevel_of;
 use crate::policy::policy_events::PolicyEvent;
-use crate::service::service_protocol::LandedCapture;
+use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -714,11 +714,11 @@ fn the_union_attribute_of_the_landed_tip_applies_without_a_worktree_file() {
 /// and is absent when nothing was merged by word.
 #[test]
 fn the_notice_lists_each_merged_part_and_is_absent_without_one() {
-    use crate::merge::merge_second_pass::{
+    use crate::merge::merge_second_pass_conflicts::{
         Conflict,
-        Merged as MergedFile,
         Stage,
     };
+    use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
     use crate::merge::word_merge::{
         LineSpan,
         MergedPart,

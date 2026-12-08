@@ -18,7 +18,7 @@
 use crate::foundation::current_step_record::CurrentStepRecord;
 /// Where recovery runs,
 /// and the recovery of the records a dead process left.
-use crate::merge::merge_isolation_recovery::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The invocation the merge was asked for,
 /// and the ending an early stop of it takes.

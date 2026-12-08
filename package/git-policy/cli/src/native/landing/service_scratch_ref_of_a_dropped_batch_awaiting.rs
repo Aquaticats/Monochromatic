@@ -44,11 +44,11 @@ use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     clear_after_a_failed_landing,
     clear_after_dropped_batch,
 };
-use crate::service::service_journal::{
+use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::service::wait_ceilings::LANDING_STATE_CEILING;
 use crate::transaction::transaction_git::{
     GitContext,
@@ -163,7 +163,7 @@ pub(crate) async fn clear_after_dropped_batch_awaiting(
             crate::service_log!(
                 "batch {} {}: the commit {tip} of a batch that did not land is kept at {kept}",
                 seq,
-                crate::service::service_timing::in_the_repository_at(repository)
+                crate::service::service_timing_life_lines::in_the_repository_at(repository)
             );
         }
     }
@@ -187,7 +187,7 @@ pub(crate) async fn clear_after_dropped_batch_awaiting(
         crate::service_log!(
             "batch {} {}: the scratch reference {scratch} of a batch that did not land is removed",
             seq,
-            crate::service::service_timing::in_the_repository_at(repository)
+            crate::service::service_timing_life_lines::in_the_repository_at(repository)
         );
         return ScratchRefRemoval::Removed;
     }

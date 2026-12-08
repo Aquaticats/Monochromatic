@@ -41,60 +41,16 @@
 //! ```ts
 //! const verdicts = await secondPass(runner, conflicts); // [{ merged: { path, mode, bytes, parts } } | { left: { path, why } }]
 //! ```
-
-pub use crate::merge::merge_second_pass_conflicts::{
-    Conflict,
-    Stage,
-    conflicts_of_merge_tree,
-};
 use crate::merge::merge_second_pass_conflicts::{
     is_nul_byte,
     split_once,
 };
 use crate::merge::merge_second_pass_git_lines::merge_with_git_lines;
-pub use crate::merge::merge_second_pass_git_runner::{
-    ContextRunner,
-    GitReply,
-    GitRunner,
-    config_options,
-};
-/// The objects a pass over a merge from objects makes live in a file of their own;
-/// named here so every `merge_second_pass::name` path stays the same.
-pub use crate::merge::merge_second_pass_objects::{
-    resolved_record,
-    tree_with_files,
-    write_blob,
-};
-/// The report words and the journal entry live in a file of their own;
-/// named here so every `merge_second_pass::name` path stays the same.
-pub use crate::merge::merge_second_pass_report::{
-    BLOBS_FIELD,
-    EXCERPT_CHARACTERS,
-    FILE_FIELD,
-    INPUTS_HINT,
-    OPERATION_FIELD,
-    PARTS_FIELD,
-    REPORT_MARK,
-    journal_entry,
-    journal_merged,
-    part_text,
-    report_lines,
-};
 use crate::merge::merge_second_pass_verdicts::shared_plain_mode;
 /// Whether a stage is binary or too large stays the pass's own question,
 /// asked of the file that holds the limits;
 /// named here so `merge_isolation_carry_layers.rs` keeps its import path.
 pub(crate) use crate::merge::merge_second_pass_verdicts::unfit;
-/// What the pass accepts and what it leaves live in a file of their own;
-/// named here so every `merge_second_pass::name` path stays the same.
-pub use crate::merge::merge_second_pass_verdicts::{
-    AttributeSource,
-    LARGEST_STAGE_BYTES,
-    Left,
-    Merged,
-    Verdict,
-    is_attributes_path,
-};
 use crate::merge::word_merge::WordMerge;
 use crate::policy::path_bytes::path_message_text;
 use std::collections::BTreeMap;

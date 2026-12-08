@@ -28,10 +28,8 @@ use crate::foundation::diagnostic_log::{
 };
 use crate::foundation::private_storage::create_private_directory_all;
 use crate::landing::work_item_record::WorkItem;
-use crate::push::push_failure_notice::{
-    ORPHAN_NOTICE_DIRECTORY,
-    record_lost_push,
-};
+use crate::push::push_failure_notice::record_lost_push;
+use crate::push::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
 use std::path::{
     Path,
     PathBuf,

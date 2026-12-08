@@ -39,7 +39,7 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     RECOVERING,
 };
-use git_policy_cli::push::push_failure_notice::notice_directory;
+use git_policy_cli::push::push_failure_notice_record_text::notice_directory;
 use std::ffi::OsStr;
 use std::path::{
     Path,

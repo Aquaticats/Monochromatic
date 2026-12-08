@@ -21,7 +21,7 @@ use crate::conflict::conflict_side_state::conflicted_paths;
 use crate::foundation::private_storage::read_regular_file;
 use crate::invocation::child_environment::environment_value;
 use crate::lock::index_writer_forward::CoordinatedForward;
-use crate::merge::merge_second_pass::{
+use crate::merge::merge_second_pass_conflicts::{
     Conflict,
     Stage,
 };

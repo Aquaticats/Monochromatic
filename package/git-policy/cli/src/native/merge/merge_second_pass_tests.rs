@@ -1250,7 +1250,7 @@ fn the_journal_entry_names_the_file_the_operation_and_the_parts() {
         ]
     );
     assert!(fields.iter().all(|(name, _)| {
-        return crate::service::journald_native::valid_field_name(name);
+        return crate::service::journald_native_the_fields_of_one_entry::valid_field_name(name);
     }));
 }
 

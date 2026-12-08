@@ -1032,7 +1032,7 @@ fn the_log_command_reads_the_identifier_the_service_stamps_and_no_unit() {
         LOG_COMMAND,
         format!(
             "journalctl --identifier={}",
-            crate::service::journald_native::IDENTIFIER
+            crate::service::journald_native_the_fields_of_one_entry::IDENTIFIER
         ),
         "the command reads the lines the service stamps with its own identifier"
     );

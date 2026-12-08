@@ -18,7 +18,7 @@
 //! const [mode, object, stage] = frontFields(record); const entries = await indexEntries(index, names);
 //! ```
 
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     FailureCode,
     is_zero_object,
 };

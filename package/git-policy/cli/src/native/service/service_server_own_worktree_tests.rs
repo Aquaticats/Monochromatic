@@ -169,8 +169,8 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
     let git_dir: PathBuf = repository.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory of a repository");
     std::fs::write(holder.join("kept.txt"), "another entry").expect("an entry beside it");
-    let plan: crate::push::push_retry_store::StoredPlan =
-        crate::push::push_retry_store::StoredPlan {
+    let plan: crate::push::push_retry_store_plan_record::StoredPlan =
+        crate::push::push_retry_store_plan_record::StoredPlan {
             git_dir: git_dir.clone(),
             item: crate::landing::work_item_record::WorkItem {
                 kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
@@ -188,7 +188,7 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
     crate::push::push_retry_store::save(
         world
             .journal
-            .join(crate::push::push_retry::PLAN_DIRECTORY)
+            .join(crate::push::push_retry_pauses::PLAN_DIRECTORY)
             .as_path(),
         &plan,
     )

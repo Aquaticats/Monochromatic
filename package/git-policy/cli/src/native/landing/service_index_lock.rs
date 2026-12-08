@@ -54,7 +54,7 @@ use crate::landing::service_index_prestage::take;
 pub(crate) use crate::landing::the_names_of_the_index_lock::notice_interval;
 /// The failure code the controls of this hold assert on.
 #[cfg(test)]
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
 use std::path::Path;
 /// The path type the controls of this hold build their fixtures with.

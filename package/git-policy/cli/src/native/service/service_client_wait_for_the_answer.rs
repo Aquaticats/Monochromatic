@@ -40,7 +40,7 @@ use crate::service::service_client_waiting_words::{
 use crate::service::service_client_what_a_request_came_to::Submitted;
 use crate::service::service_client_why_withdrawn::WhyWithdrawn;
 use crate::service::service_client_withdraw_a_request::withdraw;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
     ServiceMessage,

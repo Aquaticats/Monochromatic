@@ -82,8 +82,8 @@ fn run_any<Awaited: std::future::Future>(awaited: Awaited) -> Awaited::Output {
 
 /// A plan file of one branch of one Git directory,
 /// as the worker that promised the try published it.
-fn a_saved_plan() -> crate::push::push_retry_store::StoredPlan {
-    return crate::push::push_retry_store::StoredPlan {
+fn a_saved_plan() -> crate::push::push_retry_store_plan_record::StoredPlan {
+    return crate::push::push_retry_store_plan_record::StoredPlan {
         git_dir: PathBuf::from("/srv/repo/.git"),
         item: crate::landing::work_item_record::WorkItem {
             kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
@@ -118,7 +118,7 @@ fn a_saved_plan() -> crate::push::push_retry_store::StoredPlan {
 #[test]
 fn a_plan_a_start_could_not_read_is_read_again_and_tried() {
     let root: PathBuf = crate::testing::test_support::fixture("a-plan-read-again");
-    let saved: crate::push::push_retry_store::StoredPlan = a_saved_plan();
+    let saved: crate::push::push_retry_store_plan_record::StoredPlan = a_saved_plan();
     crate::push::push_retry_store::save(root.as_path(), &saved)
         .expect("the plan an earlier service promised");
     let unread: PushRetries = PushRetries::unread(Duration::from_secs(10), root.as_path());

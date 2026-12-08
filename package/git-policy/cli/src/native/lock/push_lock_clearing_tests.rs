@@ -18,7 +18,7 @@ use crate::lock::stale_ref_lock_killed_git::{
     Held,
     Stage,
 };
-use crate::push::bounded_push::STOP_GRACE;
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::testing::test_support::scratch_environment;
 use std::time::Duration;
 

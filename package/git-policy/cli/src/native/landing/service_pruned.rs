@@ -46,7 +46,7 @@ use crate::policy::policy_events::PolicyEvent;
 use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repo_read_object::from_hex;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     Change,
     CommitRequest,
 };

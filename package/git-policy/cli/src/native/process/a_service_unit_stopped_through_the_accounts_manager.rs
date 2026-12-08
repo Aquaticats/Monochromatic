@@ -697,7 +697,7 @@ pub(crate) fn the_accounts_own_session_bus() -> Option<std::path::PathBuf> {
     // ```ts
     // return sessionBusPath(address, runtime);
     // ```
-    return crate::service::systemd_dbus::session_bus_path(
+    return crate::service::systemd_dbus_session_address::session_bus_path(
         address.as_deref(),
         Some(runtime.as_path()),
     );

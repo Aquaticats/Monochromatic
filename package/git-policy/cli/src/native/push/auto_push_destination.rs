@@ -36,13 +36,6 @@ use super::auto_push_destination_by_refspecs::{
     named_by_refspecs,
     named_by_refspecs_awaiting,
 };
-/// Publish where a plain push of one branch goes,
-/// and what the service does for that branch,
-/// under the names a caller already reads them by.
-pub use super::auto_push_destination_settings::{
-    Destination,
-    NamedPush,
-};
 /// Import the reading of the settings,
 /// from either face of a read,
 /// and the push or skip they name.
@@ -61,10 +54,8 @@ use crate::push::auto_push_refspec_judging::{
     judge,
 };
 /// Import the probe's Git runner and the failure a query answers with.
-use crate::push::auto_push_single_flight::{
-    PushGit,
-    SingleFlightError,
-};
+use crate::push::auto_push_single_flight::PushGit;
+use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 #[cfg(test)]
 use std::ffi::OsString;
 

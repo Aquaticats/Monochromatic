@@ -162,7 +162,7 @@ fn setup_that_knows_its_worktree(name: &str) -> Setup {
     let service: FixtureService = start_fixture_service(&fixture);
     let real: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("the Git directory");
     let instance: String = git_policy_cli::service::service_instance::instance_of(real.as_path());
-    git_policy_cli::service::service_units_of_removed_worktrees::record_worktree(
+    git_policy_cli::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree(
         service.runtime.as_path(),
         instance.as_str(),
         real.as_path(),

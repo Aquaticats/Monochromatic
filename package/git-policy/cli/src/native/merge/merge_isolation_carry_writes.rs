@@ -32,9 +32,6 @@ use crate::merge::merge_isolation_carry_reads::run_bytes_awaiting;
 /// Which step of a carry these writes are,
 /// named here so a caller of the write keeps one path.
 pub(crate) use crate::merge::merge_isolation_carry_write_batches::Batch;
-/// Why a carry or a clear stopped,
-/// named here so a caller of the write keeps one path.
-pub use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
 /// The words a write that stopped leaves about the copy it kept.
 use crate::merge::merge_isolation_carry_write_failures::{
     commands_that_end_the_copy,

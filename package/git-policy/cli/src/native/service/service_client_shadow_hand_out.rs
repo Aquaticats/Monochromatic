@@ -30,11 +30,11 @@ use crate::foundation::unix_socket_connect_within_a_deadline::connect_within;
 /// A reader of the answers,
 /// and the failure of a socket that closed.
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
+use crate::service::service_protocol_encode_client_messages::encode_client;
 /// One line of the protocol in each direction.
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     ServiceMessage,
-    encode_client,
 };
 /// Where the service listens.
 use crate::service::service_server_socket_binding::Bind;

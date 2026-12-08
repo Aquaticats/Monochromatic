@@ -24,7 +24,7 @@
 use crate::foundation::path_bytes_in_records as path_bytes;
 use crate::foundation::path_bytes_in_records::HEX_SUFFIX;
 use crate::repo_read::repo_read_layout::dot_git_target;
-use crate::service::service_protocol::Cleanup;
+use crate::service::service_protocol_messages_and_name_checks::Cleanup;
 use std::path::{
     Path,
     PathBuf,

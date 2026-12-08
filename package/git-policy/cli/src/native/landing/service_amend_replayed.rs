@@ -40,7 +40,7 @@ use crate::landing::service_prepare_ready_shapes::{
     Ready,
 };
 use crate::landing::service_pruned::reach_service_phase;
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::transaction::transaction_git::{
     GitRequest,
     run_git_checked,

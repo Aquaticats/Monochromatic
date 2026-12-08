@@ -414,6 +414,6 @@ pub(crate) fn left(
 ) {
     crate::service_warn!(
         "batch {seq} {}: {reason}",
-        crate::service::service_timing::in_the_repository_at(repository)
+        crate::service::service_timing_life_lines::in_the_repository_at(repository)
     );
 }

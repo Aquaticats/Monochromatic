@@ -327,7 +327,7 @@ fn a_running_renewal_renews_the_held_claims_until_its_stop_is_awaited() {
     // The stop says whether it waited for the task or only for its ceiling, and the task says it returned, so no clock is
     //  asked whether anything can rename after this line.
     let ended_before: usize = endings.count();
-    let stopped = crate::service::service_timing::capture::entries_of(|| {
+    let stopped = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
         crate::foundation::lazy_runtime::run_on_runtime(renewal.stop_awaiting())
             .expect("the runtime runs the stop");
     });

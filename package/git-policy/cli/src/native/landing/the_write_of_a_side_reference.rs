@@ -43,7 +43,7 @@ use crate::landing::the_answer_of_one_git_step_of_a_side_reference::{
     answering,
     answering_awaiting,
 };
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,

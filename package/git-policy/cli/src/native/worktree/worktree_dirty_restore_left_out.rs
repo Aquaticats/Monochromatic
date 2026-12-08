@@ -54,7 +54,7 @@ pub fn record_left_out(
         ),
     ];
     crate::service::client_journal::record_entry(
-        crate::service::journald_native::Priority::Info,
+        crate::service::journald_native_the_words_of_one_entry::Priority::Info,
         note.trim_end(),
         &fields,
     );

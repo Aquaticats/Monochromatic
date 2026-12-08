@@ -30,19 +30,17 @@ use crate::landing::service_retry::RETRY_SLACK;
 use crate::landing::service_work_run_round::run_planned_round;
 use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::push::push_failure_notice::{
-    notice_directory,
-    push_failures,
-};
-use crate::push::push_retry::PLAN_DIRECTORY;
-use crate::push::push_retry::{
-    Due,
-    PushRetries,
-    RetryChange,
-    pause_before,
-};
+use crate::push::push_failure_notice::push_failures;
+use crate::push::push_failure_notice_record_text::notice_directory;
+use crate::push::push_retry::PushRetries;
 use crate::push::push_retry_failure::PROTECTED_BRANCH_TRIES;
-use crate::service::service_server::work_loop;
+use crate::push::push_retry_pauses::PLAN_DIRECTORY;
+use crate::push::push_retry_pauses::pause_before;
+use crate::push::push_retry_waiting_branches::{
+    Due,
+    RetryChange,
+};
+use crate::service::service_server_work_loop::work_loop;
 use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
 use crate::testing::test_support::{
     REAL_GIT,
@@ -1154,7 +1152,7 @@ fn a_plan_the_start_could_not_read_is_read_again_and_delivered() {
             "nothing was delivered before the restart"
         );
         assert_eq!(
-            crate::push::push_retry_store::load(plans.as_path()).len(),
+            crate::push::push_retry_store_loaded::load(plans.as_path()).len(),
             1,
             "the plan of the push is on disk for the restart"
         );
@@ -1837,7 +1835,7 @@ fn a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan() {
         "a failure no reading calls a decline is planned again"
     );
     assert_eq!(
-        crate::push::push_retry_store::load(plans.as_path()).len(),
+        crate::push::push_retry_store_loaded::load(plans.as_path()).len(),
         1,
         "the plan the service began is in its journal"
     );
@@ -1854,8 +1852,8 @@ fn a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan() {
         stage.landed,
         "the server refused the try"
     );
-    let kept: Vec<crate::push::push_retry_store::StoredPlan> =
-        crate::push::push_retry_store::load(plans.as_path());
+    let kept: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
+        crate::push::push_retry_store_loaded::load(plans.as_path());
     assert_eq!(
         kept.len(),
         1,
@@ -1935,8 +1933,8 @@ fn a_push_a_server_refuses_with_gh009_is_tried_again_and_lands_without_a_new_com
         stage.landed,
         "the server refused the first push the service made"
     );
-    let kept: Vec<crate::push::push_retry_store::StoredPlan> =
-        crate::push::push_retry_store::load(plans.as_path());
+    let kept: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
+        crate::push::push_retry_store_loaded::load(plans.as_path());
     assert_eq!(
         kept.len(),
         1,
@@ -2406,7 +2404,7 @@ fn a_failed_push_whose_output_names_a_url_with_a_password_leaves_it_in_no_file_t
     let handlers: Arc<GitHandlers> =
         Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
-    let entries = crate::service::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
         let _wake = round_of(stage.repo.join(".git").as_path(), &handlers, &mut retries);
     });
     let record: String = notice_text(&stage);
@@ -2471,7 +2469,7 @@ fn an_offline_push_is_still_tried_again() {
 /// so the line names that commit and the branch it goes to.
 #[test]
 fn a_rejection_the_release_does_not_know_is_tried_again_and_named_in_the_journal() {
-    use crate::service::journald_native::Priority;
+    use crate::service::journald_native_the_words_of_one_entry::Priority;
     let stage: Stage = stage("push-retry-unknown-rejection");
     // The stage's hook stalls the first push; this control is about the answer of the server, so the hook goes.
     std::fs::remove_file(stage.remote.join("hooks").join("pre-receive"))
@@ -2494,7 +2492,7 @@ fn a_rejection_the_release_does_not_know_is_tried_again_and_named_in_the_journal
     let handlers: Arc<GitHandlers> =
         Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
     let mut verdict: Option<Verdict> = None;
-    let entries = crate::service::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
         verdict = Some(handlers.push(std::slice::from_ref(&item)));
     });
     assert!(matches!(verdict, Some(Verdict::Retry(_))), "{verdict:?}");
@@ -2815,7 +2813,7 @@ fn a_push_plan_due_later_does_not_hide_the_startup_look() {
     };
     crate::push::push_retry_store::save(
         plans.as_path(),
-        &crate::push::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store_plan_record::StoredPlan {
             git_dir: git_dir.clone(),
             item: planned,
             attempt: 1,
@@ -3503,7 +3501,7 @@ fn a_plan_the_start_could_not_list_is_listed_again_and_its_push_is_made() {
     std::fs::remove_file(plans.as_path()).expect("the blocker goes");
     crate::push::push_retry_store::save(
         plans.as_path(),
-        &crate::push::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store_plan_record::StoredPlan {
             git_dir: git_dir.clone(),
             item: WorkItem {
                 kind: WorkKind::Push,
@@ -3607,7 +3605,7 @@ fn a_push_of_a_commit_that_landed_after_its_record_keeps_the_earlier_commits_acc
     // The accepted push of the claimed commit, made by a service that was killed before it settled its record: its account is
     //  written and nobody has read it.
     git(stage.repo.as_path(), &["push", "--quiet", "origin", "main"]);
-    crate::push::push_failure_notice::record_push_report(
+    crate::push::push_failure_notice_reports::record_push_report(
         git_dir.as_path(),
         "refs/heads/main",
         stage.landed.as_str(),
@@ -3681,7 +3679,8 @@ fn the_words_of_an_accepted_push_whose_record_was_refused_are_said_and_it_is_not
     let git_dir: PathBuf = stage.repo.join(".git");
     let work: PathBuf = work_directory(git_dir.as_path());
     // A file stands where the notice directory must be, so no record can be created there and the fault is the storage's.
-    let directory: PathBuf = crate::push::push_failure_notice::notice_directory(git_dir.as_path());
+    let directory: PathBuf =
+        crate::push::push_failure_notice_record_text::notice_directory(git_dir.as_path());
     std::fs::create_dir_all(
         directory
             .parent()
@@ -3742,7 +3741,8 @@ fn a_refused_push_whose_record_was_refused_is_not_settled_and_its_words_are_said
         .expect("hook is executable");
     let git_dir: PathBuf = stage.repo.join(".git");
     let work: PathBuf = work_directory(git_dir.as_path());
-    let directory: PathBuf = crate::push::push_failure_notice::notice_directory(git_dir.as_path());
+    let directory: PathBuf =
+        crate::push::push_failure_notice_record_text::notice_directory(git_dir.as_path());
     std::fs::create_dir_all(
         directory
             .parent()
@@ -3839,7 +3839,8 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
     std::fs::set_permissions(hook.as_path(), std::fs::Permissions::from_mode(0o755))
         .expect("hook is executable");
     let git_dir: PathBuf = repo.join(".git");
-    let directory: PathBuf = crate::push::push_failure_notice::notice_directory(git_dir.as_path());
+    let directory: PathBuf =
+        crate::push::push_failure_notice_record_text::notice_directory(git_dir.as_path());
     std::fs::create_dir_all(
         directory
             .parent()
@@ -3852,7 +3853,7 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
     let item: WorkItem = push_item(repo.as_path(), landed.as_str());
     crate::push::push_retry_store::save(
         plans.as_path(),
-        &crate::push::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store_plan_record::StoredPlan {
             git_dir: git_dir.clone(),
             item: item.clone(),
             attempt: PROTECTED_BRANCH_TRIES - 1,
@@ -3869,8 +3870,8 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
         landed,
         "the server refused the push, so its words exist"
     );
-    let kept: Vec<crate::push::push_retry_store::StoredPlan> =
-        crate::push::push_retry_store::load(plans.as_path());
+    let kept: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
+        crate::push::push_retry_store_loaded::load(plans.as_path());
     assert_eq!(
         kept.len(),
         1,
@@ -3891,7 +3892,7 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
         "the refusal the plan kept reached nobody on its next look: {shown:?}"
     );
     assert!(
-        crate::push::push_retry_store::load(plans.as_path()).is_empty(),
+        crate::push::push_retry_store_loaded::load(plans.as_path()).is_empty(),
         "the plan is gone once its refusal is written"
     );
     remove(root.as_path());
@@ -3924,7 +3925,7 @@ fn a_push_the_retry_plan_lands_keeps_what_the_server_said() {
     let item: WorkItem = push_item(repo.as_path(), landed.as_str());
     crate::push::push_retry_store::save(
         plans.as_path(),
-        &crate::push::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store_plan_record::StoredPlan {
             git_dir: git_dir.clone(),
             item,
             attempt: 1,

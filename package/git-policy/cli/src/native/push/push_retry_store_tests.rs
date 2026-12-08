@@ -111,10 +111,8 @@ fn a_restored_list_keeps_the_plan_of_a_directory_that_is_not_text() {
     ) {
         return;
     }
-    use crate::push::push_retry::{
-        Due,
-        PushRetries,
-    };
+    use crate::push::push_retry::PushRetries;
+    use crate::push::push_retry_waiting_branches::Due;
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
     use std::time::{
@@ -189,7 +187,7 @@ fn a_plan_file_of_an_earlier_release_is_removed_with_its_branch() {
         "{}{NAME_SEPARATOR}{}{NAME_SEPARATOR}{}.{PLAN_EXTENSION}",
         earlier_branch_key(first.git_dir.as_path(), first.item.branch_ref.as_str()),
         1,
-        crate::push::push_failure_notice::fnv_hex(FIRST_OID)
+        crate::push::auto_push_branch_key::fnv_hex(FIRST_OID)
     ));
     std::fs::write(earlier.as_path(), encode(&first)).expect("a plan an earlier release wrote");
     assert_eq!(
@@ -235,7 +233,7 @@ fn a_legacy_key_does_not_remove_another_directorys_plan() {
             replacement.item.branch_ref.as_str()
         ),
         1,
-        crate::push::push_failure_notice::fnv_hex(FIRST_OID)
+        crate::push::auto_push_branch_key::fnv_hex(FIRST_OID)
     ));
     std::fs::write(legacy.as_path(), encode(&replacement))
         .expect("a plan an earlier release wrote");
@@ -270,7 +268,7 @@ fn a_plan_that_cannot_be_read_is_not_removed() {
         "{}{NAME_SEPARATOR}{}{NAME_SEPARATOR}{}.{PLAN_EXTENSION}",
         earlier_branch_key(kept.git_dir.as_path(), kept.item.branch_ref.as_str()),
         1,
-        crate::push::push_failure_notice::fnv_hex(FIRST_OID)
+        crate::push::auto_push_branch_key::fnv_hex(FIRST_OID)
     );
     let path: PathBuf = root.join(name);
     std::fs::write(path.as_path(), encode(&kept)).expect("a plan an earlier release wrote");

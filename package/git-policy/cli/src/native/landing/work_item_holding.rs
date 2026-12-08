@@ -216,7 +216,9 @@ pub fn block(
     if let Err(error) = create_private_directory_all(blocked.as_path()) {
         crate::service_error!(
             "the blocked verdict of the push record {id} {} cannot be kept, because its directory cannot be made ({error}); the held record stays, so nothing here publishes that commit",
-            crate::service::service_timing::in_the_repository_at(item.repository.as_path())
+            crate::service::service_timing_life_lines::in_the_repository_at(
+                item.repository.as_path()
+            )
         );
         return false;
     }
@@ -230,7 +232,9 @@ pub fn block(
             crate::service_error!(
                 "the blocked verdict of the push record {id} {} could not be written ({error}); the held record stays, so nothing here publishes \
                  that commit",
-                crate::service::service_timing::in_the_repository_at(item.repository.as_path())
+                crate::service::service_timing_life_lines::in_the_repository_at(
+                    item.repository.as_path()
+                )
             );
             return false;
         }
@@ -239,7 +243,9 @@ pub fn block(
     if let Err(error) = sync_directory(blocked.as_path()) {
         crate::service_error!(
             "the blocked verdict of the push record {id} {} cannot be flushed: {error}",
-            crate::service::service_timing::in_the_repository_at(item.repository.as_path())
+            crate::service::service_timing_life_lines::in_the_repository_at(
+                item.repository.as_path()
+            )
         );
         return false;
     }

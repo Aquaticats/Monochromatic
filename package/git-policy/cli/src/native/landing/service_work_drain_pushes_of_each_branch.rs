@@ -40,8 +40,8 @@ use crate::landing::work_item_record::{
     Claimed,
     WorkItem,
 };
-use crate::service::journald_native::Priority;
-use crate::service::service_timing::log_entry;
+use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::service::service_timing_log_entry::log_entry;
 use std::future::Future;
 use std::path::{
     Path,

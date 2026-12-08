@@ -10,14 +10,14 @@
 //!  A file or a link standing where the move needs a folder is such a file:
 //!  the reset replaces it with that folder.
 
-use super::{
+use super::keep_the_untracked_paths_in_the_way;
+use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::merge::pull_untracked_paths_in_the_way_kept::{
     PathLeftInTheWay,
     UntrackedInTheWay,
-    keep_the_untracked_paths_in_the_way,
-    recovery_words,
 };
-use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use crate::merge::pull_untracked_paths_in_the_way_kept_copies::KEPT_FOLDER_NAME;
+use crate::merge::pull_untracked_paths_in_the_way_words::recovery_words;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -355,10 +355,12 @@ fn nothing_in_the_way_keeps_the_words_the_wrapper_had() {
 fn kept_and_left_paths_are_worded_together() {
     let in_the_way: UntrackedInTheWay = UntrackedInTheWay {
         listing_failure: None,
-        kept: vec![super::KeptPath {
-            in_the_worktree: PathBuf::from("/r/new.txt"),
-            in_the_copy: PathBuf::from("/r/.git/data/pull-kept/1/new.txt"),
-        }],
+        kept: vec![
+            crate::merge::pull_untracked_paths_in_the_way_kept::KeptPath {
+                in_the_worktree: PathBuf::from("/r/new.txt"),
+                in_the_copy: PathBuf::from("/r/.git/data/pull-kept/1/new.txt"),
+            },
+        ],
         left: vec![PathLeftInTheWay {
             in_the_worktree: PathBuf::from("/r/blocker"),
             why: String::from(

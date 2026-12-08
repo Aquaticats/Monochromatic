@@ -33,11 +33,11 @@ use crate::service::service_client_listen_and_ask_to_retire::{
 };
 use crate::service::service_client_reach_service::reach_current;
 use crate::service::service_client_settings_and_watches::ClientConfig;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_encode_client_messages::encode_client;
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     PROTOCOL_VERSION,
     ServiceMessage,
-    encode_client,
 };
 use crate::service::service_review_key::ReviewKey;
 use std::io::{

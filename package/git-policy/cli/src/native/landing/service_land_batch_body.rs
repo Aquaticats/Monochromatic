@@ -40,11 +40,11 @@ use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_outcomes::Outcome;
 use crate::landing::service_land_settings::Settings;
 use crate::landing::the_names_of_the_index_lock::Announcer;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
-use crate::service::service_timing::LandTiming;
+use crate::service::service_timing_records::LandTiming;
 use crate::transaction::transaction_git::GitOutput;
 
 /// The landing itself;

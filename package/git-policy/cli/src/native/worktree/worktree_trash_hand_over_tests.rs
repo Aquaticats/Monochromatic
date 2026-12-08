@@ -22,15 +22,15 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     state_directory,
 };
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_encode_client_messages::encode_client;
+use crate::service::service_protocol_encode_service_messages::encode_service;
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     PROTOCOL_VERSION,
     RELEASE,
     ServiceMessage,
-    encode_client,
-    encode_service,
 };
-use crate::service::service_server::Bind;
+use crate::service::service_server_socket_binding::Bind;
 use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_at,

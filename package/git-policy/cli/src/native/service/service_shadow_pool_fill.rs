@@ -41,7 +41,7 @@ use crate::foundation::scoped_start::{
 use crate::health::hooks_path_values::without_the_terminator;
 /// What a commit request names,
 /// and the facts a shadow is made from.
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::shadow::shadow_config::{
     RepositoryFormat,
     read_repository_format,

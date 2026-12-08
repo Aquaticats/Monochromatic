@@ -19,9 +19,9 @@ use crate::landing::service_land_finish::{
     recover,
     recover_instance,
 };
-use crate::service::journald_native::Priority;
+use crate::service::journald_native_the_words_of_one_entry::Priority;
 use crate::service::service_journal::Recovery;
-use crate::service::service_timing::log_entry;
+use crate::service::service_timing_log_entry::log_entry;
 /// Finishes the open batches this instance owns:
 /// those of its worktree when it serves one,
 /// all of them in a development run.
@@ -36,8 +36,9 @@ pub(crate) fn settle_open_batches(
     // An open batch means an earlier service stopped between its intent and its end; each one settled is said, with the
     //  repository whose batch it is, because one journal can be read across a whole machine.
     for report in &reports {
-        let repository: String =
-            crate::service::service_timing::in_the_repository_at(report.repository.as_path());
+        let repository: String = crate::service::service_timing_life_lines::in_the_repository_at(
+            report.repository.as_path(),
+        );
         log_entry(
             Priority::Warning,
             format!(

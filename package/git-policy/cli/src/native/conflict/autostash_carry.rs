@@ -32,7 +32,7 @@ use crate::foundation::diagnostic_log::{
     warn,
 };
 /// The record of the commit's scratch directory.
-use crate::service::service_protocol::Cleanup;
+use crate::service::service_protocol_messages_and_name_checks::Cleanup;
 /// Scratch repository commands.
 use crate::shadow::shadow_git::shadow_request;
 /// The fail-closed recovery failure,

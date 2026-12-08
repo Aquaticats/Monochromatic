@@ -41,15 +41,6 @@ pub(super) use super::push_retry_store_loaded::{
     ListedPlan,
     read_the_plans,
 };
-/// Publish the plan on disk,
-/// its format's version
-/// and the plans a start reads back,
-/// under the names a caller already reads them by.
-pub use super::push_retry_store_loaded::{
-    LoadedPlans,
-    load,
-    load_reporting,
-};
 /// Import the plan's record,
 /// its extension,
 /// the bound a plan file is held to,
@@ -59,10 +50,6 @@ use super::push_retry_store_plan_record::{
     PLAN_FILE_LIMIT,
     decode,
     encode,
-};
-pub use super::push_retry_store_plan_record::{
-    PLAN_VERSION,
-    StoredPlan,
 };
 /// Import the blocked job a plan's step runs as,
 /// and the answer it gives.

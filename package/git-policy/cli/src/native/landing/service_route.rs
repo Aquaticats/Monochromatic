@@ -53,7 +53,7 @@ use crate::service::service_host_of_a_worktree::{
     state_dir_of,
 };
 use crate::service::service_instance::try_instance_of;
-use crate::service::service_server::Bind;
+use crate::service::service_server_socket_binding::Bind;
 use crate::service::wait_ceilings::ROUTE_STATE_CEILING;
 use crate::transaction::transaction_git::{
     GitContext,

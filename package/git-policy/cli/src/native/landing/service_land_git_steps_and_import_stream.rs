@@ -36,7 +36,7 @@ use crate::landing::service_land_side_reference_write::{
     keep_an_unlanded_commit,
     take_ceiling_step,
 };
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };

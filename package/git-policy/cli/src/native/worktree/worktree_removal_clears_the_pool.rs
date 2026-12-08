@@ -51,7 +51,7 @@ use crate::foundation::diagnostic_log::{
     warn,
 };
 use crate::foundation::private_storage::remove_tree;
-use crate::service::service_units_of_removed_worktrees::worktree_is_gone;
+use crate::service::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone;
 use crate::shadow::shadow_pool::pool_root_for;
 use std::path::{
     Path,

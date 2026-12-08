@@ -138,7 +138,7 @@ pub(crate) fn after_a_prepare_again(
     amend: bool,
     ready: &crate::landing::service_prepare_ready_shapes::Ready,
     invocation: &crate::commit::commit_transaction::CommitInvocation<'_>,
-    landed: Vec<crate::service::service_protocol::LandedCapture>,
+    landed: Vec<crate::service::service_protocol_messages_and_name_checks::LandedCapture>,
     attempt: usize,
     first_build_began: std::time::Instant,
 ) -> AfterAPrepareAgain {

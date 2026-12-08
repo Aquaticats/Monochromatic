@@ -20,17 +20,19 @@
 //! ```
 #![cfg(unix)]
 
-use crate::push::auto_push_single_flight::PushAttempt;
-use crate::push::bounded_push::{
+use crate::push::bounded_push::run_bounded_push;
+use crate::push::one_push_attempt_and_its_failure::PushAttempt;
+use crate::push::push_deadline_and_patience_settings::{
     DEFAULT_PUSH_DEADLINE,
     PUSH_DEADLINE_VARIABLE,
-    PUSH_MINIMUM_RATE_VARIABLE,
-    Patience,
-    STOPPED_EXIT_CODE,
-    push_patience,
-    run_bounded_push,
 };
+use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 use crate::push::push_progress::tests::disk_wait_command;
+use crate::push::push_progress::{
+    Patience,
+    push_patience,
+};
+use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::testing::test_support::{
     fixture,
     git,

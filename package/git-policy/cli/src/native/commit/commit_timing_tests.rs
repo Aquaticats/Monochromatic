@@ -38,7 +38,7 @@ use crate::commit::commit_stop_reason::CommitStopReason;
 use crate::conflict::discard_audit::AUDIT_FILE;
 use crate::foundation::time_spent_outside_the_phases::OutsideThePhases;
 use crate::service::service_instance::instance_of;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     LandingFigures,
     LandingSync,
     RELEASE,

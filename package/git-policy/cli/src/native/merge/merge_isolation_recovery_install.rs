@@ -26,13 +26,15 @@ use crate::merge::merge_isolation_recovery_record::{
     Installed,
     MergeRefusal,
 };
-use crate::merge::merge_isolation_take_asides::TakenOnDisk;
 use crate::merge::merge_isolation_take_asides::{
     Take,
+    take_aside_awaiting,
+};
+use crate::merge::merge_isolation_take_asides_finish::TakenOnDisk;
+use crate::merge::merge_isolation_take_asides_finish::{
     finish_asides_awaiting,
     put_back_awaiting,
     restore_what_git_did_not_write_awaiting,
-    take_aside_awaiting,
 };
 use crate::merge::merge_isolation_the_merges_paths_judged::{
     Judged,

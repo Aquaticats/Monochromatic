@@ -42,7 +42,7 @@ use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     the_state_a_read_answered,
 };
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::service::journald_native::TEST_SOCKET_VARIABLE;
+use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
 use crate::testing::a_journal_socket_of_a_control::{
     a_socket_name,
     nothing_more_arrived,

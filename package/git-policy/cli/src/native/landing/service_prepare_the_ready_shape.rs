@@ -29,7 +29,7 @@ use crate::commit::conclusion_cleanup::{
 use crate::commit::conclusion_copy::the_state_of_a_conclusion;
 use crate::landing::service_prepare_ready_shapes::ReadyShape;
 use crate::landing::service_replay_conclusion::the_state_read_failure;
-use crate::service::service_protocol::Cleanup;
+use crate::service::service_protocol_messages_and_name_checks::Cleanup;
 use crate::transaction::transaction_git::GitContext;
 use crate::transaction::transaction_journal::RefFormat;
 use std::path::Path;

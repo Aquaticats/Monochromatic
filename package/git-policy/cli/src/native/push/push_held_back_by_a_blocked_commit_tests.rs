@@ -246,18 +246,20 @@ fn await_push(
     undecided: &[String],
 ) -> AutoPushResult {
     let mut err: Vec<u8> = Vec::new();
-    let result: Result<AutoPushResult, crate::push::auto_push_single_flight::SingleFlightError> =
-        crate::foundation::lazy_runtime::run_on_runtime(
-            crate::push::auto_push_awaiting::push_once_awaiting(
-                &queue_git(world.repo.as_path()),
-                BRANCH,
-                landed,
-                blocked,
-                undecided,
-                &mut err,
-            ),
-        )
-        .expect("the runtime runs the push");
+    let result: Result<
+        AutoPushResult,
+        crate::push::one_push_attempt_and_its_failure::SingleFlightError,
+    > = crate::foundation::lazy_runtime::run_on_runtime(
+        crate::push::auto_push_awaiting::push_once_awaiting(
+            &queue_git(world.repo.as_path()),
+            BRANCH,
+            landed,
+            blocked,
+            undecided,
+            &mut err,
+        ),
+    )
+    .expect("the runtime runs the push");
     return result.expect("the push runs");
 }
 

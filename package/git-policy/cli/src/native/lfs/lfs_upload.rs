@@ -91,26 +91,24 @@ use crate::lfs::lfs_upload_explanations::{
 };
 /// What to upload.
 use crate::lfs::lfs_upload_plan::UploadPlan;
-/// The attempt record,
-/// the coordinator's Git and its error type.
-use crate::push::auto_push_single_flight::{
-    PushAttempt,
-    PushGit,
-    SingleFlightError,
-};
-/// What ended a stopped child,
-/// which the controls of the stop's words still ask for.
-#[cfg(test)]
-use crate::push::bounded_push::StopCause;
+use crate::push::auto_push_single_flight::PushGit;
+use crate::push::bounded_push::run_bounded_push_naming;
 /// The grace a stopped child gets,
 /// the push runner,
 /// and how long a push's patience lets a wait pass.
-use crate::push::bounded_push::{
-    STOP_GRACE,
-    STOPPED_EXIT_CODE,
-    push_patience,
-    run_bounded_push_naming,
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+/// The attempt record,
+/// the coordinator's Git and its error type.
+use crate::push::one_push_attempt_and_its_failure::{
+    PushAttempt,
+    SingleFlightError,
 };
+use crate::push::push_progress::push_patience;
+use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
+/// What ended a stopped child,
+/// which the controls of the stop's words still ask for.
+#[cfg(test)]
+use crate::push::stop_cause_and_words::StopCause;
 /// Owned OS text for arguments.
 use std::ffi::OsString;
 /// The real Git whose directory leads `PATH`.

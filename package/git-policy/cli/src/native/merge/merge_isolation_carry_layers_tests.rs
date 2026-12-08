@@ -4,7 +4,7 @@
 //! Each control that needs objects runs real Git in a disposable repository.
 
 use super::*;
-use crate::merge::merge_second_pass::ContextRunner;
+use crate::merge::merge_second_pass_git_runner::ContextRunner;
 use crate::testing::test_support::{
     fixture,
     git_context,

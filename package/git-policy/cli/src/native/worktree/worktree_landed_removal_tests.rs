@@ -22,11 +22,11 @@ use crate::landing::held_commit_record::{
 };
 use crate::landing::service_work::Verdict;
 use crate::push::push_failure_notice::{
-    PushOutcome,
-    notice_directory,
     orphaned_push_failures,
     record_push_failure,
 };
+use crate::push::push_failure_notice_record_text::notice_directory;
+use crate::push::push_failure_notice_words::PushOutcome;
 use crate::shadow::shadow_pool::pool_root_for;
 use crate::subvolume::fs_beneath::handle_path;
 use crate::testing::test_support::{
@@ -872,7 +872,7 @@ fn a_swept_worktrees_unshown_push_failure_is_shown_by_the_next_command() {
         admin.as_path(),
         "refs/heads/feature",
         commit.as_str(),
-        crate::push::push_failure_notice::PushOutcome::Refused,
+        crate::push::push_failure_notice_words::PushOutcome::Refused,
         "refused by test policy",
     )
     .expect("a failed push nobody has seen yet");

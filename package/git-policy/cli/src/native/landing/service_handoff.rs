@@ -34,10 +34,8 @@ use crate::landing::work_item_enqueue::{
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
 use crate::landing::work_item_state_directories_and_claim_names::state_directory;
-use crate::service::service_client::{
-    ClientConfig,
-    wake,
-};
+use crate::service::service_client_settings_and_watches::ClientConfig;
+use crate::service::service_client_wake::wake;
 use crate::service::service_review_key::{
     ReviewKey,
     key_from_environment,

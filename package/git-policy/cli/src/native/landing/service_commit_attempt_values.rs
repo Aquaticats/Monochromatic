@@ -40,9 +40,9 @@ use crate::landing::service_commit_input_notes_and_embedded_commit::{
     standard_input_for,
 };
 use crate::landing::service_replay_the_captured_change::Captured;
-use crate::service::service_client::ClientConfig;
+use crate::service::service_client_settings_and_watches::ClientConfig;
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_server::Bind;
+use crate::service::service_server_socket_binding::Bind;
 use crate::service::service_server_start_what_a_start_needs::ServerToStart;
 use std::ffi::OsString;
 use std::path::PathBuf;

@@ -6,7 +6,7 @@
 use super::*;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
-use crate::push::push_failure_notice::CommitNamer;
+use crate::push::push_failure_notice_worktrees::CommitNamer;
 /// The fixtures,
 /// the real Git the fixtures run,
 /// and the overlay that isolates its configuration.

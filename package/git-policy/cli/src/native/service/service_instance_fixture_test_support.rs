@@ -29,10 +29,10 @@ use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     socket_path,
 };
-use crate::service::service_journal::DONE_EXTENSION;
+use crate::service::service_journal_file_names::DONE_EXTENSION;
 use crate::service::service_journal_folder_of_an_instance::journal_of;
-use crate::service::service_server::Bind;
-use crate::service::service_units_of_removed_worktrees::UnitFolders;
+use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_unit_folders_and_the_worktree_of_an_instance::UnitFolders;
 use crate::service::wait_ceilings::A_FINISHED_RECORD_IS_READ;
 use crate::testing::test_support::{
     fixture,

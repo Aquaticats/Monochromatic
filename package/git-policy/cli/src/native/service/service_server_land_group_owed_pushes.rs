@@ -12,7 +12,7 @@
 //! await holdThePush(request, commit);
 //! ```
 
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 
 /// What:
 ///  Takes everything a batch owes before its branch moves:
@@ -27,7 +27,7 @@ use crate::service::service_protocol::CommitRequest;
 /// whatABatchOwes(intent) // owed-index record, held pushes
 /// ```
 pub(crate) fn what_a_batch_owes(
-    intent: &crate::service::service_journal::Intent,
+    intent: &crate::service::service_journal_intent_text_and_parse::Intent,
     programs: &[Option<crate::service::service_push_programs_held_in_memory::PushPrograms>],
 ) {
     crate::landing::owed_index_update::write(
@@ -55,7 +55,7 @@ pub(crate) fn what_a_batch_owes(
 /// const rememberTheProgramsOf = (intent, programs) => intent.commits.forEach((commit, at) => { const held = programs[at]; if (held) remember(intent.gitDir, pushIdOf(intent, commit), held); });
 /// ```
 fn remember_the_programs_of(
-    intent: &crate::service::service_journal::Intent,
+    intent: &crate::service::service_journal_intent_text_and_parse::Intent,
     programs: &[Option<crate::service::service_push_programs_held_in_memory::PushPrograms>],
 ) {
     let Some(reference) = intent.reference.text() else {
@@ -92,12 +92,16 @@ fn remember_the_programs_of(
 /// ```ts
 /// forgetWhatABatchOwes(intent)
 /// ```
-pub(crate) fn forget_what_a_batch_owes(intent: &crate::service::service_journal::Intent) {
+pub(crate) fn forget_what_a_batch_owes(
+    intent: &crate::service::service_journal_intent_text_and_parse::Intent
+) {
     crate::landing::owed_index_update::remove(intent.git_dir.as_path(), intent.seq);
     forget_the_pushes_of(intent);
 }
 
-pub(crate) fn hold_the_pushes_of(intent: &crate::service::service_journal::Intent) {
+pub(crate) fn hold_the_pushes_of(
+    intent: &crate::service::service_journal_intent_text_and_parse::Intent
+) {
     // A push record names its branch in text, so a branch whose name is not text has none: it is said on the service's own
     //  error stream, and the commit itself is on the branch whatever happens to its push (`service_handoff.rs`).
     let Some(reference) = intent.reference.text() else {
@@ -179,7 +183,9 @@ fn push_item_of(
 /// Forgets the pushes of a batch that does not land,
 /// under the name this release writes and under the name a release before it wrote,
 /// and the programs and transport settings held against each of them.
-pub(crate) fn forget_the_pushes_of(intent: &crate::service::service_journal::Intent) {
+pub(crate) fn forget_the_pushes_of(
+    intent: &crate::service::service_journal_intent_text_and_parse::Intent
+) {
     // A branch whose name is not text held no record (`hold_the_pushes_of`), so there is none to forget.
     let Some(reference) = intent.reference.text() else {
         return;
@@ -235,7 +241,7 @@ fn hold_one(
     {
         crate::service_error!(
             "the push of the landed commit {commit} {} could not be held for its gate ({reason})",
-            crate::service::service_timing::in_the_repository_at(repository)
+            crate::service::service_timing_life_lines::in_the_repository_at(repository)
         );
     }
 }
@@ -304,7 +310,9 @@ pub(crate) fn hold_the_push(
     {
         crate::service_error!(
             "the push of the landed commit {commit} {} could not be held for its gate ({reason})",
-            crate::service::service_timing::in_the_repository_at(request.repository.as_path())
+            crate::service::service_timing_life_lines::in_the_repository_at(
+                request.repository.as_path()
+            )
         );
     }
 }

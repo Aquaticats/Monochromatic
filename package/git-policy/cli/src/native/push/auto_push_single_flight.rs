@@ -18,19 +18,12 @@
 
 use crate::foundation::js_text::trim_javascript;
 use crate::push::bounded_query::{
-    QueryOutput,
     query_window,
     run_bounded_query,
     run_bounded_query_awaiting,
 };
+use crate::push::bounded_query_run_of_one_command::QueryOutput;
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
-/// What a push this invocation ran left,
-/// which the push,
-/// its queries and its retry answer with.
-pub use crate::push::one_push_attempt_and_its_failure::{
-    PushAttempt,
-    SingleFlightError,
-};
 /// Owned OS strings for Git arguments and the child environment.
 use std::ffi::OsString;
 /// `PathBuf` is an owned filesystem path.

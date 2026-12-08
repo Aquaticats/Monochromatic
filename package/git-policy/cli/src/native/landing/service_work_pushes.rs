@@ -194,7 +194,7 @@ pub(super) fn push_awaiting<'a>(
                             if let Some(line) = unrecognised_rejection(result.shown.as_str()) {
                                 crate::service_warn!(
                                     "the server rejected the push {} for a reason this release does not know, so it is tried again: {line}",
-                                    crate::service::service_timing::in_the_repository_at(
+                                    crate::service::service_timing_life_lines::in_the_repository_at(
                                         newest.repository.as_path()
                                     )
                                 );

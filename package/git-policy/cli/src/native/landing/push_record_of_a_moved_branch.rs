@@ -36,7 +36,7 @@ use crate::landing::service_work::work_directory;
 use crate::landing::work_item::enqueue_waiting_for_its_programs;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
-use crate::service::service_client::wake;
+use crate::service::service_client_wake::wake;
 use std::io::Write;
 
 /// What:

@@ -11,7 +11,7 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service::service_journal::{
+use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
@@ -162,8 +162,8 @@ fn an_open_record_that_cannot_be_read_is_kept_and_its_owed_index_update_stays_in
     std::fs::write(&intent, "seq=1\nrepos")
         .expect("the record is replaced by text this build cannot read");
     let mut reports: Vec<RecoveryReport> = Vec::new();
-    let entries: Vec<crate::service::service_timing::capture::Captured> =
-        crate::service::service_timing::capture::entries_of(|| {
+    let entries: Vec<crate::service::service_timing_log_entry::capture::capture::Captured> =
+        crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
             reports = recover(&world.context);
         });
     assert_eq!(
@@ -175,10 +175,11 @@ fn an_open_record_that_cannot_be_read_is_kept_and_its_owed_index_update_stays_in
         intent.exists(),
         "a record that cannot be read is not destroyed"
     );
-    let said: Vec<&crate::service::service_timing::capture::Captured> = entries
+    let said: Vec<&crate::service::service_timing_log_entry::capture::capture::Captured> = entries
         .iter()
         .filter(|entry| {
-            return entry.priority == crate::service::journald_native::Priority::Error;
+            return entry.priority
+                == crate::service::journald_native_the_words_of_one_entry::Priority::Error;
         })
         .collect();
     assert_eq!(said.len(), 1, "{entries:?}");
@@ -889,7 +890,7 @@ fn recovery_settles_the_record_of_an_installation_it_finds_recorded() {
         batch_path(
             world.context.journal.as_path(),
             1,
-            crate::service::service_journal::INDEXED_EXTENSION,
+            crate::service::service_journal_file_names::INDEXED_EXTENSION,
         ),
         format!("{installed}\n"),
     )
@@ -1720,14 +1721,16 @@ fn a_landed_mode_change_is_left_out() {
     )
     .expect("mode");
     let mut landed: CommitRequest = request(&world, "landed", "f", "X\n");
-    landed.changes = vec![crate::service::service_protocol::Change {
-        path: std::path::PathBuf::from("f"),
-        mode: 0o100755,
-        blob: Some(git_text(
-            world.repo.as_path(),
-            &["hash-object", "-w", "--", "f"],
-        )),
-    }];
+    landed.changes = vec![
+        crate::service::service_protocol_messages_and_name_checks::Change {
+            path: std::path::PathBuf::from("f"),
+            mode: 0o100755,
+            blob: Some(git_text(
+                world.repo.as_path(),
+                &["hash-object", "-w", "--", "f"],
+            )),
+        },
+    ];
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
     assert_eq!(
@@ -1892,9 +1895,8 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
     let mut landed: CommitRequest = request(&world, "landed", "other.txt", "other\n");
     let target: String = git_text(world.repo.as_path(), &["hash-object", "-w", "--stdin"]);
     let _ = target;
-    landed
-        .changes
-        .push(crate::service::service_protocol::Change {
+    landed.changes.push(
+        crate::service::service_protocol_messages_and_name_checks::Change {
             path: std::path::PathBuf::from("link"),
             mode: 0o120000,
             blob: Some(
@@ -1904,7 +1906,8 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
                 )
                 .clone(),
             ),
-        });
+        },
+    );
     let _ = &landed;
     // Land the link's target text as a blob of its own: the change is the link, not its referent.
     let blob: String = {
@@ -1928,11 +1931,13 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
             .trim()
             .to_string()
     };
-    landed.changes = vec![crate::service::service_protocol::Change {
-        path: std::path::PathBuf::from("link"),
-        mode: 0o120000,
-        blob: Some(blob),
-    }];
+    landed.changes = vec![
+        crate::service::service_protocol_messages_and_name_checks::Change {
+            path: std::path::PathBuf::from("link"),
+            mode: 0o120000,
+            blob: Some(blob),
+        },
+    ];
     land_with_failed_index(&world, 1, &[landed]);
     // The person deliberately restores the old target text and stages it.
     std::fs::remove_file(link.as_path()).expect("the link goes");

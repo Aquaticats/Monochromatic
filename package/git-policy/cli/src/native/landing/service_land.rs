@@ -43,15 +43,11 @@ use crate::landing::service_land_finish_after_the_move::follow_up;
 use crate::landing::service_land_settings::Settings;
 use crate::landing::service_scratch_ref_marker_of_a_batch::end_scratch_ref_record;
 #[cfg(test)]
-use crate::service::service_journal::{
-    Intent,
-    OPEN_EXTENSION,
-};
+use crate::service::service_journal::Recovery;
+use crate::service::service_journal_file_names::OPEN_EXTENSION;
 #[cfg(test)]
-use crate::service::service_journal::{
-    Recovery,
-    list_intents,
-};
+use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::service::service_journal_records_read_from_the_journal::list_intents;
 #[cfg(test)]
 use crate::transaction::transaction_git::GitContext;
 #[cfg(test)]
@@ -62,11 +58,11 @@ use crate::config::config_snapshot::{
     read_config_snapshot,
 };
 use crate::landing::the_names_of_the_index_lock::Announcer;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
-use crate::service::service_timing::LandTiming;
+use crate::service::service_timing_records::LandTiming;
 use std::time::Instant;
 
 /// What:

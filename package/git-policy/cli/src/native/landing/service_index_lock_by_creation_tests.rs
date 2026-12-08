@@ -7,7 +7,7 @@
 use crate::landing::service_index_identity::own_identity;
 use crate::landing::service_index_lock::*;
 use crate::landing::service_index_marker::marker_text;
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::testing::test_support::{
     fixture,
     remove,

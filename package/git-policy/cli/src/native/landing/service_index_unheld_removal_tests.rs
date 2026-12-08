@@ -32,7 +32,7 @@ use crate::lock::index_lock_holders::{
     scan_proc_fd_holders_stopping,
 };
 use crate::service::service_fault::hooks;
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::testing::test_support::{
     fixture,
     remove,

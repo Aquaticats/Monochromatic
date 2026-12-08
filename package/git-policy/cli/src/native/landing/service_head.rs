@@ -46,7 +46,7 @@ use crate::foundation::plain_file::{
 };
 /// A reference name as the bytes Git printed it.
 use crate::foundation::ref_name::RefName;
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::service::wait_ceilings::LANDING_STATE_CEILING;
 use crate::transaction::transaction_git::{
     GitContext,

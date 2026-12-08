@@ -119,16 +119,12 @@ use crate::service::service_busy_answers_and_name_checks::{
     modified_and_path,
     withdrawal_token,
 };
-pub use crate::service::service_busy_answers_and_name_checks::{
-    EarlyAnswer,
-    GroupAdmission,
-};
-use crate::service::service_journal::{
+use crate::service::service_journal_file_names::{
     DONE_EXTENSION,
-    DONE_RETAINED,
     OPEN_EXTENSION,
-    parse_intent,
 };
+use crate::service::service_journal_intent_text_and_parse::parse_intent;
+use crate::service::service_journal_records_read_from_the_journal::DONE_RETAINED;
 #[cfg(test)]
 use std::cell::RefCell;
 use std::path::PathBuf;

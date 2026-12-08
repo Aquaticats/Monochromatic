@@ -691,9 +691,9 @@ fn greeting_at_an_abstract_address(
         let _back_to_blocking = stream.set_nonblocking(false);
         let _timeout = stream.set_read_timeout(Some(Duration::from_secs(10)));
         let mut welcome: String =
-            crate::service::service_protocol_encode_messages_to_lines::encode_service(
-                &crate::service::service_protocol::ServiceMessage::Welcome {
-                    version: crate::service::service_protocol::PROTOCOL_VERSION,
+            crate::service::service_protocol_encode_service_messages::encode_service(
+                &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                     release: None,
                 },
             );

@@ -75,7 +75,7 @@ use crate::landing::owed_index_entries::{
 use crate::landing::service_land_start::IndexWitness;
 use crate::landing::the_record_of_an_owed_index_update::Owed;
 use crate::policy::path_bytes::path_message_text;
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,

@@ -17,10 +17,10 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
-use crate::service::service_protocol::ServiceMessage;
+use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
 use crate::service::service_reply::Reply;
 use crate::service::service_server_land_group::land_group;
-use crate::service::service_timing::Arrival;
+use crate::service::service_timing_records::Arrival;
 use crate::testing::test_support::{
     git_text,
     remove,
@@ -285,24 +285,25 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
     let git_dir: PathBuf = repo.join(".git");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));
-    let intent: crate::service::service_journal::Intent = crate::service::service_journal::Intent {
-        seq: 1,
-        repository: repo.clone(),
-        common_dir: git_dir.clone(),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-        old: base.clone(),
-        new: commit.clone(),
-        ids: vec![String::from("landed")],
-        commits: vec![commit.clone()],
-        holders: vec![String::new()],
-        transports: vec![false],
-        paths: Vec::new(),
-        derived: false,
-        cleanup: None,
-        index: git_dir.join("index"),
-        git_dir: git_dir.clone(),
-        staging_index: None,
-    };
+    let intent: crate::service::service_journal_intent_text_and_parse::Intent =
+        crate::service::service_journal_intent_text_and_parse::Intent {
+            seq: 1,
+            repository: repo.clone(),
+            common_dir: git_dir.clone(),
+            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+            old: base.clone(),
+            new: commit.clone(),
+            ids: vec![String::from("landed")],
+            commits: vec![commit.clone()],
+            holders: vec![String::new()],
+            transports: vec![false],
+            paths: Vec::new(),
+            derived: false,
+            cleanup: None,
+            index: git_dir.join("index"),
+            git_dir: git_dir.clone(),
+            staging_index: None,
+        };
     let programs: crate::service::service_push_programs_held_in_memory::PushPrograms =
         crate::service::service_push_programs_held_in_memory::of(&[(
             OsString::from("PATH"),
@@ -353,24 +354,25 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
     let holder: String = String::from("11520000/4242/linux:1700000000");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));
-    let intent: crate::service::service_journal::Intent = crate::service::service_journal::Intent {
-        seq: 1,
-        repository: repo.clone(),
-        common_dir: git_dir.clone(),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-        old: base.clone(),
-        new: commit.clone(),
-        ids: vec![String::from("landed")],
-        commits: vec![commit.clone()],
-        holders: vec![holder.clone()],
-        paths: Vec::new(),
-        derived: false,
-        cleanup: None,
-        index: git_dir.join("index"),
-        git_dir: git_dir.clone(),
-        transports: Vec::new(),
-        staging_index: None,
-    };
+    let intent: crate::service::service_journal_intent_text_and_parse::Intent =
+        crate::service::service_journal_intent_text_and_parse::Intent {
+            seq: 1,
+            repository: repo.clone(),
+            common_dir: git_dir.clone(),
+            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+            old: base.clone(),
+            new: commit.clone(),
+            ids: vec![String::from("landed")],
+            commits: vec![commit.clone()],
+            holders: vec![holder.clone()],
+            paths: Vec::new(),
+            derived: false,
+            cleanup: None,
+            index: git_dir.join("index"),
+            git_dir: git_dir.clone(),
+            transports: Vec::new(),
+            staging_index: None,
+        };
     crate::service::service_server_land_group::hold_the_pushes_of(&intent);
     let item: crate::landing::work_item_record::WorkItem =
         crate::landing::work_item_record::WorkItem {
@@ -423,24 +425,25 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
     let git_dir: PathBuf = repo.join(".git");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));
-    let intent: crate::service::service_journal::Intent = crate::service::service_journal::Intent {
-        seq: 1,
-        repository: repo.clone(),
-        common_dir: git_dir.clone(),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-        old: base.clone(),
-        new: commit.clone(),
-        ids: vec![String::from("landed")],
-        commits: vec![commit.clone()],
-        holders: vec![String::new()],
-        transports: vec![true],
-        paths: Vec::new(),
-        derived: false,
-        cleanup: None,
-        index: git_dir.join("index"),
-        git_dir: git_dir.clone(),
-        staging_index: None,
-    };
+    let intent: crate::service::service_journal_intent_text_and_parse::Intent =
+        crate::service::service_journal_intent_text_and_parse::Intent {
+            seq: 1,
+            repository: repo.clone(),
+            common_dir: git_dir.clone(),
+            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+            old: base.clone(),
+            new: commit.clone(),
+            ids: vec![String::from("landed")],
+            commits: vec![commit.clone()],
+            holders: vec![String::new()],
+            transports: vec![true],
+            paths: Vec::new(),
+            derived: false,
+            cleanup: None,
+            index: git_dir.join("index"),
+            git_dir: git_dir.clone(),
+            staging_index: None,
+        };
     let programs: crate::service::service_push_programs_held_in_memory::PushPrograms =
         crate::service::service_push_programs_held_in_memory::of(&[(
             OsString::from("GIT_SSH_COMMAND"),

@@ -101,16 +101,14 @@ use crate::landing::service_replay_the_captured_change::Retry;
 use crate::policy::policy_checks::ShippedChecks;
 use crate::policy::policy_engine::StageRequest;
 use crate::repo_read::repository_facts::RepositoryFacts;
-use crate::service::service_client::{
-    ClientConfig,
-    Submitted,
-};
+use crate::service::service_client_settings_and_watches::ClientConfig;
+use crate::service::service_client_what_a_request_came_to::Submitted;
 /// Provisioning the service before the first submission.
 use crate::service::service_commit_starts_the_server::{
     make_the_service_exist,
     replace_the_stopped_service,
 };
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::transaction::transaction_phase::Phase;
 use std::path::PathBuf;
 use std::time::Instant;

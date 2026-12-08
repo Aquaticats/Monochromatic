@@ -23,7 +23,7 @@ use crate::landing::service_claim_watch_note_within_a_ceiling::{
 };
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_outcomes::Outcome;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
     ServiceMessage,
@@ -318,7 +318,7 @@ impl<'a> TheAnswersToABatch<'a> {
                 self.the_store_answers = false;
                 crate::service_warn!(
                     "the note that names {} for the next service is not written, because a note an earlier commit handed over has not ended after {:?}; this commit is answered and stays landed, and the after-commit work writes that note when the wake of that answer sends it to look at the repository",
-                    crate::service::service_timing::in_the_repository_at(
+                    crate::service::service_timing_life_lines::in_the_repository_at(
                         request.repository.as_path()
                     ),
                     self.note_ceiling
@@ -332,7 +332,7 @@ impl<'a> TheAnswersToABatch<'a> {
                     self.no_thread_was_said = true;
                     crate::service_warn!(
                         "the system gave no thread for the note that names {} for the next service, so it is not written yet; this commit is answered and stays landed, the next commit of this batch or the after-commit work writes that note, and the system's thread and process limits are what to look at",
-                        crate::service::service_timing::in_the_repository_at(
+                        crate::service::service_timing_life_lines::in_the_repository_at(
                             request.repository.as_path()
                         )
                     );
@@ -342,7 +342,7 @@ impl<'a> TheAnswersToABatch<'a> {
                 self.the_store_answers = false;
                 crate::service_warn!(
                     "the note that names {} for the next service gave no answer within {:?} and is left behind; this commit is answered and stays landed, and the after-commit work writes that note when the wake of this answer sends it to look at the repository",
-                    crate::service::service_timing::in_the_repository_at(
+                    crate::service::service_timing_life_lines::in_the_repository_at(
                         request.repository.as_path()
                     ),
                     self.note_ceiling

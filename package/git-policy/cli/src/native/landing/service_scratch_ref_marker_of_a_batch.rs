@@ -42,12 +42,12 @@ use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     clear_after_dropped_batch,
 };
 use crate::service::service_instance::instance_of;
-use crate::service::service_journal::{
+use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     SCRATCH_EXTENSION,
     batch_path,
 };
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
@@ -168,7 +168,7 @@ pub(crate) fn record_scratch_ref(
         Err(error) => crate::service_warn!(
             "batch {seq} {}: the record of its scratch reference could not be written to {} ({error}), so a kill before its intent would leave \
 that reference with nothing to find it by",
-            crate::service::service_timing::in_the_repository_at(repository),
+            crate::service::service_timing_life_lines::in_the_repository_at(repository),
             path.display()
         ),
     }

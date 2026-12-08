@@ -43,7 +43,7 @@ use crate::lock::index_holder_wait::{
     wait_for_index_release_within,
 };
 use crate::push::wait_progress::Cadence;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     Cleanup,
     FailureCode,
 };
@@ -432,7 +432,7 @@ fn reset_in_process(
 pub(crate) fn cleanup_done(
     git: &GitContext,
     repository: &Path,
-    intent: &crate::service::service_journal::Intent,
+    intent: &crate::service::service_journal_intent_text_and_parse::Intent,
     journal: &Path,
 ) -> bool {
     let Some(cleanup) = intent.cleanup.as_ref() else {

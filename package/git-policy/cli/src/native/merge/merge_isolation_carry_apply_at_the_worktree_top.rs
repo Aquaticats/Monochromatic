@@ -33,7 +33,7 @@ use crate::merge::merge_isolation_changes::{
     WorktreeState,
 };
 /// The runner the word-level pass is given.
-use crate::merge::merge_second_pass::ContextRunner;
+use crate::merge::merge_second_pass_git_runner::ContextRunner;
 /// The Git context a read and a write take.
 use crate::transaction::transaction_git::GitContext;
 /// A place in the worktree.

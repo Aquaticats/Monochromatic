@@ -33,11 +33,9 @@ use crate::landing::service_amend_replayed::{
     stored_commit_fields,
 };
 use crate::landing::service_amend_replayed_the_commit_made_again::BuildSite;
-use crate::merge::merge_second_pass::{
-    ContextRunner,
-    conflicts_of_merge_tree,
-};
-use crate::merge::merge_second_pass_tree::{
+use crate::merge::merge_second_pass_conflicts::conflicts_of_merge_tree;
+use crate::merge::merge_second_pass_git_runner::ContextRunner;
+use crate::merge::merge_second_pass_tree_attributes::{
     AttributeProbe,
     attribute_tree_variables_on_the_runtime,
 };

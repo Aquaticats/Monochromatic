@@ -4,7 +4,7 @@
 
 use super::*;
 /// The service's record of one landed capture.
-use crate::service::service_protocol::LandedCapture;
+use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
 /// One shared path with the entries a decision does not read.
 use crate::shadow::replay_shared_paths::{
     SharedPath,

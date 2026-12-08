@@ -332,7 +332,7 @@ impl ClaimWatch {
         &self,
         first: Duration,
     ) -> Duration {
-        return crate::push::push_retry::pause_before(self.failures.max(1), first);
+        return crate::push::push_retry_pauses::pause_before(self.failures.max(1), first);
     }
 
     /// Writes `git_dir` down unless this process has done so.

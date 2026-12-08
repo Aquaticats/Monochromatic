@@ -44,7 +44,7 @@ use crate::landing::service_work_handlers_replanning_and_acceptance::{
 };
 use crate::landing::service_work_storage_awaited::instance_of_awaiting;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::push::push_retry::Retrying;
+use crate::push::push_retry_waiting_branches::Retrying;
 use std::path::{
     Path,
     PathBuf,

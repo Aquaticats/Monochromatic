@@ -31,12 +31,14 @@ use crate::landing::held_commit_settle_outcomes::Settled;
 use crate::landing::held_commit_settle_what_stands_in_the_way::Clearing;
 use crate::landing::service_land_start::witness_of;
 use crate::service::service_journal::{
-    Intent,
-    OPEN_EXTENSION,
-    batch_path,
     write_intent,
     write_start,
 };
+use crate::service::service_journal_file_names::{
+    OPEN_EXTENSION,
+    batch_path,
+};
+use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -691,7 +693,7 @@ fn a_record_left_by_a_kill_after_its_replayed_landing_is_recognized_and_removed(
     let landed: String = commits.last().cloned().expect("the replayed commit");
     let journal: &Path = held.journal.as_path();
     let open: std::path::PathBuf = batch_path(journal, 1, OPEN_EXTENSION);
-    let mut written: Intent = crate::service::service_journal::parse_intent(
+    let mut written: Intent = crate::service::service_journal_intent_text_and_parse::parse_intent(
         std::fs::read_to_string(open.as_path())
             .expect("the record the landing wrote")
             .as_str(),
@@ -763,10 +765,11 @@ fn the_line_about_a_settled_hold_names_its_repository_and_says_the_commit_is_kep
     let intent_text: String =
         std::fs::read_to_string(batch_path(held.journal.as_path(), 1, OPEN_EXTENSION).as_path())
             .expect("the batch's intent");
-    let intent: Intent = crate::service::service_journal::parse_intent(intent_text.as_str())
-        .expect("the intent this control wrote");
+    let intent: Intent =
+        crate::service::service_journal_intent_text_and_parse::parse_intent(intent_text.as_str())
+            .expect("the intent this control wrote");
     let mut report: Option<crate::landing::service_land_finish::RecoveryReport> = None;
-    let entries = crate::service::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
         report = crate::landing::service_land_finish::settle_a_recorded_hold(
             &context,
             held.journal.as_path(),

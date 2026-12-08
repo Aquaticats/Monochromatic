@@ -33,7 +33,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
 };
-use crate::push::push_failure_notice::PushOutcome;
+use crate::push::push_failure_notice_words::PushOutcome;
 use std::path::Path;
 
 /// What:

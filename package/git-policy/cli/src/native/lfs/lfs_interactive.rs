@@ -51,13 +51,13 @@ use crate::lfs::lfs_upload_plan::{
     plan_upload,
     read_settings,
 };
-/// The wait a question that shows no sign of work is ended by,
-/// and its grace.
-use crate::push::bounded_push::STOP_GRACE;
 use crate::push::bounded_query::{
     query_window,
     run_bounded_query,
 };
+/// The wait a question that shows no sign of work is ended by,
+/// and its grace.
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// The repository found from the files.
 use crate::repo_read::git_system_config::with_real_git;
 use crate::repo_read::repo_read_layout::read_layout_after_success_for;

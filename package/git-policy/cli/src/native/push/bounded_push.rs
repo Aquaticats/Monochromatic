@@ -59,7 +59,6 @@ use crate::process::stop_of_the_service_noticed_by_its_children::{
     Unfinished,
     begin_unfinished_work,
 };
-pub use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// The attempt record a finished or stopped push produces.
 use crate::push::one_push_attempt_and_its_failure::{
     PushAttempt,
@@ -68,46 +67,10 @@ use crate::push::one_push_attempt_and_its_failure::{
 /// How to allow a push longer,
 /// in the words of the program that runs it.
 use crate::push::push_deadline_advice::extend_clause;
-/// The window a run whose connection is open may stay silent for,
-/// which `lfs_upload` reads for the upload it waits on itself.
-pub use crate::push::push_deadline_and_patience_settings::connected_window;
-pub use crate::push::push_deadline_and_patience_settings::{
-    DEFAULT_PUSH_DEADLINE,
-    PUSH_DEADLINE_VARIABLE,
-    positive_seconds,
-    push_deadline,
-    strip_one_line_break,
-};
-/// The least traffic a push's connection must carry in one window to count as progress,
-/// which the push,
-/// the fetch it runs and the upload are judged on.
-pub use crate::push::push_minimum_rate::{
-    DEFAULT_PUSH_MINIMUM_RATE_BYTES,
-    PUSH_MINIMUM_RATE_VARIABLE,
-    push_minimum_rate_bytes,
-};
-/// The patience a bounded child runs under,
-/// which the clock of a push keeps beside the progress it measures.
-pub use crate::push::push_progress::{
-    Patience,
-    push_patience,
-};
 /// The clock that stops a push on a stall,
 /// and the wait it lets pass instead.
 use crate::push::push_progress_meter::WaitReport;
-/// The server a wait and a stop name,
-/// and the word a command gave as its destination.
-pub use crate::push::push_server_naming::{
-    ServerNaming,
-    first_word,
-};
 use crate::push::start_retry::spawn_retrying_without_blocking;
-/// The stop of a push and the sweep of the locks it leaves.
-pub use crate::push::stop_of_a_push_and_sweep_of_its_locks::{
-    settle_locks,
-    stop_push,
-    sweep_after_exit,
-};
 /// Owned OS strings of the child environment.
 use std::ffi::OsString;
 /// `File` is the shared anonymous output file of the run.
@@ -126,18 +89,6 @@ use std::time::Duration;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "monochromatic-git-policy-cli";
-
-/// The causes and reports of a stop,
-/// and the line a stalled one prints,
-/// which `stop_cause_and_words.rs` owns.
-pub use crate::push::stop_cause_and_words::{
-    PUSH_QUEUED_LINE,
-    STOPPED_DELIVERY_IS_NOT_KNOWN,
-    STOPPED_EXIT_CODE,
-    StopCause,
-    StopReport,
-    StopWindow,
-};
 use crate::push::stop_cause_and_words::{
     PushStopWords,
     stalled_reason,
@@ -153,20 +104,6 @@ use crate::push::bounded_push_output::{
 /// The words of a wait line,
 /// which the attempt's own line adds once.
 use crate::push::push_wait_until_done::wait_line_words;
-/// The cap of a push's kept output and the words its wait line adds,
-/// which the module that waits owns.
-pub use crate::push::push_wait_until_done::{
-    MAX_PUSH_OUTPUT,
-    WAIT_NOTE_PHRASE,
-};
-/// The wait of a bounded run,
-/// which ends when the run does or when it stalls,
-/// floods or is stopped.
-pub use crate::push::push_wait_until_done::{
-    wait_until_done,
-    wait_until_done_noting,
-    wait_until_done_up_to,
-};
 
 /// What:
 ///  The name a run goes by in the lines about it:

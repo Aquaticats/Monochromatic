@@ -31,7 +31,7 @@ use crate::push::auto_push_single_flight::{
     run_query_awaiting,
 };
 /// What a finished query of the queue's Git answered.
-use crate::push::bounded_query::QueryOutput;
+use crate::push::bounded_query_run_of_one_command::QueryOutput;
 /// The decision both faces read,
 /// its parts and the questions that fill them.
 use crate::push::push_held_back_by_a_blocked_commit::{

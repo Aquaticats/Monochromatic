@@ -47,12 +47,12 @@ use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::{
     ClientFailure,
     Platform,
 };
-use git_policy_cli::service::service_client::{
+use git_policy_cli::service::service_client_send_and_wait::submit;
+use git_policy_cli::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
-    Submitted,
-    submit,
 };
+use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
 use git_policy_cli::service::service_fault::{
     FAULT_POINTS,
     FAULT_VARIABLE,
@@ -61,29 +61,31 @@ use git_policy_cli::service::service_fault::{
     PRESTAGE_STAGED,
     PRESTAGE_START,
 };
+use git_policy_cli::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree;
 use git_policy_cli::service::service_instance::{
     instance_of,
     socket_path,
 };
-use git_policy_cli::service::service_journal::{
-    DONE_EXTENSION,
+use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+use git_policy_cli::service::service_journal_records_read_from_the_journal::{
     DONE_RETAINED,
     landed_commits,
 };
-use git_policy_cli::service::service_protocol::{
+use git_policy_cli::service::service_protocol_decode_service_answers::decode_service;
+use git_policy_cli::service::service_protocol_encode_client_messages::{
+    encode_client,
+    encode_retire,
+};
+use git_policy_cli::service::service_protocol_encode_service_messages::encode_service;
+use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
     CommitRequest,
     PROTOCOL_VERSION,
     ServiceMessage,
-    decode_service,
-    encode_client,
-    encode_retire,
-    encode_service,
 };
-use git_policy_cli::service::service_server::Bind;
-use git_policy_cli::service::service_units_of_removed_worktrees::record_worktree;
+use git_policy_cli::service::service_server_socket_binding::Bind;
 use std::ffi::OsStr;
 use std::io::{
     BufRead,
@@ -818,8 +820,8 @@ fn leave_a_batch_open(
         })
         .collect();
     assert_eq!(finished.len(), 1, "one landed batch");
-    let open: PathBuf =
-        finished[0].with_extension(git_policy_cli::service::service_journal::OPEN_EXTENSION);
+    let open: PathBuf = finished[0]
+        .with_extension(git_policy_cli::service::service_journal_file_names::OPEN_EXTENSION);
     std::fs::rename(&finished[0], &open).expect("reopen the batch");
     return (open, finished[0].clone());
 }
@@ -970,7 +972,7 @@ fn the_settle_command_names_a_batch_it_could_not_examine_and_exits_nonzero() {
         earlier.as_path(),
         "unanswered",
     );
-    let mut intent = git_policy_cli::service::service_journal::parse_intent(
+    let mut intent = git_policy_cli::service::service_journal_intent_text_and_parse::parse_intent(
         std::fs::read_to_string(&open).expect("read").as_str(),
     )
     .expect("parse");
@@ -1691,7 +1693,9 @@ fn hostile_input_is_refused_and_the_service_keeps_serving() {
     wait_until_reachable(name.as_str());
     let hostile_lines: Vec<String> = vec![
         String::from("not json at all"),
-        "x".repeat(git_policy_cli::service::service_protocol::MAX_LINE_BYTES + 10),
+        "x".repeat(
+            git_policy_cli::service::service_protocol_messages_and_name_checks::MAX_LINE_BYTES + 10,
+        ),
         encode_client(&ClientMessage::Commit(Box::new({
             let mut escaping: CommitRequest = request(&fixture, &repo, "evil-1", "e.txt", "e\n");
             escaping.changes[0].path = PathBuf::from("../outside.txt");
@@ -1974,7 +1978,7 @@ fn a_service_that_ignores_changed_path_bytes_is_retired_and_never_given_a_commit
                 let mut greeting: String = encode_service(&ServiceMessage::Welcome {
                     version: PROTOCOL_BEFORE_CHANGED_PATH_BYTES,
                     release: Some(String::from(
-                        git_policy_cli::service::service_protocol::RELEASE,
+                        git_policy_cli::service::service_protocol_messages_and_name_checks::RELEASE,
                     )),
                 });
                 greeting.push('\n');
@@ -2046,7 +2050,7 @@ fn a_newer_service_leaves_the_user_a_plain_instruction() {
             let mut greeting: String = encode_service(&ServiceMessage::Welcome {
                 version: PROTOCOL_VERSION + 1,
                 release: Some(String::from(
-                    git_policy_cli::service::service_protocol::RELEASE,
+                    git_policy_cli::service::service_protocol_messages_and_name_checks::RELEASE,
                 )),
             });
             greeting.push('\n');
@@ -2195,7 +2199,8 @@ fn a_landing_waits_for_the_index_lock_before_the_branch_moves() {
             .flatten()
             .filter(|entry| {
                 return entry.path().extension().is_some_and(|extension| {
-                    return extension == git_policy_cli::service::service_journal::OPEN_EXTENSION;
+                    return extension
+                        == git_policy_cli::service::service_journal_file_names::OPEN_EXTENSION;
                 });
             })
             .count();

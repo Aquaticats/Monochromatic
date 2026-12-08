@@ -70,13 +70,13 @@ use crate::merge::merge_second_pass_finish_step::{
 /// and the words a finish that failed adds.
 use crate::merge::merge_second_pass_worktree::{
     Resolution,
-    Watch,
     resolve_after,
     the_words_of_a_failed_finish,
 };
+use crate::merge::merge_second_pass_worktree_watch::Watch;
 /// The watch of a branch a command that adds commits may have moved.
 #[cfg(unix)]
-use crate::push::auto_push_trigger::TipWatch;
+use crate::push::auto_push_trigger_watched_branch::TipWatch;
 /// The branch as the merge found it,
 /// for the sweep after it landed.
 use crate::transaction::transaction_git::GitContext;

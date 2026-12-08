@@ -56,18 +56,6 @@ use std::path::{
     PathBuf,
 };
 
-/// What a pull kept of the person's untracked files,
-/// and what it could not keep,
-/// named here so every caller keeps its import path.
-pub use crate::merge::pull_untracked_paths_in_the_way_kept::{
-    KeptPath,
-    PathLeftInTheWay,
-    UntrackedInTheWay,
-};
-/// The words a pull prints about the files it kept live in a file of their own;
-/// named here so `pull_isolation.rs` keeps its import path.
-pub use crate::merge::pull_untracked_paths_in_the_way_words::recovery_words;
-
 /// Module tag for diagnostics.
 const TAG: &str = "pullUntrackedPathsInTheWay";
 

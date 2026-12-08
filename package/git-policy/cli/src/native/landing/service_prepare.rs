@@ -85,7 +85,7 @@ use crate::policy::policy_events::PolicyEvent;
 /// The object format a repository hashes its blobs under.
 use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repository_facts::RepositoryFacts;
-use crate::service::service_protocol::Change;
+use crate::service::service_protocol_messages_and_name_checks::Change;
 use crate::transaction::transaction_git::GitContext;
 use crate::transaction::transaction_journal::{
     AddedPath,

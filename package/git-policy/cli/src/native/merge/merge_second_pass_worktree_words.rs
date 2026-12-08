@@ -14,7 +14,7 @@
 //! const line = unfinishedWords(operation, staged, conflicted, endingCommand(gitDir, operation));
 //! ```
 
-use crate::merge::merge_second_pass::REPORT_MARK;
+use crate::merge::merge_second_pass_report::REPORT_MARK;
 use std::path::Path;
 
 /// The line prefix of every line the word-level second pass writes.
@@ -75,7 +75,9 @@ pub(super) fn ending_command(
     git_dir: &Path,
     operation: &str,
 ) -> &'static str {
-    if let Some(in_progress) = crate::merge::merge_second_pass_finish::ending_command_of(git_dir) {
+    if let Some(in_progress) =
+        crate::merge::merge_second_pass_finish_words::ending_command_of(git_dir)
+    {
         return in_progress;
     }
     return match operation {

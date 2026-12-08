@@ -25,7 +25,7 @@ use crate::foundation::private_storage::{
     ReadRefusal,
     read_regular_file,
 };
-use crate::push::push_failure_notice::fnv_hex;
+use crate::push::auto_push_branch_key::fnv_hex;
 use std::os::unix::ffi::{
     OsStrExt,
     OsStringExt,

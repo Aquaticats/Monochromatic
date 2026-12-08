@@ -39,7 +39,7 @@ use crate::landing::side_reference_written_here::{
     write_side_reference,
 };
 use crate::service::service_fault::reach;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
     is_zero_object,

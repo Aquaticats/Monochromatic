@@ -16,12 +16,12 @@ use super::tests::{
 };
 use super::*;
 use crate::service::service_instance::instance_of;
-use crate::service::service_journal::{
+use crate::service::service_journal::write_intent;
+use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
-    parse_intent,
-    write_intent,
 };
+use crate::service::service_journal_intent_text_and_parse::parse_intent;
 use crate::testing::test_support::{
     git,
     git_text,

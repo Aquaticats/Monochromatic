@@ -13,8 +13,8 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
-use crate::service::service_client::Activation;
-use crate::service::service_server::Bind;
+use crate::service::service_client_settings_and_watches::Activation;
+use crate::service::service_server_socket_binding::Bind;
 use crate::testing::test_support::{
     fixture,
     remove,
@@ -252,7 +252,8 @@ fn the_wake_message_carries_the_key_to_the_service() {
     );
     config.config.address = Bind::Abstract(name.clone());
     let listener: std::os::unix::net::UnixListener =
-        crate::service::service_server::bind(&Bind::Abstract(name)).expect("fake service socket");
+        crate::service::service_server_socket_binding::bind(&Bind::Abstract(name))
+            .expect("fake service socket");
     let received: std::sync::Arc<std::sync::Mutex<Vec<String>>> =
         std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let sink: std::sync::Arc<std::sync::Mutex<Vec<String>>> = std::sync::Arc::clone(&received);
@@ -265,10 +266,10 @@ fn the_wake_message_carries_the_key_to_the_service() {
             let Ok((mut stream, _)) = listener.accept() else {
                 return;
             };
-            let welcome: String = crate::service::service_protocol::encode_service(
-                &crate::service::service_protocol::ServiceMessage::Welcome {
-                    version: crate::service::service_protocol::PROTOCOL_VERSION,
-                    release: Some(String::from(crate::service::service_protocol::RELEASE)),
+            let welcome: String = crate::service::service_protocol_encode_service_messages::encode_service(
+                &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                    release: Some(String::from(crate::service::service_protocol_messages_and_name_checks::RELEASE)),
                 },
             );
             let _written = writeln!(stream, "{welcome}");
@@ -289,8 +290,10 @@ fn the_wake_message_carries_the_key_to_the_service() {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone();
     assert_eq!(lines.len(), 2);
-    match crate::service::service_protocol::decode_client(lines[0].trim_end()) {
-        Ok(crate::service::service_protocol::ClientMessage::Work {
+    match crate::service::service_protocol_decode_lines_to_messages::decode_client(
+        lines[0].trim_end(),
+    ) {
+        Ok(crate::service::service_protocol_messages_and_name_checks::ClientMessage::Work {
             review_key,
             git_dir,
             push_programs,
@@ -307,11 +310,15 @@ fn the_wake_message_carries_the_key_to_the_service() {
         other => panic!("not a work message: {other:?}"),
     }
     assert!(matches!(
-        crate::service::service_protocol::decode_client(lines[1].trim_end()),
-        Ok(crate::service::service_protocol::ClientMessage::Work {
-            review_key: None,
-            ..
-        })
+        crate::service::service_protocol_decode_lines_to_messages::decode_client(
+            lines[1].trim_end()
+        ),
+        Ok(
+            crate::service::service_protocol_messages_and_name_checks::ClientMessage::Work {
+                review_key: None,
+                ..
+            }
+        )
     ));
     remove(root.as_path());
 }

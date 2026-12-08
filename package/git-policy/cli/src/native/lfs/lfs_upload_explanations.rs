@@ -43,22 +43,22 @@ use crate::lfs::lfs_program_search::{
     missing_program_message,
 };
 /// The failure record of a push the wrapper ran.
-use crate::push::auto_push_single_flight::PushAttempt;
+use crate::push::one_push_attempt_and_its_failure::PushAttempt;
 /// The limit a stopped child was ended by,
 /// which window it was,
 /// and the status the wrapper's own stop carries.
-use crate::push::bounded_push::{
-    PUSH_DEADLINE_VARIABLE,
-    STOPPED_EXIT_CODE,
-    StopCause,
-    StopReport,
-    StopWindow,
-};
+use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
 /// The variable that sets the floor,
 /// which is how a person on a slower line gets through.
 use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 /// What a stop says the connection carried.
 use crate::push::stop_cause_and_words::traffic_clause;
+use crate::push::stop_cause_and_words::{
+    STOPPED_EXIT_CODE,
+    StopCause,
+    StopReport,
+    StopWindow,
+};
 
 /// The most standard error text one run keeps and relays;
 /// the rest is dropped,

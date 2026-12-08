@@ -133,7 +133,7 @@ pub struct Holding<'a> {
     pub seq: u64,
     /// The batch's intent,
     /// as the landing wrote it before the branch write.
-    pub intent: &'a crate::service::service_journal::Intent,
+    pub intent: &'a crate::service::service_journal_intent_text_and_parse::Intent,
     /// The locks that stood when the branch write did not happen.
     pub locks: Vec<PathBuf>,
     /// The message the branch move writes in the reflog,
