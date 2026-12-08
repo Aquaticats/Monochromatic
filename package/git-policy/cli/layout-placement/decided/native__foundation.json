@@ -78,10 +78,10 @@
     "why": "This session's runtime directory and bus address are the two facts the address of one worktree's service is named from, which is that folder's job."
   },
   "native/foundation/shown_so_it_cannot_rewrite_the_line.rs": {
-    "crate": "text-time-and-log-line-formats",
-    "folder": "lines_printed_for_the_person",
+    "crate": "starting-and-watching-programs",
+    "folder": "starting_programs_catching_signals_and_keeping_their_output",
     "file": "shown_so_it_cannot_rewrite_the_line",
-    "why": "Escaping text another program chose so it cannot rewrite a line a person reads is the library's job of printing the lines a person reads."
+    "why": "The one lifted library that reads it shows a process's text beside a step's held output, and the program uses it from there; a text helper placed under a name that folds into the program would make that library name the program."
   },
   "native/foundation/standard_error_a_reader_can_read.rs": {
     "crate": "text-time-and-log-line-formats",

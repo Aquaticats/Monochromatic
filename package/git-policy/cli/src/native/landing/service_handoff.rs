@@ -322,7 +322,7 @@ pub fn unqueued_branch_note(
         "monochromatic-git-policy-cli: the commit {landed} landed on {}, whose name is not text. Its automatic push was not queued, \
          because a push record names a branch in text and a spelling with replacement characters would push another branch; the commit \
          is on the branch, and a push you make yourself sends it.",
-        crate::worktree::shell_quote::shell_quote(crate::policy::path_bytes::argument_bytes(
+        crate::worktree::shell_quote::shell_quote(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::argument_bytes(
             reference
         ))
     );

@@ -39,14 +39,14 @@ use crate::landing::service_messages::{
     failure_code,
 };
 /// The wire spelling of an engine failure code.
-use crate::policy::diagnostics::engine_failure_code_name;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::engine_failure_code_name;
 /// The events a refused or ended commit reports.
-use crate::policy::policy_events::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
     PolicyEvent,
     event_blocks,
 };
 /// The registry name of the policy that reported.
-use crate::policy::policy_registry::policy_descriptor;
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::policy_descriptor;
 
 /// A policy's error finding stopped the commit.
 pub const KIND_POLICY: &str = "policy";

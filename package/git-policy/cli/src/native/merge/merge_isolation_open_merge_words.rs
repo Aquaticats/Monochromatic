@@ -30,7 +30,7 @@
 /// which every sentence here describes.
 use crate::merge::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// A path's own bytes as a line may hold them.
-use crate::policy::path_bytes::path_message_text;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 /// How long a span lasts.
 use std::time::Duration;
 

@@ -33,7 +33,7 @@ use crate::merge::merge_isolation_carry_parts::CapturedPath;
 /// whose entry the line about a deleted path reads.
 use crate::merge::merge_isolation_carry_write_forms::IndexWrite;
 use crate::merge::merge_isolation_changes::Change;
-use crate::policy::path_bytes::path_message_text;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 /// The one owner of a path spelled for a shell,
 /// so a command the person copies takes the path as one word.
 use crate::worktree::shell_quote::shell_quote;

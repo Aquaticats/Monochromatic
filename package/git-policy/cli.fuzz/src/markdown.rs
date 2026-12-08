@@ -31,7 +31,7 @@
 /// Import the selectable rules.
 use git_policy_cli::config::config_schema::MarkdownRule;
 /// Import the event form of a pathname and its encoder.
-use git_policy_cli::policy::event_path::{
+use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::{
     EventPath,
     base64_standard,
 };
@@ -51,17 +51,17 @@ use git_policy_cli::markdown::markdown_linter_output::{
     interpret_embedded_run,
 };
 /// Import the finding event and its renderer.
-use git_policy_cli::policy::policy_events::{
+use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
     FindingEvent,
     PolicyEvent,
     render_policy_event,
 };
 /// Import the policy and lifecycle names a finding event carries.
-use git_policy_cli::policy::policy_registry::{
+use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };
-use git_policy_cli::policy::policy_trigger::Trigger;
+use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// Import the JSONC parser and value model,
 /// used as an independent reader.
 use monochromatic_jsonc_edit::{

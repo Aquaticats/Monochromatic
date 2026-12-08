@@ -29,28 +29,28 @@ use crate::dependent_version::dependent_version_test_support::{
     config_text,
 };
 /// The engine's failure codes.
-use crate::policy::diagnostics::EngineFailureCode;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// The finding and outcome types of a check.
-use crate::policy::event_path::EventPath;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
 /// The shared candidates,
 ///  corrections and lifecycle content.
-use crate::policy::policy_content::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
     ContentState,
     Correction,
     LifecycleContent,
 };
-use crate::policy::policy_engine::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     PolicyFinding,
     PolicyOutcome,
 };
 /// Scripted facts that prepare candidates with real Git.
-use crate::policy::policy_test_support::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
     ScriptedFacts,
     main_worktree,
     scripted_facts,
 };
 /// The lifecycle points.
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// Shared fixture directories and real Git.
 use crate::testing::test_support::{
     fixture,
@@ -364,7 +364,7 @@ fn staged_mode(repo: &Path) {
 fn b_patch_conflict(reason: &str) -> PolicyOutcome {
     return PolicyOutcome::Failed {
         code: EngineFailureCode::PatchConflict,
-        message: crate::dependent_version::policy_added_path::added_path_message(
+        message: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::may_a_fix_change_an_unselected_file::added_path_message(
             &path_of("b"),
             reason,
         ),
@@ -761,7 +761,7 @@ fn a_commit_names_the_dependent_it_leaves_behind() {
     assert_eq!(notes[0].path, Some(EventPath::display(&path_of("b"))));
     assert_eq!(
         notes[0].message,
-        crate::dependent_version::policy_added_path::commit_added_path_message(
+        crate::running_every_check_in_order::running_policies_and_settling_their_corrections::may_a_fix_change_an_unselected_file::commit_added_path_message(
             &path_of("b"),
             "@s/b",
             "2.0.0",
@@ -906,7 +906,7 @@ fn a_commit_names_every_dependent_a_failed_listing_left_behind() {
         );
         assert_eq!(
             note.hint,
-            Some(crate::policy::policy_events::UNPROVEN_RIPPLE_HINT),
+            Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::UNPROVEN_RIPPLE_HINT),
             "{name}"
         );
     }

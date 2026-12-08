@@ -100,8 +100,8 @@ use crate::landing::service_replay::{
     Retry,
     conflict_result,
 };
-use crate::policy::policy_checks::ShippedChecks;
-use crate::policy::policy_engine::StageRequest;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
 use crate::repo_read::repository_facts::RepositoryFacts;
 use crate::service::service_client::{
     ClientConfig,

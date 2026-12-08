@@ -32,7 +32,7 @@ use git_policy_cli::config::config_rules_file::{
     RulesFileRefusal,
     check_rules_file,
 };
-use git_policy_cli::policy::policy_final_newline::normalized_final_newline;
+use git_policy_cli::running_every_check_in_order::the_built_in_policies::policy_final_newline::normalized_final_newline;
 
 /// Every input of two bytes,
 ///  then a sample of longer ones,

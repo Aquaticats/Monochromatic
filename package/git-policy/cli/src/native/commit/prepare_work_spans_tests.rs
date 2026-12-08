@@ -157,7 +157,7 @@ fn the_record_states_the_list_and_escapes_a_name() {
 /// which spends the gate's milliseconds and not the preparation's.
 #[test]
 fn a_policy_span_names_the_policy_and_the_lifecycle_point() {
-    use crate::policy::policy_trigger::Trigger;
+    use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
     assert_eq!(
         policy_span_name("security/forbidden-strings", Trigger::PreForward),
         "policy security/forbidden-strings at pre-forward"
