@@ -607,7 +607,7 @@ pub fn verify_added_since_base_outcome(
             LockBaseRead::Absent => base_sources.push(String::new()),
             // `LockBaseRead::Unreadable`: the read did not answer, and the line printed beside it says why.
             LockBaseRead::Unreadable => unreadable.push(format!(
-                "the lockfile of the verification base could not be read for the crate root {}, so the versions new since the base cannot be told; nothing was checked there, and the warning above says what happened to that read",
+                "cargo-shadow: the lockfile of the verification base could not be read for the crate root {}, so no version new since the base was checked against the release-age and trust policy; the warning above says what happened to that read",
                 snapshot.crate_dir
             )),
         }
