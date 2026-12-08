@@ -13045,7 +13045,13 @@
           "files": 8
         }
       ],
-      "native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file": [
+      "native/safe_file_saving": [
+      {
+        "target": "safe-file-saving/saving_files_so_a_crash_leaves_no_half_file",
+        "files": 1
+      }
+    ],
+    "native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file": [
         {
           "target": "safe-file-saving/saving_files_so_a_crash_leaves_no_half_file",
           "files": 3
