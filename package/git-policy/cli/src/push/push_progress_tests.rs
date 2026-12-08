@@ -482,7 +482,6 @@ fn without_a_measure_the_stall_window_is_a_fixed_deadline() {
             stall,
             connected: A_CONNECTED_WINDOW,
         },
-        A_CONNECTED_WINDOW,
     )
     .unmeasured();
     let began: Instant = Instant::now();

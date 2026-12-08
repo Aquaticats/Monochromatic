@@ -43,6 +43,7 @@ use std::sync::atomic::{
     AtomicU32,
     Ordering,
 };
+use std::time::Duration;
 
 /// What:
 ///  Counts the runs of one caller's after-stop value,
