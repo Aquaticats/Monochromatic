@@ -7,10 +7,14 @@
 
 use super::*;
 use crate::foundation::private_storage::take_file_syncs;
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a Git that never answers fails this control instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::is_subvolume_root;
 use crate::testing::test_support::git_output;
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
     REAL_GIT,
     fixture,
     git,
@@ -83,20 +87,40 @@ fn recording_runner(
                 code: Some(1),
             });
         }
-        let status = Command::new(REAL_GIT)
-            .env_clear()
-            .env("PATH", "/usr/bin:/bin")
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-            .env("GIT_AUTHOR_NAME", "Fixture")
-            .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
-            .env("GIT_COMMITTER_NAME", "Fixture")
-            .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
-            .envs(environment.iter().cloned())
-            .args(arguments.iter())
-            .stdin(Stdio::null())
-            .status()
-            .expect("Git starts");
+        let status = {
+            // What: `Command::new` builds the step the ladder recorded, with the fixture's own environment and no system
+            //  or global configuration.
+            // Why:  the steps after real Git returned are judged on what the real Git does, not on a stand-in.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const command = commandOf(REAL_GIT).envClear().env('PATH', '/usr/bin:/bin').env('GIT_CONFIG_NOSYSTEM', '1').env('GIT_CONFIG_GLOBAL', '/nonexistent-global-config').envs(environment).args(arguments).stdin('ignore');
+            // ```
+            let mut command: Command = Command::new(REAL_GIT);
+            command
+                .env_clear()
+                .env("PATH", "/usr/bin:/bin")
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+                .env("GIT_AUTHOR_NAME", "Fixture")
+                .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+                .env("GIT_COMMITTER_NAME", "Fixture")
+                .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+                .envs(environment.iter().cloned())
+                .args(arguments.iter())
+                .stdin(Stdio::null());
+            // What: `output_of_within_bound` runs the step and ends it at `FIXTURE_GIT_BOUND`.
+            // Why:  the status it answered is what the runner reports, and a Git that never answers must fail here
+            //  instead of holding the run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const done = outputOfWithinBound(command, FIXTURE_GIT_BOUND);   // throws at the ceiling
+            // ```
+            let done: std::process::Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)
+                .expect("Git starts");
+            done.status
+        };
         return Ok(GitStatus {
             code: status.code(),
         });

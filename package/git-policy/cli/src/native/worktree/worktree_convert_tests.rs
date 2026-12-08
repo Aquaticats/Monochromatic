@@ -7,6 +7,8 @@
 //! and the guarantee that nothing foreign is deleted.
 
 use super::*;
+/// The wait for a child the control started and ends itself, under a ceiling of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::subvolume::subvolume_test_support::{
     Hooked,
     PlainPlatform,
@@ -15,6 +17,8 @@ use crate::subvolume::subvolume_test_support::{
     checkout_with_worktree,
     index_inode,
 };
+/// The ceiling one child of a test is given, which is the crate's own bound for the `sleep` this file starts.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::{
     git,
     git_text,
@@ -419,7 +423,15 @@ fn each_refusal_leaves_the_worktree_untouched() {
         "working directory or an open file",
     );
     child.kill().expect("kill");
-    child.wait().expect("wait");
+    // What: `wait_within` collects the ending of the sleeper this control killed, under `CHILD_TEST_DEADLINE`.
+    // Why:  the next state is the one a worktree with no process inside has, and a sleeper that never ends must fail
+    //  here instead of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let _reaped = wait_within(child, CHILD_TEST_DEADLINE).expect("wait");
     // A modified tracked file.
     std::fs::write(worktree.join("README.md"), b"changed\n").expect("modify");
     skipped_with(
@@ -827,7 +839,7 @@ fn an_abandon_keeps_a_replacement_that_took_the_leftover_stage_name() {
 
 /// A sleeping process whose working directory is a chosen directory,
 /// killed and reaped when it goes out of scope.
-struct Sleeper(std::process::Child);
+struct Sleeper(Option<std::process::Child>);
 
 impl Sleeper {
     /// Start `sleep` inside `directory`.
@@ -840,21 +852,53 @@ impl Sleeper {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
         return Sleeper(
-            crate::testing::test_support::spawn_owned(&mut command).expect("the sleeper starts"),
+            // What: `Some` is the present variant of `Option`, holding the process this control started.
+            // Why:  the struct keeps the child until its own `Drop` hands it to a bounded wait.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return new Sleeper(child);
+            // ```
+            Some(crate::testing::test_support::spawn_owned(&mut command).expect("the sleeper starts")),
         );
     }
 
     /// The sleeping process's number.
     fn pid(&self) -> i64 {
-        return i64::from(self.0.id());
+        // What: `as_ref` lends the child the struct still holds, and `expect` answers it or fails the control.
+        // Why:  the number is read while the process runs, which is the state the claim under test records.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.child!.id;
+        // ```
+        return i64::from(self.0.as_ref().expect("the sleeper still runs").id());
     }
 }
 
 impl Drop for Sleeper {
-    /// Kill and reap the process.
+    /// Kill the process and reap it under `CHILD_TEST_DEADLINE`.
     fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
+        // What: `take` moves the child out of the struct and leaves `None` behind.
+        // Why:  the bounded wait owns the child it ends, and a `Drop` may not move a field out of `self`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; this.child = undefined; if (child === undefined) return;
+        // ```
+        let Some(mut child) = self.0.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        // What: `wait_within` collects the ending of the child this `Drop` killed, under `CHILD_TEST_DEADLINE`.
+        // Why:  a sleeper that never ends must not hold the control's own ending, and a `Drop` has nowhere to report
+        //  a failure, so its answer is let go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitWithin(child, CHILD_TEST_DEADLINE);
+        // ```
+        let _waited = wait_within(child, CHILD_TEST_DEADLINE);
     }
 }
 
@@ -1037,7 +1081,15 @@ fn a_process_inside_stops_the_swap_of_a_resumed_conversion() {
         "nothing was swapped"
     );
     child.kill().expect("kill");
-    child.wait().expect("wait");
+    // What: `wait_within` collects the ending of the sleeper this control killed, under `CHILD_TEST_DEADLINE`.
+    // Why:  the resumed conversion is run for a process that is gone, and a sleeper that never ends must fail here
+    //  instead of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let _reaped = wait_within(child, CHILD_TEST_DEADLINE).expect("wait");
     let finished = run_quiet(&platform, worktree.as_path(), RUN, &Interrupt::never());
     assert_eq!(finished.expect("finished"), Verdict::Resumed);
     remove(parent.as_path());

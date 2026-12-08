@@ -36,6 +36,11 @@ use super::{
     Verdict,
     check_planned_origin,
 };
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a pool command that never answers fails this arm instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+/// The ceiling one child of a test is given, which is the crate's own bound for the guest commands this file runs.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ZfsDatasetReader,
@@ -133,8 +138,23 @@ impl Fixture {
 
     /// This machine's own host name.
     fn hostname() -> String {
-        let output: Output = Command::new("hostname")
-            .output()
+        // What: `Command::new` builds the guest's own `hostname` call.
+        // Why:  the arm runs only in the guest its variable names, so the machine has to be asked its own name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = commandOf('hostname').stdin('ignore');
+        // ```
+        let mut command: Command = Command::new("hostname");
+        command.stdin(std::process::Stdio::null());
+        // What: `output_of_within_bound` runs `hostname` and ends it at `CHILD_TEST_DEADLINE`.
+        // Why:  `hostname` answers at once, so the ceiling only stops a hang, and a hang here would hold the whole arm.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const output = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
+        // ```
+        let output: Output = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
             .expect("the guest has `hostname`");
         return String::from_utf8_lossy(output.stdout.as_slice())
             .trim()
@@ -157,10 +177,28 @@ impl Fixture {
         program: &str,
         arguments: &[&str],
     ) -> String {
-        let output: Output = Command::new(program)
+        // What: `Command::new` builds the pool command the arm asks for, with the guest's own OpenZFS userspace on its
+        //  `PATH`.
+        // Why:  the arm judges the real kernel's answer, so the real `zfs` or `zpool` has to run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = commandOf(program).args(arguments).env('PATH', this.searchPath()).stdin('ignore');
+        // ```
+        let mut command: Command = Command::new(program);
+        command
             .args(arguments)
             .env("PATH", self.search_path())
-            .output()
+            .stdin(std::process::Stdio::null());
+        // What: `output_of_within_bound` runs the pool command and ends it at `CHILD_TEST_DEADLINE`.
+        // Why:  its output is what the arm keeps for its log, and a pool command that never answers must fail here at
+        //  a stated ceiling instead of holding the run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const output = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
+        // ```
+        let output: Output = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
             .unwrap_or_else(|error| {
                 panic!(
                     "`{program} {}` could not start in the guest: {error}",
@@ -185,10 +223,27 @@ impl Fixture {
         &self,
         name: &str,
     ) -> bool {
-        let output: Output = Command::new("zfs")
+        // What: `Command::new` builds the guest's `zfs list` for the one name the arm asks about.
+        // Why:  the name's existence is the kernel's own answer, so the guest's `zfs` has to be asked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = commandOf('zfs').args(['list', '-H', '-o', 'name', name]).env('PATH', this.searchPath()).stdin('ignore');
+        // ```
+        let mut command: Command = Command::new("zfs");
+        command
             .args(["list", "-H", "-o", "name", name])
             .env("PATH", self.search_path())
-            .output()
+            .stdin(std::process::Stdio::null());
+        // What: `output_of_within_bound` runs the listing and ends it at `CHILD_TEST_DEADLINE`.
+        // Why:  the status it answered is the answer, and a `zfs` that never answers must fail here at a stated ceiling
+        //  instead of holding the run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const output = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
+        // ```
+        let output: Output = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
             .expect("the guest has `zfs`");
         return output.status.success();
     }
@@ -285,10 +340,28 @@ impl Fixture {
     /// Tear the fixture down,
     /// whatever the arms left.
     fn teardown(&self) {
-        let _ = Command::new("zpool")
+        // What: `Command::new` builds the guest's own `zpool destroy -f` for the fixture's pool.
+        // Why:  the pool is the guest's, and the arm ends by taking it away whatever its controls left.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = commandOf('zpool').args(['destroy', '-f', this.pool]).env('PATH', this.searchPath()).stdin('ignore');
+        // ```
+        let mut command: Command = Command::new("zpool");
+        command
             .args(["destroy", "-f", self.pool.as_str()])
             .env("PATH", self.search_path())
-            .output();
+            .stdin(std::process::Stdio::null());
+        // What: `output_of_within_bound` runs the destroy and ends it at `CHILD_TEST_DEADLINE`.
+        // Why:  a teardown that fails changes nothing this arm claims, and a `zpool` that never answers must still not
+        //  hold the run, so the answer is let go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // outputOfWithinBound(command, CHILD_TEST_DEADLINE);
+        // ```
+        let _destroyed: std::io::Result<Output> =
+            output_of_within_bound(&mut command, CHILD_TEST_DEADLINE);
         let image: PathBuf = self.root.join("pool.img");
         let _ = std::fs::remove_file(image.as_path());
     }

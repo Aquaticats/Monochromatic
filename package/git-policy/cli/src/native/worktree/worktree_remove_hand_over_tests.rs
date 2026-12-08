@@ -28,6 +28,9 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a Git that never answers fails this control instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::shadow::shadow_pool::pool_root_for;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_ioctl::{
@@ -38,6 +41,7 @@ use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
     an_empty_process_table,
     fixture,
     git_context,
@@ -1659,24 +1663,57 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
         held,
         "the commit the reference lock held is named by a reference no removal deletes"
     );
+    // What: `std::process::Command::new` builds the fixture Git that prunes every unreachable object.
+    // Why:  the claim is about what survives Git's own maintenance, so only that Git can prune.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf(REAL_GIT).arg('-C').arg(common).args(['gc', '--quiet', '--prune=now']);
+    // ```
+    let mut prune: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    prune
+        .arg("-C")
+        .arg(linked.common.as_path())
+        .args(["gc", "--quiet", "--prune=now"]);
+    // What: `output_of_within_bound` runs the prune and ends it at `FIXTURE_GIT_BOUND`.
+    // Why:  the prune has to finish before the question below, and a Git that never answers must fail here instead
+    //  of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pruned = outputOfWithinBound(prune, FIXTURE_GIT_BOUND);   // throws at the ceiling
+    // ```
+    let pruned: std::process::Output = output_of_within_bound(&mut prune, FIXTURE_GIT_BOUND)
+        .expect("Git can be asked to prune");
     assert!(
-        std::process::Command::new(crate::testing::test_support::REAL_GIT)
-            .arg("-C")
-            .arg(linked.common.as_path())
-            .args(["gc", "--quiet", "--prune=now"])
-            .status()
-            .expect("Git can be asked to prune")
-            .success(),
+        pruned.status.success(),
         "the repository can be pruned"
     );
+    // What: `std::process::Command::new` builds the fixture Git that is asked whether an object is there.
+    // Why:  the claim is about the object's survival in that Git, so only its own answer proves it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf(REAL_GIT).arg('-C').arg(common).args(['cat-file', '-e', held]);
+    // ```
+    let mut ask: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    ask.arg("-C")
+        .arg(linked.common.as_path())
+        .args(["cat-file", "-e", held.as_str()]);
+    // What: `output_of_within_bound` runs the question and ends it at `FIXTURE_GIT_BOUND`.
+    // Why:  the status it answered is the evidence, and a Git that never answers must fail here instead of holding
+    //  the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = outputOfWithinBound(ask, FIXTURE_GIT_BOUND);   // throws at the ceiling
+    // ```
+    let answer: std::process::Output = output_of_within_bound(&mut ask, FIXTURE_GIT_BOUND)
+        .expect("Git can be asked whether the commit is there");
     assert!(
-        std::process::Command::new(crate::testing::test_support::REAL_GIT)
-            .arg("-C")
-            .arg(linked.common.as_path())
-            .args(["cat-file", "-e", held.as_str()])
-            .status()
-            .expect("Git can be asked whether the commit is there")
-            .success(),
+        answer.status.success(),
         "the commit survives a prune that takes every unreachable object"
     );
     remove(linked.root.as_path());
