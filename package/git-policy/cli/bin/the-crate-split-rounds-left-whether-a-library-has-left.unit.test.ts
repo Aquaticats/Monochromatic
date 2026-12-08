@@ -748,16 +748,16 @@ await describe({
             'tree',
           ),
           plant: async function plant(root) {
-            for (const library of [
+            await Promise.all([
               SECOND_LIBRARY,
               THIRD_LIBRARY,
-            ]) {
+            ].map(async function planted(library) {
               await writeFixtureFile({
                 root,
                 path: libraryFilePathOf({ library, },),
                 text: LIBRARY_FILE,
               },);
-            }
+            },),);
           },
         },),);
         expect(readings.eleven.done,).toBe(false,);
@@ -808,8 +808,10 @@ await describe({
         /**
          The fault that removes the list, which this case runs the whole command through.
          */
-        const missing = UNREADABLE_LISTS[0];
+        const [missing,] = UNREADABLE_LISTS;
         expect(missing,).toBeDefined();
+        if (missing === undefined)
+          throw new Error('the fault that removes the list of lifted libraries is not in the list',);
         /**
          The fixture's root, whose list of lifted libraries this case removes.
          */
@@ -818,7 +820,7 @@ await describe({
             scratch.path,
             'tree',
           ),
-          plant: missing?.plant,
+          plant: missing.plant,
         },);
         /**
          What the command answered for it.

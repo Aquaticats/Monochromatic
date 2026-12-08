@@ -33,7 +33,7 @@ import {
  done. The names and the count come from the plan's data, so the line does not go stale as a library is added to the
  order, and the line prints how many files the placing gives each library beside how many of them still stand.
 
- @param context - repository root the data and the package folders are read from
+ @param root - repository root the data and the package folders are read from
 
  @param sources - the program crate's sources, read once for every predicate
 

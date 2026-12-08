@@ -20,8 +20,8 @@
    program that depends on it, so the manifest owes that library a dependency line; a program file and a manifest that
    disagree about it are a program that cannot build.
 
- The line also prints, for each library, how many files the placing gives it and how many of those still stand in the
- program crate, so a reader sees how far each lift has come rather than only that it is not done.
+ The line also prints, for each library, how many places the plan's data names it at and how many files the placing gives
+ it that still stand in the program crate, so a reader sees how far each lift has come rather than only that it is not done.
  */
 import { join, } from 'node:path';
 
@@ -31,6 +31,7 @@ import {
   linesOf,
   nameInTree,
 } from './the-crate-split-rounds-left-lines.ts';
+import { dependencyOn, } from './the-crate-split-rounds-left-manifest-dependency-lines.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
 import {
   type Placements,
@@ -45,7 +46,6 @@ import {
   PROGRAM_MANIFEST,
   type ReadingContext,
 } from './the-crate-split-rounds-left-reading.ts';
-import { dependencyOn, } from './the-crate-split-rounds-left-round-thirteen.ts';
 import {
   exists,
   isDirectory,
@@ -160,9 +160,13 @@ export function libraryCrateNameOf({ library, }: {
 export function cratePathOf({ library, }: {
   readonly library: string;
 },): string {
-  return `${libraryCrateNameOf({ library, },)
+  /**
+   The crate's name with the underscores Rust spells a hyphen with.
+   */
+  const identifier = libraryCrateNameOf({ library, },)
     .split('-',)
-    .join('_',)}::`;
+    .join('_',);
+  return `${identifier}::`;
 }
 
 /**
@@ -219,7 +223,7 @@ export type LiftedLibraryReading = {
  program's. A library the caller names and the placing gives no file to is read with no file behind it, and the line says
  so rather than counting it lifted on an empty list.
 
- @param context - repository root the data, the manifest and the package folders are read from
+ @param root - repository root the data, the manifest and the package folders are read from
 
  @param sources - the program crate's sources, read once for every predicate
 
@@ -261,16 +265,17 @@ export async function liftedLibraryReadingsOf({
     },),
   );
   /**
-   The path of every file of the crate under its `src` folder, by the file's absolute path.
+   Each file the placing gives a library, by the library's crate name, as its absolute path.
+   */
+  const given = new Map<string, string[]>();
+  /**
+   The files of the program, by their absolute path.
+   */
+  const program: string[] = [];
+  /**
+   Each file of the crate's path under its `src` folder, by the file's absolute path.
    */
   const underOf = new Map<string, string>();
-  /**
-   The files of the program, and the files the placing gives each library, by their absolute path.
-   */
-  const found = {
-    program: [] as string[],
-    byLibrary: new Map<string, string[]>(),
-  };
   for (const source of sources.sources) {
     /**
      This file's path under the crate's `src` folder.
@@ -293,45 +298,53 @@ export async function liftedLibraryReadingsOf({
       crate: row.crate,
       folded: data.folded,
     },)) {
-      found.program
-        .push(source,);
+      program.push(source,);
       continue;
     }
     /**
-     The files this placing has given that library so far.
+     The files this placing has given that library so far, or the empty list its first file starts.
      */
-    const held = found.byLibrary.get(row.crate,)
-      ?? [];
+    const held = given.get(row.crate,) ?? [];
     held.push(source,);
-    found.byLibrary.set(
+    given.set(
       row.crate,
       held,
     );
   }
   /**
-   The program's manifest's lines, which say which libraries it depends on.
+   Every row of the plan's data, the planning rows and the decided ones.
    */
-  const programManifest = linesOf({
-    text: await readText({ path: join(
-      root,
-      PROGRAM_MANIFEST,
-    ), },),
-  },);
+  const rows = [
+    ...data.placements
+      .values(),
+    ...data.decided
+      .values(),
+  ];
   /**
-   How many places of the plan's data name each library, which is how many files the placing gives it in all.
+   How many rows of that data name each library, which is how many files the plan gives it in all.
 
-   A row of the data is the record of one move and is never rewritten after it, so this count says how many files the plan
-   gives a library whether or not any of them still stands in the program crate. That is what shows how far a lift has
-   come: the places stay and the files standing under them go.
+   A row is the record of one move and is never rewritten after it, so this count says how many files the plan gives a
+   library whether or not any of them still stands in the program crate. That is what shows how far a lift has come: the
+   places stay and the files standing under them go.
    */
   const namedPlaces = new Map<string, number>();
-  for (const row of [...data.placements.values(), ...data.decided.values(),]) {
+  for (const row of rows) {
+    /**
+     The places this library's rows have named so far.
+     */
+    const named = namedPlaces.get(row.crate,) ?? 0;
     namedPlaces.set(
       row.crate,
-      (namedPlaces.get(row.crate,)
-        ?? 0) + 1,
+      named + 1,
     );
   }
+  /**
+   The program's manifest's lines, which say which libraries it depends on.
+   */
+  const programManifest = linesOf({ text: await readText({ path: join(
+    root,
+    PROGRAM_MANIFEST,
+  ), },), },);
   return await Promise.all(libraries.map(async function readingOf(library) {
     /**
      The manifest this library would publish itself with.
@@ -348,40 +361,45 @@ export async function liftedLibraryReadingsOf({
       stands: await manifestStands({ path: manifest, },),
     };
     /**
-     The manifest as a reader opens it from the repository's top level.
+     The manifest's path as a reader opens it from the repository's top level.
      */
     const named = nameInTree({
       root,
       path: manifest,
     },);
     /**
-     The files standing under the program crate's source root that the placing gives it, by their path under `src`.
+     The files the placing gives it that still stand under the program crate's source root, by their path under `src`.
      */
-    const stillStanding = (found.byLibrary.get(library,)
-      ?? []).map(function under(file) {
-      return underOf.get(file,)
-        ?? '';
+    const stillStanding = (given.get(library,) ?? []).map(function under(file) {
+      return underOf.get(file,) ?? '';
     },);
     /**
-     The files of the program that name the library's crate.
+     The files of the program that name the library's crate, by their path under `src`.
      */
-    const programFilesNaming = found.program
-      .filter(function namesTheCrate(file) {
-        return (sources.texts.get(file,)
-          ?? '').includes(cratePathOf({ library, },),);
-      },)
+    const programFilesNaming = program.filter(function namesTheCrate(file) {
+      /**
+       This file's text.
+       */
+      const text = sources.texts
+        .get(file,)
+        ?? '';
+      return text.includes(cratePathOf({ library, },),);
+    },)
       .map(function under(file) {
-        return underOf.get(file,)
-          ?? '';
+        return underOf.get(file,) ?? '';
       },);
     /**
      Whether the program's manifest names the library as a dependency, read by the rule round 13 reads it with.
      */
     const manifestNames = programManifest.some(function dependsOn(line) {
-      return dependencyOn({
+      /**
+       The library this line depends on, when it depends on one of the libraries asked about.
+       */
+      const dependency = dependencyOn({
         line,
         libraries: [library,],
-      },).library === library;
+      },);
+      return dependency.library === library;
     },);
     /**
      How many Rust sources the library's package holds.
@@ -400,22 +418,22 @@ export async function liftedLibraryReadingsOf({
         : `no manifest stands at ${named}`,);
     }
     if (packageSources === 0) {
-      why.push(`its package at ${
-        nameInTree({
+      /**
+       The library's package folder as a reader opens it.
+       */
+      const folder = nameInTree({
+        root,
+        path: libraryPackageFolderOf({
           root,
-          path: libraryPackageFolderOf({
-            root,
-            library,
-          },),
-        },)
-      } holds no Rust source of its own`,);
+          library,
+        },),
+      },);
+      why.push(`its package at ${folder} holds no Rust source of its own`,);
     }
     if (stillStanding.length > 0) {
       why.push(`files the placing gives it that still stand in ${PACKAGE_FOLDER}/src: ${
         String(stillStanding.length,)
-      }, first ${
-        firstFew(stillStanding,)
-      }`,);
+      }, first ${firstFew(stillStanding,)}`,);
     }
     if ((programFilesNaming.length > 0) && (!manifestNames)) {
       why.push(`${PROGRAM_MANIFEST} names no ${libraryCrateNameOf({ library, },)}, which ${
@@ -427,8 +445,7 @@ export async function liftedLibraryReadingsOf({
       manifest: named,
       manifestStands: asked.stands,
       packageSources,
-      namedPlaces: namedPlaces.get(library,)
-        ?? 0,
+      namedPlaces: namedPlaces.get(library,) ?? 0,
       stillStanding,
       programFilesNaming,
       manifestNames,
@@ -472,10 +489,13 @@ async function packageSourceCountOf({
   },);
   if (!await isDirectory({ path: folder, },))
     return 0;
-  return (await sourceTreeFiles({ root: folder, },))
-    .filter(function isSource(file) {
-      return file.endsWith(RUST_ENDING,);
-    },)
+  /**
+   Every file the package holds.
+   */
+  const files = await sourceTreeFiles({ root: folder, },);
+  return files.filter(function isSource(file) {
+    return file.endsWith(RUST_ENDING,);
+  },)
     .length;
 }
 
@@ -494,15 +514,22 @@ async function packageSourceCountOf({
 export function oneLibrarySentenceOf({ reading, }: {
   readonly reading: LiftedLibraryReading;
 },): string {
+  /**
+   The places and the files still standing, as the line prints them for one library.
+   */
+  const counts = countsSentenceOf({ reading, },);
   if (!reading.lifted) {
-    return `${reading.library} does not read lifted: ${reading.why.join('; ',)}; files the placing gives it: ${
-      countsSentenceOf({ reading, },)
-    }`;
+    /**
+     The facts that do not hold, as one sentence.
+     */
+    const why = reading.why
+      .join('; ',);
+    return `${reading.library} does not read lifted: ${why}; files the placing gives it: ${counts}`;
   }
   return `${reading.library} reads lifted: its manifest stands at ${reading.manifest}, its package holds ${
     String(reading.packageSources,)
   } Rust sources of its own, and none of the files the placing gives it stands in ${PACKAGE_FOLDER}/src; files the `
-    + `placing gives it: ${countsSentenceOf({ reading, },)}`;
+    + `placing gives it: ${counts}`;
 }
 
 /**
@@ -521,39 +548,45 @@ export function everyLibrarySentenceOf({ readings, }: {
   readonly readings: readonly LiftedLibraryReading[];
 },): string {
   /**
+   The places and the files still standing, as the line prints them for every library.
+   */
+  const counts = readings.map(function said(reading) {
+    return countsSentenceOf({ reading, },);
+  },)
+    .join('; ',);
+  /**
    The libraries that do not read lifted.
    */
   const absent = readings.filter(function notLifted(reading) {
     return !reading.lifted;
   },);
-  /**
-   The place counts the sentence lists, which name each library and how far its lift has come.
-   */
-  const counted = readings.map(function said(reading) {
-    return countsSentenceOf({ reading, },);
-  },)
-    .join('; ',);
   if (absent.length > 0) {
-    return `${String(absent.length,)} of ${String(readings.length,)} libraries do not read lifted: ${
-      absent.map(function said(reading) {
-        return `${reading.library} (${reading.why.join('; ',)})`;
-      },)
-        .join('; ',)
-    }; files the placing gives each library: ${counted}`;
+    /**
+     Each library that does not read lifted, with the facts that do not hold for it.
+     */
+    const named = absent.map(function said(reading) {
+      return `${reading.library} (${reading.why
+        .join('; ',)})`;
+    },)
+      .join('; ',);
+    return `${String(absent.length,)} of ${String(readings.length,)} libraries do not read lifted: ${named}; files the `
+      + `placing gives each library: ${counts}`;
   }
   /**
    How many files the placing gives the libraries together still stand in the program crate.
    */
-  const standingNow = readings.reduce(function sum(total, reading) {
-    return total + reading.stillStanding.length;
-  }, 0,);
+  const standingNow = readings
+    .flatMap(function standing(reading) {
+      return reading.stillStanding;
+    },)
+    .length;
   return `every one of the ${String(readings.length,)} libraries reads lifted: each holds a manifest under `
     + `package/<job>/${CORE_RUST_FOLDER} and source of its own, ${
       standingNow === 0
         ? 'none of the files the placing gives them stands'
         : `files the placing gives them that still stand: ${String(standingNow,)}`
     } in ${PACKAGE_FOLDER}/src, and ${PROGRAM_MANIFEST} names every library a file of the program names; files the `
-    + `placing gives each library: ${counted}`;
+    + `placing gives each library: ${counts}`;
 }
 
 /**
@@ -572,7 +605,9 @@ export function everyLibrarySentenceOf({ readings, }: {
 export function countsSentenceOf({ reading, }: {
   readonly reading: LiftedLibraryReading;
 },): string {
-  return `${reading.library}: places ${String(reading.namedPlaces,)}, standing ${
-    String(reading.stillStanding.length,)
-  }`;
+  /**
+   The files the placing gives it that still stand inside the program crate.
+   */
+  const filesStanding = reading.stillStanding;
+  return `${reading.library}: places ${String(reading.namedPlaces,)}, standing ${String(filesStanding.length,)}`;
 }

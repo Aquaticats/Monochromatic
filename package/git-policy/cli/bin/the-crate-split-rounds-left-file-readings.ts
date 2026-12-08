@@ -127,7 +127,7 @@ export async function roundNine({ root, }: ReadingContext,): Promise<RoundReadin
  (`layout-placement/the-libraries-the-split-lifts.json`), so a list that cannot be read keeps it not done beside the
  library's own reading.
 
- @param context - repository root the package folder and the decision are read from
+ @param root - repository root the package folder and the decision are read from
 
  @param sources - the program crate's sources, read once for every predicate
 
