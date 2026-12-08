@@ -318,7 +318,7 @@ fn the_environment_marker_is_read_by_name() {
 #[test]
 fn the_live_check_reads_this_process() {
     let own_pid: u32 = std::process::id();
-    let identity: String = crate::process::process_identity::current_birth_identity()
+    let identity: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity()
         .expect("this process has an identity");
     let own_marker = |pid: u32, mode: StartMode| -> Vec<(OsString, OsString)> {
         return vec![(
@@ -352,7 +352,7 @@ fn the_live_check_reads_this_process() {
     // SAFETY: `getppid` takes no argument, reads no memory and cannot fail.
     let parent: u32 = u32::try_from(unsafe { libc::getppid() }).expect("a parent number");
     let parent_identity: String =
-        crate::process::process_identity::process_birth_identity(i64::from(parent))
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(parent))
             .expect("readable")
             .expect("parent runs");
     let named_parent: Vec<(OsString, OsString)> = vec![(
@@ -671,7 +671,7 @@ fn a_record_of_this_process_is_read_even_when_an_older_marker_sits_above() {
                 // SAFETY: `close` takes one descriptor this process holds, reads no memory of it, and cannot fail.
                 let _closed = unsafe { libc::close(inherited) };
             }
-            let identity: String = crate::process::process_identity::current_birth_identity()
+            let identity: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity()
                 .expect("this process has an identity");
             // What: the one record this process makes, which the guard then reads.
             // Why:  a launcher that `exec`s the wrapper out of its own process leaves no second process to ask, so the marker
@@ -733,7 +733,7 @@ fn a_record_of_this_process_is_read_even_when_an_older_marker_sits_above() {
 /// ```
 #[test]
 fn a_record_of_a_live_process_above_continues_the_chain_through_relays() {
-    let identity: String = crate::process::process_identity::current_birth_identity()
+    let identity: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity()
         .expect("this process has an identity");
     let own: u32 = std::process::id();
     let ancestors: [u32; 3] = [own, parent_pid(), own.wrapping_add(4_242)];

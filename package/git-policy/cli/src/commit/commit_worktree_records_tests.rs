@@ -6,7 +6,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
 /// The wait of a child this control started,
 ///  ended at a ceiling of its own.
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 /// The object format a repository hashes its blobs under.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::testing::disposable_test_folders::{

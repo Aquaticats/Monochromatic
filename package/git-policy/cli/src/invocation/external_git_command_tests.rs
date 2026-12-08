@@ -22,7 +22,7 @@ use crate::invocation::external_git_command_the_git_dir_the_shell_reads::the_git
 /// ```ts
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

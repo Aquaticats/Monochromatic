@@ -26,14 +26,14 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::lock::stopped_git_locks::LockLedger;
 /// A child this process owns through its pidfd.
-use crate::process::child_awaited_through_a_pidfd::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
 /// The longest quiet gap of each step,
 /// kept for the timing records.
-use crate::process::quiet_ledger;
-use crate::process::stop_of_the_service_noticed_by_its_children::{
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     StopArm,
     Unfinished,
     begin_unfinished_work,

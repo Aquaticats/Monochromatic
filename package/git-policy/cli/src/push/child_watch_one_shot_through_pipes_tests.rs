@@ -8,7 +8,7 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::process::output_capture::STEP_OUTPUT_LIMIT;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::STEP_OUTPUT_LIMIT;
 use crate::push::child_class::ChildClass;
 use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;

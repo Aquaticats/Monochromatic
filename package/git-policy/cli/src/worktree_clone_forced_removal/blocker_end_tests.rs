@@ -11,12 +11,12 @@
 //!  which a child test holds in a PID namespace of its own,
 //!  where another task is created holding a pinned child's ended number.
 
-use crate::process::member_signalled_through_its_pidfd::{
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::{
     Delivered,
     Pinned,
     PinnedMember,
 };
-use crate::process::process_tree::TreeMember;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember;
 use crate::testing::a_task_of_a_number_the_control_asks_for::{
     ATaskOfANumber,
     PAUSE_BEFORE_ANOTHER_TRY,
@@ -501,7 +501,7 @@ fn a_request_ends_a_locked_namespaces_tasks() {
         .expect("the holder's control-group line is read");
     let ours: u32 = unsafe { libc::getuid() };
     assert!(
-        crate::process::a_locked_holders_own_unit::the_unit_of_the_accounts_manager(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::the_unit_of_the_accounts_manager(
             line.as_str(),
             ours
         )
@@ -643,9 +643,9 @@ fn a_task_that_is_still_there_at_the_wait_s_end_is_survived() {
         requester: the_one_that_asks(),
         holders: &holders,
     };
-    crate::process::member_signalled_through_its_pidfd::state_the_task_has_not_ended();
+    crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::state_the_task_has_not_ended();
     let served = end_the_holders_the_request_names(&request, a_short_window(), std::thread::sleep);
-    crate::process::member_signalled_through_its_pidfd::let_the_task_end_be_noticed();
+    crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::let_the_task_end_be_noticed();
     let stage: SignalStage = served.expect("the request is served");
     assert_eq!(stage.endings, vec![(holder, EndResult::Survived)]);
     let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
@@ -955,7 +955,7 @@ fn the_stage_ends_nothing_whose_number_another_task_took() {
     // ```ts
     // stateTheTaskHasNotEnded();
     // ```
-    crate::process::member_signalled_through_its_pidfd::state_the_task_has_not_ended();
+    crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::state_the_task_has_not_ended();
     let child_held: std::cell::RefCell<Option<Child>> = std::cell::RefCell::new(Some(child));
     let taker: std::cell::RefCell<Option<ATaskOfANumber>> = std::cell::RefCell::new(None);
     let waited: std::cell::Cell<bool> = std::cell::Cell::new(false);
@@ -1020,7 +1020,7 @@ fn the_stage_ends_nothing_whose_number_another_task_took() {
             return true;
         },
     );
-    crate::process::member_signalled_through_its_pidfd::let_the_task_end_be_noticed();
+    crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::let_the_task_end_be_noticed();
     let ending: &str = stage
         .endings
         .first()

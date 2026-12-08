@@ -14,7 +14,7 @@
 //! including the container gate's tmpfs fixture root.
 
 use super::*;
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::subvolume::fs_kind::FilesystemKind;
 use crate::subvolume::subvolume_arguments::{

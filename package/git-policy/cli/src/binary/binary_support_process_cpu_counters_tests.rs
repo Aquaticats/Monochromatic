@@ -73,7 +73,7 @@ use crate::support_process_cpu_counters::{
     thread_ticks,
     ticks_of_threads,
 };
-use git_policy_cli::process::thread_quiet::current_thread_id;
+use git_policy_cli::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::current_thread_id;
 use std::ffi::OsStr;
 use std::io::{
     BufRead as _,

@@ -66,7 +66,7 @@ use crate::test_process_owner::{
 use git_policy_cli::commit::commit_timing::TIMING_FILE;
 use git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::marker_of_the_next_batch::MARKERS_MADE_AHEAD;
 /// A command run to its end under a ceiling of its own.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_client_listen_and_ask_to_retire::START_WAIT;
 use git_policy_cli::service::service_client_listen_and_ask_to_retire::ask_to_retire;
 use git_policy_cli::service::service_instance::{
@@ -1704,7 +1704,7 @@ fn attributes_the_wait_for_a_foreign_index_holder(
     // const status = waitWithin(holder, PATIENCE);
     // ```
     let status: std::process::ExitStatus =
-        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
+        git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
             .expect("the foreign commit ends within the patience of this file");
     assert!(
         status.success(),
@@ -2416,7 +2416,7 @@ fn a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service() {
     let status: std::process::ExitStatus = exit_of(&mut service, PATIENCE);
     let took: Duration = stopped_at.elapsed();
     let last_resort: Duration =
-        git_policy_cli::process::stop_of_the_service_noticed_by_its_children::LAST_RESORT;
+        git_policy_cli::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::LAST_RESORT;
     let log: String = std::fs::read_to_string(&places.log).expect("service log");
     println!("SERVICE LOG (removal given up): {log}");
     assert_eq!(
@@ -4788,7 +4788,7 @@ fn a_commit_the_terminal_hangs_up_on_states_the_signal_and_who_sent_it() {
 /// which is a commit that fails where real Git lands one (`SPEC.md`,
 /// "Merges and commits never fail"),
 ///  and the preparation's own relay already keeps an inherited ignore for the same reason
-/// (`process/signal_relay.rs`,
+/// (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child.rs`,
 /// "A signal the parent ignores stays ignored").
 ///  The service here answers only after the signal was sent,
 /// so the two endings are told apart by what the service saw:
@@ -5072,7 +5072,7 @@ fn a_commit_whose_client_is_killed_while_it_waits_is_not_made() {
     // const status = waitWithin(holder, PATIENCE);
     // ```
     let status: std::process::ExitStatus =
-        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
+        git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
             .expect("the foreign commit ends within the patience of this file");
     assert!(
         status.success(),

@@ -32,8 +32,8 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_instance::{
     instance_of,
     socket_for,
@@ -1066,12 +1066,12 @@ fn commit_from_inside_the_namespace() {
     // Why: a view that holds no `/proc/sys/kernel/random/boot_id` is one whose boot ID cannot be named,
     //  so the client is the process whose own identity is unreadable here,
     //  and a commit from that client must land all the same.
-    let identity: Result<String, git_policy_cli::process::process_identity::ProcessIdentityError> =
+    let identity: Result<String, git_policy_cli::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::ProcessIdentityError> =
         git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::who_a_lock_holder_is::own_identity();
     assert!(
         matches!(
             identity,
-            Err(git_policy_cli::process::process_identity::ProcessIdentityError::BootUnavailable)
+            Err(git_policy_cli::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::ProcessIdentityError::BootUnavailable)
         ),
         "the client's own identity cannot name a boot ID here, because the restricted view holds no \
          /proc/sys/kernel/random/boot_id: {identity:?}"

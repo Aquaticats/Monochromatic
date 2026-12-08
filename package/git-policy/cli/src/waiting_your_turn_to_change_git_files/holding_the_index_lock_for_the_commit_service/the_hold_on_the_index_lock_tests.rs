@@ -63,7 +63,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::place_marked;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::stage_marker;
-use crate::process::process_identity::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::{
     ProcessIdentityError,
     process_birth_identity,
 };
@@ -1955,7 +1955,7 @@ fn the_identity_in_a_marker_names_the_boot_and_the_namespace() {
     let parts: Vec<&str> = identity.split('#').collect();
     // The machine ID of the host comes fourth when the host has a valid one.
     let machine: &str =
-        crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id();
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_machine_id();
     assert_eq!(
         parts.len(),
         if machine.is_empty() { 3 } else { 4 },
@@ -2995,8 +2995,8 @@ fn a_holder_proven_alive_is_named_with_its_program_start_time_and_the_way_out() 
         .trim()
         .to_string();
     let started_at_ms: f64 =
-        match crate::process::process_start::resolve_process_start(i64::from(pid)) {
-            crate::process::process_start::ProcessStart::Running {
+        match crate::starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::resolve_process_start(i64::from(pid)) {
+            crate::starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::ProcessStart::Running {
                 started_at_ms,
                 ..
             } => started_at_ms,

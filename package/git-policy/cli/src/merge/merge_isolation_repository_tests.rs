@@ -41,7 +41,7 @@ use crate::merge::merge_second_pass::tests::{
 /// ```ts
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// What:
 ///  `wait_within` waits for a child this control started itself,
 ///  for no longer than the ceiling it is given,
@@ -55,7 +55,7 @@ use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 /// ```ts
 /// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
 /// ```
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

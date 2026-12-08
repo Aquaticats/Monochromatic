@@ -48,8 +48,8 @@ use super::TheHoldersTheCommandEndsBeforeThePlan;
 use super::the_acts_word;
 use super::the_path_holders_the_command_ends;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::AHeldMount;
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::process::member_signalled_through_its_pidfd::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::{
     let_the_task_end_be_noticed,
     refuse_the_next_signal_with,
     state_the_task_has_not_ended,

@@ -3256,7 +3256,7 @@ fn a_leaked_private_fetch_ref_is_swept_and_a_live_ones_kept() {
     // ```ts
     // const reaped = waitWithin(living, RECONCILE_CONTROL_CHILD_DEADLINE);
     // ```
-    let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+    let _reaped = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         living,
         RECONCILE_CONTROL_CHILD_DEADLINE,
     );

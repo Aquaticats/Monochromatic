@@ -155,7 +155,7 @@ fn scan_process(
         let Ok(entry) = item else {
             continue;
         };
-        match crate::process::descriptor_of_a_process_that_may_hold_the_file::descriptor_is_file_with(
+        match crate::starting_and_watching_programs::which_programs_are_running_and_since_when::descriptor_of_a_process_that_may_hold_the_file::descriptor_is_file_with(
             process.as_path(),
             entry.file_name().as_os_str(),
             device,
@@ -166,7 +166,7 @@ fn scan_process(
             Ok(false) => {}
             // The record of this descriptor could not be read: the process's descriptors are what the scan could not look
             // at, which the service tolerates as it always has (the owner, 2026-11-07, "Service removes it").
-            Err(crate::process::process_use_targets_and_answers::Unread::Process(reason)) => {
+            Err(crate::starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::Unread::Process(reason)) => {
                 if partial.is_none() {
                     partial = Some(format!(
                         "PID {pid} fd {}: {reason}",
@@ -175,7 +175,7 @@ fn scan_process(
                 }
             }
             // The record named the file, and the file could not be identified: the process may hold it.
-            Err(crate::process::process_use_targets_and_answers::Unread::File(reason)) => {
+            Err(crate::starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::Unread::File(reason)) => {
                 if unresolvable.is_none() {
                     unresolvable = Some(format!(
                         "PID {pid} fd {}: {reason}",
@@ -219,7 +219,7 @@ pub fn scan_proc_fd_holders(
 ///   A control's `/proc` is a directory of links and its numbers are not processes the kernel copies a descriptor for,
 ///  so the control reads the file from the link,
 ///  which is the way the scan no longer reads it in a judgement
-///  (`crate::process::process_use::descriptor_is_file_with`).
+///  (`crate::starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::descriptor_is_file_with`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -345,7 +345,7 @@ pub fn scan_proc_fd_holders_stopping(
         inode,
         self_pid,
         limit,
-        crate::process::open_file_of_a_descriptor::opened_file_of,
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::open_file_of_a_descriptor::opened_file_of,
     );
 }
 

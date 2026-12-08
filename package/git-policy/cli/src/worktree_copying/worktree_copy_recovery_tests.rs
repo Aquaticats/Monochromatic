@@ -1327,7 +1327,7 @@ fn a_journal_of_another_namespace_older_than_the_patience_stops_recovery_and_cha
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::process::pid_namespace::FOREIGN_OWNER_PATIENCE
+                - crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age");
@@ -1399,7 +1399,7 @@ fn an_expired_foreign_journal_after_a_dead_one_stops_recovery_before_the_dead_on
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::process::pid_namespace::FOREIGN_OWNER_PATIENCE
+                - crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age");
@@ -1456,7 +1456,7 @@ fn an_expired_foreign_stage_claim_stops_recovery_before_a_dead_journal_is_touche
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::process::pid_namespace::FOREIGN_OWNER_PATIENCE
+                - crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age");

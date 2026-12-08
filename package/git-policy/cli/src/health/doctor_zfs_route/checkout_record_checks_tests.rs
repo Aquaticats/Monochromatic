@@ -44,7 +44,7 @@ use crate::health::doctor_zfs_route::route_test_facts_names::{
 };
 /// The run that asks a real shell what the printed command's words are,
 /// and ends it at a ceiling of this control's own.
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// The install path the command is started by,
 /// the words this build's grammar answers,
 /// and the option a recording run takes.

@@ -4,7 +4,7 @@
 //!  the locked holder's sentence,
 //!  and the journal line a stopped unit leaves.
 //! Why:
-//!  The stop lives in `process/a_service_unit_stopped_through_the_accounts_manager.rs`
+//!  The stop lives in `removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_service_unit_stopped_through_the_accounts_manager.rs`
 //!  because it asks the account's own user manager over the session bus,
 //!  and the pair of folders `process` and `service` is one the layout allow
 //!  list already tolerates while this folder and that bus's folder are not
@@ -16,7 +16,7 @@
 //!  and these controls hold the stop's answer to them.
 //!  Never part of the release executable.
 
-use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_service_unit_stopped_through_the_accounts_manager::{
     StoppedUnit,
     UnitNotStopped,
 };

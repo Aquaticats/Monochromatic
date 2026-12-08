@@ -188,14 +188,30 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "person-path",
     ),
     (
-        "process/holder_identity_parts_and_the_readers_own_facts.rs",
+        "starting_and_watching_programs/which_programs_are_running_and_since_when/holder_identity_parts_and_the_readers_own_facts.rs",
         3,
         "system",
     ),
-    ("process/process_start.rs", 2, "system"),
-    ("process/process_tree.rs", 6, "system"),
-    ("process/process_use.rs", 1, "system"),
-    ("process/thread_quiet.rs", 2, "system"),
+    (
+        "starting_and_watching_programs/which_programs_are_running_and_since_when/when_a_process_started.rs",
+        2,
+        "system",
+    ),
+    (
+        "starting_and_watching_programs/which_programs_are_running_and_since_when/a_process_and_the_programs_below_it.rs",
+        6,
+        "system",
+    ),
+    (
+        "starting_and_watching_programs/which_programs_are_running_and_since_when/which_programs_use_a_file_or_folder.rs",
+        1,
+        "system",
+    ),
+    (
+        "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/is_a_thread_at_work.rs",
+        2,
+        "system",
+    ),
     ("push/push_progress_meter.rs", 3, "system"),
     ("repair/package_repair_cargo_lock.rs", 2, "person-path"),
     (

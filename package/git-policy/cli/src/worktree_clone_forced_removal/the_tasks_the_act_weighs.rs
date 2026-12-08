@@ -49,7 +49,7 @@ use crate::starting_and_watching_programs::starting_programs_catching_signals_an
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::process::a_locked_holders_own_unit::the_unit_of_the_accounts_manager;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::the_unit_of_the_accounts_manager;
 use crate::worktree_clone_forced_removal::holder_endings::{
     Ending,
     HolderKind,

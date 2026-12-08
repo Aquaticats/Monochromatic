@@ -47,8 +47,8 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::me
     ClientFailure,
     Platform,
 };
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_client_send_and_wait::submit;
 use git_policy_cli::service::service_client_settings_and_watches::{
     Activation,
@@ -1354,7 +1354,7 @@ fn the_settle_command_is_not_held_by_a_program_whose_relative_journal_folder_is_
     let stdout: String = String::from_utf8_lossy(settled.stdout.as_slice()).into_owned();
     let stderr: String = String::from_utf8_lossy(settled.stderr.as_slice()).into_owned();
     drop(unrelated.stdin.take());
-    let _ended = git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(
+    let _ended = git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         unrelated, PATIENCE,
     );
     assert_eq!(settled.code, Some(0), "{stdout}{stderr}");

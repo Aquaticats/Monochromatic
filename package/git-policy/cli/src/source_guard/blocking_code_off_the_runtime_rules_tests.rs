@@ -335,7 +335,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
               removal's order is polled as a task, where the paused thread would be a worker",
     },
     Allowed {
-        file: "process/stuck_children_reaped_when_the_kernel_lets_go.rs",
+        file: "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/stuck_children_reaped_when_the_kernel_lets_go.rs",
         rule: "thread-start",
         why: "the one reaper of a child the kernel has not released, whether its starter still holds a `Child` or only the number a \
               raw fork left, whose wait may never end: no job of the blocking pool can carry it, because the pool's threads are \
@@ -343,7 +343,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
               replaces the thread",
     },
     Allowed {
-        file: "process/thread_quiet.rs",
+        file: "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/is_a_thread_at_work.rs",
         rule: "thread-start",
         why: "the sampler of a thread's own signs of work, whose /proc reads are what the quiet window is judged on",
     },
@@ -373,7 +373,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the macOS `lsof` scan and the Windows Restart Manager scan only; the owner's \"Ignore Win and mac until I say so.\" keeps them unconverted",
     },
     Allowed {
-        file: "process/process_start.rs",
+        file: "starting_and_watching_programs/which_programs_are_running_and_since_when/when_a_process_started.rs",
         rule: "unretried-start",
         why: "the macOS `ps` start and the Windows `powershell.exe` start only; the owner's \"Ignore Win and mac until I say so.\" keeps them unconverted",
     },
@@ -384,7 +384,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the macOS and Windows fallback of the name wait; on Linux the same wait is a futex",
     },
     Allowed {
-        file: "process/a_service_unit_stopped_through_the_accounts_manager.rs",
+        file: "removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_service_unit_stopped_through_the_accounts_manager.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at a locked holder's unit after its manager was asked to stop it; the stop runs in \
               the forced removal's handler, which is a command of its own and has no task, and the pause becomes a task \
@@ -462,17 +462,17 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the pause between asks for the removal's own exclusive `flock` of the lock file, which keeps two commands from removing one stale lock, bounded by `REMOVAL_CLAIM_WAIT` (2 s) and ended at once when the claim is the caller's. No `async fn` encloses it: the removal runs on the service's landing thread and on a command's own thread, so it pauses a thread no runtime owns, and the kernel's `flock` has no timeout on Linux, so a retried ask is what bounds it. The entry goes when the removal is a task, where `tokio::time::sleep` ends the pause",
     },
     Allowed {
-        file: "process/child_awaited_through_a_pidfd.rs",
+        file: "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_awaited_through_a_pidfd.rs",
         rule: "blocking-sleep",
         why: "the pause of the pidfd look loop, for the caller that has no runtime",
     },
     Allowed {
-        file: "process/child_waited_for_within_a_ceiling.rs",
+        file: "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_waited_for_within_a_ceiling.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at a child on the synchronous face",
     },
     Allowed {
-        file: "process/thread_quiet.rs",
+        file: "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/is_a_thread_at_work.rs",
         rule: "blocking-sleep",
         why: "the sampler's own pause between its /proc reads",
     },

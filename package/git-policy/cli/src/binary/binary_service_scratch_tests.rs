@@ -22,7 +22,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::{
     Path,

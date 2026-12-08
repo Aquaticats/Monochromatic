@@ -295,7 +295,7 @@ pub(crate) fn process_is_alive(pid: u64) -> bool {
     let Ok(number) = i64::try_from(pid) else {
         return false;
     };
-    return crate::process::process_identity::signal_probe(number).unwrap_or(true);
+    return crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::signal_probe(number).unwrap_or(true);
 }
 
 /// What:

@@ -416,7 +416,7 @@ fn a_child_of_this_test_reads_no_chain_record_another_test_made() {
             // ```ts
             // const identity = currentBirthIdentity();
             // ```
-            let identity: String = crate::process::process_identity::current_birth_identity()
+            let identity: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity()
                 .expect("this process has an identity");
             // What: each of the two ways a start leaves its marker, planted in turn.
             // Why:  the guard's words differ by mode, and the issue met both of them.

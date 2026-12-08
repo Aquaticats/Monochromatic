@@ -389,7 +389,7 @@ fn an_input_writer_gives_up_when_the_command_takes_nothing() {
     // ```ts
     // const reaped = waitWithin(child, QUERY_CONTROL_CHILD_DEADLINE);
     // ```
-    let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+    let _reaped = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         child,
         QUERY_CONTROL_CHILD_DEADLINE,
     );
@@ -713,7 +713,7 @@ fn where_no_thread_can_start_the_input_writer_names_the_limit() {
             // ```ts
             // const waited = waitWithin(reading, QUERY_CONTROL_CHILD_DEADLINE);
             // ```
-            let _waited = crate::process::child_waited_for_within_a_ceiling::wait_within(
+            let _waited = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
                 reading,
                 QUERY_CONTROL_CHILD_DEADLINE,
             );

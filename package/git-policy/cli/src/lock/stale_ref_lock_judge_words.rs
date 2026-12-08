@@ -23,7 +23,7 @@ use crate::lock::stale_ref_lock_identity::Identity;
 /// `nanoseconds_to_time` turns a file's stamp into a wall-clock instant.
 use crate::lock::stale_ref_lock_judge_environment::nanoseconds_to_time;
 /// `ProcessStart` and the two readers that answer for one process number.
-use crate::process::process_start::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::{
     ProcessStart,
     linux_start,
     now_ms,

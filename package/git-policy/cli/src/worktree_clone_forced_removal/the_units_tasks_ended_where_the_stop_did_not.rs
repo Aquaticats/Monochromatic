@@ -47,11 +47,11 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at;
-use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_service_unit_stopped_through_the_accounts_manager::{
     TheUnitsStop,
     UnitNotStopped,
 };
-use crate::process::the_units_state_after_the_last_signal::TheUnitsStateAfterTheLastSignal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::TheUnitsStateAfterTheLastSignal;
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
     MOST_BLOCKERS_ONE_ACT_HOLDS,

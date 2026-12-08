@@ -783,9 +783,9 @@ fn the_four_readers_this_round_cleared_are_still_placed_in_the_library() {
     // The files this round moved the standard library's calls into, by the library they are read for.
     let readers: &[&str] = &[
         "lock/index_lock_holder_parsers.rs",
-        "process/process_identity.rs",
-        "process/process_start.rs",
-        "process/quiet_ledger.rs",
+        "starting_and_watching_programs/which_programs_are_running_and_since_when/telling_one_process_from_a_reused_number.rs",
+        "starting_and_watching_programs/which_programs_are_running_and_since_when/when_a_process_started.rs",
+        "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/longest_quiet_gaps.rs",
     ];
     for relative in readers {
         let placed: Option<String> = plan.place(relative);

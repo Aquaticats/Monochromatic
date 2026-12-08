@@ -53,8 +53,8 @@ use git_policy_cli::merge::merge_isolation_journal::{
 };
 /// A command run to its end under a ceiling of its own,
 /// and a child waited for within one.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::wait_ceilings::MERGE_LOCK_CEILING;
 use git_policy_cli::transaction::transaction_owner::TransactionOwner;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;

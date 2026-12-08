@@ -218,7 +218,7 @@ fn remote_has(
     // ```ts
     // const asked = outputOfWithinBound(command, HELD_BACK_FIXTURE_GIT_BOUND);
     // ```
-    let asked = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    let asked = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         HELD_BACK_FIXTURE_GIT_BOUND,
     )
@@ -730,7 +730,7 @@ fn a_command_that_has_ended() -> String {
     )
     .expect("a child starts");
     let pid: u32 = child.id();
-    let birth: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
+    let birth: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(pid))
         .expect("the table is readable")
         .expect("the child runs");
     let _ended = child.kill();
@@ -742,13 +742,13 @@ fn a_command_that_has_ended() -> String {
     // ```ts
     // const reaped = waitWithin(child, HELD_BACK_CONTROL_CHILD_DEADLINE);
     // ```
-    let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+    let _reaped = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         child,
         HELD_BACK_CONTROL_CHILD_DEADLINE,
     );
     return format!(
         "{}/{pid}/{birth}",
-        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id()
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id()
     );
 }
 

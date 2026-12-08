@@ -140,3 +140,18 @@ The commit `refactor(cli): the source folder worktree moves into the folders the
 //! Why:
 //!  Worktree lifecycle code shares plans and journals.
 ````
+
+### `process/mod.rs`
+
+The commit `refactor(cli): the source folder process moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Processes:
+//!  identities,
+//!  trees,
+//!  sockets,
+//!  signals and quiet-time ledgers.
+//! Why:
+//!  The facts about processes are shared by locks and pushes.
+````

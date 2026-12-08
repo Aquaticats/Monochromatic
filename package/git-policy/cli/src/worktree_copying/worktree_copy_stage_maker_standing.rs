@@ -34,17 +34,17 @@
 //! const standing = await makerStanding(claim); // gone | running(pid) | unjudged(reason)
 //! ```
 
-use crate::process::holder_identity_parts_and_the_readers_own_facts::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::{
     HolderParts,
     ReaderView,
     current_reader_view,
     split_identity,
 };
-use crate::process::process_identity::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::{
     ProcessIdentityError,
     process_birth_identity,
 };
-use crate::process::what_a_reader_makes_of_a_holders_identity::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::what_a_reader_makes_of_a_holders_identity::{
     HolderState,
     WhyUnknown,
     holder_state_in,
@@ -310,7 +310,7 @@ pub(crate) fn maker_standing_in(
         Some(_) => None,
         None => named.as_ref().and_then(|named_owner| {
             return named_owner.pid_namespace.as_deref().and_then(
-                crate::process::holder_identity_parts_and_the_readers_own_facts::scope_of_link,
+                crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::scope_of_link,
             );
         }),
     };

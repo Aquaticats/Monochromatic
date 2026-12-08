@@ -29,8 +29,8 @@ fn shell(script: &str) -> Command {
 #[cfg(unix)]
 async fn the_stop_told_after(
     delay: Duration
-) -> crate::process::stop_of_the_service_noticed_by_its_children::Settled {
-    use crate::process::stop_of_the_service_noticed_by_its_children::{
+) -> crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::Settled{
+    use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
         record_from_a_signal_handler,
         tell_the_stop_and_wait_for_the_work,
         wake_the_shutdown_from_a_signal_handler,
@@ -129,7 +129,7 @@ fn a_push_running_when_the_service_is_stopped_is_ended_and_queued() {
         module_path!(),
         "a_push_running_when_the_service_is_stopped_is_ended_and_queued",
         || {
-            use crate::process::stop_of_the_service_noticed_by_its_children::{
+            use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
                 Settled,
                 prepare_to_notice,
             };
@@ -181,7 +181,7 @@ fn a_push_that_would_begin_after_the_stop_is_not_started_and_is_queued() {
         module_path!(),
         "a_push_that_would_begin_after_the_stop_is_not_started_and_is_queued",
         || {
-            use crate::process::stop_of_the_service_noticed_by_its_children::{
+            use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
                 prepare_to_notice,
                 record_from_a_signal_handler,
             };
@@ -223,7 +223,7 @@ fn a_query_running_when_the_service_is_stopped_is_ended_and_says_the_stop_did_it
         module_path!(),
         "a_query_running_when_the_service_is_stopped_is_ended_and_says_the_stop_did_it",
         || {
-            use crate::process::stop_of_the_service_noticed_by_its_children::prepare_to_notice;
+            use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::prepare_to_notice;
             prepare_to_notice().expect("the wake pipe");
             let environment = scratch_environment();
             let (output, _settled) = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {

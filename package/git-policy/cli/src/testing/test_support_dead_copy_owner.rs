@@ -16,7 +16,7 @@
 //! const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 //! ```
 
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::testing::test_process_owner::spawn_owned;
 use std::process::Command;
@@ -46,7 +46,7 @@ pub(crate) fn dead_copy_owner() -> crate::worktree_copying::worktree_copy_owner:
     )
     .expect("sleep starts");
     let pid: i64 = i64::from(child.id());
-    let birth: String = crate::process::process_identity::process_birth_identity(pid)
+    let birth: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(pid)
         .expect("identity readable")
         .expect("the child runs");
     child.kill().expect("child is killed");
@@ -56,6 +56,6 @@ pub(crate) fn dead_copy_owner() -> crate::worktree_copying::worktree_copy_owner:
     return crate::worktree_copying::worktree_copy_owner::CopyOwner {
         pid,
         birth_identity: birth,
-        pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
+        pid_namespace: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
     };
 }

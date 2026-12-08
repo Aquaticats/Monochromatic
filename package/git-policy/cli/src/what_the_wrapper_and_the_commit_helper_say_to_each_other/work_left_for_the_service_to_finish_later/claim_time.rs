@@ -56,9 +56,9 @@
 //! const elapsed = (now, then) => now.bootId !== '' && now.bootId === then.bootId ? now.monotonicMillis - then.monotonicMillis : (now.wallSeconds - then.wallSeconds) * 1000;
 //! ```
 
-use crate::process::holder_identity_parts_and_the_readers_own_facts::BOOT_ID_LENGTH;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::BOOT_ID_LENGTH;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_machine_id;
 use crate::the_commit_command::service_replay_the_captured_change::capture_stamp;
 use std::time::{
     Duration,

@@ -37,7 +37,7 @@ use crate::running_every_check_in_order::the_built_in_policies::direct_fix_insta
     Kept,
     write_new,
 };
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
@@ -1103,7 +1103,7 @@ fn mark_writer_dead(journal: &Path) {
         crate::worktree_copying::worktree_copy_owner::CopyOwner {
             pid: 4_194_304,
             birth_identity: String::from("0"),
-            pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
+            pid_namespace: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
         };
     let mut rewritten: String = String::new();
     for line in text.lines() {

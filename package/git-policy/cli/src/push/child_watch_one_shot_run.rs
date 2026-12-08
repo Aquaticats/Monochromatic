@@ -17,13 +17,13 @@
 //! const output = await spawnWatched(command, { waitingFor, ledgerStep, terms, stoppable, bound, aStopLetsItFinish });
 //! ```
 
-use crate::process::output_capture::Capture;
-use crate::process::step_output_pipes_attached_before_the_child_starts::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Capture;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_pipes_attached_before_the_child_starts::{
     StepPipes,
     attach_pipes,
     release_write_ends,
 };
-use crate::process::stop_of_the_service_noticed_by_its_children::{
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     StopArm,
     Unfinished,
     begin_unfinished_work,
@@ -300,8 +300,8 @@ pub fn output_watched_within_for_a_stop(
     // that may announce a wait but must not end it, both leave this wait as the only thing that ends the step at its ceiling
     // (the third review's finding 2). A watch whose pin proves the process is the one that ends the step, and this wait is then the
     // backstop behind it, later by the ending such a watch needs. A step with no ceiling is waited for as before.
-    let carried: Option<crate::process::step_output_ceiling_carried_by_the_wait::CarriedCeiling> =
-        crate::process::step_output_ceiling_carried_by_the_wait::carried_for(
+    let carried: Option<crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::CarriedCeiling> =
+        crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::carried_for(
             ceiling,
             watch.what_watches_the_step(),
         );
@@ -339,7 +339,7 @@ pub fn output_watched_within_for_a_stop(
             // A child dropped with a refused start would run on unreaped and stay a zombie of this process once it ended, so it is
             //  kept by whoever can still collect it: the thread above, or a reaper of its own where no thread could start.
             if let Err(std::sync::mpsc::SendError(unwaited)) = hand_over.send(child) {
-                crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(unwaited);
+                crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(unwaited);
             }
             if let Err(error) = waiter {
                 watch.end();

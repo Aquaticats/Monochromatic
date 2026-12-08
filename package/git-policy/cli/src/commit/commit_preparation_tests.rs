@@ -38,7 +38,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repeating_a_pass_until_it_settles::Convergence;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::shadow::shadow_create::create_shadow_repository;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
@@ -872,7 +872,7 @@ fn a_scratch_commit_that_outlasts_its_ceiling_is_stopped_and_changes_nothing() {
                 "a signed commit's stop names the signer: {said}"
             );
             assert!(
-                crate::process::process_tree::descendants_of(
+                crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::descendants_of(
                     i32::try_from(std::process::id()).expect("pid")
                 )
                 .is_empty(),
@@ -1306,7 +1306,7 @@ fn a_scratch_commit_whose_notice_thread_was_refused_is_stopped_at_its_ceiling() 
                 "{said}"
             );
             assert!(
-                crate::process::process_tree::descendants_of(
+                crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::descendants_of(
                     i32::try_from(std::process::id()).expect("pid")
                 )
                 .is_empty(),
@@ -1603,7 +1603,7 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     let _notice_window: std::sync::MutexGuard<'_, ()> =
         crate::commit::native_commit_waiting_notice_watch::the_controls_window::take_the_window();
     let _reap_window: std::sync::MutexGuard<'_, ()> =
-        crate::process::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window(
+        crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window(
         );
     crate::commit::native_commit_waiting_notice_watch::the_controls_window::plant_the_stall_ceiling(
         A_STALL_BOUND,
@@ -1629,11 +1629,11 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     // Why:  A step inside a call a signal cannot end acts on `SIGKILL` only when that call returns,
     //       so this is the other half of what such a hold gives the wait,
     //       and it is held before the step starts so no wait of the command can meet it unheld.
-    crate::process::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
+    crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
     let let_go_at: std::time::Duration = A_STALL_BOUND * A_HOLD_OUTLASTS_THE_BOUND_BY;
     let letting_go = std::thread::spawn(move || {
         std::thread::sleep(let_go_at);
-        crate::process::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go(
+        crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go(
         );
     });
     let planting = {
@@ -1665,7 +1665,7 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     assert!(
         lasted
             < let_go_at
-                + crate::process::wait_after_the_stop_saying_the_kernel_holds_it::AFTER_THE_STOP
+                + crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it::AFTER_THE_STOP
                     * A_LOOKS_THE_ANSWER_MAY_TAKE,
         "the kernel's release of the step was let go at {let_go_at:?} and the command answered only at {lasted:?}: nothing the kernel holds keeps it"
     );

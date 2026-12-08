@@ -141,7 +141,7 @@ pub(crate) fn status_git_dir(
         &mut asking,
         crate::invocation::start_marker::StartMode::Query,
     );
-    let asked = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    let asked = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut asking,
         crate::service::wait_ceilings::PLUMBING_STEP_CEILING,
     );

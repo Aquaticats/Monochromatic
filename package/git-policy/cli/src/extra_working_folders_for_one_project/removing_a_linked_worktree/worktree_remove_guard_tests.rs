@@ -2638,7 +2638,7 @@ fn a_process_working_in_the_worktree_is_refused_by_its_number() {
     // The helper stood in the worktree for as long as the removal looked, and it ends here: a child this control started is
     //  reaped by the control and by nothing else, under a ceiling of its own.
     let _ended = child.kill();
-    let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+    let _reaped = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         child,
         WAIT_FOR_A_HELPER_TO_END,
     );

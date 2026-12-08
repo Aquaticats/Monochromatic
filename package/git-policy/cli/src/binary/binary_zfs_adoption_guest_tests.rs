@@ -43,7 +43,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files
     create_new_entry,
     fill_entry_and_sync,
 };
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::worktree_clone_mount::{
     CloneFolderIdentity,
     PARENT_RECORD_NAME,

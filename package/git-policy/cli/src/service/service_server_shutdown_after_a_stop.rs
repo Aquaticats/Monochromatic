@@ -35,7 +35,7 @@
 //! process.kill(process.pid, stopSignal);
 //! ```
 
-use crate::process::stop_of_the_service_noticed_by_its_children::{
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     SETTLE_CEILING,
     Settled,
     end_by_the_signal,

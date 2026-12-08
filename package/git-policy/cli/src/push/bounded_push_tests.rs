@@ -9,7 +9,7 @@ use super::*;
 /// The push that clears a stale reference lock before it runs,
 /// which this module's own run no longer reaches.
 use crate::lock::push_lock_clearing::run_bounded_push;
-use crate::process::process_tree::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::{
     TreeMember,
     member_of,
 };
@@ -516,7 +516,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     // ```ts
     // const collected = waitWithin(ended, SWEEP_CONTROL_CHILD_DEADLINE);
     // ```
-    crate::process::child_waited_for_within_a_ceiling::wait_within(
+    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         ended,
         SWEEP_CONTROL_CHILD_DEADLINE,
     )
@@ -540,7 +540,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     // ```ts
     // const memberEnding = waitWithin(lingering, SWEEP_CONTROL_CHILD_DEADLINE);
     // ```
-    crate::process::child_waited_for_within_a_ceiling::wait_within(
+    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         lingering,
         SWEEP_CONTROL_CHILD_DEADLINE,
     )

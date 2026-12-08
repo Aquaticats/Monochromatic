@@ -171,7 +171,7 @@ fn words_of(printed: &str) -> Vec<Vec<u8>> {
     // command.arg('-c').arg(script);
     // ```
     command.arg("-c").arg(script.as_str());
-    let output = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    let output = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         WORDS_CEILING,
     )
@@ -268,7 +268,7 @@ fn a_dot_slash_puts_a_folder_in_front_of_every_value() {
 fn through_a_shell(printed: &str) -> std::process::Output {
     let mut command: Command = Command::new("bash");
     command.arg("-c").arg(printed);
-    return crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    return crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         WORDS_CEILING,
     )
@@ -479,7 +479,7 @@ fn version_of(shell: &str) -> Option<String> {
     // ```
     let mut command: Command = Command::new(shell);
     command.arg("--version");
-    let answer = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    let answer = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         WORDS_CEILING,
     );
@@ -584,7 +584,7 @@ fn bytes_a_shell_hands_a_program(
     } else {
         command.arg("-c").arg(script.as_str());
     }
-    return crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    return crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         WORDS_CEILING,
     );

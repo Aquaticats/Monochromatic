@@ -723,7 +723,7 @@ fn the_record_carries_the_quiet_gaps_of_the_steps() {
         (String::from("git add"), Duration::from_millis(250)),
         (String::from("git rev-parse"), Duration::from_millis(40)),
         (
-            format!("git reset{}", crate::process::quiet_ledger::ENDED_SUFFIX),
+            format!("git reset{}", crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::ENDED_SUFFIX),
             Duration::from_millis(9000),
         ),
     ];

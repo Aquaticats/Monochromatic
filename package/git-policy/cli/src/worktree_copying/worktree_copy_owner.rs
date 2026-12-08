@@ -27,12 +27,12 @@
 //! if (!CopyOwner.fromToken(token).isAlive(path)) { /* the item may be taken over */ }
 //! ```
 
-use crate::process::pid_namespace::{
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::{
     ForeignStanding,
     current_pid_namespace,
     foreign_owner_standing,
 };
-use crate::process::process_identity::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::{
     current_birth_identity,
     process_birth_identity,
 };

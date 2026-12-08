@@ -28,7 +28,7 @@ use crate::support_native_git_command::direct_held;
 use crate::support_observation::observe;
 use crate::support_running_a_command_and_reading_the_answer::git;
 use crate::test_process_owner::spawn_owned;
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use std::path::{
     Path,
     PathBuf,

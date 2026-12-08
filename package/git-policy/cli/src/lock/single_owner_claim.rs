@@ -81,7 +81,7 @@ use crate::lock::single_owner_claim_record::encode;
 /// The PID namespace a planted claim names,
 ///  which is this process's own.
 #[cfg(test)]
-use crate::process::pid_namespace::current_pid_namespace;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace;
 /// The refusal a claim fails with,
 ///  which names the item and what was being done to it.
 use crate::subvolume::subvolume_error::MigrateError;

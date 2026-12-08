@@ -22,7 +22,7 @@ use crate::commit::commit_preparation::{
     PreparationRequest,
     run_native_commit_within,
 };
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::shadow::shadow_create::create_shadow_repository;
 use crate::testing::disposable_test_folders::{
     age,

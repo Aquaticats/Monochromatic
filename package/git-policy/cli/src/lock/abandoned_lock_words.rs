@@ -171,7 +171,7 @@ pub(crate) fn standing_lock_line_against(
     };
     let recorded: bool = !records.identities_of(pid).is_empty();
     let live: bool = matches!(
-        crate::process::process_identity::process_birth_identity(pid),
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(pid),
         Ok(Some(_running))
     );
     // What: a live process whose command name starts with `git` is this lock's own writer.

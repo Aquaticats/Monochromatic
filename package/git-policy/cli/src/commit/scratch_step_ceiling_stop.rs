@@ -36,11 +36,11 @@
 /// The step,
 /// published when it started,
 /// and the descriptor that names it for good.
-use crate::process::child_number_told_at_start::ChildNumber;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_number_told_at_start::ChildNumber;
 /// The signal that ends the step,
 /// what it came to,
 /// and whether the step is still there.
-use crate::process::member_signalled_through_its_pidfd::{
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::{
     Delivered,
     has_ended,
     kill_members,
@@ -48,10 +48,10 @@ use crate::process::member_signalled_through_its_pidfd::{
     unended_in,
 };
 /// One process of that tree.
-use crate::process::process_tree::TreeMember;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember;
 /// The processes below the step,
 /// read for the stop.
-use crate::process::process_tree::descendants_of_read;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::descendants_of_read;
 
 /// What:
 ///  What the ceiling came to when it came.

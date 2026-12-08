@@ -18,7 +18,7 @@
 //! const isNotKnown = (error: Error): boolean => error instanceof NotKnown;
 //! ```
 
-use crate::process::output_capture::Capture;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Capture;
 use std::process::Output;
 use std::time::Duration;
 
@@ -158,8 +158,8 @@ pub(crate) fn output_of(
             stderr: Vec::new(),
         };
     };
-    let shown: crate::process::output_capture::Captured =
-        files.snapshot(crate::process::output_capture::STEP_OUTPUT_LIMIT);
+    let shown: crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Captured =
+        files.snapshot(crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::STEP_OUTPUT_LIMIT);
     let mut stderr: Vec<u8> = shown.stderr;
     for note in &shown.notes {
         stderr.extend_from_slice(format!("\n{prefix}: {note}\n").as_bytes());
@@ -303,7 +303,7 @@ pub fn ended_by_the_stop(waiting_for: &str) -> std::io::Error {
 /// throw new EndedByStop(refusal.message);
 /// ```
 pub fn refused_while_stopping(
-    refusal: &crate::process::stop_of_the_service_noticed_by_its_children::RefusedWhileStopping
+    refusal: &crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::RefusedWhileStopping
 ) -> std::io::Error {
     return std::io::Error::new(
         std::io::ErrorKind::Interrupted,
@@ -463,7 +463,7 @@ pub(crate) fn ending_of_a_watched_step(
 ///  the name says what that process is,
 ///  the step itself or a program it started.
 ///  The watcher reads this fact from a look its caller makes
-///  (`process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`),
+///  (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`),
 ///  so the library names no file of the program for the records of the step it watches.
 ///
 /// In TS you'd write (pseudocode):

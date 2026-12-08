@@ -19,7 +19,7 @@ use crate::starting_and_watching_programs::starting_programs_catching_signals_an
     shown_so_it_cannot_rewrite_the_line,
 };
 /// Process start times.
-use crate::process::process_start::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::{
     ProcessStart,
     resolve_process_start,
 };

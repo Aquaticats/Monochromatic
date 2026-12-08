@@ -25,7 +25,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds
     TheHoldersAForceEnds,
     WhatTheRemovalChangedBeforeTheRefusal,
 };
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::test_process_owner::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;

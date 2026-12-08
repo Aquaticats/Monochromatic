@@ -18,7 +18,7 @@
 
 use super::*;
 use crate::lock::stale_ref_lock_names::PID_LOCK_SUFFIX;
-use crate::process::process_tree::TreeMember;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -116,7 +116,7 @@ fn ended_member() -> TreeMember {
     let child: Child =
         crate::testing::test_process_owner::spawn_owned(&mut command).expect("start sleep");
     let member: TreeMember =
-        crate::process::process_tree::member_of(i32::try_from(child.id()).expect("pid"))
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_of(i32::try_from(child.id()).expect("pid"))
             .expect("a running process");
     // What: `wait_within` reaps the child on this thread, and at its bound it kills the child and names the program it
     //       left running.
@@ -126,7 +126,7 @@ fn ended_member() -> TreeMember {
     // ```ts
     // const reaped = waitWithin(child, STOPPED_LOCKS_CHILD_DEADLINE);
     // ```
-    crate::process::child_waited_for_within_a_ceiling::wait_within(
+    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         child,
         STOPPED_LOCKS_CHILD_DEADLINE,
     )
@@ -141,7 +141,7 @@ fn running_member() -> (TreeMember, Child) {
         crate::testing::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
             .expect("start sleep");
     let member: TreeMember =
-        crate::process::process_tree::member_of(i32::try_from(child.id()).expect("pid"))
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_of(i32::try_from(child.id()).expect("pid"))
             .expect("a running process");
     return (member, child);
 }
@@ -190,7 +190,7 @@ fn a_lock_named_by_a_running_process_stays() {
     // ```ts
     // const reaped = waitWithin(child, STOPPED_LOCKS_CHILD_DEADLINE);
     // ```
-    crate::process::child_waited_for_within_a_ceiling::wait_within(
+    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         child,
         STOPPED_LOCKS_CHILD_DEADLINE,
     )
@@ -477,7 +477,7 @@ fn in_a_container_view_a_running_member_keeps_its_lock() {
     // ```ts
     // const reaped = waitWithin(child, STOPPED_LOCKS_CHILD_DEADLINE);
     // ```
-    crate::process::child_waited_for_within_a_ceiling::wait_within(
+    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         child,
         STOPPED_LOCKS_CHILD_DEADLINE,
     )
@@ -549,7 +549,7 @@ fn a_lock_whose_pid_file_names_a_running_member_is_not_claimed() {
     // ```ts
     // const reaped = waitWithin(child, STOPPED_LOCKS_CHILD_DEADLINE);
     // ```
-    crate::process::child_waited_for_within_a_ceiling::wait_within(
+    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         child,
         STOPPED_LOCKS_CHILD_DEADLINE,
     )
@@ -585,7 +585,7 @@ fn a_lock_whose_pid_file_went_first_stays_and_is_named() {
     // ```ts
     // const reaped = waitWithin(child, STOPPED_LOCKS_CHILD_DEADLINE);
     // ```
-    crate::process::child_waited_for_within_a_ceiling::wait_within(
+    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         child,
         STOPPED_LOCKS_CHILD_DEADLINE,
     )

@@ -220,7 +220,7 @@ fn wait_for_the_child(
         let ended: Exit = reap_now(child).unwrap_or(Exit::StillRunning);
         if ended == Exit::StillRunning {
             // The crate's own reaper collects a child the kernel has not released, whenever it does.
-            crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon_pid(child);
+            crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stuck_children_reaped_when_the_kernel_lets_go::reap_soon_pid(child);
             return CompanionVerdict::Refused {
                 refusal: Refusal::Deadline {
                     deadline: bound,

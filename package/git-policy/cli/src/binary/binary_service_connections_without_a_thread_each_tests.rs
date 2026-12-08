@@ -17,7 +17,7 @@
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::test_process_owner::spawn_owned;
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_protocol_decode_service_answers::decode_service;
 use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,

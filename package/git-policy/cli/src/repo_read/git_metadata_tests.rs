@@ -396,7 +396,7 @@ fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
 /// Why:
 ///   A read bounded at its ceiling is drained through pipes,
 /// every byte of it
-/// (`src/process/step_output_read_whole_through_pipes.rs`),
+/// (`src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/step_output_read_whole_through_pipes.rs`),
 ///  and not from the anonymous files the captured
 ///  run keeps the last `STEP_OUTPUT_LIMIT` of.
 /// So a large answer cannot be cut here,
@@ -407,7 +407,7 @@ fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
 fn an_answer_larger_than_the_capture_keeps_comes_back_whole() {
     let root: PathBuf = fixture("git-metadata-whole-answer");
     let big: PathBuf = root.join("big");
-    let too_many: usize = crate::process::output_capture::STEP_OUTPUT_LIMIT + 1;
+    let too_many: usize = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::STEP_OUTPUT_LIMIT + 1;
     executable(
         big.as_path(),
         format!("#!/bin/sh\nhead -c {too_many} /dev/zero\n").as_bytes(),

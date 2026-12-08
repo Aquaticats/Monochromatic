@@ -12,7 +12,7 @@
 //!  which cites the field order at Linux `v7.3`,
 //!  `fs/proc/array.c`).
 //!  The crate's own readers answer the start time and the parent and not the
-//!  session (`process::process_tree::member_read`),
+//!  session (`starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_read`),
 //!  so this folder reads the four fields it needs itself and the report names
 //!  the one read a later step should expose
 //!  (`process_session_record` is this folder's own,

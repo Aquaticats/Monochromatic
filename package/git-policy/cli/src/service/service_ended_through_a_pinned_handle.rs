@@ -48,7 +48,7 @@
 /// ```ts
 /// import { splitIdentity, type HolderParts } from './process/holder_identity_parts_and_the_readers_own_facts.js';
 /// ```
-use crate::process::holder_identity_parts_and_the_readers_own_facts::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::{
     HolderParts,
     split_identity,
 };
@@ -91,7 +91,7 @@ use std::path::Path;
 ///  `Pinned` is what making that descriptor came to,
 ///  and `Delivered` is what a signal sent through it came to.
 /// Why:
-///  They are `process/member_signalled_through_its_pidfd.rs`'s own answers,
+///  They are `starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/member_signalled_through_its_pidfd.rs`'s own answers,
 ///  and this module adds no second wrapper for them,
 ///  so the refusals a descriptor meets and the control that arms them stay in one place.
 ///
@@ -100,7 +100,7 @@ use std::path::Path;
 /// import { PinnedMember, Pinned, Delivered } from './process/member_signalled_through_its_pidfd.js';
 /// ```
 #[cfg(target_os = "linux")]
-use crate::process::member_signalled_through_its_pidfd::{
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::{
     Delivered,
     Pinned,
     PinnedMember,
@@ -117,7 +117,7 @@ use crate::process::member_signalled_through_its_pidfd::{
 /// import type { TreeMember } from './process/process_tree.js';
 /// ```
 #[cfg(target_os = "linux")]
-use crate::process::process_tree::TreeMember;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember;
 
 /// What:
 ///  What ending one service came to.
@@ -339,7 +339,7 @@ fn member_of_a_note(service: &ServerProcess) -> Option<TreeMember> {
     let parts: HolderParts<'_> = split_identity(service.identity.as_str());
     let tick: &str = parts
         .birth
-        .strip_prefix(crate::process::process_identity::LINUX_IDENTITY_PREFIX)?;
+        .strip_prefix(crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::LINUX_IDENTITY_PREFIX)?;
     // What: `parse().ok()?` reads the tick, or gives up on digits that are not a number; `Some(...)` wraps the member.
     // Why: a descriptor is made for a number and a tick, and a tick that is not one names no process.
     //

@@ -47,28 +47,28 @@ use super::source_scan_tests::source_text;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const PLACED_IN_THE_LIBRARY: readonly string[] = ['process/captured_child_run_to_its_end.rs', /* ... */];
+/// const PLACED_IN_THE_LIBRARY: readonly string[] = ['starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/captured_child_run_to_its_end.rs', /* ... */];
 /// ```
 const THE_FILES_THE_PLAN_PLACES_IN_THE_LIBRARY: &[&str] = &[
-    "process/captured_child_run_to_its_end.rs",
-    "process/open_file_of_a_descriptor.rs",
-    "process/descriptor_record.rs",
-    "process/open_file_of_a_descriptor_in_a_child.rs",
-    "process/output_capture.rs",
-    "process/signal_relay_descriptor.rs",
-    "process/signal_relay_relayed_child.rs",
-    "process/signal_relay.rs",
-    "process/child_awaited_until_it_exits_or_the_service_is_stopped.rs",
-    "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
-    "process/child_number_told_at_start.rs",
-    "process/signal_relay_relayed_stop.rs",
-    "process/signal_relay_without_relay.rs",
-    "process/signal_report.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/captured_child_run_to_its_end.rs",
+    "starting_and_watching_programs/which_programs_are_running_and_since_when/open_file_of_a_descriptor.rs",
+    "starting_and_watching_programs/which_programs_are_running_and_since_when/descriptor_record.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/open_file_of_a_descriptor_in_a_child.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_output_kept_in_files.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/signal_relay_descriptor.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/signal_relay_relayed_child.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_awaited_until_it_exits_or_the_service_is_stopped.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_number_told_at_start.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/signal_relay_relayed_stop.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/signal_relay_without_relay.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/signal_report.rs",
     "push/start_retry.rs",
-    "process/step_output_read_whole_through_pipes.rs",
-    "process/child_awaited_through_a_pidfd.rs",
-    "process/child_waited_for_within_a_ceiling.rs",
-    "process/member_signalled_through_its_pidfd.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/step_output_read_whole_through_pipes.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_awaited_through_a_pidfd.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_waited_for_within_a_ceiling.rs",
+    "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/member_signalled_through_its_pidfd.rs",
     "push/child_watch_one_shot_run.rs",
     "push/child_watch_output_watched_on_the_runtime.rs",
     "push/child_watch.rs",
@@ -77,23 +77,23 @@ const THE_FILES_THE_PLAN_PLACES_IN_THE_LIBRARY: &[&str] = &[
     "push/child_watch_task_loop_and_notice.rs",
     "push/child_watch_clock_marks_and_stopping.rs",
     "push/stop_cause_and_words.rs",
-    "process/stop_of_the_service_noticed_by_its_children.rs",
-    "process/stop_waits_while_a_member_cannot_be_interrupted.rs",
-    "process/stop_word.rs",
-    "process/stuck_children_reaped_when_the_kernel_lets_go.rs",
-    "process/thread_quiet.rs",
+    "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/stop_of_the_service_noticed_by_its_children.rs",
+    "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/stop_waits_while_a_member_cannot_be_interrupted.rs",
+    "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/stop_word.rs",
+    "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/stuck_children_reaped_when_the_kernel_lets_go.rs",
+    "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/is_a_thread_at_work.rs",
     "push/push_progress.rs",
     "push/push_progress_meter.rs",
     "push/push_progress_signs.rs",
-    "process/quiet_ledger.rs",
-    "process/wait_after_the_stop_saying_the_kernel_holds_it.rs",
+    "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/longest_quiet_gaps.rs",
+    "starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/wait_after_the_stop_saying_the_kernel_holds_it.rs",
     "push/wait_progress.rs",
     "lock/index_lock_holder_parsers.rs",
     "lock/index_lock_holders.rs",
-    "process/process_start.rs",
-    "process/process_identity.rs",
-    "process/process_tree.rs",
-    "process/process_use.rs",
+    "starting_and_watching_programs/which_programs_are_running_and_since_when/when_a_process_started.rs",
+    "starting_and_watching_programs/which_programs_are_running_and_since_when/telling_one_process_from_a_reused_number.rs",
+    "starting_and_watching_programs/which_programs_are_running_and_since_when/a_process_and_the_programs_below_it.rs",
+    "starting_and_watching_programs/which_programs_are_running_and_since_when/which_programs_use_a_file_or_folder.rs",
     "push/tcp_sockets.rs",
 ];
 
@@ -118,11 +118,11 @@ const THE_FILES_THE_PLAN_PLACES_IN_THE_LIBRARY: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_TWO_FILES_A_LATER_ROUND_ADDED: readonly string[] = ['process/signal_relay_child_published_to_the_handler.rs', 'process/waiting_for_a_step_the_kernel_holds.rs'];
+/// const THE_TWO_FILES_A_LATER_ROUND_ADDED: readonly string[] = ['starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/signal_relay_child_published_to_the_handler.rs', 'starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/waiting_for_a_step_the_kernel_holds.rs'];
 /// ```
 const THE_TWO_FILES_A_LATER_ROUND_ADDED: &[&str] = &[
-    "process/signal_relay_child_published_to_the_handler.rs",
-    "process/waiting_for_a_step_the_kernel_holds.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/signal_relay_child_published_to_the_handler.rs",
+    "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/waiting_for_a_step_the_kernel_holds.rs",
 ];
 
 /// What:

@@ -99,8 +99,8 @@ pub(crate) const FILE_SAVING_HELPERS: &[&str] = &[
 ///  The check reads the placement of each of them,
 ///  so a data change that stops placing one in a lifted library is a finding of its own and never a silent pass.
 const THE_FILES_THIS_ROUND_CLEARED: &[&str] = &[
-    "process/open_file_of_a_descriptor.rs",
-    "process/process_tree_thread_child_lists.rs",
+    "starting_and_watching_programs/which_programs_are_running_and_since_when/open_file_of_a_descriptor.rs",
+    "starting_and_watching_programs/which_programs_are_running_and_since_when/process_tree_thread_child_lists.rs",
     "repair/package_repair_cargo_lock_keeping_the_bytes.rs",
     "repair/package_repair_cargo_lock_never_replacing.rs",
     "repair/package_repair_toolchain_launcher_records.rs",

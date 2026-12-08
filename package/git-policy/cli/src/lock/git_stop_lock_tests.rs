@@ -22,8 +22,8 @@ use crate::lock::stale_ref_lock_names::{
     LOCK_SUFFIX,
     PID_LOCK_SUFFIX,
 };
-use crate::process::process_tree::TreeMember;
-use crate::process::stop_waits_while_a_member_cannot_be_interrupted::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_waits_while_a_member_cannot_be_interrupted::{
     ControlRules,
     RulesGuard,
     STOP_CEILING,
@@ -834,7 +834,7 @@ fn assert_after_stop(
     // ```ts
     // const fetched = outputOfWithinBound(command, FOLLOWING_FETCH_BOUND);
     // ```
-    let fetched = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    let fetched = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         FOLLOWING_FETCH_BOUND,
     )

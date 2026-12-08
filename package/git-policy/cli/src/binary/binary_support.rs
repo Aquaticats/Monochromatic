@@ -409,7 +409,7 @@ pub fn dead_copy_owner() -> git_policy_cli::worktree_copying::worktree_copy_owne
         .stderr(Stdio::null());
     let mut child: Child = spawn_owned(&mut command).expect("sleep starts");
     let pid: i64 = i64::from(child.id());
-    let birth: String = git_policy_cli::process::process_identity::process_birth_identity(pid)
+    let birth: String = git_policy_cli::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(pid)
         .expect("identity readable")
         .expect("the child runs");
     child.kill().expect("child is killed");
@@ -417,6 +417,6 @@ pub fn dead_copy_owner() -> git_policy_cli::worktree_copying::worktree_copy_owne
     return git_policy_cli::worktree_copying::worktree_copy_owner::CopyOwner {
         pid,
         birth_identity: birth,
-        pid_namespace: git_policy_cli::process::pid_namespace::current_pid_namespace(),
+        pid_namespace: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
     };
 }

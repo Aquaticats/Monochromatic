@@ -3572,7 +3572,7 @@ and its sentence names the act a person can take instead.
 The stop is the manager's `StopUnit`,
 made once the act's last refusal has passed
 (`src/worktree_clone_forced_removal/the_stops_the_act_makes.rs`,
-over `src/process/a_service_unit_stopped_through_the_accounts_manager.rs`):
+over `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_service_unit_stopped_through_the_accounts_manager.rs`):
 the act reads the task's own control-group line again where it names the unit to the manager,
 stops that unit,
 and the report names the unit it stopped and the `systemctl --user start` line that starts it again,

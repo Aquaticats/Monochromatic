@@ -691,16 +691,16 @@ fn the_quiet_gap_kept_for_a_call_is_the_calls_own_and_not_the_idle_waiting_threa
     let waiter: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         waiters
             .send(
-                crate::process::thread_quiet::current_thread_id().expect("Linux names the thread"),
+                crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::current_thread_id().expect("Linux names the thread"),
             )
             .expect("tell the control which thread waits");
         let _ = blocked.recv();
     });
     let waiter_tid: i32 = waiter_numbers.recv().expect("the waiting thread's number");
-    let mut counting_sockets: crate::process::thread_quiet::ThreadSigns =
-        crate::process::thread_quiet::ThreadSigns::new(waiter_tid, true);
-    let mut own_counters_only: crate::process::thread_quiet::ThreadSigns =
-        crate::process::thread_quiet::ThreadSigns::new(waiter_tid, false);
+    let mut counting_sockets: crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::ThreadSigns =
+        crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::ThreadSigns::new(waiter_tid, true);
+    let mut own_counters_only: crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::ThreadSigns =
+        crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::ThreadSigns::new(waiter_tid, false);
     // The first look of each has nothing to compare with, so it counts as work.
     assert!(counting_sockets.look() && own_counters_only.look());
     // The bytes reaching the process's socket are the event that the call is under way.
@@ -734,7 +734,7 @@ fn the_quiet_gap_kept_for_a_call_is_the_calls_own_and_not_the_idle_waiting_threa
     );
     drop(release);
     waiter.join().expect("the waiting thread ends");
-    let figures: Vec<(String, Duration)> = crate::process::quiet_ledger::drain();
+    let figures: Vec<(String, Duration)> = crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::drain();
     let kept: Duration = figures
         .iter()
         .find(|(step, _)| {

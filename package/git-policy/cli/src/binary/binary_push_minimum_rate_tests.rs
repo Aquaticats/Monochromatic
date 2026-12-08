@@ -58,7 +58,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use crate::test_process_owner::spawn_owned;
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
 use git_policy_cli::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 use std::collections::HashMap;
@@ -639,7 +639,7 @@ fn serve_connection(
     //  `CONNECTION_CEILING`, the longest one connection of this fixture is served, so a backend the relay could not end
     //  fails the control here instead of holding the suite. The ending is not asserted, so its error is let go.
     let _reaped: std::io::Result<std::process::ExitStatus> =
-        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(
+        git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
             child,
             CONNECTION_CEILING,
         );

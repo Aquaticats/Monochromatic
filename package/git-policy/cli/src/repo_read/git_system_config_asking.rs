@@ -40,7 +40,7 @@ pub(crate) fn ask_git_var_explaining(
     );
     // What: `Ok` is the captured run and `Err` the refusal or the ceiling, whose text names the program and the wait.
     // Why: `Command::output` would block a thread with no end, and its failure would say nothing about why.
-    let output = match crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    let output = match crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         crate::service::wait_ceilings::PLUMBING_STEP_CEILING,
     ) {

@@ -60,10 +60,10 @@
 
 /// The longest quiet gap of each tool,
 /// kept for the timing records.
-use crate::process::quiet_ledger;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps;
 /// The thread's own number,
 /// and the clock that says when a thread has been quiet for a window.
-use crate::process::thread_quiet::{
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::{
     ThreadClock,
     current_thread_id,
 };

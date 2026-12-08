@@ -623,7 +623,7 @@ fn metadata_that_was_cut_is_not_parsed() {
     let root: std::path::PathBuf =
         crate::testing::disposable_test_folders::fixture("cargo-metadata-cut");
     let cargo: std::path::PathBuf = root.join("cargo");
-    let too_much: usize = crate::process::output_capture::STEP_OUTPUT_LIMIT + 1024;
+    let too_much: usize = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::STEP_OUTPUT_LIMIT + 1024;
     crate::testing::test_support::fixture_executable::executable(
         cargo.as_path(),
         format!("#!/bin/sh\nhead --bytes={too_much} /dev/zero | tr '\\0' 'x'\n").as_bytes(),

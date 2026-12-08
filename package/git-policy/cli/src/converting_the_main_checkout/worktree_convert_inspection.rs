@@ -29,8 +29,8 @@ use crate::starting_and_watching_programs::starting_programs_catching_signals_an
     shown_so_it_cannot_rewrite_the_line,
 };
 use crate::lock::single_owner_claim::live_owner_of;
-use crate::process::process_use::processes_using;
-use crate::process::process_use_targets_and_answers::UseTarget;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::processes_using;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::UseTarget;
 use crate::subvolume::subvolume_platform::Platform;
 use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean::check_clean_tracked_by_content;
 use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_candidate::Candidate;

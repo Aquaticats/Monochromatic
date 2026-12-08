@@ -139,7 +139,7 @@ fn remote_value(
     // ```ts
     // const output = outputOfWithinBound(command, PROBE_FIXTURE_GIT_BOUND);
     // ```
-    let output = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    let output = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         PROBE_FIXTURE_GIT_BOUND,
     )
@@ -292,7 +292,7 @@ fn a_push_git_refuses_carries_gits_status_and_words() {
         // ```ts
         // const plain = outputOfWithinBound(command, PROBE_FIXTURE_GIT_BOUND);
         // ```
-        let plain = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        let plain = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
             &mut command,
             PROBE_FIXTURE_GIT_BOUND,
         )

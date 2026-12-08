@@ -502,7 +502,7 @@ fn paths_the_pass_must_not_touch_are_left_with_their_reason() {
 ///  and Git's answer for a conflicted one is larger than that stage:
 ///  the same text,
 ///  the other two sides of the region and four marker lines
-///  (`STEP_OUTPUT_LIMIT` in `src/process/output_capture.rs` keeps the last 8 MiB of a step that is not ended).
+///  (`STEP_OUTPUT_LIMIT` in `src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_output_kept_in_files.rs` keeps the last 8 MiB of a step that is not ended).
 ///  A pass that reads only the tail cuts its answer in the middle of the file,
 ///  finds the one region that tail holds,
 ///  and stages the file without its start:

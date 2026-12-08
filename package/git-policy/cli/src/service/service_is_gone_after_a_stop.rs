@@ -45,7 +45,7 @@
 //! serviceIsGone(runtimeDir, instance) // true only when nothing of the instance is there
 //! ```
 
-use crate::process::holder_identity_parts_and_the_readers_own_facts::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::{
     HolderParts,
     split_identity,
 };
@@ -190,7 +190,7 @@ fn a_note_names_a_living_process(
     // const birth = processBirthIdentity(note.pid); birth !== undefined && birth === splitIdentity(note.identity).birth
     // ```
     let born: Option<String> =
-        crate::process::process_identity::process_birth_identity(i64::from(service.pid))
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(service.pid))
             .ok()
             .flatten();
     // What: the first part of the note's identity, which is the birth the kernel records for a process.

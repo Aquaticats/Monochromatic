@@ -169,7 +169,7 @@ fn killed_at_occurrence(
     // const output = outputOfWithinBound(command, bound);
     // ```
     let output: Output =
-        git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound(
+        git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
             &mut command,
             bound,
         )

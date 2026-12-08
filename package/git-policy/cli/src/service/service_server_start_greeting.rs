@@ -31,7 +31,7 @@
 /// ```ts
 /// import { signalProbe } from './process_identity.js';
 /// ```
-use crate::process::process_identity::signal_probe;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::signal_probe;
 /// What:
 ///  `connect` makes one connection within its own ceiling,
 ///  `listen` reads one greeting line,

@@ -468,7 +468,7 @@ fn the_actions_come_back_verdict() -> Vec<String> {
 /// "Merges and commits never fail",
 /// and the preparation's own relay:
 /// "A signal the parent ignores stays ignored",
-/// `process/signal_relay.rs`).
+/// `starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child.rs`).
 ///  A disposition belongs to the process,
 ///  so the body runs in a helper process of its own.
 ///
@@ -503,7 +503,7 @@ fn a_signal_the_caller_ignored_stays_ignored_and_is_never_a_stop() {
 fn the_ignored_signal_verdict() -> Vec<String> {
     let mut failures: Vec<String> = Vec::new();
     // A stop another control of this process relayed is no stop of this one.
-    let _stale = crate::process::signal_relay_relayed_stop::take();
+    let _stale = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::take();
     let ignored: libc::sigaction = action_of(libc::SIGHUP);
     let quit: libc::sigaction = action_of(libc::SIGQUIT);
     // SAFETY: `signal` takes a number and a disposition that outlives this statement; both are the caller's own choice of
@@ -572,16 +572,16 @@ fn the_ignored_signal_verdict() -> Vec<String> {
 #[test]
 fn a_stop_relayed_during_the_preparation_keeps_the_sender_the_kernel_named() {
     let _stop_word: std::sync::MutexGuard<'_, ()> = hold_the_stop_word();
-    let _stale = crate::process::signal_relay_relayed_stop::take();
+    let _stale = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::take();
     stop_requested_for_test(0, None);
-    crate::process::signal_relay_relayed_stop::note(libc::SIGTERM, Some(4_242));
+    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::note(libc::SIGTERM, Some(4_242));
     assert_eq!(
         stop(),
         Some((libc::SIGTERM, Some(4_242))),
         "the wait learns the signal the relay kept, with the process the kernel named"
     );
     // A relayed stop with no sender is no sender, and never the one the last stop named.
-    crate::process::signal_relay_relayed_stop::note(libc::SIGTERM, None);
+    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::note(libc::SIGTERM, None);
     assert_eq!(
         stop(),
         Some((libc::SIGTERM, None)),
@@ -615,12 +615,12 @@ fn a_stop_relayed_during_the_preparation_keeps_the_sender_the_kernel_named() {
 #[test]
 fn a_stop_that_arrives_while_the_first_is_answered_never_renames_its_sender() {
     let _stop_word: std::sync::MutexGuard<'_, ()> = hold_the_stop_word();
-    let _stale = crate::process::signal_relay_relayed_stop::take();
+    let _stale = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::take();
     stop_requested_for_test(0, None);
     const FIRST_SENDER: i32 = 4_242;
     const SECOND_SENDER: i32 = 9_191;
     // A stop from the first process arrives during the preparation, as a relayed one.
-    crate::process::signal_relay_relayed_stop::note(libc::SIGTERM, Some(FIRST_SENDER));
+    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::note(libc::SIGTERM, Some(FIRST_SENDER));
     // The wait takes that stop, and the second process's interrupt arrives at the moment the sender used to be read.
     let taken: Option<(i32, Option<i32>)> = what_the_wait_took(|| {
         // The second process's interrupt, noted the way the handler notes one: the same words, in the same atomics.

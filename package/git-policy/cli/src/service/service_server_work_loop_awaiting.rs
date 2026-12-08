@@ -42,7 +42,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_kinds_and_a_wake::Wake;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_run_round::run_round_awaiting;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane::SlowLane;
-use crate::process::stop_of_the_service_noticed_by_its_children::is_stopping;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping;
 use crate::push::push_retry::PushRetries;
 use crate::service::service_queue_received_on_the_runtime::{
     Received,

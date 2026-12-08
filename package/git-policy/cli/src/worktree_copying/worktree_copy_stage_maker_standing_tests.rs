@@ -1,11 +1,11 @@
 //! Controls of what the records of a stage say about the process that made it.
 
 use super::*;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::{
     BOOT_SEPARATOR,
     current_boot_id,
 };
-use crate::process::pid_namespace::current_pid_namespace;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -96,7 +96,7 @@ fn identity_with(
     boot: &str,
     scope: &str,
 ) -> String {
-    let birth: String = crate::process::process_identity::current_birth_identity().expect("birth");
+    let birth: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity().expect("birth");
     return format!("{birth}{BOOT_SEPARATOR}{boot}{BOOT_SEPARATOR}{scope}");
 }
 
@@ -157,14 +157,14 @@ fn the_process_a_record_names_and_that_was_killed_is_gone() {
 /// const identity = aStartTickThisProcessDoesNotHave(); // 'linux:<its own tick + 1>'
 /// ```
 fn a_start_tick_this_process_does_not_have() -> String {
-    let birth: String = crate::process::process_identity::current_birth_identity().expect("birth");
+    let birth: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity().expect("birth");
     let tick: &str = birth
-        .strip_prefix(crate::process::process_identity::LINUX_IDENTITY_PREFIX)
+        .strip_prefix(crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::LINUX_IDENTITY_PREFIX)
         .expect("a Linux starting tick");
     let next: u64 = tick.parse::<u64>().expect("a number") + 1;
     return format!(
         "{}{next}",
-        crate::process::process_identity::LINUX_IDENTITY_PREFIX
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::LINUX_IDENTITY_PREFIX
     );
 }
 
@@ -212,7 +212,7 @@ fn a_maker_whose_number_another_process_carries_is_gone_and_the_words_say_that()
 /// and the machine part is what makes that a proof rather than a guess about another machine.
 #[test]
 fn a_record_of_another_boot_of_this_machine_is_gone() {
-    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+    crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
         THIS_MACHINE,
     );
     let (root, common, destination) = scene("maker-standing-other-boot");
@@ -243,7 +243,7 @@ fn a_record_of_another_boot_of_this_machine_is_gone() {
 /// because nothing says whether that boot is this machine's.
 #[test]
 fn a_record_of_another_boot_that_names_no_machine_is_not_judged() {
-    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+    crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
         THIS_MACHINE,
     );
     let (root, claim) = claim_whose_record_names(
@@ -452,15 +452,15 @@ fn the_record_of_its_maker_names_the_process_its_start_its_boot_its_namespace_an
     let identity: String = identity_of(claim.path.as_path());
     let parts: Vec<&str> = identity.split(BOOT_SEPARATOR).collect();
     assert!(
-        crate::process::process_identity::is_birth_identity(parts[0]),
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::is_birth_identity(parts[0]),
         "the first part is the start: {identity}"
     );
     // A host that cannot name its machine writes the start, the boot and the namespace and no more, so the machine is asked
     // only of a host this build can read one from. The gate's container is such a host: this control failed there on
     // 2026-11-29 while it asked for four parts whatever the host named.
     let machine: Option<&str> =
-        crate::process::holder_identity_parts_and_the_readers_own_facts::non_empty(
-            crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id(),
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::non_empty(
+            crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_machine_id(),
         );
     let scope: String = this_scope();
     let after_the_start: Vec<&str> = [Some(current_boot_id()), Some(scope.as_str()), machine]
@@ -519,7 +519,7 @@ const ANOTHER_BOOT: &str = "1a2b3c4d5e6f708192a3b4c5d6e7f801";
 /// The namespace of this process in the spelling an identity carries it,
 /// which is the number inside the link's `pid:[...]`.
 fn this_scope() -> String {
-    return crate::process::holder_identity_parts_and_the_readers_own_facts::scope_of_link(
+    return crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::scope_of_link(
         current_pid_namespace().expect("a namespace").as_str(),
     )
     .expect("the link names a number");
@@ -555,7 +555,7 @@ fn claim_whose_record_names(
 /// because no boot of this host says anything about a process there.
 #[test]
 fn a_record_of_another_machine_is_not_judged() {
-    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+    crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
         THIS_MACHINE,
     );
     let identity: String = format!(
@@ -583,7 +583,7 @@ fn a_record_of_another_machine_is_not_judged() {
 /// which is what a record of this boot carries.
 fn this_boot_for_a_control() -> String {
     return String::from(
-        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
     );
 }
 

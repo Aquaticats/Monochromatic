@@ -35,19 +35,19 @@
 /// which is the question the rest of this run asks.
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::tasks_can_run;
 /// The child the wrapper adopted and the pidfd its end is awaited through.
-use crate::process::child_awaited_through_a_pidfd::adopt;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::adopt;
 /// The captured output of a step that is never ended,
 /// in files that outlive the command.
-use crate::process::output_capture::Capture;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Capture;
 /// The pipes of a step that is ended at its ceiling,
 /// read to their end on the runtime.
-use crate::process::step_output_pipes_attached_before_the_child_starts::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_pipes_attached_before_the_child_starts::{
     StepPipes,
     attach_pipes_awaiting,
     release_write_ends,
 };
 /// The count and the arm of the work the service's shutdown waits for.
-use crate::process::stop_of_the_service_noticed_by_its_children::{
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     StopArm,
     Unfinished,
     begin_unfinished_work,
@@ -159,7 +159,7 @@ async fn output_of_a_step_left_running(
             //  collects its end whenever the system lets it go, so a step that outlives this command is never a zombie of it.
             Err(_elapsed) => {
                 if let Some(unwaited) = owned.into_std_when_unreaped() {
-                    crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(
+                    crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(
                         unwaited,
                     );
                 }
@@ -281,8 +281,8 @@ pub async fn output_watched_within_for_a_stop_awaiting(
     }
     // Nothing here ends the step but this wait, unless a watch whose pin proves the process does: that watch ends it at the ceiling
     // and this wait is the backstop behind it, later by the ending such a watch needs. A step with no ceiling is waited for as before.
-    let carried: Option<crate::process::step_output_ceiling_carried_by_the_wait::CarriedCeiling> =
-        crate::process::step_output_ceiling_carried_by_the_wait::carried_for(
+    let carried: Option<crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::CarriedCeiling> =
+        crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::carried_for(
             ceiling,
             watch.what_watches_the_step(),
         );

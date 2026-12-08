@@ -31,7 +31,7 @@ use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
 use crate::support_observation::without_wait_notices;
 use crate::support_running_a_command_and_reading_the_answer::git;
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use std::path::{
     Path,

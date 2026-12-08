@@ -155,7 +155,7 @@ const LINT_LEVELS: &[(&str, &str)] = &[
     ),
     ("main.rs", "#[allow(clippy::disallowed_methods)]"),
     (
-        "process/process_identity.rs",
+        "starting_and_watching_programs/which_programs_are_running_and_since_when/telling_one_process_from_a_reused_number.rs",
         "#[cfg_attr(all(target_os=\"linux\",not(test)),allow(dead_code))]",
     ),
     (

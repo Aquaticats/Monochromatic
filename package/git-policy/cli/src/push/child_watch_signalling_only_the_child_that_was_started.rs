@@ -22,7 +22,7 @@
 /// The answers a signal comes to,
 /// the descriptor that names one process for good,
 /// and a record proven against that descriptor.
-use crate::process::member_signalled_through_its_pidfd::{
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::{
     Delivered,
     Pinned,
     PinnedMember,
@@ -30,7 +30,7 @@ use crate::process::member_signalled_through_its_pidfd::{
 /// The record read of one process,
 /// the processes below it,
 /// and the reading of both.
-use crate::process::process_tree::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::{
     MemberRead,
     TreeMember,
     descendants_of,

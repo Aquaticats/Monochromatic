@@ -16,18 +16,18 @@
 //! function stopProcess(pid: number, locks: LockLedger, incoming: Receiver<Mark>): Promise<void>; // ask, wait the grace, kill, sweep
 //! ```
 
-use crate::process::member_signalled_through_its_pidfd::{
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::{
     Delivered,
     kill_members,
     terminate_members,
 };
-use crate::process::process_tree::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::{
     MemberRead,
     TreeMember,
     member_read,
     still_running,
 };
-use crate::process::stop_waits_while_a_member_cannot_be_interrupted::escalation_waits;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_waits_while_a_member_cannot_be_interrupted::escalation_waits;
 use crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin;
 use crate::push::child_watch_signalling_only_the_child_that_was_started::descendants_of_a_root_that_still_runs;
 use crate::push::child_watch_signalling_only_the_child_that_was_started::send_to_the_root;

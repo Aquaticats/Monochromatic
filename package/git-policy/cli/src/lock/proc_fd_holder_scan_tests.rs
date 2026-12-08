@@ -25,7 +25,7 @@ use crate::lock::holder_scan_evidence::Holder;
 use crate::lock::holder_scan_evidence::HolderEvidence;
 /// The two numbers a descriptor's open file is known by,
 /// which this file's stand-in `/proc` answers.
-use crate::process::the_file_a_descriptor_holds_open::OpenedFile;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile;
 /// The disposable folder a control writes its own process table under,
 /// and the one helper that writes a stand-in process's name.
 /// The file is named rather than the re-export,

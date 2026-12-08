@@ -540,7 +540,7 @@ pub fn mark_writer_gone(journal: &Path) {
         crate::worktree_copying::worktree_copy_owner::CopyOwner {
             pid: 4_194_304,
             birth_identity: String::from("0"),
-            pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
+            pid_namespace: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
         };
     let mut rewritten: String = String::new();
     for line in text.lines() {

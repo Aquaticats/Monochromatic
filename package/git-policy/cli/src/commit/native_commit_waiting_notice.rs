@@ -34,7 +34,7 @@
 //!  both then honour it,
 //!  and neither ends the step at the usual ceiling afterwards.
 //!  The line that says so belongs to the wait that owns the child
-//!  (`process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`),
+//!  (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`),
 //!  which always runs,
 //!  so this thread prints no line of its own about a stand-aside;
 //!  it says the later bound in every waiting line it prints after that.
@@ -55,7 +55,7 @@
 //!  in a line that names the process the kernel is holding,
 //!  says the stop was sent and the kernel has not released it,
 //!  and says nothing of the person's is at risk
-//!  (`process/wait_after_the_stop_saying_the_kernel_holds_it.rs`,
+//!  (`starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/wait_after_the_stop_saying_the_kernel_holds_it.rs`,
 //!  `scratch_step_held_by_the_kernel.rs`).
 //!  That line is the wait's because the wait is the one that lasts:
 //!  a notice thread the system refused at its thread limit cannot say anything,
@@ -118,7 +118,7 @@ use crate::commit::native_commit_waiting_notice_watch::{
 use crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce;
 /// The number of the step,
 /// published the moment it starts.
-use crate::process::child_number_told_at_start::ChildNumber;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_number_told_at_start::ChildNumber;
 /// The cadence of the lines.
 use crate::push::wait_progress::Cadence;
 /// The configuration the commit is built under.
@@ -493,7 +493,7 @@ impl NativeCommitNotice {
             spawned.is_err()
         };
         // The writer runs either way: the wait that keeps waiting says why through it, and a notice thread the system refused
-        //  leaves that wait as the only voice left (`process/wait_after_the_stop_saying_the_kernel_holds_it.rs`).
+        //  leaves that wait as the only voice left (`starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/wait_after_the_stop_saying_the_kernel_holds_it.rs`).
         let said: Option<SyncSender<String>> = match writer {
             Ok(_writes) => Some(lines),
             // The system refused the writer too, so no line of this notice can be written and none is handed over.

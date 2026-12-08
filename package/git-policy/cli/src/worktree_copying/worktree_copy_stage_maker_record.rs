@@ -41,12 +41,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     path_of_hex,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::{
     current_boot_id,
     current_machine_id,
     non_empty,
 };
-use crate::process::process_identity::is_birth_identity;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::is_birth_identity;
 
 use crate::worktree_copying::worktree_copy_atomic_write::write_atomic_unsynced;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
@@ -77,7 +77,7 @@ pub(crate) const MAKER_SUFFIX: &str = ".maker";
 ///  (`holder_identity_parts_and_the_readers_own_facts.rs`),
 ///  so a release that widens one widens both.
 pub(crate) const BOOT_SEPARATOR: char =
-    crate::process::holder_identity_parts_and_the_readers_own_facts::BOOT_SEPARATOR;
+    crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::BOOT_SEPARATOR;
 
 /// The line that holds the container's bytes.
 const STAGE_LINE_PREFIX: &str = "stage=";
@@ -339,7 +339,7 @@ pub(crate) fn record_stage_maker(
     let Some(namespace) = owner
         .pid_namespace
         .as_deref()
-        .and_then(crate::process::holder_identity_parts_and_the_readers_own_facts::scope_of_link)
+        .and_then(crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::scope_of_link)
     else {
         return Ok(());
     };

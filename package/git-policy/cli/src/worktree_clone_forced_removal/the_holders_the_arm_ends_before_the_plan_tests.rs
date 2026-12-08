@@ -46,7 +46,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds
     AHolderItCannotEnd,
     TheEndingsItMade,
 };
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::disposable_test_folders::{
     fixture,
     spawn_owned_quiet,

@@ -243,7 +243,7 @@ fn a_copy_whose_owner_is_gone_is_removed_and_a_live_one_is_kept() {
         crate::worktree_copying::worktree_copy_owner::CopyOwner {
             pid: dead,
             birth_identity: String::from("0"),
-            pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
+            pid_namespace: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
         };
     std::fs::write(abandoned.join("owner"), owner.token()).expect("owner record");
     // A copy from before owner records existed names its owner only in its own name, and a name proves nothing

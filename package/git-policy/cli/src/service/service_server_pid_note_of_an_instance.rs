@@ -11,11 +11,11 @@
 //! the kernel reuses numbers,
 //! and ending a stranger because it inherited the number would be a defect nobody would find.
 //! The birth identity is the repository's own answer to that
-//! (`process/process_identity.rs`:
+//! (`starting_and_watching_programs/which_programs_are_running_and_since_when/telling_one_process_from_a_reused_number.rs`:
 //!  the start tick from `/proc/<pid>/stat`,
 //!  field 22),
-//! which is the fact `process/process_tree.rs` reads as `TreeMember::started`
-//! and the fact a pidfd is made beside (`process/member_signalled_through_its_pidfd.rs`).
+//! which is the fact `starting_and_watching_programs/which_programs_are_running_and_since_when/a_process_and_the_programs_below_it.rs` reads as `TreeMember::started`
+//! and the fact a pidfd is made beside (`starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/member_signalled_through_its_pidfd.rs`).
 //! The note records that birth the way every lock in this program records an owner
 //! (`lock/lock_holder_records.rs`):
 //! the birth identity,
@@ -52,7 +52,7 @@
 ///  `split_identity` cuts one there,
 ///  `is_boot_id` says whether a part is the kernel's spelling of a boot,
 ///  and `current_boot_id` is this host's own boot.
-///  The four live in `process/holder_identity_parts_and_the_readers_own_facts.rs`,
+///  The four live in `starting_and_watching_programs/which_programs_are_running_and_since_when/holder_identity_parts_and_the_readers_own_facts.rs`,
 ///  which is the one spelling a lock's record and a note share.
 /// Why:
 ///   A note's reader proves the boot the note names before it signals anything,
@@ -62,7 +62,7 @@
 /// ```ts
 /// import { splitIdentity, isBootId, currentBootId, type HolderParts } from './process/holder_identity_parts_and_the_readers_own_facts.js';
 /// ```
-use crate::process::holder_identity_parts_and_the_readers_own_facts::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::{
     HolderParts,
     current_boot_id,
     is_boot_id,
@@ -131,7 +131,7 @@ use std::sync::{
 /// ```ts
 /// import { beginUnfinishedWork, isNoticing, RefusedWhileStopping, Unfinished } from './process/stop_of_the_service_noticed_by_its_children.js';
 /// ```
-use crate::process::stop_of_the_service_noticed_by_its_children::{
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     RefusedWhileStopping,
     Unfinished,
     begin_unfinished_work,
@@ -892,7 +892,7 @@ pub(crate) fn kept_until_the_service_ends(note: TheNoteOfThisRun) -> TheNoteKept
 ///  which removes the note when a stop is told.
 /// Why:
 ///   The shutdown ends the process by the signal after the work in flight has settled or its bound has passed
-///   (`process/stop_of_the_service_noticed_by_its_children.rs`),
+///   (`starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/stop_of_the_service_noticed_by_its_children.rs`),
 ///   so a removal counted there runs before the process goes and is waited for within that bound.
 ///   A process that never prepared to notice a stop (a development run,
 ///  or a control that serves on a thread of its own) has no shutdown to wait for this work,
