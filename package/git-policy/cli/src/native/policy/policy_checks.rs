@@ -91,12 +91,12 @@ use crate::policy::policy_engine::{
 };
 /// The built-in final-newline check over candidates.
 use crate::policy::policy_final_newline::check_final_newline;
+use crate::policy::policy_forbidden_strings::check_forbidden_strings;
 /// The forbidden-strings check,
 ///  its settings and its scanner.
-use crate::policy::policy_forbidden_strings::{
+use crate::policy::policy_forbidden_strings_scanner::{
     ScannerSettings,
     ScannerState,
-    check_forbidden_strings,
     default_scanner_settings,
     unloaded_scanner,
 };
@@ -116,14 +116,14 @@ use crate::policy::the_answers_a_policy_gives::{
     fact_unavailable,
     rejected,
 };
-/// The facts interface every check asks.
-use crate::repo_read::repository_facts::RepositoryFacts;
 /// Where a command runs,
 ///  and the directory Git works in.
 use crate::repo_read::repository_location::{
     RepositoryLocation,
     effective_directory,
 };
+/// The facts interface every check asks.
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// The worktree's top level.
 use crate::worktree::worktree_identity::worktree_root;
 /// What:
@@ -186,7 +186,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     pub allowed_worktree_dirs: Vec<ToolCacheDirectory>,
     /// The limits of the folder of saved copies,
     /// from `discardedCopies` in `monochromatic-git-policy-cli.config.jsonc`.
-    pub discarded_limits: crate::conflict::discarded_prune::Limits,
+    pub discarded_limits: crate::conflict::discarded_prune_limits::Limits,
     /// The candidates once a content policy prepared them,
     ///  shared by every later one.
     pub content: ContentState,
@@ -261,7 +261,7 @@ pub fn shipped_checks<F: RepositoryFacts>(
         arguments,
         candidates,
         allowed_worktree_dirs,
-        discarded_limits: crate::conflict::discarded_prune::Limits::default(),
+        discarded_limits: crate::conflict::discarded_prune_limits::Limits::default(),
         content: ContentState::new(),
         scanner_settings: default_scanner_settings(),
         scanner: unloaded_scanner(),

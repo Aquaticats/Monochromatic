@@ -269,16 +269,17 @@ pub(super) fn names_that_die_with_the_worktree(
             continue;
         }
         let holder: String = log_holder(admin, path.as_path());
-        let text: Vec<u8> = crate::foundation::private_storage::read_regular_file(
-            path.as_path(),
-            NAME_RECORD_LIMIT,
-        )
-        .map_err(|refusal| {
-            return format!(
-                "{holder} cannot be read ({}), so nothing proves which commit it holds",
-                refusal_words(&refusal)
-            );
-        })?;
+        let text: Vec<u8> =
+            crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+                path.as_path(),
+                NAME_RECORD_LIMIT,
+            )
+            .map_err(|refusal| {
+                return format!(
+                    "{holder} cannot be read ({}), so nothing proves which commit it holds",
+                    refusal_words(&refusal)
+                );
+            })?;
         for line in complete_lines(text.as_slice()) {
             let Some((old, new)) = reflog_line_names(line) else {
                 continue;

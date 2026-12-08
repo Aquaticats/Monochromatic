@@ -43,7 +43,7 @@ use super::support::{
 };
 /// The bound one chain of starts ends at,
 /// which the relay control reads its refusal against.
-use git_policy_cli::invocation::started_as_git::MOST_STARTS_IN_ONE_CHAIN;
+use git_policy_cli::invocation::start_marker::MOST_STARTS_IN_ONE_CHAIN;
 /// Operating-system text,
 /// for building the one `PATH` value of a run.
 use std::ffi::{

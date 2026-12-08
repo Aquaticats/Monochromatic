@@ -154,7 +154,8 @@ fn the_walk_holds_each_folder_and_compares_both_records() {
     let checkout: std::fs::Metadata = held.checkout.metadata().expect("checkout");
     let named: std::fs::Metadata = std::fs::metadata(&built.checkout).expect("named");
     assert_eq!((checkout.dev(), checkout.ino()), (named.dev(), named.ino()));
-    let target: crate::subvolume::fs_beneath::ObjectId = identity_of(&held.target).expect("target");
+    let target: crate::subvolume::fs_beneath_identity::ObjectId =
+        identity_of(&held.target).expect("target");
     assert_eq!(
         target,
         identity_of(&held.slot).expect("slot"),

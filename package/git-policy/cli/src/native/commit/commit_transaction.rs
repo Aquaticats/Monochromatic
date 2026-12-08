@@ -42,9 +42,9 @@ use crate::policy::policy_checks::{
 };
 use crate::policy::policy_content::LifecycleContent;
 use crate::policy::policy_convergence::Convergence;
-use crate::policy::policy_events::PolicyEvent;
-use crate::policy::policy_forbidden_strings::default_scanner_settings;
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::policy::policy_events_kinds::PolicyEvent;
+use crate::policy::policy_forbidden_strings_scanner::default_scanner_settings;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,

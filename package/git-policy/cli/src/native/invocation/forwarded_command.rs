@@ -222,14 +222,6 @@ impl ResolvedCommand {
 // The alias value readers, the configuration variables and the alias
 //  they select, and the words a `!` shell alias runs, read beside the value they serve.
 use crate::invocation::alias_value::shell_git_words;
-pub use crate::invocation::alias_value::{
-    ConfigVariable,
-    alias_selection,
-    alias_variable_matches,
-    config_variables,
-    lookup_alias,
-    split_alias_command,
-};
 
 /// The one option the wrapper adds to the word that names no command,
 ///  re-exported here so every caller reaches it beside the resolution that finds that route.

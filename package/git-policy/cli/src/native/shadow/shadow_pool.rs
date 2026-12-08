@@ -46,7 +46,7 @@ use crate::commit::commit_build_part_durations::{
 };
 /// Private directory creation,
 /// and the removal of a tree the wrapper made.
-use crate::foundation::private_storage::{
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
     create_private_directory_all,
     remove_tree,
 };

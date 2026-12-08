@@ -25,18 +25,18 @@ use crate::candidate::candidate_prediction::{
     prepare_candidates,
 };
 use crate::command::rule_add_explicit::StagedSelection;
-/// The discarding-command forms.
-use crate::command::rule_linked_worktree::GuardedCommand;
 use crate::command::rule_worktree_dirty::DirtyScope;
 /// Which index marks one form writes over.
 use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+/// The discarding-command forms.
+use crate::command::the_guarded_commands::GuardedCommand;
 use crate::commit::rule_commit_index::IndexVsHead;
 use crate::commit::rule_commit_sequencer::SequencerState;
-/// Rule facts.
-use crate::repo_read::repository_facts::RepositoryFacts;
-/// What one abort form would discard besides the operation's own state.
-use crate::repo_read::repository_facts_abort_discard::AbortDiscard;
 use crate::repo_read::repository_location::RepositoryLocation;
+/// What one abort form would discard besides the operation's own state.
+use crate::repo_read::the_facts_a_repository_reads::AbortDiscard;
+/// Rule facts.
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// The shapes the hidden-work questions answer with.
 use crate::repo_read::the_facts_a_repository_reads::{
     SubmoduleWork,

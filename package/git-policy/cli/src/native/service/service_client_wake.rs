@@ -19,7 +19,7 @@
 //! await wake(config, gitDir, reviewKey, pushPrograms); await forgetPrograms(config, gitDir, recordIds);
 //! ```
 
-use crate::commit::commit_timing::ReachTrace;
+use crate::commit::commit_reach_trace::ReachTrace;
 use crate::foundation::diagnostic_log::debug;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_listen_and_ask_to_retire::{

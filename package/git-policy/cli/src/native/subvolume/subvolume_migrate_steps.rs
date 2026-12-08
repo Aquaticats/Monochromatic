@@ -20,10 +20,7 @@
 
 use super::subvolume_migrate_options::MigrateOptions;
 use crate::subvolume::subvolume_error::MigrateError;
-use crate::subvolume::subvolume_index_files::{
-    IndexLock,
-    linked_worktrees_inside,
-};
+use crate::subvolume::subvolume_index_file_options::IndexLock;
 use crate::subvolume::subvolume_index_refresh_of_every_worktree::refresh_all_indexes;
 use crate::subvolume::subvolume_lock::{
     acquire,
@@ -32,10 +29,11 @@ use crate::subvolume::subvolume_lock::{
     token_of,
 };
 use crate::subvolume::subvolume_platform::Platform;
-use crate::subvolume::subvolume_preflight::{
+use crate::subvolume::subvolume_preflight_rollback_refusals::{
     INSTALLED_ROOT,
     installed_identity,
 };
+use crate::subvolume::subvolume_registered_worktrees::linked_worktrees_inside;
 use crate::subvolume::subvolume_run::{
     INDEX_LOCK,
     Run,

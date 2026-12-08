@@ -21,11 +21,11 @@
 //! await recordGivenUp(gitDir, worktree, tools); for (const line of takeNotices(gitDir)) stderr.write(line + '\n');
 //! ```
 
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::plain_file::read_plain_file;
-use crate::foundation::private_storage::create_private_directory_all;
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::repair::package_repair_pnpm::manual_command;
-use crate::repair::package_repair_relink::{
+use crate::repair::package_repair_relink_record::{
     RelinkEntry,
     RelinkTool,
     decode,

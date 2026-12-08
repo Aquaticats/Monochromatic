@@ -37,7 +37,7 @@ use crate::commit::commit_staged_deletions::{
     staged_deletions_present_on_disk,
 };
 use crate::commit::commit_transaction::TransactionResult;
-use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_events_kinds::PolicyEvent;
 use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,

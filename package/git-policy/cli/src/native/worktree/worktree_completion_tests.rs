@@ -7,9 +7,9 @@ use crate::candidate::candidate_object::CandidateMode;
 /// The reading that makes the completion records of a pass.
 use crate::commit::commit_worktree_records::selected_worktree_records;
 /// The correction a fix hands its install.
-use crate::policy::direct_fix_install::InstallChange;
+use crate::policy::direct_fix_install_records::InstallChange;
 /// The object format a repository names its blobs under.
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// The child that runs a control's body in a process of its own,
 ///  and the program that runs it.
 use crate::testing::child_test_process::{
@@ -685,7 +685,7 @@ mod a_commit_reads_each_corrected_copy_once {
             real_git: shim,
             overlay: crate::testing::test_support::isolated_overlay()
                 .into_iter()
-                .chain(crate::repo_read::repo_read_hook::switch_off())
+                .chain(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off())
                 .collect(),
             global_prefix: Vec::new(),
             // What: the folder beside the repository where a Git command's own input file is made.

@@ -71,27 +71,12 @@ use crate::repair::package_repair_report::{
     WhatTheRepairDid,
     render,
 };
-/// The repository's common Git directory as the value a repair asks for itself,
-/// named here because it is a field's type of the published `RepairRequest`,
-/// so a caller outside this crate builds one and hands it in.
-pub use crate::repair::package_repair_request::CommonDirectoryAskedAtMostOnce;
-/// What the repairs read,
-/// who asks,
-/// and the switches of the person;
-/// kept in a file of their own and named here so the paths
-///  outside this folder stay the same.
-pub use crate::repair::package_repair_request::{
-    RepairEnvironment,
-    RepairRequest,
-    RepairSwitch,
-    workers_for,
-};
 /// Import the steps one repair measures,
 /// which travel back in the report the repair answers with.
 use crate::repair::package_repair_step_times::StepTimesMeasured;
 /// Import the toolchain repair,
 /// both faces of it.
-use crate::repair::package_repair_toolchain::repair_toolchain;
+use crate::repair::package_repair_toolchain::install::repair_toolchain;
 /// Import the stream the repair's lines are written to.
 use std::io::Write;
 /// Import the borrowed and owned filesystem paths the repair serves and names.

@@ -193,7 +193,8 @@ pub struct LandingBoard {
 /// ```
 pub(crate) fn record_text(path: &std::path::Path) -> Option<String> {
     let mut file: std::fs::File =
-        crate::foundation::private_storage::open_regular_file(path).ok()?;
+        crate::foundation::a_record_read_with_the_reason_it_was_refused::open_regular_file(path)
+            .ok()?;
     let mut text: String = String::new();
     std::io::Read::read_to_string(&mut file, &mut text).ok()?;
     return Some(text);

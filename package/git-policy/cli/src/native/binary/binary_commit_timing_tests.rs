@@ -818,7 +818,7 @@ fn a_slow_build_step_is_named_in_the_record_with_its_duration() {
     path.push(":");
     path.push(fixture.root.join("bin"));
     command.env("PATH", path).env(
-        git_policy_cli::commit::native_commit_waiting_notice::SCRATCH_CEILING_VARIABLE,
+        git_policy_cli::commit::native_commit_waiting_notice_ceiling::SCRATCH_CEILING_VARIABLE,
         CONTROL_CEILING_SECONDS,
     );
     let served = observe(&mut command, b"");
@@ -1122,7 +1122,7 @@ fn a_build_stopped_in_its_scratch_commit_still_states_its_time() {
     path.push(":");
     path.push(fixture.root.join("bin"));
     command.env("PATH", path).env(
-        git_policy_cli::commit::native_commit_waiting_notice::SCRATCH_CEILING_VARIABLE,
+        git_policy_cli::commit::native_commit_waiting_notice_ceiling::SCRATCH_CEILING_VARIABLE,
         STOP_CEILING_SECONDS,
     );
     let served = observe(&mut command, b"");
@@ -3156,7 +3156,7 @@ fn commit_noticing(
         .env("CLI_GIT_WAIT_NOTICE_SECONDS", "1")
         .env("GIT_EDITOR", "/usr/bin/true");
     command.env(
-        git_policy_cli::commit::native_commit_waiting_notice::SCRATCH_CEILING_VARIABLE,
+        git_policy_cli::commit::native_commit_waiting_notice_ceiling::SCRATCH_CEILING_VARIABLE,
         CONTROL_CEILING_SECONDS,
     );
     if slow_git {

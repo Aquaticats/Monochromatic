@@ -22,7 +22,7 @@
 //! expect(recorded.cloneGuid).toBe(7828944690444299989n);
 //! ```
 
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::binding_inventory::{
     InventoryKind,
@@ -284,7 +284,7 @@ pub fn prove_the_adds_registration(
         };
     })?;
     let identity: ObjectId =
-        crate::subvolume::fs_beneath::identity_of(&folder).map_err(|error| {
+        crate::subvolume::fs_beneath_identity::identity_of(&folder).map_err(|error| {
             return RemovalStop::DoesNotAnswer {
                 object: registration.display().to_string(),
                 reason: error.to_string(),

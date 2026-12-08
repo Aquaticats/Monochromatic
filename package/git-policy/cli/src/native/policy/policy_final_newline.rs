@@ -52,7 +52,7 @@ use crate::policy::policy_engine::{
 ///  only a direct fix corrects.
 use crate::policy::policy_trigger::Trigger;
 /// Import the facts interface that prepares candidates.
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// `HashSet<T>` is a collection of distinct values with constant-time membership tests.
 use std::collections::HashSet;
 /// `Rc<T>` is a shared,

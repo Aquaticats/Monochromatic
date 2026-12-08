@@ -98,7 +98,7 @@ fn reading(
     word: &[u8],
     region: &[OsString],
 ) -> Option<Discard> {
-    let parsed: Result<Discard, crate::command::command_options::OptionError> =
+    let parsed: Result<Discard, crate::command::command_options_types::OptionError> =
         if word == b"checkout" {
             checkout_discard(region)
         } else if word == b"switch" {

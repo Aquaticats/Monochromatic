@@ -29,7 +29,7 @@ use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
 /// the wrapper's own work,
 /// not the person's command.
 use crate::invocation::hooks_off::StartOwner;
-use crate::process::signal_relay::SignalGuard;
+use crate::process::signal_relay_without_relay::SignalGuard;
 /// Shadow removal,
 /// so a failed preparation leaves no shadow.
 /// The shadow request and the real-Git command builder.
@@ -237,7 +237,7 @@ pub fn run_native_commit(
         context,
         cwd,
         request,
-        crate::commit::native_commit_waiting_notice::scratch_ceiling(),
+        crate::commit::native_commit_waiting_notice_ceiling::scratch_ceiling(),
     );
 }
 
@@ -362,7 +362,7 @@ pub fn run_native_commit_within(
                 },
                 the_stall: &the_stall,
                 the_usual_ceiling: ceiling,
-                signs: crate::commit::native_commit_waiting_notice::signs_commit(
+                signs: crate::commit::native_commit_waiting_notice_signing::signs_commit(
                     snapshot,
                     request.commit_args,
                 ),

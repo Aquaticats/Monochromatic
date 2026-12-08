@@ -41,7 +41,7 @@ use crate::command::rule_require_root::{
 use crate::config::config_file::CONFIG_FILE_NAME;
 /// The private mode the wrapper gives every file it creates alone and the routine that sets a mode outright,
 ///  which is the mode the crate's own rule states for a binding record.
-use crate::foundation::private_storage::{
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
     PRIVATE_FILE_MODE,
     protect_path,
 };
@@ -52,11 +52,11 @@ use crate::invocation::forwarded_command::{
     ResolvedCommand,
 };
 use crate::invocation::real_git::ResolutionInputs;
+use crate::policy::policy_events::render_policy_events;
 /// The rule's own finding and the renderer that prints the engine's events.
-use crate::policy::policy_events::{
+use crate::policy::policy_events_kinds::{
     FindingEvent,
     PolicyEvent,
-    render_policy_events,
 };
 /// The identities and severity of the policy a control turns down.
 use crate::policy::policy_registry::{

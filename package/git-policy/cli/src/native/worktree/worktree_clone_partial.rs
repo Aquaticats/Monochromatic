@@ -40,7 +40,7 @@
 
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::parallel_budget::HostResources;
-use crate::subvolume::subvolume_index::StatFields;
+use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::transaction::transaction_git::GitContext;
 #[cfg(test)]
 use crate::transaction::transaction_git::{

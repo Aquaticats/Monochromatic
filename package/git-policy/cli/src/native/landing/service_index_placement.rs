@@ -77,7 +77,7 @@ pub struct Platform<'a> {
     pub watch: &'a dyn Fn(&Path) -> Option<Watch>,
     /// The scan for the processes that have the lock open,
     /// which decides whether a lock nothing is known to hold is removed.
-    pub scan: fn(&Path, u64, u64) -> crate::lock::index_lock_holders::HolderEvidence,
+    pub scan: fn(&Path, u64, u64) -> crate::lock::holder_scan_evidence::HolderEvidence,
     /// The flush of the staged marker to storage,
     /// before it becomes the lock.
     pub sync: &'a dyn Fn(&std::fs::File) -> std::io::Result<()>,

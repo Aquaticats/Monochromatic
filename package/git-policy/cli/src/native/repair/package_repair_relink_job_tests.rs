@@ -6,12 +6,12 @@
 use super::relink_with;
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::work_item_record::WorkItem;
-use crate::repair::package_repair_relink::{
+use crate::repair::package_repair_relink_record::{
     RelinkEntry,
     RelinkTool,
     SearchPathOfTheAdd,
-    item_of,
 };
+use crate::repair::package_repair_relink_work_item::item_of;
 use crate::repair::package_repair_request::RepairEnvironment;
 use crate::testing::test_support::{
     executable,
@@ -715,8 +715,9 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
 fn a_registration_that_cannot_be_read_now_is_tried_again() {
     let scene: Scene = scene("relink-job-undecided-read");
     let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm]);
-    let entry: RelinkEntry = crate::repair::package_repair_relink::decode(item.parent.as_str())
-        .expect("the record's entry");
+    let entry: RelinkEntry =
+        crate::repair::package_repair_relink_record::decode(item.parent.as_str())
+            .expect("the record's entry");
     let held: crate::repair::package_repair_relink_job_worktree_proof::HeldWorktree =
         crate::repair::package_repair_relink_job_worktree_proof::HeldWorktree::open(
             scene.worktree.as_path(),

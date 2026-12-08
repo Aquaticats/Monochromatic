@@ -24,7 +24,7 @@ fn failure(
 ) -> PolicyEvent {
     return PolicyEvent::EngineFailure {
         code,
-        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+        hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
         message: message.to_string(),
         trigger: None,
         policy: None,

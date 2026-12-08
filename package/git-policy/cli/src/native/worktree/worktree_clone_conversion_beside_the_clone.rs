@@ -46,8 +46,8 @@
 //! ```
 
 use crate::foundation::side_by_side_on_the_runtime::AJob;
-use crate::subvolume::subvolume_index::StatFields;
-use crate::subvolume::subvolume_index_files::with_zeroed_stat;
+use crate::subvolume::subvolume_index_file_zeroed_stat::with_zeroed_stat;
+use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::transaction::transaction_git::GitContext;
 use crate::worktree::add_timing::{
     begin_work,

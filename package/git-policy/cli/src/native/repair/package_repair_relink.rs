@@ -61,22 +61,6 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
-/// Import the record's entry,
-/// the tool names it carries,
-/// the entry's object name,
-/// and the item the queue stores.
-pub use crate::repair::package_repair_relink_record::{
-    RELINK_REFERENCE,
-    RelinkEntry,
-    RelinkTool,
-    SearchPathOfTheAdd,
-    decode,
-    encode,
-};
-pub use crate::repair::package_repair_relink_work_item::{
-    item_of,
-    object_name_of,
-};
 /// Import the client that wakes a service,
 /// and the configuration a wake is given.
 use crate::service::service_client_wake::wake;

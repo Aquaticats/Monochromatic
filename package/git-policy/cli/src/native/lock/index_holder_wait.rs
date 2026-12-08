@@ -69,6 +69,16 @@ use crate::lock::index_lock_evidence_words::{
     proven_holder_progress_line,
     unproven_wait_line,
 };
+/// The proof one look establishes,
+///  the host's reader of it,
+///  and the writer both the looks and the wait report through,
+///  named here because this file's wait reads the lock the same way.
+pub(crate) use crate::lock::index_lock_looks::{
+    Proof,
+    gather_here,
+    look_at,
+    write_then_flush,
+};
 use crate::push::wait_progress::{
     Cadence,
     Ticker,
@@ -83,31 +93,6 @@ use std::path::Path;
 use std::time::{
     Duration,
     Instant,
-};
-
-/// What came of the wait,
-///  re-exported so a caller of this module names it here.
-pub use crate::lock::index_wait_outcome::IndexWait;
-
-/// The one look at `index.lock` and what it proved,
-///  with the two looks a command makes without waiting,
-///  and the sentence a dead owner's line ends on,
-///  re-exported so a caller of this module names them here.
-pub use crate::lock::index_lock_looks::{
-    CLEARS_A_DEAD_OWNERS_LOCK,
-    IndexLook,
-    look_at_the_index_before_a_merge,
-    look_at_the_index_lock_once,
-};
-/// The proof one look establishes,
-///  the host's reader of it,
-///  and the writer both the looks and the wait report through,
-///  named here because this file's wait reads the lock the same way.
-pub(crate) use crate::lock::index_lock_looks::{
-    Proof,
-    gather_here,
-    look_at,
-    write_then_flush,
 };
 
 /// The notice:

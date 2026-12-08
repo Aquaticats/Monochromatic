@@ -30,33 +30,6 @@
 //! ```ts
 //! await btrfsIoctl(parentFd, 'SNAP_CREATE_V2', { fd: sourceFd, flags: 0, name });
 //! ```
-
-pub use super::fs_btrfs_ioctl_argument_structures::{
-    IoctlTimespec,
-    SubvolumeInfoArgs,
-    VolArgs,
-    VolArgsV2,
-};
-pub use super::fs_btrfs_ioctl_request_numbers::{
-    BTRFS_IOC_GET_SUBVOL_INFO,
-    BTRFS_IOC_INO_LOOKUP,
-    BTRFS_IOC_SNAP_CREATE_V2,
-    BTRFS_IOC_SNAP_DESTROY,
-    BTRFS_IOC_SNAP_DESTROY_V2,
-    BTRFS_IOC_SUBVOL_CREATE,
-    GENERIC_IOC_LAYOUT,
-    HOST_IOC_LAYOUT,
-    IocLayout,
-    PARISC_IOC_LAYOUT,
-    SUBVOLUME_INFO_BYTES,
-    VOLUME_ARGUMENT_BYTES,
-    WIDE_DIRECTION_IOC_LAYOUT,
-    ioc_read,
-    ioc_read_with,
-    ioc_read_write_with,
-    ioc_write,
-    ioc_write_with,
-};
 use crate::subvolume::fs_primitive_error::PrimitiveError;
 use std::ffi::OsStr;
 use std::fs::File;

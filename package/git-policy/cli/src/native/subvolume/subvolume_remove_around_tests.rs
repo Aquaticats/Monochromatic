@@ -15,7 +15,7 @@
 //! ```
 
 use super::*;
-use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::test_support::{
@@ -287,7 +287,7 @@ fn btrfs_a_volume_put_at_the_name_after_the_check_is_kept() {
             }
             // The volume takes the name of the plain directory the pass has just judged, and the directory takes the volume's
             //  name: the pass's next open of that name reaches the volume.
-            crate::subvolume::fs_beneath::exchange_at(
+            crate::subvolume::fs_beneath_entries::exchange_at(
                 &swapped,
                 std::ffi::OsStr::new("d"),
                 std::ffi::OsStr::new("racer"),

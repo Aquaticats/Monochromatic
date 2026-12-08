@@ -52,13 +52,11 @@
 //! ```
 
 use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_layout::ObjectFormat;
-use crate::subvolume::fs_beneath::{
-    open_root,
-    plain_components,
-    remove_at,
-};
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_names::plain_components;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,

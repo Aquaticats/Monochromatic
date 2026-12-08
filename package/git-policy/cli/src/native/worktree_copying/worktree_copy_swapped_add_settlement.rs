@@ -43,11 +43,11 @@
 
 use crate::foundation::json_record::quote;
 use crate::foundation::plain_file::read_plain_file;
-use crate::subvolume::fs_beneath::{
-    ObjectId,
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
-    remove_at,
 };
 use crate::worktree::shell_quote::shell_quote;
 use crate::worktree::worktree_add_binding_record::{

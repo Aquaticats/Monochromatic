@@ -155,7 +155,7 @@ fn scan_process(
         let Ok(entry) = item else {
             continue;
         };
-        match crate::process::process_use::descriptor_is_file_with(
+        match crate::process::descriptor_of_a_process_that_may_hold_the_file::descriptor_is_file_with(
             process.as_path(),
             entry.file_name().as_os_str(),
             device,
@@ -166,7 +166,7 @@ fn scan_process(
             Ok(false) => {}
             // The record of this descriptor could not be read: the process's descriptors are what the scan could not look
             // at, which the service tolerates as it always has (the owner, 2026-11-07, "Service removes it").
-            Err(crate::process::process_use::Unread::Process(reason)) => {
+            Err(crate::process::process_use_targets_and_answers::Unread::Process(reason)) => {
                 if partial.is_none() {
                     partial = Some(format!(
                         "PID {pid} fd {}: {reason}",
@@ -175,7 +175,7 @@ fn scan_process(
                 }
             }
             // The record named the file, and the file could not be identified: the process may hold it.
-            Err(crate::process::process_use::Unread::File(reason)) => {
+            Err(crate::process::process_use_targets_and_answers::Unread::File(reason)) => {
                 if unresolvable.is_none() {
                     unresolvable = Some(format!(
                         "PID {pid} fd {}: {reason}",

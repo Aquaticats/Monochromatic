@@ -18,8 +18,8 @@
 //! ```
 
 use crate::subvolume::subvolume_arguments::MigrateMode;
-use crate::subvolume::subvolume_preflight::{
-    Refusal,
+use crate::subvolume::subvolume_preflight_refusal::Refusal;
+use crate::subvolume::subvolume_preflight_rollback_refusals::{
     remove_old_refusals,
     rollback_refusals,
 };

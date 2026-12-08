@@ -517,7 +517,7 @@ fn the_carry_of_named_additions_starts_no_update_index() {
         Vec::<String>::new(),
         "the carry of the staged additions must start no update-index"
     );
-    let changed: Vec<Vec<u8>> = crate::commit::commit_index::list_changed_index_paths(
+    let changed: Vec<Vec<u8>> = crate::commit::commit_index_listings::list_changed_index_paths(
         &context,
         repo.as_path(),
         indexes.commit_index.as_path(),

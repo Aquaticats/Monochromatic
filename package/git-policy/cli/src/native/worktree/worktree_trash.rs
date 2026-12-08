@@ -34,7 +34,7 @@
 
 use crate::foundation::diagnostic_log::debug;
 use crate::policy::path_bytes::path_bytes_of;
-use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_kind::{
     is_stand_in,
     is_subvolume_root,

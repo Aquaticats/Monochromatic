@@ -31,11 +31,11 @@
 //! ```
 
 use crate::foundation::diagnostic_log::warn;
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_identity::{
     ObjectId,
     identity_at,
-    open_root,
 };
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_ioctl::snapshot_create_at;
 use crate::worktree::add_timing_steps::{
     begin_step,

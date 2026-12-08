@@ -1,9 +1,9 @@
 //! Tests of the stage claim and the cleanup of stages an interrupted copy left behind.
 
 use super::*;
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 use crate::foundation::json_record::quote;
 use crate::foundation::private_storage::{
-    create_private_directory,
     take_directory_syncs,
     take_file_syncs,
 };
@@ -2435,7 +2435,7 @@ fn make_removable(container: &Path) {
 fn made_record_by_hand(
     claim: &Path,
     container: &Path,
-    object: crate::subvolume::fs_beneath::ObjectId,
+    object: crate::subvolume::fs_beneath_identity::ObjectId,
     written: std::time::SystemTime,
 ) -> PathBuf {
     let path: PathBuf = made_record_beside_claim(claim);
@@ -2767,7 +2767,7 @@ fn a_stage_another_object_took_the_name_of_is_left_alone() {
     let elsewhere: PathBuf = container.parent().expect("parent").join("moved-away");
     std::fs::rename(container.as_path(), elsewhere.as_path())
         .expect("the wrapper's object moved away");
-    crate::foundation::private_storage::create_private_directory(container.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("another directory at the name");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
     assert!(
@@ -2821,7 +2821,7 @@ fn a_stage_holding_a_persons_file_below_the_document_folder_is_kept() {
         killed_add_with_its_object_recorded("claim-add-person-below-claude");
     std::thread::sleep(std::time::Duration::from_millis(20));
     let notes: PathBuf = container.join(".claude/notes");
-    crate::foundation::private_storage::create_private_directory_all(notes.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(notes.as_path())
         .expect("a person's directory beside the trash");
     std::fs::write(notes.join("mine.txt"), b"a person's only copy").expect("a person's file");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
@@ -2848,7 +2848,7 @@ fn a_stage_the_wrapper_wrote_later_is_still_accounted_for() {
         killed_add_with_its_object_recorded("claim-add-wrappers-own");
     std::thread::sleep(std::time::Duration::from_millis(20));
     let trash: PathBuf = container.join(".claude/cli-git-trash").join("0".repeat(40));
-    crate::foundation::private_storage::create_private_directory_all(trash.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(trash.as_path())
         .expect("the trash the leave-out makes");
     std::fs::write(trash.join("set-aside"), b"a directory the leave-out moved")
         .expect("a set-aside entry");
@@ -3902,7 +3902,7 @@ fn a_plain_directory_is_not_taken_for_the_snapshot_a_kill_left() {
     // Another party's own directory at the name the record holds.
     crate::subvolume::fs_btrfs_ioctl::subvolume_destroy_at(container.as_path())
         .expect("the snapshot goes");
-    crate::foundation::private_storage::create_private_directory(container.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("a person's directory");
     std::fs::write(container.join("notes.txt"), b"a person's only copy").expect("a person's file");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");

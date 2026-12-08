@@ -10,10 +10,8 @@
 //!  failed index refresh.
 
 use super::*;
-use crate::subvolume::fs_beneath::{
-    identity_at,
-    open_root,
-};
+use crate::subvolume::fs_beneath_identity::identity_at;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::subvolume_test_support::{
     PlainPlatform,
     backdate,

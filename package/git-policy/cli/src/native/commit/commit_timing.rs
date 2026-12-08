@@ -27,10 +27,6 @@
 //! ```ts
 //! await appendFile(join(commonDir, 'monochromatic-git-policy-cli-commit-timing.jsonl'), JSON.stringify(timing) + '\n');
 //! ```
-
-/// How much of a command's total the record names,
-/// which the record's own methods answer with.
-pub use crate::commit::commit_accounting::Accounting;
 use crate::commit::commit_index_builds::IndexBuild;
 use crate::commit::commit_prepare_part_durations::PreparePart;
 /// Why this commit did not land,
@@ -41,10 +37,6 @@ use crate::commit::commit_stop_reason::CommitStopReason;
 use crate::commit::commit_timing_json_words::whole_milliseconds;
 /// Where the record goes and which service instance it belongs to.
 use crate::commit::commit_timing_place::Place;
-/// What the client did to hand one request to the service and get its answer,
-/// kept in a file of its own,
-/// re-exported where every caller of it already looks.
-pub use crate::commit::commit_timing_submit::SubmitTrace;
 /// The preparation's own work,
 /// by name,
 /// as its sites note it.
@@ -79,17 +71,6 @@ pub const TIMING_SCHEMA_VERSION: u32 = 1;
 /// Module tag for diagnostics,
 ///  which the append of this record reports a failure under.
 pub(crate) const TAG: &str = "commitTiming";
-
-/// What the client did to reach a service that speaks this release,
-/// with the waits that reaching cost,
-/// the words a waiting notice said of a foreign index holder,
-/// and the word this release writes for a service that announced no release.
-pub use crate::commit::commit_reach_trace::{
-    ReachTrace,
-    UNANNOUNCED,
-    holder_kind_after,
-    holder_kind_of,
-};
 
 /// What:
 ///  The phases of one wrapped commit,

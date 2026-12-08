@@ -139,27 +139,6 @@ pub struct InvocationCapture {
     /// Facts other than the base.
     pub layout: InvocationLayout,
 }
-
-/// What:
-///  The four answers of this capture that its callers name by this module,
-///  re-exported where they already look for them.
-/// Why:
-///  The questions moved to files of this subject's own,
-///  and a caller of `capture_invocation::` keeps its path,
-///  so the move changes no call site.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { resolveConclusionKind, resolveSymbolicHead } from './head-and-conclusion';
-/// export { resolveRefFormatWith } from './ref-storage-and-base';
-/// ```
-pub use crate::commit::capture_invocation_head_and_conclusion::{
-    resolve_conclusion_kind,
-    resolve_symbolic_head,
-};
-/// The ref storage backend read where a configuration snapshot cannot prove `files`,
-///  re-exported where every caller of it already looks.
-pub use crate::commit::capture_invocation_ref_storage_and_base::resolve_ref_format_with;
 /// What:
 ///  Captures every invocation fact except the preparation base,
 ///  before any Git mutation.

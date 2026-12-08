@@ -445,7 +445,7 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
     );
     // A century of wall clock is a step no machine is given, and the tree is still somebody's: no step takes it now.
     let a_century: Duration =
-        crate::foundation::scratch_location::SCRATCH_STALE_AFTER * (365 * 100);
+        crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER * (365 * 100);
     let swept_again: Vec<PathBuf> =
         sweep_drawn(template.common_dir.as_path(), SystemTime::now() + a_century);
     assert!(

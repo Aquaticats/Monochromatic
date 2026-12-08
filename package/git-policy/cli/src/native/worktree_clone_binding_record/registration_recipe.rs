@@ -28,10 +28,8 @@ use super::registration_removals::{
     remove_the_ref_store,
     remove_the_slot_pointer,
 };
-use crate::subvolume::fs_beneath::{
-    open_directory_at,
-    remove_at,
-};
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::worktree_clone_mount_protocol::RequestNonce;
 use std::ffi::OsStr;
 use std::io::Write as _;

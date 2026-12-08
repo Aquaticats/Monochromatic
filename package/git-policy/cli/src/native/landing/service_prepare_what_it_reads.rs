@@ -28,7 +28,7 @@ use crate::commit::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::commit::commit_index::list_unmerged_index_paths;
+use crate::commit::commit_index_listings::list_unmerged_index_paths;
 use crate::commit::commit_prepare_part_durations::PreparePartClock;
 use crate::commit::commit_transaction::{
     CommitInvocation,

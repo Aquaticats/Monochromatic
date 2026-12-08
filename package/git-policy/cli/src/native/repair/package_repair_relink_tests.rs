@@ -5,17 +5,9 @@
 
 use super::{
     NotTaken,
-    RELINK_REFERENCE,
     Reach,
-    RelinkEntry,
-    RelinkTool,
-    SearchPathOfTheAdd,
     WrittenRecord,
-    decode,
-    encode,
     hand_over_with,
-    item_of,
-    object_name_of,
 };
 use crate::foundation::iso_time::now_iso;
 use crate::landing::claim_time::ClaimTime;
@@ -38,6 +30,18 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     state_directory,
 };
 use crate::repair::package_repair_relink_hand_over::handed_over;
+use crate::repair::package_repair_relink_record::{
+    RELINK_REFERENCE,
+    RelinkEntry,
+    RelinkTool,
+    SearchPathOfTheAdd,
+    decode,
+    encode,
+};
+use crate::repair::package_repair_relink_work_item::{
+    item_of,
+    object_name_of,
+};
 use crate::repair::package_repair_report::{
     Finding,
     Outcome,

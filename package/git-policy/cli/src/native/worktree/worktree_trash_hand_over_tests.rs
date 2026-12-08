@@ -31,13 +31,15 @@ use crate::service::service_protocol_messages_and_name_checks::{
     ServiceMessage,
 };
 use crate::service::service_server_socket_binding::Bind;
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_identity::{
     ObjectId,
     identity_at,
     identity_of,
+};
+use crate::subvolume::fs_beneath_names::plain_components;
+use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
-    plain_components,
 };
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::testing::test_support::{

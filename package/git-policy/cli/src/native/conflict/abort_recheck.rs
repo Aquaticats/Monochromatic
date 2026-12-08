@@ -21,12 +21,10 @@
 //! const refusal = recheckBeforeTheCommand(); // a line for stderr, or nothing
 //! ```
 
-use crate::command::rule_linked_worktree::GuardedCommand;
-use crate::conflict::discard_audit::{
-    AuditOutcome,
-    record_audit,
-};
-use crate::repo_read::repository_facts::git_facts;
+use crate::command::the_guarded_commands::GuardedCommand;
+use crate::conflict::discard_audit::record_audit;
+use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;

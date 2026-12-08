@@ -568,7 +568,7 @@ fn the_report_is_built_on_the_runtime_it_is_awaited_on() {
     let mut context: GitContext = git_context();
     context
         .overlay
-        .extend(crate::repo_read::repo_read_hook::switch_off());
+        .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
     let (code, stdout, stderr) = crate::foundation::lazy_runtime::run_on_runtime(async {
         return exit_parts(
             doctor_action_with_section(&context, repo.as_path(), None, &no_filesystem_section)

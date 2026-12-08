@@ -38,7 +38,7 @@ use crate::foundation::path_bytes_in_records::{
     hex_of_path,
     path_of_hex,
 };
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::worktree_copying::worktree_copy_atomic_write::write_atomic_unsynced;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_journal::{

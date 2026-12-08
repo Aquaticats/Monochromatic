@@ -28,7 +28,7 @@
 //! const oid = await amended.rebuiltOnto({ context, cwd, scratch, signing }, tree, parent);
 //! ```
 
-use crate::commit::commit_index::write_private_tree;
+use crate::commit::commit_index_listings::write_private_tree;
 use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,

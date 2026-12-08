@@ -44,11 +44,8 @@ use crate::invocation::forwarding::{
     ChildOutcome,
     exit_code,
 };
-/// The caller's own command-line configuration,
-/// as the variables the child reads.
-pub use crate::lfs::lfs_command_line_configuration::child_configuration_variables;
 /// The hosts a text names.
-use crate::lfs::lfs_output_mask::hosts_in;
+use crate::lfs::lfs_output_mask_url_parts::hosts_in;
 /// The program lookup.
 use crate::lfs::lfs_pre_push::find_program;
 /// The folders searched and the refusal that names them.
@@ -90,7 +87,7 @@ use crate::lfs::lfs_upload_explanations::{
     stopped_upload_words,
 };
 /// What to upload.
-use crate::lfs::lfs_upload_plan::UploadPlan;
+use crate::lfs::lfs_upload_plan_itself::UploadPlan;
 use crate::push::auto_push_single_flight::PushGit;
 use crate::push::bounded_push::run_bounded_push_naming;
 /// The grace a stopped child gets,

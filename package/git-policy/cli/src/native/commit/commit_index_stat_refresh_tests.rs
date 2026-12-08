@@ -5,7 +5,7 @@
 //! and a Git that cannot start is answered without a failure.
 
 use super::*;
-use crate::commit::commit_index_stat_staleness::WorktreeStaging;
+use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
 use crate::testing::test_support::{
     fixture,
     git,

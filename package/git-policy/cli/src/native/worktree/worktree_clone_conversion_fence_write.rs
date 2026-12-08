@@ -19,7 +19,7 @@
 //! ```
 
 use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,

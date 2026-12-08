@@ -318,7 +318,7 @@ fn settle_where_a_push_that_was_made_is_kept(
         work_dir,
         crate::landing::work_item_state_directories_and_claim_names::DONE,
     );
-    if crate::foundation::private_storage::create_private_directory_all(done.as_path()).is_err() {
+    if crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(done.as_path()).is_err() {
         return;
     }
     let _settled: std::io::Result<()> =

@@ -57,7 +57,7 @@ mod other {
         pub carried: Option<PathBuf>,
         /// The object that destination names now,
         /// when a rung put its own there.
-        pub placed: Option<crate::subvolume::fs_beneath::ObjectId>,
+        pub placed: Option<crate::subvolume::fs_beneath_identity::ObjectId>,
     }
 
     /// Prepare nothing.
@@ -83,7 +83,9 @@ mod other {
     impl Ladder {
         /// No destination was made before real Git on this system,
         /// so the lifecycle reserves its own.
-        pub fn destination_identity(&self) -> Option<crate::subvolume::fs_beneath::ObjectId> {
+        pub fn destination_identity(
+            &self
+        ) -> Option<crate::subvolume::fs_beneath_identity::ObjectId> {
             return None;
         }
 

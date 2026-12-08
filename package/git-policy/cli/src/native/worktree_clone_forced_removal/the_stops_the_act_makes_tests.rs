@@ -36,12 +36,14 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 };
 use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     StoppedUnit,
-    TheUnitsStateAfterTheLastSignal,
     TheUnitsStop,
     UnitNotStopped,
-    the_state_a_read_answered,
 };
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::process::the_units_state_after_the_last_signal::{
+    TheUnitsStateAfterTheLastSignal,
+    the_state_a_read_answered,
+};
 use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
 use crate::testing::a_journal_socket_of_a_control::{
     a_socket_name,

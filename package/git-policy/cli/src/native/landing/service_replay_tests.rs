@@ -10,7 +10,7 @@ use super::*;
 use crate::commit::commit_transaction::TransactionStop;
 use crate::landing::service_messages_what_a_failure_gives_a_person::DENYLIST;
 use crate::landing::service_replay_the_word_pass::toplevel_of;
-use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_events_kinds::PolicyEvent;
 use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
 use crate::testing::test_support::{
     fixture,

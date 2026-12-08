@@ -93,7 +93,8 @@ impl RemoveOperations for Stand {
         held: &Held,
     ) -> Result<(), String> {
         std::fs::remove_dir_all(
-            crate::subvolume::fs_beneath::handle_path(&held.parent).join(held.name.as_os_str()),
+            crate::subvolume::fs_beneath_names::handle_path(&held.parent)
+                .join(held.name.as_os_str()),
         )
         .map_err(|error: std::io::Error| {
             return error.to_string();
@@ -445,7 +446,7 @@ fn the_queue_names_the_relink_of_a_worktree_the_removal_is_about() {
     let work: PathBuf = common_dir.join(crate::landing::work_item_record::WORK_DIRECTORY);
     let pending: PathBuf =
         work.join(crate::landing::work_item_state_directories_and_claim_names::PENDING);
-    crate::foundation::private_storage::create_private_directory_all(pending.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(pending.as_path())
         .expect("the queue");
     let item: crate::landing::work_item_record::WorkItem =
         crate::landing::work_item_record::WorkItem {
@@ -564,7 +565,7 @@ fn a_record_that_names_no_name_keeps_what_it_cannot_account_for() {
     let work: PathBuf = common_dir.join(crate::landing::work_item_record::WORK_DIRECTORY);
     let pending: PathBuf =
         work.join(crate::landing::work_item_state_directories_and_claim_names::PENDING);
-    crate::foundation::private_storage::create_private_directory_all(pending.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(pending.as_path())
         .expect("the queue");
     // What: the relink record the add queues for this worktree, whose payload names tools and no path.
     // Why:  the queue says a writer may run there, and nothing in it says which names that writer writes.

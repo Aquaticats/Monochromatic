@@ -23,13 +23,13 @@
 //! ```
 
 use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 use crate::repo_read::repo_read_tree::{
     FlatEntry,
     flatten_tree,
 };
-use crate::subvolume::subvolume_index::StatFields;
+use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_clone_conversion_fence::Fence;
 use crate::worktree::worktree_clone_partial_index::fields_the_source_recorded;

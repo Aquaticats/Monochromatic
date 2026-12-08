@@ -121,7 +121,7 @@ impl StagingCalls for LiveStagingCalls {
         let cache_id: u64 =
             mount_id_of(cache).map_err(|error| return refused(StagingCall::Bind, error))?;
         let opened: std::fs::File =
-            crate::subvolume::fs_beneath::open_directory_crossing_one_mount(cache, name)
+            crate::subvolume::fs_beneath_open::open_directory_crossing_one_mount(cache, name)
                 .map_err(|error| return refused(StagingCall::OpenBind, error))?;
         let opened_id: u64 =
             mount_id_of(&opened).map_err(|error| return refused(StagingCall::OpenBind, error))?;
@@ -324,7 +324,7 @@ impl StagingCalls for LiveStagingCalls {
         cache: &std::fs::File,
         name: &OsStr,
     ) -> Result<std::fs::File, StagingCallRefusal> {
-        return crate::subvolume::fs_beneath::open_directory_crossing_one_mount(cache, name)
+        return crate::subvolume::fs_beneath_open::open_directory_crossing_one_mount(cache, name)
             .map_err(|error| return refused(StagingCall::OpenBind, error));
     }
 

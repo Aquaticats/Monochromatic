@@ -285,7 +285,11 @@ pub fn read_cached_text(
         return None;
     }
     let bytes: Vec<u8> =
-        crate::foundation::private_storage::read_regular_file(path.as_path(), 4096).ok()?;
+        crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+            path.as_path(),
+            4096,
+        )
+        .ok()?;
     let rest: &[u8] = bytes.strip_prefix(file_tag(kind).as_bytes())?;
     let rest_after_identity: &[u8] = rest.strip_prefix(identity.text.as_bytes())?;
     let text: &[u8] = rest_after_identity.strip_prefix(b"\n")?;
@@ -335,7 +339,7 @@ pub fn store_cached_text(
         );
         return;
     }
-    if let Err(error) = crate::foundation::private_storage::create_private_directory(directory)
+    if let Err(error) = crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(directory)
         && error.kind() != std::io::ErrorKind::AlreadyExists
     {
         debug(

@@ -608,7 +608,7 @@ fn stopping_a_renewal_whose_task_cannot_end_returns_at_the_ceiling() {
         ClaimRenewal::driven_with_stop_ceiling(renewer, &driver, SHORT_STOP_CEILING);
     // Every thread the blocking pool may have is kept busy, then the task is asked to renew: its job waits for a thread.
     let workers: usize = match crate::foundation::lazy_runtime::built_flavor() {
-        Some(crate::foundation::lazy_runtime::BuiltFlavor::MultiThread {
+        Some(crate::foundation::what_a_built_runtime_is::BuiltFlavor::MultiThread {
             workers,
         }) => workers,
         _ => 1,
@@ -669,7 +669,7 @@ fn dropping_a_renewal_leaves_its_task_to_end_without_waiting_for_it() {
     let endings: TaskEndings = renewal.endings();
     // Every thread the blocking pool may have is kept busy, then the task is asked to renew: its job waits for a thread.
     let workers: usize = match crate::foundation::lazy_runtime::built_flavor() {
-        Some(crate::foundation::lazy_runtime::BuiltFlavor::MultiThread {
+        Some(crate::foundation::what_a_built_runtime_is::BuiltFlavor::MultiThread {
             workers,
         }) => workers,
         _ => 1,

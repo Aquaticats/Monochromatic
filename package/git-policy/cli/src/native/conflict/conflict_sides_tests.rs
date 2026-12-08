@@ -13,11 +13,13 @@
 //! ```
 
 use super::{
+    fresh_saved_directory,
+    stamp,
+};
+use crate::conflict::conflict_side_state::{
     Operation,
     conflicted_paths,
-    fresh_saved_directory,
     operation_in_progress,
-    stamp,
 };
 use crate::repo_read::repo_read_index::IndexEntry;
 use crate::testing::test_support::{

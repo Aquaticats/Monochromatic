@@ -16,10 +16,10 @@
 //! await runShadowGit({ gitPath, shadowPath, args: ['rev-parse', 'HEAD'] });
 //! ```
 
+/// Tree removal.
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 /// Debug diagnostics.
 use crate::foundation::diagnostic_log::debug;
-/// Tree removal.
-use crate::foundation::private_storage::remove_tree;
 /// The fail-closed recovery failure.
 use crate::transaction::recovery_error::{
     RecoveryError,

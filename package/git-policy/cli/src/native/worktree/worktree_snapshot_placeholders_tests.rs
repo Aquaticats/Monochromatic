@@ -9,11 +9,11 @@
 //! which a snapshot shows as stand-ins.
 
 use super::*;
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_identity::{
     identity_at,
     identity_of,
-    open_root,
 };
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_ioctl::{
     snapshot_create_at,
     subvolume_create_at,

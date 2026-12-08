@@ -44,11 +44,6 @@ use crate::invocation::child_environment::{
     environment_home,
     environment_value,
 };
-/// The notes the doctor's action gains on standard error at its end.
-pub use crate::invocation::management_action_notes::{
-    with_earlier_batches_note,
-    with_units_note,
-};
 use crate::invocation::management_arguments::{
     MANAGEMENT_HELP,
     ManagementAction,
@@ -70,8 +65,8 @@ use crate::invocation::management_service_repository_selection::{
 use crate::invocation::management_service_settle_earlier_batches::plan_settle_earlier_batches;
 use crate::invocation::management_service_stop::plan_service_stop;
 use crate::invocation::management_service_stop_units_of_removed_worktrees::plan_stop_units_of_removed_worktrees;
-use crate::invocation::real_git::{
-    ResolutionInputs,
+use crate::invocation::real_git::ResolutionInputs;
+use crate::invocation::real_git_resolution::{
     ResolvedGit,
     resolve_real_git,
 };

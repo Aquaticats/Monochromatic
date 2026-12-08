@@ -378,7 +378,7 @@ pub fn write(
     held: &Held,
 ) -> std::io::Result<()> {
     let folder: PathBuf = directory_of(git_dir);
-    crate::foundation::private_storage::create_private_directory_all(folder.as_path())?;
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())?;
     let staged: PathBuf = folder.join(format!("{}.{TEMPORARY_EXTENSION}", held.seq));
     let _stale = std::fs::remove_file(staged.as_path());
     crate::foundation::private_storage::write_private_file(
@@ -387,7 +387,7 @@ pub fn write(
     )?;
     let record: PathBuf = path_of(git_dir, held.seq);
     std::fs::rename(staged.as_path(), record.as_path())?;
-    return crate::foundation::private_storage::sync_directory(folder.as_path());
+    return crate::foundation::a_record_made_durable_with_a_sync::sync_directory(folder.as_path());
 }
 
 /// What:

@@ -25,12 +25,12 @@ use crate::command::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
 };
-use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 use crate::policy::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
 };
-use crate::repo_read::repository_facts_abort_discard::{
+use crate::repo_read::the_facts_a_repository_reads::{
     AbortDiscard,
     DiscardBaseline,
 };

@@ -33,7 +33,7 @@ use super::support::{
     git,
     repository,
 };
-use git_policy_cli::foundation::lazy_runtime::SLOW_BUILD_VARIABLE;
+use git_policy_cli::foundation::the_build_of_the_process_runtime::SLOW_BUILD_VARIABLE;
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use std::ffi::OsStr;
 use std::path::{

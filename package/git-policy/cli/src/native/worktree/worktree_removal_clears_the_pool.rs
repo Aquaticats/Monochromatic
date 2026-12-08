@@ -46,11 +46,11 @@
 //! clearThePoolOfARemovedWorktree({ commonDir, gitDir }); // never throws
 //! ```
 
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::foundation::private_storage::remove_tree;
 use crate::service::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone;
 use crate::shadow::shadow_pool::pool_root_for;
 use std::path::{

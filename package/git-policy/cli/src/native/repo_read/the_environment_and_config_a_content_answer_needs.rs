@@ -83,11 +83,12 @@ pub(crate) fn content_config_is_plain(
     scope: &ScopeEnvironment,
 ) -> Option<bool> {
     let path: PathBuf = layout.common_dir.join("config");
-    let bytes: Vec<u8> = crate::foundation::private_storage::read_regular_file(
-        path.as_path(),
-        CONFIG_TEXT_LIMIT as u64,
-    )
-    .ok()?;
+    let bytes: Vec<u8> =
+        crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+            path.as_path(),
+            CONFIG_TEXT_LIMIT as u64,
+        )
+        .ok()?;
     let entries = parse_config_text(bytes.as_slice())?;
     if !entries_avoid_keys(
         entries.as_slice(),

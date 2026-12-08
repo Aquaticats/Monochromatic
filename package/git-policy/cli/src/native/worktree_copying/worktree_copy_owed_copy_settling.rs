@@ -85,7 +85,7 @@ pub(super) fn settle_unfilled(
     reason: &str,
     another_attempt: crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::AnotherAttempt,
 ) -> Result<Option<String>, WorktreeCopyError> {
-    let identity: Option<crate::subvolume::fs_beneath::ObjectId> =
+    let identity: Option<crate::subvolume::fs_beneath_identity::ObjectId> =
         path_identity(add.destination.as_path());
     // The record comes before the claim is settled, so a command killed between the two leaves the record
     // and the claim that names it: every later command still names this worktree and the reason it is

@@ -12,14 +12,14 @@
 //! // const root = await mkdtemp(join(tmpdir(), 'native-')); await git(root, ['init']);
 //! ```
 
+use crate::command::command_options::parse_options;
 /// Tokenizer types used by the shared synthetic table and the table oracles.
-use crate::command::command_options::{
+use crate::command::command_options_types::{
     Arity,
     DEFAULT_MODE,
     OptionError,
     OptionSpec,
     ParsedOptions,
-    parse_options,
     row,
 };
 /// The real Git path and fixture removal are shared with the wrapper's unit tests unchanged.

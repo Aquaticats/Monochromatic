@@ -34,19 +34,19 @@ use crate::lfs::lfs_upload::{
     run_upload_bounded,
     run_upload_bounded_awaiting,
 };
-use crate::lfs::lfs_upload_plan::{
+use crate::lfs::lfs_upload_plan::plan_upload;
+/// The same plan,
+/// worked out with every wait on the runtime.
+use crate::lfs::lfs_upload_plan_awaiting::plan_upload_awaiting;
+use crate::lfs::lfs_upload_plan_itself::UploadPlan;
+use crate::lfs::lfs_upload_settings::{
     GitQuery,
     GitQueryAwaiting,
     PlanError,
     Settings,
-    UploadPlan,
-    plan_upload,
     read_settings,
     read_settings_awaiting,
 };
-/// The same plan,
-/// worked out with every wait on the runtime.
-use crate::lfs::lfs_upload_plan_awaiting::plan_upload_awaiting;
 use crate::push::auto_push_single_flight::{
     PushGit,
     git_command,

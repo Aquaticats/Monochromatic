@@ -40,7 +40,7 @@
 //! const layout: RepoLayout | undefined = readLayout({ globalPrefix, overlay }); // undefined: ask Git
 //! ```
 
-use crate::foundation::private_storage::read_regular_file;
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::repo_read::repo_read_config_scan::{
     ScopeEnvironment,
     discovery_key,
@@ -65,15 +65,10 @@ use crate::repo_read::repo_read_layout_disk_and_directory_facts::{
     owned_by_current_user,
     small_file,
 };
-pub use crate::repo_read::repo_read_layout_environment_rules::{
-    WRAPPER_ENVIRONMENT_PREFIX,
-    env_config_avoids,
-};
 pub(crate) use crate::repo_read::repo_read_layout_environment_rules::{
     effective_environment,
     environment_is_plain,
 };
-pub use crate::repo_read::repo_read_layout_git_entry_and_head::dot_git_target;
 use crate::repo_read::repo_read_layout_git_entry_and_head::head_is_valid;
 use crate::repo_read::repo_read_layout_repository_format::{
     WORKTREE_CONFIG_NAME,
@@ -81,7 +76,6 @@ use crate::repo_read::repo_read_layout_repository_format::{
     without_false_bare,
     worktree_entries,
 };
-pub use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::the_switch_that_turns_the_answers_off::enabled;
 /// The repository shape Git answered for this invocation.
 use std::ffi::OsString;

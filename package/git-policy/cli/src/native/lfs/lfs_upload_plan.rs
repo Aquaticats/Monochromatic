@@ -64,18 +64,6 @@ use crate::lfs::lfs_upload_plan_arguments::{
     unique_refs,
     uploads_nothing,
 };
-pub use crate::lfs::lfs_upload_settings::{
-    GitQuery,
-    GitQueryAwaiting,
-    PlanError,
-    Query,
-    QueryAwaiting,
-    Settings,
-    read_settings,
-    read_settings_awaiting,
-    resolve_push_remote,
-    settings_from_snapshot,
-};
 /// The configuration the plan reads.
 use crate::lfs::lfs_upload_settings::{
     current_branch,
@@ -86,11 +74,6 @@ use std::ffi::OsString;
 /// Locations.
 use std::path::Path;
 
-/// What an upload sends,
-/// re-exported under the path this file had for it,
-/// so the callers that name the plan here keep compiling.
-pub use crate::lfs::lfs_upload_plan_itself::UploadPlan;
-
 /// The source of one refspec,
 /// and the refs a pattern of it names,
 /// which `lfs_upload_refspecs.rs` owns.
@@ -100,9 +83,6 @@ use crate::lfs::lfs_upload_refspecs::{
     list,
     refspec_source,
 };
-
-/// The server an upload is connected to.
-pub use crate::lfs::lfs_upload_plan_destination::lfs_server_of;
 
 /// What:
 ///  What to upload for a push,

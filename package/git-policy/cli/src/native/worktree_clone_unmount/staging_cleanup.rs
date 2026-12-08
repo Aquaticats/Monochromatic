@@ -37,10 +37,8 @@ use super::staging_folder_name::{
     staging_folder_name,
     staging_record_name,
 };
-use crate::subvolume::fs_beneath::{
-    open_directory_at,
-    remove_at,
-};
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::ffi::OsString;
@@ -395,7 +393,7 @@ pub fn make_staging_folder(
 ) -> Result<bool, String> {
     let name: OsString = OsString::from(staging_folder_name(guid));
     let made: std::io::Result<bool> =
-        crate::subvolume::fs_beneath::make_directory_at(cache, name.as_os_str(), 0o700);
+        crate::subvolume::fs_beneath_entries::make_directory_at(cache, name.as_os_str(), 0o700);
     return match made {
         Ok(made_now) => Ok(made_now),
         Err(error) => {

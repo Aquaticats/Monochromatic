@@ -2269,16 +2269,17 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
         tries: 0,
         transport: false,
     };
-    let plan: crate::lfs::lfs_upload_plan::UploadPlan = crate::lfs::lfs_upload_plan::UploadPlan {
-        remotes: vec![std::ffi::OsString::from("origin")],
-        refs: vec![std::ffi::OsString::from("main")],
-        everything: false,
-        submodules: false,
-        full_scan: false,
-        confirmed_tracking_refs: Vec::new(),
-        objects: None,
-        lfs_server: None,
-    };
+    let plan: crate::lfs::lfs_upload_plan_itself::UploadPlan =
+        crate::lfs::lfs_upload_plan_itself::UploadPlan {
+            remotes: vec![std::ffi::OsString::from("origin")],
+            refs: vec![std::ffi::OsString::from("main")],
+            everything: false,
+            submodules: false,
+            full_scan: false,
+            confirmed_tracking_refs: Vec::new(),
+            objects: None,
+            lfs_server: None,
+        };
     // The lookup of `git-lfs` takes the first `PATH` of the environment, so the stand-in's directory replaces the inherited one.
     let mut git: crate::push::auto_push_single_flight::PushGit = handlers.push_git(&item);
     git.environment.retain(|(name, _)| {

@@ -340,7 +340,7 @@ fn a_held_record_that_is_a_named_pipe_is_answered_at_once() {
         "{}-{OID}",
         crate::landing::work_item_kinds_and_their_names::WorkKind::Push.name()
     ));
-    crate::subvolume::subvolume_sync_attrs::make_fifo(record.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(record.as_path(), 0o600)
         .expect("a named pipe where a held record goes");
     let inside: PathBuf = work.clone();
     let answered = crate::testing::test_support::finished_within(move || {

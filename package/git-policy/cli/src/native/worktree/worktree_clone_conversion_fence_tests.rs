@@ -3,7 +3,7 @@
 //! and which untracked attributes file above a tracked path refuses the rung.
 
 use super::*;
-use crate::subvolume::subvolume_index::StoredStat;
+use crate::subvolume::subvolume_index_rewrite_contract::StoredStat;
 use crate::testing::test_support::{
     fixture,
     remove,

@@ -19,7 +19,7 @@ use super::support::{
     scene,
 };
 use super::*;
-use crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
+use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
 use crate::testing::recording_git::{
     recorded_starts,
     recording_context,

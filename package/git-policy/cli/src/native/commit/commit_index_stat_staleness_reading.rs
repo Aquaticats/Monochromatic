@@ -24,7 +24,7 @@ use crate::commit::commit_index_stat_staleness_walk::{
     walk_in_slices,
     workers_for,
 };
-use crate::foundation::private_storage::{
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,
     read_regular_file,
 };

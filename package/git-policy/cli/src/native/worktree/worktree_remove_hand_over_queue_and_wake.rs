@@ -507,7 +507,7 @@ pub fn requeue_removals_an_earlier_release_refused(common_dir: &Path) -> Vec<Str
             ..item.clone()
         };
         let pending: PathBuf = state_directory(work.as_path(), PENDING);
-        if crate::foundation::private_storage::create_private_directory_all(pending.as_path())
+        if crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(pending.as_path())
             .is_err()
         {
             continue;

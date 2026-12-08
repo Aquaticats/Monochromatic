@@ -64,10 +64,10 @@ use crate::index::index_reset_worktree_stat_carried::{
 use crate::index::index_reset_worktree_stat_source::WorktreeStat;
 /// The index paths a caller hands the landing.
 use crate::landing::service_land_follow::index_reset::IndexPaths;
-/// The object hash the file is written in.
-use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The length of one object name in the repository's hash.
 use crate::repo_read::repo_read_object::name_length;
+/// The object hash the file is written in.
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// One entry of the commit's tree.
 use crate::repo_read::repo_read_tree::FlatEntry;
 /// The Git context the worktree's attributes are read in,
@@ -132,7 +132,7 @@ fn reset_file(
     // const source = new LandingStat(root, target, stamp, new Cell(0));
     // ```
     let root: std::fs::File =
-        crate::subvolume::fs_beneath::open_root(around.layout.worktree_root.as_path()).ok()?;
+        crate::subvolume::fs_beneath_open::open_root(around.layout.worktree_root.as_path()).ok()?;
     let environment: crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment =
         crate::worktree::worktree_clean_content_attribute_sources::for_context(git);
     let target: crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget<'_> =

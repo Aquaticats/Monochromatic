@@ -32,12 +32,10 @@
 //! ```
 
 use crate::command::command_clean_nested_repositories::repositories_beneath;
-use crate::subvolume::fs_beneath::{
-    entry_metadata_at,
-    open_root,
-    plain_components,
-};
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
+use crate::subvolume::fs_beneath_entries::entry_metadata_at;
+use crate::subvolume::fs_beneath_names::plain_components;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,

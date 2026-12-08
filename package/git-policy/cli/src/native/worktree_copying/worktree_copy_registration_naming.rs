@@ -24,7 +24,7 @@ use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::worktree::worktree_add_binding::resolve_lexically;
 use std::path::{
     Path,

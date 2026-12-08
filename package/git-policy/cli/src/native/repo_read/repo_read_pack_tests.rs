@@ -119,7 +119,7 @@ fn packed_repository(root: &std::path::Path) -> (std::path::PathBuf, Vec<Vec<u8>
         .map(|line| {
             return crate::repo_read::repo_read_object::from_hex(
                 line.as_bytes(),
-                crate::repo_read::repo_read_layout::ObjectFormat::Sha1,
+                crate::repo_read::repo_read_object_format::ObjectFormat::Sha1,
             )
             .expect("name");
         })

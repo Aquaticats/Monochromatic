@@ -470,7 +470,7 @@ fn install_all(
     // ```ts
     // const proven = identityOf(destinationRoot);
     // ```
-    let proven: Option<crate::subvolume::fs_beneath::ObjectId> =
+    let proven: Option<crate::subvolume::fs_beneath_identity::ObjectId> =
         crate::worktree::worktree_add_binding_registration_path::path_identity(destination_root);
     let preflight: Preflight = preflight_destination(stage_root, destination_root, entries, claim)?;
     let absent: BTreeSet<Vec<u8>> = preflight.absent;

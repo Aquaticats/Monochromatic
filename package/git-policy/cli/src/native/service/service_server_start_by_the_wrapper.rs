@@ -404,10 +404,10 @@ pub(crate) fn start_the_server_of(host: &ServiceHost) -> Result<(), ClientFailur
 ///
 /// The folder could not be made private.
 fn make_the_folder_private(folder: &Path) -> std::io::Result<()> {
-    crate::foundation::private_storage::create_private_directory_all(folder)?;
-    return crate::foundation::private_storage::protect_path(
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder)?;
+    return crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::protect_path(
         folder,
-        crate::foundation::private_storage::PRIVATE_DIRECTORY_MODE,
+        crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_DIRECTORY_MODE,
     );
 }
 

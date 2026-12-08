@@ -132,7 +132,7 @@ use std::os::unix::ffi::OsStringExt;
 // A control of this store names the work directory of a Git directory and reads a note's refusals,
 // which the reading of the store hands it through this module's glob import.
 #[cfg(test)]
-use crate::foundation::private_storage::ReadRefusal;
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
 #[cfg(test)]
 use crate::landing::work_item_record::WORK_DIRECTORY;
 

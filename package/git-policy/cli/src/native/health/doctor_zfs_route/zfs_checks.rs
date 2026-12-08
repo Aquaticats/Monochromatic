@@ -52,48 +52,6 @@
 use super::check_outcome::CheckOutcome;
 /// One report per dataset of the route.
 use super::check_outcome::CheckReport;
-/// One dataset against the properties its role requires.
-pub use super::zfs_checks_dataset_properties::check_dataset;
-/// One dataset's facts,
-/// and the check its role requires.
-pub use super::zfs_checks_dataset_roles::{
-    DatasetFacts,
-    DatasetRole,
-};
-/// The encryption key of each dataset,
-/// and every clone's attach properties.
-pub use super::zfs_checks_key_and_clones::{
-    check_clone_properties,
-    check_key,
-};
-/// The numbers and words the kernel and the design fix.
-pub use super::zfs_checks_limits::{
-    CANMOUNT_OFF,
-    CANMOUNT_PROPERTY,
-    ENCRYPTION_OFF,
-    FILESYSTEM_OBJECT_SET,
-    FLAG_OFF,
-    KEY_UNAVAILABLE,
-    LEGACY_MOUNTPOINT,
-    NOT_FOUND_ERRNO,
-};
-/// The device the route reads the pool through,
-/// the module layout's verdict and the pool itself.
-pub use super::zfs_checks_machine_prerequisites::{
-    AbiFacts,
-    DeviceFacts,
-    DeviceState,
-    PoolFacts,
-    check_abi,
-    check_device,
-    check_pool,
-};
-/// Any value a read of one dataset answers with,
-/// and the rule that reads a failed read.
-pub use super::zfs_checks_reading::{
-    Reading,
-    reading_of,
-};
 /// What:
 ///  One report per dataset of the route,
 ///  each named by its role.

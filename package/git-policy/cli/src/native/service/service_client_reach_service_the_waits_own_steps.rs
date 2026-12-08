@@ -24,7 +24,7 @@
 //! const { stream, version } = await reach(config, notices, announced, trace, serviceSeen);
 //! ```
 
-use crate::commit::commit_timing::ReachTrace;
+use crate::commit::commit_reach_trace::ReachTrace;
 use crate::landing::service_messages_of_a_wait_for_the_service::starting_notice;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::landing::service_messages_the_failures_a_person_can_meet::{

@@ -40,7 +40,7 @@ use crate::candidate::candidate_object::{
 use crate::candidate::candidate_prediction::PushedScope;
 use crate::candidate::scanner_test_support::rules_file;
 use crate::policy::event_path::EventPath;
-use crate::policy::policy_forbidden_strings::FORBIDDEN_STRING_CODE;
+use crate::policy::policy_forbidden_strings_scan_outcomes::FORBIDDEN_STRING_CODE;
 use crate::testing::test_support::git_text;
 use std::path::{
     Path,

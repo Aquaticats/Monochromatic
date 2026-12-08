@@ -3,7 +3,7 @@
 //!  and every kind of entry that Git could resolve is reported as maybe present.
 
 use super::*;
-use crate::commit::capture_invocation::resolve_conclusion_kind;
+use crate::commit::capture_invocation_head_and_conclusion::resolve_conclusion_kind;
 use crate::repo_read::ref_files::tests::{
     Probe,
     probe,

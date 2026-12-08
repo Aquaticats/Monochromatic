@@ -10,9 +10,9 @@
 
 use super::*;
 use crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
-use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::subvolume::subvolume_index::StatFields;
+use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::testing::test_support::{
     git,
     git_context,

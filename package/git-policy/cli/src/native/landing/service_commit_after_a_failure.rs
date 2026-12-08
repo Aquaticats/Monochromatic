@@ -38,7 +38,7 @@ use crate::landing::service_prepare_ready_shapes::{
     Ready,
 };
 use crate::landing::service_pruned::the_objects_it_names_are_gone;
-use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_events_kinds::PolicyEvent;
 use crate::service::service_client_settings_and_watches::ClientConfig;
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use std::path::{

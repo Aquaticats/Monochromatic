@@ -27,7 +27,7 @@
 //! ```
 
 use crate::foundation::parallel_budget::TheHostOfABatch;
-use crate::foundation::parallel_runner_on_the_runtime::OrderedRunError;
+use crate::foundation::what_a_failed_run_says_to_a_person::OrderedRunError;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_round::{
     Assignment,

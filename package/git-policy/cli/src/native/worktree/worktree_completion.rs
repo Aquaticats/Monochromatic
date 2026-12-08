@@ -82,7 +82,7 @@ fn write_prepared(
     let mut file: std::fs::File = options.open(prepared)?;
     file.write_all(bytes)?;
     drop(file);
-    return crate::foundation::private_storage::protect_path(prepared, mode);
+    return crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::protect_path(prepared, mode);
 }
 
 /// What:

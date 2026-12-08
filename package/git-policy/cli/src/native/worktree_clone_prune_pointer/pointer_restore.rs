@@ -31,10 +31,8 @@ use crate::foundation::publishing_entries_in_one_open_folder::{
     rename_entry_replacing,
     sync_folder,
 };
-use crate::subvolume::fs_beneath::{
-    entry_metadata_at,
-    open_root,
-};
+use crate::subvolume::fs_beneath_entries::entry_metadata_at;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::worktree_clone_prune_pointer::pointer_state::PointerSite;
 use std::ffi::OsStr;
 use std::path::Path;

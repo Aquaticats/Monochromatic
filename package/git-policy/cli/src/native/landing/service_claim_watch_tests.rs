@@ -521,7 +521,7 @@ fn a_note_that_is_a_named_pipe_is_answered_at_once_and_left_where_it_is() {
     let store: PathBuf = root.join("journal").join(WATCH_DIRECTORY);
     std::fs::create_dir_all(store.as_path()).expect("the store");
     let stalled: PathBuf = store.join(format!("stalled.{WATCH_EXTENSION}"));
-    crate::subvolume::subvolume_sync_attrs::make_fifo(stalled.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(stalled.as_path(), 0o600)
         .expect("a named pipe at a note's name");
     let Some((watch, entries)): Option<(ClaimWatch, Vec<Captured>)> =
         restored_within(store.as_path())
@@ -688,7 +688,7 @@ fn a_note_written_where_a_named_pipe_holds_the_first_name_answers_at_once() {
     let store: PathBuf = root.join("journal").join(WATCH_DIRECTORY);
     std::fs::create_dir_all(store.as_path()).expect("the store");
     let taken: PathBuf = store.join(watch_name(git_dir.as_path(), 0));
-    crate::subvolume::subvolume_sync_attrs::make_fifo(taken.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(taken.as_path(), 0o600)
         .expect("a named pipe at the note's first name");
     let (asked_store, asked_git_dir): (PathBuf, PathBuf) = (store.clone(), git_dir.clone());
     let answered: Option<()> = answered_within(PATIENCE, move || {

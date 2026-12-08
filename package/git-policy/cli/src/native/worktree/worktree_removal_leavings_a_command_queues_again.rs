@@ -42,7 +42,7 @@ use crate::landing::service_work::{
     work_directory,
 };
 use crate::landing::work_item_queued_ids::queued_ids;
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
 };

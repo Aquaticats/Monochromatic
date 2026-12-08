@@ -13,9 +13,9 @@
 //! const snapshot = await stageIgnoredSnapshot({ sourceRoot, destinationRoot, registeredRoots, gitPath });
 //! ```
 
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::json_record::quote;
-use crate::foundation::private_storage::create_private_directory;
 use crate::foundation::random_id::random_uuid;
 use crate::transaction::transaction_git::GitContext;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;

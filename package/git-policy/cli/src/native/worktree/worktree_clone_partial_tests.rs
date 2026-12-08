@@ -6,7 +6,7 @@
 //! and it takes the worktree's name only after that write.
 
 use super::*;
-use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_clone_exchange::clone_file;
 use crate::testing::test_support::{
     git,
@@ -249,9 +249,9 @@ fn dirty_repository(root: &Path) -> Dirty {
 fn target_of(dirty: &Dirty) -> Target {
     let hash_length: usize = dirty.source.clean.hash_length;
     let format = if hash_length == 32 {
-        crate::repo_read::repo_read_layout::ObjectFormat::Sha256
+        crate::repo_read::repo_read_object_format::ObjectFormat::Sha256
     } else {
-        crate::repo_read::repo_read_layout::ObjectFormat::Sha1
+        crate::repo_read::repo_read_object_format::ObjectFormat::Sha1
     };
     let commit: String = head_commit(
         dirty.admin.as_path(),
@@ -760,7 +760,7 @@ fn a_staged_path_among_the_clones_is_refused() {
                     path: path.as_bytes().to_vec(),
                     flags: 0,
                     mode: 0o100_644,
-                    stored: crate::subvolume::subvolume_index::StoredStat {
+                    stored: crate::subvolume::subvolume_index_rewrite_contract::StoredStat {
                         ctime_seconds: 0,
                         ctime_nanos: 0,
                         mtime_seconds: 0,

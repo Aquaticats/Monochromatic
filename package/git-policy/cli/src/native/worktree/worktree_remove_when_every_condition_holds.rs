@@ -47,7 +47,7 @@ use crate::foundation::diagnostic_log::{
 // ```ts
 // import { handlePath } from '../fs_beneath';
 // ```
-use crate::subvolume::fs_beneath::handle_path;
+use crate::subvolume::fs_beneath_names::handle_path;
 // What:     `use crate::subvolume::subvolume_remove_walk::Boundary;` imports the record of one
 //           subvolume or mount point found below a directory.
 // Why:      A volume this program did not make below the worktree decides whether the
@@ -57,7 +57,7 @@ use crate::subvolume::fs_beneath::handle_path;
 // ```ts
 // import { type Boundary } from '../subvolume_remove_walk';
 // ```
-use crate::subvolume::subvolume_remove_walk::Boundary;
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
 // What:     `use crate::worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;`
 //           imports the clear of the snapshots one add made ahead of another.
 // Why:      Those pools stand in the registration this removal empties after the

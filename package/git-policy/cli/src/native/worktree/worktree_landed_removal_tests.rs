@@ -28,7 +28,7 @@ use crate::push::push_failure_notice::{
 use crate::push::push_failure_notice_record_text::notice_directory;
 use crate::push::push_failure_notice_words::PushOutcome;
 use crate::shadow::shadow_pool::pool_root_for;
-use crate::subvolume::fs_beneath::handle_path;
+use crate::subvolume::fs_beneath_names::handle_path;
 use crate::testing::test_support::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     REAL_GIT,

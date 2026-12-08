@@ -16,10 +16,8 @@
 
 use super::*;
 use crate::lock::stale_ref_lock_killed_git as killed;
-use crate::lock::stale_ref_lock_killed_git::{
-    Held,
-    Stage,
-};
+use crate::lock::stale_ref_lock_killed_git::Held;
+use crate::lock::stale_ref_lock_stage::Stage;
 
 /// The prefix that points the command at the stage's repository.
 fn prefix(stage: &Stage) -> Vec<OsString> {

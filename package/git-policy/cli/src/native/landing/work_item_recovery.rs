@@ -15,7 +15,7 @@
 //! for (const stale of claimed.filter(expired)) requeue(stale)
 //! ```
 
-use crate::foundation::private_storage::create_private_directory_all;
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::work_item::{
     entries_oldest_first,

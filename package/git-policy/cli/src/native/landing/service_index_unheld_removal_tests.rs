@@ -25,10 +25,10 @@ use crate::landing::the_names_of_the_index_lock::{
     LockFailure,
     lock_path_of,
 };
-use crate::lock::index_lock_holders::{
-    Holder,
+use crate::lock::holder_scan_evidence::Holder;
+use crate::lock::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::proc_fd_holder_scan::{
     ScanLimit,
-    scan_platform_holders_bounded,
     scan_proc_fd_holders_stopping,
 };
 use crate::service::service_fault::hooks;

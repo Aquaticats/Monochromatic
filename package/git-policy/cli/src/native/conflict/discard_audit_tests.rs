@@ -19,7 +19,6 @@
 /// its line and the place.
 use super::{
     AUDIT_FILE,
-    AuditOutcome,
     AuditRecord,
     DecidedForm,
     audit_line,
@@ -32,7 +31,8 @@ use crate::command::command_test_support::{
     os_arguments,
     remove,
 };
-use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
+use crate::conflict::discard_audit_record::AuditOutcome;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::path::{
     Path,

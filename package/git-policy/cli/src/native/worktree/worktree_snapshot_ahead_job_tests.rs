@@ -352,8 +352,11 @@ fn a_worktree_whose_git_is_a_named_pipe_is_refused_at_once() {
     let root: PathBuf = fixture("snapshot-ahead-named-pipe-git");
     let repository: PathBuf = root.join("worktree");
     std::fs::create_dir_all(repository.as_path()).expect("the worktree");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(repository.join(".git").as_path(), 0o600)
-        .expect("a named pipe where a worktree's .git goes");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
+        repository.join(".git").as_path(),
+        0o600,
+    )
+    .expect("a named pipe where a worktree's .git goes");
     let item: WorkItem = WorkItem {
         kind: crate::landing::work_item_kinds_and_their_names::WorkKind::SnapshotAhead,
         repository: repository.clone(),

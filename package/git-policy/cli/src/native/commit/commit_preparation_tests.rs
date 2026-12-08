@@ -18,11 +18,9 @@ use crate::commit::commit_convergence::{
     CommitConvergenceInput,
     converge_commit_policies,
 };
-use crate::commit::commit_index::{
-    IndexSelection,
-    initialize_commit_index,
-    write_private_tree,
-};
+use crate::commit::commit_index::initialize_commit_index;
+use crate::commit::commit_index_listings::write_private_tree;
+use crate::commit::commit_index_selection::IndexSelection;
 use crate::commit::private_index_request::CaptureIndexes;
 use crate::commit::private_index_stage::{
     PrivateStage,
@@ -40,7 +38,7 @@ use crate::policy::policy_content::{
 use crate::policy::policy_convergence::Convergence;
 use crate::policy::policy_engine::StageRequest;
 use crate::policy::policy_trigger::Trigger;
-use crate::repo_read::repository_facts::git_facts;
+use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::shadow::shadow_create::create_shadow_repository;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::REAL_GIT;

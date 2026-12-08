@@ -436,19 +436,6 @@ impl Drop for SignalGuard {
     }
 }
 
-/// The guard of a system with no signal relay,
-/// which keeps the same name at every call site.
-/// Why:
-///   The two implementations are the same API and only one is compiled,
-/// so the call sites name `SignalGuard` and never a platform.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { SignalGuard } from './signal-relay-without-relay';
-/// ```
-#[cfg(not(unix))]
-pub use crate::process::signal_relay_without_relay::SignalGuard;
-
 /// Signal controls live beside the guard.
 #[cfg(test)]
 #[path = "signal_relay_tests.rs"]

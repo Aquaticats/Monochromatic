@@ -22,8 +22,8 @@ use crate::foundation::scoped_start::{
     refused_thread_sentence,
     spawn_named,
 };
-use crate::repo_read::repo_read_layout::ObjectFormat;
-use crate::subvolume::subvolume_index_files::repository_hash_length;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::subvolume::subvolume_index_file_options::repository_hash_length;
 use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_clean_state::head_commit;
 use crate::worktree::worktree_clone_conversion_git_reads::BlobSizes;

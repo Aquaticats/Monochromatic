@@ -18,9 +18,9 @@
 //! await writeFileAtomically({ path, bytes, subject });
 //! ```
 
+use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
 use crate::foundation::json_record::quote;
 use crate::foundation::private_storage::{
-    sync_directory,
     write_exclusive_scratch,
     write_exclusive_synced,
 };

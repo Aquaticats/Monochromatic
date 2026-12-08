@@ -20,7 +20,7 @@ use crate::commit::commit_index_copying::{
 /// The request builder and the starts the private-index steps are driven with.
 use crate::commit::private_index_request::indexed_request;
 /// The object-name length a SHA-256 repository's entries hold.
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
     fixture,
@@ -1418,7 +1418,8 @@ fn a_directory_of_a_worktree_the_variables_select_stages_no_untracked_file() {
 fn a_pathspec_file_that_is_a_named_pipe_is_not_waited_for() {
     let root: PathBuf = fixture("commit-index-pathspec-named-pipe");
     let pipe: PathBuf = root.join("pathspec.fifo");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
+        .expect("named pipe");
     let indexes: CaptureIndexes = CaptureIndexes {
         captured_index: root.join("captured-index"),
         commit_index: root.join("commit-index"),

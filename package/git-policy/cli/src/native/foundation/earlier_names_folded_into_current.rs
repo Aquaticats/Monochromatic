@@ -42,23 +42,13 @@ use crate::foundation::earlier_folder_entries_moved_into_current_folder::{
 /// the steps it reports through and its numbered copies.
 use crate::foundation::earlier_log_lines_added_to_current_log::{
     FoldSteps,
-    LogFold,
     fold_log,
-    numbered_copies,
 };
 /// The rename that never replaces an existing name.
 use crate::foundation::private_storage::rename_noreplace;
-/// What a fold is given and what it answers:
-/// the names and their kinds,
-/// the surroundings it reads,
-/// how one name's fold ended,
-/// and one Git directory's report.
-pub use crate::foundation::what_a_fold_is_given_and_what_it_answers::{
-    FoldReport,
-    FoldSurroundings,
-    KeptKind,
-    KeptName,
-    Outcome,
+use crate::foundation::the_lines_of_a_log_compared_and_appended::{
+    LogFold,
+    numbered_copies,
 };
 /// The two lines a fold says,
 /// and the switches that say each once in a process.

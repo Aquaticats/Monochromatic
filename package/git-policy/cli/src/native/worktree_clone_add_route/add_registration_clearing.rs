@@ -44,14 +44,16 @@ pub(super) fn clear_the_entry(
         .ok_or_else(|| return format!("the slot {} names no parent", input.slot_path.display()))?
         .to_path_buf();
     let worktrees_parent_path: PathBuf = input.common_dir.join("worktrees");
-    let slot_parent: std::fs::File =
-        crate::subvolume::fs_beneath::open_root(slot_parent_path.as_path()).map_err(|error| {
-            return format!(
-                "the worktrees folder {} cannot be opened ({error})",
-                slot_parent_path.display()
-            );
-        })?;
-    let worktrees_parent: std::fs::File = crate::subvolume::fs_beneath::open_root(
+    let slot_parent: std::fs::File = crate::subvolume::fs_beneath_open::open_root(
+        slot_parent_path.as_path(),
+    )
+    .map_err(|error| {
+        return format!(
+            "the worktrees folder {} cannot be opened ({error})",
+            slot_parent_path.display()
+        );
+    })?;
+    let worktrees_parent: std::fs::File = crate::subvolume::fs_beneath_open::open_root(
         worktrees_parent_path.as_path(),
     )
     .map_err(|error| {

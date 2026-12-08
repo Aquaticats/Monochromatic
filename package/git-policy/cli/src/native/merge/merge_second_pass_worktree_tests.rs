@@ -396,7 +396,7 @@ fn entries_of(repo: &Path) -> Vec<IndexEntry> {
     let bytes: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the index");
     return parse_index(
         bytes.as_slice(),
-        crate::repo_read::repo_read_layout::ObjectFormat::Sha1,
+        crate::repo_read::repo_read_object_format::ObjectFormat::Sha1,
     )
     .expect("an index the in-process reader takes");
 }

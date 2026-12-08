@@ -10,7 +10,7 @@
 use super::*;
 /// The routine that sets a file's permission bits outright and the private mode it sets,
 ///  which is how a fixture states a record's mode instead of taking one from the process's file creation mask.
-use crate::foundation::private_storage::{
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
     PRIVATE_FILE_MODE,
     protect_path,
 };

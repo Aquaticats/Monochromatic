@@ -1267,15 +1267,15 @@ fn btrfs_a_resume_writes_no_warning_that_its_pass_is_not_recorded() {
         .next()
         .expect("one registration")
         .file_name();
-    let admin_identity = crate::subvolume::fs_beneath::identity_of(
-        &crate::subvolume::fs_beneath::open_root(
+    let admin_identity = crate::subvolume::fs_beneath_identity::identity_of(
+        &crate::subvolume::fs_beneath_open::open_root(
             common_dir.join("worktrees").join(id.as_os_str()).as_path(),
         )
         .expect("the registration"),
     )
     .expect("its identity");
-    let worktree_identity = crate::subvolume::fs_beneath::identity_of(
-        &crate::subvolume::fs_beneath::open_root(worktree.as_path()).expect("the worktree"),
+    let worktree_identity = crate::subvolume::fs_beneath_identity::identity_of(
+        &crate::subvolume::fs_beneath_open::open_root(worktree.as_path()).expect("the worktree"),
     )
     .expect("its identity");
     crate::worktree::worktree_removal_around_begun::record_around_begun(

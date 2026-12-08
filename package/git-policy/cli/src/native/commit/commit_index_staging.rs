@@ -50,7 +50,7 @@ use crate::commit::commit_index_private_git::private_git;
 use crate::commit::commit_index_selection::IndexSelection;
 /// Why the private staging of the selection ended,
 /// so a pathspec the caller named and Git refused is reported as the caller's input error.
-use crate::commit::commit_selection_staging::SelectionStagingFailure;
+use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
 /// The private index and object store a commit's preparation selects,
 ///  and the request builder of its Git starts.
 use crate::commit::private_index_request::{

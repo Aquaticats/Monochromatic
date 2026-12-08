@@ -135,7 +135,7 @@ pub fn recorded_stat_seamed(
     seams: &mut ProofSeams<'_>,
 ) -> Option<StatData> {
     let root: std::fs::File =
-        crate::subvolume::fs_beneath::open_root(request.worktree_root).ok()?;
+        crate::subvolume::fs_beneath_open::open_root(request.worktree_root).ok()?;
     let target: ContentTarget<'_> = ContentTarget {
         root: request.worktree_root,
         git_dir: request.git_dir,

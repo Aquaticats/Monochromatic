@@ -68,7 +68,7 @@ pub(super) struct OwedAdd {
     pub(super) destination: PathBuf,
     /// The identity the record holds for that worktree,
     /// when it was bound before the command died.
-    pub(super) destination_identity: Option<crate::subvolume::fs_beneath::ObjectId>,
+    pub(super) destination_identity: Option<crate::subvolume::fs_beneath_identity::ObjectId>,
     /// The ignored-state copy the add owes.
     pub(super) owed: OwedCopy,
 }
@@ -93,7 +93,7 @@ pub(super) fn owed_add_of(
     let text: String = std::fs::read_to_string(record.as_path()).ok()?;
     let (destination, destination_identity): (
         PathBuf,
-        Option<crate::subvolume::fs_beneath::ObjectId>,
+        Option<crate::subvolume::fs_beneath_identity::ObjectId>,
     ) = match decode_record(text.as_str())? {
         Recorded::Planned(named) => (named, None),
         Recorded::Registered(binding) => (binding.destination, Some(binding.destination_id)),

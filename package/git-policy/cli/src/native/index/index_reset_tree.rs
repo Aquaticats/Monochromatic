@@ -17,12 +17,12 @@
 //! const tree = rootTreeOf(db, commit); const entries = entriesAt(db, tree, names); const paths = changedPaths(db, oldTree, newTree);
 //! ```
 
-use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
     name_length,
 };
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 use crate::repo_read::repo_read_tree::{
     FlatEntry,
@@ -30,9 +30,9 @@ use crate::repo_read::repo_read_tree::{
     flatten_pair,
     flatten_tree,
     is_tree_mode,
-    parse_commit,
     parse_tree,
 };
+use crate::repo_read::the_fields_and_subject_of_a_commit::parse_commit;
 
 #[cfg(test)]
 thread_local! {

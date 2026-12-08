@@ -23,15 +23,15 @@
 //! ```
 
 use crate::foundation::json_record::quote;
-use crate::lock::index_lock_holders::{
-    HolderEvidence,
-    scan_platform_holders,
-};
-use crate::subvolume::fs_beneath::{
+use crate::lock::holder_scan_evidence::HolderEvidence;
+use crate::lock::index_lock_holders::scan_platform_holders;
+use crate::subvolume::fs_beneath_identity::{
     ObjectId,
-    Owned,
     identity_at,
-    open_root,
+};
+use crate::subvolume::fs_beneath_open::open_root;
+use crate::subvolume::fs_beneath_owned_removal::{
+    Owned,
     remove_if_identical,
 };
 use crate::transaction::transaction_git::{

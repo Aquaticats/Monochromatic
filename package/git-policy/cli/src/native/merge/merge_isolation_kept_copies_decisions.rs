@@ -126,7 +126,7 @@ enum Fate {
     /// The bytes at the path are the copy's own,
     /// and programs a scan this command made can read hold the copy open,
     /// so the copy stays and is named with each of them.
-    HeldOpen(Vec<crate::lock::index_lock_holders::Holder>),
+    HeldOpen(Vec<crate::lock::holder_scan_evidence::Holder>),
 }
 
 /// What:

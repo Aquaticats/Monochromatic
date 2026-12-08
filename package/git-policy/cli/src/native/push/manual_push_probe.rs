@@ -44,7 +44,7 @@ use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
 use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 /// The destination Git would pick for a bare push,
 /// and the questions the remote resolver asks through it.
-use crate::lfs::lfs_upload_plan::{
+use crate::lfs::lfs_upload_settings::{
     GitQuery,
     resolve_push_remote,
 };

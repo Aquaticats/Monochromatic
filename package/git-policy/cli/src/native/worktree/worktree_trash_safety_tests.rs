@@ -162,7 +162,7 @@ fn btrfs_a_snapshot_over_a_nested_worktree_with_a_tracked_file_says_why() {
     let destination: PathBuf = std::fs::canonicalize(repo.join("../topic")).expect("destination");
     let pointer: Vec<u8> = std::fs::read(destination.join(".git")).expect("pointer");
     let admin: std::fs::File =
-        crate::subvolume::fs_beneath::open_root(repo.join(".git/worktrees/topic").as_path())
+        crate::subvolume::fs_beneath_open::open_root(repo.join(".git/worktrees/topic").as_path())
             .expect("administrative directory");
     let plan = plan_to(destination);
     let source = choose_snapshot_source(&git_context(), &main_identity(repo.as_path()), &plan)
@@ -600,7 +600,7 @@ fn a_manifest_naming_another_trash_keeps_its_file_and_the_trash() {
         .expect("the trash says what it is");
     let foreign: TrashManifest = TrashManifest {
         name: name.clone(),
-        trash: crate::subvolume::fs_beneath::ObjectId {
+        trash: crate::subvolume::fs_beneath_identity::ObjectId {
             device: manifest.trash.device,
             inode: manifest.trash.inode.wrapping_add(1),
             birth: manifest.trash.birth,

@@ -50,7 +50,7 @@ pub(crate) fn recording_context(root: &Path) -> (GitContext, PathBuf) {
         // The in-process readers are off: the recorder exists to see the Git starts of the process path.
         overlay: isolated_overlay()
             .into_iter()
-            .chain(crate::repo_read::repo_read_hook::switch_off())
+            .chain(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off())
             .collect(),
         global_prefix: Vec::new(),
         common_dir: None,

@@ -1090,7 +1090,7 @@ fn a_note_that_is_a_named_pipe_is_written_over_at_once() {
     let instance: &str = "0123456789abcdef";
     let note: PathBuf = note_path(runtime.as_path(), instance);
     std::fs::create_dir_all(note.parent().expect("the note's folder")).expect("the notes folder");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(note.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(note.as_path(), 0o600)
         .expect("a named pipe where the note goes");
     let git_dir: PathBuf = root.join("worktree/.git");
     let over_runtime: PathBuf = runtime.clone();

@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::foundation::private_storage::take_file_syncs;
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::testing::test_support::{
     fixture,
     git,

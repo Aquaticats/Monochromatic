@@ -35,7 +35,7 @@ use crate::lock::single_owner_claim::{
     OwnerClaim,
     take_claim,
 };
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,

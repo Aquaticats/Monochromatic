@@ -12,10 +12,8 @@
 //! ```
 
 /// The form the wrapper records without refusing it.
-use crate::command::rule_linked_worktree::{
-    AuditedCommand,
-    GuardedCommand,
-};
+use crate::command::rule_linked_worktree::AuditedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 /// The release and the quoting helpers every field uses.
 use crate::conflict::discard_audit_facts::{
     AuditFact,

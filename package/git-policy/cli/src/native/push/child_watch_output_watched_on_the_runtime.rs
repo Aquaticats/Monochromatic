@@ -41,7 +41,7 @@ use crate::process::child_awaited_through_a_pidfd::adopt;
 use crate::process::output_capture::Capture;
 /// The pipes of a step that is ended at its ceiling,
 /// read to their end on the runtime.
-use crate::process::step_output_read_whole_through_pipes::{
+use crate::process::step_output_pipes_attached_before_the_child_starts::{
     StepPipes,
     attach_pipes_awaiting,
     release_write_ends,
@@ -278,8 +278,8 @@ pub async fn output_watched_within_for_a_stop_awaiting(
     }
     // Nothing here ends the step but this wait, unless a watch whose pin proves the process does: that watch ends it at the ceiling
     // and this wait is the backstop behind it, later by the ending such a watch needs. A step with no ceiling is waited for as before.
-    let carried: Option<crate::process::step_output_read_whole_through_pipes::CarriedCeiling> =
-        crate::process::step_output_read_whole_through_pipes::carried_for(
+    let carried: Option<crate::process::step_output_ceiling_carried_by_the_wait::CarriedCeiling> =
+        crate::process::step_output_ceiling_carried_by_the_wait::carried_for(
             ceiling,
             watch.what_watches_the_step(),
         );

@@ -270,16 +270,18 @@ fn clear_the_registration(to: &RemovalsToMake<'_>) -> Result<(), SettlingStop> {
                 };
             })?;
     let worktrees_parent_path: PathBuf = to.common_dir.join("worktrees");
-    let slot_parent: std::fs::File =
-        crate::subvolume::fs_beneath::open_root(slot_parent_path.as_path()).map_err(|error| {
-            return SettlingStop::TheRecipeStopped {
-                said: format!(
-                    "the folder {} cannot be opened ({error})",
-                    slot_parent_path.display()
-                ),
-            };
-        })?;
-    let worktrees_parent: std::fs::File = crate::subvolume::fs_beneath::open_root(
+    let slot_parent: std::fs::File = crate::subvolume::fs_beneath_open::open_root(
+        slot_parent_path.as_path(),
+    )
+    .map_err(|error| {
+        return SettlingStop::TheRecipeStopped {
+            said: format!(
+                "the folder {} cannot be opened ({error})",
+                slot_parent_path.display()
+            ),
+        };
+    })?;
+    let worktrees_parent: std::fs::File = crate::subvolume::fs_beneath_open::open_root(
         worktrees_parent_path.as_path(),
     )
     .map_err(|error| {

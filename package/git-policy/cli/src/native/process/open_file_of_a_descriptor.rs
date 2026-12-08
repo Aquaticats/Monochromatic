@@ -46,10 +46,6 @@ use std::path::{
     PathBuf,
 };
 
-/// The device number and the inode number of a file a descriptor holds open,
-/// re-exported so a caller of this module names the answer here.
-pub use crate::process::the_file_a_descriptor_holds_open::OpenedFile;
-
 /// The file systems whose attributes a `statx` answers from the memory of the kernel:
 /// disks and memory of this machine,
 /// and no file system served by another process or another machine.

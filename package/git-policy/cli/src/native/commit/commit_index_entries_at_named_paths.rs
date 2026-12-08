@@ -54,7 +54,7 @@ use crate::commit::commit_selection_staging::{
 };
 /// The one read of an index file,
 ///  and the reasons it refuses.
-use crate::foundation::private_storage::{
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,
     read_regular_file,
 };

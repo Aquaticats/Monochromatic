@@ -25,13 +25,13 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     state_directory,
 };
+use crate::subvolume::fs_beneath_entries::entry_metadata_at;
 /// Import the handles and the reads of one name below an open folder.
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_identity::{
     ObjectId,
-    entry_metadata_at,
     identity_at,
-    open_root,
 };
+use crate::subvolume::fs_beneath_open::open_root;
 /// Import the proof one copy equal to the source's index carries.
 use crate::worktree::worktree_snapshot_index_step::Proof;
 use std::ffi::OsStr;

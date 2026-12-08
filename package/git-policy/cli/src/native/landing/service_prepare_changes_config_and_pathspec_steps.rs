@@ -38,7 +38,7 @@ use crate::foundation::private_storage::write_private_file;
 use crate::landing::service_land_follow::index_reset::IndexPaths;
 use crate::landing::service_land_follow::update_index;
 use crate::landing::service_prepare_ready_shapes::Prepared;
-use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_events_kinds::PolicyEvent;
 use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
@@ -253,7 +253,7 @@ pub(crate) fn pathspec_file_for(
 /// ```
 fn names_a_file(
     arguments: &[OsString],
-    value: crate::command::command_options::OptionValue,
+    value: crate::command::command_options_types::OptionValue,
 ) -> PathBuf {
     let bytes: &[u8] = crate::command::command_options_query::value_bytes(arguments, value);
     return PathBuf::from(crate::policy::path_bytes::os_from_path_bytes(bytes));

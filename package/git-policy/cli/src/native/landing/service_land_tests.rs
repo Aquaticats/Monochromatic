@@ -1678,7 +1678,7 @@ fn a_read_step_ended_at_its_ceiling_ends_the_landing_with_the_step_named() {
         context
             .git
             .overlay
-            .extend(crate::repo_read::repo_read_hook::switch_off());
+            .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
         crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
             cell.set(Some(SHORT_STEP_CEILING));
         });
@@ -2973,7 +2973,7 @@ fn a_restart_finishes_the_index_of_a_path_that_is_not_text() {
 /// and the in-process update runs under it.
 #[test]
 fn a_restart_finishes_the_index_without_a_git_reset() {
-    use crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
+    use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
     use crate::testing::recording_git::{
         recorded_starts,
         recording_context,
@@ -3017,7 +3017,7 @@ fn a_restart_finishes_the_index_without_a_git_reset() {
 /// starts no Git `reset`.
 #[test]
 fn a_landing_keeps_an_earlier_stage_of_another_path() {
-    use crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
+    use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
     use crate::testing::recording_git::{
         recorded_starts,
         recording_context,
@@ -3846,7 +3846,7 @@ fn the_release_flushes_a_copy_git_wrote_and_not_one_the_update_already_flushed()
             .context
             .git
             .overlay
-            .extend(crate::repo_read::repo_read_hook::switch_off());
+            .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
         crate::service::service_fault::hooks::take_events();
         let by_git: CommitRequest = request(&world, "by-git", "by-git.txt", "x\n");
         land_batch(&world.context, 1, &[by_git]).expect("landed");
@@ -3858,7 +3858,8 @@ fn the_release_flushes_a_copy_git_wrote_and_not_one_the_update_already_flushed()
             "Git's file is flushed once, by the release: {events:?}"
         );
         world.context.git.overlay.retain(|(name, _)| {
-            return name != crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
+            return name
+                != crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
         });
         let in_process: CommitRequest = request(&world, "in-process", "in-process.txt", "x\n");
         land_batch(&world.context, 2, &[in_process]).expect("landed");

@@ -32,10 +32,8 @@ use crate::foundation::rename_that_never_replaces::{
     rename_noreplace_on_the_blocking_pool,
 };
 /// Scanning every readable process for a descriptor on the file about to lose its name.
-use crate::lock::index_lock_holders::{
-    HolderEvidence,
-    scan_platform_holders_bounded,
-};
+use crate::lock::holder_scan_evidence::HolderEvidence;
+use crate::lock::index_lock_holders::scan_platform_holders_bounded;
 /// The identity of a file the take read after the rename.
 use crate::merge::merge_isolation_changes::FileIdentity;
 /// Where a command's recovery runs Git,

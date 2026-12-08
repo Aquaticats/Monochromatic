@@ -104,13 +104,13 @@ fn a_filling_s_record_names_the_names_it_writes_at_the_top_of_the_worktree() {
 fn a_relink_s_record_names_no_path_and_answers_nothing() {
     let root: PathBuf = fixture("writer-names-relink");
     let repo: PathBuf = a_worktree(root.as_path());
-    let entry: crate::repair::package_repair_relink::RelinkEntry =
-        crate::repair::package_repair_relink::RelinkEntry {
+    let entry: crate::repair::package_repair_relink_record::RelinkEntry =
+        crate::repair::package_repair_relink_record::RelinkEntry {
             root: root.join("wt"),
-            search_path: crate::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::repair::package_repair_relink::RelinkTool::Pnpm],
+            search_path: crate::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::repair::package_repair_relink_record::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::repair::package_repair_relink::item_of(
+    let item: WorkItem = crate::repair::package_repair_relink_work_item::item_of(
         repo.join(".git").as_path(),
         root.join("wt").as_path(),
         &entry,

@@ -45,7 +45,7 @@ use crate::lfs::lfs_pre_push::{
 /// The cap on the bytes of a child's standard error that are relayed.
 use crate::lfs::lfs_upload_explanations::MAX_RELAYED_BYTES;
 /// What to upload.
-use crate::lfs::lfs_upload_plan::UploadPlan;
+use crate::lfs::lfs_upload_plan_itself::UploadPlan;
 /// The locks a stopped child leaves,
 /// none of which the upload claims.
 use crate::lock::stopped_git_locks::LockLedger;
@@ -55,10 +55,10 @@ use crate::process::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
+use crate::process::signal_relay_relayed_child::RelayedChild;
 /// Relays signals to the child,
 /// which starts it and hands it over still published.
-use crate::process::signal_relay::SignalGuard;
-use crate::process::signal_relay_relayed_child::RelayedChild;
+use crate::process::signal_relay_without_relay::SignalGuard;
 /// The coordinator's Git the commands are made for.
 use crate::push::auto_push_single_flight::PushGit;
 use crate::push::bounded_push::command_label;

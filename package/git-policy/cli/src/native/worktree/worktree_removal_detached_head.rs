@@ -126,7 +126,7 @@ pub(super) fn a_linked_worktree_of_a_reftable_repository(admin: &Path) -> Result
     // ```ts
     // const bytes: Uint8Array = readRegularFile(join(admin, 'HEAD'), NAME_RECORD_LIMIT);
     // ```
-    let bytes: Vec<u8> = crate::foundation::private_storage::read_regular_file(
+    let bytes: Vec<u8> = crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
         admin.join("HEAD").as_path(),
         NAME_RECORD_LIMIT,
     )
@@ -185,7 +185,7 @@ pub(crate) fn detached_head(
     root: &Path,
     admin: &Path,
 ) -> Result<Option<String>, String> {
-    let bytes: Vec<u8> = crate::foundation::private_storage::read_regular_file(
+    let bytes: Vec<u8> = crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
         admin.join("HEAD").as_path(),
         NAME_RECORD_LIMIT,
     )

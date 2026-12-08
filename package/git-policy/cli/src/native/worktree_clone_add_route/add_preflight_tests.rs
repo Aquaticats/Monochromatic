@@ -1139,7 +1139,7 @@ fn a_container_whose_reply_leaves_a_flag_out_is_refused() {
         dds_num_clones: 0,
         dds_creation_txg: 42,
         dds_guid: 9_000_000_000_000_000_002,
-        dds_type: crate::health::doctor_zfs_route::zfs_checks::FILESYSTEM_OBJECT_SET,
+        dds_type: crate::health::doctor_zfs_route::zfs_checks_limits::FILESYSTEM_OBJECT_SET,
         dds_is_snapshot: 0,
         dds_inconsistent: 0,
         dds_redacted: 0,

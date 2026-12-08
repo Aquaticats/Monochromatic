@@ -21,10 +21,8 @@ use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::process::process_use::{
-    UseTarget,
-    processes_using,
-};
+use crate::process::process_use::processes_using;
+use crate::process::process_use_targets_and_answers::UseTarget;
 use crate::subvolume::subvolume_error::MigrateError;
 use crate::subvolume::subvolume_platform::Platform;
 use crate::subvolume::subvolume_remove::remove_tree;
@@ -209,7 +207,8 @@ pub(crate) fn abandon_leftover_stage_seamed(
     after_scan();
     // The last look at which object the name holds, immediately before the destroy: a directory renamed in and put there by
     // another process is not one this conversion recorded, and it is kept.
-    let now: Option<crate::subvolume::fs_beneath::ObjectId> = identity_of_path(&converting);
+    let now: Option<crate::subvolume::fs_beneath_identity::ObjectId> =
+        identity_of_path(&converting);
     if now != Some(found) {
         return Ok(Some(Verdict::Skipped(vec![format!(
             "{} changed while the command was about to destroy it (it is {}, and the record names {}), so it is left alone: look at it, and remove it yourself if it is a copy you do not want",

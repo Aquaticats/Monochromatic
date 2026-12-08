@@ -1687,8 +1687,8 @@ fn the_awaited_push_answers_what_the_synchronous_push_answers() {
 /// the remote took the commit and the reference names the commit before it.
 #[test]
 fn a_push_whose_tracking_reference_could_not_be_written_says_so() {
-    let stage: crate::lock::stale_ref_lock_killed_git::Stage =
-        crate::lock::stale_ref_lock_killed_git::stage("auto-push-tracking-ref-locked", true);
+    let stage: crate::lock::stale_ref_lock_stage::Stage =
+        crate::lock::stale_ref_lock_stage::stage("auto-push-tracking-ref-locked", true);
     let mut held: crate::lock::stale_ref_lock_killed_git::Held =
         crate::lock::stale_ref_lock_killed_git::hold_push(&stage);
     assert!(

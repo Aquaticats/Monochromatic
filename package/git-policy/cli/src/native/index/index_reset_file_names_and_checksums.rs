@@ -24,15 +24,13 @@ use crate::index::index_reset_tree::{
 };
 /// The index paths a caller hands the landing.
 use crate::landing::service_land_follow::index_reset::IndexPaths;
-/// Where the repository is,
-/// and the object hash its names are spelled in.
-use crate::repo_read::repo_read_layout::{
-    ObjectFormat,
-    RepoLayout,
-};
+use crate::repo_read::repo_read_layout::RepoLayout;
 /// The most bytes of index file this reads,
 /// which is the bound the in-process query layer already puts on it.
 use crate::repo_read::repo_read_object::name_length;
+/// Where the repository is,
+/// and the object hash its names are spelled in.
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// The objects one commit's trees are read from.
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 /// The one object name that means "no commit before this one".

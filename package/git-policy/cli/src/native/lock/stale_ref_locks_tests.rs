@@ -27,9 +27,11 @@ use super::*;
 use crate::lock::stale_ref_lock_judge_environment::PROC_MOUNT_POINT;
 use crate::lock::stale_ref_lock_killed_git as killed;
 use crate::lock::stale_ref_lock_killed_git::{
-    GONE_REF,
     Held,
     Helper,
+};
+use crate::lock::stale_ref_lock_stage::{
+    GONE_REF,
     Stage,
 };
 use crate::testing::a_writer_a_nested_namespace_gives_its_number::{
@@ -731,7 +733,8 @@ fn a_lock_taken_again_after_the_judgement_is_put_back() {
     let stage: Stage = killed::stage("stale-refs-retaken", true);
     plant_lock(&stage, PLANTED_REF, Some(ended_pid()));
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
-    let judged = crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
+    let judged =
+        crate::lock::stale_ref_lock_identity::identity_of(lock.as_path()).expect("identity");
     std::fs::remove_file(lock.as_path()).expect("the stale lock is removed by another wrapper");
     killed::write_file(lock.as_path(), "live holder's content\n");
     let mut outcome: Outcome = Outcome::default();
@@ -759,7 +762,8 @@ fn a_lock_that_differs_from_the_judged_one_when_taken_is_put_back_whole() {
     let stage: Stage = killed::stage("stale-refs-taken-then-differs", true);
     plant_lock(&stage, PLANTED_REF, None);
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
-    let judged = crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
+    let judged =
+        crate::lock::stale_ref_lock_identity::identity_of(lock.as_path()).expect("identity");
     std::fs::remove_file(lock.as_path()).expect("the stale lock is removed by another wrapper");
     killed::write_file(lock.as_path(), "live holder's content\n");
     let mut outcome: Outcome = Outcome::default();
@@ -801,13 +805,13 @@ fn a_lock_that_kept_the_judged_device_and_inode_is_not_taken() {
     let stage: Stage = killed::stage("stale-refs-reused-inode", true);
     plant_lock(&stage, PLANTED_REF, None);
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
-    let judged: crate::lock::stale_ref_lock_judge::Identity =
-        crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
+    let judged: crate::lock::stale_ref_lock_identity::Identity =
+        crate::lock::stale_ref_lock_identity::identity_of(lock.as_path()).expect("identity");
     // An in-place rewrite keeps the device and the inode,
     //  which is what the allocator does when it hands a freed inode to the next file at the same path.
     killed::write_file(lock.as_path(), "live holder's content\n");
-    let now: crate::lock::stale_ref_lock_judge::Identity =
-        crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("the live lock");
+    let now: crate::lock::stale_ref_lock_identity::Identity =
+        crate::lock::stale_ref_lock_identity::identity_of(lock.as_path()).expect("the live lock");
     assert_eq!(
         (judged.device, judged.inode),
         (now.device, now.inode),
@@ -841,7 +845,8 @@ fn the_judged_lock_is_removed_when_taken() {
     let stage: Stage = killed::stage("stale-refs-taken-judged", true);
     plant_lock(&stage, PLANTED_REF, None);
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
-    let judged = crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
+    let judged =
+        crate::lock::stale_ref_lock_identity::identity_of(lock.as_path()).expect("identity");
     let mut outcome: Outcome = Outcome::default();
     let removed = crate::lock::stale_ref_lock_retire::take_and_check(
         stage.git_dir.as_path(),
@@ -861,7 +866,7 @@ fn a_pid_file_that_a_live_writer_made_after_the_judgement_is_not_removed_with_th
     plant_lock(&stage, PLANTED_REF, Some(ended_pid()));
     let pid_file: PathBuf = stage.pid_file_of(PLANTED_REF);
     let judged =
-        crate::lock::stale_ref_lock_judge::identity_of(pid_file.as_path()).expect("identity");
+        crate::lock::stale_ref_lock_identity::identity_of(pid_file.as_path()).expect("identity");
     std::fs::remove_file(pid_file.as_path())
         .expect("the dead holder's pid file is removed by another wrapper");
     killed::write_file(pid_file.as_path(), &format!("pid {}\n", std::process::id()));

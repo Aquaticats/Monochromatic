@@ -45,10 +45,10 @@ use crate::command::rule_abort_operation::{
     OperationEnd,
     ended_operation,
 };
-use crate::command::rule_linked_worktree::GuardedCommand;
 use crate::command::rule_linked_worktree_messages::ignored_file_message;
-use crate::repo_read::repository_facts::RepositoryFacts;
-use crate::repo_read::repository_facts_abort_discard::AbortDiscard;
+use crate::command::the_guarded_commands::GuardedCommand;
+use crate::repo_read::the_facts_a_repository_reads::AbortDiscard;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 
 /// What the policy does with an abort or a skip.
 ///  An `enum` is a closed set of named alternatives.

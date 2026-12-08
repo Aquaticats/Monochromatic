@@ -18,10 +18,8 @@
 //! const end = theAnswer(wait, reader); // { answered } | 'wentSilent' | 'closed'
 //! ```
 
-use crate::commit::commit_timing::{
-    SubmitTrace,
-    holder_kind_after,
-};
+use crate::commit::commit_reach_trace::holder_kind_after;
+use crate::commit::commit_timing_submit::SubmitTrace;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_interrupted::waking_the_read_of;
 use crate::service::service_client_listen_and_ask_to_retire::{

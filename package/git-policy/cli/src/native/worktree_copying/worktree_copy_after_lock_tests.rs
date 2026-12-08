@@ -14,13 +14,15 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_identity::{
     ObjectId,
     identity_at,
     identity_of,
+};
+use crate::subvolume::fs_beneath_names::plain_components;
+use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
-    plain_components,
 };
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
@@ -116,7 +118,7 @@ fn creating_invocation() -> Invocation {
         short_circuit: false,
         context: git_context(),
         add_plan: None,
-        repair: crate::repair::package_repair::RepairSwitch::default(),
+        repair: crate::repair::package_repair_request::RepairSwitch::default(),
         quiet: false,
     };
 }

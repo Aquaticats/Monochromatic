@@ -76,6 +76,9 @@ use crate::landing::the_names_of_the_index_lock::{
     notice_every,
     storage_failure,
 };
+/// The holders one walk of the process table reported,
+///  which this file keeps for the look that follows the removal.
+use crate::lock::holder_scan_evidence::HolderEvidence;
 /// The walk of the process table one look makes,
 ///  with the answers it gave.
 use crate::lock::index_lock_evidence::HoldersWalk;
@@ -84,9 +87,6 @@ use crate::lock::index_lock_evidence_words::{
     ceiling_line,
     unproven_removal_advice,
 };
-/// The holders one walk of the process table reported,
-///  which this file keeps for the look that follows the removal.
-use crate::lock::index_lock_holders::HolderEvidence;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use std::path::Path;
 use std::time::{

@@ -23,7 +23,7 @@
 /// The host a destination names,
 /// with no userinfo and no token,
 /// and the hosts a run's own words name.
-use crate::lfs::lfs_output_mask::{
+use crate::lfs::lfs_output_mask_url_parts::{
     host_of,
     hosts_in,
 };

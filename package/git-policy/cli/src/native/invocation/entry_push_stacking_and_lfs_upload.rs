@@ -38,7 +38,7 @@ use crate::invocation::forwarded_command::{
 use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
 /// Whether this repository asks for the upload at all.
 use crate::lfs::lfs_pre_push::uses_lfs;
-use crate::lfs::lfs_upload_plan::settings_from_snapshot;
+use crate::lfs::lfs_upload_settings::settings_from_snapshot;
 use crate::lock::forwarded_lock_notice::{
     forwarded_lock_notice,
     is_covered,

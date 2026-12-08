@@ -33,7 +33,7 @@
 use crate::commit::commit_transaction::TransactionResult;
 use crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
 use crate::policy::path_bytes::path_message_text;
-use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_events_kinds::PolicyEvent;
 use std::path::Path;
 
 /// The transform that names the finding a retry ends with,

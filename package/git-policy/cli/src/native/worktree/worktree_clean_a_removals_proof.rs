@@ -95,10 +95,10 @@
 //! checkCleanForARemovalByContent(context, { root, gitDir, commonDir }); // the same, settling by content
 //! ```
 
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ref_store_is_reftable_in_the_repository;
 use crate::repo_read::repo_read_tree::FlatEntry;
-use crate::subvolume::subvolume_index_files::repository_hash_length;
+use crate::subvolume::subvolume_index_file_options::repository_hash_length;
 use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,

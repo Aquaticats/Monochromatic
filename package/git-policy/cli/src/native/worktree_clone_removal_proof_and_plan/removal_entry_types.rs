@@ -14,7 +14,7 @@
 //! type WhatTheEntryDoesWithAPlan = 'refuses-one-that-stands' | 'adopts-one-that-stands';
 //! ```
 
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::worktree_clone_removal_proof_and_plan::lineage_proof::ProvenRemoval;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;

@@ -32,11 +32,9 @@ use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::process::process_use::{
-    UseTarget,
-    processes_using,
-};
-use crate::subvolume::fs_beneath::{
+use crate::process::process_use::processes_using;
+use crate::process::process_use_targets_and_answers::UseTarget;
+use crate::subvolume::fs_beneath_identity::{
     ObjectId,
     identity_at,
 };
@@ -44,13 +42,13 @@ use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume::subvolume_index_files::{
+use crate::subvolume::subvolume_index_file_options::{
     IndexLock,
     RefreshOptions,
     RefreshStatus,
-    refresh_index_file_report,
     repository_hash_length,
 };
+use crate::subvolume::subvolume_index_files::refresh_index_file_report;
 use crate::subvolume::subvolume_platform::Platform;
 use crate::worktree::worktree_convert_candidate::{
     Candidate,

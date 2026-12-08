@@ -13,7 +13,7 @@ use crate::invocation::wrapper_controls::no_controls;
 use crate::policy::policy_checks::shipped_checks;
 use crate::policy::policy_content::LifecycleContent;
 use crate::policy::policy_engine::StageRequest;
-use crate::repo_read::repository_facts::git_facts;
+use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::testing::test_support::{
     REAL_GIT,
     fixture,

@@ -33,15 +33,13 @@ use crate::commit::commit_index_stat_refresh::{
     StatRefresh,
     refresh_stat_data_when_stale,
 };
-use crate::commit::commit_index_stat_staleness::WorktreeStaging;
+use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
 use crate::commit::conclusion_cleanup::reproduce_conclusion_cleanup;
 use crate::conflict::autostash_carry::carry_stash;
 use crate::foundation::diagnostic_log::warn;
 use crate::landing::service_index_hold::IndexLock;
-use crate::lock::index_holder_wait::{
-    IndexWait,
-    wait_for_index_release_within,
-};
+use crate::lock::index_holder_wait::wait_for_index_release_within;
+use crate::lock::index_wait_outcome::IndexWait;
 use crate::push::wait_progress::Cadence;
 use crate::service::service_protocol_messages_and_name_checks::{
     Cleanup,

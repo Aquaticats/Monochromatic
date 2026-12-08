@@ -54,9 +54,9 @@
 //! if (!held) await appendEntry(log, '\n' + text, UNPINNED_LOG); // one write of the whole entry
 //! ```
 
-use crate::foundation::earlier_log_lines_added_to_current_log::numbered_copies;
 use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
 use crate::foundation::log_lines_appended_without_a_lock::append_entry;
+use crate::foundation::the_lines_of_a_log_compared_and_appended::numbered_copies;
 use crate::standards_review::standards_review_entry::receipt_line;
 use std::path::Path;
 

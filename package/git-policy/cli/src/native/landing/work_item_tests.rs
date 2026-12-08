@@ -7,7 +7,7 @@
 //! and refusal of bad records.
 
 use super::*;
-use crate::foundation::private_storage::create_private_directory_all;
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::work_item_recovery::{
     ClaimExpiry,
@@ -1363,7 +1363,7 @@ fn a_claim_whose_record_is_a_named_pipe_is_answered_at_once() {
     let queued: PathBuf = state_directory(work.as_path(), PENDING).join(waiting.id());
     std::fs::remove_file(queued.as_path()).expect("the record the enqueue wrote");
     // The permission bits of a queue entry: read and write for its owner alone, and nothing for anyone else.
-    crate::subvolume::subvolume_sync_attrs::make_fifo(queued.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(queued.as_path(), 0o600)
         .expect("a named pipe where the record went");
     let id: String = waiting.id();
     let inside: PathBuf = work.clone();
@@ -1972,7 +1972,7 @@ fn a_queued_record_that_is_a_named_pipe_is_answered_at_once() {
         .expect("pending");
     let waiting: WorkItem = item(WorkKind::Push, "ppp");
     let entry: PathBuf = state_directory(work.as_path(), PENDING).join(waiting.id());
-    crate::subvolume::subvolume_sync_attrs::make_fifo(entry.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(entry.as_path(), 0o600)
         .expect("a named pipe where a record goes");
     let inside: PathBuf = work.clone();
     let answered = crate::testing::test_support::finished_within(move || {
@@ -2008,7 +2008,7 @@ fn a_recovering_claim_that_is_a_named_pipe_is_answered_at_once() {
         .expect("recovering");
     let name: String = claim_file_name("push-ppq", "0123456789abcdef0123456789abcdef", &clock());
     let claim: PathBuf = state_directory(work.as_path(), RECOVERING).join(name);
-    crate::subvolume::subvolume_sync_attrs::make_fifo(claim.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(claim.as_path(), 0o600)
         .expect("a named pipe where a claim goes");
     let inside: PathBuf = work.clone();
     let answered = crate::testing::test_support::finished_within(move || {

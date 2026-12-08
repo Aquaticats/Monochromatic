@@ -37,8 +37,8 @@ use crate::invocation::management_service_repository_selection::{
     Selection,
     status_git_dir,
 };
-use crate::invocation::real_git::{
-    ResolutionInputs,
+use crate::invocation::real_git::ResolutionInputs;
+use crate::invocation::real_git_resolution::{
     ResolvedGit,
     resolve_real_git,
 };

@@ -26,7 +26,7 @@ use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::transaction::transaction_git::GitContext;
 use crate::worktree::add_timing_steps::{
     begin_step,

@@ -22,7 +22,7 @@
 //! finishTheAdd(steps, trash, record); // repair, hand over, mark filled
 //! ```
 
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
@@ -62,13 +62,13 @@ pub(super) fn finish_the_add(
     }
     #[cfg(target_os = "linux")]
     {
-        let environment: crate::repair::package_repair::RepairEnvironment =
-            crate::repair::package_repair::RepairEnvironment::from_process();
+        let environment: crate::repair::package_repair_request::RepairEnvironment =
+            crate::repair::package_repair_request::RepairEnvironment::from_process();
         // What: the person's switches, read before Git is asked for the repair's manifests.
         // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
         //       and starts no process nothing reads an answer from.
-        let switch: crate::repair::package_repair::RepairSwitch =
-            crate::repair::package_repair::RepairSwitch::from_arguments(steps.arguments);
+        let switch: crate::repair::package_repair_request::RepairSwitch =
+            crate::repair::package_repair_request::RepairSwitch::from_arguments(steps.arguments);
         // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
         //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
         //  where the repair will read them. The common directory is the ask below, which starts no process until a
@@ -108,9 +108,9 @@ pub(super) fn finish_the_add(
                     >;
             })
         };
-        let common_directory: crate::repair::package_repair::CommonDirectoryAskedAtMostOnce =
-            crate::repair::package_repair::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
-        let request = crate::repair::package_repair::RepairRequest {
+        let common_directory: crate::repair::package_repair_request::CommonDirectoryAskedAtMostOnce =
+            crate::repair::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
+        let request = crate::repair::package_repair_request::RepairRequest {
             manifest_directories: crate::repair::package_repair_request::lent_manifest_directories(
                 &manifest_directories,
             ),

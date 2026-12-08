@@ -33,7 +33,7 @@ use crate::policy::policy_engine::{
     PolicyOutcome,
 };
 /// Import the facts interface that prepares candidates.
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// `Rc<T>` is a shared,
 ///  read-only handle.
 use std::rc::Rc;

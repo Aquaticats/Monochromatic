@@ -22,8 +22,8 @@
 //! const outcome = await submit(config, request); // while the fake service sends beats, however long
 //! ```
 
-use git_policy_cli::commit::commit_timing::SubmitTrace;
-use git_policy_cli::foundation::scratch_location::{
+use git_policy_cli::commit::commit_timing_submit::SubmitTrace;
+use git_policy_cli::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::{
     SCRATCH_STALE_AFTER,
     sweep_stale,
 };
@@ -1428,7 +1428,7 @@ fn traced_client(
 fn trace_after(
     label: &str,
     notices: Vec<ServiceMessage>,
-) -> git_policy_cli::commit::commit_timing::SubmitTrace {
+) -> git_policy_cli::commit::commit_timing_submit::SubmitTrace {
     let name: String = address(label);
     let service: UnixListener = listen(name.as_str());
     let waiting = traced_client(config(name.as_str()));

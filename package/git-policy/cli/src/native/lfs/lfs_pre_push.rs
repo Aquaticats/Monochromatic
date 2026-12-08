@@ -33,13 +33,6 @@ pub(crate) use crate::lfs::lfs_pre_push_host_key_refusal::{
     HOST_KEY_NOT_KNOWN_SENTENCE_OPENING,
     own_lines_of,
 };
-/// Which refusal a transcript's own lines name,
-/// and the sentence the wrapper prints for a host key it does not know.
-pub use crate::lfs::lfs_pre_push_host_key_refusal::{
-    host_key_not_known_sentence,
-    reads_as_a_strict_host_key_refusal,
-    reads_as_unknown_host_key,
-};
 /// Owned operating-system text for the arguments.
 use std::ffi::{
     OsStr,

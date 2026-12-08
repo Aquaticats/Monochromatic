@@ -107,16 +107,6 @@
 //! const notice = startNotice({ signs, cadence, ceiling }); try { await runGitCommit(); } finally { const stoppedAfter = notice.finish(); }
 //! ```
 
-/// The ceiling of the step a person sets,
-/// and the seconds it names.
-pub use crate::commit::native_commit_waiting_notice_ceiling::{
-    SCRATCH_CEILING_VARIABLE,
-    scratch_ceiling,
-};
-/// Whether the commit is signed,
-/// read from the configuration and the command line.
-pub use crate::commit::native_commit_waiting_notice_signing::signs_commit;
-
 /// The thread that watches the step,
 /// and what one watching thread is given.
 use crate::commit::native_commit_waiting_notice_watch::{

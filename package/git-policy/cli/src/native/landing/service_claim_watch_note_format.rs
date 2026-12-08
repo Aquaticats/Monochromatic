@@ -21,7 +21,7 @@
 //! const watchName = (gitDir, attempt) => `${fnvHex(encode(gitDir))}-${attempt}.watch`
 //! ```
 
-use crate::foundation::private_storage::{
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,
     read_regular_file,
 };

@@ -1701,7 +1701,7 @@ fn an_ended_copy_record(
 ) -> PathBuf {
     let root: PathBuf = ensure_journal_root(common).expect("the records folder");
     let journal: PathBuf = root.join(format!("{token}.json"));
-    let identity: crate::subvolume::fs_beneath::ObjectId =
+    let identity: crate::subvolume::fs_beneath_identity::ObjectId =
         crate::worktree::worktree_add_binding_registration_path::path_identity(destination)
             .expect("the worktree's identity");
     crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled(
@@ -1970,7 +1970,7 @@ fn a_journal_of_a_copy_that_ended_is_settled_and_not_counted_as_recovered() {
     write_journal(pending.path.as_path(), &completed).expect("the phase the stop writes first");
     // What: the record the stop writes before that removal begins.
     // Why: it is what tells this command the worktree is unfilled, and it is the only state that says so.
-    let identity: crate::subvolume::fs_beneath::ObjectId =
+    let identity: crate::subvolume::fs_beneath_identity::ObjectId =
         crate::worktree::worktree_add_binding_registration_path::path_identity(topic.as_path())
             .expect("identity");
     crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled_with(

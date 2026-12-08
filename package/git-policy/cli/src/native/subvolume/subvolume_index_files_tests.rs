@@ -8,11 +8,11 @@
 //! and the walk over the checkout's indexes.
 
 use super::*;
-use crate::subvolume::subvolume_index::{
+use crate::subvolume::subvolume_index_refresh_of_every_worktree::refresh_all_indexes;
+use crate::subvolume::subvolume_index_rewrite_contract::{
     StatFields,
     StoredStat,
 };
-use crate::subvolume::subvolume_index_refresh_of_every_worktree::refresh_all_indexes;
 use crate::subvolume::subvolume_test_support::make_checkout;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
@@ -750,7 +750,7 @@ fn seed_and_admin(name: &str) -> (PathBuf, Vec<u8>, PathBuf, std::fs::File, Stat
         .join("admin");
     std::fs::create_dir(admin.as_path()).expect("admin");
     let held: std::fs::File =
-        crate::subvolume::fs_beneath::open_root(admin.as_path()).expect("handle");
+        crate::subvolume::fs_beneath_open::open_root(admin.as_path()).expect("handle");
     let real: StatFields =
         fields_of(&std::fs::symlink_metadata(repo.join("a.txt")).expect("metadata"));
     return (
@@ -1131,7 +1131,8 @@ fn a_named_pipe_where_the_index_belongs_is_skipped_at_once() {
     let root: PathBuf = make_checkout(parent.as_path(), "checkout");
     let index: PathBuf = root.join(".git/index");
     std::fs::remove_file(index.as_path()).expect("remove the index");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(index.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(index.as_path(), 0o600)
+        .expect("named pipe");
     let tree: PathBuf = root.clone();
     let read = crate::testing::test_support::finished_within(move || {
         return refresh_index_file(index.as_path(), tree.as_path());
@@ -1159,7 +1160,8 @@ fn a_named_pipe_where_the_configuration_belongs_reads_as_none_at_once() {
     let root: PathBuf = make_checkout(parent.as_path(), "checkout");
     let config: PathBuf = root.join(".git/config");
     std::fs::remove_file(config.as_path()).expect("remove the configuration");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(config.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(config.as_path(), 0o600)
+        .expect("named pipe");
     let git_directory: PathBuf = root.join(".git");
     let read = crate::testing::test_support::finished_within(move || {
         return repository_hash_length(git_directory.as_path());
@@ -1189,7 +1191,7 @@ fn a_named_pipe_where_a_registration_gitdir_belongs_is_left_out_at_once() {
     );
     let recorded: PathBuf = root.join(".git/worktrees/wt/gitdir");
     std::fs::remove_file(recorded.as_path()).expect("remove the gitdir file");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(recorded.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(recorded.as_path(), 0o600)
         .expect("named pipe");
     let scanned: PathBuf = root.clone();
     let read = crate::testing::test_support::finished_within(move || {

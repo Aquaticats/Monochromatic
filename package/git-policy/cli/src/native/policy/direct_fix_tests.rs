@@ -62,7 +62,7 @@ use crate::policy::policy_engine::{
     Unavailable,
     pass_exit_code,
 };
-use crate::policy::policy_events::{
+use crate::policy::policy_events_kinds::{
     FindingEvent,
     PolicyEvent,
 };
@@ -233,7 +233,7 @@ fn passes_propose_apply_and_compare_states() {
 }
 
 /// The pathname of an install change.
-fn change_path(change: crate::policy::direct_fix_install::InstallChange) -> Vec<u8> {
+fn change_path(change: crate::policy::direct_fix_install_records::InstallChange) -> Vec<u8> {
     return change.path;
 }
 
@@ -483,7 +483,7 @@ fn every_ending_reports_what_the_installed_wrapper_reports() {
             arguments: os_arguments(&["kept"]),
             events: vec![PolicyEvent::EngineFailure {
                 code: EngineFailureCode::FixCycle,
-                hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+                hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from(DIRECT_FIX_CYCLE_MESSAGE),
                 trigger: Some(Trigger::DirectFix),
                 policy: None,
@@ -621,7 +621,7 @@ fn a_fix_with_nothing_to_correct_still_reports_a_journal() {
         reported.events,
         [PolicyEvent::EngineFailure {
             code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+            hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
             message: crate::policy::direct_fix_install_journal_sweep::reported_leftover(
                 journal.as_path()
             ),

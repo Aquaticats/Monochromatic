@@ -14,24 +14,20 @@
 //! // const outcome = refuseAFormThatWouldReplaceAConflictedFile({ facts, identity, command, target, seen });
 //! ```
 
-/// The linked-worktree rule core.
-use crate::command::rule_linked_worktree::{
-    GuardedCommand,
-    LINKED_WORKTREE_REQUIRED_CODE,
-};
+use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
 /// The rejection text that names every conflicted file the command would replace.
 use crate::command::rule_linked_worktree_messages::conflicted_files_message;
+/// The linked-worktree rule core.
+use crate::command::the_guarded_commands::GuardedCommand;
 /// The conflicted files a `checkout` or `restore` would replace,
 ///  read before the command is refused.
 use crate::conflict::conflict_side_guard::{
     SideVerdict,
     judge_conflict_sides,
 };
+use crate::conflict::discard_audit::record_audit;
 /// The record of every decision.
-use crate::conflict::discard_audit::{
-    AuditOutcome,
-    record_audit,
-};
+use crate::conflict::discard_audit_record::AuditOutcome;
 /// Which worktree a command targets,
 ///  for the rule that keeps a main checkout and a linked one apart.
 use crate::invocation::effective_target::EffectiveTarget;
@@ -40,7 +36,7 @@ use crate::policy::policy_engine::PolicyOutcome;
 /// The one ending this refusal gives.
 use crate::policy::the_answers_a_policy_gives::rejected;
 /// The facts interface every check asks.
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// Which repository shape the invocation selects.
 use crate::worktree::worktree_identity::WorktreeIdentity;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).

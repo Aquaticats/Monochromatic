@@ -317,7 +317,7 @@ fn no_basis_means_nothing_is_known() {
         .expect("prepared")
         .expect("candidates");
     let mut subject: CandidateStore = store_in(repo.as_path());
-    let corrected: BTreeMap<Vec<u8>, crate::policy::direct_fix_install::InstallChange> =
+    let corrected: BTreeMap<Vec<u8>, crate::policy::direct_fix_install_records::InstallChange> =
         BTreeMap::new();
     let found: KnownContent = find_known_content(
         &mut subject,

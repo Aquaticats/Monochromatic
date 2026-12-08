@@ -165,7 +165,7 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
         Err(refusal) => return slot_refused(refusal),
     };
     let name: String = component_name(request.expected.guid);
-    let staging: std::fs::File = match crate::subvolume::fs_beneath::open_directory_at(
+    let staging: std::fs::File = match crate::subvolume::fs_beneath_open::open_directory_at(
         request.cache,
         OsStr::new(name.as_str()),
     ) {

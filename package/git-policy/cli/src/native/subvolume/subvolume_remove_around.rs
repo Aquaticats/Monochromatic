@@ -26,24 +26,20 @@
 //! ```
 //!
 //! The look that finds every boundary below a tree is `subvolume_remove_around_look.rs`.
-
-pub use super::subvolume_remove_around_look::{
-    BoundaryLook,
-    LookRefusal,
-    look_for_boundaries,
-};
 use super::subvolume_remove_walk::{
     EMPTY_SUBVOLUME_PLACEHOLDER_INODE,
     list,
     refused_as_not_empty,
     what_is_there_now,
 };
-use crate::subvolume::fs_beneath::{
-    device_of,
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_identity::device_of;
+use crate::subvolume::fs_beneath_names::handle_path;
+use crate::subvolume::fs_beneath_open::{
     handle_directory_at,
-    handle_path,
     open_directory_at,
-    remove_at,
+};
+use crate::subvolume::fs_beneath_permissions::{
     widen_directory,
     widen_through_a_handle,
 };

@@ -16,8 +16,8 @@
 //! const { created, stats, failure } = cloneTheEntries({ entries, positions, source, root, destination, seams, failed });
 //! ```
 
-use crate::subvolume::fs_beneath::open_root;
-use crate::subvolume::subvolume_index::StatFields;
+use crate::subvolume::fs_beneath_open::open_root;
+use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,

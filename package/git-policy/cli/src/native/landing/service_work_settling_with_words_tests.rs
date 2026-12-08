@@ -345,13 +345,13 @@ fn a_given_up_relink_leaves_a_notice_naming_the_command() {
     let git_dir: PathBuf = root.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("git directory");
     let worktree: PathBuf = root.join("the worktree");
-    let entry: crate::repair::package_repair_relink::RelinkEntry =
-        crate::repair::package_repair_relink::RelinkEntry {
+    let entry: crate::repair::package_repair_relink_record::RelinkEntry =
+        crate::repair::package_repair_relink_record::RelinkEntry {
             root: worktree.clone(),
-            search_path: crate::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::repair::package_repair_relink::RelinkTool::Pnpm],
+            search_path: crate::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::repair::package_repair_relink_record::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::repair::package_repair_relink::item_of(
+    let item: WorkItem = crate::repair::package_repair_relink_work_item::item_of(
         git_dir.as_path(),
         worktree.as_path(),
         &entry,
@@ -475,13 +475,13 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
     )
     .expect("the back-link");
     std::fs::write(admin.join("commondir"), "../..\n").expect("the common directory");
-    let entry: crate::repair::package_repair_relink::RelinkEntry =
-        crate::repair::package_repair_relink::RelinkEntry {
+    let entry: crate::repair::package_repair_relink_record::RelinkEntry =
+        crate::repair::package_repair_relink_record::RelinkEntry {
             root: worktree.clone(),
-            search_path: crate::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::repair::package_repair_relink::RelinkTool::Pnpm],
+            search_path: crate::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::repair::package_repair_relink_record::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::repair::package_repair_relink::item_of(
+    let item: WorkItem = crate::repair::package_repair_relink_work_item::item_of(
         common.as_path(),
         worktree.as_path(),
         &entry,
@@ -699,13 +699,13 @@ fn given_up_relink_scene(name: &str) -> RelinkScene {
     )
     .expect("the back-link");
     std::fs::write(admin.join("commondir"), "../..\n").expect("the common directory");
-    let entry: crate::repair::package_repair_relink::RelinkEntry =
-        crate::repair::package_repair_relink::RelinkEntry {
+    let entry: crate::repair::package_repair_relink_record::RelinkEntry =
+        crate::repair::package_repair_relink_record::RelinkEntry {
             root: worktree.clone(),
-            search_path: crate::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::repair::package_repair_relink::RelinkTool::Pnpm],
+            search_path: crate::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::repair::package_repair_relink_record::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::repair::package_repair_relink::item_of(
+    let item: WorkItem = crate::repair::package_repair_relink_work_item::item_of(
         common.as_path(),
         worktree.as_path(),
         &entry,

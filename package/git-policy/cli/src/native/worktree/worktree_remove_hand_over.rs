@@ -56,7 +56,7 @@ use crate::foundation::diagnostic_log::{
 };
 use crate::landing::service_work::Verdict;
 use crate::landing::work_item_record::WorkItem;
-use crate::subvolume::fs_beneath::rename_at;
+use crate::subvolume::fs_beneath_entries::rename_at;
 use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_removal_interrupted_destroy::record_leaving;
 use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{

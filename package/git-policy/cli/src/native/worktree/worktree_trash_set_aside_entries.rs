@@ -29,11 +29,9 @@
 //! const { namesTheContainer, removeContainersBeneath, inheritedTrashEntries } = setAsideEntries;
 //! ```
 
-use crate::subvolume::fs_beneath::{
-    ObjectId,
-    open_directory_at,
-    plain_components,
-};
+use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::subvolume::fs_beneath_names::plain_components;
+use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_path_failure_message::path_failure;
@@ -197,7 +195,7 @@ pub(super) fn remove_containers_beneath(
     )?;
     let mut children: Vec<(OsString, Option<bool>)> = Vec::new();
     for listed in path_failure(
-        std::fs::read_dir(crate::subvolume::fs_beneath::handle_path(&directory)),
+        std::fs::read_dir(crate::subvolume::fs_beneath_names::handle_path(&directory)),
         shown,
         "cannot be listed",
     )? {
@@ -274,7 +272,7 @@ fn is_directory_entry_at(
     shown: &Path,
 ) -> Result<bool, String> {
     let found: std::fs::Metadata =
-        match crate::subvolume::fs_beneath::entry_metadata_at(directory, name) {
+        match crate::subvolume::fs_beneath_entries::entry_metadata_at(directory, name) {
             Ok(found) => found,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
             Err(error) => {

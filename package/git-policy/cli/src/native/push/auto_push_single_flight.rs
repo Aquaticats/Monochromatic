@@ -82,7 +82,7 @@ pub fn git_command(
     // The push environment is built from nothing, so the marker is added after it: this start says it is Git's too.
     crate::invocation::started_as_git::mark_real_git_start(
         &mut in_place,
-        crate::invocation::started_as_git::StartMode::Child,
+        crate::invocation::start_marker::StartMode::Child,
     );
     return in_place;
 }

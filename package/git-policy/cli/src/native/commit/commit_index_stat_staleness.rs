@@ -30,10 +30,6 @@
 
 /// The one reading of an index file the answer is computed from.
 use crate::commit::commit_index_stat_staleness_reading::read_in_process;
-/// What the question is asked with,
-///  and the answer it gives.
-pub use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
-pub use crate::commit::commit_index_stat_staleness_walk::StaleStatData;
 /// The context the question runs in.
 use crate::transaction::transaction_git::GitContext;
 /// `Path` is a borrowed filesystem path.

@@ -42,6 +42,7 @@
 //! const later = await settleRemovals(commonDir); // on the next command
 //! ```
 
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
 use crate::foundation::path_bytes_in_records as path_bytes;
@@ -50,10 +51,7 @@ use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use crate::foundation::private_storage::{
-    create_private_directory_all,
-    write_private_file_unsynced,
-};
+use crate::foundation::private_storage::write_private_file_unsynced;
 use crate::landing::work_item_claim_taking::find_claim;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WORK_DIRECTORY;

@@ -976,7 +976,7 @@ fn a_note_that_is_a_named_pipe_names_nobody_at_once() {
     let instance: &str = "0123456789abcdef";
     let note: PathBuf = note_path(machine.runtime.as_path(), instance);
     std::fs::create_dir_all(note.parent().expect("the note's folder")).expect("the notes folder");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(note.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(note.as_path(), 0o600)
         .expect("a named pipe where a note goes");
     let answered = crate::testing::test_support::finished_within({
         let runtime: PathBuf = machine.runtime.clone();

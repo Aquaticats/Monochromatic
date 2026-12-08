@@ -24,6 +24,8 @@
 use crate::lfs::lfs_pre_push::{
     HOST_KEY_NOT_KNOWN_SENTENCE_OPENING,
     PLAN_NOT_WORKED_OUT,
+};
+use crate::lfs::lfs_pre_push_host_key_refusal::{
     host_key_not_known_sentence,
     reads_as_unknown_host_key,
 };

@@ -19,7 +19,7 @@
 //! const mount = mountIdOf(handle);  // the `mnt_id:` line of /proc/self/fdinfo/<fd>
 //! ```
 
-use super::fs_beneath::handle_path;
+use crate::subvolume::fs_beneath_names::handle_path;
 use std::os::fd::AsRawFd;
 use std::path::{
     Path,

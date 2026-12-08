@@ -676,22 +676,23 @@ fn a_trash_whose_record_cannot_be_written_is_emptied_before_the_rung_returns() {
     )
     .expect("an entry");
     let held: std::fs::File =
-        crate::subvolume::fs_beneath::open_root(worktree.as_path()).expect("the worktree");
-    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath::plain_components(Path::new(
-        crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT,
-    ))
+        crate::subvolume::fs_beneath_open::open_root(worktree.as_path()).expect("the worktree");
+    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath_names::plain_components(
+        Path::new(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT),
+    )
     .expect("a plain parent");
     let parent: std::fs::File =
         crate::subvolume::fs_beneath_walk_chain::open_directory_beneath(&held, names.as_slice())
             .expect("the trash parent");
     let trash: std::fs::File =
-        crate::subvolume::fs_beneath::open_directory_at(&parent, std::ffi::OsStr::new(&name))
+        crate::subvolume::fs_beneath_open::open_directory_at(&parent, std::ffi::OsStr::new(&name))
             .expect("the trash");
     let manifest: TrashManifest = TrashManifest {
         name: name.clone(),
-        trash: crate::subvolume::fs_beneath::identity_of(&trash).expect("the trash identity"),
+        trash: crate::subvolume::fs_beneath_identity::identity_of(&trash)
+            .expect("the trash identity"),
         entries: vec![
-            crate::subvolume::fs_beneath::identity_at(&trash, std::ffi::OsStr::new("d0"))
+            crate::subvolume::fs_beneath_identity::identity_at(&trash, std::ffi::OsStr::new("d0"))
                 .expect("the entry identity"),
         ],
     };

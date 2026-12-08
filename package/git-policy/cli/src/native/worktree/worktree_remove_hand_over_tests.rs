@@ -31,7 +31,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     state_directory,
 };
 use crate::shadow::shadow_pool::pool_root_for;
-use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_create_at,
     subvolume_id,
@@ -1804,7 +1804,7 @@ fn put_a_record(
     item: &WorkItem,
 ) {
     let directory: PathBuf = work_of(common).join(state);
-    crate::foundation::private_storage::create_private_directory_all(directory.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(directory.as_path())
         .expect("the state directory");
     std::fs::write(
         directory.join(item.id()).as_path(),
@@ -2306,7 +2306,7 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
         work_directory(common.as_path()).as_path(),
         crate::landing::work_item_state_directories_and_claim_names::FAILED,
     );
-    crate::foundation::private_storage::create_private_directory_all(failed.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(failed.as_path())
         .expect("the failed folder");
     let record: PathBuf = failed.join(
         crate::landing::work_item_record::WorkItem {
@@ -2322,7 +2322,7 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
         }
         .id(),
     );
-    crate::subvolume::subvolume_sync_attrs::make_fifo(record.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(record.as_path(), 0o600)
         .expect("a named pipe where a removal record goes");
     let inside: PathBuf = common.clone();
     let answered = crate::testing::test_support::finished_within(move || {

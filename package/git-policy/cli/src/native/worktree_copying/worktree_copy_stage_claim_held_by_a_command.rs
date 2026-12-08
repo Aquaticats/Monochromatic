@@ -21,7 +21,7 @@
 //! await claim.release();
 //! ```
 
-use crate::foundation::private_storage::sync_directory;
+use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
 use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,

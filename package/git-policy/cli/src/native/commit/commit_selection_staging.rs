@@ -43,10 +43,6 @@ use crate::commit::commit_selection_staging_element_words::{
     names_a_path,
     subtracts_paths,
 };
-/// The failure class and the sentence a refusal keeps,
-/// kept in a file of their own,
-/// re-exported where every caller of it already looks.
-pub use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
 use crate::commit::commit_selection_staging_failure::explain_a_git_failure;
 /// What one selection gives this staging step,
 /// kept in a file of its own,

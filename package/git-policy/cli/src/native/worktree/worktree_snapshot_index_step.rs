@@ -25,19 +25,17 @@
 //! ```
 
 use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_layout::ObjectFormat;
-use crate::subvolume::fs_beneath::{
+use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_file_at,
     open_root,
 };
-use crate::subvolume::subvolume_index::{
+use crate::subvolume::subvolume_index_file_zeroed_stat::with_zeroed_stat;
+use crate::subvolume::subvolume_index_install_into_new_worktree::install_index_in;
+use crate::subvolume::subvolume_index_rewrite_contract::{
     StatFields,
     StatLookup,
-};
-use crate::subvolume::subvolume_index_files::{
-    install_index_in,
-    with_zeroed_stat,
 };
 use crate::worktree::add_timing_steps::{
     begin_step,

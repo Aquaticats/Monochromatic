@@ -1466,8 +1466,11 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("push-notice-named-pipe");
     let directory: PathBuf = root.join(NOTICE_DIRECTORY);
     std::fs::create_dir_all(directory.as_path()).expect("the notice folder");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(directory.join("notice").as_path(), 0o600)
-        .expect("a named pipe where a notice goes");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
+        directory.join("notice").as_path(),
+        0o600,
+    )
+    .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
     let answered = crate::testing::test_support::finished_within(move || {
         return take_push_failures(inside.as_path());

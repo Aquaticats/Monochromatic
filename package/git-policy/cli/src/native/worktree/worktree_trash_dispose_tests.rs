@@ -1,11 +1,11 @@
 //! Controls of the emptying that are decided below the handler:
 //! which object the manifest's name must still hold when it is unlinked.
 
-use crate::subvolume::fs_beneath::{
-    identity_at,
+use crate::subvolume::fs_beneath_identity::identity_at;
+use crate::subvolume::fs_beneath_names::plain_components;
+use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
-    plain_components,
 };
 use crate::testing::test_support::{
     fixture,
@@ -40,7 +40,7 @@ fn opened(
 fn trash_with_a_manifest(
     root: &Path,
     name: &str,
-) -> crate::subvolume::fs_beneath::ObjectId {
+) -> crate::subvolume::fs_beneath_identity::ObjectId {
     let trash: PathBuf = root.join(TRASH_PARENT).join(name);
     std::fs::create_dir_all(trash.as_path()).expect("a trash");
     std::fs::write(trash.join(MANIFEST_FILE_NAME), b"0:1:0\n").expect("a manifest");
@@ -49,7 +49,7 @@ fn trash_with_a_manifest(
 }
 
 /// The identity of the file at the manifest's name in `trash`.
-fn read_identity(trash: &std::fs::File) -> crate::subvolume::fs_beneath::ObjectId {
+fn read_identity(trash: &std::fs::File) -> crate::subvolume::fs_beneath_identity::ObjectId {
     return match identity_at(trash, OsStr::new(MANIFEST_FILE_NAME)) {
         Ok(found) => found,
         Err(error) => panic!("the manifest's name cannot be examined: {error}"),
@@ -70,7 +70,7 @@ fn read_identity(trash: &std::fs::File) -> crate::subvolume::fs_beneath::ObjectI
 fn a_manifest_replaced_before_the_removal_is_kept_and_reported() {
     let root: PathBuf = fixture("trash-manifest-replaced");
     let name: String = "c".repeat(40);
-    let read: crate::subvolume::fs_beneath::ObjectId =
+    let read: crate::subvolume::fs_beneath_identity::ObjectId =
         trash_with_a_manifest(root.as_path(), name.as_str());
     let trash: std::fs::File = opened(root.as_path(), name.as_str());
     let inside: PathBuf = root.join(TRASH_PARENT).join(name.as_str());
@@ -100,7 +100,7 @@ fn a_manifest_replaced_before_the_removal_is_kept_and_reported() {
 fn the_manifest_the_read_examined_is_removed() {
     let root: PathBuf = fixture("trash-manifest-removed");
     let name: String = "b".repeat(40);
-    let read: crate::subvolume::fs_beneath::ObjectId =
+    let read: crate::subvolume::fs_beneath_identity::ObjectId =
         trash_with_a_manifest(root.as_path(), name.as_str());
     let trash: std::fs::File = opened(root.as_path(), name.as_str());
     let inside: PathBuf = root.join(TRASH_PARENT).join(name.as_str());

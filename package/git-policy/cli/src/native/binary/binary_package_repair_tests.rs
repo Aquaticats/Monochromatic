@@ -517,14 +517,15 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
     std::fs::create_dir_all(common.as_path()).expect("the repository's Git directory");
     let one: PathBuf = fixture.root.join("one");
     let work: PathBuf = common.join(git_policy_cli::landing::work_item_record::WORK_DIRECTORY);
-    let entry: git_policy_cli::repair::package_repair_relink::RelinkEntry =
-        git_policy_cli::repair::package_repair_relink::RelinkEntry {
+    let entry: git_policy_cli::repair::package_repair_relink_record::RelinkEntry =
+        git_policy_cli::repair::package_repair_relink_record::RelinkEntry {
             root: one.clone(),
-            search_path: git_policy_cli::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
-            tools: vec![git_policy_cli::repair::package_repair_relink::RelinkTool::Pnpm],
+            search_path:
+                git_policy_cli::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
+            tools: vec![git_policy_cli::repair::package_repair_relink_record::RelinkTool::Pnpm],
         };
     let item: git_policy_cli::landing::work_item_record::WorkItem =
-        git_policy_cli::repair::package_repair_relink::item_of(
+        git_policy_cli::repair::package_repair_relink_work_item::item_of(
             common.as_path(),
             one.as_path(),
             &entry,
@@ -2143,7 +2144,7 @@ fn kept_lock_copies(repo: &Path) -> Vec<Vec<u8>> {
     let mut found: Vec<Vec<u8>> = Vec::new();
     let mut pending: Vec<PathBuf> = vec![
         repo.join(".git")
-            .join(git_policy_cli::repair::package_repair_cargo_lock::DISPLACED_DIRECTORY),
+            .join(git_policy_cli::repair::package_repair_cargo_lock_names::DISPLACED_DIRECTORY),
     ];
     while let Some(directory) = pending.pop() {
         let Ok(entries) = std::fs::read_dir(directory) else {

@@ -31,7 +31,7 @@ use crate::commit::conclusion_cleanup::{
     CONCLUSION_COPY_DIRECTORY,
     CONCLUSION_STATE_FILES,
 };
-use crate::foundation::private_storage::{
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
     create_private_directory_all,
     remove_tree,
 };

@@ -19,36 +19,40 @@
 
 use crate::command::rule_linked_worktree::{
     DirtyQuestion,
-    GuardedCommand,
     LINKED_WORKTREE_REQUIRED_CODE,
     LinkedWorktreeDecision,
-    TargetTree,
     dirty_question,
-    exemption_notice,
-    repository_stash_message,
     resolve_linked_worktree,
-    target_tree,
 };
 /// The linked-worktree rule core.
 use crate::command::rule_linked_worktree_dirty_refusal::{
     DirtyWorktree,
     dirty_worktree_message,
 };
+use crate::command::rule_linked_worktree_messages::{
+    exemption_notice,
+    repository_stash_message,
+};
+use crate::command::rule_linked_worktree_target_tree::{
+    TargetTree,
+    target_tree,
+};
 /// Whether a Git directory has no index file yet.
 use crate::command::rule_worktree_dirty::{
     DirtyScope,
     index_file_is_absent,
 };
-/// The record of every decision.
+use crate::command::the_guarded_commands::GuardedCommand;
 use crate::conflict::discard_audit::{
-    AuditOutcome,
     record_audit,
     record_audit_with_facts,
 };
 /// The named facts a record of an exemption carries.
 use crate::conflict::discard_audit_facts::AuditFact;
+/// The record of every decision.
+use crate::conflict::discard_audit_record::AuditOutcome;
 /// The limits of the folder of saved copies.
-use crate::conflict::discarded_prune::Limits;
+use crate::conflict::discarded_prune_limits::Limits;
 /// Which worktree a command targets,
 ///  for the linked-worktree rule.
 use crate::invocation::effective_target::{
@@ -106,10 +110,10 @@ use crate::policy::the_answers_a_policy_gives::{
     fact_unavailable,
     rejected,
 };
-/// The facts interface every check asks.
-use crate::repo_read::repository_facts::RepositoryFacts;
 /// Where a command runs.
 use crate::repo_read::repository_location::RepositoryLocation;
+/// The facts interface every check asks.
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path of raw bytes (siblings `PathBuf`,

@@ -168,7 +168,7 @@ fn exchanged_add_recorded_as(
         .expect("the source's ignored state");
     std::fs::write(container.join(".git"), bound.binding.pointer.as_slice())
         .expect("the new worktree's pointer");
-    let snapshot: crate::subvolume::fs_beneath::ObjectId =
+    let snapshot: crate::subvolume::fs_beneath_identity::ObjectId =
         path_identity(container.as_path()).expect("the snapshot's identity");
     match identity {
         SnapshotIdentity::Recorded => record_made(common.as_path(), container.as_path(), snapshot)
@@ -182,7 +182,7 @@ fn exchanged_add_recorded_as(
         .expect("the record of the creation"),
     }
     let parent = open_root(container.parent().expect("the stage's parent")).expect("the parent");
-    crate::subvolume::fs_beneath::exchange_at(
+    crate::subvolume::fs_beneath_entries::exchange_at(
         &parent,
         container.file_name().expect("the stage's name"),
         destination.file_name().expect("the destination's name"),
@@ -733,7 +733,7 @@ fn an_add_killed_before_its_exchange_settles_nothing() {
     let scene: Exchanged = exchanged_add_without_the_snapshot_identity("swap-before-the-exchange");
     let parent =
         open_root(scene.container.parent().expect("the stage's parent")).expect("the parent");
-    crate::subvolume::fs_beneath::exchange_at(
+    crate::subvolume::fs_beneath_entries::exchange_at(
         &parent,
         scene.container.file_name().expect("the stage's name"),
         scene
@@ -773,7 +773,7 @@ fn the_scene_records_the_object_it_made() {
         made.container, scene.container,
         "the record names the stage container"
     );
-    let recorded: crate::subvolume::fs_beneath::ObjectId = made
+    let recorded: crate::subvolume::fs_beneath_identity::ObjectId = made
         .object
         .expect("the record names the object the creation made, not only the creation to come");
     assert!(

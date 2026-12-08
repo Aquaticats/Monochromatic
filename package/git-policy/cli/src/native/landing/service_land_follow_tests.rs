@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::index::index_reset_file::support::git_with;
-use crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
+use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::recording_git::{
     recorded_starts,

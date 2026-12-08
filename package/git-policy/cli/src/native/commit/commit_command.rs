@@ -19,23 +19,11 @@
 //! renderPolicyEvents(commit.policyResult.events);
 //! const post = await runPostCommitLifecycle({ ... }); await handOverPush({ ... });
 //! ```
-
-/// The effective invocation directory after every `-C`,
-/// kept in a file of its own,
-/// re-exported where every caller of it already looks.
-pub use crate::commit::commit_command_directory::effective_directory;
 /// The directory the commit's own Git runs in.
 use crate::commit::commit_command_directory::where_the_commit_runs;
 /// The refusal of a form real Git refuses,
 /// kept in a file of its own.
 use crate::commit::commit_command_form_refusal::refuse_a_form_git_refuses;
-/// What the command is handed and how it ends,
-/// kept in a file of their own,
-/// re-exported where every caller of them already looks.
-pub use crate::commit::commit_command_input::{
-    CommitCommand,
-    CommitEnding,
-};
 /// The words a stopped command is reported with.
 use crate::commit::commit_command_words::{
     report_stop,
@@ -84,13 +72,11 @@ use crate::policy::diagnostics::{
 use crate::policy::event_hints::CommitCorrection;
 use crate::policy::policy_checks::ShippedChecks;
 use crate::policy::policy_engine::StageRequest;
+use crate::policy::policy_events::render_policy_events;
 /// The events a policy pass or the gate reports.
-use crate::policy::policy_events::{
-    PolicyEvent,
-    render_policy_events,
-};
+use crate::policy::policy_events_kinds::PolicyEvent;
 use crate::policy::policy_trigger::Trigger;
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::transaction::transaction_git::GitContext;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;

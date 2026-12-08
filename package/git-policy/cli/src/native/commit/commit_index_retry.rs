@@ -45,7 +45,7 @@ use crate::commit::commit_index_stat_refresh::{
 };
 /// Which paths this retry stages from the worktree,
 /// which is none of them.
-use crate::commit::commit_index_stat_staleness::WorktreeStaging;
+use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
 /// The private index and object store a commit's preparation selects.
 use crate::commit::private_index_request::CaptureIndexes;
 /// The transaction Git wrapper:

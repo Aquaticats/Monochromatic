@@ -39,7 +39,7 @@ use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailu
 /// The wire spelling of an engine failure code.
 use crate::policy::diagnostics::engine_failure_code_name;
 /// The events a refused or ended commit reports.
-use crate::policy::policy_events::{
+use crate::policy::policy_events_kinds::{
     PolicyEvent,
     event_blocks,
 };

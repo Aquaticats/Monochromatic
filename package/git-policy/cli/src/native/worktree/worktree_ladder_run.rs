@@ -124,7 +124,7 @@ pub struct LadderResult {
     /// The object that destination names now,
     /// when a rung put its own there;
     /// the snapshot that was swapped into place.
-    pub placed: Option<crate::subvolume::fs_beneath::ObjectId>,
+    pub placed: Option<crate::subvolume::fs_beneath_identity::ObjectId>,
     /// The trash that snapshot left in the destination,
     /// when it left one.
     #[cfg(target_os = "linux")]
@@ -144,10 +144,10 @@ pub struct LadderResult {
 /// ```ts
 /// identityAt(openRoot(parent(stage)), basename(stage)) ?? undefined
 /// ```
-fn identity_of_stage_name(stage: &Path) -> Option<crate::subvolume::fs_beneath::ObjectId> {
+fn identity_of_stage_name(stage: &Path) -> Option<crate::subvolume::fs_beneath_identity::ObjectId> {
     let parent: &Path = stage.parent()?;
-    let held: std::fs::File = crate::subvolume::fs_beneath::open_root(parent).ok()?;
-    return crate::subvolume::fs_beneath::identity_at(&held, stage.file_name()?).ok();
+    let held: std::fs::File = crate::subvolume::fs_beneath_open::open_root(parent).ok()?;
+    return crate::subvolume::fs_beneath_identity::identity_at(&held, stage.file_name()?).ok();
 }
 
 /// What:
@@ -287,7 +287,7 @@ fn path_text(path: &Path) -> String {
 /// ```
 pub(crate) fn discard_stage(
     stage: &Path,
-    made: Option<crate::subvolume::fs_beneath::ObjectId>,
+    made: Option<crate::subvolume::fs_beneath_identity::ObjectId>,
 ) {
     let Some(expected) = made else {
         warn(
@@ -358,7 +358,7 @@ impl Ladder {
     /// ```ts
     /// ladder.destinationIdentity(); // the subvolume the rung made, if any
     /// ```
-    pub fn destination_identity(&self) -> Option<crate::subvolume::fs_beneath::ObjectId> {
+    pub fn destination_identity(&self) -> Option<crate::subvolume::fs_beneath_identity::ObjectId> {
         return match &self.rung {
             Rung::Git(Some(made)) | Rung::Clone(_, Some(made), _, _, _) => made.identity,
             _ => None,

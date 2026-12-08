@@ -891,8 +891,12 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
     //  process otherwise). It hooks that reading and not `@{upstream}`, because the plan reads the upstream from
     //  `branch.<name>.remote` and `branch.<name>.merge` and asks Git nothing else.
     let handlers: crate::landing::service_work_git_handlers::GitHandlers =
-        crate::landing::service_work_git_handlers::GitHandlers::new(context)
-            .with_push_environment(&[(crate::repo_read::repo_read_hook::SWITCH_VARIABLE, "off")]);
+        crate::landing::service_work_git_handlers::GitHandlers::new(context).with_push_environment(
+            &[(
+                crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE,
+                "off",
+            )],
+        );
     let first_item: crate::landing::work_item_record::WorkItem =
         push_item_of(&world, first.as_str());
     let verdict: crate::landing::service_work::Verdict =

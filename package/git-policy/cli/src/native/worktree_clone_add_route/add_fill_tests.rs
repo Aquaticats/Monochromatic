@@ -7,7 +7,7 @@
 //!  and two trashes refuse.
 
 use super::the_restore_still_runs;
-use crate::subvolume::fs_beneath::identity_at;
+use crate::subvolume::fs_beneath_identity::identity_at;
 use crate::testing::test_support::{
     fixture,
     remove,

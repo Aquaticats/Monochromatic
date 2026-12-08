@@ -1218,7 +1218,7 @@ fn a_marker_cut_at_any_point_reads_as_no_marker() {
 /// so a host with many processes does not hold its queue.
 #[test]
 fn the_scan_for_open_holders_stops_at_its_deadline_and_says_so() {
-    use crate::lock::index_lock_holders::scan_proc_fd_holders_until;
+    use crate::lock::proc_fd_holder_scan::scan_proc_fd_holders_until;
     use std::os::unix::fs::MetadataExt;
     let (root, index) = index_in("index-lock-scan-bound");
     let lock_path: PathBuf = lock_path_of(&index);
@@ -3139,7 +3139,7 @@ fn the_landing_ceiling_follows_the_longest_measured_foreign_wait() {
 fn a_lock_that_is_a_named_pipe_names_no_marker_at_once() {
     let (root, index) = index_in("index-lock-pipe");
     let lock_path: PathBuf = lock_path_of(&index);
-    crate::subvolume::subvolume_sync_attrs::make_fifo(lock_path.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(lock_path.as_path(), 0o600)
         .expect("named pipe");
     let named_pipe: PathBuf = lock_path.clone();
     let read: Option<Option<crate::landing::service_index_marker::Marked>> =

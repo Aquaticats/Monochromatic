@@ -20,7 +20,7 @@
 //! releaseIndexLock(job);
 //! ```
 
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,

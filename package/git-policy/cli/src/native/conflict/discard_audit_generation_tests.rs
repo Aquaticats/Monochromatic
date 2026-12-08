@@ -24,12 +24,12 @@ use crate::command::command_test_support::{
     os_arguments,
     remove,
 };
-use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 use crate::conflict::discard_audit::{
     AUDIT_FILE,
     AUDIT_RETENTION,
-    AuditOutcome,
 };
+use crate::conflict::discard_audit_record::AuditOutcome;
 use crate::conflict::discard_audit_record::{
     AuditRecord,
     DecidedForm,

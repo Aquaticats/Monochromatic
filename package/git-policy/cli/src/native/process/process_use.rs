@@ -21,21 +21,6 @@
 //!  and `descriptor_of_a_process_that_may_hold_the_file.rs` asks whether one descriptor is the file.
 //!  `rust/max-lines` splits a file by role,
 //!  and the walk of the table is the role that reads one process after another.
-
-pub use super::descriptor_of_a_process_that_may_hold_the_file::{
-    descriptor_is_file,
-    descriptor_is_file_with,
-    mount_of,
-    mounted_descriptor_is_file,
-};
-pub use super::process_use_targets_and_answers::{
-    PROC_ROOT,
-    PROCESS_SCAN_CEILING,
-    ProcessUser,
-    Unread,
-    UseScan,
-    UseTarget,
-};
 use std::path::{
     Path,
     PathBuf,

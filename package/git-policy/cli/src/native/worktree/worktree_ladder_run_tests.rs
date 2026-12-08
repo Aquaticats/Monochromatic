@@ -411,13 +411,14 @@ fn btrfs_a_stage_is_discarded_only_while_it_is_the_one_that_was_made() {
         return;
     };
     let base: PathBuf = std::fs::canonicalize(root.as_path()).expect("canonical");
-    let made = |name: &str| -> (PathBuf, crate::subvolume::fs_beneath::ObjectId) {
+    let made = |name: &str| -> (PathBuf, crate::subvolume::fs_beneath_identity::ObjectId) {
         let stage: PathBuf = base.join(name);
         crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(stage.as_path()).expect("stage");
         std::fs::write(stage.join("file"), b"x").expect("content");
-        let parent = crate::subvolume::fs_beneath::open_root(base.as_path()).expect("parent");
-        let id = crate::subvolume::fs_beneath::identity_at(&parent, std::ffi::OsStr::new(name))
-            .expect("identity");
+        let parent = crate::subvolume::fs_beneath_open::open_root(base.as_path()).expect("parent");
+        let id =
+            crate::subvolume::fs_beneath_identity::identity_at(&parent, std::ffi::OsStr::new(name))
+                .expect("identity");
         return (stage, id);
     };
     let (stage, id) = made("stage-one");

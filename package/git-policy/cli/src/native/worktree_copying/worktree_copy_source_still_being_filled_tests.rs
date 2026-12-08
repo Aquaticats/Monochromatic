@@ -4,7 +4,7 @@
 //! and the line the person reads names both worktrees and the commands that copy later.
 
 use super::*;
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::testing::test_support::{
     dead_copy_owner,
     fixture,

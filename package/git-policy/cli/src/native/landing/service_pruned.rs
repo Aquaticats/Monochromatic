@@ -42,9 +42,9 @@
 use super::service_pruned_tree_closures::tree_closures_missing;
 use crate::candidate::candidate_reader::OBJECT_MISSING_PREFIX;
 use crate::policy::diagnostics::EngineFailureCode;
-use crate::policy::policy_events::PolicyEvent;
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::policy::policy_events_kinds::PolicyEvent;
 use crate::repo_read::repo_read_object::from_hex;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 use crate::service::service_protocol_messages_and_name_checks::{
     Change,

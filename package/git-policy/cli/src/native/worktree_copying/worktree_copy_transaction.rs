@@ -349,7 +349,7 @@ fn install_recorded(
     // a kill at any instruction after it leaves the promise that files are missing, and the installation that
     // completes removes it. A worktree whose identity cannot be read is not named: nothing could prove the record
     // still describes it later.
-    let destination_identity: Option<crate::subvolume::fs_beneath::ObjectId> =
+    let destination_identity: Option<crate::subvolume::fs_beneath_identity::ObjectId> =
         crate::worktree::worktree_add_binding_registration_path::path_identity(
             destination.as_path(),
         );

@@ -16,10 +16,10 @@
 //! await reproduceConclusionCleanup({ gitPath, cwd, gitDir, shadowPath, transactionDirectory, refFormat });
 //! ```
 
+/// Tree removal and private files.
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 /// Debug diagnostics.
 use crate::foundation::diagnostic_log::debug;
-/// Tree removal and private files.
-use crate::foundation::private_storage::remove_tree;
 /// Shadow commands.
 use crate::shadow::shadow_git::shadow_request;
 /// The fail-closed recovery failure.

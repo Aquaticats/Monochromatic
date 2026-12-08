@@ -53,7 +53,7 @@ use std::path::{
 pub fn remember_unfilled(
     journal: &Path,
     destination: &Path,
-    identity: crate::subvolume::fs_beneath::ObjectId,
+    identity: crate::subvolume::fs_beneath_identity::ObjectId,
     source: &Path,
     owner: Option<&str>,
 ) -> Result<(), WorktreeCopyError> {
@@ -84,7 +84,7 @@ pub fn remember_unfilled(
 pub fn remember_unfilled_with(
     journal: &Path,
     destination: &Path,
-    identity: crate::subvolume::fs_beneath::ObjectId,
+    identity: crate::subvolume::fs_beneath_identity::ObjectId,
     source: &Path,
     owner: Option<&str>,
     reason: &str,
@@ -117,7 +117,7 @@ pub fn remember_unfilled_with(
 pub(crate) fn remember_unfilled_with_answer(
     journal: &Path,
     destination: &Path,
-    identity: crate::subvolume::fs_beneath::ObjectId,
+    identity: crate::subvolume::fs_beneath_identity::ObjectId,
     source: &Path,
     owner: Option<&str>,
     reason: &str,
@@ -150,7 +150,7 @@ pub(crate) fn remember_unfilled_with_answer(
 fn remember_the_copy(
     journal: &Path,
     destination: &Path,
-    identity: crate::subvolume::fs_beneath::ObjectId,
+    identity: crate::subvolume::fs_beneath_identity::ObjectId,
     source: &Path,
     owner: Option<&str>,
     reason: &str,
@@ -283,7 +283,7 @@ pub fn report_unfilled_records(
     // What: the worktrees this pass has already judged.
     // Why: one copy can leave a record for its journal and another for its claim, and every record of a worktree is
     // read together before the one line about it is written and before its records are settled.
-    let mut judged: Vec<crate::subvolume::fs_beneath::ObjectId> = Vec::new();
+    let mut judged: Vec<crate::subvolume::fs_beneath_identity::ObjectId> = Vec::new();
     for (_, copy) in &standing {
         if judged.contains(&copy.destination_identity) {
             continue;

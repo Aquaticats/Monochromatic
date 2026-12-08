@@ -12,10 +12,8 @@ use super::{
     GuardedForwarded,
     decide_guarded_forwarded,
 };
-use crate::command::rule_linked_worktree::{
-    GuardedCommand,
-    LinkedWorktreeDecision,
-};
+use crate::command::rule_linked_worktree::LinkedWorktreeDecision;
+use crate::command::the_guarded_commands::GuardedCommand;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::invocation::forwarded_command::MAX_ALIAS_EXPANSIONS;

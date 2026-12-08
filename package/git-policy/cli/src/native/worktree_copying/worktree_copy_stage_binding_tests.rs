@@ -50,7 +50,7 @@ fn registered_worktree(
 /// made private as the staging step makes it.
 fn container(root: &Path) -> PathBuf {
     let made: PathBuf = root.join(".cli-git-worktree-copy-stage");
-    crate::foundation::private_storage::create_private_directory(made.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(made.as_path())
         .expect("container");
     return made;
 }

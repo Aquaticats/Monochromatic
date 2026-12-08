@@ -26,12 +26,10 @@ use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::subvolume::fs_beneath::remove_at;
-use crate::subvolume::subvolume_remove_around::{
-    empty_directory_around,
-    look_for_boundaries,
-};
-use crate::subvolume::subvolume_remove_walk::Boundary;
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::subvolume_remove_around::empty_directory_around;
+use crate::subvolume::subvolume_remove_around_look::look_for_boundaries;
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::worktree::worktree_removal_around_begun::WhichRemoval;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume::around_incomplete_report;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;

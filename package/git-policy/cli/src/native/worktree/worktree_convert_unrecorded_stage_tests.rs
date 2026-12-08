@@ -3,7 +3,7 @@
 //! and what is never taken for it.
 
 use super::*;
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::testing::test_support::remove;
 use crate::worktree::worktree_convert_journal_text::JOURNAL_NAME;
 

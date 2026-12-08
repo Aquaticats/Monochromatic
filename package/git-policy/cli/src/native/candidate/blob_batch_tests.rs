@@ -201,7 +201,7 @@ fn real_git_supplies_blobs() {
         crate::transaction::transaction_git::GitContext {
             real_git: root.join("no-git"),
             // The in-process answers are off: this control is about a Git that cannot start.
-            overlay: crate::repo_read::repo_read_hook::switch_off().to_vec(),
+            overlay: crate::repo_read::the_switch_that_turns_the_answers_off::switch_off().to_vec(),
             global_prefix: Vec::new(),
             common_dir: None,
             step_record: CurrentStepRecord::nothing(),

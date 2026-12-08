@@ -19,23 +19,25 @@
 //! // lfs-upload-explanations.ts: failedMessage, stoppedWords, loginNeeded, captureFailed, guardFailed, explained
 //! ```
 
+use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 /// The masks and the hosts a destination or a failure names.
-use crate::lfs::lfs_output_mask::{
+use crate::lfs::lfs_output_mask_url_parts::{
     host_of,
     hosts_in,
-    mask_url_secrets_text,
 };
 /// The texts of a failed or refused upload,
 /// and the reading that says a login was needed.
 use crate::lfs::lfs_pre_push::{
     LFS_PROGRAM,
     failed_message,
-    host_key_not_known_sentence,
     login_needed_message,
     reads_as_a_key_failure,
     reads_as_a_login_failure,
-    reads_as_unknown_host_key,
     start_failed_message,
+};
+use crate::lfs::lfs_pre_push_host_key_refusal::{
+    host_key_not_known_sentence,
+    reads_as_unknown_host_key,
 };
 /// The folders searched and the refusal that names them.
 use crate::lfs::lfs_program_search::{

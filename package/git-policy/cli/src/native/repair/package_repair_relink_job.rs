@@ -29,23 +29,23 @@ use crate::foundation::diagnostic_log::debug;
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::repair::package_repair_pnpm::repair_pnpm_awaiting;
-use crate::repair::package_repair_relink::{
-    RelinkEntry,
-    RelinkTool,
-    SearchPathOfTheAdd,
-    decode,
-};
 use crate::repair::package_repair_relink_job_worktree_proof::{
     HeldWorktree,
     refusal_of_a_replaced_or_unregistered_worktree,
     verdict_for_a_refusal,
+};
+use crate::repair::package_repair_relink_record::{
+    RelinkEntry,
+    RelinkTool,
+    SearchPathOfTheAdd,
+    decode,
 };
 use crate::repair::package_repair_report::{
     Finding,
     Outcome,
 };
 use crate::repair::package_repair_request::RepairEnvironment;
-use crate::repair::package_repair_toolchain::repair_toolchain_awaiting;
+use crate::repair::package_repair_toolchain::install::repair_toolchain_awaiting;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "packageRepairRelinkJob";

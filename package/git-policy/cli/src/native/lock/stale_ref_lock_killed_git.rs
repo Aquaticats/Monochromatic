@@ -42,17 +42,6 @@ use std::time::{
 /// The longest a control waits for a Git it started to reach the point where it holds its locks.
 pub const HOLD_PATIENCE: Duration = Duration::from_secs(60);
 
-/// The fixture repository a real Git takes its locks in,
-///  the branch the remote loses,
-///  and the two ways of building it,
-///  re-exported so a control of this module names them here.
-pub use crate::lock::stale_ref_lock_stage::{
-    GONE_REF,
-    Stage,
-    reftable_stage,
-    stage,
-};
-
 /// A Git the control started and must end however the control ends.
 pub struct Held {
     /// The Git process.

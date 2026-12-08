@@ -39,11 +39,9 @@
 
 use crate::foundation::diagnostic_log::debug;
 use crate::service::wait_ceilings::waiting_notice_after;
-use crate::subvolume::fs_beneath::{
-    ObjectId,
-    open_root,
-    rename_at,
-};
+use crate::subvolume::fs_beneath_entries::rename_at;
+use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,

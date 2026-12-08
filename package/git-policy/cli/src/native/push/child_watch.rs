@@ -331,14 +331,14 @@ impl ChildWatch {
     /// while one that can prove nothing ends nothing and leaves the ceiling to that wait.
     pub fn what_watches_the_step(
         &self
-    ) -> crate::process::step_output_read_whole_through_pipes::TheWatchOfAStep {
+    ) -> crate::process::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep {
         return match self.unwatched {
-            Some(_) => crate::process::step_output_read_whole_through_pipes::TheWatchOfAStep::NotWatched,
+            Some(_) => crate::process::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::NotWatched,
             None if self.could_end_the_step => {
-                crate::process::step_output_read_whole_through_pipes::TheWatchOfAStep::WatchedAndProven
+                crate::process::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::WatchedAndProven
             }
             None => {
-                crate::process::step_output_read_whole_through_pipes::TheWatchOfAStep::WatchedAndUnproven
+                crate::process::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::WatchedAndUnproven
             }
         };
     }

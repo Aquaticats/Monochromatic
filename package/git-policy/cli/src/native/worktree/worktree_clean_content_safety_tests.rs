@@ -10,7 +10,7 @@
 use super::*;
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 use crate::repo_read::repo_read_index::parse_index;
-use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::subvolume_test_support::{
     backdate,
     checkout_with_worktree,

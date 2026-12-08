@@ -42,15 +42,13 @@
 //! const report = aroundIncompleteReport({ target, admin, commonDir, left, reason });
 //! ```
 
-use crate::subvolume::fs_beneath::open_root;
-use crate::subvolume::subvolume_remove_around::{
+use crate::subvolume::fs_beneath_open::open_root;
+use crate::subvolume::subvolume_remove_around_look::{
     BoundaryLook,
     look_for_boundaries,
 };
-use crate::subvolume::subvolume_remove_walk::{
-    Boundary,
-    find_boundary_below_except,
-};
+use crate::subvolume::subvolume_remove_walk::find_boundary_below_except;
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::worktree::worktree_removal_clears_the_ahead_pool::data_folders;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::{
     PREFIX,

@@ -1205,7 +1205,7 @@ fn a_copy_that_ended_is_named_and_never_staged_again() {
     let claim_path: PathBuf = claim_path_of(
         crate::worktree_copying::worktree_copy_journal::journal_root(common.as_path()).as_path(),
     );
-    let identity: crate::subvolume::fs_beneath::ObjectId =
+    let identity: crate::subvolume::fs_beneath_identity::ObjectId =
         crate::worktree::worktree_add_binding_registration_path::path_identity(
             destination.as_path(),
         )
@@ -1285,7 +1285,7 @@ fn a_stage_a_dead_copy_left_is_removed_by_a_command_in_another_worktree() {
     let (container, _owner): (PathBuf, Option<String>) = read_claim(claim_path.as_path())
         .expect("a claim that reads")
         .expect("one claim");
-    crate::foundation::private_storage::create_private_directory(container.as_path())
+    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("the stage the dead copy had filled");
     std::fs::write(container.join("payload-data"), b"what the copy had staged").expect("staged");
     let said: String = told_in(common.as_path(), other.as_path());

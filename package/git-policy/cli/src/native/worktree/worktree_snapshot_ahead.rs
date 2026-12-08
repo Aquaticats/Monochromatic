@@ -68,7 +68,7 @@ use crate::landing::work_item_holding_the_verdicts_and_the_promotion::requeue_af
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
 use crate::policy::path_bytes::path_bytes_of;
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::subvolume::subvolume_sha::sha256;
 use crate::transaction::transaction_git::GitContext;
 // What:     `use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE;`

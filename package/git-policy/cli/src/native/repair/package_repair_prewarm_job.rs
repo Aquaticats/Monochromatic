@@ -69,7 +69,7 @@ use crate::landing::service_work_handlers_and_verdicts::Verdict;
 /// Import the one item a record of the service holds.
 use crate::landing::work_item_record::WorkItem;
 /// Import the lookup of the program a filling runs.
-use crate::repair::package_repair_command::find_program;
+use crate::repair::package_repair_command_finding_the_program::find_program;
 /// Import the record's entries and the reading of them.
 use crate::repair::package_repair_prewarm::{
     PrewarmEntry,
@@ -264,10 +264,6 @@ mod names;
 /// The add's own move of the worktree's copied build state.
 #[path = "package_repair_prewarm_job_staged_state.rs"]
 mod staged_state;
-
-/// The staging name of a workspace's build directory,
-/// which the add also names.
-pub use self::names::staging_of;
 /// What the add's move of the copied build state came to,
 /// and the move itself.
 pub(crate) use self::staged_state::{

@@ -28,7 +28,7 @@ use super::fixtures::{
     place,
     world,
 };
-use crate::foundation::private_storage::create_private_directory;
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 use crate::merge::merge_isolation_carry_landed::{
     landed_record_path,
     read_landed_record,
@@ -73,7 +73,7 @@ fn pipe_where_a_record_goes(
     let folder: PathBuf = intent_directory(world.git_dir.as_path());
     create_private_directory(folder.as_path()).expect("the record folder");
     let pipe: PathBuf = intent_path(world.git_dir.as_path(), transaction_id);
-    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
         .expect("a named pipe where a record goes");
     return (world, pipe);
 }
@@ -224,7 +224,7 @@ fn a_landed_reading_that_is_a_named_pipe_is_no_reading() {
         world.git_dir.as_path(),
         "55555555-0000-4000-8000-000000000015",
     );
-    crate::subvolume::subvolume_sync_attrs::make_fifo(landed.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(landed.as_path(), 0o600)
         .expect("a named pipe where a landed reading goes");
     let inside: PathBuf = world.git_dir.clone();
     let answered = finished_within(move || {

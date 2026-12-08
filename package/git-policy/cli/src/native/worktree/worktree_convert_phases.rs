@@ -29,12 +29,12 @@ use crate::subvolume::subvolume_error::{
 };
 use crate::subvolume::subvolume_pass_report::what_a_pass_could_not_carry;
 use crate::subvolume::subvolume_platform::Platform;
-use crate::subvolume::subvolume_sync::{
+use crate::subvolume::subvolume_sync::sync_tree;
+use crate::subvolume::subvolume_sync_pass_state_and_checks::SAMPLE_SIZE;
+use crate::subvolume::subvolume_sync_pass_state_and_checks::{
     SyncOptions,
     SyncStats,
-    sync_tree,
 };
-use crate::subvolume::subvolume_sync_pass_state_and_checks::SAMPLE_SIZE;
 use crate::worktree::worktree_convert_journal_text::Phase;
 use std::path::Path;
 

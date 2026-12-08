@@ -21,7 +21,7 @@ use super::*;
 // ```ts
 // import { finishInterruptedDestroys } from './worktree_removal_finishes_an_interrupted_destroy';
 // ```
-use crate::subvolume::fs_beneath::identity_of;
+use crate::subvolume::fs_beneath_identity::identity_of;
 use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_create_at,
     subvolume_destroy_at,
@@ -387,7 +387,7 @@ fn btrfs_a_removal_killed_after_the_rename_and_before_the_mark_is_finished_by_th
         .parent()
         .expect("the folder the worktree stands in")
         .to_path_buf();
-    let parent: File = crate::subvolume::fs_beneath::open_root(parent_path.as_path())
+    let parent: File = crate::subvolume::fs_beneath_open::open_root(parent_path.as_path())
         .expect("the folder the worktree stands in");
     let id: u64 = crate::subvolume::fs_btrfs_ioctl::subvolume_id(
         &std::fs::File::open(worktree.as_path()).expect("the worktree"),
@@ -467,7 +467,7 @@ fn btrfs_a_removal_killed_after_the_mark_is_finished_by_the_next_command() {
         .parent()
         .expect("the folder the worktree stands in")
         .to_path_buf();
-    let parent: File = crate::subvolume::fs_beneath::open_root(parent_path.as_path())
+    let parent: File = crate::subvolume::fs_beneath_open::open_root(parent_path.as_path())
         .expect("the folder the worktree stands in");
     let id: u64 = crate::subvolume::fs_btrfs_ioctl::subvolume_id(
         &std::fs::File::open(worktree.as_path()).expect("the worktree"),

@@ -24,7 +24,7 @@ use crate::config::config_schema::{
     ConcurrencyConfig,
 };
 use crate::config::config_snapshot::read_config_snapshot_awaiting;
-use crate::conflict::discarded_prune::Limits;
+use crate::conflict::discarded_prune_limits::Limits;
 use crate::health::external_hooks::{
     ConfiguredHook,
     configured_hooks,

@@ -20,10 +20,8 @@
 /// `git add` asks for what it would stage.
 use crate::candidate::candidate_prediction::CandidateRequest;
 use crate::command::rule_linked_worktree::LinkedWorktreeDecision;
-use crate::conflict::discard_audit::{
-    AuditOutcome,
-    record_audit_with_facts,
-};
+use crate::conflict::discard_audit::record_audit_with_facts;
+use crate::conflict::discard_audit_record::AuditOutcome;
 /// The form word an audit line carries.
 use crate::conflict::discard_audit_record::DecidedForm;
 /// Standard error as a stream whose whole lines a thread of its own writes,
@@ -80,7 +78,7 @@ use crate::push::push_failure_notice_record_text::{
 };
 use crate::push::push_failure_notice_shown_then_removed::Notice;
 use crate::push::push_failure_notice_worktrees::CommitNamer;
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_identity::{
     WorktreeIdentity,

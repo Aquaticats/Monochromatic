@@ -35,13 +35,15 @@
 //! ```
 
 use crate::commit::commit_conclusion::events_with_changed_summary;
-use crate::commit::commit_index::{
-    IndexSelection,
+use crate::commit::commit_index::the_private_index_or_refuse;
+use crate::commit::commit_index_listings::{
     list_changed_index_paths,
     list_unmerged_index_paths,
-    prepare_interactive_selection,
-    the_private_index_or_refuse,
     write_private_tree,
+};
+use crate::commit::commit_index_selection::{
+    IndexSelection,
+    prepare_interactive_selection,
 };
 use crate::commit::commit_prepare_part_durations::PreparePartClock;
 use crate::commit::commit_transaction::{
@@ -81,10 +83,10 @@ use crate::policy::policy_engine::{
     StageRequest,
     pass_exit_code,
 };
-use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_events_kinds::PolicyEvent;
 /// The object format a repository hashes its blobs under.
-use crate::repo_read::repo_read_layout::ObjectFormat;
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::service::service_protocol_messages_and_name_checks::Change;
 use crate::transaction::transaction_git::GitContext;
 use crate::transaction::transaction_journal::{

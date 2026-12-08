@@ -21,7 +21,7 @@ use crate::landing::service_messages_the_failures_a_person_can_meet::{
 /// The engine failure the wrapper reports.
 use crate::policy::diagnostics::EngineFailureCode;
 /// The finding a policy reports.
-use crate::policy::policy_events::FindingEvent;
+use crate::policy::policy_events_kinds::FindingEvent;
 /// The registry entry and the severity a finding carries.
 use crate::policy::policy_registry::{
     PolicyId,
@@ -89,7 +89,7 @@ fn core_finding() -> PolicyEvent {
 fn engine_failure() -> PolicyEvent {
     return PolicyEvent::EngineFailure {
         code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+        hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
         message: String::from("the policy could not finish"),
         trigger: Some(Trigger::PreForward),
         policy: None,

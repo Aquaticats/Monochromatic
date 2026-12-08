@@ -47,7 +47,7 @@
 // ```ts
 // import { identityAt } from '../fs_beneath';
 // ```
-use crate::subvolume::fs_beneath::identity_at;
+use crate::subvolume::fs_beneath_identity::identity_at;
 // What:     `use crate::worktree::worktree_remove_reports::AWriterOfOurs;` imports the record of one writer of
 //           this program, and `a_folder_that_came_back_report` the words for a folder that stays.
 // Why:      A folder that comes back is answered in one line that names the writer this wrapper knows,
@@ -671,7 +671,7 @@ pub(crate) fn the_folder_a_removal_left(
     // ```ts
     // const parent = fs.openSync(parentPath, fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW);
     // ```
-    let parent: File = match crate::subvolume::fs_beneath::open_root(parent_path) {
+    let parent: File = match crate::subvolume::fs_beneath_open::open_root(parent_path) {
         Ok(opened) => opened,
         // A parent that is gone took the name with it, so nothing is left there.
         Err(_gone) => return None,

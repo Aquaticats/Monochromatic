@@ -7,7 +7,7 @@
 //! and what a release of a claim leaves behind.
 
 use super::*;
-use crate::foundation::private_storage::create_private_directory;
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 use crate::testing::test_support::{
     dead_copy_owner,
     fixture,

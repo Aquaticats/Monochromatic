@@ -62,16 +62,16 @@ pub fn write_record(
     record: &StagedFolderRecord,
 ) -> Result<(), StagedFolderRefusal> {
     let (temporary, final_name): (OsString, OsString) = names(record.guid);
-    let _stale = crate::subvolume::fs_beneath::remove_at(cache, temporary.as_os_str(), false);
+    let _stale =
+        crate::subvolume::fs_beneath_entries::remove_at(cache, temporary.as_os_str(), false);
     let mut file: std::fs::File =
-        crate::subvolume::fs_beneath::create_file_at(cache, temporary.as_os_str(), 0o644).map_err(
-            |error| {
-                return StagedFolderRefusal::Unreadable {
-                    path: temporary.to_string_lossy().to_string(),
-                    reason: error.to_string(),
-                };
-            },
-        )?;
+        crate::subvolume::fs_beneath_entries::create_file_at(cache, temporary.as_os_str(), 0o644)
+            .map_err(|error| {
+            return StagedFolderRefusal::Unreadable {
+                path: temporary.to_string_lossy().to_string(),
+                reason: error.to_string(),
+            };
+        })?;
     file.write_all(record.encode().as_bytes())
         .map_err(|error| {
             return StagedFolderRefusal::Unreadable {
@@ -86,7 +86,7 @@ pub fn write_record(
         };
     })?;
     drop(file);
-    crate::subvolume::fs_beneath::rename_at(
+    crate::subvolume::fs_beneath_entries::rename_at(
         cache,
         temporary.as_os_str(),
         cache,
@@ -125,7 +125,7 @@ pub fn read_record_text(
 ) -> Result<Option<String>, StagedFolderRefusal> {
     let name: OsString = OsString::from(staging_record_name(guid));
     let file: std::fs::File =
-        match crate::subvolume::fs_beneath::open_file_at(cache, name.as_os_str()) {
+        match crate::subvolume::fs_beneath_open::open_file_at(cache, name.as_os_str()) {
             Ok(file) => file,
             Err(error) if error.raw_os_error() == Some(libc::ENOENT) => return Ok(None),
             Err(error) => {
