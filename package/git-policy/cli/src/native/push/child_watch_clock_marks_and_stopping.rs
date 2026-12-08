@@ -534,11 +534,14 @@ pub(crate) async fn stop_owned_child(
 /// Why:
 ///   The action reads and removes files in the repository,
 ///   which can wait on a disk,
-///   so it runs on the blocking pool and never on the worker that polls tasks;
+///   so it runs on the blocking pool
+///   and never on the worker that polls tasks;
 ///   where no thread can start it is not run
-///   (the owner, 2026-11-07, "Fail plainly":
-///   no inline run of a call that can wait on storage),
-///   and the next Git command that meets such a lock names it.
+///   (the owner,
+///   2026-11-07,
+///   "Fail plainly":
+///   no inline run of a call that can wait on storage);
+///   the next Git command that meets such a lock names it.
 ///   Two stops of this library hand their caller's value here,
 ///   so one body says that
 ///   and one line reports a pool that refused it.

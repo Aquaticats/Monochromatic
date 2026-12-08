@@ -164,7 +164,7 @@ fn is_gone(number: i32) -> bool {
 ///  having spent no more than the graces every stop of this crate is bounded by.
 ///  The arms alternate inside one control,
 ///  so a host that is busier for one of them is the control's own measured difference
-///  rather than two runs' apart.
+///  and not two runs' apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

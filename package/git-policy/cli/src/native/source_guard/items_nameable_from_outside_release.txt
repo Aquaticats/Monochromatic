@@ -6031,6 +6031,7 @@ process::signal_relay struct SignalGuard
 process::signal_relay_child_published_to_the_handler field CeilingDuty::told
 process::signal_relay_child_published_to_the_handler struct CeilingDuty
 process::signal_relay_child_published_to_the_handler field CeilingDuty::ceiling
+process::signal_relay_child_published_to_the_handler field CeilingDuty::after_the_stop
 process::signal_relay_child_published_to_the_handler field TheCeilingOfAWatchedStep::ceilings
 process::signal_relay_child_published_to_the_handler field TheCeilingOfAWatchedStep::told
 process::signal_relay_child_published_to_the_handler struct TheCeilingOfAWatchedStep

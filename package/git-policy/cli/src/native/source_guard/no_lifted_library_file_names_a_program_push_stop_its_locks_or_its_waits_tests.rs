@@ -40,13 +40,13 @@
 //!  then a row of `layout-placement/decided/`.
 //!  The check reads the library this round clears and not every lifted library,
 //!  because the repair library's own four lines naming `wait_ceilings`
-//!  (`repair/package_repair_command.rs`, three of them,
-//!  and `package_repair_command_words.rs`, one)
 //!  are the plan's to name or the owner's to decide,
 //!  as round six's page says
 //!  (`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`,
-//!  "The repair's program folder, 9 uses"),
-//!  and a round closes the uses of the library its brief names.
+//!  "The repair's program folder,
+//!  9 uses");
+//!  the files they stand in are named in the report.
+//!  A round closes the uses of the library its brief names.
 //!  The reading is `no_lifted_library_file_names_a_program_text_helper_tests`,
 //!  which holds the placement reader and the line reader,
 //!  so no list of the library's files stands in this control
@@ -65,8 +65,7 @@
 //! Excuses:
 //!  none.
 //!  A file of this library that names the program's stop,
-//!  its lock ledger or its wait ceilings is a use the lift
-//!  cannot carry,
+//!  its lock ledger or its wait ceilings is a use the lift cannot carry,
 //!  so the guard has no list to grow and none to shrink.
 //! Anchor:
 //!  `the_files_this_round_cleared_are_still_placed_in_the_library` fails when the reading stops placing the three files this
