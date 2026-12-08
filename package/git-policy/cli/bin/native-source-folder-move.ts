@@ -1861,26 +1861,15 @@ function indexListOf({ text, }: {
   readonly text: string;
 },): readonly string[] {
   /**
-   The names, each read from a `//! - \`name\`` line after the list marker.
+   The names, each read from a `//! - \`name\`` line of the top doc, which is the run of `//!` lines the file opens
+   with. Every other line of the file ends the doc, and no line of a doc but a list entry names a file in backticks
+   after a dash.
    */
   const names: string[] = [];
-  let afterMarker = false;
   for (const line of text.split('\n',)) {
-    if (line.includes('Files in this folder,',)) {
-      afterMarker = true;
-      continue;
-    }
-    if (!afterMarker) continue;
+    if (!line.startsWith('//!',)) break;
     const name: string | undefined = /^\/\/! - `([^`]+)`/u.exec(line.trim(),)?.[1];
-    if (name !== undefined) {
-      names.push(name,);
-      continue;
-    }
-    if (line.trim() === '//!' || line.trim() === '//') continue;
-    if (/^\/\/! {3,}\S/u.test(line,)) continue;
-    if (line.trim().startsWith('//!',)) break;
-    if (line.trim() === '') continue;
-    break;
+    if (name !== undefined) names.push(name,);
   }
   return names;
 }
@@ -1954,6 +1943,25 @@ export function dependencyOrder({ files, }: {
 }
 
 /**
+ One sentence the block cut short, made a sentence of: its trailing cut and its punctuation replaced by one period.
+
+ @param text - the sentence as the target tree's block carries it, which stops at about a hundred characters
+
+ @returns the sentence with one period at its end, or nothing when the block carried none
+
+ @example
+ ```ts
+ sentenceOf({ text: 'The first module of the fixture.' }); // 'The first module of the fixture.'
+ ```
+ */
+function sentenceOf({ text, }: {
+  readonly text: string;
+},): string {
+  const trimmed: string = text.trim().replace(/[.\s,;:]+$/u, '',);
+  return trimmed === '' ? '' : `${trimmed}.`;
+}
+
+/**
  One index's text with its file list replaced by the order the move wrote.
 
  @param options - the index's text, the order it wrote and the block that carries each file's sentence
@@ -1978,7 +1986,7 @@ function indexWithList({ text, order, block, }: {
     const sentence: string = block?.files.find(function named(row): boolean {
       return row.name === name;
     },)?.sentence ?? '';
-    return `//! - \`${name}\`${sentence === '' ? '' : `: ${sentence.replace(/\.{3}$/u, '.',)}`}`;
+    return `//! - \`${name}\`${sentence === '' ? '' : `: ${sentenceOf({ text: sentence, },)}`}`;
   },);
   if (marker < 0) {
     return [

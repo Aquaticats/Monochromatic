@@ -751,6 +751,64 @@ await describe({
     },),
 
     it({
+      name: 'keeps a file list that already stands in the dependency order',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The index's list, naming the second module before the first, which is the order the first file's use asks
+         for: the move keeps it as the hand-written doc has it.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'source_folder',
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture\'s one-target folder.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `second_module.rs`:',
+            '//!   the second module, which the first one uses.',
+            '//! - `first_module.rs`:',
+            '//!   the first module of the fixture.',
+            '',
+            'pub mod first_module;',
+            'pub mod second_module;',
+            '',
+          ].join('\n',),
+        );
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          message: 'refactor(cli): the fixture folder moves',
+        },),);
+        expect(report.index[0]?.wroteList,).toBe(false,);
+        expect(report.index[0]?.writtenOrder,).toEqual(['second_module.rs', 'first_module.rs',],);
+        /**
+         The list the doc already carried, which the move leaves as it stands.
+         */
+        const indexText: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(indexText,).toContain('//! - `second_module.rs`:\n//!   the second module, which the first one uses.',);
+        expect(indexText,).not.toContain('The second module of the fixture.',);
+      },
+    },),
+
+    it({
       name: 'rewrites a super:: path whose sibling ends in another target folder',
       fn: async () => {
         const fixture = await makeFixture();
