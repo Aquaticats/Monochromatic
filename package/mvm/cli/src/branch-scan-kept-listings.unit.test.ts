@@ -227,6 +227,44 @@ function labelOf({ row, }: { readonly row: string; },): string {
 }
 
 /**
+ The two letters each backend's machines carry in this file's labels.
+ */
+const BACKEND_LETTERS = {
+  hetzner: 'hz',
+  libvirt: 'lv',
+  ovh: 'ov',
+} as const;
+
+/**
+ The characters a sentence, a bracket, a quote, a terminal escape or a no-break space
+ can put directly after the region of a row a person quotes in prose.
+
+ They are the seventeen the merge owner of lane G tried on 2026-12-08 in
+ `probe-truncations-and-glued-suffixes.ts`, whose `probe-run-3.log` prints each of
+ them after a place-only row. Every one of them is a character that cannot continue
+ a region's name.
+ */
+const CHARACTERS_AFTER_A_QUOTED_REGION: readonly string[] = [
+  '.',
+  ',',
+  ';',
+  ':',
+  ')',
+  ']',
+  '"',
+  '\'',
+  '`',
+  '|',
+  '*',
+  '_',
+  '\u001b',
+  '\u00a0',
+  '!',
+  '?',
+  '>',
+];
+
+/**
  Writes the metadata that records a libvirt guest's size, so `mvm list` prints the
  size clause of that guest's row: the printer says nothing about a size it cannot
  read.
@@ -273,6 +311,144 @@ async function recordASize({
       vcpus: 2,
     },),
   );
+}
+
+/**
+ What one run of the built `mvm` wrote, refused when it ended nonzero.
+
+ @param backend - the backend the run names, named in the refusal
+
+ @param invocation - the words, environment and sandbox the run is given
+
+ @returns what the command wrote to its standard output
+
+ @throws Error when the run ended nonzero, naming the backend and its own error text
+
+ @example
+ ```ts
+ const listing = await askedListing({ backend: 'ovh', invocation: { args: ['list'], env, sandbox } });
+ ```
+ */
+async function askedListing({
+  backend,
+  invocation,
+}: {
+  readonly backend: keyof typeof BACKEND_LETTERS;
+  readonly invocation: Parameters<typeof runCli>[0];
+},): Promise<string> {
+  /**
+   The completed run.
+   */
+  const listed = await runCli(invocation,);
+  if (listed.exitCode !== 0) {
+    throw new Error(
+      `the listing of the ${backend} backend ended ${String(listed.exitCode,)}: ${listed.stderr}`,
+    );
+  }
+  return listed.stdout;
+}
+
+/**
+ One backend's listing, asked of the built `mvm` with one made-up machine per state.
+
+ The rows come from the printer itself, never from this file: the machines are
+ handed to the package's own stand-ins, one for each state the case names, and the
+ rows are what the built `mvm` wrote.
+
+ @param backend - the backend the run names, which also picks the labels' letters
+
+ @param states - the state words the case asks the printer for
+
+ @returns the machines the listing was asked for and what the command wrote
+
+ @throws Error when the listing ended nonzero, naming the backend and its error text
+
+ @example
+ ```ts
+ const { machines, listing } = await printedListing({ backend: 'ovh', states: OVHCLOUD_ROWS_CARRY });
+ ```
+ */
+async function printedListing({
+  backend,
+  states,
+}: {
+  readonly backend: keyof typeof BACKEND_LETTERS;
+  readonly states: readonly string[];
+},): Promise<{ readonly listing: string; readonly machines: readonly MadeUpMachine[]; }> {
+  /**
+   The machines this listing is asked for, one for each state.
+   */
+  const machines = machinesFor({
+    backendLetters: BACKEND_LETTERS[backend],
+    states,
+  },);
+  if (backend === 'libvirt') {
+    await using sandbox = await createSandbox({
+      domains: machines.map(function domain(one,) {
+        return {
+          name: `mvm-${one.label}`,
+          state: one.state,
+        };
+      },),
+    },);
+    for (const machine of machines) {
+      // oxlint-disable-next-line no-await-in-loop -- one write per machine, and the listing waits for all of them
+      await recordASize({
+        label: machine.label,
+        sandbox,
+      },);
+    }
+    return {
+      listing: await askedListing({
+        backend,
+        invocation: {
+          args: ['list',],
+          env: fakeVirshEnv(sandbox,),
+          sandbox,
+        },
+      },),
+      machines,
+    };
+  }
+  await using sandbox = await createSandbox({},);
+  /**
+   The world the cloud stand-in answers, holding this case's machines.
+   */
+  const state = await prepareCloud({
+    machines: {
+      instances: (backend === 'ovh')
+        ? machines.map(function instance(one,) {
+          return {
+            id: `zz-instance-${one.label}`,
+            name: `mvm-${one.label}`,
+            status: one.state.toUpperCase(),
+          };
+        },)
+        : [],
+      servers: (backend === 'hetzner')
+        ? machines.map(function server(one,) {
+          return {
+            id: `zz-server-${one.label}`,
+            name: `mvm-${one.label}`,
+            status: one.state,
+          };
+        },)
+        : [],
+    },
+    sandbox,
+  },);
+  return {
+    listing: await askedListing({
+      backend,
+      invocation: {
+        args: ['list',],
+        backendWords: ['--backend', backend,],
+        env: (backend === 'ovh') ? ovhEnv({ state, },) : hetznerEnv({ state, },),
+        sandbox,
+      },
+    },),
+    machines,
+  };
 }
 
 /**
@@ -382,36 +558,15 @@ await describe({
       name: 'is read as a listing for libvirt, whose printer writes virsh\'s own state column',
       fn: async () => {
         /**
-         The machines this case asks the listing for: one per state string virsh
-         prints.
+         The machines this case asks the listing for, one per state string virsh
+         prints, each with a recorded size, and the rows the printer printed.
          */
-        const machines = machinesFor({
-          backendLetters: 'lv',
+        const { listing, machines, } = await printedListing({
+          backend: 'libvirt',
           states: THE_STATES_VIRSH_PRINTS,
         },);
-        await using sandbox = await createSandbox({
-          domains: machines.map(function domain(one,) {
-            return {
-              name: `mvm-${one.label}`,
-              state: one.state,
-            };
-          },),
-        },);
-        for (const machine of machines) {
-          // oxlint-disable-next-line no-await-in-loop -- one write per machine, and the listing waits for all of them
-          await recordASize({
-            label: machine.label,
-            sandbox,
-          },);
-        }
-        const listed = await runCli({
-          args: ['list',],
-          env: fakeVirshEnv(sandbox,),
-          sandbox,
-        },);
-        expect(listed.exitCode,).toBe(0,);
         expect(rowsThatBreakTheirPromise({
-          listing: listed.stdout,
+          listing,
           machines,
         },),).toEqual([],);
       },
@@ -422,36 +577,18 @@ await describe({
       name: 'is read as a listing for OVHcloud, whose printer writes the schema\'s statuses lowercased and the region the machine stands in',
       fn: async () => {
         /**
-         The machines this case asks the listing for: one per status the schema
-         gives an instance, but a deleted one, which the backend drops before the
-         printer ever sees it.
+         The machines this case asks the listing for, one per status the schema
+         gives an instance, but a deleted one which the backend drops before the
+         printer ever sees it, and the rows the printer printed.
          */
-        const machines = machinesFor({
-          backendLetters: 'ov',
+        const { listing, machines, } = await printedListing({
+          backend: 'ovh',
           states: OVHCLOUD_ROWS_CARRY.filter(function notDeleted(state,) {
             return state !== 'deleted';
           },),
         },);
-        await using sandbox = await createSandbox({},);
-        const state = await prepareCloud({
-          machines: { instances: machines.map(function instance(one,) {
-            return {
-              id: `zz-instance-${one.label}`,
-              name: `mvm-${one.label}`,
-              status: one.state.toUpperCase(),
-            };
-          },), },
-          sandbox,
-        },);
-        const listed = await runCli({
-          args: ['list',],
-          backendWords: ['--backend', 'ovh',],
-          env: ovhEnv({ state, },),
-          sandbox,
-        },);
-        expect(listed.exitCode,).toBe(0,);
         expect(rowsThatBreakTheirPromise({
-          listing: listed.stdout,
+          listing,
           machines,
         },),).toEqual([],);
       },
@@ -462,33 +599,15 @@ await describe({
       name: 'is read as a listing for Hetzner, whose printer writes the status the provider answered',
       fn: async () => {
         /**
-         The machines this case asks the listing for: one per status Hetzner's own
-         document lists for a server.
+         The machines this case asks the listing for, one per status Hetzner's own
+         document lists for a server, and the rows the printer printed.
          */
-        const machines = machinesFor({
-          backendLetters: 'hz',
+        const { listing, machines, } = await printedListing({
+          backend: 'hetzner',
           states: THE_STATUSES_HETZNER_ANSWERS,
         },);
-        await using sandbox = await createSandbox({},);
-        const state = await prepareCloud({
-          machines: { servers: machines.map(function server(one,) {
-            return {
-              id: `zz-server-${one.label}`,
-              name: `mvm-${one.label}`,
-              status: one.state,
-            };
-          },), },
-          sandbox,
-        },);
-        const listed = await runCli({
-          args: ['list',],
-          backendWords: ['--backend', 'hetzner',],
-          env: hetznerEnv({ state, },),
-          sandbox,
-        },);
-        expect(listed.exitCode,).toBe(0,);
         expect(rowsThatBreakTheirPromise({
-          listing: listed.stdout,
+          listing,
           machines,
         },),).toEqual([],);
       },
@@ -579,6 +698,124 @@ await describe({
         const rows = rowsOf({ listing: listed.stdout, },);
         expect(rows,).toHaveLength(1,);
         expect(rows[0]?.startsWith('zz-ov-standing ',),).toBe(true,);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'is read as a listing when a sentence puts one character directly after the region of a place-only row',
+      fn: async () => {
+        // The shape (a) of the hold of 2026-12-08: an OVHcloud row whose flavor was
+        // not resolved carries a place and no size, and a person quoting it in prose
+        // ends it with a period, a bracket, a quote or another character that cannot
+        // continue a region's name.
+        /**
+         The rows one machine per status printed, each with a place and no size.
+         */
+        const { listing, } = await printedListing({
+          backend: 'ovh',
+          states: OVHCLOUD_ROWS_CARRY.filter(function notDeleted(state,) {
+            return state !== 'deleted';
+          },),
+        },);
+        /**
+         The printed rows.
+         */
+        const rows = rowsOf({ listing, },);
+        // The control must ask about the row shape it is for: a size clause would make
+        // the character after it the identifier clause's business, not the region's.
+        expect(rows.filter(function hasASize(row,) {
+          return row.includes('(',);
+        },),).toEqual([],);
+        expect(rows.filter(function hasAPlace(row,) {
+          return !row.includes('  in ',);
+        },),).toEqual([],);
+        /**
+         Every row with each of the characters gluded directly after its region.
+         */
+        const notRead: string[] = [];
+        for (const row of rows) {
+          for (const character of CHARACTERS_AFTER_A_QUOTED_REGION) {
+            if (isAListingLine(`${row}${character}`,)) continue;
+            notRead.push(`the row ${JSON.stringify(row,)} followed by ${JSON.stringify(character,)}`);
+          }
+        }
+        expect(notRead,).toEqual([],);
+      },
+      timeout: 120_000,
+    },),
+
+    it({
+      name: 'is read as a listing when a terminal or a log cuts a row inside its size clause or its place clause',
+      fn: async () => {
+        // The shape (b) of the hold of 2026-12-08: `cut -c1-N` or a log's truncation
+        // leaves a row ending inside a clause, and the row still carries its label.
+        /**
+         Every cut of one row inside its size clause: from the character after the
+         parenthesis to the one before the parenthesis that closes it.
+         */
+        const cutsOfASize = function cutsOfASize(row: string,): readonly string[] {
+          /**
+           The cuts of this row.
+           */
+          const cuts: string[] = [];
+          /**
+           Offset of the parenthesis that opens the size clause.
+           */
+          const open = row.indexOf('(',);
+          /**
+           Offset of the parenthesis that closes it.
+           */
+          const close = row.lastIndexOf(')',);
+          if ((open === -1) || (close === -1)) return cuts;
+          for (let end = open + 1; end <= close; end += 1) cuts.push(row.slice(0, end,),);
+          return cuts;
+        };
+        /**
+         Every cut of one row inside its place clause: from the first character of the
+         word `in` to the character before the region's last.
+         */
+        const cutsOfAPlace = function cutsOfAPlace(row: string,): readonly string[] {
+          /**
+           The cuts of this row.
+           */
+          const cuts: string[] = [];
+          /**
+           Offset of the space before the word `in`, and -1 when the row carries no place.
+           */
+          const clause = row.lastIndexOf(' in ',);
+          if (clause === -1) return cuts;
+          for (let end = (clause + 2); end < row.length; end += 1) cuts.push(row.slice(0, end,),);
+          return cuts;
+        };
+        /**
+         Every row the three printers wrote, with the clause each one carries.
+         */
+        const sheets: { readonly cuts: (row: string) => readonly string[]; readonly rows: readonly string[]; }[] = [];
+        for (const asked of [
+          { backend: 'libvirt', cuts: cutsOfASize, states: THE_STATES_VIRSH_PRINTS, },
+          { backend: 'ovh', cuts: cutsOfAPlace, states: OVHCLOUD_ROWS_CARRY.filter(function notDeleted(state,) {
+            return state !== 'deleted';
+          },), },
+          { backend: 'hetzner', cuts: cutsOfASize, states: THE_STATUSES_HETZNER_ANSWERS, },
+        ] as const) {
+          // oxlint-disable-next-line no-await-in-loop -- one listing per backend, and each waits for its own printer
+          const { listing, } = await printedListing({ backend: asked.backend, states: asked.states, },);
+          sheets.push({ cuts: asked.cuts, rows: rowsOf({ listing, },), },);
+        }
+        /**
+         The cuts no rule reads as a listing.
+         */
+        const notRead: string[] = [];
+        for (const sheet of sheets) {
+          expect(sheet.rows.length,).toBeGreaterThan(0,);
+          for (const row of sheet.rows) {
+            for (const cut of sheet.cuts(row,)) {
+              if (isAListingLine(cut,)) continue;
+              notRead.push(`the cut ${JSON.stringify(cut,)} of ${JSON.stringify(row,)}`);
+            }
+          }
+        }
+        expect(notRead,).toEqual([],);
       },
       timeout: 120_000,
     },),
