@@ -27,6 +27,7 @@ import {
   machineListing,
   type MachineListing,
 } from './native-rented-machine-listing.ts';
+import { prefixOfTheMachinesName, } from './native-rented-machine-machines-of-a-round.ts';
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
 import {
   createMvmStandIn,
@@ -131,6 +132,51 @@ const ROWS_UNDER_OTHER_PREFIXES_AND_SHAPES: readonly string[] = [
  reads from a machine's own name.
  */
 const THE_ROUNDS_PREFIX = 'zh-';
+
+/**
+ The machine the pages of this package show in their command lines, which the tool refuses.
+
+ A page a person copies a command line from may not hand out a name the tool accepts: two lowercase Latin letters can be a
+ running round's prefix, and a destroy ends every machine of the prefix it reads from the machine's own name, so a pasted
+ example would end another round's machines. This name is no round's prefix: it is four letters and no hyphen where the
+ round's two letters and the hyphen belong, which `prefixOfTheMachinesName` refuses before anything reaches a provider, and
+ it reads as a sample beside the commands it stands in.
+ */
+const SAMPLE_MACHINE = 'sample-r1';
+
+/**
+ The shape of a machine's name as a page shows it: the part the round names, then the counter a call adds.
+
+ A page's prose, its fenced examples and its module doc stand in the same text, so this shape is the whole of the matching
+ rule, and a word of another shape says nothing about a machine.
+ */
+const A_MACHINE_NAME_IN_A_PAGE = /[A-Za-z0-9_<>]+-r[0-9]+/g;
+
+/**
+ The pages that show a person a command line of a rented machine: this package's README, the guide to its code and its
+ tests, the tool's own module doc, the gate's option text, and the gate's module doc.
+
+ The brief names four of them, the README, the guide, the tool's docs and the gate's option text; the gate's module doc is
+ read beside them because its example is the one a person running a gate copies first.
+ */
+const PAGES_A_PERSON_TYPES_FROM: readonly string[] = [
+  'package/git-policy/cli/README.md',
+  'package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md',
+  'package/git-policy/cli/bin/native-rented-machine.ts',
+  'package/git-policy/cli/bin/native-rented-gate-options.ts',
+  'package/git-policy/cli/bin/native-rented-gate.ts',
+];
+
+/**
+ The repository root this file stands in, four folders below the file itself.
+ */
+const REPOSITORY_ROOT = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+);
 
 /**
  The column `mvm list` pads each name to, which is `NAME_COL_WIDTH` in `package/mvm/cli/src/cli.ts:275`.
@@ -1741,5 +1787,62 @@ await describe({
       ],
     }),
     //endregion The machines of one round's prefix
+
+    //region The sample names the pages show
+
+    describe({
+      name: 'the sample machine names the pages show',
+      children: [
+        it({
+          name: 'are refused by the tool\'s own prefix check, so a pasted example reaches no provider',
+          fn: async () => {
+            /**
+             The names the pages of this package show, each of which a person could paste into a command line.
+             */
+            const shown = new Set<string>();
+            for (const page of PAGES_A_PERSON_TYPES_FROM) {
+              /**
+               What one page holds.
+               */
+              const text = await readFile(
+                join(
+                  REPOSITORY_ROOT,
+                  page,
+                ),
+                'utf8',
+              );
+              /**
+               The machine names that page shows, which the extraction itself has to find for this case to say anything.
+               */
+              const namesOfPage = [...text.matchAll(A_MACHINE_NAME_IN_A_PAGE),].map(function nameOf(match: RegExpMatchArray,): string {
+                return match[0];
+              },);
+              // A page whose extraction found nothing would pass the check below by saying nothing, so every page has to
+              // show the sample its command lines use.
+              expect(namesOfPage,).toContain(SAMPLE_MACHINE,);
+              for (const name of namesOfPage)
+                shown.add(name);
+            }
+            // The one name the pages show is the sample, and no page keeps an older example beside it.
+            expect([...shown,].sort(),).toEqual([SAMPLE_MACHINE,],);
+            /**
+             The names the tool's own check would let reach a provider, which have to be none of them.
+             */
+            const accepted = [...shown,].filter(function acceptedName(name: string,): boolean {
+              try {
+                prefixOfTheMachinesName({ name, },);
+                return true;
+              }
+              catch {
+                return false;
+              }
+            },);
+            expect(accepted,).toEqual([],);
+          },
+        }),
+      ],
+    }),
+
+    //endregion The sample names the pages show
   ],
 },);
