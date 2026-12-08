@@ -7753,6 +7753,155 @@ which a round now changes to the library's files having left the crate;
 and 32 written briefs waited for two round names that no written brief carried,
 so they could never have started.
 
+### The version-bump library is lifted beside the test-folders library
+
+Decided by the coordinating session at 2026-12-08T01:53:54-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The section "The lifts do not wait for the move of every folder" has every other lift wait for the test-folders library,
+because this page says every lifted library takes it for its tests.
+Measured on `main` at `e9cce67efb`,
+through the placing of the command that says whether the split is finished:
+of the 31 files the placement gives `dependent-version-bump-check`,
+none holds the word `testing` or `test_support`,
+and their `use` lines begin only with `std`,
+`crate`,
+`super` and `monochromatic_jsonc_edit`.
+The other three libraries do name test helpers,
+in 6,
+6 and 3 of their files.
+
+So the rule is narrowed to what it protects:
+a lift waits for the test-folders library only where the library's files name a test helper.
+The version-bump library names none,
+so it is lifted now,
+beside the test-folders library and not after it.
+Its three fixture files,
+which hold its only paths that name the program,
+move to the program first,
+in a round that was written to wait for the test-folders library and no longer does.
+The two lifts change a few files in common,
+the workspace's manifests among them,
+so whichever merges second merges `main` first.
+The item of "Next" that has each library shown to stand alone before the next is lifted still holds for a library that uses another;
+this one uses none.
+
+### A tree-wide rewrite of paths is not held for a file it pushes over the line budget
+
+Decided by the coordinating session at 2026-12-08T01:26:03-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The removal of re-exports outside index files merged as `2d5560e5eb` (2026-12-08T01:22:05-05:00),
+1,919 files,
+on the session's ruling over two holds of its merge owner.
+
+What the merge owner established by scripts of its own:
+nothing but paths changed
+(with `use` statements,
+comments,
+the visibility of `mod` lines and path prefixes taken out,
+the token streams of 1,893 of 1,915 Rust files are equal,
+and the 30 hunks left were read by eye:
+the formatter's re-wraps,
+the new check's registration and one quoted path);
+no published name was lost or gained;
+the whole library target passed on the rented machine;
+and the round's check was red on the code before it,
+with 525 statements in 228 files.
+
+- The first hold.
+  Five files crossed the budget of 300 code lines,
+  each only because rewritten paths wrap onto more lines:
+  `health/doctor_zfs_route/mod.rs` (301),
+  `health/doctor_zfs_route/route_checks.rs` (310),
+  `service/service_server_start_by_the_wrapper.rs` (301),
+  `worktree_clone_unmount/staging_calls.rs` (301) and `worktree_clone_unmount/staging_claim.rs` (303).
+  Round 2's line went from 15 files to 20.
+  The session did not send the round back.
+  The mend is a split of each file into siblings,
+  which is round 2's own work;
+  a second run would have kept every round that changes the crate's Rust waiting on it;
+  and the crossings will come again.
+  Measured on `main` before the merge,
+  with a count of code lines that equals the linter's on those five files and on the fifteen:
+  53 more files stand at 291 to 300 code lines and 59 at 281 to 290,
+  and the move of every folder and each lift write longer paths.
+- The rule from here.
+  A tree-wide rewrite of paths
+  (this removal,
+  the move of every folder,
+  a lift) is not held for a file that crosses the budget only because its paths grew.
+  Its merge message names each such file.
+  Round 2's closing brief runs after the last such rewrite and takes every file then over.
+  A file far over the budget,
+  in a folder with no child folders,
+  can be split sooner by a brief of its own.
+- The second hold.
+  Six files of the fuzz package beside the crate,
+  `package/git-policy/cli.fuzz/src`,
+  were in the diff.
+  They are in scope:
+  that package names the crate's paths and compiles only with them rewritten.
+- Six controls of the executable's test target were red on the rented machine and none is the round's.
+  Two are the kill sweeps,
+  whose read another round is mending.
+  Three `service_pruned` controls are red in kept logs of other rounds on trees whose two files equal `main`'s.
+  One control of a held commit fails in a whole run and passes alone.
+  A read-only round is writing briefs for the last four.
+
+### Round 6 after its first merge: what the command still counts, and what becomes of each kind
+
+Decided by the coordinating session at 2026-12-08T01:26:03-05:00,
+with the owner's veto open.
+
+The command that says whether the split is finished reads round 6 on `main` at `2d5560e5eb` as
+319 re-export lines in 138 files outside an index file,
+where it read 846 in 287.
+The round's brief searched for `pub use` at the first column of a library file,
+and its check reads the same,
+so three kinds were outside it.
+By the merge owner's count:
+
+- in the library,
+  260 re-exports by name written `pub(crate) use` or `pub(super) use`,
+  78 of them under `cfg(test)`;
+  three `pub(crate)` re-exports of every name of a module in the test support file,
+  and one `pub` one in `worktree_copying/worktree_copy_stage_claim_reaping.rs`;
+- in the executable's test target,
+  48 lines,
+  28 of them re-exports of every name of a module;
+- two statements the check excuses,
+  which re-export the names of a module written inside the same file that only another platform compiles;
+- five lines of text inside a test's fixture,
+  which are no statements.
+
+What becomes of each:
+
+- The re-exports written `pub(crate) use` and `pub(super) use` go the same way as the public ones,
+  and the count is not narrowed.
+  This page's section "Removal of the flat re-exports" gives the reason for the public ones,
+  "each is a hidden use the tree cannot show",
+  and a use that reaches a name through a `pub(crate) use` is hidden the same way.
+- The re-exports of every name of a module,
+  and those of the executable's test target,
+  go too,
+  for the same reason.
+- A re-export of the names of a module written inside the same file is not a re-export of another file's name:
+  the command reads it as the check does,
+  by a rule and not by a list of lines.
+- A line inside a text literal is not a statement,
+  and the command stops counting it.
+- The check widens with each kind,
+  red first.
+
+The first round's rewriting tool was not committed,
+and its scratch folder was cleared when the round ended.
+The session recovered the tool from the hourly snapshot of midnight;
+the next round starts from it and keeps it.
+A read-only round writes the briefs.
+
 ### Round 9's real size: the folder loop, and the group level the move must create
 
 Decided by the coordinating session at 2026-12-07T22:39:43-05:00,
