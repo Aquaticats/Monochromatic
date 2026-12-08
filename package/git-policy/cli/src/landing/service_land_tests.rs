@@ -4078,7 +4078,7 @@ fn a_ceiling_landing_whose_keep_is_refused_leaves_the_commit_on_the_reference_th
             world.repo.as_path(),
             &["update-ref", "refs/cli-git/kept/1", head.as_str()],
         );
-        crate::landing::landing_state_carried_by_its_task::on_the_landing_state(
+        crate::transaction::transaction_journal::on_the_landing_state(
             String::from("rev-parse was ended at its step's ceiling"),
             crate::landing::the_answer_of_one_git_step_of_a_side_reference::keep_the_ceiling_step,
         );
@@ -4158,7 +4158,7 @@ fn a_ceiling_landing_does_not_remove_a_scratch_reference_another_command_wrote()
         };
         context.git.real_git =
             git_that_races_for_the_scratch_reference(&world, scratch.as_str(), competing.as_str());
-        crate::landing::landing_state_carried_by_its_task::on_the_landing_state(
+        crate::transaction::transaction_journal::on_the_landing_state(
             String::from("rev-parse was ended at its step's ceiling"),
             crate::landing::the_answer_of_one_git_step_of_a_side_reference::keep_the_ceiling_step,
         );

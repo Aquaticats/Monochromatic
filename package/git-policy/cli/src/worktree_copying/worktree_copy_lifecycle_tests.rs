@@ -5,6 +5,13 @@
 //! the summary line and exit statuses.
 
 use super::*;
+/// The Git step, its status and its runner,
+/// which the copy's contract reads from the transaction's own types.
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitRunner,
+    GitStatus,
+    GitStep,
+};
 /// The switch a build made for tests takes the route's runtime directory from,
 /// which this control hands in.
 #[cfg(target_os = "linux")]

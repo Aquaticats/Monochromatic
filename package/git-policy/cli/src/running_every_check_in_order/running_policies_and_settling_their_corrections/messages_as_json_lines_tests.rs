@@ -14,13 +14,17 @@
 /// Import the rendering under test,
 ///  the hint table it holds and the field a line carries a hint in.
 use super::{
-    EngineFailureCode,
-    LEGACY_CONFIG_IGNORED_CODE,
     SCHEMA_VERSION,
     engine_failure_code_name,
     engine_failure_hint,
     json_string,
     push_hint_field,
+};
+/// The engine failure codes and the renderers of the wrapper's own lines,
+/// which stand with the messages the wrapper and the service exchange.
+use crate::service::service_protocol_messages_and_name_checks::{
+    EngineFailureCode,
+    LEGACY_CONFIG_IGNORED_CODE,
     render_configuration_warning,
     render_engine_failure,
 };
