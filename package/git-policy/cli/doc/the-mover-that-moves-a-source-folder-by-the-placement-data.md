@@ -980,3 +980,16 @@ zero machines of the prefix `gf-` stand.
 The listing itself is in the round's private scratch file `machines-of-prefix-gf-at-the-end.txt` and not in this page,
 and no label of a machine,
 no address and no identifier is written here or in any commit of the branch.
+
+## The round after this one
+
+A second round on this tool made it move every folder the data places,
+one whole move at a time,
+and format what it rewrote:
+its page is
+`package/git-policy/cli/doc/the-mover-moves-every-folder-one-whole-move-at-a-time-2026-12-08.md`,
+which holds the two `mise` tasks,
+the order,
+what a stop leaves,
+the nine reds,
+and the real folder it proved the tool on.

@@ -24,6 +24,15 @@
  and the block's own order is reported beside it. The block's folder job sentence is reported too; the index keeps the
  hand-written top doc that says the same job at greater length.
 
+ A move is whole or undone: before its first write it refuses, naming them, the paths Git reports an uncommitted change
+ in; it records every write it makes, and a stop after the first write puts exactly those paths back to the commit it
+ started from, says how many and which, and leaves every other path as it stands (`UndoLog`). After it rewrites a file's
+ paths and before the check command, it formats every Rust file it wrote with `rustfmt`, so no move leaves an import out
+ of order. The program crate's name, the crate's source root and its edition are read from the planning data, the
+ libraries file and `Cargo.toml` (`bin/native-source-layout.ts`), never typed here. The two commands that start it are
+ `bin/native-move-source-folder.ts` for one folder and `bin/native-move-every-source-folder.ts` for every folder the data
+ places.
+
  Unapproved and non-final: the owner declares completion.
 
  @module

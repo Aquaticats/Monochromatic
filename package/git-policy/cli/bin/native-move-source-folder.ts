@@ -20,6 +20,13 @@
  several target folders while it holds an index, an allow-list line the move would add without a proof, and a check
  command that failed, which stops the move before the commit.
 
+ The two `mise` tasks that start it are `native:move:source-folder` for one folder and
+ `native:move:every-source-folder` for every folder the data places, in the plan's "Move order"
+ (`bin/native-move-every-source-folder.ts`). A move is whole or undone: it refuses before its first write when a path it
+ will write holds an uncommitted change, it puts every path it wrote back to the commit it started from when it stops,
+ and it formats every Rust file it rewrote with `rustfmt` before the check command runs. The program crate's name and
+ the crate's source root are read from the data and from `Cargo.toml` (`bin/native-source-layout.ts`), never typed.
+
  Unapproved and non-final: the owner declares completion.
  */
 import {

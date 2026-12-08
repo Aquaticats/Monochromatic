@@ -15,7 +15,9 @@
  `#[path]` line declares, and whose name does not begin with the name of a module of its folder, is refused.
 
  This module reads and decides; it writes nothing. `bin/native-source-folder-move.ts` is what moves the files and rewrites
- the paths that name them.
+ the paths that name them. The program crate's name and the crate's source root are handed in by the caller
+ (`bin/native-source-layout.ts` reads them from the data, the libraries file and `Cargo.toml`), so no row is placed
+ against a literal the data might stop spelling.
 
  Unapproved and non-final: the owner declares completion.
 
