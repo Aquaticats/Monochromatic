@@ -288,13 +288,136 @@ export function countedPathsOfACrateFile({
 }
 
 /**
+ A lifted library's own crate, as a path of one of its files is resolved against it: the modules and the items its own
+ files declare, and the names a path names a module of the program's crate by at that crate's root.
+
+ A path of a lifted file is resolved and never taken on its word. The plan's criterion is about the file a use reaches
+ (`doc/planning/cli-git-source-layout-target-tree.md`,
+ "with no use of a program file by a library file and no loop"), so a `crate::` path a lift carried over from the program
+ has to be answered by the library's own tree: a path whose first module the library does not hold names something the
+ library cannot reach, and when the program's crate holds that name at its root it is the program the file still names.
+ */
+export type LiftedCrate = {
+  /**
+   Every module chain the library's own files declare, each joined with the chain separator.
+   */
+  readonly chains: ReadonlySet<string>;
+  /**
+   Every item name the library's own files declare.
+   */
+  readonly items: ReadonlySet<string>;
+  /**
+   The names a path names a module of the program's crate by when it begins at that crate's root.
+   */
+  readonly programRoots: ReadonlySet<string>;
+};
+
+/**
+ What one path of a lifted library's file names, read against the library's own crate.
+
+ A path is the library's own when a module it names stands in the library or when its first name is an item the library's
+ files declare. It names the program when neither holds and the program's crate holds the first name as a module of its
+ root. Anything else is a path nothing places, which the line counts apart and reads not done on.
+
+ @param path - the path the file writes
+
+ @param ownChain - the modules the file that holds the path stands inside, its own last
+
+ @param crate - the library's own crate, as its files declare it
+
+ @returns which of the two uses the path makes, or that no reading can place it
+
+ @example
+ ```ts
+ const use = useOfAnOwnCratePath({ path, ownChain, crate });
+ ```
+ */
+function useOfAnOwnCratePath({
+  path,
+  ownChain,
+  crate,
+}: {
+  readonly path: PathInText;
+  readonly ownChain: readonly string[];
+  readonly crate: LiftedCrate;
+},): Use {
+  /**
+   The modules the path's names are read from: the crate's root for a `crate::` path, and the module of the file that
+   holds it less one for each `super::` it writes.
+   */
+  const base = path.beginning === 'crate'
+    ? []
+    : ownChain.slice(
+      0,
+      ownChain.length - path.upSteps,
+    );
+  /**
+   The names the path resolves to, from the module it is read from to the last name it writes.
+   */
+  const resolved = [
+    ...base,
+    ...path.segments,
+  ];
+  /**
+   Whether a module of the library stands on the way the path takes, which is the reading that keeps the library standing
+   alone.
+   */
+  for (let {length} = resolved; length > base.length; length -= 1) {
+    /**
+     The run of names of that length, joined as a module chain is written.
+     */
+    const run = resolved.slice(
+      0,
+      length,
+    );
+    /**
+     The module chains the library's own crate holds.
+     */
+    const { chains } = crate;
+    if (chains.has(run.join(CHAIN_SEPARATOR,),))
+      return 'own';
+  }
+  /**
+   The first name the path writes, which is an item of the module it is read from when no module of the library stands on
+   its way.
+   */
+  /**
+   The names the path writes, which its first name is read from.
+   */
+  const { segments } = path;
+  /**
+   The first name the path writes.
+   */
+  const first = segments.at(0,);
+  if (first === undefined)
+    return 'own';
+  /**
+   The item names the library's own files declare.
+   */
+  const { items } = crate;
+  if (items.has(first,))
+    return 'own';
+  /**
+   The names a path names a module of the program's crate by.
+   */
+  const { programRoots } = crate;
+  if (programRoots.has(first,))
+    return 'program';
+  return 'unplaced';
+}
+
+/**
  The paths one file of a lifted library's package writes, each with the use it makes.
 
- The file belongs to its library's crate, so every `crate::`, `super::` or `self::` path it writes names one of that
- library's own modules, and the crate it names by a crate's own name is the program's or another library's. A crate name
- the plan folds into the program is the program's, so a folded name is never counted as a library (`isTheProgram`).
+The file belongs to its library's crate, so a `crate::`, `super::` or `self::` path is resolved against the library's own
+modules and items, and the crate it names by a crate's own name is the program's or another library's. A crate name the
+plan folds into the program is the program's, so a folded name is never counted as a library (`isTheProgram`).
 
  @param text - the file's whole text
+
+ @param ownChain - the modules the file stands inside, its own last
+
+ @param crate - the library's own crate, as its files declare it
 
  @param own - the library whose package the file stands in
 
@@ -306,27 +429,35 @@ export function countedPathsOfACrateFile({
 
  @example
  ```ts
- const paths = countedPathsOfALiftedFile({ text, own: 'parallel-work-within-a-budget', order, folded });
+ const paths = countedPathsOfALiftedFile({ text, ownChain, crate, own: 'parallel-work-within-a-budget', order, folded });
  ```
  */
 export function countedPathsOfALiftedFile({
   text,
+  ownChain,
+  crate,
   own,
   order,
   folded,
 }: {
   readonly text: string;
+  readonly ownChain: readonly string[];
+  readonly crate: LiftedCrate;
   readonly own: string;
   readonly order: readonly string[];
   readonly folded: readonly string[];
 },): readonly CountedPath[] {
   /**
-   The paths the file writes of its own crate, which a `crate::` path keeps inside and no other crate's file can name.
+   The paths the file writes of its own crate, each resolved against the library's own modules and items.
    */
   const ownCrate: CountedPath[] = pathsIn({ text, },)
     .map(function counted(path) {
       return {
-        use: 'own',
+        use: useOfAnOwnCratePath({
+          path,
+          ownChain,
+          crate,
+        },),
         beginning: path.beginning,
         written: pathText({ path, },),
         inBraceList: path.inBraceList,

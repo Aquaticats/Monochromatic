@@ -16,6 +16,8 @@
 //! ```ts
 //! type LandTiming = { lockWait: number; objects: number; journal: number; refUpdate: number; indexUpdate: number; attempts: number; readsSplit: ReadSplit };
 //! ```
+/// Escaping of a name inside a JSON string.
+use crate::foundation::json_record::quote;
 use crate::landing::service_durable_syncs::SyncFigure;
 use crate::landing::service_index_found::WaitNotes;
 use crate::transaction::transaction_step_durations::StepFigure;
@@ -25,6 +27,361 @@ use std::time::{
     Instant,
 };
 
+/// One stretch of a preparation.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PreparePart {
+    /// What the preparation was doing,
+    /// as one of the names compiled into the wrapper.
+    pub name: String,
+    /// How long it did that without a Git child.
+    pub took: Duration,
+    /// How long the Git steps that began inside it ran,
+    /// clipped to its end.
+    pub children: Duration,
+}
+
+/// The stretches of one name added together,
+/// with the number of times the name was marked and the time of their children,
+/// in the order the names first appeared.
+fn totals_of(parts: &[PreparePart]) -> Vec<(String, Duration, usize, Duration)> {
+    let mut totals: Vec<(String, Duration, usize, Duration)> = Vec::new();
+    for part in parts {
+        let mut found: bool = false;
+        for (name, sum, calls, children) in &mut totals {
+            if *name != part.name {
+                continue;
+            }
+            *sum += part.took;
+            *calls += 1;
+            *children += part.children;
+            found = true;
+            break;
+        }
+        if !found {
+            totals.push((part.name.clone(), part.took, 1, part.children));
+        }
+    }
+    return totals;
+}
+
+/// What:
+///  The stretches as a JSON object,
+/// `{"layout":{"ms":12,"calls":1,"childrenMs":0},...}`,
+/// one member per name,
+/// with the times of a name marked more than once added together.
+/// Why:
+///   A retry marks the same names again,
+///  and a reading wants the whole of what the command spent in each.
+///  `calls` says how many stretches a sum is made of,
+///  so a name that was marked twice is not read as one long stretch.
+///  `childrenMs` is what the Git steps that began inside those stretches took,
+///  so a stretch whose child took all of it states the child's time
+///  beside its own rather than nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(Object.fromEntries(totals.map(([name, sum, calls, children]) => [name, { ms: sum, calls, childrenMs: children }])))
+/// ```
+pub fn prepare_parts_json(parts: &[PreparePart]) -> String {
+    let mut members: Vec<String> = Vec::new();
+    for (name, sum, calls, children) in totals_of(parts) {
+        members.push(format!(
+            "{}:{{\"ms\":{},\"calls\":{},\"childrenMs\":{}}}",
+            quote(name.as_str()),
+            sum.as_millis(),
+            calls,
+            children.as_millis()
+        ));
+    }
+    return format!("{{{}}}", members.join(","));
+}
+
+/// The most programs one entry names.
+/// A step runs Git and,
+/// when the commit is signed,
+/// one signing program,
+/// so one or two names are the usual number;
+/// the step runs with `core.hooksPath` at a directory that cannot exist and every commit event switched off
+/// (`commit_preparation.rs`),
+/// so no hook adds a name.
+/// The list is bounded so a record never grows with the work,
+/// and a step that starts more programs than this names the first ones only.
+pub const MAX_BELOW_NAMES: usize = 8;
+
+/// One program that ran below the step,
+/// and how long the same process was seen.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SeenProgram {
+    /// The kernel's name for it.
+    pub name: String,
+    /// The time it was seen below the step,
+    /// measured at the notice's look interval,
+    /// and only in the intervals in which the same process number and start time were there at both ends.
+    /// Zero is a program the notice saw and could not credit with any interval.
+    pub seen: Duration,
+}
+
+/// What the notice of one build of the scratch commit saw.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ScratchStepFacts {
+    /// The ceiling the step ran under,
+    /// and nothing when the commit may open the person's editor and has no ceiling.
+    pub ceiling: Option<Duration>,
+    /// Whether a notice thread ran to enforce the ceiling:
+    /// false for a commit with an editor,
+    /// and for one whose thread the system refused,
+    /// which the wait that owns the step ends instead,
+    /// and whose stop then says `true`.
+    ///  A thread that ran but did not answer within the notice's bound is `true` with `looks` at zero,
+    /// which no thread that ran can otherwise report:
+    /// every one of them looks before it can end.
+    pub armed: bool,
+    /// How long the step had lasted when the notice ended it,
+    /// and nothing when the step ended by itself.
+    pub stopped_after: Option<Duration>,
+    /// How long the step had lasted when its ceiling came for a step the kernel held in a disk wait,
+    /// and nothing when no ceiling stood aside for it.
+    ///  A step the kernel holds is slow and not stuck,
+    ///  so its ceiling stands aside once and the step runs under `stall_ceiling` instead.
+    pub held_after_ceiling: Option<Duration>,
+    /// The bound the step ran under once its ceiling stood aside,
+    /// either for a disk wait or for a step nothing could be learned about:
+    /// `wait_ceilings::SCRATCH_COMMIT_STEP_STALL_CEILING`,
+    /// and nothing when the ceiling never stood aside.
+    /// A stand-aside with no `held_after_ceiling` beside it is one no look found a held process for.
+    pub stall_ceiling: Option<Duration>,
+    /// How long the notice's own join took after the step ended:
+    /// its lines are written from its thread,
+    /// so a writing that waits for its reader is this figure and not the step's.
+    pub notice: Duration,
+    /// How long the writer spent on the lines it finished.
+    ///  A write still in progress when the commit ended is not in it,
+    /// so this is a lower bound of the time a reader cost.
+    pub wrote: Duration,
+    /// How many lines were dropped because the writer still held the one before them,
+    /// which is a reader that stopped taking them.
+    pub lines_dropped: u32,
+    /// How many looks the notice made for the step.
+    pub looks: u32,
+    /// How many of those found at least one process below the command.
+    pub looks_found: u32,
+    /// The programs other than Git seen below the step,
+    /// in the order first seen.
+    pub below: Vec<SeenProgram>,
+    /// The processor time everything below the step had used at the last look.
+    pub below_cpu: Duration,
+    /// Whether the ceiling could not list the programs below the step when it ended it,
+    /// so one of them may still be running.
+    pub below_unlisted: bool,
+    /// How many programs below the step were not ended:
+    /// one the kernel refused a descriptor for,
+    /// or one it refused the signal to.
+    /// Such a program may still be running,
+    /// which the stop's words say (round six of the review).
+    pub below_unended: u32,
+    /// How many looks could not be made at all,
+    /// because `/proc` could not be read
+    /// (a descriptor or memory limit,
+    /// a `/proc` that is not there).
+    pub blind_looks: u32,
+    /// How many looks found a process below the step in uninterruptible sleep.
+    pub blocked_looks: u32,
+}
+
+impl ScratchStepFacts {
+    /// What:
+    ///  The facts of a step whose ceiling no thread enforced.
+    /// Why:
+    ///   A commit that may open an editor keeps no ceiling;
+    /// one whose thread could not be started keeps a ceiling that the wait owning the step enforces,
+    /// and the stop it makes says so.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const unarmed = (ceiling?: number): ScratchStepFacts => ({ ceiling, armed: false, stoppedAfter: undefined, notice: 0, wrote: 0, looks: 0, looksFound: 0, below: [], belowCpu: 0, blockedLooks: 0 });
+    /// ```
+    pub fn unarmed(ceiling: Option<Duration>) -> Self {
+        return Self {
+            ceiling,
+            armed: false,
+            stopped_after: None,
+            held_after_ceiling: None,
+            stall_ceiling: None,
+            notice: Duration::ZERO,
+            wrote: Duration::ZERO,
+            lines_dropped: 0,
+            looks: 0,
+            looks_found: 0,
+            below: Vec::new(),
+            below_cpu: Duration::ZERO,
+            below_unlisted: false,
+            below_unended: 0,
+            blind_looks: 0,
+            blocked_looks: 0,
+        };
+    }
+
+    /// What:
+    ///  Keep the time one program was seen below the step,
+    /// adding to a name already there.
+    /// Why:
+    ///   The notice credits each look's interval to every program it saw at both ends of it,
+    /// so one program that runs and ends and starts again is one entry.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const entry = facts.below.find((b) => b.name === name); if (entry) entry.seen += interval; else if (facts.below.length < MAX) facts.below.push({ name, seen: interval });
+    /// ```
+    pub fn credit(
+        &mut self,
+        name: &str,
+        interval: Duration,
+    ) {
+        for program in &mut self.below {
+            if program.name == name {
+                program.seen = program.seen.saturating_add(interval);
+                return;
+            }
+        }
+        if self.below.len() >= MAX_BELOW_NAMES {
+            return;
+        }
+        self.below.push(SeenProgram {
+            name: name.to_string(),
+            seen: interval,
+        });
+    }
+}
+
+/// One figure as the record states it:
+/// a number of milliseconds,
+/// or `null`.
+fn millis(word: Option<Duration>) -> String {
+    return match word {
+        Some(span) => span.as_millis().to_string(),
+        None => String::from("null"),
+    };
+}
+
+/// What:
+///  One program below the step as a JSON object:
+/// `{"name":"ssh-keygen","seenMs":1200}`.
+/// Why:
+///   `scratch_steps_json` joins them into the entry's list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify({ name, seenMs: seen })
+/// ```
+fn seen_json(program: &SeenProgram) -> String {
+    return format!(
+        "{{\"name\":{},\"seenMs\":{}}}",
+        quote(program.name.as_str()),
+        program.seen.as_millis()
+    );
+}
+
+/// What:
+///  One build's facts as a JSON object.
+/// Why:
+///   The client's timing record carries one entry per build under `scratchSteps`,
+/// and an entry says of every figure what it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify({ ceilingMs, armed, stoppedAfterMs, heldAfterCeilingMs, stallCeilingMs, noticeMs, wroteMs, linesDropped, looks, looksFound, below, belowCpuMs, belowUnlisted, belowUnended, blindLooks, blockedLooks })
+/// ```
+fn facts_json(facts: &ScratchStepFacts) -> String {
+    let names: Vec<String> = facts.below.iter().map(seen_json).collect();
+    return format!(
+        "{{\"ceilingMs\":{},\"armed\":{},\"stoppedAfterMs\":{},\"heldAfterCeilingMs\":{},\"stallCeilingMs\":{},\"noticeMs\":{},\"wroteMs\":{},\"linesDropped\":{},\"looks\":{},\"looksFound\":{},\"below\":[{}],\"belowCpuMs\":{},\"belowUnlisted\":{},\"belowUnended\":{},\"blindLooks\":{},\"blockedLooks\":{}}}",
+        millis(facts.ceiling),
+        facts.armed,
+        millis(facts.stopped_after),
+        millis(facts.held_after_ceiling),
+        millis(facts.stall_ceiling),
+        facts.notice.as_millis(),
+        facts.wrote.as_millis(),
+        facts.lines_dropped,
+        facts.looks,
+        facts.looks_found,
+        names.join(","),
+        facts.below_cpu.as_millis(),
+        facts.below_unlisted,
+        facts.below_unended,
+        facts.blind_looks,
+        facts.blocked_looks,
+    );
+}
+
+/// What:
+///  The entries as a JSON array,
+/// in the order given.
+/// Why:
+///   The record carries it under `scratchSteps`,
+/// which is empty for a commit that ran no scratch `git commit`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(entries)
+/// ```
+pub fn scratch_steps_json(entries: &[ScratchStepFacts]) -> String {
+    let members: Vec<String> = entries.iter().map(facts_json).collect();
+    return format!("[{}]", members.join(","));
+}
+
+/// The word written for a release a service did not announce (the services of the earliest releases sent no release).
+pub const UNANNOUNCED: &str = "unannounced";
+
+/// What:
+///  What the client did to reach a service that speaks its protocol and was started from its release.
+/// Why:
+///   The 17-second commit began with a service of another release being asked to retire;
+/// the tries,
+/// the wait for a start,
+/// the
+///  retires sent and the releases that answered tell that apart from a slow landing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReachTrace = { tries: number; refused: number; startWaited: number; retiresSent: number; releasesSeen: string[]; answeredBy?: string };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ReachTrace {
+    /// Connection attempts made,
+    /// each one a `connect` call.
+    pub tries: usize,
+    /// Attempts that found nothing listening or no greeting,
+    /// which is the service being started by the manager.
+    pub refused: usize,
+    /// Time from the first attempt of a reach to the greeting,
+    /// summed over the reaches that needed more than one attempt.
+    pub start_waited: Duration,
+    /// Retire messages sent to services of another release.
+    pub retires_sent: usize,
+    /// The release of every greeting,
+    /// in the order received,
+    /// without repeats.
+    pub releases_seen: Vec<String>,
+    /// The release of the service that finally took the request.
+    pub answered_by: Option<String>,
+    /// Time spent reaching,
+    /// retire rounds included.
+    pub elapsed: Duration,
+}
+
+impl ReachTrace {
+    /// Notes the release a greeting named.
+    pub fn saw_release(
+        &mut self,
+        release: Option<&str>,
+    ) {
+        let word: String = release.unwrap_or(UNANNOUNCED).to_string();
+        if !self.releases_seen.contains(&word) {
+            self.releases_seen.push(word);
+        }
+    }
+}
 /// When a connection was accepted and how long its request line took to arrive.
 #[derive(Clone, Copy, Debug)]
 pub struct Arrival {
