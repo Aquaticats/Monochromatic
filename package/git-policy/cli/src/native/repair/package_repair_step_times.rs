@@ -70,7 +70,8 @@ impl StepTimesMeasured {
         name: &str,
         spent: Duration,
     ) {
-        // A lock another thread poisoned holds the steps taken before it, and the times are debug output either way.
+        // A lock another thread poisoned takes no step here, and `taken` then answers no step at all, because a
+        //  poisoned lock gives nothing back; the times are debug output either way.
         if let Ok(mut held) = self.held.lock() {
             // What: `name.to_owned()` copies the borrowed `&str` into an owned `String` this list keeps.
             // Why:  the caller's name may be a temporary, and the record is read after the repair returns.

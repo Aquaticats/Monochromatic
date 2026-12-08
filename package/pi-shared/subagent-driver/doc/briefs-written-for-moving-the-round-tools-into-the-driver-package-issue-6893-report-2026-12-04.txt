@@ -1,0 +1,370 @@
+# Briefs for issue 6893: the round tools move from a scratch folder into the driver package
+
+Unapproved and non-final.
+The owner declares completion.
+Written by a read-only survey round on 2026-12-03,
+which read `main` at `d826b09115` in its worktree
+(`origin/main` was at `33cf2f3438` when the round fetched again before ending,
+and `git diff --stat` between the two shows that no file this page cites changed in the 53 commits between them,
+so every line number below stands at both)
+(`.claude/worktrees/pi-survey-briefs-for-moving-the-tools-that-start-hold-resume-and-wait-for-rounds-from-a-scratch-folder-into-the-driver-package-issue-6893`)
+and wrote no file of the repository.
+Every claim below says what it rests on:
+a line of a file read on `main`,
+a command's answer, or a record named with its path.
+
+The deliverable is `keep/briefs.json`:
+seven briefs, each `driver-host`,
+checked by `python3 -I -c "import json,sys; …"`,
+which printed:
+
+```text
+7 ['pi-shared-subagent-driver-no-held-batch-starts-past-twenty-rounds-running', 'pi-shared-subagent-driver-the-cut-rounds-a-pass-starts-again-are-a-command-of-the-package', 'pi-shared-subagent-driver-a-wait-names-a-finished-round-and-a-round-a-cut-only-ended', 'pi-shared-subagent-driver-the-next-free-machine-prefix-is-a-command-of-the-package', 'pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files', 'pi-shared-subagent-driver-machines-standing-are-counted-by-prefix-against-the-rounds-running', 'pi-shared-subagent-driver-the-context-a-claude-subagent-reads-is-a-command-of-the-package']
+```
+
+They are not independent:
+all seven add a section to `package/pi-shared/subagent-driver/README.md`,
+five add exports to `src/index-of-the-round-tools.ts`,
+and two add to `src/index.ts`,
+so each waits for every one before it.
+The order is a reading order, not a claim that one must go first:
+the session may take them in another order,
+as long as the `waits_for` lines hold.
+
+## The seven briefs, two lines each
+
+`pi-shared-subagent-driver-no-held-batch-starts-past-twenty-rounds-running`
+The one thing: the gate a pass asks counts the rounds running and refuses at the session's ceiling, naming the count
+and the ceiling.
+Sized `fix with a control`: a real run met it on 2026-12-02 (41 runs ended on one pool state, 19 of them inside three
+minutes, four rounds left of twenty-five), and the README sentence it stands beside is not undone, only narrowed;
+waits for nothing.
+
+`pi-shared-subagent-driver-the-cut-rounds-a-pass-starts-again-are-a-command-of-the-package`
+The one thing: how many cut rounds a pass may start again becomes a command of the package, with the window, the zero
+after a cut, the six and the ceiling as its options.
+Sized `fix with a control`: the same 2026-12-02 collapse is what the pace answers, and the script that holds it is the
+session's alone; waits for the brief above, because it imports the ceiling's one constant.
+
+`pi-shared-subagent-driver-a-wait-names-a-finished-round-and-a-round-a-cut-only-ended`
+The one thing: the wait tells a finished round from one a cut only ended, names the reason of one that ended without
+finishing, and stays silent only about the cuts the gate's own two texts name.
+Sized `fix with a control`: a real run met it (every wait that fired between 21:14 and 21:18 on 2026-12-02 fired on a
+cut), and `empty-answer` is a reason no wait names today; waits for the two above, because it reads `CUT_TEXTS` from
+that file.
+
+`pi-shared-subagent-driver-the-next-free-machine-prefix-is-a-command-of-the-package`
+The one thing: the next free machine prefix is answered by a command that reads every prompt and `origin/main`'s whole
+tree, and refuses rather than guessing.
+Sized `fix with a control`: a real run met it on 2026-12-02, when the prefix `xb` was also `main`'s own example label
+and a round's machine had to be destroyed; waits for the three above.
+
+`pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files`
+The one thing: a file of briefs becomes, through one command, the prompts, batch lists and held files of its rounds,
+and a brief it cannot check is refused in one line.
+Sized `cheapest safe change and one control`: nobody has met this file's loss, and what it could lose is two rounds on
+one file, which is the one control; waits for the four above, because it is the queue that starts them.
+
+`pi-shared-subagent-driver-machines-standing-are-counted-by-prefix-against-the-rounds-running`
+The one thing: a command counts the machines standing by two-letter prefix against the rounds running, names no
+machine, and prints no count for a listing that failed.
+Sized `fix with a control`: the same read met a real run in the wrapper's driver on 2026-12-01 (issue 6829), and a
+machine nobody counts bills; waits for the five above.
+
+`pi-shared-subagent-driver-the-context-a-claude-subagent-reads-is-a-command-of-the-package`
+The one thing: the context a Claude subagent reads with each answer is counted by a command that prints kinds and
+counts and never a message's text.
+Sized `fix with a control`: a real measurement met it (about 2,360 million tokens over 4,531 answers, 98% of the
+draw), and issue 6876 decides its shape; waits for the six above.
+
+## Each tool the task named, and what `main` holds today
+
+### `whether-a-held-batch-may-start-this-pass.py`: brief 1
+
+State on `main`:
+`package/pi-shared/subagent-driver/src/whether-a-held-batch-may-start-this-pass.ts` reads three things and no count of
+rounds running
+(`cutsInWindow` at line 123, `waitingRoundsOf` at 319, `resumeLoopIsActive` at 544, `mayStartThisPass` at 382 taking
+exactly those three, `whyLineOf` at 413 printing exactly those three),
+and the count the session's script used (`roundsGoingOf`, `src/a-batch-started-in-turn.ts:112`) is called by the
+launcher only.
+So the package covers most of the script and misses the ceiling the session's record states,
+which is why this is a fix and not a new command.
+
+### `how-many-cut-rounds-to-resume-this-pass.py`: brief 2
+
+State on `main`: nothing.
+`rg --line-number "how-many-cut-rounds" package/` answers nothing,
+and the only cut reading in the package is the gate's own,
+over a 900-second window (`CUT_WINDOW_SECONDS`, line 31),
+where the resume loop's window is 300 seconds and its answer is a number of rounds to start, not a yes or a no.
+
+### `wait-until-a-round-finishes-and-is-not-merely-cut.py`: brief 3
+
+State on `main`:
+`wait-for-the-rounds-a-session-acts-on`'s `ended` item fires on any `summary.json`
+(`src/rounds-that-merged.ts:476-492`, `endedLineOf` at 325),
+and the command's own `summariesOf` (`src/wait-for-the-rounds-a-session-acts-on.ts:332-373`) reads no field of the
+summary it finds.
+So a cut run and a finished run print the same line.
+The script's own second change ("only `idle` is a finished round", comment at line 20 of the script) has no
+counterpart in the package.
+
+### `resume-one-ended-round-with-a-note-from-the-session.py`: no brief
+
+`main` meets it:
+`src/resume-one-ended-round-with-a-note-from-the-session.ts` writes the resume prompt and a batch of one entry,
+`resumeEntryOf` (`src/a-resume-of-one-ended-round.ts:86`) keeps the round's own name, branch and limits and names the
+finished run's session,
+`RoundStateUnreadableError` (line 165) refuses a round whose state cannot be read, which is the script's worst defect,
+and `resumeBatchNameOf` (line 66) puts no day into the batch's name,
+which the script did (`batch-of-2026-11-29-` typed at its line 34).
+`src/a-resume-of-one-ended-round.unit.test.ts` runs the command as a program and holds both refusals.
+
+### `queue-the-briefs-a-brief-writing-round-wrote.py`: brief 5
+
+State on `main`: nothing reads a file of briefs (`rg --line-number "queue-the-briefs|briefs.json" package/` answers
+nothing).
+One piece of the path is the package's already:
+`write-a-prompt-and-its-batch-entry-from-a-frame` writes one prompt from a frame and one batch list of one entry,
+and `holdBatch` and `heldBatchesOf` (`src/held-batches.ts:299` and `:133`) are the queue.
+What is missing is the file's reading, its checks, the frame per kind, and the placing of each ready brief.
+
+### `brief-a-wrapper-round-from-a-kept-prompt.py`: no brief, one part of it is brief 4
+
+`main` meets the frame:
+three frames live in `src/briefs/`,
+`promptFromFrame` (`src/frames-of-a-round.ts:283`) fills one,
+`sentencesMissingFrom` refuses a prompt that lost a sentence every brief carries,
+and `write-a-prompt-and-its-batch-entry-from-a-frame` writes it and its batch entry.
+What the scratch helper does that no file of the repository does is hand out a machine prefix,
+and that is brief 4.
+The scratch helper reads a second scratch file for its rented-machine paragraph and its report items
+(`one-round-a-forced-removal-…-files-one-journal-entry.py`, its line 16),
+which the frames now hold instead, so nothing of that is owed a brief.
+
+### `list-rented-machines-by-prefix-against-running-rounds.py`: brief 6
+
+State on `main`: nothing asks `mvm` anything.
+`rg --line-number -i "mvm" package/pi-shared/subagent-driver/src` answers 17 lines, and every one is a decision's
+path in a comment or a frame's prose about a rented machine, with no call to the program
+(`keep/what-package-holds-of-each-missing-tool-2026-12-03.txt`).
+The package reads the rounds running (`startRunningPiUnits`, `src/running-pi-units.ts:301`) and a round's prompt,
+which is half the script;
+the listing and the join are missing.
+
+### `context-a-claude-subagent-reads-with-each-answer.py`: brief 7
+
+State on `main`: nothing of the package reads a Claude Code transcript,
+and the three usage counts are read for another purpose in
+`package/claude-code-plugin/statusline/src/context-window.ts:60-70`.
+Issue 6876 is open and decides the shape of this command,
+its three transcripts, and the skill line that names it.
+
+### `wait-until-a-held-batch-has-waited-past-one-pass.py`: no brief
+
+`main` meets it:
+`name-held-batches-the-pool-refuses-past-one-pass` (`src/name-held-batches-the-pool-refuses-past-one-pass.ts`,
+`HELD_SECONDS` 400 at `src/held-batches-the-pool-refuses.ts:16`),
+held by `src/held-batches-the-pool-refuses.unit.test.ts`.
+It is not in the task's list and it is here because the same unit runs it.
+
+### The two shell files the units run: no brief
+
+`start-held-batches-at-the-writers-pace-several-a-pass.sh.txt` and
+`resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.sh.txt` are the units' command lines.
+After the session's switch neither is what runs:
+`package/pi-shared/subagent-driver/README.md`, section "Moving the session's queue from its scratch scripts to these
+commands" (lines 2643 to 2704), gives the `systemd-run --user` line that replaces the first
+and the commands that replace the second,
+and rule `PX2` keeps the switch out of a round.
+Both are the session's to delete after the switch, and a brief would be a round starting or stopping a unit, which no
+round may do.
+
+## What got no brief, and why
+
+- `resume-one-ended-round-with-a-note-from-the-session.py`: `main` meets it, as above.
+- `brief-a-wrapper-round-from-a-kept-prompt.py`: `main` meets the frame, as above; its prefix part is brief 4.
+- `wait-until-a-held-batch-has-waited-past-one-pass.py`: `main` meets it, as above.
+- The two shell files: the README's switch section replaces them, and no round starts a unit.
+- One stated sentence, and nothing else:
+  **the read of a run folder under the scratch tree is not kept alive by reading it** ("a file survives only if it
+  changed in the last 24 hours", `doc/decision/scratch-expires-after-a-day-and-the-coordinator-keeps-what-lasts.md`,
+  lines 16 to 21),
+  so a session that still points a unit at a scratch script is pointing it at a file that may be gone.
+  Where it belongs: the README's switch section already says the scratch scripts "may be deleted" after the switch
+  (line 2704);
+  one sentence there, saying what happened on 2026-12-02, is the whole remedy, and it needs no round.
+- A decision is owed, and this survey does not take it:
+  should the writer pool's admission ceiling be twenty, the number the record states, or twenty-two, the number the
+  session's script reads from seven readings of 2026-12-02 that no record of this repository holds?
+  Brief 1 defaults to twenty and makes the number an option,
+  and brief 2 imports that one constant, so either answer is a session's word on a command line.
+- Also owed, to the session and not to the owner:
+  whether the queue tool (brief 5) belongs to issue 6893 at all, since that issue's "Done means" names the starter,
+  the launcher, the hold and the wait, and not this file.
+  This brief answers the task's own list; a session that would rather keep writing its queue by hand drops it and
+  nothing else changes.
+
+## Every recorded decision quoted, with its path and lines
+
+- `doc/handover/questions-for-the-owner.md`, the entry of 2026-12-02T21:23:30-05:00, lines 4317 to 4341:
+  "on 2026-12-02 41 runs ended on that state, 19 of them within three minutes, which left four rounds running of
+  twenty-five" (lines 4322 to 4324),
+  and the plugin round the session took with the owner's veto open (lines 4335 to 4341).
+- `doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`, section "What a
+  day of rounds showed on 2026-12-02, measured at 2026-12-02T21:23:30-05:00" (line 248) and lines 258 to 285:
+  "its loop that starts cut rounds again now starts none in the five minutes after a cut, then up to six a pass, and
+  never past twenty rounds running";
+  section "What changed on 2026-12-02T23:21:06-05:00: the waiting is a budget, and it is waited again" (line 292),
+  which is the premise a measurement must be taken under.
+- `doc/handover/cli-git-rust-implementation.md`:
+  lines 10065 to 10068, "neither it nor the starter of held batches goes past twenty rounds running";
+  lines 10072 to 10076, "Every wait of the session that fired between 21:14 and 21:18 fired on a cut and not on a
+  finished round";
+  lines 10354 to 10357, "The driver now ends a run whose last answer was empty with the reason `empty-answer` … the
+  session's wait names it so that it is resumed with a note";
+  lines 8301 to 8307, "a listing that failed is read as no machine";
+  lines 9253 to 9259, the `xb` prefix that was also `main`'s example label;
+  lines 10522, "the next free machine prefix is `up`";
+  lines 8599 to 8609, the merge owner replaced at the 250,000-token mark and the script that reads it.
+- `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, section
+  "The owner's word of 2026-12-01T21:49:17-05:00 on which runtime is preferred, and the answer on who merges":
+  lines 6216 to 6224, "about 2,360 million tokens of context over 4,531 answers", "each answer read 300,000 to 900,000
+  tokens of context again", "about 98% of the draw was merging";
+  lines 6225 and 6226, "Had no answer read more than 250,000 tokens, the context read would have been 45% to 47% of
+  what it was";
+  lines 6245 to 6248, the owner's chosen option, "Sonnet, small context".
+- `doc/decision/scratch-expires-after-a-day-and-the-coordinator-keeps-what-lasts.md`, section "What the owner set",
+  lines 16 to 21 and 23 to 28:
+  "a file survives only if it changed in the last 24 hours" and "Don't promote anything in ~/temp that breaks repo
+  rules or plain broken into the repo."
+- `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`:
+  lines 238 to 242, "Give every machine a name no round has used before …";
+  lines 360 and 361, "never open a saved Claude Code or Pi session: a scan on 2026-11-14 found secret values in the
+  saved sessions of six Pi runs";
+  lines 234 to 242, "Commit no listing of rented machines but your own round's …" and the machine-name rule.
+- `package/pi-shared/subagent-driver/README.md`:
+  lines 2283 to 2356, the pass's section, with "The machine-wide cap is the launcher's question, not this pass's" at
+  2310 and 2311;
+  lines 2413 to 2446, the gate's section;
+  lines 2518 to 2553, the wait's section, with the item kinds;
+  lines 2582 to 2642, the frame command's section;
+  lines 2643 to 2704, the switch a session makes;
+  line 3804 onwards, "How a run ends", where every reason a summary may carry is listed.
+- `package/pi-shared/subagent-driver/src/end-reasons.ts`, lines 18 to 21 (`CLEAN_END_REASONS`) and 122
+  (`endedOnItsOwnTerms`).
+- `doc/handover/agents-at-once-on-this-machine.md`, section "The cap now", lines 8 to 47:
+  "**On the new drive 20 is not a cap. It is the first level of the search under 'What counts as the ceiling'", which
+  is why brief 1's amendment calls the twenty a writer-pool figure and not this machine's cap.
+- `package/git-policy/cli/doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`,
+  "Symptom":
+  the five pushes that failed on the listing's `500`, and `guest '<name>' already exists`.
+- Issue 6876 (`gh issue view 6876`), its "Done means": the TypeScript command with a task, the three transcripts,
+  and the skill line that must name the task.
+- Issue 6893 (`gh issue view 6893`), "What a real run met", "What was lost" and "Done means", which is the whole of
+  what briefs 1, 2, 3 and 5 answer for;
+  it has no comments (seen by the `--comments` read).
+
+## Where a record is older than the code it speaks of
+
+- The README's "The machine-wide cap is the launcher's question, not this pass's" (lines 2310 and 2311) was written
+  by commit `4eede954a0` at 2026-12-02T11:36:43-05:00,
+  and `git log -S"The machine-wide cap is the launcher's question" --oneline origin/main -- package/pi-shared/subagent-driver/README.md`
+  answers that one commit.
+  The record of the collapse is later (2026-12-02T21:23:30-05:00), and it does not undo the sentence:
+  brief 1 adds a sentence beside it and tells the round to edit nothing, because a writer-pool admission ceiling and
+  this machine's cap are two different questions.
+- The two texts a cut is counted by and the 900-second window were read under the plugin's old behaviour;
+  `afcd6680dc` (2026-12-02T23:21:06-05:00) is on `main` and changed it,
+  so brief 2 keeps the record's numbers, makes each an option, and says in the README that they await a measurement
+  under the new wait.
+
+## What could not be judged by reading, and what would settle it
+
+- Whether the writer-pool ceiling of twenty (and the six and the 300 seconds) still hold once a request waits out a
+  short window.
+  A measurement of the pool under `afcd6680dc`'s behaviour would settle it: rounds run and their `modelError`s
+  counted, as the 2026-12-02 reading did.
+  Brief 2 asks that the README say so and asks no round to measure it.
+- Whether `git grep`'s exit status is enough to tell "no label" from "a tree that could not be read".
+  I probed it in my worktree, read-only, in no repository of my own:
+  `git grep --extended-regexp '<a token in no file>' origin/main` answered `1`,
+  the same pattern with a pathspec that is not there answered `1` too, with a line on the error stream,
+  and a ref that is not there answered `128`.
+  So brief 4 tells the round to give no pathspec, to check `origin/main` first, and to read the error stream.
+- Whether a Claude Code transcript's `usage` rows are what the status line package and the scratch script both assume.
+  I read the two readers and they agree;
+  no real transcript was opened, because the rules forbid opening a saved session,
+  and a fixture the round writes is all its tests rest on.
+  Issue 6876's own text is the script's text, so the format rests on the script and on the status line package.
+- Whether `mvm list --backend ovh` prints the rows the command must count, in the shape the tests will stand in.
+  I read `package/mvm/cli/src/cli.ts:245-322` and `README.md:2465-2473` and called no backend, as the rules forbid.
+  Brief 6 tells the round to take the listing's text from `mvm`'s own unit tests rather than invent it.
+
+## Seen on the way
+
+- `how-many-cut-rounds-to-resume-this-pass.py` writes its batch list with `json.dump(batch[:allowed], open(p, "w"))`
+  (its line 47), so a run that dies inside that write leaves a half file where a launcher reads a list; the package's
+  own rule `NLK` is a dotted name renamed into place, which brief 2 asks for.
+
+## What this round did and did not do
+
+- Read whole: issue 6893 (with its comments, of which there are none), the eight scripts the task names,
+  `whether-a-held-batch-may-start-this-pass.py`'s neighbour `wait-until-a-held-batch-has-waited-past-one-pass.py`, the
+  two shell files, the driver package's `README.md` sections named above, `src/` modules named above, the rules file,
+  and the two finished prompts the task gives as models.
+- Ran: `gh issue view` and `gh issue list --state all --search` for `ceiling rounds running`, `cut rounds resume pass`,
+  `wait finished round cut`, `machine prefix`, `queue briefs`, `transcript context subagent`, `scratch tools cleaner`,
+  `held batches`, `resume loop`, `writer pool pace`, `scratch script`, `rented machines running rounds`, `round tool`,
+  `twenty rounds`, `pool cut`, `prefix allocator`, `briefs.json`, `list rented machines`, `machines standing`, and
+  `6893`;
+  `git log`, `git grep`, `rg`, `sed`, `python3` and the `git grep` probe above;
+  two scripts of my own in the scratch folder, `check-briefs.py` and `check-citations.py`, which check the JSON
+  against the session's queue script's rules and every cited line and every quoted passage against its file.
+- Did not run a build, a test, a container, a guest, a rented machine, a unit, or a command that changes any
+  repository.
+  No `mise` task, no `cargo`, no `systemctl` that changes anything, no provider API, no `sudo`.
+- The repository's linter was not run on a file of mine, because no file of the repository was changed;
+  `keep/briefs.json`, `keep/report.md`, `make-briefs.py`, `check-briefs.py` and `check-citations.py` live only in the
+  scratch folder, whose `keep/` outlives the round.
+
+## What a reader finds in `keep/`
+
+- `briefs.json`: the seven briefs, the deliverable.
+- `report.md`: this page.
+- `make-briefs.py`, `check-briefs.py`, `check-citations.py`: the script that wrote the JSON, and the two checks
+  below, so a reader can run them again.
+- `shape-and-waits-check-of-the-briefs-2026-12-03.txt`: the shape the session's queue script requires, the shared
+  files and the waits between briefs, and the hunt for a word of hurry or a forbidden command.
+- `every-cited-line-and-quoted-passage-checked-2026-12-03.txt`: every line a brief cites, read from the file, and
+  every passage of 60 characters or more it quotes, found in its file or in an issue's body; 29 quotations, all found.
+- `the-seven-names-the-json-holds-2026-12-03.txt`: the one-line check the task names.
+- `the-seven-briefs-as-a-reader-sees-them-2026-12-03.txt`: each brief rendered as the session's script would build
+  it, kind and waits and files first.
+- `git-grep-statuses-probed-2026-12-03.txt`: the statuses `git grep` gave, which brief 4's fifth step rests on.
+- `what-package-holds-of-each-missing-tool-2026-12-03.txt`: the searches that say what `package/` and the driver's
+  `src` hold of each tool the survey found missing.
+- `issue-6893.json` and `issue-6876.json`: the two issues' bodies as `gh` answered them, which the quotations from
+  an issue rest on.
+
+## The state of the machine
+
+No process, unit, container, guest or file of this round is left outside its scratch folder:
+every command was a foreground read of the worktree, of `gh` or of `git`,
+no `systemd-run` was used and no service manager was asked,
+and `git status --short` in the worktree is empty, whose own answer is the whole of that check.
+One command of this round ran the absolute path `/usr/bin/git`
+(`/usr/bin/git grep` over `origin/main`, four times, to see what statuses a read of the tree gives),
+which the rules of a round forbid in favour of the plain word `git`:
+it changed nothing, and the shapes it gave are the ones `git grep`'s own manual states.
+The probe that told `git grep`'s three answers apart was that command and the plain `git` beside it.
+The worktree holds no change of mine and no commit of mine:
+this round is read-only, as the task says.
+A reader who runs `ps` will find this round's own driver and its launcher
+(`pi-survey-briefs-for-moving-the-tools-that-start-hold-resume-and-wait-for-rounds-from-a-scratch-folder-into-the-driver-package-issue-6893.service`,
+`drive-pi-subagent`, `start-pi-run-in-a-worktree`):
+they are the session's machinery that started this round and runs it, not commands of the round,
+and they end when the round ends.
+No command of this round started them and none of them is the round's to stop.
+Other sessions' work and the main checkout were not touched.
