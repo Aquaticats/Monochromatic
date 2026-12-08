@@ -9,7 +9,7 @@ and every choice it records is open to the owner's veto.
 The round is `test/git-policy-cli-no-wait-in-the-binary-folders-test-support-files-is-given-no-bound`,
 in the worktree of that name,
 made from `main` at `f657094719` and merged to `origin/main` at `81782cdcf0`.
-Its tip when this page was committed was `88129e68c5`.
+Its tip when the last run below was made was `378b13935b`.
 Its scratch folder is
 `~/temp/agent/git-policy-cli-no-wait-in-the-binary-folders-test-support-files-is-given-no-bound-scratch/`,
 whose `keep/` holds every log named below.
@@ -76,10 +76,8 @@ than 23.
   the same helper and the same constant.
 - `add`,
   `.wait_with_output(`:
-  `support_observation_bound::output_of_the_wait(child, ADD_WAIT, &[])`,
-  which is `wait_under_bound` with the child the arm already owns,
-  the pipes it reports,
-  and no input.
+  `support_observation_bound::output_of_the_wait(child, ADD_WAIT)`,
+  which is `wait_under_bound` with the child the arm already owns and the pipes it reports.
   `ADD_WAIT` is 180 s,
   the arm's own bound for one add (`binary_zfs_step_21_guest_layout.rs:78`).
 
@@ -415,6 +413,41 @@ so their commit and their status stand in the round's own record of the call rat
   one `budget` timing control and the three `service_pruned` controls,
   every one with a `garbage` or a `size-garbage` count over Git's own temporary pack files,
   or with a status of `0` where its control expects `1`.
+- `keep/rented-check-44-after-third-merge.log`,
+  `keep/rented-clippy-45-after-third-merge.log`,
+  `keep/rented-test-46-source-guard-after-third-merge.log` and
+  `keep/rented-test-binary-47-whole-target-after-third-merge.log`:
+  check,
+  clippy,
+  `source_guard::` (`290 tests run: 290 passed, 12356 skipped`) and the whole target
+  (`1557 tests run: 1547 passed (4 slow), 10 failed, 4 skipped`) after the third merge of `origin/main`.
+- `keep/merge-04-re-exports-removed.log` and the runs after it:
+  `keep/rented-check-48-after-reexport-merge.log` (exit 0),
+  `keep/rented-clippy-49-after-reexport-merge.log` (exit 0),
+  `keep/rented-test-50-source-guard-after-reexport-merge.log`
+  (`292 tests run: 292 passed`),
+  `keep/rented-test-binary-51-whole-target-after-reexport-merge.log`
+  (`1557 tests run: 1547 passed (5 slow), 10 failed, 4 skipped`),
+  `keep/rented-test-52-whole-library-after-reexport-merge.log`
+  (`12587 tests run: 12587 passed (1 slow), 61 skipped`),
+  `keep/format-check-53-after-reexport-merge.log` (exit 0),
+  `keep/split-left-54-after-reexport-merge.log` and `keep/lint-repository-55-files-and-page-at-tip.log`.
+- The round's last two commits and the runs at the tip `378b13935b`:
+  `keep/rented-check-56-after-kept-for.log` (exit 0),
+  `keep/lint-repository-57-three-files.log`,
+  `keep/rented-test-58-source-guard-at-tip.log` (`292 tests run: 292 passed`),
+  `keep/rented-test-binary-59-whole-target-at-tip.log`
+  (`1557 tests run: 1550 passed (5 slow), 7 failed, 4 skipped`),
+  `keep/rented-test-60-whole-library-at-tip.log`
+  (`12587 tests run: 12587 passed (1 slow), 61 skipped`),
+  `keep/format-check-61-at-tip.log` (exit 0) and `keep/split-left-62-at-tip.log`.
+  The seven reds there are `budget::a_commit_with_core_fsmonitor_true_costs_what_one_without_costs`,
+  `fault_limits::a_descriptor_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_repository`,
+  two `fault_trace::` members (`a_service_killed_at_each_write`,
+  `storage_that_fails_during_a_commit`) and the three `service_pruned` controls:
+  the same classes as above,
+  every one of them with a `garbage` or a `size-garbage` count over Git's own temporary pack files,
+  or a status of `0` where the control expects `1`.
 - The modules of the files this round changed are all inside the executable's target,
   which the whole-target runs cover.
   The three test files beside changed files,
@@ -423,6 +456,13 @@ so their commit and their status stand in the round's own record of the call rat
   `word_merge::` 17 PASS,
   `support_a_fillings_record_moves::` 3 PASS,
   and no FAIL under any of them.
+
+The three remaining warnings of the linter on a file of this round,
+`binary_zfs_step_21_guest_fixture.rs` lines 13,
+146 and 182,
+stand on lines this round did not write:
+they are the same three the linter reports at the round's base (`keep/lint-repository-19-changed-files.log`)
+and none sits on a line the round added.
 
 ## The `uses/` links
 
@@ -481,6 +521,25 @@ The ledger is data rather than code:
   pages and one `SPEC.md` line.
   Nothing of this round's files changed,
   and the ledger still held 749 entries.
+- The merge `ed6f725793` (`origin/main` `7c71cbd5b0`) brought 42 commits,
+  of which the split command's round 13,
+  two `cargo-shadow` and `mpm-shadow` manifests and their pages.
+  Nothing of this round's files changed,
+  and the ledger still held 749 entries.
+- The merge `2045e72f14` (`origin/main` `c1d16c93bf`,
+  **the re-export removal**) met five files of this round at their `use` lines:
+  `binary_fault_run.rs`,
+  `binary_held_lock_support.rs`,
+  `binary_support_native_git_command.rs`,
+  `binary_support_observation_bound.rs` and `binary_word_merge_pass_gate.rs`.
+  Each resolution keeps main's spelling of the paths it rewrote
+  (`crate::supervisor_judge::Judge`,
+  `crate::supervisor_registry::{Occupied, waiting_for}`,
+  `crate::test_process_owner::spawn_owned`,
+  `crate::support_program_names_and_time_bound::{REAL_GIT, TIME_BOUND_SECONDS}`,
+  `crate::support_native_git_command::read_from_start`) beside this round's own added import and its
+  non-`mut` child binding.
+  `cargo check --all-targets` after the merge was the first build of it and named no path to mend.
 
 ## What the round chose that the brief left open
 
@@ -509,12 +568,15 @@ The ledger is data rather than code:
   and the narrower figure would be a wall clock a loaded host can reach,
   which is the defect issue 6479 recorded for `NATIVE_GIT_BOUND_SECONDS`.
 - **`output_of_the_wait`,
-  a new face in `binary_support_observation_bound.rs`.**
+  a new face in `binary_support_observation_bound.rs`,
+  and `LineBound::kept_for` beside `LineBound::UNSTATED`.**
   The ZFS step-21 add needs the child it started (to mount at the moment the intent appears) and both pipes.
   The round added `wait_under_bound`'s answer as an `Output` there,
   rather than write the twelve lines at the site,
-  which took that file from 306 code lines to 292 and cleared the folder rule's `rust/max-lines`
-  finding (the limit is 300).
+  and the pair of one stated bound is written once beside the pair for an unstated one;
+  the bound file stands at 293 code lines,
+  where the round's first shape of the face had taken it to 302,
+  past the folder rule's `rust/max-lines` limit of 300.
   The way not taken:
   move the whole `add` into a sibling file.
   What that would cost:
@@ -605,6 +667,15 @@ scope that ended with its command.
   and the step-21 add back inside the 300-code-line budget.
 - `467cfc7764`:
   the new bound comments break where the package's prose rule breaks.
+- `2045e72f14`:
+  the merge that resolved the re-export removal's five `use` conflicts.
+- `378b13935b`:
+  `LineBound::kept_for`,
+  and `output_of_the_wait` back inside the 300-code-line budget.
+- `920272ecb8`:
+  this page.
 - `c3f0a79619`,
-  `8ba550ef72` and `88129e68c5`:
-  the three merges of `origin/main` after the fast-forward the round started with.
+  `8ba550ef72`,
+  `88129e68c5`,
+  `ed6f725793` and `2045e72f14`:
+  the merges of `origin/main` after the fast-forward the round started with.
