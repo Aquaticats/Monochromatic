@@ -409,7 +409,7 @@ pub mod checkout_propagation;
 /// It is Linux only,
 /// like the `statx(2)` attributes it reads.
 #[cfg(target_os = "linux")]
-pub mod checkout_underlay_entry;
+pub mod the_dataset_the_checkout_sits_on;
 
 /// The settling command a state a resume meets names,
 /// which this release's management grammar admits:
