@@ -291,45 +291,64 @@ and each red they produced:
 Two merges of `origin/main` came after the first runs of the round:
 `9ebb35ed72` (main as of `5cc8c4b5e1`) and `4f3796c714` (main as of `99c6d34038`,
 which holds the tracing layer `a04a59f34c`).
-The six runs below were made once each on `4f3796c714`,
+The six runs were made once each on `4f3796c714`,
 whose only difference from `main` is this round's six files.
+The repository's own `markdown/semantic-line-breaks` rule then asked for other line breaks
+in the two new Rust files and in this page,
+and those breaks change no word and no code line.
+They came in `893b5c3e13`,
+so the four runs this round's files reach were made once more on that tip,
+and the whole library target was not run again there,
+because no file it compiles changed:
+the two files belong to the executable's own target.
 Each log's first line is `git rev-parse HEAD` and its last line is the call's exit status,
 and every log is in the round's `keep/` folder.
 
 1. `native:rented:check -- jx-r1`:
-   `rented-check-04d-final-tip-after-the-tracing-merge.log`,
-   `4f3796c7144294e954299dc018967f6541d3c224`,
+   `rented-check-04d-final-tip-after-the-tracing-merge.log` on `4f3796c714`,
    ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 21.47s``,
    and `0.16s` for the fuzz sidecar,
+   `exit=0`;
+   and `rented-check-04e-final-tip-after-the-prose-breaks.log` on `893b5c3e13`,
+   which names the two reformatted files as the sources it changed,
+   ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 3.31s``,
    `exit=0`.
    A check run prints no test summary;
    the crate and the sidecar compiled,
    which is its whole answer.
 2. `native:rented:clippy -- jx-r1`:
-   `rented-clippy-05d-final-tip-after-the-tracing-merge.log`,
+   `rented-clippy-05d-final-tip-after-the-tracing-merge.log` on `4f3796c714`,
    ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 19s``,
+   no line beginning `error` or `warning`,
+   `exit=0`;
+   and `rented-clippy-05e-final-tip-after-the-prose-breaks.log` on `893b5c3e13`,
    no line beginning `error` or `warning`,
    `exit=0`.
 3. `native:rented:test -- jx-r1` (the whole library target):
-   `rented-test-whole-library-07c-final-tip-after-the-tracing-merge.log`,
+   `rented-test-whole-library-07c-final-tip-after-the-tracing-merge.log` on `4f3796c714`,
    `Summary [ 298.738s] 12573 tests run: 12573 passed (1 slow), 61 skipped`,
    `exit=0`.
 4. `native:rented:test -- jx-r1 source_guard` (the whole `source_guard` module):
-   `rented-test-whole-source-guard-08c-final-tip-after-the-tracing-merge.log`,
+   `rented-test-whole-source-guard-08c-final-tip-after-the-tracing-merge.log` on `4f3796c714`,
    `Summary [  30.631s] 315 tests run: 315 passed, 12319 skipped`,
+   `exit=0`;
+   and `rented-test-whole-source-guard-08d-final-tip-after-the-prose-breaks.log` on `893b5c3e13`,
+   `Summary [  31.622s] 315 tests run: 315 passed, 12319 skipped`,
    `exit=0`.
 5. `native:rented:test:binary -- jx-r1` (the whole executable target):
-   `rented-test-binary-whole-target-09c-final-tip-after-the-tracing-merge.log`,
+   `rented-test-binary-whole-target-09c-final-tip-after-the-tracing-merge.log` on `4f3796c714`,
    `Summary [ 395.940s] 1572 tests run: 1572 passed (6 slow), 4 skipped`,
-   `exit=0`.
+   `exit=0`;
+   and `rented-test-binary-whole-target-09d-final-tip-after-the-prose-breaks.log` on `893b5c3e13`,
+   `Summary [ 391.129s] 1572 tests run: 1571 passed (4 slow), 1 failed, 4 skipped`,
+   `exit=100`,
+   whose one red is another round's control and is named in Step 7.
 6. `native:rented:format:rust -- --check`:
-   `format-rust-check-06-final-tip.log`,
-   made on `c61d5e5bad`,
+   `format-rust-check-06-final-tip.log` on `c61d5e5bad`,
    `[//package/git-policy/cli:format:rust] $ cargo fmt --check`,
    `exit=0`,
    nothing printed;
-   and it was run again after this page's own commit,
-   in `format-rust-check-06b-final-tip-after-the-page.log`,
+   and `format-rust-check-06b-final-tip-after-the-page.log` on `893b5c3e13`,
    `exit=0`,
    nothing printed.
 
@@ -338,20 +357,20 @@ by name,
 in the whole executable run:
 
 ```text
-        PASS [  10.688s] ( 505/1572) monochromatic-git-policy-cli::native_binary fault_trace_a_query_after_a_kill::a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries
-        PASS [   0.683s] ( 820/1572) monochromatic-git-policy-cli::native_binary native_git_bound::every_native_git_command_a_fixture_starts_carries_its_own_bound
-        PASS [   1.694s] ( 821/1572) monochromatic-git-policy-cli::native_binary native_git_bound::a_native_git_command_that_never_answers_ends_at_its_bound_and_names_it
-        PASS [   1.723s] ( 822/1572) monochromatic-git-policy-cli::native_binary native_git_bound::a_native_git_read_ended_at_its_bound_does_not_wait_for_a_hook_s_descendant
-        PASS [   1.716s] (1110/1572) monochromatic-git-policy-cli::native_binary service_landing_state::a_native_git_read_that_never_answers_ends_at_the_harness_bound_and_names_it
-        PASS [   0.008s] (1264/1572) monochromatic-git-policy-cli::native_binary support_native_git_command_failure_words::tests::a_ceiling_that_left_the_command_running_is_a_wait_that_failed
-        PASS [   0.008s] (1265/1572) monochromatic-git-policy-cli::native_binary support_native_git_command_failure_words::tests::a_ceiling_the_harness_met_on_a_command_the_kernel_already_ended_asks_for_the_harnesses_words
-        PASS [   0.007s] (1266/1572) monochromatic-git-policy-cli::native_binary support_native_git_command_failure_words::tests::a_ceiling_whose_answer_keeps_words_of_its_own_is_read_as_those_words
-        PASS [   0.007s] (1267/1572) monochromatic-git-policy-cli::native_binary support_native_git_command_failure_words::tests::an_answer_that_is_no_ceiling_of_a_wait_is_a_wait_that_failed
-        PASS [   0.008s] (1268/1572) monochromatic-git-policy-cli::native_binary support_native_git_command_failure_words::tests::the_words_of_a_line_that_answered_are_read_as_the_lines_own_ending
+        PASS [  10.730s] ( 505/1572) monochromatic-git-policy-cli::native_binary fault_trace_a_query_after_a_kill::a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries
+        PASS [   0.646s] ( 820/1572) monochromatic-git-policy-cli::native_binary native_git_bound::every_native_git_command_a_fixture_starts_carries_its_own_bound
+        PASS [   1.692s] ( 821/1572) monochromatic-git-policy-cli::native_binary native_git_bound::a_native_git_command_that_never_answers_ends_at_its_bound_and_names_it
+        PASS [   1.698s] ( 822/1572) monochromatic-git-policy-cli::native_binary native_git_bound::a_native_git_read_ended_at_its_bound_does_not_wait_for_a_hook_s_descendant
+        PASS [   1.743s] (1110/1572) monochromatic-git-policy-cli::native_binary service_landing_state::a_native_git_read_that_never_answers_ends_at_the_harness_bound_and_names_it
+        PASS [   0.006s] (1264/1572) monochromatic-git-policy-cli::native_binary support_native_git_command_failure_words::tests::a_ceiling_that_left_the_command_running_is_a_wait_that_failed
+        PASS [   0.006s] (1265/1572) monochromatic-git-policy-cli::native_binary support_native_git_command_failure_words::tests::a_ceiling_the_harness_met_on_a_command_the_kernel_already_ended_asks_for_the_harnesses_words
+        PASS [   0.008s] (1266/1572) monochromatic-git-policy-cli::native_binary support_native_git_command_failure_words::tests::a_ceiling_whose_answer_keeps_words_of_its_own_is_read_as_those_words
+        PASS [   0.006s] (1267/1572) monochromatic-git-policy-cli::native_binary support_native_git_command_failure_words::tests::an_answer_that_is_no_ceiling_of_a_wait_is_a_wait_that_failed
+        PASS [   0.006s] (1268/1572) monochromatic-git-policy-cli::native_binary support_native_git_command_failure_words::tests::the_words_of_a_line_that_answered_are_read_as_the_lines_own_ending
 ```
 
 The count of PASS lines under the module path of each `_tests.rs` file this round changed or added,
-by a search of that same log:
+by a search of that same log (`09d`):
 `native_git_bound::` 3,
 `service_landing_state::` 14,
 `fault_trace_a_query_after_a_kill::` 1,
@@ -420,6 +439,24 @@ because they show what the mend and the lint fix were worth:
   because a host under load may make the harness's wait win;
   a control that demanded the product's own line would turn that race into a red.
   What is asserted is that the failure names its end.
+- **Two whole-run reds of other rounds' controls were met,
+  and neither is this round's.**
+  `process_cpu_counters_guard::a_thread_that_ended_between_two_readings_leaves_the_second_reading_no_smaller`
+  failed once,
+  in `rented-test-binary-whole-target-09-final-tip.log` on `c61d5e5bad`,
+  and passed in the two whole runs after it;
+  The other is
+  `worktree_removal_held_commit::a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line`,
+  which failed once in `rented-test-binary-whole-target-09d-final-tip-after-the-prose-breaks.log` on `893b5c3e13`,
+  where the sweep named this rented call's own hidden `sshd` (process 1683326) instead of the hidden child the control
+  started (process 1683917),
+  and passed in the whole run before it.
+  Both files are byte-equal to `origin/main`'s,
+  no file this round touched is in either control's reach,
+  the four modules this round changed passed in both runs,
+  and this round names neither a cause nor a mend of either:
+  each is a whole-run red of `main`'s own,
+  and the brief that holds it is another round's.
 - **`REAPING`'s five seconds was not measured.**
   The brief holds them out of this round.
 - **The five added controls' wording is not held to a capture.**
