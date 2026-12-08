@@ -495,6 +495,7 @@ export * from './branch-scan-additions.ts';
 export * from './branch-scan-addresses.ts';
 export * from './branch-scan-characters.ts';
 export * from './branch-scan-identifiers.ts';
+export * from './branch-scan-kept-listings-on-main.ts';
 export * from './branch-scan-kept-listings.ts';
 export * from './branch-scan-keys.ts';
 export * from './branch-scan-live-listing.ts';

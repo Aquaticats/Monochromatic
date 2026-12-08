@@ -38,6 +38,7 @@ import {
 import {
   HETZNER_LISTING_STATES,
   isAListingLine,
+  isAListingLineAsMainReadsIt,
   LIBVIRT_LISTING_STATES,
   OVHCLOUD_LISTING_STATES,
 } from '@monochromatic-dev/mvm-cli';
@@ -274,24 +275,30 @@ const CHARACTERS_AFTER_A_QUOTED_REGION: readonly string[] = [
 
 /**
  Writes the metadata that records a libvirt guest's size, so `mvm list` prints the
- size clause of that guest's row: the printer says nothing about a size it cannot
- read.
+ size clause that guest's record holds: the printer says nothing about a size it
+ cannot read, and a record holding one of the two numbers makes the printer write
+ that clause alone.
 
  @param label - the guest's label, which is the name of its folder
 
  @param sandbox - sandbox whose disposable home holds the machines' folders
 
+ @param size - the numbers the record holds: both, the memory alone, the virtual
+ CPUs alone, or neither for a guest whose record mvm never wrote
+
  @example
  ```ts
- await recordASize({ label: 'zz-lv-01', sandbox });
+ await recordASize({ label: 'zz-lv-01', sandbox, size: 'both' });
  ```
  */
 async function recordASize({
   label,
   sandbox,
+  size,
 }: {
   readonly label: string;
   readonly sandbox: Sandbox;
+  readonly size: 'both' | 'memory' | 'none' | 'vcpus';
 },): Promise<void> {
   /**
    The guest's own folder under the account's data directory.
@@ -304,6 +311,7 @@ async function recordASize({
     folder,
     { recursive: true, },
   );
+  if (size === 'none') return;
   await writeFile(
     join(
       folder,
@@ -313,10 +321,10 @@ async function recordASize({
       createdAt: '2026-12-08T00:00:00-05:00',
       defaultUser: 'stand-in',
       image: 'stand-in',
-      memoryGiB: 8,
+      ...((size === 'vcpus') ? {} : { memoryGiB: 8, }),
       osFamily: 'linux',
       shell: '/bin/sh',
-      vcpus: 2,
+      ...((size === 'memory') ? {} : { vcpus: 2, }),
     },),
   );
 }
@@ -378,9 +386,11 @@ async function askedListing({
  */
 async function printedListing({
   backend,
+  size = 'both',
   states,
 }: {
   readonly backend: keyof typeof BACKEND_LETTERS;
+  readonly size?: 'both' | 'memory' | 'none' | 'vcpus';
   readonly states: readonly string[];
 },): Promise<{ readonly listing: string; readonly machines: readonly MadeUpMachine[]; }> {
   /**
@@ -404,6 +414,7 @@ async function printedListing({
       await recordASize({
         label: machine.label,
         sandbox,
+        size,
       },);
     }
     return {
@@ -852,6 +863,381 @@ await describe({
 },);
 
 //endregion The rows each backend's printer prints
+
+//region The shapes a shortened or a joined row has
+
+/**
+ The fourteen suffixes a terminal, a log or a person leaves after a row it cut
+ short, each named as the merge owner of lane G named it on 2026-12-08.
+
+ They are the suffixes that owner glued after every cut of every printer row in
+ `probe-cuts-with-a-suffix.ts`, whose log stands beside this round's report.
+ */
+const SUFFIXES_AFTER_A_CUT: readonly (readonly [string, string,])[] = [
+  ['a carriage return', '\r',],
+  ['one space', ' ',],
+  ['trailing spaces', '   ',],
+  ['three dots', '...',],
+  ['an ellipsis', '…',],
+  ['a period', '.',],
+  ['a comma', ',',],
+  ['a double quote', '"',],
+  ['a backtick', '`',],
+  ['a closing bracket', ']',],
+  ['a closing parenthesis', ')',],
+  ['a pipe', '|',],
+  ['an escape', '\u001B',],
+  ['a no-break space', '\u00A0',],
+];
+
+/**
+ The letters of a text, in their own order: what a person retyping a lowercased
+ listing leaves of a region's name when it holds no digit and no hyphen.
+
+ @param text - the text whose letters are read
+
+ @returns the letters, lowercased
+
+ @example
+ ```ts
+ lettersOf('BHS5'); // 'bhs'
+ ```
+ */
+function lettersOf(text: string,): string {
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function readLetters(): string {
+    /**
+     The letters found so far, lowercased.
+     */
+    let letters = '';
+    for (const character of text) {
+      if (!isALowercaseLetter(character,) && !isAnUppercaseLetter(character,)) continue;
+      letters += character.toLowerCase();
+    }
+    return letters;
+  })();
+}
+
+/**
+ Whether a character is a lowercase ASCII letter.
+
+ @param character - one character of a text
+
+ @returns whether it is `a` to `z`
+
+ @example
+ ```ts
+ isALowercaseLetter('a'); // true
+ ```
+ */
+function isALowercaseLetter(character: string,): boolean {
+  return (character >= 'a') && (character <= 'z');
+}
+
+/**
+ Whether a character is an uppercase ASCII letter.
+
+ @param character - one character of a text
+
+ @returns whether it is `A` to `Z`
+
+ @example
+ ```ts
+ isAnUppercaseLetter('A'); // true
+ ```
+ */
+function isAnUppercaseLetter(character: string,): boolean {
+  return (character >= 'A') && (character <= 'Z');
+}
+
+/**
+ The lines one shape generated, and what each rule answers for them.
+
+ @example
+ ```ts
+ const shape: GeneratedLines = { family: 'printer row', lines: [] };
+ ```
+ */
+type GeneratedLines = {
+  readonly family: string;
+  readonly lines: readonly string[];
+};
+
+/**
+ What one shape's lines say about the two rules.
+
+ @example
+ ```ts
+ const answered: AnswersForOneShape = { family: 'printer row', generated: 49, mainRefuses: 40, mine: 49, passed: [] };
+ ```
+ */
+type AnswersForOneShape = {
+  readonly family: string;
+  readonly generated: number;
+  readonly mainRefuses: number;
+  readonly mine: number;
+  readonly passed: readonly string[];
+};
+
+/**
+ What the two rules answer for the lines of one shape: how many the rule on `main`
+ refuses, how many this package's rule refuses, and every line the first refuses
+ and the second passes.
+
+ The property this round makes true is `passed` empty for every shape a printer
+ wrote, and a shape whose `mainRefuses` is 0 is no test of it at all.
+
+ @param shape - the shape's family and its generated lines
+
+ @returns the counts and the lines that pass
+
+ @example
+ ```ts
+ const answers = answersFor({ family: 'printer row', lines });
+ ```
+ */
+function answersFor({
+  family,
+  lines,
+}: GeneratedLines,): AnswersForOneShape {
+  /**
+   The lines this rule lets through that the rule on `main` refuses.
+   */
+  const passed: string[] = [];
+  /**
+   How many lines the rule on `main` refuses.
+   */
+  let mainRefuses = 0;
+  /**
+   How many lines this rule refuses.
+   */
+  let mine = 0;
+  for (const line of lines) {
+    if (isAListingLineAsMainReadsIt(line,)) mainRefuses += 1;
+    if (isAListingLine(line,)) mine += 1;
+    if (isAListingLineAsMainReadsIt(line,) && !isAListingLine(line,)) passed.push(line,);
+  }
+  return {
+    family,
+    generated: lines.length,
+    mainRefuses,
+    mine,
+    passed,
+  };
+}
+
+/**
+ One line for every promise a shape broke, or none when it kept them all.
+
+ The promises are the round's property and its two floors: every line the rule on
+ `main` refuses is refused here, every printer row is refused here, and every cut
+ that ends the line is refused here.
+
+ @param answers - the two rules' answers for one shape
+
+ @param everyLineIsARow - whether this shape's lines are all printer rows, which
+ every one of them must be refused
+
+ @returns one line for each promise broken, naming the shape and its count
+
+ @example
+ ```ts
+ const broken = promisesBrokenBy({ ...answers, everyLineIsARow: true });
+ ```
+ */
+function promisesBrokenBy({
+  everyLineIsARow,
+  ...answers
+}: AnswersForOneShape & { readonly everyLineIsARow: boolean; },): readonly string[] {
+  /**
+   What this shape broke, each promise named.
+   */
+  const broken: string[] = [];
+  if (answers.mainRefuses === 0) {
+    broken.push(`the ${answers.family} shape: no line of its ${String(answers.generated,)} is refused by the rule on main, so it tests nothing`);
+  }
+  if (answers.passed.length > 0) {
+    broken.push(
+      `the ${answers.family} shape: ${String(answers.passed.length,)} of the ${String(answers.mainRefuses,)} lines the rule on main refuses pass this rule, e.g. ${
+        answers.passed.slice(0, 2,)
+          .map(function quoted(line,) {
+            return JSON.stringify(line,);
+          },)
+          .join(' and ',)
+      }`,
+    );
+  }
+  if (everyLineIsARow && (answers.mine !== answers.generated)) {
+    broken.push(`the ${answers.family} shape: this rule refuses ${String(answers.mine,)} of its ${String(answers.generated,)} printer rows`);
+  }
+  return broken;
+}
+
+//endregion The shapes a shortened or a joined row has
+
+//region The property: no line the rule on main refuses passes this rule
+
+await describe({
+  name: 'no line the rule on main refuses passes this rule',
+  children: [
+    it({
+      name: 'refuses every printer row, every cut with and without a suffix, every pair of rows joined, and every place a lowercased listing leaves, that the rule on main refuses',
+      fn: async () => {
+        // The rows and the state words are generated from the printers and from the
+        // tables their producers spell; nothing here is a typed row. The rule on main
+        // stands beside these as the thing compared with, in
+        // `branch-scan-kept-listings-on-main.ts`.
+        /**
+         The rows the libvirt printer writes, one per state virsh prints.
+         */
+        const sizedRows = await printedListing({
+          backend: 'libvirt',
+          states: THE_STATES_VIRSH_PRINTS,
+        },);
+        /**
+         The row of a record holding the memory alone, and the row of a record
+         holding the virtual CPUs alone, which the printer writes as one number.
+         */
+        const memoryOnlyRow = await printedListing({
+          backend: 'libvirt',
+          size: 'memory',
+          states: [THE_STATES_VIRSH_PRINTS[1] ?? '',],
+        },);
+        /**
+         The row a guest whose record mvm never wrote prints, with no clause at all.
+         */
+        const vcpusOnlyRow = await printedListing({
+          backend: 'libvirt',
+          size: 'vcpus',
+          states: [THE_STATES_VIRSH_PRINTS[2] ?? '',],
+        },);
+        /**
+         The rows of guests with no recorded size: the shape with neither a size nor
+         a place, which a reflowed paragraph joins to another row.
+         */
+        const bareRows = await printedListing({
+          backend: 'libvirt',
+          size: 'none',
+          states: THE_STATES_VIRSH_PRINTS,
+        },);
+        /**
+         The place-only rows of the OVHcloud printer, one per status the schema gives
+         an instance but a deleted one.
+         */
+        const placeRows = await printedListing({
+          backend: 'ovh',
+          states: OVHCLOUD_ROWS_CARRY.filter(function notDeleted(state,) {
+            return state !== 'deleted';
+          },),
+        },);
+        /**
+         The size-only rows of the Hetzner printer, one per status its document lists.
+         */
+        const hetznerRows = await printedListing({
+          backend: 'hetzner',
+          states: THE_STATUSES_HETZNER_ANSWERS,
+        },);
+        /**
+         Every row a printer wrote that carries a size or a place: the rows this
+         round is about, which every one of must be refused.
+         */
+        const rowsWithAClause = [
+          ...rowsOf({ listing: sizedRows.listing, },),
+          ...rowsOf({ listing: memoryOnlyRow.listing, },),
+          ...rowsOf({ listing: vcpusOnlyRow.listing, },),
+          ...rowsOf({ listing: placeRows.listing, },),
+          ...rowsOf({ listing: hetznerRows.listing, },),
+        ];
+        /**
+         The rows with neither a size nor a place: a shape this round leaves alone,
+         which every pair of rows below joins to another row.
+         */
+        const withoutAClause = rowsOf({ listing: bareRows.listing, },);
+        /**
+         Every row a printer wrote, with and without a clause.
+         */
+        const rows = [...rowsWithAClause, ...withoutAClause,];
+        /**
+         Every cut of every row, from the character after the label to the one before
+         the row's last.
+         */
+        const cuts: string[] = [];
+        for (const row of rows) {
+          for (let end = 1; end < row.length; end += 1) cuts.push(row.slice(0, end,),);
+        }
+        /**
+         Every pair of a row and a row without a clause, in both orders, joined by
+         the one space a reflowed paragraph leaves and by the two a copy leaves.
+         */
+        const pairs: string[] = [];
+        for (const row of rows) {
+          for (const bare of withoutAClause) {
+            for (const separator of [' ', '  ',]) {
+              pairs.push(`${bare}${separator}${row}`, `${row}${separator}${bare}`,);
+            }
+          }
+        }
+        /**
+         Every place-only row, its region lowercased and its region's letters alone,
+         each followed by nothing, a period and a word.
+         */
+        const lowercased: string[] = [];
+        for (const row of rowsOf({ listing: placeRows.listing, },)) {
+          /**
+           Offset of the space before the region the printer wrote.
+           */
+          const beforeRegion = row.lastIndexOf(' ',);
+          if (beforeRegion === (-1)) continue;
+          /**
+           The row up to and including that space.
+           */
+          const head = row.slice(0, beforeRegion + 1,);
+          /**
+           The region the printer wrote, and its letters as a person retyping a
+           lowercased listing leaves them.
+           */
+          const region = row.slice(beforeRegion + 1,);
+          const letters = lettersOf(region,);
+          for (const tail of ['', '.', ' only',]) {
+            lowercased.push(`${head}${region.toLowerCase()}${tail}`, `${head}${letters}${tail}`,);
+          }
+        }
+        /**
+         The generated lines, one shape at a time.
+         */
+        const shapes: readonly GeneratedLines[] = [
+          { family: 'printer row', lines: rowsWithAClause, },
+          { family: 'cut that ends the line', lines: cuts, },
+          ...SUFFIXES_AFTER_A_CUT.map(function withTheSuffix([name, suffix,],) {
+            return {
+              family: `cut followed by ${name}`,
+              lines: cuts.map(function withSuffix(cut,) {
+                return `${cut}${suffix}`;
+              },),
+            };
+          },),
+          { family: 'a row joined to a row with no clause', lines: pairs, },
+          { family: 'a place-only row whose region is lower case', lines: lowercased, },
+        ];
+        /**
+         What the two rules answer for every shape.
+         */
+        const answers = shapes.map(answersFor,);
+        /**
+         Every promise a shape broke, each naming the shape and its count.
+         */
+        const broken = answers.flatMap(function promises(one,) {
+          return promisesBrokenBy({ ...one, everyLineIsARow: one.family === 'printer row', },);
+        },);
+        expect(broken,).toEqual([],);
+      },
+      timeout: 300_000,
+    },),
+  ],
+},);
+
+//endregion The property: no line the rule on main refuses passes this rule
 
 //region The words each producer's own file spells
 
