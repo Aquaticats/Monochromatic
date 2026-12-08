@@ -1,0 +1,570 @@
+{
+ "binary": "/home/ubuntu/bins/branch",
+ "binary_before": "/home/ubuntu/bins/main-tip",
+ "spread_rounds": 2,
+ "paired_rounds": 3,
+ "plant_milliseconds": 0.0,
+ "shapes": [
+  {
+   "shape": "corrections-10000",
+   "reason": "the issue's 10,000 final-newline corrections, named in the commit",
+   "spread": {
+    "control-a": {
+     "ms": [
+      6746.7,
+      6424.1
+     ],
+     "spread": {
+      "min_ms": 6424.1,
+      "max_ms": 6746.7,
+      "range_ms": 322.6,
+      "range_of_median": 0.049
+     },
+     "median_ms": 6585.4
+    },
+    "control-b": {
+     "ms": [
+      6523.7,
+      6546.8
+     ],
+     "spread": {
+      "min_ms": 6523.7,
+      "max_ms": 6546.8,
+      "range_ms": 23.1,
+      "range_of_median": 0.0035
+     },
+     "median_ms": 6535.2
+    }
+   },
+   "spread_ratios": [
+    1.0342,
+    0.9813
+   ],
+   "failed_rounds": [],
+   "median_ratio": 3.5484,
+   "ratio_range": [
+    3.4754,
+    3.7089
+   ],
+   "median_delta_ms": 4683.2,
+   "delta_range_ms": [
+    4671.8,
+    4888.2
+   ],
+   "median_ratio_main_over_before": 0.6958,
+   "ratio_main_over_before_range": [
+    0.6931,
+    0.7106
+   ],
+   "median_ratio_before_over_native": 5.1196,
+   "ratio_before_over_native_range": [
+    4.9945,
+    5.2196
+   ],
+   "rounds_inside": 3,
+   "rounds_inside_before": 0,
+   "rounds_total": 3,
+   "rounds_with_one_tree": 3,
+   "rounds": [
+    {
+     "round": 0,
+     "native_ms": 1887.3,
+     "main_ms": 6559.1,
+     "before_ms": 9426.1,
+     "delta_ms": 4671.8,
+     "limit_ms": 5000.0,
+     "ratio": 3.4754,
+     "inside": true,
+     "inside_before": false,
+     "ratio_main_over_before": 0.6958,
+     "ratio_before_over_native": 4.9945,
+     "same_tree": true,
+     "corrected": true,
+     "answered_by_the_service": true
+    },
+    {
+     "round": 1,
+     "native_ms": 1804.5,
+     "main_ms": 6692.7,
+     "before_ms": 9418.7,
+     "delta_ms": 4888.2,
+     "limit_ms": 5000.0,
+     "ratio": 3.7089,
+     "inside": true,
+     "inside_before": false,
+     "ratio_main_over_before": 0.7106,
+     "ratio_before_over_native": 5.2196,
+     "same_tree": true,
+     "corrected": true,
+     "answered_by_the_service": true
+    },
+    {
+     "round": 2,
+     "native_ms": 1837.7,
+     "main_ms": 6520.9,
+     "before_ms": 9408.2,
+     "delta_ms": 4683.2,
+     "limit_ms": 5000.0,
+     "ratio": 3.5484,
+     "inside": true,
+     "inside_before": false,
+     "ratio_main_over_before": 0.6931,
+     "ratio_before_over_native": 5.1196,
+     "same_tree": true,
+     "corrected": true,
+     "answered_by_the_service": true
+    }
+   ],
+   "step_medians_ms": {
+    "git hash-object": 1186,
+    "git write-tree": 99,
+    "git update-index": 87,
+    "git commit": 73,
+    "git check-attr": 61,
+    "git diff-index": 35,
+    "git read-tree": 30,
+    "git diff-tree": 21,
+    "git diff": 15,
+    "git rev-parse": 10,
+    "git ls-files": 4,
+    "git config": 1,
+    "git cat-file": 1
+   },
+   "prepare_span_medians_ms": {
+    "policy blob write": 1188,
+    "policy final-newline at post-commit": 351,
+    "policy final-newline at pre-forward": 64,
+    "candidates prepared": 58,
+    "policy entry write": 13,
+    "index copy": 1,
+    "policy linked-worktree-only at pre-forward": 1,
+    "index read": 0,
+    "index seed": 0,
+    "index equals base": 0,
+    "index stat check": 0,
+    "policy require-root at pre-forward": 0,
+    "policy branch-worktree-only at pre-forward": 0,
+    "policy add-explicit at pre-forward": 0
+   },
+   "prepare_part_medians_ms": {
+    "worktreeRecords": 1433,
+    "policies": 703,
+    "index": 552,
+    "stagedDeletions": 33,
+    "changes": 8,
+    "layout": 0,
+    "unmergedBefore": 0,
+    "capture": 0,
+    "scratch": 0,
+    "interactive": 0,
+    "conclusionState": 0,
+    "unmergedFiles": 0,
+    "changedPaths": 0,
+    "treeCheck": 0
+   },
+   "step_medians_before_ms": {
+    "git add": 3025,
+    "git hash-object": 1227,
+    "git write-tree": 95,
+    "git commit": 72,
+    "git read-tree": 38,
+    "git diff-index": 34,
+    "git update-index": 22,
+    "git check-attr": 21,
+    "git diff-tree": 20,
+    "git diff": 15,
+    "git rev-parse": 11,
+    "git ls-files": 3,
+    "git config": 1,
+    "git cat-file": 1
+   },
+   "prepare_span_medians_before_ms": {
+    "policy blob write": 1229,
+    "policy final-newline at pre-forward": 394,
+    "policy final-newline at post-commit": 350,
+    "candidates prepared": 55,
+    "policy entry write": 13,
+    "index copy": 1,
+    "policy linked-worktree-only at pre-forward": 1,
+    "index read": 0,
+    "index seed": 0,
+    "index equals base": 0,
+    "index stat check": 0,
+    "policy require-root at pre-forward": 0,
+    "policy branch-worktree-only at pre-forward": 0,
+    "policy add-explicit at pre-forward": 0
+   }
+  },
+  {
+   "shape": "corrections-20000",
+   "reason": "the corrections shape at twice the issue's size, a shape the issue measured outside the rule",
+   "spread": {
+    "control-a": {
+     "ms": [
+      13866.5,
+      14037.5
+     ],
+     "spread": {
+      "min_ms": 13866.5,
+      "max_ms": 14037.5,
+      "range_ms": 171.0,
+      "range_of_median": 0.0123
+     },
+     "median_ms": 13952.0
+    },
+    "control-b": {
+     "ms": [
+      14178.3,
+      13933.9
+     ],
+     "spread": {
+      "min_ms": 13933.9,
+      "max_ms": 14178.3,
+      "range_ms": 244.4,
+      "range_of_median": 0.0174
+     },
+     "median_ms": 14056.1
+    }
+   },
+   "spread_ratios": [
+    0.978,
+    1.0074
+   ],
+   "failed_rounds": [],
+   "median_ratio": 4.0263,
+   "ratio_range": [
+    4.0,
+    4.0588
+   ],
+   "median_delta_ms": 10510.5,
+   "delta_range_ms": [
+    10275.7,
+    10576.4
+   ],
+   "median_ratio_main_over_before": 0.7385,
+   "ratio_main_over_before_range": [
+    0.7352,
+    0.7546
+   ],
+   "median_ratio_before_over_native": 5.4406,
+   "ratio_before_over_native_range": [
+    5.3354,
+    5.496
+   ],
+   "rounds_inside": 0,
+   "rounds_inside_before": 0,
+   "rounds_total": 3,
+   "rounds_with_one_tree": 3,
+   "rounds": [
+    {
+     "round": 0,
+     "native_ms": 3436.2,
+     "main_ms": 13946.7,
+     "before_ms": 18885.2,
+     "delta_ms": 10510.5,
+     "limit_ms": 6872.4,
+     "ratio": 4.0588,
+     "inside": false,
+     "inside_before": false,
+     "ratio_main_over_before": 0.7385,
+     "ratio_before_over_native": 5.496,
+     "same_tree": true,
+     "corrected": true,
+     "answered_by_the_service": true
+    },
+    {
+     "round": 1,
+     "native_ms": 3425.2,
+     "main_ms": 13700.9,
+     "before_ms": 18635.1,
+     "delta_ms": 10275.7,
+     "limit_ms": 6850.4,
+     "ratio": 4.0,
+     "inside": false,
+     "inside_before": false,
+     "ratio_main_over_before": 0.7352,
+     "ratio_before_over_native": 5.4406,
+     "same_tree": true,
+     "corrected": true,
+     "answered_by_the_service": true
+    },
+    {
+     "round": 2,
+     "native_ms": 3494.8,
+     "main_ms": 14071.2,
+     "before_ms": 18646.3,
+     "delta_ms": 10576.4,
+     "limit_ms": 6989.6,
+     "ratio": 4.0263,
+     "inside": false,
+     "inside_before": false,
+     "ratio_main_over_before": 0.7546,
+     "ratio_before_over_native": 5.3354,
+     "same_tree": true,
+     "corrected": true,
+     "answered_by_the_service": true
+    }
+   ],
+   "step_medians_ms": {
+    "git hash-object": 2410,
+    "git update-index": 148,
+    "git commit": 132,
+    "git check-attr": 121,
+    "git write-tree": 100,
+    "git diff-index": 50,
+    "git read-tree": 33,
+    "git diff-tree": 27,
+    "git diff": 21,
+    "git rev-parse": 10,
+    "git ls-files": 3,
+    "git config": 1,
+    "git cat-file": 1
+   },
+   "prepare_span_medians_ms": {
+    "policy blob write": 2413,
+    "policy final-newline at post-commit": 699,
+    "policy final-newline at pre-forward": 118,
+    "candidates prepared": 87,
+    "policy entry write": 21,
+    "policy linked-worktree-only at pre-forward": 3,
+    "index copy": 1,
+    "index read": 0,
+    "index seed": 0,
+    "index equals base": 0,
+    "index stat check": 0,
+    "policy require-root at pre-forward": 0,
+    "policy branch-worktree-only at pre-forward": 0,
+    "policy add-explicit at pre-forward": 0
+   },
+   "prepare_part_medians_ms": {
+    "worktreeRecords": 2853,
+    "policies": 1681,
+    "index": 1438,
+    "stagedDeletions": 57,
+    "changes": 15,
+    "layout": 0,
+    "unmergedBefore": 0,
+    "capture": 0,
+    "scratch": 0,
+    "interactive": 0,
+    "conclusionState": 0,
+    "unmergedFiles": 0,
+    "changedPaths": 0,
+    "treeCheck": 0
+   },
+   "step_medians_before_ms": {
+    "git add": 5531,
+    "git hash-object": 2541,
+    "git commit": 132,
+    "git write-tree": 95,
+    "git diff-index": 52,
+    "git check-attr": 42,
+    "git read-tree": 31,
+    "git diff-tree": 27,
+    "git update-index": 26,
+    "git diff": 19,
+    "git rev-parse": 10,
+    "git ls-files": 3,
+    "git config": 1,
+    "git cat-file": 1
+   },
+   "prepare_span_medians_before_ms": {
+    "policy blob write": 2545,
+    "policy final-newline at pre-forward": 770,
+    "policy final-newline at post-commit": 689,
+    "candidates prepared": 87,
+    "policy entry write": 17,
+    "policy linked-worktree-only at pre-forward": 3,
+    "index copy": 1,
+    "index read": 0,
+    "index seed": 0,
+    "index equals base": 0,
+    "index stat check": 0,
+    "policy require-root at pre-forward": 0,
+    "policy branch-worktree-only at pre-forward": 0,
+    "policy add-explicit at pre-forward": 0
+   }
+  },
+  {
+   "shape": "edits-20000",
+   "reason": "the issue's 20,000 changed files, named in the commit (the issue's own shape)",
+   "spread": {
+    "control-a": {
+     "ms": [
+      3219.6,
+      3191.7
+     ],
+     "spread": {
+      "min_ms": 3191.7,
+      "max_ms": 3219.6,
+      "range_ms": 27.9,
+      "range_of_median": 0.0087
+     },
+     "median_ms": 3205.6
+    },
+    "control-b": {
+     "ms": [
+      3180.7,
+      3155.6
+     ],
+     "spread": {
+      "min_ms": 3155.6,
+      "max_ms": 3180.7,
+      "range_ms": 25.1,
+      "range_of_median": 0.0079
+     },
+     "median_ms": 3168.1
+    }
+   },
+   "spread_ratios": [
+    1.0122,
+    1.0114
+   ],
+   "failed_rounds": [],
+   "median_ratio": 0.9352,
+   "ratio_range": [
+    0.927,
+    0.9356
+   ],
+   "median_delta_ms": -223.9,
+   "delta_range_ms": [
+    -252.8,
+    -219.3
+   ],
+   "median_ratio_main_over_before": 0.3948,
+   "ratio_main_over_before_range": [
+    0.3922,
+    0.3952
+   ],
+   "median_ratio_before_over_native": 2.3664,
+   "ratio_before_over_native_range": [
+    2.3637,
+    2.3695
+   ],
+   "rounds_inside": 3,
+   "rounds_inside_before": 3,
+   "rounds_total": 3,
+   "rounds_with_one_tree": 3,
+   "rounds": [
+    {
+     "round": 0,
+     "native_ms": 3475.7,
+     "main_ms": 3251.8,
+     "before_ms": 8235.8,
+     "delta_ms": -223.9,
+     "limit_ms": 6951.4,
+     "ratio": 0.9356,
+     "inside": true,
+     "inside_before": true,
+     "ratio_main_over_before": 0.3948,
+     "ratio_before_over_native": 2.3695,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true
+    },
+    {
+     "round": 1,
+     "native_ms": 3383.4,
+     "main_ms": 3164.1,
+     "before_ms": 8006.4,
+     "delta_ms": -219.3,
+     "limit_ms": 6766.8,
+     "ratio": 0.9352,
+     "inside": true,
+     "inside_before": true,
+     "ratio_main_over_before": 0.3952,
+     "ratio_before_over_native": 2.3664,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true
+    },
+    {
+     "round": 2,
+     "native_ms": 3464.6,
+     "main_ms": 3211.8,
+     "before_ms": 8189.2,
+     "delta_ms": -252.8,
+     "limit_ms": 6929.2,
+     "ratio": 0.927,
+     "inside": true,
+     "inside_before": true,
+     "ratio_main_over_before": 0.3922,
+     "ratio_before_over_native": 2.3637,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true
+    }
+   ],
+   "step_medians_ms": {
+    "git update-index": 131,
+    "git check-attr": 78,
+    "git commit": 64,
+    "git diff-index": 49,
+    "git read-tree": 47,
+    "git diff-tree": 27,
+    "git diff": 20,
+    "git rev-parse": 8,
+    "git ls-files": 3,
+    "git config": 1,
+    "git cat-file": 1
+   },
+   "prepare_span_medians_ms": {
+    "candidates prepared": 88,
+    "policy final-newline at pre-forward": 51,
+    "policy final-newline at post-commit": 45,
+    "policy linked-worktree-only at pre-forward": 2,
+    "index copy": 1,
+    "index read": 0,
+    "index seed": 0,
+    "index equals base": 0,
+    "index stat check": 0,
+    "policy require-root at pre-forward": 0,
+    "policy branch-worktree-only at pre-forward": 0,
+    "policy add-explicit at pre-forward": 0
+   },
+   "prepare_part_medians_ms": {
+    "index": 1413,
+    "stagedDeletions": 57,
+    "policies": 32,
+    "changes": 10,
+    "layout": 0,
+    "unmergedBefore": 0,
+    "capture": 0,
+    "scratch": 0,
+    "interactive": 0,
+    "conclusionState": 0,
+    "unmergedFiles": 0,
+    "changedPaths": 0,
+    "worktreeRecords": 0,
+    "treeCheck": 0
+   },
+   "step_medians_before_ms": {
+    "git add": 5629,
+    "git commit": 104,
+    "git diff-index": 51,
+    "git read-tree": 30,
+    "git diff-tree": 27,
+    "git diff": 19,
+    "git update-index": 10,
+    "git rev-parse": 9,
+    "git ls-files": 3,
+    "git config": 1,
+    "git cat-file": 1
+   },
+   "prepare_span_medians_before_ms": {
+    "policy final-newline at pre-forward": 690,
+    "candidates prepared": 85,
+    "policy final-newline at post-commit": 44,
+    "policy linked-worktree-only at pre-forward": 2,
+    "index copy": 1,
+    "index read": 0,
+    "index seed": 0,
+    "index equals base": 0,
+    "index stat check": 0,
+    "policy require-root at pre-forward": 0,
+    "policy branch-worktree-only at pre-forward": 0,
+    "policy add-explicit at pre-forward": 0
+   }
+  }
+ ]
+}

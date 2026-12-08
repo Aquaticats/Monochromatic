@@ -42,6 +42,11 @@ use crate::commit::commit_index_copying::{
     seed_of_index_bytes,
     write_index_for_reset,
 };
+/// The one in-process entry write that makes the named files candidates before `git add` stages anything.
+use crate::commit::commit_index_named_worktree_entries::{
+    StagedNamedFiles,
+    write_named_worktree_entries,
+};
 /// The one Git start of a private-index step.
 use crate::commit::commit_index_private_git::private_git;
 /// The selection a commit names:
@@ -51,6 +56,12 @@ use crate::commit::commit_index_selection::IndexSelection;
 /// Why the private staging of the selection ended,
 /// so a pathspec the caller named and Git refused is reported as the caller's input error.
 use crate::commit::commit_selection_staging::SelectionStagingFailure;
+/// The selection's own elements,
+///  read as the paths one command line spells them.
+use crate::commit::commit_selection_staging::{
+    Selected,
+    selection_items,
+};
 /// The private index and object store a commit's preparation selects,
 ///  and the request builder of its Git starts.
 use crate::commit::private_index_request::{
@@ -69,6 +80,7 @@ use crate::transaction::transaction_git::{
 /// Commit selection mode of the transaction.
 use crate::transaction::transaction_journal::TransactionMode;
 /// `Path` is a borrowed filesystem path.
+use std::ffi::OsString;
 use std::path::Path;
 /// What:
 ///  Copies the index this preparation read into the private commit index and stages the selection into it,
@@ -104,7 +116,7 @@ pub(crate) fn stage_into_the_private_index(
     real_index_present: bool,
     indexes: &CaptureIndexes,
     selection: &IndexSelection,
-) -> Result<(), SelectionStagingFailure> {
+) -> Result<StagedNamedFiles, SelectionStagingFailure> {
     // What:
     //  The one read of the source index every private copy of this commit is written from.
     // Why:
@@ -144,7 +156,7 @@ pub(crate) fn stage_into_the_private_index(
             run_git_checked(context, &staged)?;
         }
         if !selection.stage_into_index {
-            return Ok(());
+            return Ok(StagedNamedFiles::none());
         }
     } else {
         // Starts from a copy of the real index and resets it to the base, as Git's own partial commit does, so every
@@ -183,13 +195,7 @@ pub(crate) fn stage_into_the_private_index(
         if seed == PrivateIndexSeed::Copy
             && index_equals_base(context, cwd, indexes, selection.base_revision)
         {
-            return crate::commit::commit_selection_staging::add_selected_paths(
-                context,
-                cwd,
-                worktree_root,
-                indexes,
-                selection,
-            );
+            return stage_the_named_files(context, cwd, worktree_root, indexes, selection);
         }
         let mut read_tree: Vec<String> = vec![String::from("read-tree")];
         if seed != PrivateIndexSeed::Base {
@@ -205,11 +211,141 @@ pub(crate) fn stage_into_the_private_index(
         )?;
         carry_selected_staged_additions(context, cwd, indexes, selection)?;
     }
-    return crate::commit::commit_selection_staging::add_selected_paths(
+    if selection.mode != TransactionMode::ExplicitPath {
+        // Every other mode stages its selection the way it always did, and answers with nothing here.
+        crate::commit::commit_selection_staging::add_selected_paths(
+            context,
+            cwd,
+            worktree_root,
+            indexes,
+            selection,
+        )?;
+        return Ok(StagedNamedFiles::none());
+    }
+    return stage_the_named_files(context, cwd, worktree_root, indexes, selection);
+}
+
+/// What:
+///  Stages the selection's named files as their worktree bytes in process,
+///  which makes them candidates before any `git add` runs,
+///  and answers with the elements it took.
+/// Why:
+///   A pass can propose a correction only for a path the private index holds against the recorded base,
+///  so a commit that names its files knew no correction until `git add` had staged all of them.
+///  An element that names a directory, a pattern or a pathspec mode is Git's to match and leaves the whole route to
+///  the start that answered before,
+///  as does any other decline this reader takes
+///  (`commit_index_named_worktree_entries.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const items = selectionItems(selection); return Selected.Items === items.kind ? writeNamedWorktreeEntries(...) : StagedNamedFiles.none();
+/// ```
+pub(crate) fn stage_the_named_files(
+    context: &GitContext,
+    cwd: &Path,
+    worktree_root: &Path,
+    indexes: &CaptureIndexes,
+    selection: &IndexSelection,
+) -> Result<StagedNamedFiles, SelectionStagingFailure> {
+    if selection.mode != TransactionMode::ExplicitPath {
+        return Ok(StagedNamedFiles::none());
+    }
+    let Selected::Items(items) = selection_items(selection) else {
+        // What: a selection this reader cannot take as elements is staged by the start that staged it before, whole.
+        // Why:  a pathspec file Git must read, and an empty one, are the caller's own words and only Git reads them,
+        //  so a refusing path in such a file must reach the finding that names it, and an empty one must commit nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (items.kind !== 'items') { await addSelectedPaths({...selection}); return StagedNamedFiles.none(); }
+        // ```
+        crate::commit::commit_selection_staging::add_selected_paths(
+            context,
+            cwd,
+            worktree_root,
+            indexes,
+            selection,
+        )?;
+        return Ok(StagedNamedFiles::none());
+    };
+    let elements: Vec<&OsString> = items.iter().collect();
+    let staged: StagedNamedFiles = write_named_worktree_entries(
+        context,
+        cwd,
+        indexes.commit_index.as_path(),
+        indexes.captured_index.as_path(),
+        indexes.object_directory.as_path(),
+        elements.as_slice(),
+    );
+    // What: a selection this route took nothing from is staged by the start that staged it before, whole.
+    // Why:  an element that names a directory, a pattern, a pathspec mode or a path the index holds no entry at leaves
+    //  the route entirely,
+    //  and nothing at all may be staged then: a commit of a directory would land no file, and a path an ignore rule
+    //  covers would never reach the refusal that names it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!staged.isTaken()) { await addSelectedPaths({...selection}); return StagedNamedFiles.none(); }
+    // ```
+    if !staged.is_taken() {
+        crate::commit::commit_selection_staging::add_selected_paths(
+            context,
+            cwd,
+            worktree_root,
+            indexes,
+            selection,
+        )?;
+        return Ok(StagedNamedFiles::none());
+    }
+    // What: the elements this route left, staged by the start that staged the whole selection before, and before the
+    //  policies read the candidates.
+    // Why:  a link, an executable file, a submodule and a path the worktree no longer holds are modes only Git answers,
+    //  and each must be a candidate too: a policy that corrects one of those today still corrects it.
+    //  A selection whose every element this route took starts nothing here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rest = indexSelectionOf(selection, staged.untaken()); await addSelectedPaths({...rest});
+    // ```
+    let rest: Vec<OsString> = elements_at(selection, staged.untaken().as_slice());
+    let remainder: IndexSelection<'_> = IndexSelection {
+        pathspecs: rest.as_slice(),
+        ..*selection
+    };
+    crate::commit::commit_selection_staging::add_selected_paths(
         context,
         cwd,
         worktree_root,
         indexes,
-        selection,
-    );
+        &remainder,
+    )?;
+    return Ok(staged);
+}
+
+/// What:
+///  The selection's elements at these positions,
+///  in the selection's order.
+/// Why:
+///   A start that stages only some of the command line's names reaches Git with the same words it had, minus the paths
+///  whose entry is already written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rest = items.filter((_, at) => positions.includes(at));
+/// ```
+pub(crate) fn elements_at(
+    selection: &IndexSelection<'_>,
+    positions: &[usize],
+) -> Vec<OsString> {
+    let Selected::Items(items) = selection_items(selection) else {
+        return Vec::new();
+    };
+    let mut rest: Vec<OsString> = Vec::with_capacity(positions.len());
+    for at in positions {
+        if let Some(item) = items.get(*at) {
+            rest.push(item.clone());
+        }
+    }
+    return rest;
 }

@@ -7121,11 +7121,9 @@ on the questions the measuring round left:
   as a round of its own after the mover has run.
 - The group rule step 8 writes to is the checker's reading,
   as the linter reports it today.
-- Which libraries are lifted is decided when round 10 is next.
-  The owner's answers of 2026-11-15 stand:
-  the test helpers become a separate library,
-  the libraries live under `package/<job>/core-rust`,
-  and their names are kept and exempted.
+- Which libraries are lifted was left for the round that needs it,
+  and is decided in the section "Which libraries are lifted",
+  from the owner's answers of 2026-11-07 and 2026-11-15.
 
 ### What the layout allow-list takes when a folder is split
 
@@ -7175,6 +7173,159 @@ What the session decided:
 - The two test helpers of `policy/` go with the policy engine's folder,
   as their decided rows say,
   until step 9 makes the test-folders library.
+
+### Round 8, the byte tests: three decisions taken ahead of its brief
+
+Decided by the coordinating session at 2026-12-07T21:16:43-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A read-only round measured the item and wrote no brief
+(`package/git-policy/cli/doc/the-byte-tests-of-split-round-8-measured-and-what-their-brief-waits-for-2026-12-07.md`).
+What it measured on `main`:
+the ledger's eight names of a one-line byte test stand at 104 sites in 81 files,
+and none of them is in a file over the line budget.
+Nobody has met a failure from the copies,
+and nothing is lost while they stand.
+The round is work only because it is one of the thirteen of the section "Next".
+
+- When it runs:
+  after the mover's sweep,
+  as the order says.
+  Before the sweep its one new file would need a placement row written by a round that also writes Rust,
+  which the section "How round 7 runs:
+  one placement table and one mover" does not allow.
+  After the sweep the file is made in its target folder and needs no row.
+- Where the shared tests live:
+  in a file of their own in the folder that holds the text operations,
+  which the placement data names under `text-time-and-log-line-formats`.
+  That name folds into the program
+  (section "Which libraries are lifted"),
+  so the program's files call the shared tests,
+  and a site in a lifted library keeps its own line.
+- The two published names `is_slash` stay published,
+  each as one line that calls the shared test,
+  because taking a name out of the published list is a change of the release's surface that this item does not ask for.
+- The scope is the ledger's eight names,
+  with the one site that writes the NUL test another way.
+  The other one-line byte tests under other names are not this round's.
+
+### Round 5's rest: the uses no change of the plan names, decided
+
+Decided by the coordinating session at 2026-12-07T21:21:56-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A read-only round measured what keeps a library from standing alone:
+41 uses in 29 library files on `main`,
+39 of a file of the program and 2 of a library that stands above the user.
+It wrote two briefs for the twelve uses the plan's changes 1 and 3 close,
+named the uses that wait for the lift,
+the mover's sweep,
+the choice of libraries and the test-folders library,
+and asked one question for each of sixteen uses no change of the plan names.
+One rule answers most of them,
+and it is the rule changes 3 and 4 already follow:
+a library takes what it needs from the program as a value its caller hands it,
+and hands back what happened,
+and it takes no closure.
+
+- The expectation of a panic,
+  `while_panics_are_expected` of `invocation/panic_notice.rs`,
+  moves into `parallel-work-within-a-budget`,
+  where the panics are caught.
+  The program's panic hook calls it there.
+- The repair's request carries the start directory the program reads once.
+  The repair reads no directory itself.
+- The repair's three ceilings arrive on its request,
+  so each ceiling keeps one owner,
+  in the program.
+- A library that waits on a child stops the child with its own stop,
+  and takes the sweep of locks as the after-stop value round 4 built.
+- The rule that picks a stall ceiling stays in the program,
+  and the wait takes two durations.
+- The message shape for a failed step on a path,
+  `path_failure`,
+  stays in the program.
+  Its one user outside the program is a file of `linux-file-and-disk-calls`,
+  which folds into the program
+  (section "Which libraries are lifted",
+  which replaced this bullet's first wording on the day it was written).
+- `text-time-and-log-line-formats` and `safe-file-saving` named each other.
+  `log_lines_appended_without_a_lock` is the only file of the first that names the second,
+  it appends to a private file,
+  and only the program uses it,
+  so it is placed in `safe-file-saving`.
+  Its row in `doc/planning/cli-git-source-layout-groups.json` said `text-time-and-log-line-formats`,
+  folder `lines_printed_for_the_person`,
+  until this decision;
+  it says `safe-file-saving`,
+  folder `saving_files_so_a_crash_leaves_no_half_file`,
+  since.
+- `parallel-work-within-a-budget` stands at the bottom and uses no crate.
+  `text-time-and-log-line-formats` stands on it,
+  since its queue starts a thread through it.
+  So `work_awaited_within_a_ceiling` names no file of the text library:
+  it writes its line through `tracing`,
+  as the owner answered for every library
+  (section "Which libraries are lifted",
+  which replaced this bullet's first wording on the day it was written).
+
+### Which libraries are lifted
+
+Decided by the coordinating session at 2026-12-07T21:26:45-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+What the records hold,
+all in this page's list of the owner's answers:
+
+- On 2026-11-07T11:05:21-05:00 the owner picked "Four libraries (Recommended)":
+  `starting-and-watching-programs`,
+  `parallel-work-within-a-budget`,
+  `fix-packages-after-copying-a-folder` and `dependent-version-bump-check`,
+  with the other four folding into the program.
+  In the same dialog the owner picked "tracing (Recommended)" for how a library writes log lines.
+- Later that day,
+  asked again after the study of published crates,
+  the owner said of how many library crates remain:
+  "I'm not ready to answer this specific question yet."
+  No later answer names a count.
+- On 2026-11-15 the owner answered that the test helpers become "A separate library (Recommended)",
+  that the libraries live under "package/<job>/core-rust (Recommended)",
+  and "Keep the names,
+  exempt them (Recommended)".
+
+The session wrote three sections of this page that evening before it had read the answers of 11:05,
+and it corrects them here and in place.
+
+What the session decided:
+
+- Round 10 lifts the test-folders library,
+  as the owner answered.
+- Round 11 lifts the four libraries of the owner's own pick,
+  in this order:
+  `parallel-work-within-a-budget` and `dependent-version-bump-check`,
+  which use no crate of ours,
+  then `starting-and-watching-programs`,
+  then `fix-packages-after-copying-a-folder`.
+  It is the owner's last answer that names libraries,
+  and a library left in the program can be lifted later with nothing undone.
+- `safe-file-saving`,
+  `linux-file-and-disk-calls`,
+  `text-time-and-log-line-formats` and `talking-to-the-systemd-user-manager` fold into the program.
+  Round 7 still moves their files to the folders the placement data names;
+  those four names are then folders of the program and no round lifts them.
+- A lifted library writes its log lines through `tracing`,
+  and the program installs the output,
+  as the owner answered.
+  That closes a library's uses of `diagnostic_log` without a sink handed in.
+- So the uses that keep a library from standing alone are counted for the four lifted libraries and the test-folders library only.
+- The lifted libraries are listed,
+  in lift order,
+  in `package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json`,
+  which the command that says whether the split is finished reads for its rounds 10,
+  11 and 13.
 
 ### Where each step stands today (2026-11-26)
 
