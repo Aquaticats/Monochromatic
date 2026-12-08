@@ -25,22 +25,24 @@
 //! expect(ldd(handler)).not.toMatch(/libzfs|libnvpair|libzpool/); expect(run(handler, ['--version'])).toBe(0);
 //! ```
 
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::process::Command;
-/// A span of time, which is what bounds this file's three waits.
+/// A span of time,
+/// which is what bounds this file's three waits.
 use std::time::Duration;
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 
 /// How long one program this file starts may run before the control ends it.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
 ///  (`git_policy_cli::service::wait_ceilings`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
-///  and each start below is one such command: a dynamic-linker listing and one root-mode answer.
+///  and each start below is one such command:
+/// a dynamic-linker listing and one root-mode answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -48,6 +48,8 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     RECOVERING,
     state_directory,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 /// What:
 ///  The status a process that ended by a signal reports,
 ///  which tells a stand-in ended by `SIGKILL` from one that answered.
@@ -68,10 +70,9 @@ use std::path::{
 /// Why:
 ///  A stand-in is a file the control writes and then runs.
 use std::process::Command;
-/// A span of time, which is what bounds this file's own wait.
+/// A span of time,
+/// which is what bounds this file's own wait.
 use std::time::Duration;
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 
 /// How long one stand-in `cargo` this file runs may take before the control ends it.
 /// Why this value:
@@ -151,8 +152,6 @@ fn run_cargo(
     return output_of_within_bound(&mut command, A_TOOL_CEILING)
         .expect("the stand-in cargo runs and ends within the crate's ceiling for one command");
 }
-
-
 
 /// What:
 ///  A stand-in ends a filling's clean with `SIGKILL`,

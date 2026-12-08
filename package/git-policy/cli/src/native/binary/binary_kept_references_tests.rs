@@ -33,8 +33,6 @@ use super::support::{
     wrapped,
 };
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
@@ -50,8 +48,10 @@ use std::time::{
 
 /// How long the pass this file starts may run before the control ends it.
 /// Why this value:
-///  the pass is one command through the wrapper, whose own step ceiling is the crate's
-///  `PLUMBING_STEP_CEILING` (`git_policy_cli::service::wait_ceilings`, twelve times the slowest read step measured),
+///  the pass is one command through the wrapper,
+/// whose own step ceiling is the crate's
+///  `PLUMBING_STEP_CEILING` (`git_policy_cli::service::wait_ceilings`,
+/// twelve times the slowest read step measured),
 ///  so the control waits the bound the command itself already carries.
 ///
 /// In TS you'd write (pseudocode):

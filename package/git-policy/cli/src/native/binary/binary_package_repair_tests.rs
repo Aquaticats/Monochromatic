@@ -54,6 +54,8 @@ use super::worktree_snapshot::{
     commit_all,
     subvolume_repository,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::{
     OsStr,
     OsString,
@@ -67,17 +69,17 @@ use std::process::{
     Output,
 };
 use std::time::Duration;
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 
 /// The environment variable that acknowledges a real tool is absent on this machine,
 /// so its controls may be skipped.
 const ABSENT_ACKNOWLEDGED: &str = "CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED";
 
 /// What:
-///  The bound one command this file runs through the wrapper is given, read as a span from the text its own line states.
+///  The bound one command this file runs through the wrapper is given,
+///  read as a span from the text its own line states.
 /// Why:
-///  `bounded` and `wrapped` give every command they build the crate's own `timeout`, `TIME_BOUND_SECONDS`,
+///  `bounded` and `wrapped` give every command they build the crate's own `timeout`,
+///  `TIME_BOUND_SECONDS`,
 ///  which is the supervisor's shared ten-minute backstop,
 ///  so a wait on such a command names that same bound instead of a number of its own;
 ///  the supervisor also ends a command whose process tree shows no progress for five seconds,
@@ -108,18 +110,22 @@ fn a_wrapped_command_bound() -> Duration {
     return Duration::from_secs(seconds);
 }
 
-/// How long one tool this file runs is given: the crate's ceiling for one quick command.
+/// How long one tool this file runs is given:
+/// the crate's ceiling for one quick command.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command of a worktree repair
 ///  (`git_policy_cli::service::wait_ceilings`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
-///  and `pnpm --version`, `rustc --print sysroot`, `tar` and `cp` are each one such command.
+///  and `pnpm --version`,
+/// `rustc --print sysroot`,
+/// `tar` and `cp` are each one such command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const A_TOOL_QUERY_CEILING: Duration = PLUMBING_STEP_CEILING;
 /// ```
-const A_TOOL_QUERY_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+const A_TOOL_QUERY_CEILING: Duration =
+    git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// Whether a real tool is available;
 /// where it is not,
@@ -1350,9 +1356,7 @@ fn real_pnpm() -> Option<PathBuf> {
         })
         .find(|candidate: &PathBuf| {
             let mut query: Command = Command::new(candidate);
-            query
-                .arg("--version")
-                .stdin(std::process::Stdio::null());
+            query.arg("--version").stdin(std::process::Stdio::null());
             let version: std::io::Result<Output> =
                 output_of_within_bound(&mut query, A_TOOL_QUERY_CEILING);
             return version.is_ok_and(|output: std::process::Output| {
@@ -1426,9 +1430,10 @@ fn pnpm_repository(fixture: &Fixture) -> PathBuf {
     // ```ts
     // const tar = outputOfWithinBound(tarCommand, aToolQueryBound()).status;
     // ```
-    let tar: std::process::ExitStatus = output_of_within_bound(&mut tar_command, A_TOOL_QUERY_CEILING)
-        .expect("tar runs and ends within the crate's ceiling for one command")
-        .status;
+    let tar: std::process::ExitStatus =
+        output_of_within_bound(&mut tar_command, A_TOOL_QUERY_CEILING)
+            .expect("tar runs and ends within the crate's ceiling for one command")
+            .status;
     assert!(tar.success());
     std::fs::write(repo.join("package.json"), b"{\"name\":\"root\",\"private\":true,\"dependencies\":{\"leaf\":\"file:./vendor/leaf.tgz\"}}\n").expect("manifest");
     std::fs::write(
@@ -1510,9 +1515,10 @@ fn real_pnpm_relinks_a_global_virtual_store_install() {
     // ```ts
     // const copied = outputOfWithinBound(copyCommand, aToolQueryBound()).status;
     // ```
-    let copied: std::process::ExitStatus = output_of_within_bound(&mut copy_command, A_TOOL_QUERY_CEILING)
-        .expect("cp runs and ends within the crate's ceiling for one command")
-        .status;
+    let copied: std::process::ExitStatus =
+        output_of_within_bound(&mut copy_command, A_TOOL_QUERY_CEILING)
+            .expect("cp runs and ends within the crate's ceiling for one command")
+            .status;
     assert!(copied.success());
     assert!(
         !entry(control.as_path()).exists(),

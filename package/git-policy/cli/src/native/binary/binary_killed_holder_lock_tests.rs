@@ -43,6 +43,11 @@ use git_policy_cli::lock::lock_holder_records::{
     identity_of_process,
     record_text,
 };
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+/// The grace the crate gives a child it has just killed to be reaped,
+/// which is the bound every reap of this file carries.
+use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::os::unix::process::CommandExt as _;
 use std::path::{
     Path,
@@ -55,11 +60,6 @@ use std::process::{
     Output,
     Stdio,
 };
-/// The crate's one way to wait for a child within a ceiling of its own.
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
-/// The grace the crate gives a child it has just killed to be reaped,
-/// which is the bound every reap of this file carries.
-use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::time::{
     Duration,
     Instant,
@@ -77,8 +77,12 @@ const HOLD_PATIENCE: Duration = Duration::from_secs(60);
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command
 ///  (`git_policy_cli::service::wait_ceilings`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
-///  and every command this bound holds is one such step: `status`, `add`, `mkfifo`.
-///  It is far below the ten-minute backstop the command's own `timeout` line states, so this wait answers first.
+///  and every command this bound holds is one such step:
+/// `status`,
+/// `add`,
+/// `mkfifo`.
+///  It is far below the ten-minute backstop the command's own `timeout` line states,
+/// so this wait answers first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,7 +91,8 @@ const HOLD_PATIENCE: Duration = Duration::from_secs(60);
 const A_COMMAND_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// What:
-///  The bound the live commit of these controls runs under, read as a span from the text its own line states.
+///  The bound the live commit of these controls runs under,
+///  read as a span from the text its own line states.
 /// Why:
 ///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
 ///  and the live commit is a real Git commit waiting on an editor this control lets go,
@@ -191,7 +196,9 @@ pub(super) fn a_dead_holder() -> (i64, String) {
     // ```ts
     // waitWithin(child, STOP_GRACE);
     // ```
-    wait_within(child, STOP_GRACE).expect("the helper ends within the grace a killed child is given");
+    wait_within(child, STOP_GRACE)
+        .expect("the helper ends within the grace a killed child is given");
+    return (pid, identity);
 }
 
 /// What:
@@ -583,7 +590,7 @@ fn a_merge_killed_while_its_checkout_stalled(
         .stderr(Stdio::null());
     // The merge leads its own process group, so the kill reaches the wrapper, its Git and the stalled filter together.
     command.process_group(0);
-    let mut child: Child = command.spawn().expect("the merge starts");
+    let child: Child = command.spawn().expect("the merge starts");
     own_group(&child);
     let began: Instant = Instant::now();
     while !ready.exists() {
@@ -1055,10 +1062,18 @@ fn a_fifo_at_a_pid_file_name_does_not_hold_the_command() {
     let lock: PathBuf = repo.join(".git/index.lock");
     std::fs::write(lock.as_path(), b"a half-written index\n").expect("the lock");
     let fifo: PathBuf = pid_file_of(lock.as_path());
-    let made: std::process::Output = Command::new("mkfifo")
-        .arg(fifo.as_path())
-        .output()
-        .expect("mkfifo runs");
+    let mut mkfifo: Command = Command::new("mkfifo");
+    mkfifo.arg(fifo.as_path());
+    // What: `output_of_within_bound` waits for `mkfifo` and ends it at this file's own command ceiling.
+    // Why:  `.output()` waits with no end, and this control exists because a pipe held a read for good:
+    //  a plant that never answered would be the same hang one step earlier.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const made = outputOfWithinBound(mkfifoCommand, A_COMMAND_CEILING);
+    // ```
+    let made: Output = output_of_within_bound(&mut mkfifo, A_COMMAND_CEILING)
+        .expect("mkfifo runs and ends within this file's own ceiling for one command");
     assert!(
         made.status.success(),
         "the control makes a named pipe: {}",
@@ -1326,7 +1341,7 @@ fn a_live_commit_in_its_editor(
 fn the_live_commit_finishes_and_lands(
     fixture: &Fixture,
     repo: &Path,
-    mut live: LiveCommit,
+    live: LiveCommit,
     label: &str,
 ) {
     std::fs::write(live.let_go.as_path(), b"go\n").expect("let the editor finish");

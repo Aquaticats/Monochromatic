@@ -43,6 +43,8 @@ use super::support::{
     repository,
     wrapped,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 /// Paths of the fixture's files.
 use std::path::PathBuf;
 /// Building the traced command and reading what it printed.
@@ -50,10 +52,9 @@ use std::process::{
     Command,
     Output,
 };
-/// A span of time, which is what bounds this file's own wait on the trace.
+/// A span of time,
+/// which is what bounds this file's own wait on the trace.
 use std::time::Duration;
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 
 /// How long one traced start of this file may run before the control ends it.
 /// Why five hundred seconds less than the harness's own:
@@ -61,7 +62,8 @@ use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bou
 ///  and every traced start measured for the same wait in `binary_a_start_that_takes_no_lock_reads_no_record_tests.rs`
 ///  took between ten milliseconds and five seconds on the rented machine,
 ///  so this ceiling is sixty times the slowest of them and ends a `strace` that hangs rather than letting it hold the run.
-///  It is the value that file's own `TRACED_CEILING` states, for the same measurement.
+///  It is the value that file's own `TRACED_CEILING` states,
+/// for the same measurement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

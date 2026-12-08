@@ -54,11 +54,11 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     RECOVERING,
 };
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 /// The grace the crate gives a child it has just killed to be reaped,
 /// which is the bound this file's own reaps carry.
 use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
-/// The crate's one way to wait for a child within a ceiling of its own.
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
@@ -651,8 +651,7 @@ fn the_signal_at_the_bound_reaches_the_command_and_no_other_process() {
     // ```ts
     // const waited = waitWithin(untouched, STOP_GRACE);
     // ```
-    let _waited: std::io::Result<std::process::ExitStatus> =
-        wait_within(untouched, STOP_GRACE);
+    let _waited: std::io::Result<std::process::ExitStatus> = wait_within(untouched, STOP_GRACE);
     assert_eq!(
         answer.ending,
         Ending::AtTheBound,

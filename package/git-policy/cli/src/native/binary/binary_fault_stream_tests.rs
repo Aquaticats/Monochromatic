@@ -42,6 +42,8 @@ use super::support::{
     repository,
     wrapper_first_path,
 };
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::os::fd::{
     FromRawFd,
     OwnedFd,
@@ -60,15 +62,15 @@ use std::process::{
     ExitStatus,
     Stdio,
 };
-/// A span of time, which is what bounds every wait of this file.
+/// A span of time,
+/// which is what bounds every wait of this file.
 use std::time::Duration;
-/// The crate's one way to wait for a child within a ceiling of its own.
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 
 /// How long one commit this file starts may take before the control ends it.
 /// Why this value:
-///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`, 120
-///  seconds, five times the shared five-second bound because a commit is far more work than one Git command),
+///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`,
+/// 120 seconds,
+/// five times the shared five-second bound because a commit is far more work than one Git command),
 ///  and the command line `wrapped_commit` builds carries exactly that `timeout`,
 ///  so the control waits the bound the command already has.
 ///
@@ -83,8 +85,10 @@ const A_COMMIT_CEILING: Duration = Duration::from_secs(120);
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command (`git_policy_cli::service::wait_ceilings`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and `git show HEAD:big.txt` is one such command.
-///  The two controls that start Git directly take no `timeout`, because they compare Git's own ending signal with the
-///  wrapper's, so the bound on that wait is this control's own.
+///  The two controls that start Git directly take no `timeout`,
+/// because they compare Git's own ending signal with the
+///  wrapper's,
+/// so the bound on that wait is this control's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -49,9 +49,9 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
-use git_policy_cli::service::service_fault::AFTER_PROMOTE;
 /// The crate's command wait that keeps a ceiling.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::service::service_fault::AFTER_PROMOTE;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
@@ -64,7 +64,8 @@ use std::time::{
 };
 
 /// What:
-///  The bound one commit of these controls runs under, read as a span from the text its own command line states.
+///  The bound one commit of these controls runs under,
+///  read as a span from the text its own command line states.
 /// Why:
 ///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
 ///  and the command line `wrapped_commit` builds carries exactly that `timeout`,
@@ -275,9 +276,11 @@ fn remote_has(
     commit: &str,
 ) -> bool {
     let mut command: Command = super::support::direct(&setup.fixture);
-    command
-        .current_dir(setup.remote.as_path())
-        .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()]);
+    command.current_dir(setup.remote.as_path()).args([
+        "cat-file",
+        "-e",
+        format!("{commit}^{{commit}}").as_str(),
+    ]);
     // What: `output_of_within_bound` waits for real Git and ends it at `A_QUERY_CEILING`.
     // Why:  `Command::output` waits with no end, and a Git that never answers would hold the whole control.
     //
@@ -371,8 +374,9 @@ fn commit_through(
     // const bound = a_commit_ceiling();
     // ```
     let bound: Duration = a_commit_ceiling();
-    let output: Output = output_of_within_bound(&mut command, bound)
-        .expect("the wrapped commit runs and ends within the bound every commit of this target carries");
+    let output: Output = output_of_within_bound(&mut command, bound).expect(
+        "the wrapped commit runs and ends within the bound every commit of this target carries",
+    );
     assert!(
         output.status.success(),
         "{}",

@@ -39,6 +39,8 @@ use super::support::{
     wrapper_first_path,
 };
 use super::support_resource_limits::LimitKind;
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::os::unix::process::CommandExt as _;
 use std::process::{
     Child,
@@ -48,8 +50,6 @@ use std::process::{
     Stdio,
 };
 use std::time::Instant;
-/// The crate's one way to wait for a child within a ceiling of its own.
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 
 /// The probe's environment variable (`invocation/entry.rs`).
 const PROBE: &str = git_policy_cli::invocation::entry::RUNTIME_PROBE_VARIABLE;

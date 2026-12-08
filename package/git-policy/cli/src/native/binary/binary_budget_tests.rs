@@ -43,6 +43,8 @@ use super::support::{
     git,
     repository,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::path::{
@@ -53,13 +55,13 @@ use std::process::{
     Command,
     Output,
 };
-/// A span of time, which is what bounds every wait of this file.
+/// A span of time,
+/// which is what bounds every wait of this file.
 use std::time::Duration;
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 
 /// What:
-///  The bound one commit of these controls runs under, read as a span from the text its own command line states.
+///  The bound one commit of these controls runs under,
+///  read as a span from the text its own command line states.
 /// Why:
 ///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
 ///  and the command line `wrapped_commit` builds carries exactly that `timeout`,
@@ -95,7 +97,8 @@ fn a_commit_ceiling() -> Duration {
 ///  a trace of this file writes one record per call it follows,
 ///  so how long it takes is the commit's work plus the trace's writes,
 ///  and the rule this package states for a control's own window is that it is a multiple of the bound the code owes
-///  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`, "Every wait has a deadline"),
+///  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+/// "Every wait has a deadline"),
 ///  which keeps the host's own slowness out of the figure.
 ///
 /// In TS you'd write (pseudocode):
@@ -105,7 +108,9 @@ fn a_commit_ceiling() -> Duration {
 const A_TRACE_CEILING_MULTIPLE: u32 = 2;
 
 /// What:
-///  The bound one `strace`d commit of this file runs under: the commit's own bound, twice.
+///  The bound one `strace`d commit of this file runs under:
+///  the commit's own bound,
+///  twice.
 /// Why:
 ///  the shape `A_TRACE_CEILING_MULTIPLE` gives.
 ///
@@ -290,14 +295,19 @@ const AMEND: Budget = Budget {
 /// `a.txt` holds bytes with no final newline when the commit runs,
 /// so the pass proposes its correction before anything is staged.
 /// The three starts the count is about are `add`,
-/// `hash-object`, `update-index`:
-/// `main` measures 1, 1, 1 for this scenario,
+/// `hash-object`,
+/// `update-index`:
+/// `main` measures 1,
+/// 1,
+/// 1 for this scenario,
 /// which the round's own report keeps;
 /// a commit that knows its correction before it stages anything names no path to `git add` at all,
 /// so `add` is 0;
-/// the pass's corrected bytes join the commit's own pack, so no `git hash-object` start runs for it,
+/// the pass's corrected bytes join the commit's own pack,
+/// so no `git hash-object` start runs for it,
 /// and its entries go in the one `git update-index` start
-/// (`SPEC.md`, "A commit transaction stores a pass's corrections in at most two Git starts").
+/// (`SPEC.md`,
+/// "A commit transaction stores a pass's corrections in at most two Git starts").
 /// Every other figure is `main`'s:
 /// the listing that answers the changed paths,
 /// the attribute question,
@@ -1055,7 +1065,7 @@ fn traced_through_the_service(
         );
     }
     let name: String = format!("budget-{label}-{}", std::process::id());
-    let mut service = super::service_commit::start(&fixture, name.as_str());
+    let service = super::service_commit::start(&fixture, name.as_str());
     let mut inner: Command = wrapped_commit(
         &fixture,
         repo.as_path(),

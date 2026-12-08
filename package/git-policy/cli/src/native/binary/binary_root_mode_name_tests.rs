@@ -29,6 +29,8 @@ use crate::support_installed_name::{
     installed_name,
     root_mode_words,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
     Path,
     PathBuf,
@@ -37,10 +39,9 @@ use std::process::{
     Command,
     Output,
 };
-/// A span of time, which is what bounds this file's own waits.
+/// A span of time,
+/// which is what bounds this file's own waits.
 use std::time::Duration;
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 
 /// The marker every start that reached the wrapper's own entry writes,
 /// relative to the repository it stands in.
@@ -51,7 +52,10 @@ const LOCK_HOLDERS: &str = ".git/cli-git-lock-holders";
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command the wrapper runs for a person
 ///  (`git_policy_cli::service::wait_ceilings`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
-///  and each start below is one such command: `git init`, one bare word the wrapper refuses, and one `--version`.
+///  and each start below is one such command:
+/// `git init`,
+/// one bare word the wrapper refuses,
+/// and one `--version`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,10 +84,7 @@ fn throwaway_repository(
     let repository: PathBuf = link.parent().expect("the link's folder").join(name);
     std::fs::create_dir_all(repository.as_path()).expect("the throwaway repository's folder");
     let mut command: Command = Command::new("git");
-    command
-        .arg("init")
-        .arg("--quiet")
-        .arg(repository.as_path());
+    command.arg("init").arg("--quiet").arg(repository.as_path());
     // What: `output_of_within_bound` waits for `git init` and ends it at `A_START_CEILING`.
     // Why:  `Command::output` waits with no end, and a Git that never answers would hold this control.
     //

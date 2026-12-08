@@ -403,7 +403,26 @@ fn wait_within(
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
     let _killed = child.kill();
-    let status: std::process::ExitStatus = child.wait().expect("the ended child");
+    // What: the killed child is reaped by looking at it, under the same bound the wait above carries.
+    // Why:  `Child::wait` waits with no end, and a command the bound killed but the kernel will not let go would hold the
+    //  suite here, one line after the bound that was meant to end it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reapBegan = Date.now();
+    // while (child.tryWait() === undefined) { if (Date.now() - reapBegan >= bound) throw new Error('not reaped'); sleep(10); }
+    // ```
+    let reap_began: std::time::Instant = std::time::Instant::now();
+    let status: std::process::ExitStatus = loop {
+        if let Some(ended) = child.try_wait().expect("the ended child") {
+            break ended;
+        }
+        assert!(
+            reap_began.elapsed() < bound,
+            "the command this wait killed was not reaped within {bound:?}"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
     panic!("the command did not end within {bound:?}: {status:?}");
 }
 

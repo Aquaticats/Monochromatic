@@ -38,6 +38,12 @@ use super::support::{
     wrapper_first_path,
 };
 use super::worktree_copy::repository_with_rules;
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+/// The grace the crate gives a child it has just killed to be reaped.
+use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::os::unix::io::AsRawFd;
 use std::path::{
     Path,
@@ -50,12 +56,6 @@ use std::process::{
     Output,
     Stdio,
 };
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
-/// The crate's one way to wait for a child within a ceiling of its own.
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
-/// The grace the crate gives a child it has just killed to be reaped.
-use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::time::{
     Duration,
     Instant,
@@ -75,11 +75,15 @@ const HELD_BOUND_SECONDS: &str = "90";
 const CONDITION_PATIENCE: Duration = Duration::from_secs(30);
 
 /// What:
-///  The bound a command this file starts is given by its own command line, read as a span from the text the line states.
+///  The bound a command this file starts is given by its own command line,
+///  read as a span from the text the line states.
 /// Why:
-///  `bounded_for` gives every command it builds the crate's own `timeout`, and this file's commands take
-///  `HELD_BOUND_SECONDS`, which a control keeps running on purpose while others finish;
-///  a wait on such a command must name the same bound the line carries, and the line is text.
+///  `bounded_for` gives every command it builds the crate's own `timeout`,
+///  and this file's commands take
+///  `HELD_BOUND_SECONDS`,
+///  which a control keeps running on purpose while others finish;
+///  a wait on such a command must name the same bound the line carries,
+///  and the line is text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -256,10 +260,15 @@ impl Held {
     /// What:
     ///  Let the filter go and collect the held add's result.
     /// Why the shape this site takes:
-    ///  the child is already started here, so it cannot be rebuilt for `output_of_within_bound`;
-    ///  its two pipes are taken before the wait, the wait carries the bound the command's own line states, and the pipes
-    ///  are read once the child has ended, which is when nothing of its own can still arrive.
-    ///  That is the middle shape the package's guide names for a `.wait_with_output()` site, and the pair
+    ///  the child is already started here,
+    ///  so it cannot be rebuilt for `output_of_within_bound`;
+    ///  its two pipes are taken before the wait,
+    ///  the wait carries the bound the command's own line states,
+    ///  and the pipes
+    ///  are read once the child has ended,
+    ///  which is when nothing of its own can still arrive.
+    ///  That is the middle shape the package's guide names for a `.wait_with_output()` site,
+    ///  and the pair
     ///  `child_test_process::finished` makes of the same two steps.
     ///
     /// In TS you'd write (pseudocode):

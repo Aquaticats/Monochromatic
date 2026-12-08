@@ -32,6 +32,8 @@ use super::support::{
     fixture,
     repository,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::panic::{
     AssertUnwindSafe,
@@ -39,8 +41,6 @@ use std::panic::{
 };
 use std::path::PathBuf;
 use std::process::Command;
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::time::{
     Duration,
     Instant,

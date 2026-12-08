@@ -46,13 +46,15 @@ use std::process::{
 use std::time::Duration;
 
 /// What:
-///  The bound one wrapped command of this file carries, read as a span from the text its command line states.
+///  The bound one wrapped command of this file carries,
+///  read as a span from the text its command line states.
 /// Why:
 ///  `support::bounded` gives every command it builds the crate's own `timeout`,
 ///  `TIME_BOUND_SECONDS` (`support::bounded`'s own argument),
 ///  which is the supervisor's shared backstop (`binary_supervisor_limits::SHARED_BACKSTOP_SECONDS`);
 ///  a wait on such a command must name that same bound,
-///  and the `timeout` argument is text while a wait takes a span, so this is the one place the two meet.
+///  and the `timeout` argument is text while a wait takes a span,
+///  so this is the one place the two meet.
 ///  That supervisor also ends a command whose process tree shows no progress for five seconds,
 ///  so a hung wrapper is answered in seconds and this backstop is never reached.
 ///
@@ -95,16 +97,20 @@ fn commit_file(
 }
 
 /// What:
-///  Run a spawned command to its end within the bound its own command line carries, and return what it left:
+///  Run a spawned command to its end within the bound its own command line carries,
+///  and return what it left:
 ///  its status and the bytes its two pipes held.
 /// Why:
-///  `Child::wait_with_output` waits with no end, and this control starts a `git rebase` whose exec
+///  `Child::wait_with_output` waits with no end,
+///  and this control starts a `git rebase` whose exec
 ///  step starts the wrapper again,
 ///  so a nested wrapper that never answers would hold the whole suite instead of failing here.
 ///  The child is looked at under the file's bound and killed at it,
-///  and its two pipes are read once it has ended, which is when nothing of its own can still arrive.
+///  and its two pipes are read once it has ended,
+///  which is when nothing of its own can still arrive.
 ///  The shape is the one `binary_runtime_build_under_limits_tests.rs`'s `probe_under` takes:
-///  a `try_wait` loop under a named bound, then the child's output from its ended pipes.
+///  a `try_wait` loop under a named bound,
+///  then the child's output from its ended pipes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

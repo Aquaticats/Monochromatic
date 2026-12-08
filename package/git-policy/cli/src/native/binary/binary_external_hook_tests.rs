@@ -35,10 +35,12 @@ use std::path::{
     PathBuf,
 };
 use std::process::Command;
-/// A span of time, which is what bounds the control's own wait below.
+/// A span of time,
+/// which is what bounds the control's own wait below.
 use std::time::Duration;
 
-/// The crate's command wait that keeps a ceiling, which is how every wait this file moves is bounded.
+/// The crate's command wait that keeps a ceiling,
+/// which is how every wait this file moves is bounded.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 
 /// How long one command this file starts may run before the control ends it.
@@ -505,9 +507,12 @@ fn a_configured_pre_push_hook_never_runs_on_a_push() {
     // const control = direct(fixture).cwd(repo).args(['push', '--dry-run', 'origin', 'HEAD:refs/heads/control']);
     // ```
     let mut control_command: Command = direct(&fixture);
-    control_command
-        .current_dir(repo.as_path())
-        .args(["push", "--dry-run", "origin", "HEAD:refs/heads/control"]);
+    control_command.current_dir(repo.as_path()).args([
+        "push",
+        "--dry-run",
+        "origin",
+        "HEAD:refs/heads/control",
+    ]);
     // What: `output_of_within_bound` runs real Git and ends it at `A_COMMAND_CEILING`.
     // Why:  the positive control has to answer; a Git that never answers must fail here rather than hold the run.
     //

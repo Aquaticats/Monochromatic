@@ -49,7 +49,8 @@ use std::process::{
     Command,
     Output,
 };
-/// A span of time, which is what bounds this file's own wait.
+/// A span of time,
+/// which is what bounds this file's own wait.
 use std::time::Duration;
 
 /// The variable that names the file the stand-in Git appends to.
@@ -71,7 +72,8 @@ fn install_logging_git(fixture: &Fixture) {
 }
 
 /// What:
-///  The bound one wrapped commit of these controls runs under, read as a span from the text its own command line states.
+///  The bound one wrapped commit of these controls runs under,
+///  read as a span from the text its own command line states.
 /// Why:
 ///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
 ///  and the command line `bounded_for` builds carries exactly that `timeout`,

@@ -19,9 +19,9 @@ use super::support::{
     start_fixture_service,
     system_temporary_directories,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
 /// The crate's command wait that keeps a ceiling.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::service::service_server_socket_binding::Bind;
 use std::path::{
     Path,
     PathBuf,
@@ -40,7 +40,8 @@ use std::time::{
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
 ///  (`git_policy_cli::service::wait_ceilings`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
-///  and each start below is one such command: `/usr/bin/false` and one `sh -c` asking the shell's own limit.
+///  and each start below is one such command:
+/// `/usr/bin/false` and one `sh -c` asking the shell's own limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -39,6 +39,8 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     RECOVERING,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::push::push_failure_notice_record_text::notice_directory;
 use std::ffi::OsStr;
 use std::path::{
@@ -53,14 +55,13 @@ use std::time::{
     Duration,
     Instant,
 };
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 
 /// The longest a control waits for anything.
 const PATIENCE: Duration = Duration::from_secs(90);
 
 /// What:
-///  The bound one commit of these controls runs under, read as a span from the text its own command line states.
+///  The bound one commit of these controls runs under,
+///  read as a span from the text its own command line states.
 /// Why:
 ///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
 ///  and the command line `wrapped_commit` builds carries exactly that `timeout`,
@@ -212,8 +213,9 @@ fn commit_through(
     // const bound = a_commit_ceiling();
     // ```
     let bound: Duration = a_commit_ceiling();
-    let output: Output = output_of_within_bound(&mut command, bound)
-        .expect("the wrapped commit runs and ends within the bound every commit of this target carries");
+    let output: Output = output_of_within_bound(&mut command, bound).expect(
+        "the wrapped commit runs and ends within the bound every commit of this target carries",
+    );
     assert!(
         output.status.success(),
         "{}",

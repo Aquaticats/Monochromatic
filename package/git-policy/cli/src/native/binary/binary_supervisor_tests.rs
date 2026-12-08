@@ -89,15 +89,15 @@ use super::support::{
     supervised_wait,
     wrapper_first_path,
 };
+/// The grace the crate gives a child it has just killed to be reaped,
+/// which is the bound every reap of this file carries.
+use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::process::{
     Child,
     Command,
     ExitStatus,
     Stdio,
 };
-/// The grace the crate gives a child it has just killed to be reaped,
-/// which is the bound every reap of this file carries.
-use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::time::{
     Duration,
     Instant,
@@ -534,13 +534,17 @@ fn id_of(child: &Child) -> i32 {
 }
 
 /// What:
-///  Reap `child`, which the caller has already ended through its pin, and answer the status it ended with.
+///  Reap `child`,
+///  which the caller has already ended through its pin,
+///  and answer the status it ended with.
 /// Why:
-///  `Child::wait` waits with no end, and a command the supervisor's own kill did not end would hold the whole suite
+///  `Child::wait` waits with no end,
+///  and a command the supervisor's own kill did not end would hold the whole suite
 ///  instead of failing the one control that started it;
 ///  `STOP_GRACE` is the crate's grace for exactly a child that has been asked to go
 ///  (`git_policy_cli::push::child_watch_clock_marks_and_stopping`),
-///  and `try_wait` reaps the child as soon as it answers a status, so no zombie is left.
+///  and `try_wait` reaps the child as soon as it answers a status,
+///  so no zombie is left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

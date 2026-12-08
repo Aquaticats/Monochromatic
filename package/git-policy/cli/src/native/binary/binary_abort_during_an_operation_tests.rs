@@ -44,6 +44,8 @@ use super::support::{
     spawn_owned,
     stderr_of,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
     Path,
     PathBuf,
@@ -53,22 +55,23 @@ use std::process::{
     Command,
     Output,
 };
-/// A span of time, which is what bounds every wait of this file.
+/// A span of time,
+/// which is what bounds every wait of this file.
 use std::time::{
     Duration,
     Instant,
 };
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
-/// The crate's one way to wait for a child within a ceiling of its own.
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 
 /// How long one real-Git command this file starts may run before the control ends it.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command
 ///  (`git_policy_cli::service::wait_ceilings`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
-///  and every command below is one such step: `init`, `add`, `commit`, `switch` and one `mkfifo`.
+///  and every command below is one such step:
+/// `init`,
+/// `add`,
+/// `commit`,
+/// `switch` and one `mkfifo`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,12 +80,15 @@ use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 const A_QUERY_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// What:
-///  The bound one command this file starts through the wrapper runs under, read as a span from the text the command
+///  The bound one command this file starts through the wrapper runs under,
+///  read as a span from the text the command
 ///  line states.
 /// Why:
-///  `bounded_for` gives every command it builds the crate's own `timeout`, `TIME_BOUND_SECONDS`,
+///  `bounded_for` gives every command it builds the crate's own `timeout`,
+///  `TIME_BOUND_SECONDS`,
 ///  and the pause controls below give theirs `PAUSED_COMMAND_SECONDS`;
-///  a wait on such a command must name the same bound the line carries, and the line is text.
+///  a wait on such a command must name the same bound the line carries,
+///  and the line is text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1362,20 +1368,27 @@ fn wrapper_paused_at_real_git(
 }
 
 /// What:
-///  Wait for a paused wrapper this file started to end within `bound`, and answer what it left:
+///  Wait for a paused wrapper this file started to end within `bound`,
+///  and answer what it left:
 ///  its status and the bytes its two pipes held.
 /// Why:
-///  `Child::wait_with_output` waits with no end, and the two controls of the pause release a command that a stand-in
-///  Git and the wrapper both hold, so a release that never reaches it would hold the whole suite;
+///  `Child::wait_with_output` waits with no end,
+///  and the two controls of the pause release a command that a stand-in
+///  Git and the wrapper both hold,
+///  so a release that never reaches it would hold the whole suite;
 ///  the bound ends the child and fails the control with what it said.
-///  The child is looked at under the bound and its pipes are read once it has ended, which is when nothing of its own
+///  The child is looked at under the bound and its pipes are read once it has ended,
+///  which is when nothing of its own
 ///  can still arrive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function finishedWithin(child: Child, bound: number): Output;   // throws when the child outlives the bound
 /// ```
-fn finished_within(mut child: Child, bound: Duration) -> Output {
+fn finished_within(
+    mut child: Child,
+    bound: Duration,
+) -> Output {
     // What: the instant this wait began, so the bound counts from the wait.
     // Why:  what this bound measures is the wait's own patience and not the command's start.
     //

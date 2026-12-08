@@ -51,6 +51,8 @@ use crate::supervisor::{
     Limits,
     SHARED,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::{
     OsStr,
     OsString,
@@ -61,8 +63,6 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 
 /// What:
 ///  The processor time one start of this control's wrapper may use,
@@ -274,8 +274,8 @@ fn time_bound_detects_a_forwarding_loop() {
     // ```ts
     // const ended = outputOfWithinBound(command, LOOPING_CEILING);
     // ```
-    let ended: std::process::Output = output_of_within_bound(&mut command, LOOPING_CEILING)
-        .expect("the bounded loop answers");
+    let ended: std::process::Output =
+        output_of_within_bound(&mut command, LOOPING_CEILING).expect("the bounded loop answers");
     // What: the status the bounded command ended with.
     // Why:  the control's claim is about the signal that came back, not about the bytes.
     //

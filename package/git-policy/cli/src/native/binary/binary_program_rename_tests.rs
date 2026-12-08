@@ -60,11 +60,13 @@ use std::process::{
     Command,
     Output,
 };
-/// A span of time, which is what bounds the commit's wait in `commit_through_the_fixture_service`.
+/// A span of time,
+/// which is what bounds the commit's wait in `commit_through_the_fixture_service`.
 use std::time::Duration;
 
 /// What:
-///  The bound one commit of these controls runs under, read as a span from the text its own command line states.
+///  The bound one commit of these controls runs under,
+///  read as a span from the text its own command line states.
 /// Why:
 ///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
 ///  and the command line `wrapped_commit` builds carries exactly that `timeout`,
@@ -518,8 +520,9 @@ fn commit_through_the_fixture_service(
     // const bound = a_commit_ceiling();
     // ```
     let bound: Duration = a_commit_ceiling();
-    let output: Output = output_of_within_bound(&mut command, bound)
-        .expect("the wrapped commit runs and ends within the bound every commit of this target carries");
+    let output: Output = output_of_within_bound(&mut command, bound).expect(
+        "the wrapped commit runs and ends within the bound every commit of this target carries",
+    );
     assert!(
         output.status.success(),
         "{}",
