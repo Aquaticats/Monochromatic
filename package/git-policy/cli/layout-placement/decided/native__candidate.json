@@ -1,0 +1,14 @@
+{
+  "native/candidate/blob_batch.rs": {
+    "crate": "cli",
+    "folder": "reading_the_bytes_a_commit_would_save",
+    "file": "blob_batch",
+    "why": "It loads many blobs through one `git cat-file --batch`, which is reading the original and intended bytes of the paths a commit would save."
+  },
+  "native/candidate/scanner_test_support.rs": {
+    "crate": "cli",
+    "folder": "scanning_those_bytes_for_forbidden_strings",
+    "file": "scanner_test_support",
+    "why": "It is test-only support that runs a scanner control in a child process with a disposable home, and it follows the scanner controls it serves."
+  }
+}

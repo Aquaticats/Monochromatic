@@ -1,0 +1,56 @@
+{
+  "native/worktree_clone_cancel_and_settle_commands/a_cancel_command_answered.rs": {
+    "crate": "cli",
+    "folder": "the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record",
+    "file": "a_cancel_command_answered",
+    "why": "What the cancel-worktree-removal word answers through the management grammar, one of the two route words this folder holds, so it keeps its name here."
+  },
+  "native/worktree_clone_cancel_and_settle_commands/a_settling_command_answered.rs": {
+    "crate": "cli",
+    "folder": "the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record",
+    "file": "a_settling_command_answered",
+    "why": "What the settle-worktree-clone-record word answers through the management grammar, the other of the two route words this folder holds, so it keeps its name here."
+  },
+  "native/worktree_clone_cancel_and_settle_commands/the_answer_one_word_prints.rs": {
+    "crate": "cli",
+    "folder": "the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record",
+    "file": "the_answer_one_word_prints",
+    "why": "What one of the two words answers, its exit status and the text each stream carries, so it stays beside both words."
+  },
+  "native/worktree_clone_cancel_and_settle_commands/the_mount_request_a_cancellation_files.rs": {
+    "crate": "cli",
+    "folder": "the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record",
+    "file": "the_mount_request_a_cancellation_files",
+    "why": "The reversing request the cancellation files, opened from the slot's own record when it is first asked, so it stays with the cancel word it serves."
+  },
+  "native/worktree_clone_cancel_and_settle_commands/the_place_the_two_commands_run_in.rs": {
+    "crate": "cli",
+    "folder": "the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record",
+    "file": "the_place_the_two_commands_run_in",
+    "why": "The place one of the two words runs in, the checkout, the common Git directory and the account's home, so it stays beside both words."
+  },
+  "native/worktree_clone_cancel_and_settle_commands/the_pool_a_command_reads.rs": {
+    "crate": "cli",
+    "folder": "the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record",
+    "file": "the_pool_a_command_reads",
+    "why": "The pool the two commands read, opened when a read first needs it, so it stays beside both words that read it."
+  },
+  "native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs": {
+    "crate": "cli",
+    "folder": "the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record",
+    "file": "the_receipt_of_a_failed_act_a_word_says",
+    "why": "The one line both words print about a forced act of their slot, read from the receipt beside the plan, so it stays beside both words that print it."
+  },
+  "native/worktree_clone_cancel_and_settle_commands/the_settling_commands_word.rs": {
+    "crate": "cli",
+    "folder": "the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record",
+    "file": "the_settling_commands_word",
+    "why": "The word the management grammar reads for the settling command, proved against the add's own sentences, so it stays with the settling word."
+  },
+  "native/worktree_clone_cancel_and_settle_commands/the_status_a_settling_stop_ends_in.rs": {
+    "crate": "cli",
+    "folder": "the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record",
+    "file": "the_status_a_settling_stop_ends_in",
+    "why": "The exit status a settling command ends in for each way it stops, so it stays with the settling word it serves."
+  }
+}

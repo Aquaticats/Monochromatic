@@ -1,0 +1,32 @@
+{
+  "native/worktree_copying/a_bound_slots_removal_sentences.rs": {
+    "crate": "cli",
+    "folder": "copying_ignored_files_around_one_git_command",
+    "file": "a_bound_slots_removal_sentences",
+    "why": "It is every sentence a `git worktree remove` of a bound slot prints when it refuses, and that command's own file stands in this folder."
+  },
+  "native/worktree_copying/a_worktrees_cleanliness_sentence.rs": {
+    "crate": "cli",
+    "folder": "copying_ignored_files_around_one_git_command",
+    "file": "a_worktrees_cleanliness_sentence",
+    "why": "It is the sentence a remove of a bound slot prints when the worktree there is not proven clean, which that command's own file reads."
+  },
+  "native/worktree_copying/the_slots_cleanliness.rs": {
+    "crate": "cli",
+    "folder": "is_the_worktree_clean",
+    "file": "the_slots_cleanliness",
+    "why": "It reads Git's own proof that the files at a worktree a removal would destroy are clean, which is deciding whether a worktree is clean."
+  },
+  "native/worktree_copying/worktree_removal_already_the_state.rs": {
+    "crate": "cli",
+    "folder": "what_happens_when_you_type_a_command",
+    "file": "worktree_removal_already_the_state",
+    "why": "It answers a remove whose worktree and registration are already gone, and the forward it answers inside stands in this folder."
+  },
+  "native/worktree_copying/worktree_removal_said_before_it_runs.rs": {
+    "crate": "cli",
+    "folder": "copying_ignored_files_around_one_git_command",
+    "file": "worktree_removal_said_before_it_runs",
+    "why": "It says the opening lines of one bound slot's removal before the removal runs, and that removal's own file stands in this folder."
+  }
+}

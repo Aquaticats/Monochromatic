@@ -1,0 +1,26 @@
+{
+  "native/push/one_push_attempt_and_its_failure.rs": {
+    "crate": "cli",
+    "folder": "running_git_push_until_it_ends_or_stalls",
+    "file": "one_push_attempt_and_its_failure",
+    "why": "It is what one push this invocation ran left behind and the failure that stopped it, which is this folder's own record of a push."
+  },
+  "native/push/push_address_that_cannot_be_a_remote.rs": {
+    "crate": "cli",
+    "folder": "pushing_what_the_commit_service_saved",
+    "file": "push_address_that_cannot_be_a_remote",
+    "why": "It tells a push address no later try can reach from one aimed at a host or drive that may come back, which decides whether a retry keeps going."
+  },
+  "native/push/sweeping_the_locks_a_stopped_step_left.rs": {
+    "crate": "cli",
+    "folder": "clearing_leftover_reference_locks",
+    "file": "sweeping_the_locks_a_stopped_step_left",
+    "why": "It takes the lock files one watched step can leave and sweeps them after a stop, which is the locks a stopped Git leaves and this folder clears."
+  },
+  "native/push/the_stacking_of_a_failed_push.rs": {
+    "crate": "cli",
+    "folder": "working_out_what_a_typed_push_would_send",
+    "file": "the_stacking_of_a_failed_push",
+    "why": "It stacks a typed push that lost the race and asks for the merge push it needs, which is working out what a typed push sends."
+  }
+}
