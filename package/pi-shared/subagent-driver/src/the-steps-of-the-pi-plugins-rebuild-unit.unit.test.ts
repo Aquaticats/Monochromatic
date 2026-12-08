@@ -201,9 +201,10 @@ type Fixture = {
  The words that decide which answer a command line gets, the longest first so `list-units` is read before `units`.
  */
 const QUESTION_WORDS: readonly string[] = [
-  // The two questions about the words the manager holds come first, so that the broader `show` below does not answer them.
-  '--property=PathChanged',
-  '--property=MemorySwapMax',
+  // The two questions about the words the manager holds come first, and each is keyed by a property only its own unit answers, so
+  // that the broader `show` below does not answer them.
+  '--property=Paths',
+  '--property=ExecStart',
   'list-units',
   'reset-failed',
   'daemon-reload',
@@ -246,8 +247,8 @@ async function makeFixture(
       'is-active': [{ status: 0, stdout: 'active\n', },],
       'show': [{ status: 0, stdout: 'success\n', },],
       // The manager holds the two files' own words for every setting the check compares with the files the cases write.
-      '--property=PathChanged': [{ status: 0, stdout: 'Paths=/repo/.git/logs/refs/heads/main (PathChanged)\n', },],
-      '--property=MemorySwapMax': [
+      '--property=Paths': [{ status: 0, stdout: 'Paths=/repo/.git/logs/refs/heads/main (PathChanged)\n', },],
+      '--property=ExecStart': [
         {
           status: 0,
           stdout: 'ExecStart={ path=/usr/bin/node ; argv[]=/usr/bin/node /repo/refresh.ts ; ignore_errors=no ;'
@@ -766,10 +767,10 @@ await describe({
           name: 'says the watch runs with the OLDER words the manager holds, naming the setting that differs',
           fn: async () => {
             await using fixture = await makeFixture({
-              '--property=PathChanged': [{ status: 0, stdout: THE_FILES_WORDS_OF_THE_PATH, },],
+              '--property=Paths': [{ status: 0, stdout: THE_FILES_WORDS_OF_THE_PATH, },],
               // The manager read this unit before the file changed: its description is the file's and its program, swap cap, task cap
               // and OOM policy are the older copy's, which is the state a merge that changes those settings leaves.
-              '--property=MemorySwapMax': [{ status: 0, stdout: THE_OLDER_WORDS_OF_THE_SERVICE, },],
+              '--property=ExecStart': [{ status: 0, stdout: THE_OLDER_WORDS_OF_THE_SERVICE, },],
             },);
             const units = new Map([
               [SERVICE_UNIT_NAME, SERVICE_WITH_SETTINGS_TEXT,],
@@ -810,8 +811,8 @@ await describe({
           name: 'says the words the manager holds are the file\'s, naming every setting it compared',
           fn: async () => {
             await using fixture = await makeFixture({
-              '--property=PathChanged': [{ status: 0, stdout: THE_FILES_WORDS_OF_THE_PATH, },],
-              '--property=MemorySwapMax': [{ status: 0, stdout: THE_FILES_WORDS_OF_THE_SERVICE, },],
+              '--property=Paths': [{ status: 0, stdout: THE_FILES_WORDS_OF_THE_PATH, },],
+              '--property=ExecStart': [{ status: 0, stdout: THE_FILES_WORDS_OF_THE_SERVICE, },],
             },);
             const units = new Map([
               [SERVICE_UNIT_NAME, SERVICE_WITH_SETTINGS_TEXT,],
