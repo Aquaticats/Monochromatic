@@ -12,9 +12,9 @@ The surprise is that a session can move to the background without anyone typing 
 
 ## Symptom
 
-On 2026-12-07 the owner pressed `Ctrl+C` twice in session `c9a9678c`
- and saw it detach instead of quit,
+On 2026-12-07 the owner found that `Ctrl+C` in session `c9a9678c` offered to detach it instead of quitting,
  though they had started it as an ordinary `claude` session in that terminal.
+On 2.1.339 the first press prints `ctrl+c again to detach (session keeps running)`.
 The session was a background one by then:
 
 - `claude agents --json` lists it with `"kind": "background"` and a `pid`.
@@ -91,13 +91,37 @@ So the likeliest trigger is one `←` press on the empty prompt;
  no keystroke log exists,
  so this is an inference and not a measurement.
 
-The same log shows the session's process ending and a new one taking the same id twelve seconds later,
- as the owner opened it again:
+The same log shows the session's process ending and a new one taking the same id twelve seconds later:
 
 ```text
 [2026-12-08T01:27:05.643Z] [bg] bg settled c9a9678c (done)
 [2026-12-08T01:27:17.975Z] [bg] bg claimed-spare c9a9678c (fleet)
 ```
+
+A `/stop` and a later `claude attach` of the same session produce this pair.
+On the throwaway session `30cd0883`,
+ `/stop` logged `bg settled 30cd0883 (done)` at 2026-12-08T01:33:13.979Z,
+ and the next `claude attach 30cd0883` logged `bg claimed-spare 30cd0883 (fleet)` at 01:33:22.120Z.
+Nothing on record says what ended the owner's session at 01:27:05Z
+ or what opened it again.
+
+### Since when
+
+Not new in 2.1.339.
+Agent view arrived in 2.1.139 (published 2026-05-11T18:09:28Z),
+ and the changelog entry of 2.1.295 (published 2026-10-08T18:22:58Z) already says
+ "pressing it twice detaches and the loop keeps running"
+ of `Ctrl+C` at the idle prompt of an attached background session.
+Two entries of 2.1.337 (published 2026-12-04T17:10:04Z) bear on why it can look new:
+
+```text
+- Improved key hints in many dialogs: one order and wording, and the first Ctrl+C says what a second one does
+- Changed `←` to open agent view on the first press right after you empty the prompt or move through prompt history, instead of asking for a second press
+```
+
+The second entry makes a stray `←` move a session to the background sooner than before.
+The publication times come from `npm view @anthropic-ai/claude-code time --json`,
+ and the entries from `CHANGELOG.md` of `anthropics/claude-code`.
 
 ## Verification
 
@@ -127,6 +151,15 @@ The run of 2026-12-08T01:34:23Z to 01:35:30Z,
    and afterwards `claude agents --json --all` showed no `pid` for the session.
    Its `state` stayed `done`,
    because the session had finished its prompt before it was stopped.
+
+A separate run on throwaway session `2b8b454c` checked `claude stop` from a shell,
+ and whether a stopped session stays stopped:
+ `claude stop 2b8b454c` printed `stopped 2b8b454c` at 2026-12-08T01:39:23Z,
+ `daemon.log` recorded `bg settled 2b8b454c (killed)`,
+ and `claude agents --json --all` showed no `pid` for it at each look over the next 240 seconds,
+ with no new `claimed-spare` line.
+`/stop` settles a session as `done`;
+ `claude stop` settles it as `killed`.
 
 A first attempt ran two copies of the driver against one session at once,
  so its results were discarded and the session removed.
@@ -202,16 +235,18 @@ systemd-run --user --unit=claude-code-background-session-ctrl-c-and-stop-check -
 
 To end a background session:
 
-- Run `/stop` at its prompt.
+- Run `/stop` at its prompt (measured).
    The conversation is kept,
-   and `claude attach <id>` restarts it.
+   and attaching to the session again restarts it
+   (measured on `30cd0883`).
    What happens to background commands the session had started was not checked.
 - From any other shell,
    run `claude stop <id>` (`claude kill <id>` is the same command,
    [Stop a session. Also accepts][av-stop-cmd] `claude kill`).
    The short id is the `id` field of `claude agents --json`.
-   Not run here;
-   the reporter of [#102637][gh-102637] ended their session this way.
+   Measured:
+   the session stayed stopped for the 240 seconds checked.
+   `claude stop --help` says `claude attach <id>` resumes it later.
 - In agent view,
    press `Ctrl+X` on the session's row to stop it,
    and again within two seconds to remove it from the list.
@@ -233,11 +268,15 @@ Not applied here.
 
 ## What does not work
 
-- A double `Ctrl+C`,
-   a double `Ctrl+D`,
+- A double `Ctrl+C` in an attached background session only detaches it
+   (measured,
+   see the section Verification).
+- A double `Ctrl+D`,
    `/exit`,
    `←`
-   and `Ctrl+Z` in an attached background session only detach it.
+   and `Ctrl+Z` only detach it too,
+   by the agent view page;
+   these were not run here.
 
 ## Upstream filing decision
 

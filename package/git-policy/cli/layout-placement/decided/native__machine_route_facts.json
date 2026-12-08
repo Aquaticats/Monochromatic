@@ -1,0 +1,140 @@
+{
+  "native/machine_route_facts/a_scripted_pool_for_each_control.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "a_scripted_pool_for_each_control",
+    "why": "A pool a control scripts for one gather, which only a control reads, so it is test-only and joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/one_fixtures_places_and_readers.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "one_fixtures_places_and_readers",
+    "why": "One control's fixture of the places and readers a gather reads, which only a control uses, so it is test-only and joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/one_look_at_a_path.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "one_look_at_a_path",
+    "why": "One look at one path and what it answered, which several of the machine facts are built from, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_boot_identity_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_boot_identity_read",
+    "why": "This boot's identifier, which the handler's records and receipts are judged against, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_boot_setup_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_boot_setup_read",
+    "why": "The boot setup's plan at each install path, the key-loading unit and the datasets under the checkout, which the doctor report of the ZFS route checks, so it joins the folder that reads those facts."
+  },
+  "native/machine_route_facts/the_checkout_record_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_checkout_record_read",
+    "why": "The one checkout record the route's boot gate reads, read for the doctor report of the ZFS route, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_clone_requests_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_clone_requests_read",
+    "why": "Every managed clone's durable mount request and the receipt that answers it, which the doctor report of the ZFS route checks, so it joins the folder that reads those facts."
+  },
+  "native/machine_route_facts/the_covered_entry_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_covered_entry_read",
+    "why": "The checkout's covered entry and the account the folder above it is on, which the boot protection check of the doctor report judges, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_datasets_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_datasets_read",
+    "why": "The checkout, its clone container and every clone below it, which the doctor report of the ZFS route checks, so it joins the folder that reads those facts."
+  },
+  "native/machine_route_facts/the_delegation_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_delegation_read",
+    "why": "The account the route serves, its groups and every grant the kernel answers over the two datasets, which the doctor report of the ZFS route checks, so it joins the folder that reads those facts."
+  },
+  "native/machine_route_facts/the_device_the_gate_and_the_pool.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_device_the_gate_and_the_pool",
+    "why": "This account's look at the pool device, the loaded module's layout and the pool itself, the three facts read before any dataset, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_facts_a_later_step_owns.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_facts_a_later_step_owns",
+    "why": "The four facts of the route's report that plan steps 19 and 20 own, stated as not read, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_handler_paths_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_handler_paths_read",
+    "why": "The handler's installed halves, its configuration, its two root-owned folders and ZED's wiring, which the doctor report of the ZFS route checks, so it joins the folder that reads those facts."
+  },
+  "native/machine_route_facts/the_machines_pool_answers.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_machines_pool_answers",
+    "why": "Every question a gather asks the kernel and the pool, behind the one seam a control scripts, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_machines_route_facts.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_machines_route_facts",
+    "why": "One value of every machine fact the ZFS route's doctor checks read, gathered once from the live system, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_mount_table_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_mount_table_read",
+    "why": "The caller's own mount table, read once into the rows the checkout's mount checks walk, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_readiness_record_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_readiness_record_read",
+    "why": "The latest readiness record the handler published, with the boot, the pool and the checkout it names, which the doctor report of the ZFS route checks, so it joins the folder that reads those facts."
+  },
+  "native/machine_route_facts/the_route_layout.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_route_layout",
+    "why": "The checkout's path, the checkout dataset and the clone container, read from the handler's configuration, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_route_places.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_route_places",
+    "why": "Every path a machine fact is read from, named once so no gathering code resolves one of its own, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_route_section.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_route_section",
+    "why": "The section doctor prints for the ZFS route, one line per check answered from one gather, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_staging_folders_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_staging_folders_read",
+    "why": "The staging folders a removal leaves under the account's cache, with each one's owner, mode and name, which the doctor report of the ZFS route checks, so it joins the folder that reads those facts."
+  },
+  "native/machine_route_facts/the_store_and_the_identities.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_store_and_the_identities",
+    "why": "The slot identity store's listing and each identity it records against the live folder, which the doctor report of the ZFS route checks, so it joins the folder that reads those facts."
+  },
+  "native/machine_route_facts/the_unknown_a_failed_read_answers.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_unknown_a_failed_read_answers",
+    "why": "The report line one failed read answers, one unknown per check that read it, which the doctor report of the ZFS route prints, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  }
+}

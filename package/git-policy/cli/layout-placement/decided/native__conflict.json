@@ -1,0 +1,8 @@
+{
+  "native/conflict/where_discarded_copies_live.rs": {
+    "crate": "cli",
+    "folder": "saving_copies_of_what_a_command_would_throw_away",
+    "file": "where_discarded_copies_live",
+    "why": "It is the one folder below a repository's common Git directory where the copies of discarded files live, which the saving and the pruning both name."
+  }
+}
