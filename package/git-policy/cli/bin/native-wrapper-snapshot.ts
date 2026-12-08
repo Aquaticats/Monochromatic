@@ -60,8 +60,10 @@ export const wrapperCrates: readonly string[] = [
  path is there on a checkout: `README.md` is included by a test, `SPEC.md` is read by the control that holds the
  longest runtime directory the prose states to the number the function returns, `e2e/` is read by the control that
  holds what every document of this package says about a test-only switch, `clippy.toml` is read by the
- `source_guard` controls that pin the typed ban's disallowed calls, and `layout-allow-list/` is read by the control
- that holds the folder the layout plan's step 7 replaces to the lines of the list that still name it. The crate's `.config` folder holds the `nextest`
+ `source_guard` controls that pin the typed ban's disallowed calls, `layout-allow-list/` is read by the control
+ that holds the folder the layout plan's step 7 replaces to the lines of the list that still name it, and
+ `layout-placement/` is read by the control that holds a library's release files to the crate the plan places them in.
+ The crate's `.config` folder holds the `nextest`
  profile, which no test reads and the runner around all of them does.
  */
 const crateEntryNames = {
@@ -76,6 +78,9 @@ const crateEntryNames = {
     // `source_guard/the_zfs_compatibility_gate_folder_is_gone_tests.rs` reads this folder at run time, and a machine
     // given the sources without it fails that control with "could not be read" where a checkout holds the path.
     'layout-allow-list',
+    // `source_guard/no_test_changes_the_process_directory_tests.rs` reads the decided rows here at run time, for the
+    // crate the plan places a release file in, and fails in the image without them for the same reason.
+    'layout-placement',
     'src/native',
   ],
   'jsonc-edit/core-rust': [

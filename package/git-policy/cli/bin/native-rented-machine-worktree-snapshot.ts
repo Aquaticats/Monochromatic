@@ -27,6 +27,7 @@ import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { host as runHostCommand, } from './mvm-guest-host-command.ts';
 import { ensureTheGuestSharedFolder, } from './mvm-guest-shared-folder.ts';
 import { repositorySettingsFileName, } from './native-test-settings-file.ts';
+import { PLACEMENT_DATA, } from './the-crate-split-rounds-left-reading.ts';
 import {
   type SnapshotEntry,
   wrapperSnapshotEntries,
@@ -48,6 +49,9 @@ const SNAPSHOT_LIST = 'snapshot-files.txt';
 
  `src/native/config/config_repository_tests.rs` reads the repository's own settings file, and the container gate's
  snapshot copies it for that reason (`bin/native-test-snapshot.ts`); the root `clippy.toml` is copied beside it there.
+ `PLACEMENT_DATA` is the plan's placement data, which
+ `src/native/source_guard/no_test_changes_the_process_directory_tests.rs` reads at run time from the repository it
+ stands in, so a machine without it fails that control with "could not be read" where a checkout holds the path.
 
  @param root - the worktree's own folder
 
@@ -66,6 +70,7 @@ export async function repositoryRootEntries({ root, }: { readonly root: string; 
   return [
     'clippy.toml',
     settingsFile,
+    PLACEMENT_DATA,
   ].map(function entryOf(name: string,): SnapshotEntry {
     return {
       from: resolve(
