@@ -37,35 +37,35 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     audit_records,
     fixture,
 };
-use crate::conflict::discard_audit::AUDIT_FILE;
-use crate::conflict::discarded_prune_limits::Limits;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit::AUDIT_FILE;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_limits::Limits;
 /// The listing of the folder with a step run for each directory between the two looks the listing takes at it,
 /// which is how a control arranges a meeting with a sibling pass.
-use crate::conflict::discarded_prune_listing::list_in_with;
-use crate::conflict::discarded_prune_plan::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_listing::list_in_with;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_plan::{
     Reason,
     plan,
 };
-use crate::conflict::discarded_prune_problems::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_problems::{
     Listing,
     ProblemKind,
 };
 /// The removal one directory of a pass goes through,
 /// which the control of a directory whose change time did not move calls directly.
-use crate::conflict::discarded_prune_removal::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_removal::{
     Removal,
     remove_entry,
 };
-use crate::conflict::discarded_prune_stamps::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_stamps::{
     Stamped,
     YOUNG_FLOOR_MILLISECONDS,
     parse_stamp,
 };
-use crate::conflict::discarded_report::doctor_section;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_report::doctor_section;
 /// The folder of saved copies,
 /// opened once without following a link.
-use crate::conflict::discarded_store::Store;
-use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_store::Store;
+use crate::saving_copies_of_what_a_command_would_throw_away::where_discarded_copies_live::SAVED_DIRECTORY;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
 use crate::testing::disposable_test_folders::remove;
 /// What:
@@ -687,8 +687,8 @@ fn a_directory_whose_change_time_did_not_move_is_judged_by_what_it_holds() {
         now_millis: NOW,
         listed_files: &listing.listed_files,
     };
-    let mut outcome: crate::conflict::discarded_prune_removal::PruneOutcome =
-        crate::conflict::discarded_prune_removal::PruneOutcome::default();
+    let mut outcome: crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_removal::PruneOutcome =
+        crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_removal::PruneOutcome::default();
     remove_entry(
         &mut context,
         entry,
@@ -741,7 +741,7 @@ fn passes_emptying_one_directory_together_audit_every_copy_once() {
     let total: usize = copies * 2 + 1;
     // What: how many passes have said they are ready, which is what the passes meet at instead of a barrier with no end.
     let arrived: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let outcomes: Vec<crate::conflict::discarded_prune_removal::PruneOutcome> =
+    let outcomes: Vec<crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_removal::PruneOutcome> =
         std::thread::scope(|scope| {
             let passes: Vec<_> = (0..SHARED_PASSES)
                 .map(|_| {
@@ -897,7 +897,7 @@ fn the_floor_and_the_age_limit_count_from_the_end_of_the_named_second() {
         name: String::from("2026-11-02T14-01-07"),
         millis: stamped,
         bytes: 1 << 30,
-        identity: crate::conflict::discarded_store_records::Identity::default(),
+        identity: crate::saving_copies_of_what_a_command_would_throw_away::discarded_store_records::Identity::default(),
     };
     let tight: Limits = Limits {
         max_age_days: 1,
@@ -952,7 +952,7 @@ fn an_age_that_overflows_chooses_nothing() {
         name: name_at(0),
         millis: NOW,
         bytes: 1,
-        identity: crate::conflict::discarded_store_records::Identity::default(),
+        identity: crate::saving_copies_of_what_a_command_would_throw_away::discarded_store_records::Identity::default(),
     };
     let limits: Limits = Limits {
         max_age_days: u64::MAX,
@@ -967,7 +967,7 @@ fn an_age_that_overflows_chooses_nothing() {
         name: name_at(0),
         millis: i64::MIN,
         bytes: 1,
-        identity: crate::conflict::discarded_store_records::Identity::default(),
+        identity: crate::saving_copies_of_what_a_command_would_throw_away::discarded_store_records::Identity::default(),
     };
     assert_eq!(
         plan(
@@ -994,19 +994,19 @@ fn sizes_that_pass_a_sixty_four_bit_count_still_add_up() {
             name: name_at(5 * DAY),
             millis: NOW - 5 * DAY,
             bytes: huge,
-            identity: crate::conflict::discarded_store_records::Identity::default(),
+            identity: crate::saving_copies_of_what_a_command_would_throw_away::discarded_store_records::Identity::default(),
         },
         Stamped {
             name: name_at(4 * DAY),
             millis: NOW - 4 * DAY,
             bytes: huge,
-            identity: crate::conflict::discarded_store_records::Identity::default(),
+            identity: crate::saving_copies_of_what_a_command_would_throw_away::discarded_store_records::Identity::default(),
         },
         Stamped {
             name: name_at(3 * DAY),
             millis: NOW - 3 * DAY,
             bytes: huge,
-            identity: crate::conflict::discarded_store_records::Identity::default(),
+            identity: crate::saving_copies_of_what_a_command_would_throw_away::discarded_store_records::Identity::default(),
         },
     ];
     let limits: Limits = Limits {

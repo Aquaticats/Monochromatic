@@ -16,13 +16,13 @@
 //! const done = finishAfterMove(git, intent, lock, journal, followsMove) // true: every obligation of the batch is settled
 //! ```
 
-use crate::conflict::autostash_carry::carry_stages;
 use crate::landing::service_index_hold::{
     IndexLock,
     Record,
 };
 use crate::landing::service_land_follow::build_index;
 use crate::landing::service_land_follow::index_reset::IndexPaths;
+use crate::saving_copies_of_what_a_command_would_throw_away::autostash_carry::carry_stages;
 use crate::service::service_journal::mark_indexed;
 use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;

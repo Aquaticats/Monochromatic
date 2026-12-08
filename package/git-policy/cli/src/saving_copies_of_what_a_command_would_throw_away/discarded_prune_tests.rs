@@ -32,30 +32,30 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     audit_records,
     fixture,
 };
-use crate::conflict::discarded_nested_repository::set_nested_repositories_aside;
-use crate::conflict::discarded_prune_audit_line::prune_line;
-use crate::conflict::discarded_prune_limits::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_nested_repository::set_nested_repositories_aside;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_audit_line::prune_line;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_limits::{
     DEFAULT_MAX_AGE_DAYS,
     DEFAULT_MAX_BYTES,
     Limits,
     parse_size,
 };
-use crate::conflict::discarded_prune_plan::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_plan::{
     Reason,
     plan,
 };
-use crate::conflict::discarded_prune_stamps::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_stamps::{
     STAMP_RESOLUTION_MILLISECONDS,
     Stamped,
     YOUNG_FLOOR_MILLISECONDS,
     parse_stamp,
 };
-use crate::conflict::discarded_report::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_report::{
     doctor_section,
     report,
 };
-use crate::conflict::discarded_store_records::Identity;
-use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_store_records::Identity;
+use crate::saving_copies_of_what_a_command_would_throw_away::where_discarded_copies_live::SAVED_DIRECTORY;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
 use crate::testing::disposable_test_folders::remove;
 use std::path::{
@@ -349,7 +349,7 @@ fn a_pass_removes_the_chosen_directories_and_audits_each() {
 /// A line names at most a hundred copies and states how many there were.
 #[test]
 fn a_line_for_a_directory_of_many_copies_lists_a_hundred_and_counts_all() {
-    let removed = crate::conflict::discarded_prune_audit_line::Removed {
+    let removed = crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_audit_line::Removed {
         path: PathBuf::from("/c/x"),
         bytes: 1,
         reason: Reason::Age,

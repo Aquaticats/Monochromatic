@@ -44,7 +44,7 @@
 //! ```
 
 /// Configured external hooks and the retired `hooks` key.
-use crate::conflict::discarded_report::doctor_section;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_report::doctor_section;
 /// What a command that only finishes hands back.
 use crate::running_the_real_git_program::starting_git_and_describing_a_run::a_finished_command::Finished;
 /// The status of a wrapper failure that is not a finding.

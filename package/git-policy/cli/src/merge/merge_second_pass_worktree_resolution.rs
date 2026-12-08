@@ -17,7 +17,7 @@
 
 /// The paths an index lists as conflicted,
 /// and the command that ends a stopped operation.
-use crate::conflict::conflict_side_state::conflicted_paths;
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::operation_in_progress::conflicted_paths;
 /// The diagnostic log of the wrapper.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The tag this folder's diagnostics carry.

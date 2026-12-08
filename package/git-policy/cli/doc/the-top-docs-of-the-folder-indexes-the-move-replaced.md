@@ -80,3 +80,18 @@ The commit `refactor(cli): the source folder config moves into the folders the p
 //!  Settings reach every other subsystem through these modules,
 //!  so they are easy to find in one place.
 ````
+
+### `conflict/mod.rs`
+
+The commit `refactor(cli): the source folder conflict moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Conflict handling around commits and checkouts:
+//!  side flags,
+//!  the folder a save puts a copy in,
+//!  and leftover markers.
+//! Why:
+//!  These modules answer one question,
+//!  what happens to a file that has conflict state.
+````

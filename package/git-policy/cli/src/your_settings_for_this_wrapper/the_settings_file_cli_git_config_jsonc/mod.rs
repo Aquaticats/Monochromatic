@@ -9,6 +9,8 @@
 //!   validation of the `policies` section and per-policy options.
 //! - `deciding_how_to_load_settings.rs`:
 //!   lazy configuration loading for known inspection versus mutation/ambiguous commands.
+//! - `discarded_copies_settings.rs`:
+//!   the `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
 //! - `file_only_root_may_write.rs`:
 //!   reading a file only the account this program runs as may write.
 //!   Linux only,
@@ -87,3 +89,6 @@ pub(crate) mod typed_readers_over_json_values;
 
 /// Configuration of the repository one invocation selects.
 pub mod settings_of_the_worktree_a_command_runs_in;
+
+/// The `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
+pub mod discarded_copies_settings;

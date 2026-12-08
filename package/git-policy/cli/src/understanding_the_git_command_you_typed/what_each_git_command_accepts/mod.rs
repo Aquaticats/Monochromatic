@@ -5,61 +5,64 @@
 //!
 //! - `branch_delete_audit.rs`:
 //!   the facts one audit line of a deleted branch carries.
-//! - `command_clean_nested_repositories.rs`:
-//!   which nested Git repositories a clean's two dry runs say it would delete.
-//! - `command_branch_table.rs`:
-//!   the complete Git 2.56.0 option table of `git branch`.
-//! - `command_checkout_table.rs`:
-//!   the complete Git 2.56.0 option tables of `git checkout` and `git switch`.
-//! - `command_commit_table.rs`:
-//!   the complete Git 2.56.0 option table of `git commit`.
-//! - `command_config_table.rs`:
-//!   the Git 2.56.0 option groups of `git config`.
 //! - `command_add.rs`:
 //!   the Git 2.56.0 option table of `git add` and its bulk-staging facts.
+//! - `command_branch_create.rs`:
+//!   branch-creation facts of `git branch`,
+//!   `git checkout` and `git switch`.
 //! - `command_branch_delete.rs`:
 //!   which branches a `git branch` region deletes.
 //! - `command_branch_mode.rs`:
 //!   which action a tokenized `git branch` region selects.
+//! - `command_branch_table.rs`:
+//!   the complete Git 2.56.0 option table of `git branch`.
 //! - `command_branch_target.rs`:
 //!   explicit creation and the remote-guess candidate of `git checkout` and `git switch`.
-//! - `command_branch_create.rs`:
-//!   branch-creation facts of `git branch`,
-//!   `git checkout` and `git switch`.
+//! - `command_checkout_table.rs`:
+//!   the complete Git 2.56.0 option tables of `git checkout` and `git switch`.
 //! - `command_clean.rs`:
 //!   the Git 2.56.0 option table of `git clean` and its deletion facts.
+//! - `command_clean_nested_repositories.rs`:
+//!   which nested Git repositories a clean's two dry runs say it would delete.
 //! - `command_commit.rs`:
 //!   facts about the arguments after `git commit`.
+//! - `command_commit_table.rs`:
+//!   the complete Git 2.56.0 option table of `git commit`.
 //! - `command_config.rs`:
 //!   the form and file scope of a `git config` region.
-//! - `command_discard_written_paths_refusals.rs`:
-//!   the sentences those readings answer with when they have no paths to give.
-//! - `command_discard_written_paths_from_the_top.rs`:
-//!   the words a forced `git checkout-index` and a forced `git mv` name,
-//!   read from the worktree's top.
-//! - `command_discard_written_paths.rs`:
-//!   the paths a forced `git checkout-index` and a forced `git mv` write.
+//! - `command_config_table.rs`:
+//!   the Git 2.56.0 option groups of `git config`.
 //! - `command_discard.rs`:
 //!   the commands that can overwrite or delete uncommitted state,
 //!   read as Git reads them.
+//! - `command_discard_written_paths.rs`:
+//!   the paths a forced `git checkout-index` and a forced `git mv` write.
+//! - `command_discard_written_paths_from_the_top.rs`:
+//!   the words a forced `git checkout-index` and a forced `git mv` name,
+//!   read from the worktree's top.
+//! - `command_discard_written_paths_refusals.rs`:
+//!   the sentences those readings answer with when they have no paths to give.
 //! - `command_push.rs`:
 //!   the Git 2.56.0 option table of `git push` and its facts.
-//! - `command_remote_table.rs`:
-//!   the one option `git remote` reads before a subcommand.
 //! - `command_remote.rs`:
 //!   the subcommand of a `git remote` region and where it starts.
+//! - `command_remote_table.rs`:
+//!   the one option `git remote` reads before a subcommand.
 //! - `command_reset.rs`:
 //!   the Git 2.56.0 option table of `git reset` and its mode.
-//! - `command_stash_table.rs`:
-//!   the Git 2.56.0 option tables of every `git stash` subcommand.
 //! - `command_stash.rs`:
 //!   `git stash` subcommand dispatch and wrapper-flag positions.
+//! - `command_stash_table.rs`:
+//!   the Git 2.56.0 option tables of every `git stash` subcommand.
 //! - `command_status.rs`:
 //!   the Git 2.56.0 option table of `git status`,
 //!   its facts and the advice-key reading.
 //! - `command_worktree.rs`:
 //!   whether a `git worktree` invocation changes worktree registrations (an add or a move),
 //!   and which directory a removal takes.
+//! - `conflict_side_modes.rs`:
+//!   the pathspec modes and their spellings,
+//!   which decide whether a token names one file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -167,3 +170,7 @@ pub mod command_branch_delete;
 
 /// The facts one audit line of a deleted branch carries.
 pub mod branch_delete_audit;
+
+/// The pathspec modes and their spellings,
+/// which decide whether a token names one file.
+pub mod conflict_side_modes;

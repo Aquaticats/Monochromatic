@@ -13,7 +13,7 @@
 //! const text = problem.message(); // the line the doctor prints
 //! ```
 
-use crate::conflict::discarded_prune_stamps::Stamped;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_stamps::Stamped;
 use std::path::PathBuf;
 
 /// What went wrong with the folder or one of its directories;

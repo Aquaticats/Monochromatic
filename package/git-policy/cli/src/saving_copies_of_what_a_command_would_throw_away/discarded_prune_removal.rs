@@ -19,27 +19,27 @@
 //! ```
 
 /// How long the audit file's lines are kept.
-use crate::conflict::discard_audit::AUDIT_RETENTION;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit::AUDIT_RETENTION;
 /// The directory a removal reports and the line it writes.
-use crate::conflict::discarded_prune_audit_line::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_audit_line::{
     Removed,
     audit_line,
 };
 /// The limits the audit line states.
-use crate::conflict::discarded_prune_limits::Limits;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_limits::Limits;
 /// Why a directory was chosen,
 /// and what a pass says went wrong.
-use crate::conflict::discarded_prune_plan::Reason;
-use crate::conflict::discarded_prune_problems::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_plan::Reason;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_problems::{
     Problem,
     ProblemKind,
 };
 /// A directory's name as a time.
-use crate::conflict::discarded_prune_stamps::Stamped;
-use crate::conflict::discarded_store::Store;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_stamps::Stamped;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_store::Store;
 /// The opened folder,
 /// a directory's contents and what a walk left.
-use crate::conflict::discarded_store_records::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_store_records::{
     Interrupted,
     Tally,
 };

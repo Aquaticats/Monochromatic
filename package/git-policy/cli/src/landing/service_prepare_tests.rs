@@ -11,7 +11,7 @@
 //! // expect(unmergedStagingRequest(cwd, index, objects, ['sub/f']).ownPathspecs).toBe(true);
 //! ```
 
-use crate::conflict::conflict_side_modes::MODE_VARIABLES;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::conflict_side_modes::MODE_VARIABLES;
 use crate::landing::service_prepare_unmerged_staging::unmerged_staging_request;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,

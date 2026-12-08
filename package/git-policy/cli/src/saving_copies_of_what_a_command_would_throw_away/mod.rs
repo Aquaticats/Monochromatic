@@ -1,11 +1,4 @@
-//! What:
-//!  Conflict handling around commits and checkouts:
-//!  side flags,
-//!  the folder a save puts a copy in,
-//!  and leftover markers.
-//! Why:
-//!  These modules answer one question,
-//!  what happens to a file that has conflict state.
+//! Saves a copy of work that a command would throw away, records it, and removes old copies.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -20,11 +13,6 @@
 //! - `conflict_markers.rs`:
 //!   the marker lines a committed file still holds,
 //!   and the line about an operation a commit left open.
-//! - `conflict_side_modes.rs`:
-//!   the pathspec modes and their spellings,
-//!   which decide whether a token names one file.
-//! - `conflict_side_state.rs`:
-//!   the operation in progress and the conflicted paths.
 //! - `conflict_side_guard.rs`:
 //!   the linked-worktree policy's reading of a `checkout` or `restore` that would replace a conflicted file,
 //!   and the refusal that names every file it would replace.
@@ -87,8 +75,6 @@
 //!   age,
 //!   size,
 //!   audit and doctor report.
-//! - `config_discarded.rs`:
-//!   the `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
 //! - `conflict_sides.rs`:
 //!   the folder a saved copy goes into,
 //!   the record of a saved path and the pass that bounds it.
@@ -97,18 +83,10 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // conflict/index.ts: one `export * from './file'` per module below.
+//! // saving_copies_of_what_a_command_would_throw_away/index.ts: one `export * from './file'` per module below.
 //! ```
-
 /// The `checkout` and `restore` command lines that take one side of a conflicted file.
 pub mod command_conflict_side;
-
-/// The operation in progress and the conflicted paths.
-pub mod conflict_side_state;
-
-/// The pathspec modes and their spellings,
-/// which decide whether a token names one file.
-pub mod conflict_side_modes;
 
 /// The folder a saved copy goes into,
 /// the record of a saved path and the pass that bounds it.
@@ -141,9 +119,6 @@ pub mod discard_audit_record;
 /// Whether one audit generation names a saved copy still on disk,
 /// which keeps it past the bound every log shares.
 pub mod discard_audit_pins;
-
-/// The `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
-pub mod config_discarded;
 
 /// The folder of saved copies read as it stands:
 /// every directory named like the wrapper's own,

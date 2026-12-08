@@ -19,7 +19,7 @@
 //! // branchFacts({ context, name }) => [{ name: 'branch', value: 'gone' }, { name: 'commit', value: 'abc...' }]
 //! ```
 
-use crate::conflict::discard_audit_facts::AuditFact;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_facts::AuditFact;
 /// The bytes of a name as the record keeps them beside their text.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_bytes;
 use crate::repo_read::git_metadata::run_metadata_git;

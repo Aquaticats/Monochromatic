@@ -21,13 +21,13 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::conflicted_files_message;
 /// The conflicted files a `checkout` or `restore` would replace,
 ///  read before the command is refused.
-use crate::conflict::conflict_side_guard::{
+use crate::saving_copies_of_what_a_command_would_throw_away::conflict_side_guard::{
     SideVerdict,
     judge_conflict_sides,
 };
 /// The record of every decision.
-use crate::conflict::discard_audit_record::AuditOutcome;
-use crate::conflict::discard_audit::record_audit;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_record::AuditOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit::record_audit;
 /// Which worktree a command targets,
 ///  for the rule that keeps a main checkout and a linked one apart.
 use crate::invocation::effective_target::EffectiveTarget;

@@ -15,7 +15,7 @@
 //! ```
 
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::turning_settings_text_into_typed_settings::parse_config;
-use crate::conflict::discarded_prune_limits::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_limits::{
     DEFAULT_MAX_AGE_DAYS,
     DEFAULT_MAX_BYTES,
     Limits,

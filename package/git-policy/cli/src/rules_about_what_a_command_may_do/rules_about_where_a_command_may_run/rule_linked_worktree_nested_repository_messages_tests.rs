@@ -21,7 +21,7 @@ use super::{
     saved_nested_repository_notice,
 };
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::SHARED_PATHS_NAMED;
-use crate::conflict::conflict_sides::{
+use crate::saving_copies_of_what_a_command_would_throw_away::conflict_sides::{
     SaveFailure,
     SavedCopy,
 };

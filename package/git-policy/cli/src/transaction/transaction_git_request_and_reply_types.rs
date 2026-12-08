@@ -278,7 +278,7 @@ impl GitRequest {
     ///  so `full_arguments` drops those options here.
     pub fn own_pathspecs(mut self) -> Self {
         self.own_pathspecs = true;
-        for name in crate::conflict::conflict_side_modes::MODE_VARIABLES {
+        for name in crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::conflict_side_modes::MODE_VARIABLES {
             self.unset.push(OsString::from(name));
         }
         return self;

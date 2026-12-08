@@ -20,10 +20,10 @@
 /// `git add` asks for what it would stage.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::LinkedWorktreeDecision;
-use crate::conflict::discard_audit_record::AuditOutcome;
-use crate::conflict::discard_audit::record_audit_with_facts;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_record::AuditOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit::record_audit_with_facts;
 /// The form word an audit line carries.
-use crate::conflict::discard_audit_record::DecidedForm;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_record::DecidedForm;
 /// Standard error as a stream whose whole lines a thread of its own writes,
 ///  so the command that says one never waits for the reader of it.
 /// Why:

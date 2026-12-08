@@ -35,8 +35,8 @@
 //! await directory.empty();                           // unlinkat by descriptor, files before subdirectories
 //! ```
 #[cfg(unix)]
-use crate::conflict::discarded_store_directory_walk::Directory;
-use crate::conflict::discarded_store_records::Identity;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_store_directory_walk::Directory;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_store_records::Identity;
 
 /// The store a system without descriptor-relative removal has:
 /// none.
@@ -49,7 +49,7 @@ pub use other::{
 
 /// The system calls the store is built from.
 #[cfg(unix)]
-use crate::conflict::discarded_store_calls_by_descriptor::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_store_calls_by_descriptor::{
     c_name,
     identity_in,
     is_directory,

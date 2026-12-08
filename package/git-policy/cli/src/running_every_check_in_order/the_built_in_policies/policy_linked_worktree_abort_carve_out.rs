@@ -20,18 +20,18 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::LINKED_WORKTREE_REQUIRED_CODE;
 /// The verdict of the operation a form ends,
 ///  and the question that reads it.
-use crate::conflict::abort_discard_guard::{
+use crate::saving_copies_of_what_a_command_would_throw_away::abort_discard_guard::{
     AbortVerdict,
     judge_abort_discard,
 };
 /// The second measurement an allowed abort owes just before Git starts.
-use crate::conflict::abort_recheck::{
+use crate::saving_copies_of_what_a_command_would_throw_away::abort_recheck::{
     AbortRecheckPlan,
     plan_the_second_look,
 };
 /// The record of every decision.
-use crate::conflict::discard_audit_record::AuditOutcome;
-use crate::conflict::discard_audit::record_audit;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_record::AuditOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit::record_audit;
 /// The engine's findings and outcomes.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
 /// Two of the three endings every check shares.

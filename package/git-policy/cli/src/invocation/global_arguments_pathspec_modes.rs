@@ -97,7 +97,7 @@ pub fn pathspec_mode_options(global_prefix: &[OsString]) -> Vec<OsString> {
 /// const isPathspecModeOption = (token: string) => MODE_OPTIONS.includes(token);
 /// ```
 fn is_pathspec_mode_option(token: &[u8]) -> bool {
-    for option in crate::conflict::conflict_side_modes::MODE_OPTIONS {
+    for option in crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::conflict_side_modes::MODE_OPTIONS {
         if token == option.as_bytes() {
             return true;
         }

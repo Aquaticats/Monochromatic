@@ -23,7 +23,7 @@
 //! const copies = await setNestedRepositoriesAside({ commonDir, worktreeRoot, repositories, milliseconds });
 //! ```
 
-use crate::conflict::conflict_sides::{
+use crate::saving_copies_of_what_a_command_would_throw_away::conflict_sides::{
     SaveFailure,
     SavedCopy,
     depth_deepest_first,

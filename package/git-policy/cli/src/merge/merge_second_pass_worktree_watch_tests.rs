@@ -31,7 +31,7 @@
 //!  both readers answer the same and the only difference the control measures is what the read holds.
 
 use super::the_named_index_holds_conflicts;
-use crate::conflict::conflict_side_state::conflicted_paths;
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::operation_in_progress::conflicted_paths;
 use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,

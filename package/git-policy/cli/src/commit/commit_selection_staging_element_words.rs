@@ -54,8 +54,8 @@ fn is_pattern_character(byte: &u8) -> bool {
 /// const literal = globCharactersAreLiteral(modesInEffect(globalPrefix, overlay));
 /// ```
 pub(crate) fn pattern_characters_are_literal(context: &GitContext) -> bool {
-    return crate::conflict::conflict_side_modes::glob_characters_are_literal(
-        crate::conflict::conflict_side_modes::modes_in_effect(
+    return crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::conflict_side_modes::glob_characters_are_literal(
+        crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::conflict_side_modes::modes_in_effect(
             context.global_prefix.as_slice(),
             context.overlay.as_slice(),
         )

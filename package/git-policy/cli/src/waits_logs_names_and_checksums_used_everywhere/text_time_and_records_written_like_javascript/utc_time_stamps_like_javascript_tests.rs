@@ -54,8 +54,10 @@ fn no_file_holds_hand_written_calendar_arithmetic() {
             include_str!("iso_time.rs"),
         ),
         (
-            "conflict/discarded_prune_stamps.rs",
-            include_str!("../conflict/discarded_prune_stamps.rs"),
+            "saving_copies_of_what_a_command_would_throw_away/discarded_prune_stamps.rs",
+            include_str!(
+                "../saving_copies_of_what_a_command_would_throw_away/discarded_prune_stamps.rs"
+            ),
         ),
     ];
     for (name, source) in sources {

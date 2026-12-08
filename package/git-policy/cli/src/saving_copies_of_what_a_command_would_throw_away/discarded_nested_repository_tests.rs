@@ -18,8 +18,8 @@ use super::{
     set_nested_repositories_aside,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
-use crate::conflict::conflict_sides::SavedCopy;
-use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::saving_copies_of_what_a_command_would_throw_away::conflict_sides::SavedCopy;
+use crate::saving_copies_of_what_a_command_would_throw_away::where_discarded_copies_live::SAVED_DIRECTORY;
 use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
