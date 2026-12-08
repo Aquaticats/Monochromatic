@@ -199,6 +199,12 @@ const THE_CLOCK_THE_FIRST_LAUNCH_STARTED_ON = 800;
 const THE_PID_OF_THE_FIXTURES_PROCESS = 9_001;
 
 /**
+ The boot clock the process of the other direction started on, in seconds: before the first launcher's clock itself, so no launch of
+ that run began it.
+ */
+const THE_CLOCK_BEFORE_THE_FIRST_CLOCK = 700;
+
+/**
  Seconds the control of a launcher that stays after its run ended allows it to end: the launcher's grace, the reads around it, and
  the slack a loaded machine needs, all far below the wall clock the control asks for the run.
  */
@@ -716,8 +722,10 @@ async function launchThroughTheStandIns({
   scratchFolderIsAPath = false,
   withOwnWorkStillRunning = false,
   withANoteFromAnEarlierWake = false,
-  theProcessStartedBeforeThisLaunch = false,
+  theClockTheProcessStartedOn = THE_BOOT_CLOCK_OF_THE_FIXTURE,
   theRecordNamesThisRunStart = false,
+  theNoteCarriesNoRecord = false,
+  theRecordCarriesNoRunStart = false,
   summaryNamesASession = false,
   withAPluginThatOwesABuild = false,
   runEndedOnItsOwnTerms = false,
@@ -753,10 +761,19 @@ async function launchThroughTheStandIns({
   readonly withANoteFromAnEarlierWake?: boolean;
 
   /**
-   Whether the fixture's process started before the clock this launch reads for itself, which is the shape of a resumed launch whose
-   run's work began under the launcher before it.
+   The boot clock the fixture's process started on, in seconds after the boot.
    */
-  readonly theProcessStartedBeforeThisLaunch?: boolean;
+  readonly theClockTheProcessStartedOn?: number;
+
+  /**
+   Whether the note's record carries no record at all, which is what a wake of `main`'s code leaves behind: it writes none.
+   */
+  readonly theNoteCarriesNoRecord?: boolean;
+
+  /**
+   Whether the note's record names a process and carries no clock of the run before it, which is the reader's probe C.
+   */
+  readonly theRecordCarriesNoRunStart?: boolean;
 
   /**
    Whether the wake's record carries the first launcher's own run start, as every wake of this package writes it.
@@ -1037,7 +1054,7 @@ async function launchThroughTheStandIns({
         'stat',
       ),
       `9001 (${THE_WORK_OF_THE_RUN}) S 1 9001 9001 0 -1 4194560 100 0 0 0 1 0 0 0 20 0 1 0 ${String(
-        (theProcessStartedBeforeThisLaunch ? THE_CLOCK_THE_PROCESS_STARTED_ON : THE_BOOT_CLOCK_OF_THE_FIXTURE) * 100,
+        theClockTheProcessStartedOn * 100,
       )} 20000 1000 18446744073709551615\n`,
     );
     await writeFile(
@@ -1065,24 +1082,33 @@ async function launchThroughTheStandIns({
       { recursive: true, },
     );
     await writeFile(join(noteFolder, 'wake-prompt.md',), 'work you left running is still running',);
-    await writeFile(
-      join(noteFolder, WOKEN_ABOUT_FILE_NAME,),
-      wokenAboutRecordOf({
-        runStartedSecondsAfterBoot: theRecordNamesThisRunStart
-          ? THE_CLOCK_THE_FIRST_LAUNCH_STARTED_ON
-          : THE_BOOT_CLOCK_OF_THE_FIXTURE,
-        processes: [{
-          pid: THE_PID_OF_THE_FIXTURES_PROCESS,
-          command: 'bash',
-          commandHead: 'node --input-type=commonjs -e',
-          ageSeconds: THE_BOOT_CLOCK_OF_THE_FIXTURE - THE_CLOCK_THE_PROCESS_STARTED_ON,
-          unitName: THE_WORK_OF_THE_RUN,
-          startedSecondsAfterBoot: theProcessStartedBeforeThisLaunch
-            ? THE_CLOCK_THE_PROCESS_STARTED_ON
+    // The reader's probe F: a note whose wake wrote no record at all, which is what a launcher running `main`'s code leaves behind,
+    // because `main` writes no such record.
+    if (!theNoteCarriesNoRecord) {
+      await writeFile(
+        join(noteFolder, WOKEN_ABOUT_FILE_NAME,),
+        wokenAboutRecordOf({
+          runStartedSecondsAfterBoot: theRecordNamesThisRunStart
+            ? THE_CLOCK_THE_FIRST_LAUNCH_STARTED_ON
             : THE_BOOT_CLOCK_OF_THE_FIXTURE,
-        },],
-      },),
-    );
+          processes: [{
+            pid: THE_PID_OF_THE_FIXTURES_PROCESS,
+            command: 'bash',
+            commandHead: 'node --input-type=commonjs -e',
+            ageSeconds: THE_BOOT_CLOCK_OF_THE_FIXTURE - theClockTheProcessStartedOn,
+            unitName: THE_WORK_OF_THE_RUN,
+            startedSecondsAfterBoot: theClockTheProcessStartedOn,
+          },],
+        },),
+      );
+      // The reader's probe C: a record that names a process and carries no clock of the run before it.
+      if (theRecordCarriesNoRunStart) {
+        await writeFile(
+          join(noteFolder, WOKEN_ABOUT_FILE_NAME,),
+          `${String(THE_PID_OF_THE_FIXTURES_PROCESS,)} ${String(theClockTheProcessStartedOn,)}\n`,
+        );
+      }
+    }
   }
   /**
    The stand-in Neuralwatt endpoint the launcher reads a flex floor from, which is a server of this test's own so no test reaches
@@ -2237,6 +2263,113 @@ await describe({
         // it may do without starting a second launch.
         expect(answered.stdout,).toContain('the agent was not resumed',);
         expect(answered.stdout,).toContain('worktree kept',);
+      },
+    },),
+    it({
+      name: 'keeps the worktree and the scratch folder of a resumed launch that finds no record of the run first clock',
+      fn: async () => {
+        /**
+         How long the control lets the run last, which no wait after its end may follow.
+         */
+        const WALL_SECONDS_FAR_BEYOND_THE_BOUND = 3_600;
+        await using folder = await makeFolder();
+        /**
+         What a resumed launch is told it is: a wake of an earlier launch of the same run started it.
+         */
+        const A_RESUMED_LAUNCH = '1';
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          withScratchFolder: true,
+          withOwnWorkStillRunning: true,
+          withANoteFromAnEarlierWake: true,
+          // The reader's probe F: the note is there and its wake wrote no record, which is what `main`'s launcher leaves behind.
+          theNoteCarriesNoRecord: true,
+          // The process began under the launcher before this one, so this launch's own clock stands after it.
+          theClockTheProcessStartedOn: THE_CLOCK_THE_PROCESS_STARTED_ON,
+          theRunWorksInAWorktree: true,
+          runEndedOnItsOwnTerms: true,
+          wallSeconds: WALL_SECONDS_FAR_BEYOND_THE_BOUND,
+          graceSeconds: A_GRACE_SHORT_ENOUGH_FOR_A_TEST,
+          patienceSeconds: A_BOUND_THE_CONTROL_NAMES + PATIENCE_SECONDS,
+          environment: { PI_RUN_WAKES: A_RESUMED_LAUNCH, },
+        },);
+        expect(answered.unitWasReached,).toBe(true,);
+        expect(answered.elapsedMilliseconds,).toBeLessThan(A_BOUND_THE_CONTROL_NAMES * 1_000,);
+        // A resumed launch that cannot know when its run began keeps what the run left: no process is called a stranger, the
+        // worktree is kept and nothing is cleared.
+        expect(answered.stdout,).not.toContain('started before this run did');
+        expect(answered.stdout,).not.toContain('worktree remove status');
+        expect(answered.stdout,).not.toContain('is cleared');
+        expect(answered.stdout,).toContain('worktree kept',);
+        expect(answered.scratchFolderHolds,).not.toEqual([],);
+      },
+    },),
+    it({
+      name: 'keeps the worktree and the scratch folder of a resumed launch whose record names a process and no run first clock',
+      fn: async () => {
+        /**
+         How long the control lets the run last, which no wait after its end may follow.
+         */
+        const WALL_SECONDS_FAR_BEYOND_THE_BOUND = 3_600;
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          withScratchFolder: true,
+          withOwnWorkStillRunning: true,
+          withANoteFromAnEarlierWake: true,
+          // The reader's probe C: a record that names a process and carries no clock of the run before it.
+          theRecordCarriesNoRunStart: true,
+          theClockTheProcessStartedOn: THE_CLOCK_THE_PROCESS_STARTED_ON,
+          theRunWorksInAWorktree: true,
+          runEndedOnItsOwnTerms: true,
+          wallSeconds: WALL_SECONDS_FAR_BEYOND_THE_BOUND,
+          graceSeconds: A_GRACE_SHORT_ENOUGH_FOR_A_TEST,
+          patienceSeconds: A_BOUND_THE_CONTROL_NAMES + PATIENCE_SECONDS,
+          environment: { PI_RUN_WAKES: '1', },
+        },);
+        expect(answered.unitWasReached,).toBe(true,);
+        expect(answered.elapsedMilliseconds,).toBeLessThan(A_BOUND_THE_CONTROL_NAMES * 1_000,);
+        expect(answered.stdout,).not.toContain('started before this run did');
+        expect(answered.stdout,).not.toContain('worktree remove status');
+        expect(answered.stdout,).not.toContain('is cleared');
+        expect(answered.stdout,).toContain('worktree kept',);
+        expect(answered.scratchFolderHolds,).not.toEqual([],);
+      },
+    },),
+    it({
+      name: 'reads a process older than the first launch clock as a stranger, and ends the launch as one with no work of its own',
+      fn: async () => {
+        /**
+         How long the control lets the run last, which no wait after its end may follow.
+         */
+        const WALL_SECONDS_FAR_BEYOND_THE_BOUND = 3_600;
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          withScratchFolder: true,
+          withOwnWorkStillRunning: true,
+          withANoteFromAnEarlierWake: true,
+          // A record that carries the first launcher's clock, and a process that began before that clock: no launch of this run began
+          // it, so it is no work of the run in any launch of it.
+          theRecordNamesThisRunStart: true,
+          theClockTheProcessStartedOn: THE_CLOCK_BEFORE_THE_FIRST_CLOCK,
+          theRunWorksInAWorktree: true,
+          runEndedOnItsOwnTerms: true,
+          wallSeconds: WALL_SECONDS_FAR_BEYOND_THE_BOUND,
+          graceSeconds: A_GRACE_SHORT_ENOUGH_FOR_A_TEST,
+          patienceSeconds: A_BOUND_THE_CONTROL_NAMES + PATIENCE_SECONDS,
+          environment: { PI_RUN_WAKES: '1', },
+        },);
+        expect(answered.unitWasReached,).toBe(true,);
+        expect(answered.elapsedMilliseconds,).toBeLessThan(A_BOUND_THE_CONTROL_NAMES * 1_000,);
+        // One line names it, nothing waits for it and nothing wakes the run about it: the launch ends as one with no work of its own
+        // does, so its clean worktree is removed and its scratch folder is cleared.
+        expect(answered.stdout,).toContain('started before this run did');
+        expect(answered.stdout,).toContain('process 9001',);
+        expect(answered.stdout,).not.toContain('waiting for it, then resuming the session');
+        expect(answered.stdout,).not.toContain('has had its one wake and still runs');
+        expect(answered.stdout,).toContain('worktree remove status',);
       },
     },),
     it({
