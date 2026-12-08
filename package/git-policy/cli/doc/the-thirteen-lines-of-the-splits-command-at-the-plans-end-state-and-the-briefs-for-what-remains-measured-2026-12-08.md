@@ -181,7 +181,7 @@ both layout allow lists holding nothing that is tolerated;
 the ledger of unbounded waits empty with its guard standing;
 one program file declaring the byte tests;
 and no re-export outside a folder's `mod.rs`,
-which is every file but that one, a `lib.rs` counted.
+which is every file but that one and counts every `lib.rs`.
 
 ### Round 1, `split-single-item-moves`
 
@@ -296,8 +296,8 @@ which is every file but that one, a `lib.rs` counted.
   the trait `AfterTheStop` and the parameter `after_the_stop`,
   and it counts the crate's Rust sources
   (`roundFour` in `bin/the-crate-split-rounds-left-call-and-byte-readings.ts`).
-  It says on every run that it reads the action as either of the two, and that it does not read that the watcher's signature
-  lost its lock ledger or that its caller sweeps after the stop.
+  It says on every run that it reads the action as either of the two,
+  and that it does not read the watcher's signature or the caller's sweep.
 - At the plan's end state the four declarations stand in program files (`Finished`,
   `NextCommand`,
   `system_attributes`,
@@ -358,12 +358,11 @@ which is every file but that one, a `lib.rs` counted.
   `lib.rs` or `main.rs`,
   so a re-export in a library's root read done.
   The plan says otherwise twice.
-  Its section "Removal of the flat re-exports" says "All go;
+  Its section on removing the flat re-exports (same page,
+  lines 6870 to 6872) says "All go;
   no library `lib.rs` re-exports anything (measured above:
-  a re-export in the root makes the root use the folder)"
-  (`doc/planning/cli-git-source-layout-target-tree.md`,
-  lines 6870 to 6872),
-  and its section on the layout rules says "So every `lib.rs` in the target tree holds only `mod` lines and its top doc,
+  a re-export in the root makes the root use the folder)".
+  Its section on the layout rules says "So every `lib.rs` in the target tree holds only `mod` lines and its top doc,
   with no re-exports" (lines 393 to 394).
   The project's own guard names an index file the same way,
   "the library root `lib.rs` or is named `mod.rs`",
@@ -379,7 +378,8 @@ which is every file but that one, a `lib.rs` counted.
   and it says so on every run.
   `main` holds no `pub use` in the program's `src/lib.rs`,
   in `src/main.rs` or in the one lifted package's `src/lib.rs`,
-  and holds 335 in 35 `mod.rs` files, which stay uncounted,
+  and holds 335 in 35 `mod.rs` files,
+  which stay uncounted,
   so no line of `main` turns.
   A re-export that leaves with a lift's files.
   That is measured and recorded for the first lift:
@@ -652,7 +652,7 @@ and each got a fixture case committed red before its predicate changed:
   and the plan's own record says "The watcher takes the after-stop action its caller builds" (same page,
   "Where each step stands today (2026-11-26)").
   Neither name stands in the plan itself,
-  and its section "The call changes, as signatures" states the change without choosing a spelling,
+  and the plan's section on the call changes chooses no spelling,
   so the line reads the action as either of the two the tree gives it,
   and says on every run that it does not read the watcher's own signature or the caller's sweep.
   A case for each spelling alone is red-free by design and stands in the end-state fixture.
@@ -707,7 +707,8 @@ so those lines now name their limit or read the state the plan asks:
   and the round of 2026-12-08 after it read the plan's two sentences as banning a re-export in every `lib.rs`
   ("no library `lib.rs` re-exports anything",
   line 6871,
-  and "every `lib.rs` in the target tree holds only `mod` lines and its top doc, with no re-exports",
+  and "every `lib.rs` in the target tree holds only `mod` lines and its top doc,
+  with no re-exports",
   lines 393 to 394).
   The line now counts a `pub use` in the program's own `src/lib.rs`,
   in each lifted package's `src/lib.rs` and in `main.rs`,
