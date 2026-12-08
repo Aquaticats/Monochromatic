@@ -7837,6 +7837,73 @@ Every round that changes the crate's Rust and is running when the level goes mer
 Git carries its changes to the renamed files,
 and a file it added under `src/native/` is moved by hand.
 
+### What the split's command reads once a library has left the crate
+
+Decided by the coordinating session at 2026-12-08T02:33:03-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The command that says whether the split is finished releases held work when each of its thirteen lines reads done.
+A merge owner found,
+and a read-only round then checked line by line against the plan's end state,
+that as built it could not get there and could also get there too soon
+(`package/git-policy/cli/doc/`,
+the page on the thirteen lines at the plan's end state,
+dated 2026-12-08).
+
+What cannot read done,
+and is mended by briefs that round wrote:
+
+- round 13 read done only when the program's manifest depends on none of the libraries,
+  where step 11 has it lose the dependencies the libraries took and keep a line for each library it uses;
+- round 5 read library files only inside the program crate,
+  where none stands after the last lift;
+- a library that the placing gives no file read as lifted on a manifest and a source file alone.
+
+A fourth brief builds one fixture tree in the plan's end state on which the command prints thirteen done lines and exits 0,
+and thirteen copies with one fault each on which it does not.
+That is the proof that the end can be reached,
+and reached only there.
+
+What the read-only round left open,
+and the session decides:
+
+- A round of the command that counts a kind of defect reads the crate and the lifted packages.
+  A re-export outside an index file,
+  a file over the line budget,
+  a tolerated finding of the two layout rules and a test wait given no bound are the same defect in a lifted package as in the program,
+  and a count that drops because a file left the crate has not been worked off.
+  So the lines of rounds 2,
+  3,
+  6,
+  9 and 12 follow the files,
+  as round 5's does.
+  There stay thirteen lines.
+  Round 8 is the exception this page already decided:
+  a byte test's site in a lifted library keeps its own line.
+- Each lifted package gets the two layout rules,
+  with allow lists of its own,
+  written by the round that lifts it.
+  A package can then empty its own lists,
+  and a rule of the project is enforced wherever its files stand.
+- The ledger of test waits given no bound,
+  and its guard,
+  stay one,
+  in the program,
+  and the guard reads the lifted packages' sources too.
+  A guard copied into five packages would be five copies of one reader;
+  the answer on controls that read source text already lets a control read a sibling package.
+  A line of the ledger follows its file when the file is lifted.
+- Round 11 also reads that each lifted file stands at the path its placement names inside its package,
+  as round 7 reads it for the program.
+  A lift that wrote its files elsewhere would otherwise leave the tree short of the plan with the command at exit 0.
+
+What this costs,
+stated:
+five more walks for five readings,
+and a line that stays not done for a package until its lists are written,
+which the lift's own round does.
+
 ### A tree-wide rewrite of paths is not held for a file it pushes over the line budget
 
 Decided by the coordinating session at 2026-12-08T01:26:03-05:00,
