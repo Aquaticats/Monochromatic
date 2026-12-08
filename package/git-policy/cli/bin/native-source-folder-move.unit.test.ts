@@ -2836,6 +2836,13 @@ await describe({
             'pub(in crate::split_folder) fn named_from_outside_the_folder() {}',
             '/// A function only its own folder\'s files name.',
             'pub(super) fn named_beside_it() {}',
+            '/// A function another folder writes only as the name of its own item.',
+            'pub(super) fn a_name_another_folder_has_its_own() {}',
+            '/// A type whose restricted field takes the visibility the type ends with.',
+            'pub(crate) struct Carried {',
+            '    /// A field only its own module names today.',
+            '    pub(super) kept_beside_it: u8,',
+            '}',
             '',
           ].join('\n',),
         );
@@ -2890,6 +2897,27 @@ await describe({
           readerFile,
           'utf8',
         );
+        /**
+         A file of the folder that stands still, which writes the same name as one of its own items and never names the
+         moved folder's item of that name.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'reader_folder',
+            'reader_five.rs',
+          ),
+          [
+            '//! The folder that writes a name its own item carries.',
+            '/// The folder\'s own item, whose name the moved folder also carries.',
+            'pub fn a_name_another_folder_has_its_own() {}',
+            '/// Uses its own item only.',
+            'pub fn reader_reads_its_own() { a_name_another_folder_has_its_own(); }',
+            '',
+          ].join('\n',),
+        );
         await writeFile(
           readerFile,
           [
@@ -2912,6 +2940,7 @@ await describe({
         },),).toEqual([
           'src/native/split_folder/beta.rs:5 named_from_the_other_target -> src/native/split_folder/alpha.rs in target_one',
           'src/native/split_folder/beta.rs:7 named_from_outside_the_folder -> src/native/reader_folder/reader.rs in native/reader_folder',
+          'src/native/split_folder/beta.rs:11 a_name_another_folder_has_its_own -> src/native/reader_folder/reader_five.rs in native/reader_folder',
         ],);
         /**
          The moved file, whose two reached items are `pub(crate)` and whose own folder's item stands as it was.
@@ -2929,6 +2958,24 @@ await describe({
         expect(moved,).toContain('pub(crate) fn named_from_the_other_target() {}',);
         expect(moved,).toContain('pub(crate) fn named_from_outside_the_folder() {}',);
         expect(moved,).toContain('pub(super) fn named_beside_it() {}',);
+        /**
+         The item a folder writes only as the name of its own item, which the word rule widens too: that is the upper
+         bound the run takes, and it is printed with its proof so a reader sees the file it counted.
+         */
+        expect(moved,).toContain('pub(crate) fn a_name_another_folder_has_its_own() {}',);
+        expect(report.widened.some(function isTheNameOnly(one): boolean {
+          return one.item === 'a_name_another_folder_has_its_own'
+            && one.usedBy === 'src/native/reader_folder/reader_five.rs';
+        },),).toBe(true,);
+        /**
+         The restricted field, which takes the visibility its type ends with, and the counts the run prints.
+         */
+        expect(moved,).toContain('pub(crate) kept_beside_it: u8,',);
+        expect(report.widening,).toEqual({
+          lines: 3,
+          outsideTests: 3,
+          fields: 1,
+        },);
       },
     },),
 

@@ -103,6 +103,70 @@ export type { SourceLayout, } from './native-source-layout.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 
 /**
+ Every item and field a move widens, and the counts the dry run prints for them.
+
+ @param options - the crate's root and the files the move places
+
+ @returns the items widened, the fields widened and the three counts
+
+ @example
+ ```ts
+ const widening = await wideningOfTheMove({ crateRoot, placements });
+ ```
+ */
+async function wideningOfTheMove({ crateRoot, placements, }: {
+  readonly crateRoot: string;
+  readonly placements: readonly FilePlacement[];
+},): Promise<{
+  readonly widened: readonly Widened[];
+  readonly widenedFields: readonly WidenedField[];
+  readonly widening: { readonly lines: number; readonly outsideTests: number; readonly fields: number; };
+}> {
+  const answer: { readonly widened: readonly Widened[]; readonly fields: readonly WidenedField[]; } = await wideningsOf({
+    crateRoot,
+    placements,
+  },);
+  return {
+    widened: answer.widened,
+    widenedFields: answer.fields,
+    widening: wideningSummaryOf({
+      widened: answer.widened,
+      widenedFields: answer.fields,
+    },),
+  };
+}
+
+/**
+ What a move's widening adds, counted: its lines, how many stand in files only tests compile, and its fields.
+
+ A file only tests compile is read by the crate's own names for one: a file whose name ends in `_tests.rs` or `_test.rs`,
+ or one standing in a folder named `tests`.
+
+ @param options - the items and fields widened
+
+ @returns the three counts the run prints
+
+ @example
+ ```ts
+ const summary = wideningSummaryOf({ widened, widenedFields });
+ ```
+ */
+function wideningSummaryOf({ widened, widenedFields, }: {
+  readonly widened: readonly Widened[];
+  readonly widenedFields: readonly WidenedField[];
+},): { readonly lines: number; readonly outsideTests: number; readonly fields: number; } {
+  return {
+    lines: widened.length,
+    outsideTests: widened.filter(function outsideTests(one): boolean {
+      const at: readonly string[] = one.file.split('/',);
+      const name: string = at.at(-1,) ?? '';
+      return !(name.endsWith('_tests.rs',) || name.endsWith('_test.rs',) || at.includes('tests',));
+    },).length,
+    fields: widenedFields.length,
+  };
+}
+
+/**
  The page that keeps the top docs of the folder indexes the move replaced, under the crate's root.
  */
 const OLD_TOP_DOCS_PAGE = 'doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md';
@@ -168,6 +232,18 @@ export interface AllowListReport {
  One item a move widens from `pub(super)` or `pub(in ...)` to `pub(crate)`, with the user that reaches it from another
  target folder after the move.
  */
+/**
+ One field a move widens, with the type whose visibility it takes.
+ */
+export interface WidenedField {
+  /** The declaring file's path under the crate's root before the move. */
+  readonly file: string;
+  /** The one-based line the field stands on. */
+  readonly line: number;
+  /** The type the field belongs to. */
+  readonly type: string;
+}
+
 export interface Widened {
   /** The declaring file's path under the crate's root before the move. */
   readonly file: string;
@@ -246,6 +322,16 @@ export interface MoveReport {
   readonly formatted: readonly string[];
   /** Every item the move widened, each with the proof that a user reaches it from another target folder. */
   readonly widened: readonly Widened[];
+  /**
+   Every field the move widened, each with the type whose visibility it takes: an upper bound, because a field's users
+   are reached through the value of its type and no path names a field.
+   */
+  readonly widenedFields: readonly WidenedField[];
+  /**
+   What the widening adds: the lines it writes, how many of them stand in files only tests compile, and the fields it
+   widens, which is an upper bound.
+   */
+  readonly widening: { readonly lines: number; readonly outsideTests: number; readonly fields: number; };
   /** The commit the move started from, which every path it writes is put back to when it stops. */
   readonly startCommit: string | undefined;
   /** The check the move ran after writing and before committing, and its exit status. */
@@ -370,6 +456,16 @@ export interface WritePlan {
   readonly removed: readonly string[];
   /** Every item the move widened, each with the proof that a user reaches it from another target folder. */
   readonly widened: readonly Widened[];
+  /**
+   Every field the move widened, each with the type whose visibility it takes: an upper bound, because a field's users
+   are reached through the value of its type and no path names a field.
+   */
+  readonly widenedFields: readonly WidenedField[];
+  /**
+   What the widening adds: the lines it writes, how many of them stand in files only tests compile, and the fields it
+   widens, which is an upper bound.
+   */
+  readonly widening: { readonly lines: number; readonly outsideTests: number; readonly fields: number; };
   /**
    The page the top docs of the indexes a split replaced are appended to, with its new text and what it reports, and
    nothing when this move replaces no index.
@@ -961,10 +1057,10 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
         return `src/${path}`;
       },),
       formatted: [],
-      widened: await wideningsOf({
+      ...(await wideningOfTheMove({
         crateRoot,
         placements: answer.placements,
-      },),
+      },)),
       startCommit: undefined,
       check: undefined,
       commit: undefined,
@@ -1008,6 +1104,12 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
       removed: [],
       formatted: [],
       widened: [],
+      widenedFields: [],
+      widening: {
+        lines: 0,
+        outsideTests: 0,
+        fields: 0,
+      },
       startCommit: undefined,
       check: undefined,
       commit: undefined,
@@ -1109,6 +1211,8 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
       removed: plan.removed,
       formatted,
       widened: plan.widened,
+      widenedFields: plan.widenedFields,
+      widening: plan.widening,
       startCommit,
       check,
       commit: {
@@ -1497,9 +1601,11 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
    */
   const rewritten: RewrittenFile[] = [];
   /**
-   Every item this move widens, with the proof that a user reaches it from another target folder.
+   Every item this move widens, with the proof that a user reaches it from another target folder, and every field it
+   widens with the type whose visibility it takes.
    */
   const widened: Widened[] = [];
+  const widenedFields: WidenedField[] = [];
   /**
    The old and new text of every source file, keyed by the path under the crate's root before the move.
    */
@@ -1567,7 +1673,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
      writes `pub(crate)` and prints.
      */
     if (placedHere !== undefined && path.endsWith('.rs',)) {
-      const widening: { readonly text: string; readonly widened: readonly Widened[]; } = widenedTextOf({
+      const widening: { readonly text: string; readonly widened: readonly Widened[]; readonly fields: readonly WidenedField[]; } = widenedTextOf({
         text: next,
         source: pathUnderCrate,
         placement: placedHere,
@@ -1576,6 +1682,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       },);
       next = widening.text;
       widened.push(...widening.widened,);
+      widenedFields.push(...widening.fields,);
     }
     if (levelTake) {
       next = dropOneParent({
@@ -1788,6 +1895,11 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     splitIndexes: replacedIndexes,
     removed,
     widened,
+    widenedFields,
+    widening: wideningSummaryOf({
+      widened,
+      widenedFields,
+    },),
     oldTopDocs,
   };
 }
@@ -2379,7 +2491,7 @@ async function sourceTextsOf({ crateRoot, }: {
 export async function wideningsOf({ crateRoot, placements, }: {
   readonly crateRoot: string;
   readonly placements: readonly FilePlacement[];
-}): Promise<readonly Widened[]> {
+}): Promise<{ readonly widened: readonly Widened[]; readonly fields: readonly WidenedField[]; }> {
   /**
    Every Rust source of the crate, which a user of an item can stand in.
    */
@@ -2391,6 +2503,7 @@ export async function wideningsOf({ crateRoot, placements, }: {
     return [`src/${placement.source}`, placement.targetFolder,];
   },),);
   const widened: Widened[] = [];
+  const fields: WidenedField[] = [];
   for (const placement of placements) {
     if (!placement.source.endsWith('.rs',)) continue;
     /**
@@ -2398,15 +2511,20 @@ export async function wideningsOf({ crateRoot, placements, }: {
      */
     const text: string | undefined = sources.get(`src/${placement.source}`,);
     if (text === undefined) continue;
-    widened.push(...widenedTextOf({
+    const one = widenedTextOf({
       text,
       source: `src/${placement.source}`,
       placement,
       folderOf,
       oldSourceText: sources,
-    },).widened,);
+    },);
+    widened.push(...one.widened,);
+    fields.push(...one.fields,);
   }
-  return widened;
+  return {
+    widened,
+    fields,
+  };
 }
 
 /**
@@ -2575,7 +2693,7 @@ export function widenedTextOf({ text, source, placement, folderOf, oldSourceText
   readonly placement: FilePlacement;
   readonly folderOf: ReadonlyMap<string, string>;
   readonly oldSourceText: ReadonlyMap<string, string>;
-}): { readonly text: string; readonly widened: readonly Widened[]; } {
+}): { readonly text: string; readonly widened: readonly Widened[]; readonly fields: readonly WidenedField[]; } {
   /**
    The file's own text before the rewrite, which the declarations and their users are read from.
    */
@@ -2584,7 +2702,7 @@ export function widenedTextOf({ text, source, placement, folderOf, oldSourceText
    The items this file declares narrowly.
    */
   const narrow: readonly { readonly line: number; readonly item: string; }[] = narrowItemsOf({ text: before, },);
-  if (narrow.length === 0) return { text, widened: [], };
+  if (narrow.length === 0) return { text, widened: [], fields: [], };
   /**
    The text's own lines, which a widened declaration is written on the line it stood on.
    */
@@ -2622,11 +2740,88 @@ export function widenedTextOf({ text, source, placement, folderOf, oldSourceText
       folder: user.folder,
     },);
   }
-  if (widened.length === 0) return { text, widened: [], };
+  /**
+   Every restricted field of a type this file writes `pub(crate)`, which takes that visibility too: a field is reached
+   through the value of its type and no path names it, and after a move `super` is another module, so a user landing in
+   another target folder would lose the field. A type that keeps a narrower visibility keeps its fields.
+   */
+  const fields: WidenedField[] = [];
+  const widenedNames: ReadonlySet<string> = new Set(widened.map(function nameOf(one): string {
+    return one.item;
+  },),);
+  for (const field of restrictedFieldsOf({ text: before, },)) {
+    /**
+     Whether the type the field belongs to is `pub(crate)` or wider: the one this rule widened, and the one the file
+     already writes so. A type that keeps a narrower visibility keeps its fields.
+     */
+    const typeIsWide: boolean = widenedNames.has(field.type,)
+      || field.typeVisibility === 'pub(crate)'
+      || field.typeVisibility === 'pub';
+    if (!typeIsWide) continue;
+    const at: number = field.line - 1;
+    const line: string | undefined = lines[at];
+    if (line === undefined) continue;
+    lines[at] = line.replace(/pub\(\s*(?:super|crate|in\s+[^)]*)\)/u, 'pub(crate)',);
+    if (lines[at] === line) continue;
+    fields.push({
+      file: source,
+      line: field.line,
+      type: field.type,
+    },);
+  }
+  if (widened.length === 0 && fields.length === 0) return { text, widened: [], fields: [], };
   return {
     text: lines.join('\n',),
     widened,
+    fields,
   };
+}
+
+/**
+ Every restricted field of one text, with the type it belongs to.
+
+ @param options - the file's text
+
+ @returns each field a `pub(super)`, `pub(crate)` or `pub(in ...)` restricts, with its type
+
+ @example
+ ```ts
+ restrictedFieldsOf({ text: 'pub(crate) struct Kept {\n    pub(super) field: u8,\n}' });
+ ```
+ */
+function restrictedFieldsOf({ text, }: {
+  readonly text: string;
+},): readonly { readonly line: number; readonly field: string; readonly type: string; readonly typeVisibility: string; }[] {
+  /**
+   A type a field can belong to, with the visibility the line gives it.
+   */
+  const aType: RegExp = /^(?<visibility>pub(?:\([^)]*\))?\s+)?(?:struct|enum|union)\s+(?<type>[A-Za-z_][A-Za-z0-9_]*)/u;
+  /**
+   A field, with the visibility that restricts it.
+   */
+  const aField: RegExp = /^\s+pub\(\s*(?:super|crate|in\s+[^)]*)\)\s+(?<field>[A-Za-z_][A-Za-z0-9_]*)\s*:/u;
+  const fields: { readonly line: number; readonly field: string; readonly type: string; readonly typeVisibility: string; }[] = [];
+  /**
+   The type the walk stands in, and the visibility that type is written with.
+   */
+  let type = '';
+  let typeVisibility = '';
+  for (const [at, line,] of text.split('\n',).entries()) {
+    const typeHere = aType.exec(line,);
+    if (typeHere !== null) {
+      type = typeHere.groups?.['type'] ?? '';
+      typeVisibility = (typeHere.groups?.['visibility'] ?? '').trim();
+    }
+    const fieldHere = aField.exec(line,);
+    if (fieldHere === null || type === '') continue;
+    fields.push({
+      line: at + 1,
+      field: fieldHere.groups?.['field'] ?? '',
+      type,
+      typeVisibility,
+    },);
+  }
+  return fields;
 }
 
 /**

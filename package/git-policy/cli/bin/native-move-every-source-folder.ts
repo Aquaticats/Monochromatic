@@ -493,6 +493,8 @@ function printSweep({
     for (const placement of report.placements) console.log(`  ${placement.target} <- ${placement.source} (${placement.rule})`,);
     for (const refused of report.refused) console.log(`  REFUSED ${refused.message}`,);
     for (const wide of report.widened) console.log(`  widened ${wide.file}:${String(wide.line,)} ${wide.item} to pub(crate): used by ${wide.usedBy} in ${wide.folder}`,);
+    console.log(`  widened ${String(report.widening.lines,)} lines, ${String(report.widening.outsideTests,)} of them outside tests`,);
+    console.log(`  widened fields: ${String(report.widening.fields,)} (an upper bound: a field's users are reached through the value of its type, not by a path)`,);
     if (report.levelTake !== undefined) console.log(`  level take: the source root's own level goes, and ${String(report.levelTake.entries,)} entries move up with it`,);
     if (report.commit !== undefined) console.log(`  committed ${report.commit.hash}: ${String(report.commit.paths.length,)} paths`,);
   }
