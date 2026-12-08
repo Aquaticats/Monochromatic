@@ -456,7 +456,7 @@ fn a_base_lockfile_the_read_did_not_answer_for_is_not_read_as_an_absent_one() {
     // What: `unreadable_line` is the head of the line the run printed for that read, built from the lead the crate itself prints.
     // Why: a line typed here in full could drift from the one the crate prints, and this control would then judge words nothing prints.
     let unreadable_line: String = format!(
-        "{WARNING_LEAD}the lockfile of the verification base could not be read for `the-base:package/a/one/Cargo.lock`"
+        "{WARNING_LEAD}the lockfile of the verification base could not be read for `the-base:./package/a/one/Cargo.lock`"
     );
     // Macro `assert!`: builds or prints text (or a list) from a template.
     assert!(
