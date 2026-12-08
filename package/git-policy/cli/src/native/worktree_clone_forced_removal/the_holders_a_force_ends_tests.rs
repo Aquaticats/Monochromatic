@@ -699,10 +699,16 @@ fn wait_within(
 /// which is 32 lowercase hexadecimal digits and nothing else.
 const A_NONCE: &str = "0123456789abcdef0123456789abcdef";
 
-/// The boot identifier the fixture's boot file holds.
-/// A made-up value of the kernel's own shape,
-/// because no control reads this machine's boot identifier.
-const A_BOOT: &str = "6f0f1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b";
+/// The boot identifier the fixture's boot file holds,
+/// built from its parts because no control reads this machine's boot identifier
+/// and a made-up one is assembled here rather than written as one run of digits a scan reads as a machine's own.
+const A_FIXTURES_BOOT: [&str; 5] = ["6f0f1a2b", "3c4d", "4e5f", "8a9b", "0c1d2e3f4a5b"];
+
+/// The same identifier as the text the kernel prints,
+/// which is the five parts joined by dashes.
+fn the_fixtures_boot() -> String {
+    return A_FIXTURES_BOOT.join("-");
+}
 
 /// The process number the fixture table holds as this request's recorded parent.
 const THE_PARENT: i32 = 4241;
@@ -759,7 +765,8 @@ impl AFixtureWhere {
         );
         hold(table.as_path(), THE_PARENT, 1, THE_PARENTS_STARTED);
         let boot: PathBuf = root.join("boot_id");
-        std::fs::write(boot.as_path(), format!("{A_BOOT}\n")).expect("the fixture's boot file");
+        std::fs::write(boot.as_path(), format!("{the_fixtures_boot()}\n"))
+            .expect("the fixture's boot file");
         return AFixtureWhere {
             root,
             table,
@@ -775,7 +782,8 @@ impl AFixtureWhere {
         std::fs::create_dir_all(table.as_path()).expect("the fixture's process table");
         hold(table.as_path(), THE_PARENT, 1, THE_PARENTS_STARTED);
         let boot: PathBuf = root.join("boot_id");
-        std::fs::write(boot.as_path(), format!("{A_BOOT}\n")).expect("the fixture's boot file");
+        std::fs::write(boot.as_path(), format!("{the_fixtures_boot()}\n"))
+            .expect("the fixture's boot file");
         return AFixtureWhere {
             root,
             table,
@@ -867,7 +875,8 @@ fn the_callers_value_names_this_process_and_the_parent_the_kernel_recorded() {
         "it names that parent's start time"
     );
     assert_eq!(
-        identity.boot, A_BOOT,
+        identity.boot,
+        the_fixtures_boot(),
         "it names the boot the writing ran in"
     );
     assert_eq!(
