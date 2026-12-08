@@ -40,8 +40,8 @@ extends = "lint:types"
 # for the sources it is asked about: against the copy a fresh worktree came with, this task failed with
 # `src/file-io.unit.test.ts(23,3): error TS2305: Module '"../dist/final/neutral/index.mjs"' has no exported member
 # 'isFileStateEqual'` (issue 6707). `build:js:browser` is the task that writes the neutral bundle, named here instead of
-# `build:js:node` because this package builds no node bundle.
-depends = ["build:js:browser"]
+# `build:js:node` because this package builds no node bundle, and a caller that needs it fresh runs `buildAndLint:types`,
+# whose `build` reaches `build:js:browser` through `build:js`; this check builds nothing itself.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"
