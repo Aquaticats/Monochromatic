@@ -54,6 +54,12 @@ a list the comment does not close takes nothing from the code after it,
 so the real `use` after such a comment reads as itself;
 a list a line comment opens ends with that comment's own lines,
 and a list a block comment opens ends at the characters that close it.
+A comment marker a literal writes opens no comment,
+of either kind:
+a `/*` inside a text literal,
+a raw text literal,
+a byte text literal or a character literal opens no block comment,
+and a `//` inside one of them opens no line comment.
 Rust lets a block comment hold another,
 and the reading follows that nesting:
 `/* a /* b */ c */` ends at the second pair of characters,
@@ -185,16 +191,9 @@ which is why the count fell from 53 to 49 when the subject of a sidecar came fro
   a comment that names `crate::thing` is counted,
   because a reading that skipped comments would count the same use in one file and nothing of it in another.
   Nineteen `crate::` and five `super::` mentions of the library files stand on a comment line.
-- A string literal's own text:
-  a `/*` a string writes opens a block comment to this reading,
-  and a `//` inside a string ends a line comment,
-  because the reading asks the text and never the compiler.
-  Four of the crate's 4,572 source files hold one:
-  a fixture's `.gitattributes` text writes `/*.md merge=union`,
-  and the comment the reading takes from that marker runs to the next `*/` the file writes.
-  No list of those files stands inside one,
-  so no path of the tree is read short by it,
-  and a file that wrote a `use` list across such a marker would have that list read to the marker.
+  A path a literal writes is read as any other path,
+  which is what the reading has always done:
+  the walk of literals decides which text is a comment and nothing about which text holds a path.
 - A path whose names a line break separates:
   `super::` and the name after it are read on one line,
   which is how rustfmt writes them;

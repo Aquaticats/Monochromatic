@@ -12,8 +12,8 @@
  */
 import { isNameCharacter, } from './the-crate-split-rounds-left-lines.ts';
 import {
-  type BlockCommentSpan,
-  blockCommentsIn,
+  type NonCodePiece,
+  nonCodePiecesIn,
 } from './the-crate-split-rounds-left-comments-of-a-text.ts';
 import { braceListFrom, } from './the-crate-split-rounds-left-entries-in-a-brace-list.ts';
 import {
@@ -228,25 +228,25 @@ function* beginningsIn({ text, }: {
 
  @param beginning - the word the path begins with
 
- @param spans - every block comment of the text, in the order the text writes them
+ @param pieces - every piece of the text that is not code, in the order the text writes them
 
  @returns the paths this one place writes, and where to go on reading
 
  @example
  ```ts
- const read = onePathFrom({ text: 'super::{a, b}', at: 0, beginning: 'super', spans: [] });
+ const read = onePathFrom({ text: 'super::{a, b}', at: 0, beginning: 'super', pieces: [] });
  ```
  */
 function onePathFrom({
   text,
   at,
   beginning,
-  spans,
+  pieces,
 }: {
   readonly text: string;
   readonly at: number;
   readonly beginning: PathBeginning;
-  readonly spans: readonly BlockCommentSpan[];
+  readonly pieces: readonly NonCodePiece[];
 },): {
   readonly paths: readonly PathInText[];
   readonly end: number
@@ -306,7 +306,7 @@ function onePathFrom({
   const list = braceListFrom({
     text,
     at: end,
-    spans,
+    pieces,
   },);
   return {
     paths: list.entries
@@ -349,9 +349,9 @@ export function pathsIn({ text, }: {
    */
   const paths: PathInText[] = [];
   /**
-   Every block comment the text writes, read once so that no list's own reading walks the text again.
+   Every literal and every comment the text writes, read once so that no list's own reading walks the text again.
    */
-  const spans = blockCommentsIn({ text, },);
+  const pieces = nonCodePiecesIn({ text, },);
   /**
    Where the reading stands in the text: a beginning before this place was an entry of a brace list already read.
    */
@@ -366,7 +366,7 @@ export function pathsIn({ text, }: {
       text,
       at: found.at,
       beginning: found.beginning,
-      spans,
+      pieces,
     },);
     paths.push(...read.paths,);
     skip.until = read.end;

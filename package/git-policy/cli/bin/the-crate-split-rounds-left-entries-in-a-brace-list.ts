@@ -36,11 +36,11 @@ import {
   namesFrom,
 } from './the-crate-split-rounds-left-path-characters.ts';
 import {
-  type BlockCommentSpan,
   blockCommentEndOf,
   type CommentKind,
   commentHeldAt,
   isTheCommentsMargin,
+  type NonCodePiece,
 } from './the-crate-split-rounds-left-comments-of-a-text.ts';
 
 /**
@@ -350,23 +350,23 @@ function entriesWithin({
 
  @param at - the place the brace list's opening brace stands at
 
- @param spans - every block comment of the text, in the order the text writes them
+ @param pieces - every piece of the text that is not code, in the order the text writes them
 
  @returns the names of each entry, and the place the list ends at
 
  @example
  ```ts
- const read = braceListFrom({ text: '{Alpha, bravo::Zulu}', at: 0, spans: [] });
+ const read = braceListFrom({ text: '{Alpha, bravo::Zulu}', at: 0, pieces: [] });
  ```
  */
 export function braceListFrom({
   text,
   at,
-  spans,
+  pieces,
 }: {
   readonly text: string;
   readonly at: number;
-  readonly spans: readonly BlockCommentSpan[];
+  readonly pieces: readonly NonCodePiece[];
 },): {
   readonly entries: readonly (readonly string[])[];
   readonly end: number
@@ -377,7 +377,7 @@ export function braceListFrom({
   const held = commentHeldAt({
     text,
     at,
-    spans,
+    pieces,
   },);
   /**
    The entries the list writes, and where the list itself ends, which is the end of the comment holding it.

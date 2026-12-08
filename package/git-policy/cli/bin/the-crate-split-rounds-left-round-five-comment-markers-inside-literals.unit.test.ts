@@ -58,7 +58,7 @@ await describe({
     it({
       name: 'round 5 reads a list after a comment marker a text literal writes, and the glob entry the list writes',
       timeout: CASE_TIMEOUT_MS,
-      fn() {
+      async fn() {
         expect(readPaths({
           text: 'let s = "/*";\nuse crate::a::{\n    B,\n    *,\n};\n',
         },),).toEqual([
@@ -71,7 +71,7 @@ await describe({
     it({
       name: 'round 5 reads an entry after a comment marker a text literal writes and a line comment that seems to cut it off',
       timeout: CASE_TIMEOUT_MS,
-      fn() {
+      async fn() {
         expect(readPaths({
           text: 'let s = "/*";\nuse crate::a::{B,\n    // note */\n    C};\n',
         },),).toEqual([
@@ -84,7 +84,7 @@ await describe({
     it({
       name: 'round 5 reads every entry of a list whose line writes a `//` inside a text literal',
       timeout: CASE_TIMEOUT_MS,
-      fn() {
+      async fn() {
         expect(readPaths({
           text: 'let s = "//"; use crate::a::{B,\n    C};\n',
         },),).toEqual([
@@ -97,7 +97,7 @@ await describe({
     it({
       name: 'round 5 reads a list after a `/*` a raw text literal with hashes writes, and the glob entry the list writes',
       timeout: CASE_TIMEOUT_MS,
-      fn() {
+      async fn() {
         expect(readPaths({
           text: 'let s = r#"/* "#;\nuse crate::a::{\n    B,\n    *,\n};\n/* a note */\n',
         },),).toEqual([
@@ -114,7 +114,7 @@ await describe({
     it({
       name: 'guard: round 5 reads a real use after a lifetime context and a block comment that holds a quote',
       timeout: CASE_TIMEOUT_MS,
-      fn() {
+      async fn() {
         expect(readPaths({
           text: 'fn f<\'a>(x: &\'a str) -> char { \'q\' }\n/* a note with a \' in it */\nuse crate::b::TWO;\n',
         },),).toEqual(['crate::b::TWO',],);
@@ -124,7 +124,7 @@ await describe({
     it({
       name: 'guard: round 5 reads a real use after a comment marker a text literal writes and never closes',
       timeout: CASE_TIMEOUT_MS,
-      fn() {
+      async fn() {
         expect(readPaths({
           text: 'let s = "/*";\nuse crate::b::TWO;\n',
         },),).toEqual(['crate::b::TWO',],);

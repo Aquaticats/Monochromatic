@@ -7,9 +7,15 @@
  block comment ends at the characters that close it. Rust lets a block comment hold another, so a block comment ends where
  its own nesting says rather than at the first characters that close one.
 
+ A comment marker a literal writes opens no comment of either kind, so the walk here takes turns with the reader of
+ literals in `the-crate-split-loops-source-literals.ts`: at each place it asks which of the two begins there, a literal or a
+ comment, and the one it finds is passed over whole, so a quote inside a comment opens no literal and a marker inside a
+ literal opens no comment.
+
  The characters a comment is written with stand in `the-crate-split-rounds-left-path-characters.ts`, and the reading that
  asks this file stands in `the-crate-split-rounds-left-entries-in-a-brace-list.ts`.
  */
+import { afterLiteral, } from './the-crate-split-loops-source-literals.ts';
 import {
   BLOCK_COMMENT,
   BLOCK_COMMENT_END,
@@ -29,14 +35,22 @@ import {
 export type CommentKind = 'none' | 'line' | 'block';
 
 /**
- One block comment of a text: where the characters that open it stand, and where the characters that close it stand.
-
- `end` is the place the closing characters begin, which is where the comment's own text ends, and it is the text's own end
- for a comment the text never closes.
+ What one piece of a text that is not code is: a literal, a line comment, or a block comment.
  */
-export type BlockCommentSpan = {
+export type NonCodeKind = 'literal' | 'line' | 'block';
+
+/**
+ One piece of a text that is not code: where it stands, where its own text ends, and where the text goes on after it.
+
+ `end` is where the piece's own text ends: a block comment's closing characters begin there, a line comment's line ends
+ there, and a literal's closing quote stands there. `after` is where the reading goes on, which is past a block comment's
+ closing characters and the same place as `end` for the other two. A piece the text never closes ends at the text's own end.
+ */
+export type NonCodePiece = {
+  readonly kind: NonCodeKind;
   readonly start: number;
   readonly end: number;
+  readonly after: number;
 };
 
 /**
@@ -95,29 +109,31 @@ export function blockCommentEndOf({
 }
 
 /**
- Every block comment one text writes, in the order it writes them, each ending where its own nesting says.
+ Every piece of one text that is not code, in the order the text writes them: its literals, its line comments and its block
+ comments.
 
- The walk takes one pass over the text: a line comment is passed over whole, because a block comment's characters inside one
- open nothing, and a block comment is passed over whole, so a block comment inside another is read as that one's own text.
+ The walk takes one pass over the text and asks each place which of the two readers begins there. A piece is then passed over
+ whole, so the two readers take turns as Rust's own tokens do: a quote inside a comment opens no literal, a comment marker
+ inside a literal opens no comment, and a block comment inside another is the outer one's own text.
 
  @param text - the text to read
 
- @returns one span for each block comment, in the order the text writes them
+ @returns one piece for each literal and each comment, in the order the text writes them
 
  @example
  ```ts
- const spans = blockCommentsIn({ text: '/* one *\/ let a = 1; /* two *\/' });
+ const pieces = nonCodePiecesIn({ text: 'let s = "/*"; /* one *\/ // two' });
  ```
  */
-export function blockCommentsIn({
+export function nonCodePiecesIn({
   text,
 }: {
   readonly text: string;
-},): readonly BlockCommentSpan[] {
+},): readonly NonCodePiece[] {
   /**
-   The spans found so far.
+   The pieces found so far.
    */
-  const spans: BlockCommentSpan[] = [];
+  const pieces: NonCodePiece[] = [];
   /**
    Where the walk has reached.
    */
@@ -134,7 +150,17 @@ export function blockCommentsIn({
         LINE_END,
         walk.at,
       );
-      walk.at = end === (-1) ? text.length : end;
+      /**
+       Where that line ends, and the text's own end when no line break follows it.
+       */
+      const lineEnd = end === (-1) ? text.length : end;
+      pieces.push({
+        kind: 'line',
+        start: walk.at,
+        end: lineEnd,
+        after: lineEnd,
+      },);
+      walk.at = lineEnd;
       continue;
     }
     if (text.startsWith(
@@ -148,122 +174,156 @@ export function blockCommentsIn({
         text,
         open: walk.at,
       },);
-      spans.push({
-        start: walk.at,
-        end,
-      },);
       /**
        Where the walk goes on, which is past the characters that close the comment, and the text's own end for one it never
        closes.
        */
-      walk.at = end === text.length ? text.length : end + BLOCK_COMMENT_END.length;
+      const after = end === text.length ? text.length : end + BLOCK_COMMENT_END.length;
+      pieces.push({
+        kind: 'block',
+        start: walk.at,
+        end,
+        after,
+      },);
+      walk.at = after;
+      continue;
+    }
+    /**
+     The place after the literal that begins here, and nothing when no literal begins here.
+     */
+    const literal = afterLiteral({
+      text,
+      at: walk.at,
+    },);
+    if (literal.after !== undefined) {
+      pieces.push({
+        kind: 'literal',
+        start: walk.at,
+        end: literal.after,
+        after: literal.after,
+      },);
+      walk.at = literal.after;
       continue;
     }
     walk.at += 1;
   }
-  return spans;
+  return pieces;
 }
 
 /**
  Where a line comment that holds one place ends, with the comment lines that continue it.
 
- The caller asks this only once it has read that a line comment holds the place, so this answers where the run of comment
- lines ends and nothing about which kind of comment holds it.
+ A line continues the run when the first thing the line holds is a line comment of its own: a `//` a literal writes is no
+ comment, so it continues nothing.
 
  @param text - the text to read
 
- @param at - the place the line comment holds
+ @param pieces - every piece of the text that is not code, in the order the text writes them
+
+ @param index - the index of the line comment the place stands in
 
  @returns where the run of comment lines ends
 
  @example
  ```ts
- const end = lineCommentRunEnd({ text: '// a {list,\n//   and its close};', at: 7 });
+ const end = lineCommentRunEnd({ text: '// a {list,\n//   and its close};', pieces, index: 0 });
  ```
  */
 function lineCommentRunEnd({
   text,
-  at,
+  pieces,
+  index,
 }: {
   readonly text: string;
-  readonly at: number;
+  readonly pieces: readonly NonCodePiece[];
+  readonly index: number;
 },): number {
   /**
-   Where the line that holds the place ends.
+   The line comment the place stands in.
    */
-  const firstEnd = text.indexOf(
-    LINE_END,
-    at,
-  );
+  const standing = pieces.at(index,);
   /**
-   The run's own end, from the line the place stands on.
+   Where the run has reached: the end of that comment's line, and the piece the text writes after it.
    */
-  const run = { end: firstEnd === (-1) ? text.length : firstEnd, };
-  while (run.end < text.length) {
+  const run = {
+    end: standing === undefined ? text.length : standing.end,
+    next: index + 1,
+  };
+  while ((run.next < pieces.length) && (run.end < text.length)) {
     /**
-     Where the line after the run begins.
+     The first piece the text writes after the line the run ends on.
      */
-    const nextStart = run.end + 1;
+    const piece = pieces.at(run.next,);
+    if (piece === undefined)
+      break;
     /**
-     Where that line ends.
+     What stands between the line's own start and that piece, which is space when the line begins with the comment.
      */
-    const nextEnd = text.indexOf(
-      LINE_END,
-      nextStart,
+    const gap = text.slice(
+      run.end + 1,
+      piece.start,
     );
-    if (!text.slice(
-      nextStart,
-      nextEnd === (-1) ? text.length : nextEnd,
-    )
-      .trimStart()
-      .startsWith(LINE_COMMENT,))
+    if (piece.kind !== 'line')
       break;
-    if (nextEnd === (-1)) {
-      run.end = text.length;
+    if (gap.includes(LINE_END,))
       break;
-    }
-    run.end = nextEnd;
+    if (gap.trim() !== '')
+      break;
+    run.end = piece.end;
+    run.next += 1;
   }
   return run.end;
 }
 
 /**
- Which comment one place of a text stands in, and where that comment ends.
+ The answer for a place no comment holds: no comment of either kind, and the text's own end as the place the reading of a
+ list goes no further than.
 
- A block comment is asked first, because a line comment's own characters inside one open nothing, and a place that no block
- comment holds is asked of the line it stands on.
+ A place inside a literal is such a place, because a comment marker a literal writes opens no comment.
 
  @param text - the text to read
 
- @param at - the place to ask about
-
- @param spans - every block comment of the text, in the order the text writes them
-
- @returns which kind of comment holds that place, and where that comment ends
+ @returns no kind of comment, and the text's end
 
  @example
  ```ts
- const held = commentHeldAt({ text: '/* a {list, *\/ use crate::a::B;', at: 6, spans });
+ const none = noCommentHoldsIt({ text: 'use crate::a::B;' });
  ```
  */
-export function commentHeldAt({
-  text,
-  at,
-  spans,
-}: {
+function noCommentHoldsIt({ text, }: {
   readonly text: string;
-  readonly at: number;
-  readonly spans: readonly BlockCommentSpan[];
 },): {
   readonly kind: CommentKind;
   readonly end: number
 } {
+  return {
+    kind: 'none',
+    end: text.length,
+  };
+}
+
+/**
+ The index of the piece written last before one place, which is the only piece that can hold it.
+
+ @param pieces - every piece of the text that is not code, in the order the text writes them
+
+ @param at - the place to ask about
+
+ @returns that piece's index, and -1 when no piece stands before the place
+ */
+function pieceIndexBefore({
+  pieces,
+  at,
+}: {
+  readonly pieces: readonly NonCodePiece[];
+  readonly at: number;
+},): number {
   /**
-   The bounds the search for the place has closed to, from the first span to one place past the last of them.
+   The bounds the search for the place has closed to, from the first piece to one place past the last of them.
    */
   const search = {
     low: 0,
-    high: spans.length,
+    high: pieces.length,
   };
   while (search.low < search.high) {
     /**
@@ -271,45 +331,75 @@ export function commentHeldAt({
      */
     const middle = Math.floor((search.low + search.high) / 2,);
     /**
-     The span written at that place.
+     The piece written at that place.
      */
-    const standing = spans.at(middle,);
+    const standing = pieces.at(middle,);
     if ((standing !== undefined) && (standing.start < at))
       search.low = middle + 1;
     else
       search.high = middle;
   }
+  return search.low - 1;
+}
+
+/**
+ Which comment one place of a text stands in, and where that comment ends.
+
+ A block comment is asked first, because a line comment's own characters inside one open nothing, and a place that no block
+ comment holds is asked of the line it stands on: a `//` a literal writes opens no comment, so only a line comment the walk
+ found counts.
+
+ @param text - the text to read
+
+ @param at - the place to ask about
+
+ @param pieces - every piece of the text that is not code, in the order the text writes them
+
+ @returns which kind of comment holds that place, and where that comment ends
+
+ @example
+ ```ts
+ const held = commentHeldAt({ text: '/* a {list, *\/ use crate::a::B;', at: 6, pieces });
+ ```
+ */
+export function commentHeldAt({
+  text,
+  at,
+  pieces,
+}: {
+  readonly text: string;
+  readonly at: number;
+  readonly pieces: readonly NonCodePiece[];
+},): {
+  readonly kind: CommentKind;
+  readonly end: number
+} {
   /**
-   The span written last before the place, which is the only one that can hold it, and nothing when the search found no
-   span before the place at all.
+   The index of the piece written last before the place, which is the only one that can hold it.
    */
-  const before = search.low < 1 ? undefined : spans.at(search.low - 1,);
-  if ((before !== undefined) && (at < before.end))
-    return {
+  const index = pieceIndexBefore({
+    pieces,
+    at,
+  },);
+  /**
+   That piece itself.
+   */
+  const before = index < 0 ? undefined : pieces.at(index,);
+  if (before === undefined)
+    return noCommentHoldsIt({ text, },);
+  if (before.kind === 'block')
+    return at < before.end ? {
       kind: 'block',
       end: before.end,
-    };
-  /**
-   Where the line the place stands on begins.
-   */
-  const lineStart = text.lastIndexOf(
-    LINE_END,
-    at - 1,
-  ) + 1;
-  if (!text.slice(
-    lineStart,
-    at,
-  )
-    .includes(LINE_COMMENT,))
-    return {
-      kind: 'none',
-      end: text.length,
-    };
+    } : noCommentHoldsIt({ text, },);
+  if ((before.kind !== 'line') || (at >= before.end))
+    return noCommentHoldsIt({ text, },);
   return {
     kind: 'line',
     end: lineCommentRunEnd({
       text,
-      at,
+      pieces,
+      index,
     },),
   };
 }
