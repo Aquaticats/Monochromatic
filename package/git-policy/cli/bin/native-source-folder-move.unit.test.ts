@@ -57,6 +57,9 @@ const FIXTURE_DATA = {
       second_module: ['cli', 'target_folder', 'second_module',],
       alpha: ['cli', 'target_one', 'alpha',],
       beta: ['cli', 'target_two', 'beta',],
+      gamma: ['cli', 'target_two', 'the_gamma',],
+      alpha_arm: ['cli', 'target_one', 'alpha_arm',],
+      standing_module: ['cli', 'target_two', 'standing_module',],
       a_module_of_a_folded_crate: ['a_folded_crate', 'a_folded_folder', 'a_module_of_a_folded_crate',],
       other: ['cli', 'the_notes', 'other',],
       sorts_after: ['cli', 'the_notes', 'sorts_after',],
@@ -108,9 +111,9 @@ const FIXTURE_GROUP = {
     a_folded_shelf: { kind: 'group', purpose: "The fixture's shelf that holds a folded library's folder.", children: ['a_folded_folder',], },
   },
   target_folders: {
-    'cli/target_folder': { crate: 'cli', folder: 'target_folder', stands_under: 'target_folder', why: 'The fixture keeps this folder as an entry of one folder.', },
-    'cli/target_one': { crate: 'cli', folder: 'target_one', stands_under: 'target_one', why: 'The fixture keeps this folder as an entry of one folder.', },
-    'cli/target_two': { crate: 'cli', folder: 'target_two', stands_under: 'target_two', why: 'The fixture keeps this folder as an entry of one folder.', },
+    'cli/target_folder': { crate: 'cli', folder: 'target_folder', stands_under: 'target_folder', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The fixture folder the one-target cases move into.', },
+    'cli/target_one': { crate: 'cli', folder: 'target_one', stands_under: 'target_one', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The first target folder of the fixture\'s split folder.', },
+    'cli/target_two': { crate: 'cli', folder: 'target_two', stands_under: 'target_two', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The second target folder of the fixture\'s split folder.', },
     'cli/the_notes': { crate: 'cli', folder: 'the_notes', stands_under: 'the_notes', why: 'The fixture keeps this folder as an entry of one folder.', },
     'cli/a_group_folder': { crate: 'cli', folder: 'a_group_folder', stands_under: 'a_group_of_two_folders', why: 'The fixture puts this folder in its group of two folders.', },
     'a_lifted_crate/a_lifted_folder': { crate: 'a_lifted_crate', folder: 'a_lifted_folder', stands_under: 'a_lifted_crate', why: "The lifted library's folders stand under its own spelled folder.", },
@@ -121,6 +124,51 @@ const FIXTURE_GROUP = {
     a_folded_crate: { spelled_as: 'a_folded_crate', stands: 'folded into the program', holds_target_folders: true, why: 'The fixture folds this crate into the program.', },
   },
 };
+
+/**
+ The split folder's own index, which no one target folder can hold whole.
+
+ It writes its `What:`/`Why:` paragraph, the marker and its list, a fence, two `mod` lines, one of them declared by a
+ `#[path]` of its own with a doc and an attribute above it, and a `pub use` item with an alias that names an item the
+ module carries under another name.
+ */
+const SPLIT_FOLDER_INDEX = [
+  '//! What:',
+  '//!  The fixture\'s folder whose files go to two target folders.',
+  '//! Why:',
+  '//!  A folder no one target folder holds, so its index is split in two.',
+  '//!',
+  '//! Files in this folder,',
+  '//! each using only files listed before it:',
+  '//!',
+  '//! - `beta.rs`:',
+  '//!   the beta module, which goes to the second target.',
+  '//! - `gamma.rs`:',
+  '//!   the gamma module, which takes another name in its target folder.',
+  '//! - `alpha.rs`:',
+  '//!   the alpha module, which goes to the first target.',
+  '//! - `alpha_arm.rs`:',
+  '//!   the arm the index declares by a path of its own.',
+  '//!',
+  '//! In TS you\'d write (pseudocode):',
+  '//! ```ts',
+  '//! // import { alpha } from \'./split_folder/index.ts\'',
+  '//! ```',
+  'pub mod beta;',
+  'pub mod gamma;',
+  '',
+  '/// The arm the fixture\'s index declares by a path of its own, which the move renames with it.',
+  '#[cfg(test)]',
+  '#[path = "alpha_arm.rs"]',
+  'pub(crate) mod extra_alpha;',
+  '',
+  'pub mod alpha;',
+  '',
+  'pub use alpha::alpha;',
+  '',
+  'pub use gamma::the_window as the_split_window;',
+  '',
+].join('\n',);
 
 /**
  One fixture crate and the paths a move of one of its folders reads.
@@ -509,6 +557,25 @@ path = "src/native/main.rs"
       '',
     ].join('\n',),
   );
+  /**
+   The reader that names an item the split folder's own index re-exports, which only a folder's index can carry.
+   */
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'reader_folder',
+      'reader_four.rs',
+    ),
+    [
+      '//! The folder that names an item through the split folder\'s re-exports.',
+      'use crate::split_folder::the_split_window;',
+      '/// Reads the window the split folder\'s index re-exports.',
+      'pub fn read_four() { let _ = the_split_window; }',
+      '',
+    ].join('\n',),
+  );
   await symlink(
     join(
       '..',
@@ -556,6 +623,50 @@ path = "src/native/main.rs"
       'pub struct Beta;',
       '',
     ].join('\n',),
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'split_folder',
+      'gamma.rs',
+    ),
+    [
+      '//! The gamma module, which takes another name in its target folder.',
+      '/// The gamma value.',
+      'pub struct Gamma;',
+      '',
+    ].join('\n',),
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'split_folder',
+      'alpha_arm.rs',
+    ),
+    [
+      '//! The arm the split folder\'s index declares by a path of its own.',
+      '/// The arm\'s own value.',
+      'pub fn the_arm() {}',
+      '',
+    ].join('\n',),
+  );
+  /**
+   The split folder's own index: one old index whose body declares a module by a `#[path]` of its own, carries a
+   `pub use` item with an alias, and lists its files in an order the move carries as it stands.
+   */
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'split_folder',
+      'mod.rs',
+    ),
+    SPLIT_FOLDER_INDEX,
   );
   /**
    The folder whose rewrite puts two use items out of order: `the_notes` sorts after `testing`, and `notes_folder` sorts
@@ -1532,19 +1643,295 @@ await describe({
     //endregion Whole or undone
 
     it({
-      name: 'refuses a folder that holds an index and goes to several target folders',
+      name: 'moves a folder whose index goes to several target folders whole, writing each target folder its index and removing the old one',
       fn: async () => {
         const fixture = await makeFixture();
+        /**
+         The placement a caller reads before a move answers each index, and names the two targets.
+         */
+        const answer = await readPlacement({
+          crateRoot: fixture.root,
+          sourceFolder: 'native/split_folder',
+          dataPath: fixture.dataPath,
+          decidedPath: fixture.decidedPath,
+          liftsPath: fixture.liftsPath,
+          groupPath: fixture.groupPath,
+        },);
+        expect(answer.targetFolders,).toEqual(['target_one', 'target_two',],);
+        expect(answer.splitIndexes.length,).toBe(2,);
+        expect(answer.removedIndexes,).toEqual(['native/split_folder/mod.rs',],);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture\'s split folder moves whole',
+        },),);
+        /**
+         The two indexes the one old index became, each at its own target folder.
+         */
+        expect(report.splitIndexes.map(function one(split): string {
+          return `${split.source} -> ${split.target}`;
+        },),).toEqual([
+          'src/native/split_folder/mod.rs -> src/native/target_one/mod.rs',
+          'src/native/split_folder/mod.rs -> src/native/target_two/mod.rs',
+        ],);
+        /**
+         The first target folder's index, which opens with its own sentence, carries its own `mod` line, a `mod` line
+         under a `#[path]`, the item the old index re-exported, and the fence with this folder's name in it.
+         */
+        const first: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_one',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(first,).toContain('//! The first target folder of the fixture\'s split folder.',);
+        expect(first,).toContain('pub mod alpha;');
+        expect(first,).not.toContain('pub mod beta;');
+        expect(first,).toContain('pub use alpha::alpha;');
+        expect(first,).toContain('//! // import { alpha } from \'./target_one/index.ts\'',);
+        expect(first,).not.toContain('split_folder/index.ts',);
+        expect(first,).toContain('//! - `alpha.rs`:');
+        /**
+         The second target folder's index, which carries the module that took another name and the `use` item whose
+         alias the old index wrote.
+         */
+        const second: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_two',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(second,).toContain('//! The second target folder of the fixture\'s split folder.',);
+        expect(second,).toContain('pub mod beta;');
+        expect(second,).toContain('pub mod the_gamma;');
+        expect(second,).toContain('pub use the_gamma::the_window as the_split_window;');
+        expect(second,).toContain('//! - `the_gamma.rs`:');
+        expect(second,).not.toContain('pub mod alpha;');
+        /**
+         The old index, which the same commit removes.
+         */
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'split_folder',
+          'mod.rs',
+        ),),).toBe(false,);
+        expect(report.removed,).toEqual(['src/native/split_folder/mod.rs',],);
+        /**
+         The one commit, whose pathspecs name both new indexes and the old one it removes.
+         */
+        const calls = await gitCalls({ log: fixture.gitLog, },);
+        const commits = calls.filter(function isCommit(words): boolean {
+          return words[0] === 'commit';
+        },);
+        expect(commits.length,).toBe(1,);
+        expect(commits[0],).toContain('src/native/target_one/mod.rs',);
+        expect(commits[0],).toContain('src/native/target_two/mod.rs',);
+        expect(commits[0],).toContain('src/native/split_folder/mod.rs',);
+      },
+    },),
+
+    it({
+      name: 'keeps the index a target folder already holds, its own `mod` lines and its own list, and gains the carried ones',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The target folder a move of another folder left standing: its own top doc, its own list and its own `mod` line,
+         beside the file that line declares.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_two',
+          ),
+          { recursive: true, },
+        );
         await writeFile(
           join(
             fixture.root,
             'src',
             'native',
-            'split_folder',
+            'target_two',
+            'standing_module.rs',
+          ),
+          '//! The module the standing index already declares.\npub fn standing() {}\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_two',
             'mod.rs',
           ),
-          'pub mod alpha;\npub mod beta;\n',
+          [
+            '//! The target folder an earlier move filled.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `standing_module.rs`:',
+            '//!   the module the earlier move left here.',
+            '',
+            'pub mod standing_module;',
+            '',
+          ].join('\n',),
         );
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture\'s split folder joins an index that already stands',
+        },),);
+        expect(report.splitIndexes.length,).toBe(2,);
+        const second: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_two',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        /**
+         The lines the standing index held, which it still holds: its own first sentence, its own `mod` line, and its
+         own list entry with the sentence it wrote.
+         */
+        expect(second,).toContain('//! The target folder an earlier move filled.',);
+        expect(second,).toContain('pub mod standing_module;');
+        expect(second,).toContain('//! - `standing_module.rs`:',);
+        expect(second,).toContain('//!   the module the earlier move left here.',);
+        /**
+         The lines the split carried into it, which follow the lines it held.
+         */
+        expect(second,).toContain('pub mod beta;');
+        expect(second,).toContain('pub mod the_gamma;');
+        expect(second,).toContain('pub use the_gamma::the_window as the_split_window;');
+        expect(second.indexOf('pub mod standing_module;',),).toBeLessThan(second.indexOf('pub mod beta;',),);
+        /**
+         The list, which names every file the folder holds after the move, each once.
+         */
+        const listed: readonly string[] = second.split('\n',).filter(function isEntry(line): boolean {
+          return /^\/\/! - `/u.test(line,);
+        },);
+        expect(listed.length,).toBe(3,);
+        expect(listed.join('\n',),).toContain('standing_module.rs',);
+        expect(listed.join('\n',),).toContain('beta.rs',);
+        expect(listed.join('\n',),).toContain('the_gamma.rs',);
+      },
+    },),
+
+    it({
+      name: 'carries a `mod` line with its visibility, its `#[cfg(test)]`, its `#[path]` and its doc lines, renamed, and its path follows the file',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture\'s split folder moves whole',
+        },),);
+        const first: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_one',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(first,).toContain([
+          '/// The arm the fixture\'s index declares by a path of its own, which the move renames with it.',
+          '#[cfg(test)]',
+          '#[path = "alpha_arm.rs"]',
+          'pub(crate) mod alpha_arm;',
+        ].join('\n',),);
+        expect(first,).not.toContain('mod extra_alpha;',);
+      },
+    },),
+
+    it({
+      name: 'carries a `use` item with an alias, renames the module it names and keeps the alias',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture\'s split folder moves whole',
+        },),);
+        const second: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_two',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(second,).toContain('pub use the_gamma::the_window as the_split_window;',);
+        expect(second,).not.toContain('pub use gamma::the_window',);
+      },
+    },),
+
+    it({
+      name: 'rewrites a path that names an item the old index re-exported to the folder that now carries the re-export',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture\'s split folder moves whole',
+        },),);
+        const reader: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'reader_folder',
+            'reader_four.rs',
+          ),
+          'utf8',
+        );
+        expect(reader,).toContain('use crate::target_two::the_split_window;',);
+        expect(reader,).not.toContain('crate::split_folder::',);
+      },
+    },),
+
+    it({
+      name: 'refuses an index the splitting module cannot split, naming the line and its reason, and writes nothing',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The old index with one more `mod` line, which names a file no placement holds.
+         */
+        const index = join(
+          fixture.root,
+          'src',
+          'native',
+          'split_folder',
+          'mod.rs',
+        );
+        const text: string = await readFile(
+          index,
+          'utf8',
+        );
+        await writeFile(
+          index,
+          `${text}pub mod a_module_no_row_places;\n`,
+        );
+        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
         let refused: unknown;
         try {
           await moveSourceFolder(moveOptions({
@@ -1557,19 +1944,49 @@ await describe({
           refused = error;
         }
         expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
-        expect((refused as Error).message,).toContain('places into 2 target folders (cli/target_one, cli/target_two)',);
+        expect((refused as Error).message,).toContain('The index of \'native/split_folder\' holds the line',);
+        expect((refused as Error).message,).toContain('it names no placed module: pub mod a_module_no_row_places;',);
+        expect((refused as Error).message,).toContain('holds the line 35 that this reading cannot split',);
         /**
-         The placement a caller reads before a move still answers, and names the two targets.
+         The tree, which no move was started on, and the stand-in `git`, which no commit was asked for.
          */
-        const answer = await readPlacement({
-          crateRoot: fixture.root,
+        expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
+        const calls = await gitCalls({ log: fixture.gitLog, },);
+        expect(calls.some(function isCommit(words): boolean {
+          return words[0] === 'commit';
+        },),).toBe(false,);
+      },
+    },),
+
+    it({
+      name: 'answers a dry run of such a folder with each target folder and the lines its index carries, and writes nothing',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
           sourceFolder: 'native/split_folder',
-          dataPath: fixture.dataPath,
-          decidedPath: fixture.decidedPath,
-          liftsPath: fixture.liftsPath,
-          groupPath: fixture.groupPath,
-        },);
-        expect(answer.targetFolders,).toEqual(['target_one', 'target_two',],);
+          dryRun: true,
+          message: 'refactor(cli): a dry run of the split folder',
+        },),);
+        expect(report.splitIndexes.map(function one(split): string {
+          return `${split.targetFolder}: ${split.carried.filter(function line(text): boolean {
+            return text !== '';
+          },).join(' | ')}`;
+        },),).toEqual([
+          'target_one: /// The arm the fixture\'s index declares by a path of its own, which the move renames with it. | #[cfg(test)] | #[path = "alpha_arm.rs"] | pub(crate) mod alpha_arm; | pub mod alpha; | pub use alpha::alpha;',
+          'target_two: pub mod beta; | pub mod the_gamma; | pub use the_gamma::the_window as the_split_window;',
+        ],);
+        expect(report.removed,).toEqual(['src/native/split_folder/mod.rs',],);
+        expect(report.targetFolders,).toEqual(['target_one', 'target_two',],);
+        /**
+         The tree, which a dry run leaves as it met it, and the stand-in `git`, which no commit was asked for.
+         */
+        expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
+        const calls = await gitCalls({ log: fixture.gitLog, },);
+        expect(calls.some(function isCommit(words): boolean {
+          return words[0] === 'commit';
+        },),).toBe(false,);
       },
     },),
 
