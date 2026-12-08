@@ -4674,9 +4674,12 @@ From 2026-12-08T12:19:24-05:00:
 - A `tmpfs` mounted with `x-gvfs-show` at `/mnt/gvfs-probe` was listed by GIO with no denial;
   the same at `/var/mnt/gvfs-probe` was listed and logged 26 lines of
   `operation="open" profile="gvfs-udisks2-volume-monitor" name="/var/mnt/gvfs-probe/"`.
-- The swap-file rules were not exercised:
-  no swap file is on the drive (`swapon --show` lists `/dev/zram0` and `/dev/dm-0` only),
-  and only `--preprocess` shows the new lines.
+- The swap-file rules were exercised at 2026-12-08T12:32:46-05:00:
+  `btrfs filesystem mkswapfile --size 64m /mnt/encrypted/swap-file-probe-2026-12-08` exited 0,
+  `swapon --priority 1` on it exited 0 and `swapon --show` listed it,
+  then `swapoff` exited 0 and the file was removed;
+  the audit log gained no refusal for `btrfs`,
+  `swapon` or `swapoff`.
 
 ### What it leaves
 
