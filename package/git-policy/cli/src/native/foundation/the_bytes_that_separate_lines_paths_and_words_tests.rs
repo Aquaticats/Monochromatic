@@ -6,7 +6,7 @@
 //!  Debt ledger item 12 counted 104 declarations of a one-line byte test in 81 files.
 //!  This control is what holds the copies from creeping back:
 //!  the round's end state is one file holding the four answers,
-//!  plus the two published `is_slash` names,
+//!  plus the three published names,
 //!  which stay published as one line each that calls the shared answer
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
 //!  section "Round 8,
@@ -42,8 +42,10 @@ use crate::source_guard::source_scan_tests::{
 use std::path::PathBuf;
 
 /// The eight names the copies of the four byte tests stood under,
-/// which is the list this round works from.
-const THE_EIGHT_NAMES: [&str; 8] = [
+///  which is the list this round works from.
+///  `&[&str]` is a borrowed view of text,
+///  where an array with a length in its type edits a count whenever an entry is added.
+const THE_EIGHT_NAMES: &[&str] = &[
     "is_nul_byte",
     "is_nul",
     "is_line_feed_byte",
@@ -55,16 +57,19 @@ const THE_EIGHT_NAMES: [&str; 8] = [
 ];
 
 /// The files that declare a function of those names at this round's end,
-/// and how many declarations each holds.
-/// The first is the shared home of the four answers;
-/// the two after it are the published names,
-/// which each keep one line that calls the shared answer.
-const THE_END_STATE: [(&str, usize); 3] = [
+///  and how many declarations each holds.
+///  The first is the shared home of the four answers;
+///  the three after it are the published names,
+///  which each keep one line that calls the shared answer
+///  (`index::index_byte_search`, `merge::merge_second_pass_conflicts` and
+///  `worktree::worktree_add_plan_path_questions`).
+const THE_END_STATE: &[(&str, usize)] = &[
     (
         "foundation/the_bytes_that_separate_lines_paths_and_words.rs",
         4,
     ),
     ("index/index_byte_search.rs", 1),
+    ("merge/merge_second_pass_conflicts.rs", 1),
     ("worktree/worktree_add_plan_path_questions.rs", 1),
 ];
 
@@ -189,12 +194,12 @@ fn end_state() -> Vec<(String, usize)> {
 
 /// What:
 ///  The count control:
-///  the files that declare a function of the eight names are exactly three,
-///  the shared home and the two published names,
+///  the files that declare a function of the eight names are exactly four,
+///  the shared home and the three published names,
 ///  and the shared home declares the four answers.
 /// Why:
 ///  Debt ledger item 12 exists because 104 one-line byte tests were copied into 81 files.
-///  This fails while any copy but those three stands,
+///  This fails while any copy but those four stands,
 ///  and it fails if the shared home loses one of its four answers.
 ///
 /// In TS you'd write (pseudocode):

@@ -13,17 +13,34 @@
 //! const [tree, conflicts] = conflictsOfMergeTree(stdout);
 //! ```
 
-// Whether one byte is the NUL byte that ends each field of a `-z` listing.
-// `&u8` borrows the byte,
-// as `split` hands it over.
-// The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
-
-// Whether one byte is the space that separates the words of a stage record.
-// `&u8` borrows the byte,
-// as `split` hands it over.
+// What:
+//  Whether one byte is the space that separates the words of a stage record.
+//  `&u8` borrows the byte,
+//  as `split` hands it over.
+// Why:
+//  `split` takes this answer by path where a closure would otherwise stand.
+//
 // The answer is the shared one: `is_space_byte`.
 use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
+/// What:
+///  Whether one byte is the NUL byte that ends each field of a `-z` listing.
+///  `&u8` borrows the byte,
+///  as `split` hands it over.
+/// Why:
+///  `split` takes this answer by path where a closure would otherwise stand,
+///  and `merge_second_pass.rs` reads `git merge-tree` output through this published name,
+///  which the release publishes and the list of published names keeps a line for,
+///  so the round that moves the answer to the shared file keeps this line calling it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isNulByte = (byte: number): boolean => byte === 0x00;
+/// ```
+pub fn is_nul_byte(byte: &u8) -> bool {
+    // The shared answer of the whole crate, named in full so this file keeps its published name.
+    return crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte(byte);
+}
 
 use std::collections::BTreeMap;
 
