@@ -25,6 +25,11 @@
  tree gets the reading of a file whose folder it does not know. A sidecar's subject is read by
  `the-crate-split-rounds-left-subjects-of-sidecars.ts`, which round 7 asks as well, so the command finds a subject one way
  and not two.
+
+ A row that names a path spells the file it names with the level the crate's sources stood under when the row was written,
+ and that level leaves the crate later; a file standing one level up is placed by the same row
+ (`the-crate-split-rounds-left-level-a-data-path-carries.ts`). A caller that hands over the tree makes that check possible,
+ and the placing refuses by name when one key names two standing files, rather than picking one of them.
  */
 import {
   basename,
@@ -35,6 +40,7 @@ import type {
   PlacementData,
   PlacementRow,
 } from './the-crate-split-rounds-left-data-shapes.ts';
+import { standingTwiceUnder, } from './the-crate-split-rounds-left-level-a-data-path-carries.ts';
 import {
   type ModulesStandingInFolders,
   modulesStandingInEachFolderOf,
@@ -80,12 +86,12 @@ export type Placements = {
 };
 
 /**
- What a caller hands the reading beside the plan's data: the two facts of the tree the data cannot hold.
+ What a caller hands the reading beside the plan's data: the facts of the tree the data cannot hold.
 
- A caller that hands over neither gets the reading of a file whose folder it does not know: the row of the file's own
+ A caller that hands over none gets the reading of a file whose folder it does not know: the row of the file's own
  module, the split rule over every module the plan knows, the one target of the file's folder and the decided row at the
- file's own path. That reading cannot say where a file the move already renamed stands, and it cannot say which folder a
- module split from another stands in, so every round that reads a placement hands both over.
+ file's own path. That reading cannot say where a file the move already renamed stands, it cannot say which folder a module
+ split from another stands in, and it cannot see that one key of the data names two standing files.
  */
 export type PlacementTree = {
   /**
@@ -96,16 +102,22 @@ export type PlacementTree = {
    The subject each sidecar follows, keyed by the sidecar's path under the crate's `src` folder.
    */
   readonly subjects: ReadonlyMap<string, string>;
+  /**
+   Every source's path under the crate's `src` folder, which tells whether the same file stands under the data's level as
+   well as one level up.
+   */
+  readonly paths: ReadonlySet<string>;
 };
 
 /**
- The tree's two facts about a crate, read from the sources a round has already walked.
+ The tree's facts about a crate, read from the sources a round has already walked.
 
  @param sources - every file of the crate's sources, read once for every predicate
 
  @param sourceRoot - absolute path of the crate's `src` folder
 
- @returns the modules standing in each folder, and each sidecar's subject by its path under `src`
+ @returns the modules standing in each folder, each sidecar's subject by its path under `src`, and every source's path
+ under that root
 
  @example
  ```ts
@@ -158,6 +170,7 @@ export function placementTreeOf({
       sourceRoot,
     },),
     subjects,
+    paths: new Set(underOf.values(),),
   };
 }
 
@@ -213,9 +226,11 @@ function subjectPathOf({
 
  @param data - the plan's placement data
 
- @param tree - the tree's two facts about the crate, and nothing when the caller knows no tree
+ @param tree - the tree's facts about the crate, and nothing when the caller knows no tree
 
  @returns the reading of one file's placement, and every crate the plan names
+
+ @throws Error when one key of the data names two standing files, which the tree alone can show
 
  @example
  ```ts
@@ -239,11 +254,29 @@ export function placementsIn(data: PlacementData, tree?: PlacementTree,): Placem
   const index: PlacementIndex = placementIndexIn(data,);
   /**
    Where one file goes, in the order the placement guide gives, a sidecar by its subject's placement.
+
+   @throws Error when the same path stands both under the data's level and one level up, because a key of the data would
+   then name two standing files
    */
   function fileIn(pathUnderSource: string,): {
     readonly row?: PlacementRow;
     readonly rule?: PlacementRule
   } {
+    if (tree !== undefined) {
+      /**
+       The level-bearing path of this file, when the tree holds that file as well.
+       */
+      const { underTheLevel, } = standingTwiceUnder({
+        pathUnderSource,
+        level: index.level,
+        paths: tree.paths,
+      },);
+      if (underTheLevel !== undefined)
+        throw new Error(
+          `'${underTheLevel}' and '${pathUnderSource}' both stand under the crate's sources: a row keyed by the first `
+            + 'names the second one level up, so the placing cannot say which file that row places',
+        );
+    }
     if (!isPlacedByItsOwnRow({ pathUnderSource, },)) {
       /**
        The file its subject's placement puts a sidecar, and nothing when the sidecar stands on no subject.
