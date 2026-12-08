@@ -57,13 +57,14 @@ use std::path::Path;
 ///  A person decides about their own worktrees,
 ///  and a list longer than a few would bury the sentence they are named in.
 ///  Both sentences this file writes read this count,
-///  so it stands once here rather than in either of them.
+///  so it stands once here rather than in either of them,
+///  and it stays private because no other file reads it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const SHOWN_INSIDE = 2;
 /// ```
-pub(crate) const SHOWN_INSIDE: usize = 2;
+const SHOWN_INSIDE: usize = 2;
 
 /// What:
 ///  The other worktrees this repository registers whose checkout lies inside `worktree`,

@@ -13,7 +13,7 @@ Five of that round's controls reached `main` with no log that showed any of them
 and this repository's rule is that a guard test proves nothing until it is shown to fail,
 which is rule `GFP` of `AGENTS.md:1686`,
 the package guide's section "Show that a guard works" at
-`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:1260`.
+`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:1286`.
 On 2026-12-06 a round took the behaviour each of those five guards away,
 one at a time,
 as an uncommitted edit on a rented machine,
@@ -49,15 +49,15 @@ ending in the refusal's own status,
 naming the worktree inside and real Git's own `--force`,
 and leaving both worktrees listed and the nested one usable.
 The refusal is the ask at
-`package/git-policy/cli/src/native/worktree/worktree_remove_the_conditions_before_the_destroy.rs:404`,
+`package/git-policy/cli/src/worktree/worktree_remove_the_conditions_before_the_destroy.rs:404`,
 before the Git-work proof,
-and asked again at `package/git-policy/cli/src/native/worktree/worktree_remove_the_conditions_before_the_destroy.rs:432`,
+and asked again at `package/git-policy/cli/src/worktree/worktree_remove_the_conditions_before_the_destroy.rs:432`,
 after it.
 Both call one function,
 which answers no reason for a forced removal at
-`package/git-policy/cli/src/native/worktree/worktree_remove_the_conditions_before_the_destroy.rs:591`
+`package/git-policy/cli/src/worktree/worktree_remove_the_conditions_before_the_destroy.rs:591`
 and otherwise asks the reading at
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:78`.
+the line `package/git-policy/cli/src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:201`.
 The round ran on the tree of its tip,
 `78d4a120d5`,
 where the two asks stood in `worktree_remove_when_every_condition_holds.rs`;
@@ -78,8 +78,8 @@ so that fault is kept as the log
 and not as this control's red.
 The wider fault is the one that takes the behaviour away.
 
-The assertion stands on
-`package/git-policy/cli/src/native/binary/binary_worktree_removal_around_a_volume_tests.rs:667`,
+The assertion stands on the line
+`package/git-policy/cli/src/binary/binary_worktree_removal_around_a_volume_tests.rs:667`,
 and the log is `keep/red-4-the-executables-volume-control-with-both-asks-taken-out.log`,
 one test run of one,
 none passed.
@@ -100,18 +100,18 @@ Move each one out of the directory it stands in. The directories that then hold 
 
 It guards that the reading answers the sentence when a registration names a worktree inside the one a removal takes,
 and that the sentence names that worktree and says its `HEAD` is on no branch:
-the reading at
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:137`,
-the sentence at `package/git-policy/cli/src/native/worktree/worktree_removal_second_look.rs:323`,
-and the branch-less half of it at `package/git-policy/cli/src/native/worktree/worktree_removal_second_look.rs:330`.
+the reading on the line
+`package/git-policy/cli/src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:260`,
+the sentence at `package/git-policy/cli/src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:164`,
+and the branch-less half of it at `package/git-policy/cli/src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:171`.
 
 The fault emptied the list of registrations a removal takes,
 which is the reading's only input:
-`return Ok(inside);` at `package/git-policy/cli/src/native/worktree/worktree_landed_registrations.rs:183` became `return Ok(Vec::new());`,
+`return Ok(inside);` at `package/git-policy/cli/src/worktree/worktree_landed_registrations.rs:183` became `return Ok(Vec::new());`,
 so every removal was told nothing stands inside it.
 
 The assertion stands on
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs:139`,
+`package/git-policy/cli/src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs:139`,
 and the log is `keep/red-1-a-worktree-registered-inside-keeps-the-outer-one.log`,
 one test run of one,
 none passed.
@@ -124,9 +124,9 @@ a worktree registered inside the one being removed keeps it
 
 It guards that a registration whose record names no folder of its own keeps the outer worktree,
 rather than being read as "nothing inside":
-the refusal at `package/git-policy/cli/src/native/worktree/worktree_landed_registrations.rs:242`,
+the refusal at `package/git-policy/cli/src/worktree/worktree_landed_registrations.rs:242`,
 whose words the reading answers with at
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:105`.
+`package/git-policy/cli/src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:228`.
 
 The fault removed that refusal,
 lines 242 to 247,
@@ -134,7 +134,7 @@ so a record that resolved to the registration's own folder read as a worktree th
 and the answer became "nothing inside".
 
 A first fault wrapped the record's read in `unwrap_or_default` at
-`package/git-policy/cli/src/native/worktree/worktree_landed_registrations.rs:205`,
+`package/git-policy/cli/src/worktree/worktree_landed_registrations.rs:205`,
 as though an unreadable record named no worktree,
 and the control stayed green:
 this control's record is a readable file whose bytes name no folder,
@@ -146,7 +146,7 @@ The control is not what was wrong there;
 the fault missed the behaviour the control guards.
 
 The assertion stands on
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs:166`,
+`package/git-policy/cli/src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs:166`,
 and the log is `keep/red-2-a-registration-that-cannot-be-read-keeps-the-outer-one.log`,
 one test run of one,
 none passed.
@@ -160,9 +160,9 @@ a registration that cannot be read keeps the outer worktree
 It guards the arm that must not change:
 a worktree with nothing registered inside it is removed as before,
 which is the `None` the reading answers at
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:118`
+`package/git-policy/cli/src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:241`
 when the list of registrations inside is empty at
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:110`.
+`package/git-policy/cli/src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:233`.
 
 The fault deleted that `None`,
 so an empty list fell through to the sentence at line 136 and every removal of an ordinary worktree was refused:
@@ -170,7 +170,7 @@ the fault is over-refusal,
 and the control reddens on it.
 
 The assertion stands on
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs:182`,
+`package/git-policy/cli/src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs:182`,
 and the log is `keep/red-3-a-worktree-with-no-registration-inside-is-no-reason.log`,
 one test run of one,
 none passed.
@@ -185,11 +185,11 @@ assertion `left == right` failed: a worktree nothing is registered inside is no 
 
 It guards the same answer over a repository whose reference store is reftable:
 the reading must find the record that names the nested worktree there and answer the sentence,
-which is the record read at `package/git-policy/cli/src/native/worktree/worktree_landed_registrations.rs:206`
-and the sentence at `package/git-policy/cli/src/native/worktree/worktree_removal_second_look.rs:338`.
+which is the record read at `package/git-policy/cli/src/worktree/worktree_landed_registrations.rs:206`
+and the sentence at `package/git-policy/cli/src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:179`.
 
 The fault read the record from the wrong place in the registration's own folder:
-`admin.join("gitdir")` at `package/git-policy/cli/src/native/worktree/worktree_landed_registrations.rs:206` became `admin.join("HEAD")`,
+`admin.join("gitdir")` at `package/git-policy/cli/src/worktree/worktree_landed_registrations.rs:206` became `admin.join("HEAD")`,
 so the reading took the record that names the registration's branch,
 or its commit,
 for the record that names its worktree.
@@ -201,7 +201,7 @@ under this fault the reading found nothing inside the worktree being removed,
 which is the state this control exists for.
 
 The assertion stands on
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs:262`,
+`package/git-policy/cli/src/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs:262`,
 and the log is `keep/red-5-a-worktree-registered-inside-keeps-the-outer-one-in-a-reftable-repository.log`,
 one test run of one,
 none passed.

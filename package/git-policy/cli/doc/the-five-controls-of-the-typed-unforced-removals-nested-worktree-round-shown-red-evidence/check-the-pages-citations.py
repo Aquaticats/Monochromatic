@@ -35,29 +35,30 @@ ASSERTION_STARTS = ('assert!(', 'assert_eq!(', 'assert_ne!(', 'panic!(', '.expec
 # What a citation looks like on the page: a path ending in `.rs` or `.md`, a colon, and a line number.
 CITATION_SHAPE = re.compile(r'([A-Za-z0-9_./-]+\.(?:rs|md)):([0-9]+)')
 # The folder of the module this page is about, which every source citation below starts with.
-MODULE = 'package/git-policy/cli/src/native/worktree/'
+# The crate's sources lost the `native/` level in the merge `9741d0e94d` of 2026-12-08T06:06:18-05:00.
+MODULE = 'package/git-policy/cli/src/worktree/'
 # The folder of the executable's own controls.
-BINARY = 'package/git-policy/cli/src/native/binary/'
+BINARY = 'package/git-policy/cli/src/binary/'
 
 # Every citation of the page, as (path below the root, line, text that line or its assertion must hold).
 CITATIONS = [
     ('AGENTS.md', 1686, 'GFP:'),
-    ('package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md', 1260, '## Show that a guard works'),
+    ('package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md', 1286, '## Show that a guard works'),
     (MODULE + 'worktree_remove_the_conditions_before_the_destroy.rs', 404, 'a_worktree_inside_the_one_named('),
     (MODULE + 'worktree_remove_the_conditions_before_the_destroy.rs', 432, 'a_worktree_inside_the_one_named('),
     (MODULE + 'worktree_remove_the_conditions_before_the_destroy.rs', 591, 'if request.plan.force {'),
-    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 78, 'fn a_worktree_inside_keeps_the_outer_one('),
-    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 105, 'return Some(format!('),
-    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 110, 'if inside.is_empty() {'),
-    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 118, 'return None;'),
-    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 137, 'return Some(nested_worktree_reason_of_every_registration('),
+    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 201, 'fn a_worktree_inside_keeps_the_outer_one('),
+    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 228, 'return Some(format!('),
+    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 233, 'if inside.is_empty() {'),
+    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 241, 'return None;'),
+    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 260, 'return Some(nested_worktree_reason_of_every_registration('),
     (MODULE + 'worktree_landed_registrations.rs', 183, 'return Ok(inside);'),
     (MODULE + 'worktree_landed_registrations.rs', 205, 'read_record_here('),
     (MODULE + 'worktree_landed_registrations.rs', 206, 'admin.join("gitdir")'),
     (MODULE + 'worktree_landed_registrations.rs', 242, 'if parent == admin {'),
-    (MODULE + 'worktree_removal_second_look.rs', 323, 'fn nested_worktree_reason_of_every_registration('),
-    (MODULE + 'worktree_removal_second_look.rs', 330, 'whose HEAD is on no branch'),
-    (MODULE + 'worktree_removal_second_look.rs', 338, 'another worktree this repository registers is inside it'),
+    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 164, 'fn nested_worktree_reason_of_every_registration('),
+    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 171, 'whose HEAD is on no branch'),
+    (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one.rs', 179, 'another worktree this repository registers is inside it'),
     (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs', 139, 'a worktree registered inside the one being removed keeps it'),
     (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs', 166, 'a registration that cannot be read keeps the outer worktree'),
     (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs', 182, 'assert_eq!('),
