@@ -12,6 +12,7 @@
 //! type ForwardedRun = { kind: 'ran'; code: number } | { kind: 'killed'; signal: number } | { kind: 'failed'; stderr: string; code: number };
 //! ```
 
+use crate::foundation::a_finished_command::ForwardedRun;
 use crate::invocation::forwarding::{
     ChildOutcome,
     run_real_git,
