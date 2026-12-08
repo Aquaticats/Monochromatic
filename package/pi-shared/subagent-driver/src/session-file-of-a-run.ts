@@ -212,10 +212,17 @@ async function sessionFileOfAFinishedRun({
  ```
  */
 function firstLineOf({ error, }: { readonly error: unknown },): string {
-  return String(error,)
-    .split(
+  /**
+   What the error says, as one string.
+   */
+  const said = String(error,);
+  /**
+   Its first line, which is the one this package prints.
+   */
+  const [first] = said.split(
     '\n',
-    )[0] ?? '';
+  );
+  return first ?? '';
 }
 
 /**

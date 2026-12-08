@@ -38,9 +38,17 @@ export async function noteTheSessionFileRecorded({
   if (sessionFile === undefined) {
     return;
   }
+  /**
+   The run folder this run writes into.
+   */
+  const { runFolder, } = watch.options;
+  /**
+   Where the run's own feed takes the line this answers.
+   */
+  const { note, } = watch.record;
   await writeTheRecordOrNoteTheProblem({
-    runFolder: watch.options.runFolder,
+    runFolder,
     sessionFile,
-    note: watch.record.note,
+    note,
   },);
 }
