@@ -3,7 +3,7 @@
 Unapproved and non-final.
 Written by one round on 2026-12-07,
 and the owner declares completion.
-It ships on the branch named in this round's pull request,
+It ships on the branch
 `fix/git-policy-cli-the-forced-acts-guest-arm-and-the-acts-stop-agree-on-the-stops-words`.
 
 This page records two disagreements between the forced act's guest arm and the code it runs:
