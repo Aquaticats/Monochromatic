@@ -204,6 +204,7 @@ function printReport({ report, }: {
   );
   for (const refused of report.refused) console.log(`  REFUSED ${refused.message}`,);
   for (const reported of report.reportedTargetFolders) console.log(`  REPORTED ${reported}`,);
+  for (const wide of report.widened) console.log(`widened ${wide.file}:${String(wide.line,)} ${wide.item} to pub(crate): used by ${wide.usedBy} in ${wide.folder}`,);
   console.log(`placements: ${String(report.placements.length,)} placed, ${String(report.refused.length,)} refused`,);
   if (report.levelTake !== undefined) console.log(`level take: the source root's own level goes, and ${String(report.levelTake.entries,)} entries of src/${report.sourceFolder.split('/')[0] ?? ''} move up with it`,);
   if (report.dryRun) {

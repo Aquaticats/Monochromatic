@@ -164,6 +164,23 @@ export interface AllowListReport {
 }
 
 /**
+ One item a move widens from `pub(super)` or `pub(in ...)` to `pub(crate)`, with the user that reaches it from another
+ target folder after the move.
+ */
+export interface Widened {
+  /** The declaring file's path under the crate's root before the move. */
+  readonly file: string;
+  /** The one-based line the declaration stands on. */
+  readonly line: number;
+  /** The item's name. */
+  readonly item: string;
+  /** The user's path under the crate's root, as the proof read it. */
+  readonly usedBy: string;
+  /** The folder the user stands in after the move. */
+  readonly folder: string;
+}
+
+/**
  What one target folder's index carries, and the order the block and the index give.
  */
 export interface IndexReport {
@@ -226,6 +243,8 @@ export interface MoveReport {
   readonly removed: readonly string[];
   /** Every Rust file the move formatted after rewriting it and before the check command, in code unit order. */
   readonly formatted: readonly string[];
+  /** Every item the move widened, each with the proof that a user reaches it from another target folder. */
+  readonly widened: readonly Widened[];
   /** The commit the move started from, which every path it writes is put back to when it stops. */
   readonly startCommit: string | undefined;
   /** The check the move ran after writing and before committing, and its exit status. */
@@ -348,6 +367,8 @@ export interface WritePlan {
   readonly splitIndexes: readonly SplitIndexPlacement[];
   /** Every path the move removes, which is the old index a split replaced. */
   readonly removed: readonly string[];
+  /** Every item the move widened, each with the proof that a user reaches it from another target folder. */
+  readonly widened: readonly Widened[];
   /**
    The page the top docs of the indexes a split replaced are appended to, with its new text and what it reports, and
    nothing when this move replaces no index.
@@ -804,6 +825,10 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
         return `src/${path}`;
       },),
       formatted: [],
+      widened: await wideningsOf({
+        crateRoot,
+        placements: answer.placements,
+      },),
       startCommit: undefined,
       check: undefined,
       commit: undefined,
@@ -846,6 +871,7 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
       splitIndexes: [],
       removed: [],
       formatted: [],
+      widened: [],
       startCommit: undefined,
       check: undefined,
       commit: undefined,
@@ -946,6 +972,7 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
       splitIndexes: reportedIndexes({ splitIndexes: plan.splitIndexes, },),
       removed: plan.removed,
       formatted,
+      widened: plan.widened,
       startCommit,
       check,
       commit: {
@@ -1305,6 +1332,13 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     return [placement.targetFolder, placement.modulePath,];
   },),);
   /**
+   The target folder of each placed file, keyed by its path under the crate's root, which the widening reads a user's
+   folder from.
+   */
+  const folderOf: ReadonlyMap<string, string> = new Map(placements.map(function pair(placement): [string, string] {
+    return [`src/${placement.source}`, placement.targetFolder,];
+  },),);
+  /**
    The old path of each moved file, so its rewritten text is written at its new path.
    */
   const newPathOf: ReadonlyMap<string, string> = new Map(placementMoved.map(function byOldPath(path): [string, string] {
@@ -1326,6 +1360,10 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
    Every file outside the moved folder whose text changed, with the lines that changed.
    */
   const rewritten: RewrittenFile[] = [];
+  /**
+   Every item this move widens, with the proof that a user reaches it from another target folder.
+   */
+  const widened: Widened[] = [];
   /**
    The old and new text of every source file, keyed by the path under the crate's root before the move.
    */
@@ -1350,14 +1388,21 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     );
     if (pathUnderCrate.startsWith('src/',)) oldSourceText.set(pathUnderCrate, text,);
     /**
+     The placement of this file, when this move places it, which a moved file is widened by.
+     */
+    const placedHere: FilePlacement | undefined = placements.find(function isThis(placement): boolean {
+      return `src/${placement.source}` === pathUnderCrate;
+    },);
+    /**
      Whether this move can change the file's text at all: a level take changes every path, a file naming the moved folder
-     has its paths rewritten, and a file holding a `#[path]` attribute or a `super::` path can change without naming the
-     folder, because its sibling lands in another target folder.
+     has its paths rewritten, a file holding a `#[path]` attribute or a `super::` path can change without naming the
+     folder, because its sibling lands in another target folder, and a file this move places can be widened.
      */
     const mayChange: boolean = levelTake
       || text.includes(oldFolder,)
       || text.includes('#[path =',)
-      || text.includes('super::',);
+      || text.includes('super::',)
+      || placedHere !== undefined;
     if (!mayChange) {
       if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, text,);
       continue;
@@ -1381,6 +1426,21 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
         placements,
       },),
     },);
+    /**
+     The narrowing this move widens: an item a user reaches from another target folder after the move, which the move
+     writes `pub(crate)` and prints.
+     */
+    if (placedHere !== undefined && path.endsWith('.rs',)) {
+      const widening: { readonly text: string; readonly widened: readonly Widened[]; } = widenedTextOf({
+        text: next,
+        source: pathUnderCrate,
+        placement: placedHere,
+        folderOf,
+        oldSourceText,
+      },);
+      next = widening.text;
+      widened.push(...widening.widened,);
+    }
     if (levelTake) {
       next = dropOneParent({
         text: next,
@@ -1591,6 +1651,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     index: indexes.reports,
     splitIndexes: replacedIndexes,
     removed,
+    widened,
     oldTopDocs,
   };
 }
@@ -2110,6 +2171,326 @@ export function rewriteText({ text, folder, placements, paths, reexports = [], s
     );
   }
   return next;
+}
+
+/**
+ Every Rust source of one crate, keyed by its path under the crate's root, read once for a run.
+
+ A dry run answers every folder's widenings and a real run answers one folder's, and both need every source file's text
+ because a user of an item can stand in any folder. The reading is kept per crate's root, so a sweep of every folder reads
+ the tree once.
+
+ @param options - the crate's root
+
+ @returns each source file's text, keyed by its path under the crate's root
+
+ @example
+ ```ts
+ const sources = await sourceTextsOf({ crateRoot: '/repo/package/git-policy/cli' });
+ ```
+ */
+const SOURCE_TEXTS: Map<string, ReadonlyMap<string, string>> = new Map();
+async function sourceTextsOf({ crateRoot, }: {
+  readonly crateRoot: string;
+},): Promise<ReadonlyMap<string, string>> {
+  /**
+   The tree already read for this crate's root, which a sweep of every folder reads once.
+   */
+  const held: ReadonlyMap<string, string> | undefined = SOURCE_TEXTS.get(crateRoot,);
+  if (held !== undefined) return held;
+  /**
+   Every source file's text, keyed by its path under the crate's root.
+   */
+  const texts: Map<string, string> = new Map();
+  for (const path of await sourceTreeFiles({ root: join(
+    crateRoot,
+    'src',
+  ), },)) {
+    if (!path.endsWith('.rs',)) continue;
+    texts.set(
+      `src/${relative(
+        join(
+          crateRoot,
+          'src',
+        ),
+        path,
+      )}`,
+      await readFile(
+        path,
+        'utf8',
+      ),
+    );
+  }
+  SOURCE_TEXTS.set(
+    crateRoot,
+    texts,
+  );
+  return texts;
+}
+
+/**
+ Every item one move widens, read from the tree without writing anything.
+
+ @param options - the crate's root, the files the move places and the source root's path under `src/`
+
+ @returns every item the move widens, each with the proof that a user reaches it from another target folder
+
+ @example
+ ```ts
+ const widened = await wideningsOf({ crateRoot, placements, sourceRoot: 'native' });
+ ```
+ */
+export async function wideningsOf({ crateRoot, placements, }: {
+  readonly crateRoot: string;
+  readonly placements: readonly FilePlacement[];
+}): Promise<readonly Widened[]> {
+  /**
+   Every Rust source of the crate, which a user of an item can stand in.
+   */
+  const sources: ReadonlyMap<string, string> = await sourceTextsOf({ crateRoot, },);
+  /**
+   The target folder of each placed file, keyed by its path under the crate's root.
+   */
+  const folderOf: ReadonlyMap<string, string> = new Map(placements.map(function pair(placement): [string, string] {
+    return [`src/${placement.source}`, placement.targetFolder,];
+  },),);
+  const widened: Widened[] = [];
+  for (const placement of placements) {
+    if (!placement.source.endsWith('.rs',)) continue;
+    /**
+     The file's own text, and nothing when the reading holds none.
+     */
+    const text: string | undefined = sources.get(`src/${placement.source}`,);
+    if (text === undefined) continue;
+    widened.push(...widenedTextOf({
+      text,
+      source: `src/${placement.source}`,
+      placement,
+      folderOf,
+      oldSourceText: sources,
+    },).widened,);
+  }
+  return widened;
+}
+
+/**
+ One item a file declares `pub(super)` or `pub(in <path>)`, with the line it stands on.
+
+ Only an item whose name a path can reach is read: a function, a constant, a static, a type, a struct, an enum, a trait, a
+ union, a module or a `macro_rules!` body. A `use` item declares no item of its own and is left out.
+
+ @param options - the file's text, as the tree holds it before the move
+
+ @returns each narrow item, in the order the text declares them
+
+ @example
+ ```ts
+ narrowItemsOf({ text: 'pub(super) fn read_text() {}' }); // [{ line: 1, item: 'read_text' }]
+ ```
+ */
+function narrowItemsOf({ text, }: {
+  readonly text: string;
+},): readonly { readonly line: number; readonly item: string; }[] {
+  /**
+   The words a declaration writes between its visibility and the name it declares.
+   */
+  const between: RegExp = /^(?:(?:async|unsafe|const|extern(?:\s+"[^"]*")?)\s+)*(?:fn|const|static|type|struct|enum|trait|union|mod)\s+(?<name>[A-Za-z_][A-Za-z0-9_]*)/u;
+  /**
+   The shape a `macro_rules!` body declares its name with.
+   */
+  const macro: RegExp = /^macro_rules!\s+(?<name>[A-Za-z_][A-Za-z0-9_]*)/u;
+  /**
+   The visibility a widened item must not carry any more.
+   */
+  const narrow: RegExp = /^pub\(\s*(?:super|crate|in\s+[^)]*)\)\s+/u;
+  /**
+   Each narrow item, in the text's line order.
+   */
+  const items: { readonly line: number; readonly item: string; }[] = [];
+  for (const [at, line,] of text.split('\n',).entries()) {
+    /**
+     The line's own text, which an indented declaration writes with spaces in front of it.
+     */
+    const trimmed: string = line.trimStart();
+    if (!trimmed.startsWith('pub(',)) continue;
+    /**
+     The declaration without its visibility, and nothing when the line carries no narrow visibility.
+     */
+    const rest: string = trimmed.replace(narrow, '',);
+    if (rest === trimmed) continue;
+    /**
+     The name the declaration writes, and nothing when the line declares no named item.
+     */
+    const name: string | undefined = between.exec(rest,)?.groups?.['name'] ?? macro.exec(rest,)?.groups?.['name'];
+    if (name === undefined) continue;
+    items.push({
+      line: at + 1,
+      item: name,
+    },);
+  }
+  return items;
+}
+
+/**
+ The module path a file's own name gives it under the source root, as a `crate::` path writes it.
+
+ @param options - the file's path under `src/`
+
+ @returns the segments, with `mod` dropped from a folder's index and the `.rs` extension taken off a file's own name
+
+ @example
+ ```ts
+ modulePathOfFile({ path: 'lock/mod.rs' }); // ['lock']
+ ```
+ */
+function modulePathOfFile({ path, }: {
+  readonly path: string;
+},): readonly string[] {
+  /**
+   The path's segments, the first of which is the source root's own name.
+   */
+  const segments: string[] = path.split('/',);
+  /**
+   The file's own name, which the last segment carries.
+   */
+  const last: string = segments.at(-1,) ?? '';
+  if (last === 'mod.rs') segments.pop();
+  else segments[segments.length - 1] = last.replace(/\.rs$/u, '',);
+  return segments;
+}
+
+/**
+ The first file of another target folder that names one item, with the folder it stands in.
+
+ The reading is the move's own proof, and it is a word match: a file names an item when its text holds the item's name as a
+ whole word, with no letter, digit or underscore touching it. That reading is an upper bound a compiler would narrow: it
+ counts a file that names another module's item of the same name. The move prints the user it took, so a reader checks the
+ one line, and an item widened where no user needed it is one a later round narrows again.
+
+ @param options - the item's name, the path of the file that declares it, the target folder each placed file goes to, the
+ declaring file's own target folder, and every source file's text
+
+ @returns the user's path under the crate's root and its folder after the move, and nothing when no file of another folder
+ names the item
+
+ @example
+ ```ts
+ const user = userInAnotherFolderOf({ item: 'read_text', declaring: 'src/a/b.rs', folderOf: new Map(), here: 'the_lock', oldSourceText: new Map() });
+ ```
+ */
+function userInAnotherFolderOf({ item, declaring, folderOf, here, oldSourceText, }: {
+  readonly item: string;
+  readonly declaring: string;
+  readonly folderOf: ReadonlyMap<string, string>;
+  readonly here: string;
+  readonly oldSourceText: ReadonlyMap<string, string>;
+}): { readonly usedBy: string; readonly folder: string; } | undefined {
+  /**
+   The item's own name as a whole word, with no letter, digit or underscore touching it.
+   */
+  const word: RegExp = new RegExp(`(?<![A-Za-z0-9_])${item}(?![A-Za-z0-9_])`, 'u',);
+  /**
+   Every source file, in path order, so two runs name one user.
+   */
+  const paths: readonly string[] = [...oldSourceText.keys(),].toSorted();
+  for (const path of paths) {
+    if (!path.endsWith('.rs',) || path === declaring) continue;
+    /**
+     The file's own text, which the item's name is read from.
+     */
+    const text: string | undefined = oldSourceText.get(path,);
+    if (text === undefined || !word.test(text,)) continue;
+    /**
+     The file's path under `src/`.
+     */
+    const underSource: string = path.replace(/^src\//u, '',);
+    /**
+     The folder the user stands in after the move: the target folder this move gives it, and otherwise the folder it
+     stands in now.
+     */
+    const folder: string = folderOf.get(path,) ?? (dirname(underSource,) === '.' ? '' : dirname(underSource,));
+    if (folder === here) continue;
+    return { usedBy: path, folder, };
+  }
+  return undefined;
+}
+
+/**
+ A moved file's text with every item a user reaches from another target folder widened to `pub(crate)`.
+
+ An item declared `pub(super)` or `pub(in <path>)` reaches only the subtree of the module that holds it, and a move that
+ lands a user of it in another target folder puts that user outside the subtree: the compiler then refuses the item as
+ private (thirteen `E0624` errors when the folder `index` was really moved). The move widens such an item and prints the
+ proof, and a later round narrows it again.
+
+ @param options - the file's text after its paths were rewritten, the file's path under the crate's root before the move,
+ the placement of the file, the folder each placed file goes to, and the old text of every source file
+
+ @returns the text with each proved item widened, and every item widened with its proof
+
+ @example
+ ```ts
+ const { text, widened } = widenedTextOf({ text, source: 'src/lock/index_lock.rs', placement, folderOf, oldSourceText });
+ ```
+ */
+export function widenedTextOf({ text, source, placement, folderOf, oldSourceText, }: {
+  readonly text: string;
+  readonly source: string;
+  readonly placement: FilePlacement;
+  readonly folderOf: ReadonlyMap<string, string>;
+  readonly oldSourceText: ReadonlyMap<string, string>;
+}): { readonly text: string; readonly widened: readonly Widened[]; } {
+  /**
+   The file's own text before the rewrite, which the declarations and their users are read from.
+   */
+  const before: string = oldSourceText.get(source,) ?? text;
+  /**
+   The items this file declares narrowly.
+   */
+  const narrow: readonly { readonly line: number; readonly item: string; }[] = narrowItemsOf({ text: before, },);
+  if (narrow.length === 0) return { text, widened: [], };
+  /**
+   The text's own lines, which a widened declaration is written on the line it stood on.
+   */
+  const lines: string[] = text.split('\n',);
+  const widened: Widened[] = [];
+  for (const item of narrow) {
+    /**
+     The user that reaches the item from another target folder after the move, and nothing when every user lands beside
+     it.
+     */
+    const user = userInAnotherFolderOf({
+      item: item.item,
+      declaring: source,
+      folderOf,
+      here: placement.targetFolder,
+      oldSourceText,
+    },);
+    if (user === undefined) continue;
+    /**
+     The line the declaration stands on, which the rewrite leaves at the same number.
+     */
+    const at: number = item.line - 1;
+    /**
+     The rewritten line, with the narrow visibility widened and the item's own name left as it stands.
+     */
+    const line: string | undefined = lines[at];
+    if (line === undefined) continue;
+    lines[at] = line.replace(/pub\(\s*(?:super|crate|in\s+[^)]*)\)/u, 'pub(crate)',);
+    if (lines[at] === line) continue;
+    widened.push({
+      file: source,
+      line: item.line,
+      item: item.item,
+      usedBy: user.usedBy,
+      folder: user.folder,
+    },);
+  }
+  if (widened.length === 0) return { text, widened: [], };
+  return {
+    text: lines.join('\n',),
+    widened,
+  };
 }
 
 /**

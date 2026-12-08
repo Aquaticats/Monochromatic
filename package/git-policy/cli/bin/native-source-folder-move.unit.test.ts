@@ -2778,6 +2778,128 @@ await describe({
     },),
 
     it({
+      name: 'widens a `pub(super)` or `pub(in ...)` item a user reaches from another target folder, and leaves one whose users land beside it',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         Three narrow items in the split folder's second target folder: one a file of the first target folder names, one a
+         file of the folder that stands still names, and one only its own folder's files name.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'beta.rs',
+          ),
+          [
+            '//! The beta module, which goes to the second target.',
+            '/// The beta value.',
+            'pub struct Beta;',
+            '/// A function a file of the other target folder names.',
+            'pub(super) fn named_from_the_other_target() {}',
+            '/// A function a file of the folder that stands still names.',
+            'pub(in crate::split_folder) fn named_from_outside_the_folder() {}',
+            '/// A function only its own folder\'s files name.',
+            'pub(super) fn named_beside_it() {}',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'gamma.rs',
+          ),
+          [
+            '//! The gamma module, which takes another name in its target folder.',
+            '/// The gamma value.',
+            'pub struct Gamma;',
+            '/// Names the item its own target folder holds.',
+            'pub fn gamma_reads_the_sibling() { crate::split_folder::beta::named_beside_it(); }',
+            '',
+          ].join('\n',),
+        );
+        /**
+         The two users that stand in other folders after the move.
+         */
+        const alphaFile: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'split_folder',
+          'alpha.rs',
+        );
+        const alphaText: string = await readFile(
+          alphaFile,
+          'utf8',
+        );
+        await writeFile(
+          alphaFile,
+          [
+            alphaText.trimEnd(),
+            '/// Names an item of the folder\'s other target folder.',
+            'pub fn alpha_reads_the_other_target() { crate::split_folder::beta::named_from_the_other_target(); }',
+            '',
+          ].join('\n',),
+        );
+        const readerFile: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'reader_folder',
+          'reader.rs',
+        );
+        const readerText: string = await readFile(
+          readerFile,
+          'utf8',
+        );
+        await writeFile(
+          readerFile,
+          [
+            readerText.trimEnd(),
+            '/// Names an item the moved folder declares for its own subtree.',
+            'pub fn reader_names_it() { crate::split_folder::beta::named_from_outside_the_folder(); }',
+            '',
+          ].join('\n',),
+        );
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture\'s split folder widens what its users reach',
+        },),);
+        /**
+         The two widenings, each with the user of another folder that proved it.
+         */
+        expect(report.widened.map(function line(one): string {
+          return `${one.file}:${String(one.line,)} ${one.item} -> ${one.usedBy} in ${one.folder}`;
+        },),).toEqual([
+          'src/native/split_folder/beta.rs:5 named_from_the_other_target -> src/native/split_folder/alpha.rs in target_one',
+          'src/native/split_folder/beta.rs:7 named_from_outside_the_folder -> src/native/reader_folder/reader.rs in native/reader_folder',
+        ],);
+        /**
+         The moved file, whose two reached items are `pub(crate)` and whose own folder's item stands as it was.
+         */
+        const moved: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_two',
+            'beta.rs',
+          ),
+          'utf8',
+        );
+        expect(moved,).toContain('pub(crate) fn named_from_the_other_target() {}',);
+        expect(moved,).toContain('pub(crate) fn named_from_outside_the_folder() {}',);
+        expect(moved,).toContain('pub(super) fn named_beside_it() {}',);
+      },
+    },),
+
+    it({
       name: 'carries a `use` item with an alias, renames the module it names and keeps the alias',
       fn: async () => {
         const fixture = await makeFixture();
