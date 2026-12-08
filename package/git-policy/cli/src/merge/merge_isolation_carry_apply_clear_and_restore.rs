@@ -29,16 +29,16 @@ use crate::merge::merge_isolation_carry_notice::note_left_alone;
 /// The person's work as the capture recorded it.
 use crate::merge::merge_isolation_carry_parts::Capture;
 /// What stood at a path when it was judged.
-use crate::merge::merge_isolation_carry_place::judged_of;
+use crate::merge::merge_isolation_carry_place_judgement::judged_of;
+/// The one step that lands a batch of writes,
+/// and what it came to.
+use crate::merge::merge_isolation_carry_write_batches::Batch;
 /// The write plan of one path.
 use crate::merge::merge_isolation_carry_write_forms::{
     FileWrite,
     IndexWrite,
 };
-/// The one step that lands a batch of writes,
-/// and what it came to.
 use crate::merge::merge_isolation_carry_writes::{
-    Batch,
     LockWait,
     Step,
     StepResult,

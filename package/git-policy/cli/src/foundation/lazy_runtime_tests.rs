@@ -6,7 +6,14 @@
 
 use super::*;
 use crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE;
+use crate::foundation::the_build_of_the_process_runtime::LATE_RUNTIME;
+#[cfg(test)]
+use crate::foundation::the_build_of_the_process_runtime::THE_BUILD_STOPS_BEFORE_KEEPING;
+#[cfg(test)]
+use crate::foundation::the_build_of_the_process_runtime::THE_CALLER_STOPS_WAITING;
 use crate::foundation::the_build_of_the_process_runtime::build_with_deadline;
+#[cfg(test)]
+use crate::foundation::the_build_of_the_process_runtime::build_with_deadline_and;
 use crate::foundation::what_a_built_runtime_is::BuiltFlavor;
 use crate::foundation::what_a_built_runtime_is::BuiltRuntime;
 use crate::foundation::what_a_built_runtime_is::RuntimeError;
@@ -582,9 +589,10 @@ fn a_build_that_finishes_while_the_caller_gives_up_is_kept() {
             may_keep_sender
                 .send(())
                 .expect("the control lets the build keep the runtime");
-            let arrived: bool = crate::testing::test_support::wait_until(&|| {
-                return late_build_arrived();
-            });
+            let arrived: bool =
+                crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+                    return late_build_arrived();
+                });
             assert!(
                 arrived,
                 "the runtime the build finished with was dropped with the channel the caller closed after its last read"
@@ -725,9 +733,10 @@ fn a_build_that_arrives_after_the_channel_is_closed_takes_the_work_it_was_built_
                 BuiltFlavor::CurrentThreadAfterDeadline,
                 "the deadline passed before the build finished"
             );
-            let arrived: bool = crate::testing::test_support::wait_until(&|| {
-                return late_build_arrived();
-            });
+            let arrived: bool =
+                crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+                    return late_build_arrived();
+                });
             assert!(
                 arrived,
                 "the build that missed its deadline never arrived, so its runtime was thrown away"

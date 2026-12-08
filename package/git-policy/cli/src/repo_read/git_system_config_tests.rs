@@ -13,20 +13,20 @@
 //!  A question that gave nothing is also said in the wrapper's diagnostics (issue 6540).
 
 use super::*;
-use crate::foundation::diagnostic_log::take_lines_written;
+use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 use crate::repo_read::repo_read_layout::read_layout_with;
 use crate::service::wait_ceilings::PLUMBING_STEP_CEILING;
-use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
-    git_output,
     remove,
-    repository,
 };
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::cell::{
     Cell,
     RefCell,

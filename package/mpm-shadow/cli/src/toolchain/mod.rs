@@ -114,6 +114,21 @@ pub mod install_rust_android;
 /// extraction and links shared by the installers.
 pub mod install_support;
 
+/// What:
+/// The directory this run reads as this account's process table,
+/// which a build made for controls takes from a variable of its own.
+/// Why:
+/// The staging of an archive and the cleanup of a version directory both read a process's record,
+/// and a control that drives the built program poses a process this machine has none of through this one seam
+/// (`test-seams`;
+/// `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theProcessTable } from './the-process-table-this-run-reads.ts';
+/// ```
+pub(crate) mod the_process_table_this_run_reads;
+
 /// The staging directory and completion marker of an archive install.
 pub mod archive_staging;
 

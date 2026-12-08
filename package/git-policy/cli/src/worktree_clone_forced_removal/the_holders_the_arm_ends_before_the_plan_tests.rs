@@ -47,7 +47,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheEndingsItMade,
 };
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     spawn_owned_quiet,
 };

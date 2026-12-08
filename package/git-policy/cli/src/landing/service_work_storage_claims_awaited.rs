@@ -21,7 +21,7 @@
 
 use crate::landing::service_claim_renewal::HeldClaims;
 use crate::landing::service_work_acceptable_records_and_claims::is_acceptable;
-use crate::landing::service_work_handlers_replanning_and_acceptance::{
+use crate::landing::service_work_acceptable_records_and_claims::{
     settle_all,
     still_held,
 };
@@ -30,7 +30,7 @@ use crate::landing::service_work_storage_step_awaited::{
     refused,
     the_claim_steps_ceiling,
 };
-use crate::landing::work_item::{
+use crate::landing::work_item_claim_taking::{
     ClaimsOfALook,
     claim_all_of,
 };

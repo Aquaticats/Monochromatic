@@ -58,11 +58,11 @@ use crate::push::push_retry::PushRetries;
 use crate::push::push_retry_pauses::FIRST_PAUSE;
 use crate::push::push_retry_waiting_branches::Due;
 use crate::service::service_review_key::ReviewKey;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::os::unix::fs::OpenOptionsExt as _;
@@ -1589,11 +1589,11 @@ fn a_review_runs_through_the_real_handlers_in_a_service_context() {
         Mock,
         http_reply,
     };
+    use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+    use crate::testing::test_support::fixture_repository_makers::repository;
     use crate::testing::test_support::{
-        git,
         git_context,
         git_text,
-        repository,
     };
     const SECRET: &str = "test-key-not-a-secret";
     const ANSWER: &str =
@@ -2495,7 +2495,8 @@ fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes()
         let mut retries: PushRetries = PushRetries::restored(FIRST_PAUSE, plans.as_path());
         {
             // The service is killed after that many of the round's changes, as a kill at any instruction leaves it.
-            let _stopped = crate::push::push_retry::stop_after_in_a_control(stopped_after);
+            let _stopped =
+                crate::push::push_retry_waiting_branches::stop_after_in_a_control(stopped_after);
             retries.apply(replanning.changes.clone());
         }
         let on_disk: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
@@ -2675,14 +2676,15 @@ fn the_record_of_a_terminal_failure_is_written_before_the_plans_file_goes() {
             let recorded_first: bool = std::thread::scope(|scope| {
                 let pipe: &Path = reading.as_path();
                 let watcher = scope.spawn(|| {
-                    let seen: bool = crate::testing::test_support::wait_until_for(
-                        crate::testing::test_support::WaitingFor {
-                            window: BEFORE_THE_PLANS_FILE_ANSWERS,
-                            done: &|| {
-                                return notices_of(repo.common.as_path()) > 0;
+                    let seen: bool =
+                        crate::testing::test_support::test_support_wait_bounds::wait_until_for(
+                            crate::testing::test_support::test_support_wait_bounds::WaitingFor {
+                                window: BEFORE_THE_PLANS_FILE_ANSWERS,
+                                done: &|| {
+                                    return notices_of(repo.common.as_path()) > 0;
+                                },
                             },
-                        },
-                    );
+                        );
                     release_the_plan_pipe(pipe);
                     return seen;
                 });
@@ -2956,11 +2958,9 @@ fn a_repository_to_review(
     name: &str,
 ) -> (PathBuf, PathBuf, WorkItem) {
     use crate::standards_review::standards_review_input::TRACKED_LOG_RELATIVE;
-    use crate::testing::test_support::{
-        git,
-        git_text,
-        repository,
-    };
+    use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+    use crate::testing::test_support::fixture_repository_makers::repository;
+    use crate::testing::test_support::git_text;
     let root: PathBuf = repository(parent, name);
     let log: PathBuf = root.join(TRACKED_LOG_RELATIVE);
     std::fs::create_dir_all(log.parent().expect("parent")).expect("directories");
@@ -3010,10 +3010,8 @@ fn the_awaited_review_of_the_handlers_answers_what_the_synchronous_one_answers()
         Mock,
         http_reply,
     };
-    use crate::testing::test_support::{
-        git_context,
-        repository as repository_at,
-    };
+    use crate::testing::test_support::fixture_repository_makers::repository as repository_at;
+    use crate::testing::test_support::git_context;
     const ANSWER: &str =
         r#"{"answers":[{"choice":"no","probabilities":[{"value":"no","probability":1}]}]}"#;
     let root: PathBuf = fixture("handlers-awaiting-review");
@@ -4370,7 +4368,7 @@ fn a_round_whose_claim_step_got_no_place_asks_to_be_looked_at_again() {
                 "this control is the only holder of the process's one place"
             );
             // The claim step is given a ceiling a control reaches in a moment instead of the shipped sixty seconds.
-            crate::landing::service_work_storage_awaited::hold_the_claim_steps_to(
+            crate::landing::service_work_storage_step_awaited::hold_the_claim_steps_to(
                 A_SLICE_ONE_ITEM_SPENDS,
             );
             let repo: Repo = repo("work-claim-step-with-no-place");
@@ -4546,7 +4544,7 @@ fn a_repository_proved_gone_gives_up_the_values_of_its_push_records() {
         due: Vec::new(),
         plans: None,
     };
-    let _drained: Drained = await_it(crate::landing::service_work_handlers_replanning_and_acceptance::end_the_plans_of_a_gone_repository_awaiting(
+    let _drained: Drained = await_it(crate::landing::service_work_unreachable_repository_plans::end_the_plans_of_a_gone_repository_awaiting(
         gone.common.as_path(),
         &retrying,
         &unreachable,

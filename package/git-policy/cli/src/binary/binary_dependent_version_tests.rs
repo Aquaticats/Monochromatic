@@ -22,15 +22,19 @@ use super::commit::{
     git_text,
     run_commit,
 };
-use super::support::{
-    Fixture,
-    Observed,
+use super::support::wrapped;
+use crate::support_fixture_directories::{
     fixture,
-    git,
-    observe,
     remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
-    wrapped,
 };
 /// The deepest indentation the generated configuration writes,
 /// which the chain below must pass.

@@ -35,7 +35,7 @@ use crate::service::service_server_queue_types_and_send::{
     Job,
     send,
 };
-use crate::service::service_timing::retire_again_line;
+use crate::service::service_timing_life_lines::retire_again_line;
 use crate::service::service_timing_life_lines::retire_line;
 use crate::service::service_timing_log_entry::log;
 use std::time::Instant;

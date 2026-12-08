@@ -22,7 +22,7 @@ use super::{
     SCRATCH_NAME,
     STAGING_NAME,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 

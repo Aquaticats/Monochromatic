@@ -6,18 +6,20 @@
 //! and no step runs a hook.
 
 use super::*;
-use crate::foundation::private_storage::take_file_syncs;
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::is_subvolume_root;
-use crate::testing::test_support::git_output;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
     REAL_GIT,
-    fixture,
-    git,
     git_context,
     git_text,
-    remove,
-    repository,
 };
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::worktree::worktree_add_binding::Bound;
@@ -1896,7 +1898,7 @@ fn age_below(root: &Path) {
             }
             continue;
         }
-        crate::testing::test_support::age(path.as_path());
+        crate::testing::disposable_test_folders::age(path.as_path());
     }
 }
 
@@ -1968,7 +1970,7 @@ fn btrfs_a_rung_two_fall_through_does_not_wait_for_the_read_before_its_copies() 
             let plan: AddPlan =
                 crate::worktree::worktree_ladder_test_support::plan_to(root.join("topic"));
             let hold =
-                crate::worktree::worktree_clone_conversion_size_read::a_control_holds_the_read();
+                crate::worktree::worktree_clone_conversion_size_read_seams::a_control_holds_the_read();
             crate::worktree::add_timing_steps::begin(repo.join(".git"), true);
             let ladder: Ladder = begin_ladder(Some(&plan), &git_context(), &identity);
             let why = ladder

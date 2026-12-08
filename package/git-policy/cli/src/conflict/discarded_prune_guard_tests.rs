@@ -36,7 +36,6 @@ use super::{
 use crate::command::command_test_support::{
     audit_records,
     fixture,
-    remove,
 };
 use crate::conflict::discard_audit::AUDIT_FILE;
 use crate::conflict::discarded_prune_limits::Limits;
@@ -68,6 +67,7 @@ use crate::conflict::discarded_report::doctor_section;
 use crate::conflict::discarded_store::Store;
 use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
 use crate::foundation::iso_time::format_iso_milliseconds;
+use crate::testing::disposable_test_folders::remove;
 /// `MetadataExt` reads an entry's device,
 /// inode and change time as the system reports them.
 use std::os::unix::fs::MetadataExt;

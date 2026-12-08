@@ -30,7 +30,7 @@ use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
-use crate::subvolume::subvolume_index_files::fields_of;
+use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use std::ffi::{
     OsStr,

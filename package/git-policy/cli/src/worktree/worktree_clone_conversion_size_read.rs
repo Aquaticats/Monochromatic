@@ -179,21 +179,6 @@ fn sizes_of_the_paths(
     return blob_sizes(context, source.root.as_path(), commit);
 }
 
-#[cfg(test)]
-pub(crate) use crate::worktree::worktree_clone_conversion_size_read_answer::deadline::a_control_shortens_the_deadline_to;
-#[cfg(test)]
-pub(crate) use crate::worktree::worktree_clone_conversion_size_read_answer::free::{
-    answered_maps_freed_for_a_control,
-    the_answer_was_sent_for_a_control,
-};
-#[cfg(test)]
-pub(crate) use crate::worktree::worktree_clone_conversion_size_read_seams::{
-    a_control_holds_the_read,
-    a_control_holds_the_sizes_after_the_wait,
-    a_control_makes_the_read_die,
-    the_sizes_hold_was_reached,
-};
-
 /// Size-read controls stay out of the release executable.
 #[cfg(test)]
 #[path = "worktree_clone_conversion_size_read_tests.rs"]
