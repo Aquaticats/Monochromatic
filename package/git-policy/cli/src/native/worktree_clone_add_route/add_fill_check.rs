@@ -57,7 +57,7 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
             "the filled worktree's .git is not the pointer this add saved, so the fill is not the worktree the record names",
         ));
     }
-    let registration: PathBuf = crate::worktree::worktree_add_binding::pointer_target(
+    let registration: PathBuf = crate::worktree::worktree_add_binding_registration_path::pointer_target(
         input.clone_root,
         pointer.as_slice(),
     )?;
@@ -80,7 +80,7 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
                     "the registration's commondir is not there, so the fill is not whole",
                 );
             })?;
-    let resolved: PathBuf = crate::worktree::worktree_add_binding::resolve_lexically(
+    let resolved: PathBuf = crate::worktree::worktree_add_binding_registration_path::resolve_lexically(
         registration.as_path(),
         commondir
             .strip_suffix(b"\n")

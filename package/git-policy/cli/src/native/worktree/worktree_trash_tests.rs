@@ -8,6 +8,7 @@
 //! and what the handler refuses to touch.
 
 use super::*;
+use crate::worktree::worktree_trash_set_aside::Trash;
 use crate::foundation::iso_time::now_iso;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_work::drain;

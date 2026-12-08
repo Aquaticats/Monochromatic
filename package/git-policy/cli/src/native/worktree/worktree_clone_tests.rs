@@ -9,6 +9,8 @@
 //! and an empty run through the slices on any filesystem.
 
 use super::*;
+#[cfg(any(test, feature = "measurement-routes"))]
+use crate::worktree::worktree_clone_index::install_the_index;
 use crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;

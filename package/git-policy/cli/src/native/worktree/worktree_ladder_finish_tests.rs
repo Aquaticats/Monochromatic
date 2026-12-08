@@ -1963,7 +1963,7 @@ fn btrfs_a_rung_two_fall_through_does_not_wait_for_the_read_before_its_copies() 
             let plan: AddPlan =
                 crate::worktree::worktree_ladder_test_support::plan_to(root.join("topic"));
             let hold =
-                crate::worktree::worktree_clone_conversion_size_read::a_control_holds_the_read();
+                crate::worktree::worktree_clone_conversion_size_read_seams::a_control_holds_the_read();
             crate::worktree::add_timing_steps::begin(repo.join(".git"), true);
             let ladder: Ladder = begin_ladder(Some(&plan), &git_context(), &identity);
             let why = ladder

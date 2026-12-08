@@ -5,6 +5,8 @@
 //!  accepted form that registers the destination the plan names.
 
 use super::*;
+#[cfg(test)]
+use crate::worktree::worktree_add_plan_copy_destination::COPIED_GLOBAL_OPTION_TABLE_GIT_RELEASE;
 use crate::command::command_test_support::os_arguments;
 use crate::invocation::git_version::parse_git_version;
 use crate::testing::disposable_test_folders::{fixture, remove};

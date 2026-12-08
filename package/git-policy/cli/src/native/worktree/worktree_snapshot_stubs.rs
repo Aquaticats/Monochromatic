@@ -28,11 +28,8 @@ use crate::subvolume::fs_beneath_open::{
 use crate::subvolume::subvolume_remove::remove_tree;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_path_failure_message::subject_failure;
-use crate::worktree::worktree_snapshot_placeholders::{
-    HandOver,
-    open_below_stand_ins,
-    remove_snapshot_placeholders,
-};
+use crate::worktree::worktree_snapshot_placeholders_hand_over::HandOver;
+use crate::worktree::worktree_snapshot_placeholders::{open_below_stand_ins, remove_snapshot_placeholders};
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use crate::worktree::worktree_trash::is_directory_itself;
 use std::ffi::{

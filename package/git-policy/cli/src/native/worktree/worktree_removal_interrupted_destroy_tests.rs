@@ -53,7 +53,7 @@ use std::path::PathBuf;
 /// ```
 struct Answer(Option<String>);
 
-impl crate::worktree::worktree_remove_hand_over::ToldOfHandOver for Answer {
+impl crate::worktree::worktree_remove_hand_over_queue_and_wake::ToldOfHandOver for Answer {
     fn told(
         &self,
         _common_dir: &Path,

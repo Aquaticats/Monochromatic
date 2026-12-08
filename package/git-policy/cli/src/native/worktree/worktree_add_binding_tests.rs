@@ -6,6 +6,7 @@
 //! replaced or edited object stops the step.
 
 use super::*;
+use crate::worktree::worktree_add_binding_registration_path::pointer_target;
 use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::testing::disposable_test_folders::{fixture, remove};

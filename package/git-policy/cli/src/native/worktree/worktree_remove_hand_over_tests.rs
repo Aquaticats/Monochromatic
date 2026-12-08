@@ -20,6 +20,25 @@
 //! fails when a removal of this file writes into the places its child was given or into that account place.
 
 use super::*;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_begun_record::BEGUN_FOLDER;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_begun_record::record_begun;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::not_woken_warning;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::pending_record_path;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with;
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::ToldOfHandOver;
 use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::work_item_enqueue::enqueue;
@@ -138,7 +157,7 @@ fn the_hand_over_renames_the_subvolume_and_records_where_it_stands() {
         vec![common.clone()],
         "the service of the common directory is told"
     );
-    let pending: PathBuf = crate::worktree::worktree_remove_hand_over::pending_record_path(
+    let pending: PathBuf = crate::worktree::worktree_remove_hand_over_queue_and_wake::pending_record_path(
         common.as_path(),
         &removal_item(common.as_path(), parent_path.as_path(), 7),
     );
@@ -2122,10 +2141,10 @@ fn a_removal_a_kill_cut_short_is_finished_by_the_next_attempt() {
     let admin: PathBuf = linked.common.join("worktrees").join("topic");
     // The state a service killed inside `git worktree remove` leaves: the record of a begun removal, and the tracked
     // files Git had already deleted.
-    test_support::record_begun(
+    crate::worktree::worktree_remove_hand_over_begun_record::record_begun(
         linked.common.as_path(),
         item.id().as_str(),
-        test_support::identity_standing_there(linked.worktree.as_path(), admin.as_path()).as_str(),
+        crate::worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(linked.worktree.as_path(), admin.as_path()).as_str(),
     );
     std::fs::remove_file(linked.worktree.join("tracked.txt").as_path())
         .expect("a tracked file Git's own removal deleted before the kill");
@@ -2138,7 +2157,7 @@ fn a_removal_a_kill_cut_short_is_finished_by_the_next_attempt() {
     assert!(
         !linked
             .common
-            .join(super::BEGUN_FOLDER)
+            .join(crate::worktree::worktree_remove_hand_over_begun_record::BEGUN_FOLDER)
             .join(item.id())
             .exists(),
         "and the record of the beginning goes with it"
@@ -2159,10 +2178,10 @@ fn a_half_deleted_worktree_holding_a_persons_file_is_kept_and_said() {
     let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let admin: PathBuf = linked.common.join("worktrees").join("topic");
-    test_support::record_begun(
+    crate::worktree::worktree_remove_hand_over_begun_record::record_begun(
         linked.common.as_path(),
         item.id().as_str(),
-        test_support::identity_standing_there(linked.worktree.as_path(), admin.as_path()).as_str(),
+        crate::worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(linked.worktree.as_path(), admin.as_path()).as_str(),
     );
     std::fs::remove_file(linked.worktree.join("tracked.txt").as_path())
         .expect("a tracked file Git's own removal deleted before the kill");

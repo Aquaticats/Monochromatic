@@ -502,10 +502,7 @@ fn notice_line_on_route(
         waited.as_secs()
     );
 }
-
-/// The words of the step the add is in now,
-/// which the line of a waiting add reads.
-pub(crate) use crate::worktree::add_standing_notice_step_words::step_sentence;
+use crate::worktree::add_standing_notice_step_words::step_sentence;
 /// The notice's words and its thread.
 #[cfg(test)]
 #[path = "add_standing_notice_tests.rs"]

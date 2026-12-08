@@ -6,6 +6,7 @@
 //! and a failed Git is settled quietly.
 
 use super::*;
+use crate::worktree::worktree_ladder_run_rung_and_refusal::Rung;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::{
     FilesystemKind,

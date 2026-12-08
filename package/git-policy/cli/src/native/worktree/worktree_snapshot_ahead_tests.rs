@@ -7,6 +7,9 @@
 //! and the two names it writes.
 
 use super::*;
+use crate::worktree::worktree_snapshot_ahead_names::ahead_key;
+use crate::worktree::worktree_snapshot_ahead_names::made_at;
+use crate::worktree::worktree_snapshot_ahead_names::over_kept;
 use crate::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     PENDING,
@@ -30,10 +33,8 @@ use crate::worktree::worktree_ladder_test_support::{
 use crate::worktree::worktree_snapshot_ahead_asks::AHEAD_REFERENCE;
 use crate::worktree::worktree_snapshot_ahead_asks::AheadService;
 use crate::worktree::worktree_snapshot_ahead_asks::request_item;
-use crate::worktree::worktree_snapshot_ahead_claim::{
-    identity_of_name,
-    look_for_a_snapshot_ahead,
-};
+use crate::worktree::worktree_snapshot_ahead_claim_facts::identity_of_name;
+use crate::worktree::worktree_snapshot_ahead_claim::look_for_a_snapshot_ahead;
 use crate::worktree::worktree_snapshot_ahead_names::AHEAD_KEPT;
 use crate::worktree::worktree_snapshot_ahead_names::AHEAD_OLDEST;
 use crate::worktree::worktree_snapshot_ahead_names::AHEAD_PREFIX;

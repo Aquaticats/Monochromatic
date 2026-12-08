@@ -9,6 +9,11 @@
 //! which a snapshot shows as stand-ins.
 
 use super::*;
+use crate::worktree::worktree_snapshot_placeholders_entries::BTRFS_STAND_IN_INODE;
+use crate::worktree::worktree_snapshot_placeholders_entries::FoldSeams;
+use crate::worktree::worktree_snapshot_placeholders_entries::do_nothing;
+use crate::worktree::worktree_snapshot_placeholders_entries::is_stand_in;
+use crate::worktree::worktree_snapshot_placeholders_hand_over::HandOver;
 use crate::subvolume::fs_beneath_identity::{
     identity_at,
     identity_of,

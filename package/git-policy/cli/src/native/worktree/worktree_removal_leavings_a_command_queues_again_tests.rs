@@ -35,7 +35,7 @@ use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     record_a_leaving,
     record_a_leaving_with_owner,
 };
-use crate::worktree::worktree_remove_hand_over::delete_subvolume_of;
+use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of;
 
 /// What:
 ///  A subvolume a removal renamed aside,

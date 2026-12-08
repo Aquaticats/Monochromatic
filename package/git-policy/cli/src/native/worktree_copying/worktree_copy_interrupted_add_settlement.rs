@@ -250,7 +250,7 @@ pub(crate) fn registration_directory(destination: &Path) -> Option<PathBuf> {
     )
     .ok()?;
     let resolved: PathBuf =
-        crate::worktree::worktree_add_binding::pointer_target(destination, pointer.as_slice())
+        crate::worktree::worktree_add_binding_registration_path::pointer_target(destination, pointer.as_slice())
             .ok()?;
     return resolved.is_dir().then_some(resolved);
 }
