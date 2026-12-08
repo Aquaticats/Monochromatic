@@ -84,18 +84,32 @@ use std::time::Duration;
 ///  and a start that really loops through the copies is still ended by it.
 const SELF_EXCLUSION_CPU_BUDGET: Duration = Duration::from_secs(30);
 
-/// How long the self-executing `git` this file plants may run before the control ends it.
+/// The bound the self-executing `git` this file plants is given by its own command line, in seconds.
 /// Why one second:
 ///  the value is the relation this control proves and not a figure of the host:
-///  the command's own `timeout` line is given the same word,
-///  so the wait and the promise are one value,
-///  and a command that really forwards to itself is ended by it while a real one finishes in milliseconds.
+///  the command's own `timeout` word is this constant,
+///  so a command that really forwards to itself is ended by it while a real one finishes in milliseconds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const LOOPING_CEILING = seconds(Number(LOOPING_BOUND_SECONDS));
+/// const LOOPING_BOUND_SECONDS = '1';
 /// ```
-const LOOPING_CEILING: Duration = Duration::from_secs(1);
+const LOOPING_BOUND_SECONDS: &str = "1";
+
+/// How many times the command's own bound this control's wait takes, so the inner `timeout` answers first.
+/// Why thirty:
+///  the rule the package states for a control's own window is that it is a multiple of the bound the code owes
+///  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`, "Every wait has a deadline",
+///  which sizes one such window at thirty times its command's own bound),
+///  so a host that wakes this control's thread late spends this window and never the command's promise.
+///  A wait of exactly the command's own second raced it and lost on the rented machine: it answered its own
+///  `TimedOut` instead of the status the control reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOOPING_CEILING_MULTIPLE = 30;
+/// ```
+const LOOPING_CEILING_MULTIPLE: u32 = 30;
 
 /// What:
 ///  The limits this control states for each start it observes:
@@ -263,19 +277,32 @@ fn time_bound_detects_a_forwarding_loop() {
         &fixture,
         looping.as_path(),
         path_of(&fixture, &["loop"]).as_os_str(),
-        "1",
+        LOOPING_BOUND_SECONDS,
     );
     command.arg("--version");
-    // What: `output_of_within_bound` waits for the bounded command and ends it at `LOOPING_CEILING`.
+    // What: this control's own wait, which is the command's own bound times `LOOPING_CEILING_MULTIPLE`.
+    // Why:  a wait of exactly the command's bound raced the inner `timeout` and answered first on the rented machine,
+    //  so the control's window is the multiple the package's own rule states.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = Number(LOOPING_BOUND_SECONDS) * LOOPING_CEILING_MULTIPLE * 1000;
+    // ```
+    let bound: Duration = Duration::from_secs(
+        LOOPING_BOUND_SECONDS
+            .parse()
+            .expect("the loop's bound is a count of seconds"),
+    ) * LOOPING_CEILING_MULTIPLE;
+    // What: `output_of_within_bound` waits for the bounded command and ends it at `bound`.
     // Why:  `.status()` waits with no end, and the loop this control plants is exactly the command
     //  that would otherwise hold the run.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const ended = outputOfWithinBound(command, LOOPING_CEILING);
+    // const ended = outputOfWithinBound(command, bound);
     // ```
     let ended: std::process::Output =
-        output_of_within_bound(&mut command, LOOPING_CEILING).expect("the bounded loop answers");
+        output_of_within_bound(&mut command, bound).expect("the bounded loop answers");
     // What: the status the bounded command ended with.
     // Why:  the control's claim is about the signal that came back, not about the bytes.
     //
