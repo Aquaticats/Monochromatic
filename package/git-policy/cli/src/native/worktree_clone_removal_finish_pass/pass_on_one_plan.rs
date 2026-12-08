@@ -71,7 +71,6 @@ use crate::worktree_clone_removal_proof_and_plan::the_clones_absence::{
     CloneAbsence,
     the_clone_absence,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use std::path::Path;
 
 /// Tag used for diagnostics from this module.

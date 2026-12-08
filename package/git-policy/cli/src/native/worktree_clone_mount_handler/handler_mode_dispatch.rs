@@ -49,6 +49,8 @@ use crate::the_zfs_kernel_gate::{
     LiveGate,
     verdict_line,
 };
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::HandlerMode;
+use crate::worktree_clone_mount_handler::handler_mode_words::MODE_WORDS;
 use crate::worktree_clone_mount_protocol::ReadinessFile;
 use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
 use rustix::process::geteuid;
