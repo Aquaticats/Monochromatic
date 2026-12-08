@@ -298,3 +298,33 @@ and the way taken is to leave the count alone and report it.
   a label may be written only after `mvm destroy` answered done,
   and `mise exec -- mvm --backend ovh list --prefix if-` answered
   `no VM begins this round's prefix` after that destroy.
+
+## The reading at the branch's tip, after the last merge of `main`
+
+The last merge is `a9b183e238`.
+It brought 16 commits of `main`.
+All of them are TypeScript under `bin/` or pages under `doc/`,
+and none is a `.rs` file.
+
+- 4572 source files read,
+  2574 of them compiled by the build.
+  The base gave two fewer,
+  because those commits added two release files elsewhere.
+- 11 loops between files,
+  holding 101 of the 2574 release files,
+  and this loop is in none of them.
+- Comparing the two readings as data by their file lists finds one loop gone,
+  which is this one,
+  and none added.
+- The loop between target folders is the same,
+  of the same 110 folders.
+- The loop between groups is the same,
+  of the same 34 groups.
+- 121 pairs of target folders use each other,
+  78 ended by a change of code and 43 by a placement row.
+- The command exits 1,
+  as it does while any loop of any kind stands.
+
+Because those 16 commits touch no Rust file,
+the runs recorded above read the same crate sources the tip holds,
+and no file under `package/git-policy/cli/src` or `bin` differs between them.
