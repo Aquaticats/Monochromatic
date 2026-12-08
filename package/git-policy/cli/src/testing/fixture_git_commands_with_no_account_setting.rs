@@ -15,7 +15,8 @@
 /// The one path of the host's Git that the binary tests share.
 use crate::testing::test_support::REAL_GIT;
 /// The bound and the bounded query every fixture Git run here goes through:
-/// the query ends a Git that never answers, and answers what a descendant of it still holds.
+/// the query ends a Git that never answers,
+/// and answers what a descendant of it still holds.
 use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
 use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;

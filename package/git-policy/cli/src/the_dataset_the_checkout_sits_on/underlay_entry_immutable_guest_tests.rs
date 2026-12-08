@@ -91,7 +91,8 @@ const COMMAND_DEADLINE: Duration = Duration::from_secs(120);
 /// Run one command and answer its output,
 /// ending the child that overruns the deadline.
 /// Why the output read is bounded too:
-///  `try_wait` has already reaped the child, so `wait_with_output` waits for no child,
+///  `try_wait` has already reaped the child,
+/// so `wait_with_output` waits for no child,
 ///  but it reads the two pipes to their end,
 ///  and a descendant of the mount or the `chattr` that keeps one of them open holds that read;
 ///  `finished_within_at` gives the read the same `COMMAND_DEADLINE`,
@@ -130,9 +131,11 @@ fn run_bounded(
     }
 }
 
-/// The two pipes of a child that has already ended, read within `COMMAND_DEADLINE`.
+/// The two pipes of a child that has already ended,
+/// read within `COMMAND_DEADLINE`.
 /// Why a helper:
-///  `try_wait` has reaped the child, so this waits for no child,
+///  `try_wait` has reaped the child,
+/// so this waits for no child,
 ///  but it reads the pipes to their end,
 ///  and a descendant of the mount or the `chattr` that keeps one of them open holds that read;
 ///  the deadline is one argument list a reader and the source guard can both see.

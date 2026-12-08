@@ -56,11 +56,13 @@ use std::time::Duration;
 
 /// How long one utility of these controls is given to answer.
 /// Why 60 s:
-///  the bound the crate's own fixture Git query is given (`FIXTURE_GIT_BOUND`), for the same measurement:
+///  the bound the crate's own fixture Git query is given (`FIXTURE_GIT_BOUND`),
+/// for the same measurement:
 ///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
 ///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
 ///  so sixty is more than ten times it;
-///  `chgrp`, `mkfifo` and the rest here are the same kind of tiny disk call.
+///  `chgrp`,
+/// `mkfifo` and the rest here are the same kind of tiny disk call.
 const A_UTILITY_IS_GIVEN_UP_AT: Duration = Duration::from_secs(60);
 
 /// What:

@@ -27,8 +27,10 @@ use std::time::Duration;
 
 /// How long the one Cargo query of this control is given.
 /// Why 240 s:
-///  measured on the rented machine on 2026-12-08, three `cargo package --list --offline --locked --allow-dirty` runs of
-///  this crate took 1,201, 1,217 and 1,204 ms (`cargo-bounds-measured-on-the-rented-machine-2026-12-08.log`),
+///  measured on the rented machine on 2026-12-08,
+/// three `cargo package --list --offline --locked --allow-dirty` runs of
+///  this crate took 1,201,
+/// 1,217 and 1,204 ms (`cargo-bounds-measured-on-the-rented-machine-2026-12-08.log`),
 ///  so this is more than 190 times the longest of them,
 ///  and it stands under the harness's own five minutes so a Cargo that never answers fails this control by name first.
 const A_CARGO_RUN_IS_GIVEN_UP_AT: Duration = Duration::from_secs(240);

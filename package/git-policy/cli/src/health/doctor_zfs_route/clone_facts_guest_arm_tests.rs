@@ -119,7 +119,8 @@ use std::time::Duration;
 /// and how long the task that held it is given to be reaped once the arm kills it.
 /// Why sixty seconds:
 ///  the arm looks once every hundred milliseconds for six hundred looks,
-///  and a `SIGKILL`ed task is reaped at once, so only a kernel that has not let it go yet spends the reap's share of it.
+///  and a `SIGKILL`ed task is reaped at once,
+/// so only a kernel that has not let it go yet spends the reap's share of it.
 const A_HELD_CLONE_IS_WAITED_FOR: Duration = Duration::from_secs(60);
 
 /// The variable naming the guest this arm runs in.

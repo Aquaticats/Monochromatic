@@ -35,7 +35,8 @@ const A_MOMENT: Duration = Duration::from_millis(20);
 ///  it is the same patience this file gives a decision that is certain to come (`TIME_FOR_A_DECISION_TO_COME`).
 const A_BARRIER_IS_MET_WITHIN: Duration = Duration::from_secs(30);
 
-/// Wait for this control's other thread at `barrier`, within the window a race here is given.
+/// Wait for this control's other thread at `barrier`,
+/// within the window a race here is given.
 /// Why a helper:
 ///  a barrier's wait has no ending of its own,
 ///  and `finished_within_at` is where that ending is written as one argument list the source guard reads.

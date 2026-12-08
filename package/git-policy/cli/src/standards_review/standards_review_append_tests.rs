@@ -30,10 +30,12 @@ const LINES_PER_ENTRY: usize = 200;
 /// Why thirty seconds:
 ///  every side is a thread this control has already started,
 ///  so the wait ends on the last one's arrival and only a thread that died spends this window;
-///  it is far above the microseconds a barrier wait takes, and it is the control's own window and never the code's.
+///  it is far above the microseconds a barrier wait takes,
+/// and it is the control's own window and never the code's.
 const A_BARRIER_IS_MET_WITHIN: Duration = Duration::from_secs(30);
 
-/// Wait for this control's other appenders at `barrier`, within the window they are given.
+/// Wait for this control's other appenders at `barrier`,
+/// within the window they are given.
 /// Why a helper:
 ///  a barrier's wait has no ending of its own,
 ///  and `finished_within_at` is where that ending is written as one argument list the source guard reads.

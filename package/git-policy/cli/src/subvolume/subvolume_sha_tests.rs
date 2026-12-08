@@ -107,7 +107,8 @@ fn pseudo_random(
 
 /// What the system's `sha1sum` prints for `bytes`,
 /// the reference these controls compare with.
-/// What its bound rests on, beside the wait it bounds:
+/// What its bound rests on,
+/// beside the wait it bounds:
 ///  measured on the rented machine on 2026-12-08,
 ///  five runs fed 127 bytes on standard input and three fed nothing took 2 to 3 ms each
 ///  (`sha1sum-bounds-measured-on-the-rented-machine-2026-12-08.log`),

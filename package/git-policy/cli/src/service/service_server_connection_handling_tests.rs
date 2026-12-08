@@ -934,7 +934,8 @@ fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_ba
     crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
-/// Wait for this control's other threads at `barrier`, within the window a client's silence is measured in.
+/// Wait for this control's other threads at `barrier`,
+/// within the window a client's silence is measured in.
 /// Why a helper:
 ///  a barrier's wait has no ending of its own,
 ///  and `finished_within_at` is where that ending is written as one argument list the source guard reads.

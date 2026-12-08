@@ -18,10 +18,14 @@ use std::time::Duration;
 
 /// How long one real Cargo run of a fixture workspace here is given.
 /// Why 240 s:
-///  measured on the rented machine on 2026-12-08, three cold-target `cargo build --offline --quiet` runs of a
-///  one-member fixture workspace with one dependency took 1,291, 1,342 and 1,303 ms, and the warm one took 20 ms
+///  measured on the rented machine on 2026-12-08,
+/// three cold-target `cargo build --offline --quiet` runs of a
+///  one-member fixture workspace with one dependency took 1,291,
+/// 1,342 and 1,303 ms,
+/// and the warm one took 20 ms
 ///  (`cargo-bounds-measured-on-the-rented-machine-2026-12-08.log`);
-///  a fixture workspace compiles its dependency from a cold target directory every time, so this is more than 170 times
+///  a fixture workspace compiles its dependency from a cold target directory every time,
+/// so this is more than 170 times
 ///  the longest of them,
 ///  and it stands under the harness's own five minutes so a Cargo that never answers fails this control by name first.
 const A_CARGO_RUN_IS_GIVEN_UP_AT: Duration = Duration::from_secs(240);

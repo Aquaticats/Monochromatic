@@ -17,7 +17,8 @@ use crate::standards_review::standards_review_run_options::options_from_environm
 use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
 use std::time::Duration;
 
-/// Wait for this control's other caller at `barrier`, within the window both are given.
+/// Wait for this control's other caller at `barrier`,
+/// within the window both are given.
 /// Why a helper:
 ///  a barrier's wait has no ending of its own,
 ///  and `finished_within_at` is where that ending is written as one argument list the source guard reads.
@@ -628,7 +629,8 @@ fn a_review_that_panics_after_its_timeout_leaves_nothing_outstanding() {
 /// Why thirty seconds:
 ///  every side is a thread this control has already started,
 ///  so the wait ends on the second one's arrival and only a thread that died spends this window;
-///  it is far above the microseconds a barrier wait takes, and the runners' own sixty-second ceilings are longer still.
+///  it is far above the microseconds a barrier wait takes,
+/// and the runners' own sixty-second ceilings are longer still.
 const A_BARRIER_IS_MET_WITHIN: Duration = Duration::from_secs(30);
 
 /// Two callers that arrive together are never both admitted (sol-2 round 2,

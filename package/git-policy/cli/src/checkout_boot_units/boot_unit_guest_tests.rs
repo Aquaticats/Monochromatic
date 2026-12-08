@@ -127,7 +127,8 @@ pub(crate) struct Answer {
 /// so
 ///  the wait ends and the child is ended with it.
 /// Why the output read is bounded too:
-///  `try_wait` has already reaped the child, so `wait_with_output` waits for no child,
+///  `try_wait` has already reaped the child,
+///  so `wait_with_output` waits for no child,
 ///  but it reads the two pipes to their end,
 ///  and a descendant of the manager that keeps one of them open holds that read;
 ///  `finished_within_at` gives the read the same `COMMAND_DEADLINE`,
@@ -173,9 +174,11 @@ pub(crate) fn run_bounded(
     }
 }
 
-/// The two pipes of a child that has already ended, read within `COMMAND_DEADLINE`.
+/// The two pipes of a child that has already ended,
+/// read within `COMMAND_DEADLINE`.
 /// Why a helper:
-///  `try_wait` has reaped the child, so this waits for no child,
+///  `try_wait` has reaped the child,
+/// so this waits for no child,
 ///  but it reads the pipes to their end,
 ///  and a descendant of the manager that keeps one of them open holds that read;
 ///  the deadline is one argument list a reader and the source guard can both see.
