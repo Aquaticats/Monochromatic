@@ -2264,6 +2264,13 @@ beside the processes its note named.
 Every later launch of the same run then classifies a process against the earlier of its own clock and that one.
 A process the run started stays the run's work in every launch of it,
 which is what keeps its worktree and its scratch folder when its turn ends again.
+A launcher that cannot know when its run began,
+which is a resumed launch whose wake wrote no record because it ran `main`'s code,
+classifies against no clock at all and so reads every process as the run's own,
+which keeps that worktree as well.
+The record a wake writes names only the processes that wake named,
+so in a chain of three launches a process woken for in the first can be woken for once more in the third,
+though the number of wakes stays bounded by `WAKE_LIMIT` and nothing is removed.
 A resumed run gets a folder number of its own,
 so it never writes over the summary the first run wrote.
 The number is dropped however it was written,

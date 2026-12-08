@@ -288,10 +288,29 @@ export async function finishTheRun(finishing: FinishRequest,): Promise<FinishedR
     promptFile: finishing.promptFile ?? NO_PROMPT_FILE,
   },);
   /**
+   Whether the record this launch found carries no clock of the run before it at all: no record file, or a record whose first line
+   names no `run-start`.
+   */
+  const recordCarriesNoClock = (typeof wokenAbout.runStartedSecondsAfterBoot) === 'symbol';
+  /**
+   Whether this launch is a resumed one, which a wake started: `PI_RUN_WAKES` above zero is what both this package's wake and
+   `main`'s set.
+   */
+  const isAResumedLaunch = finishing.wakesSoFar > 0;
+  /**
    The clock this launch classifies a process against: the earlier of its own and the one that wake recorded.
+
+   A resumed launch that finds no clock in the record cannot know when its run began: `main`'s launcher resumes a session and writes
+   no record at all, and a record written before this round carries none. Every process such a launch then read as younger than its own
+   clock would be a stranger, and a stranger holds neither the worktree nor the scratch folder, so a clean worktree with the ignored
+   files the run copied into it would be removed under a process that keeps running. So that launch classifies against
+   {@link NO_CLOCK}, which `lookAtTheRunsWork` reads as every process being the run's own: a launch that cannot know when its run
+   began keeps what the run left.
    */
   const runStartedSecondsAfterBoot = theEarlierRunClock({
-    own: finishing.runStartedSecondsAfterBoot ?? NO_CLOCK,
+    own: (isAResumedLaunch && recordCarriesNoClock)
+      ? NO_CLOCK
+      : (finishing.runStartedSecondsAfterBoot ?? NO_CLOCK),
     recorded: wokenAbout.runStartedSecondsAfterBoot,
   });
   /**
