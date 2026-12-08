@@ -224,9 +224,11 @@ with a parser that refuses a key written twice and any constant that is not JSON
   so its own line is printed at the debug level only:
   "holds every target folder of the placement data,
   and names no fault",
-  the case that reads this checkout's data,
-  then its ten cases of a planted fault,
-  the last of them "reads an untouched fixture as whole".
+  its case that reads this checkout's data,
+  its nine cases of a planted fault,
+  its case that names the folder a group of one leaves out,
+  and its case that reads an untouched fixture as whole,
+  twelve cases in all.
 
 `mise run //package/git-policy/cli:split:left` printed the same thirteen lines on both arms,
 so round 7 reads no file this round placed as unplaced,
