@@ -2048,6 +2048,25 @@ fn the_arm_no_lock_records_says_a_glob_cannot_give_the_platform_a_row_and_names_
         "the install after the os edit does not refuse: {:?}",
         after_the_edit.failed
     );
+    // What: what the install after the edit wrote, which the sentence now states.
+    // Why: `os` is a resolution-affecting field, so the edit is re-resolved and the lock keeps the entry with its new
+    //  `os`; only a deleted entry is one the next install writes the lock without (the read's L-5).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(fixture.lock().tools).toHaveLength(1); expect(fixture.tool().declaration.os).toEqual([OsFamily.Linux]);
+    // ```
+    assert!(
+        printed.contains("writes the lock with the entry still in it and its new `os`"),
+        "the refusal says what the install after the os edit writes: {printed}"
+    );
+    let the_entry_after_the_edit: LockedTool = fixture.tool();
+    assert_eq!(
+        the_entry_after_the_edit.declaration.os,
+        Some(vec![OsFamily::Linux]),
+        "the install after the os edit writes the lock with the entry in it and its new `os`: {:?}",
+        the_entry_after_the_edit.declaration.os
+    );
 }
 
 #[test]
