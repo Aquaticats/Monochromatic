@@ -2,6 +2,31 @@
 
 use super::*;
 /// What:
+///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  (siblings a reader might expect:
+///  `Child::wait`, which waits for ever;
+///  `try_wait`, which only looks).
+/// Why:
+///  Both controls here wait on the `true` their retrying call started, so that wait takes a bound of the crate's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from '../process/child-waited-for-within-a-ceiling.ts'
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// What:
+///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
+///  as a child that did not end (sibling a reader might expect:
+///  `STOP_GRACE`, which bounds only the reap after a kill).
+/// Why:
+///  A `true` ends by itself, so the deadline the crate gives a test child is the one its reap takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
+/// ```
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
+/// What:
 ///  Reads the action this process has for a signal,
 ///  and the word for it,
 ///  so a control can say what a call left in place.
@@ -166,8 +191,20 @@ fn real_commands_start_through_the_retrying_calls() {
         .output_retrying()
         .expect("echo starts");
     assert_eq!(String::from_utf8_lossy(output.stdout.as_slice()), "kept\n");
-    let mut child: Child = Command::new("true").spawn_retrying().expect("true spawns");
-    assert!(child.wait().expect("true ends").success());
+    let child: Child = Command::new("true").spawn_retrying().expect("true spawns");
+    // What: `wait_within(child, CHILD_TEST_DEADLINE)` collects the `true` the retrying start made, ending it at that
+    //  deadline, and the assertion judges its status.
+    // Why:  a `true` that never ends must fail here by name rather than hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(waitWithin(child, CHILD_TEST_DEADLINE).expect('true ends').success());
+    // ```
+    assert!(
+        wait_within(child, CHILD_TEST_DEADLINE)
+            .expect("true ends")
+            .success()
+    );
     let error: Error = Command::new("/nonexistent-cli-git-program")
         .status_retrying()
         .expect_err("no such program");
@@ -303,10 +340,22 @@ fn a_real_command_starts_through_the_awaiting_call() {
         .enable_time()
         .build()
         .expect("a current-thread runtime");
-    let mut child: Child = runtime
+    let child: Child = runtime
         .block_on(spawn_retrying_without_blocking(&mut Command::new("true")))
         .expect("true spawns");
-    assert!(child.wait().expect("true ends").success());
+    // What: `wait_within(child, CHILD_TEST_DEADLINE)` collects the `true` the awaiting start made, ending it at that
+    //  deadline, and the assertion judges its status.
+    // Why:  the awaiting call hands back a plain child, so its wait is this thread's and needs the crate's own end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(waitWithin(child, CHILD_TEST_DEADLINE).expect('true ends').success());
+    // ```
+    assert!(
+        wait_within(child, CHILD_TEST_DEADLINE)
+            .expect("true ends")
+            .success()
+    );
     let error: Error = runtime
         .block_on(spawn_retrying_without_blocking(&mut Command::new(
             "/nonexistent-cli-git-program",

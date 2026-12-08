@@ -11,6 +11,31 @@
 
 use super::*;
 use crate::lock::stopped_git_locks::LockLedger;
+/// What:
+///  `wait_within` collects a child this measurement owns, ending it at the ceiling it is given
+///  (siblings a reader might expect:
+///  `Child::wait`, which waits for ever;
+///  `try_wait`, which only looks).
+/// Why:
+///  The measurement kills its own child and then reaps it, so the reap takes a bound of the crate's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from '../process/child-waited-for-within-a-ceiling.ts'
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// What:
+///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
+///  (sibling a reader might expect:
+///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work).
+/// Why:
+///  The reap below follows this measurement's own `kill`, which is the one state that constant's doc sizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STOP_GRACE } from './child-watch-clock-marks-and-stopping.ts'
+/// ```
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
@@ -158,7 +183,15 @@ fn measure_how_long_dropping_a_watch_takes() {
         in_a_wait.push(waiting_started.elapsed().as_micros());
     }
     child.kill().expect("end the child");
-    child.wait().expect("collect the child");
+    // What: `wait_within(child, STOP_GRACE)` collects the child this measurement killed, under the crate's stop grace.
+    // Why:  a child the kernel will not release must not hold the measurement; the answer is let go because the
+    //  measurement judges only the drop times above.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(child, STOP_GRACE);
     print_spread("drop between waits", idle);
     print_spread(
         "drop in the middle of a wait (a notice may be out)",

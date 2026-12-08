@@ -6,11 +6,39 @@
 #![cfg(unix)]
 
 use super::*;
+/// What:
+///  `wait_within` collects a child this control owns, ending it at the ceiling it is given, and
+///  `output_of_within_bound` runs a command this control built to its end under a ceiling
+///  (the siblings a reader might expect:
+///  `Child::wait` and `Command::status`, which wait for ever).
+/// Why:
+///  Every wait of this file that is not the watcher's own is a wait on a child this file started, so each takes a bound of
+///  the crate's own instead of none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from '../process/child-waited-for-within-a-ceiling.ts'
+/// import { outputOfWithinBound } from '../process/captured-child-run-to-its-end.ts'
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::output_capture::Capture;
 use crate::push::child_class::{
     CHILD_WAIT_VARIABLE,
     ChildClass,
 };
+/// What:
+///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
+///  (sibling a reader might expect:
+///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work).
+/// Why:
+///  Most reaps here follow the control's own `kill`, which is the one state that constant's doc sizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STOP_GRACE } from './child-watch-clock-marks-and-stopping.ts'
+/// ```
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_clock_marks_and_stopping::grace_for;
 use crate::push::child_watch_one_shot_run::{
@@ -26,6 +54,19 @@ use crate::push::child_watch_step_bounds_and_errors::{
 };
 use crate::push::wait_progress::Cadence;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
+/// What:
+///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
+///  as a child that did not end (sibling:
+///  `STOP_GRACE`, which bounds only the reap after a kill).
+/// Why:
+///  The child the watcher stops and the `sh` this file runs end by themselves, so their waits take the deadline the crate
+///  gives a test child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
+/// ```
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::fixture_notice_sinks::{
     ActionSink,
     SharedSink,
@@ -319,7 +360,7 @@ impl Write for LineSignal {
 #[test]
 fn a_wait_past_the_bound_is_announced_then_the_child_is_stopped() {
     let sink: SharedSink = SharedSink::default();
-    let mut child: Child =
+    let child: Child =
         crate::testing::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
             .expect("sleeper");
     let watch: ChildWatch = ChildWatch::start(
@@ -328,7 +369,16 @@ fn a_wait_past_the_bound_is_announced_then_the_child_is_stopped() {
         terms(Duration::from_millis(450), &sink),
     );
     watch.begin();
-    let status = child.wait().expect("the stopped child is collected");
+    // What: `wait_within(child, CHILD_TEST_DEADLINE)` collects the child the watch stops at its bound, and the assertion
+    //  below judges the signal it ended with.
+    // Why:  the stopped child ends by the watch's own signal, and a child the stop never reached must fail here at the
+    //  crate's deadline rather than hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitWithin(child, CHILD_TEST_DEADLINE).expect('the stopped child is collected');
+    // ```
+    let status = wait_within(child, CHILD_TEST_DEADLINE).expect("the stopped child is collected");
     watch.end();
     assert!(watch.expired());
     // A child that does not catch the request ends from it, in the grace, before any kill.
@@ -385,7 +435,15 @@ fn a_wait_that_ends_inside_the_grace_prints_nothing() {
     assert_eq!(sink.text(), "");
     drop(watch);
     child.kill().expect("kill");
-    child.wait().expect("collect");
+    // What: `wait_within(child, STOP_GRACE)` collects the child this control killed, under the crate's stop grace.
+    // Why:  the child that ends inside its grace is this value's to reap, and a child the kernel will not release must not
+    //  hold the module; the answer is let go because these lines are the control's cleanup.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(child, STOP_GRACE);
 }
 
 /// A wait that has ended is not announced any more:
@@ -452,7 +510,14 @@ fn a_wait_that_has_ended_is_announced_no_more() {
     drop(watch);
     // Collected before the checks, so a failing check does not leave the sleeper running.
     child.kill().expect("kill");
-    child.wait().expect("collect");
+    // What: `wait_within` collects the killed sleeper under `STOP_GRACE`.
+    // Why:  the same cleanup as the control above: a child the kernel will not release must not hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(child, STOP_GRACE);
     assert_eq!(
         later.lines().count(),
         settled.saturating_add(1),
@@ -504,7 +569,15 @@ fn each_wait_is_announced_from_its_own_start() {
     assert!(!watch.expired());
     drop(watch);
     child.kill().expect("kill");
-    child.wait().expect("collect");
+    // What: `wait_within` collects the killed sleeper under `STOP_GRACE`.
+    // Why:  the last wait this control announced is over, so its child is reaped with the crate's stop grace and nothing holds
+    //  the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(child, STOP_GRACE);
 }
 
 /// A command that runs long has its output collected untouched while the wait is announced.
@@ -657,7 +730,15 @@ fn a_killed_process_that_is_not_yet_reaped_is_not_running() {
         "the premise: a zombie still answers signal 0"
     );
     assert!(!helper_is_running(pid), "a zombie has exited");
-    child.wait().expect("reaped");
+    // What: `wait_within(child, STOP_GRACE)` collects the killed process this control reaps to show it is gone, under the
+    //  crate's stop grace.
+    // Why:  the reap follows this control's own `SIGKILL`, which is the state that constant sizes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(child, STOP_GRACE);
     assert!(!helper_is_running(pid), "a reaped process is gone");
 }
 
@@ -753,7 +834,14 @@ fn a_root_that_could_not_be_pinned_is_not_signalled() {
     std::thread::sleep(Duration::from_millis(300));
     let survived: bool = helper_is_running(pid);
     sleeper.kill().expect("the control ends its sleeper");
-    sleeper.wait().expect("the sleeper is collected");
+    // What: `wait_within(sleeper, STOP_GRACE)` collects the killed sleeper under the crate's stop grace.
+    // Why:  the reap follows this control's own `kill`, and a child the kernel will not release must not hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(sleeper, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(sleeper, STOP_GRACE);
     assert_eq!(
         delivered,
         crate::process::member_signalled_through_its_pidfd::Delivered::Unproven,
@@ -846,7 +934,14 @@ fn a_root_pinned_at_its_start_never_follows_the_number() {
     );
     // The child ends and is reaped, so its number is free for another process; the pin still names the child that ended.
     child.kill().expect("the control ends its child");
-    child.wait().expect("the child is collected");
+    // What: `wait_within(child, STOP_GRACE)` collects the killed child under the crate's stop grace.
+    // Why:  the pin is taken while this process's child runs, and the child must be reaped here without holding the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(child, STOP_GRACE);
     let delivered: crate::process::member_signalled_through_its_pidfd::Delivered =
         crate::push::child_watch_signalling_only_the_child_that_was_started::send_to_the_root(
             &pin,
@@ -1397,7 +1492,14 @@ fn a_silent_child_is_ended_after_the_quiet_window_and_a_sibling_is_left_alone() 
     .expect_err("a silent step is ended");
     let sibling_ended: bool = sibling.try_wait().expect("look at the sibling").is_some();
     sibling.kill().expect("kill the sibling");
-    sibling.wait().expect("collect the sibling");
+    // What: `wait_within(sibling, STOP_GRACE)` collects the killed sibling under the crate's stop grace.
+    // Why:  the sibling was started to prove it is left alone, and this cleanup must not hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(sibling, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(sibling, STOP_GRACE);
     assert_eq!(failure.kind(), std::io::ErrorKind::TimedOut);
     assert!(
         failure
@@ -1820,7 +1922,15 @@ fn a_step_left_running_survives_the_exit_of_the_command_that_left_it() {
         }
         if command_began.elapsed() > Duration::from_secs(30) {
             let _ended = running.kill();
-            let _reaped = running.wait();
+            // What: `wait_within(running, STOP_GRACE)` collects the command this control killed, under the crate's stop grace.
+            // Why:  the command is ended here because it outlived the control's own window, and the reap must not become a
+            //  second unbounded wait.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const reaped = waitWithin(running, STOP_GRACE);
+            // ```
+            let _reaped = wait_within(running, STOP_GRACE);
             panic!("the command did not exit after it left the step running");
         }
         std::thread::sleep(Duration::from_millis(20));
@@ -1860,12 +1970,29 @@ fn a_step_left_running_survives_the_exit_of_the_command_that_left_it() {
 fn the_output_of_a_step_is_released_once_it_is_read() {
     let capture: Capture = Capture::new().expect("the files");
     let (out, err) = capture.stdio().expect("the streams");
-    let status = Command::new("sh")
+    // What: `command` is the `sh` this control runs, built first so the bounded run can take it by reference.
+    // Why:  `Command::status` waits for ever, and a builder chain cannot be handed to the bounded run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('sh').args(['-c', 'echo kept-for-the-reader; echo and-this >&2']).stdout(out).stderr(err);
+    // ```
+    let mut command: Command = Command::new("sh");
+    command
         .args(["-c", "echo kept-for-the-reader; echo and-this >&2"])
         .stdout(out)
-        .stderr(err)
-        .status()
-        .expect("the child");
+        .stderr(err);
+    // What: `output_of_within_bound` runs that command under `CHILD_TEST_DEADLINE` and answers its status, which `output_of`
+    //  then judges.
+    // Why:  the command ends by itself, so it takes the deadline the crate gives a test child.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = outputOfWithinBound(command, CHILD_TEST_DEADLINE).expect('the child').status;
+    // ```
+    let status = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
+        .expect("the child")
+        .status;
     let output: Output = output_of(status, Some(&capture), "monochromatic-git-policy-cli");
     assert!(String::from_utf8_lossy(output.stdout.as_slice()).contains("kept-for-the-reader"));
     let again: crate::process::output_capture::Captured = capture.snapshot(1024);
@@ -1923,7 +2050,14 @@ fn the_wait_after_the_kill_is_bounded() {
         &[],
     );
     sleeper.kill().expect("the control ends its sleeper");
-    sleeper.wait().expect("the sleeper is collected");
+    // What: `wait_within(sleeper, STOP_GRACE)` collects the killed sleeper under the crate's stop grace.
+    // Why:  the control read what the wait after the kill did, and the sleeper must be reaped without holding the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(sleeper, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(sleeper, STOP_GRACE);
     assert!(
         inside,
         "a stop inside the grace after the kill waited for nothing"
@@ -2065,7 +2199,14 @@ fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
             );
     }
     sleeper.kill().expect("the control ends its sleeper");
-    sleeper.wait().expect("the sleeper is collected");
+    // What: `wait_within(sleeper, STOP_GRACE)` collects the killed sleeper under the crate's stop grace.
+    // Why:  the sleeper stands for a member the kernel holds, and its reap must not become an unbounded wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(sleeper, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(sleeper, STOP_GRACE);
     assert!(inside_grace, "the stop did not wait at all after the kill");
     assert!(
         after_the_grace,
@@ -2278,7 +2419,14 @@ fn each_stream_is_found_by_its_own_pipe() {
         None => Vec::new(),
     };
     let _ended = holder.kill();
-    let _reaped = holder.wait();
+    // What: `wait_within(holder, STOP_GRACE)` collects the killed holder under the crate's stop grace.
+    // Why:  the program holding the pipe is ended here, and its reap must not hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(holder, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(holder, STOP_GRACE);
     assert!(
         named.contains(&i64::from(holder_pid)),
         "the program holding the pipe was not found through that pipe: {named:?}"
@@ -2322,7 +2470,14 @@ fn the_tree_of_a_root_that_has_ended_is_not_read() {
             gone_child.id(),
         );
     gone_child.kill().expect("the control ends its child");
-    gone_child.wait().expect("the child is collected");
+    // What: `wait_within(gone_child, STOP_GRACE)` collects the killed child under the crate's stop grace.
+    // Why:  the pin must name a process that has gone, and the child's reap must not hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(gone_child, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(gone_child, STOP_GRACE);
     // A root that is still there is the positive control: its tree is read.
     let live_pin: crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin =
         crate::push::child_watch_signalling_only_the_child_that_was_started::pin_at_start(
@@ -2338,7 +2493,14 @@ fn the_tree_of_a_root_that_has_ended_is_not_read() {
         );
     // SAFETY: `kill` takes two integers and touches no memory; the number is this control's own process group leader.
     let _ended = unsafe { libc::kill(-shell_pid, libc::SIGKILL) };
-    let _collected = shell.wait();
+    // What: `wait_within(shell, STOP_GRACE)` collects the killed shell under the crate's stop grace.
+    // Why:  the shell leads the group this control just killed, and its reap must not hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const collected = waitWithin(shell, STOP_GRACE);
+    // ```
+    let _collected = wait_within(shell, STOP_GRACE);
     assert!(
         for_a_gone_root.is_empty(),
         "the tree of a root that has ended was read: {for_a_gone_root:?}"
@@ -2378,7 +2540,14 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
     let pin: crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin =
         crate::push::child_watch_signalling_only_the_child_that_was_started::pin_at_start(pid);
     child.kill().expect("the control ends its child");
-    child.wait().expect("the child is collected");
+    // What: `wait_within(child, STOP_GRACE)` collects the killed child under the crate's stop grace.
+    // Why:  the pin must report a child that has ended, and this control's own reap must not hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(child, STOP_GRACE);
     assert!(
         !crate::push::child_watch_signalling_only_the_child_that_was_started::the_root_is_still_there(&pin),
         "the control's child ended, so its pin must report it gone"
