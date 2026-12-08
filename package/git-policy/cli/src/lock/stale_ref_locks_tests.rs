@@ -27,6 +27,7 @@ use super::*;
 use crate::lock::stale_ref_lock_found::Outcome;
 use crate::lock::stale_ref_lock_found::Proof;
 use crate::lock::stale_ref_lock_found::Verdict;
+use crate::lock::stale_ref_lock_identity::Identity;
 use crate::lock::stale_ref_lock_judge::Judge;
 use crate::lock::stale_ref_lock_judge_environment::PROC_MOUNT_POINT;
 use crate::lock::stale_ref_lock_killed_git as killed;
@@ -911,6 +912,60 @@ fn the_judged_lock_is_removed_when_taken() {
     stage.finish();
 }
 
+/// What:
+///  The answer to the question a control asks of two readings of one path:
+///  for the purpose the removal has,
+///  is the file there now the one that was judged?
+/// Why:
+///  The answer decides what the control does next.
+///  A part of the two readings that differs is the fact a removal refuses a file on,
+///  and a reading that differs in no part is one the removal would take for the judged file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheSecondFile = 'the same file' | 'another file';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum TheSecondFile {
+    /// Every part of the two readings is equal,
+    /// which the removal's own comparison takes as proof that the file is the judged one.
+    TheSameFile,
+    /// A part of the two readings differs,
+    /// so the removal refuses the file at that path.
+    Another,
+}
+
+/// What:
+///  `fn the_second_reading_of_the_judged_path` answers, of the reading a control took before a pid file was replaced
+///  and the one it takes after its own write,
+///  whether the removal would take the second file for the judged one.
+/// Why:
+///  A removal refuses a file only when some part of its identity differs from the judged one,
+///  and a control that has itself deleted the file and written a new one needs that difference before it asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theSecondReadingOfTheJudgedPath(judged: Identity, now: Identity): TheSecondFile
+/// ```
+fn the_second_reading_of_the_judged_path(
+    judged: &Identity,
+    now: &Identity,
+) -> TheSecondFile {
+    // What: The old comparison: equality of the five parts taken as proof that the file is the one that was judged.
+    // Why: Four whole runs of this library on 2026-12-08 met five equal parts after a delete and a write at one path,
+    //      so that comparison answers "the same file" for a pair of two files, and a control that read the answer as
+    //      the judged file asked the removal for a refusal it did not give.
+    if judged == now {
+        // What: `return` ends the question with the present variant of `TheSecondFile`,
+        //       which is the answer the file is the judged one.
+        // Why: The caller must know these two readings are no fact it can ask a removal on.
+        return TheSecondFile::TheSameFile;
+    }
+    // What: `TheSecondFile::Another` is the variant that stands for a real difference in a part the removal compares.
+    // Why: The caller may ask the removal now and expect the refusal.
+    return TheSecondFile::Another;
+}
+
 /// The pid file that goes with a removed lock is removed only if it is the file that was there when the lock was judged.
 #[test]
 fn a_pid_file_that_a_live_writer_made_after_the_judgement_is_not_removed_with_the_lock() {
@@ -933,6 +988,66 @@ fn a_pid_file_that_a_live_writer_made_after_the_judgement_is_not_removed_with_th
     assert_eq!(removed, Ok(false));
     assert!(pid_file.exists());
     stage.finish();
+}
+
+/// What:
+///  A second reading of one path that agrees with the first in all five parts is never the judged file,
+///  and a pair that differs in the size alone or in the modification time alone is another file to the removal.
+/// Why:
+///  A removal refuses a file only when a part of its identity differs,
+///  and a delete followed by a write can leave every part equal:
+///  the allocator hands a freed inode to the next file at once and both timestamps come from a clock that ticks coarsely,
+///  so a control that read such a pair as the judged file asked the removal for a refusal it would not give
+///  (four whole runs of this library on 2026-12-08).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theSecondReadingOfTheJudgedPath(one, one)).not.toBe('the same file');
+/// expect(theSecondReadingOfTheJudgedPath(one, wider)).toBe('another file');
+/// expect(theSecondReadingOfTheJudgedPath(one, later)).toBe('another file');
+/// ```
+#[test]
+fn a_second_reading_of_the_judged_path_is_told_apart_only_by_a_part_that_differs() {
+    // What: One made-up identity of a pid file, in the five parts the removal compares.
+    // Why: This control asks about the comparison alone, so the value stands for no machine's file:
+    //      it is the reading a real run met,
+    //      a delete and a write inside one tick of the file system's clock,
+    //      where every part of the two readings was equal.
+    let one: Identity = Identity {
+        device: 1,
+        inode: 2,
+        size: 9,
+        born_ns: Some(3),
+        modified_ns: 4,
+    };
+    assert_ne!(
+        the_second_reading_of_the_judged_path(&one, &one),
+        TheSecondFile::TheSameFile,
+        "one reading twice is no proof that the file is the judged one, because a delete and a write inside one clock tick leaves every part equal ({one:?}), so the control must make a part differ"
+    );
+    // What: The same identity with a size one byte larger, which is a fact no clock can undo.
+    // Why: The size is the part a control can move with no wait.
+    let wider: Identity = Identity {
+        size: one.size + 1,
+        ..one
+    };
+    assert_eq!(
+        the_second_reading_of_the_judged_path(&one, &wider),
+        TheSecondFile::Another,
+        "a size that differs by one byte is a part the removal compares: {wider:?} against {one:?}"
+    );
+    // What: The same identity with a modification time one nanosecond later, which only a clock that ticked between the
+    //       two writes gives.
+    // Why: A control may also make the time differ, and the removal compares its nanoseconds.
+    let later: Identity = Identity {
+        modified_ns: one.modified_ns + 1,
+        ..one
+    };
+    assert_eq!(
+        the_second_reading_of_the_judged_path(&one, &later),
+        TheSecondFile::Another,
+        "a modification time one nanosecond later is a part the removal compares: {later:?} against {one:?}"
+    );
 }
 
 /// The Git directories of a command come from its working directory,
