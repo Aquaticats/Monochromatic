@@ -507,7 +507,7 @@ async function plantFile({
     root,
     path,
     text,
-    mode,
+    ...(mode === undefined ? {} : { mode }),
   },);
 }
 
