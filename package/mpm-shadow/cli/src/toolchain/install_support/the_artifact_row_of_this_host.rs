@@ -224,25 +224,36 @@ fn the_row_state(
 }
 
 /// What:
-/// The OS family a platform id names (`linux-x64-musl` is `linux`),
-/// and one family it is not,
-/// in the order a person reads them.
+/// The family a platform id names,
+/// read from the id's first segment (`linux-x64-musl` is `linux`).
 /// Why:
-/// The arm no lock records can only be left out of an entry's install,
-/// and the `os` field is written as families,
-/// so the sentence shows the list with the host's own family taken out.
+/// An entry's `os` field is written as families,
+/// and the id's first segment is the family the lock and the chooser spell,
+/// so a sentence that shows an `os` list names the family this host is in,
+/// rather than one a match guessed for every id it did not name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theFamiliesOf(platform: string): { itsOwn: string; another: string }
+/// function theFamilyOfTheId(platform: string): string
 /// ```
-fn the_families_of(platform: &str) -> (&'static str, &'static str) {
-    let own: &str = platform.split('-').next().unwrap_or("");
-    return match own {
-        "macos" => ("macos", "linux"),
-        "windows" => ("windows", "linux"),
-        _ => ("linux", "macos"),
-    };
+fn the_family_of_the_id(platform: &str) -> &str {
+    return platform.split('-').next().unwrap_or("");
+}
+
+/// What:
+/// The family every platform id the lock records names,
+/// read from the table the lock is written from.
+/// Why:
+/// The `os` example says which machines an entry stays for,
+/// and those are the machines the lock records rows for,
+/// so the list it shows is that family rather than a word spelled here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theFamilyTheLockRecords(): string
+/// ```
+fn the_family_the_lock_records() -> &'static str {
+    return LINUX_PLATFORMS[0].split('-').next().unwrap_or("");
 }
 
 /// What:
@@ -564,22 +575,39 @@ fn the_no_row_refusal(
         lines.push(format!("- Not a step here: {}.", no_steps.join("; ")));
     }
     if !is_recorded {
-        // What: the two edits that leave this platform out of the entry, which is the only way this arm ends.
-        // Why: no plan and no release gives a platform the lock never records a row, so the entry has to be told it is
-        //  for other machines or taken out of the plan; the `os` field is written as families and is a
-        //  resolution-affecting field, so the install after it writes the lock.
+        // What: the ends this platform's state has, which depend on whether an `os` list can leave this host out
+        //  without leaving out the machines the entry's rows are for.
+        // Why: `os` is written as families, so on a host of the family the lock's rows are for, every list that leaves
+        //  this host out leaves every machine of that family out of the entry too, and the sentence may not offer it;
+        //  and `os` is a resolution-affecting field, so only a deleted entry is one the next install writes the lock
+        //  without.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const { itsOwn, another } = theFamiliesOf(platform);
-        // parts.push(`- Leave this platform out of the entry ... a ${itsOwn} host is left out by \`"os": ["${another}"]\` ... or delete the entry ...`);
+        // const own = theFamilyOfTheId(platform);
+        // const recorded = theFamilyTheLockRecords();
+        // if (own === recorded) parts.push(`- The plan has no field that leaves out one CPU of a family: ... or build the program for this CPU ...`);
+        // else parts.push(`- Leave this platform out of the entry ... a ${own} host is left out by \`"os": ["${recorded}"]\` ... or delete the entry ...`);
         // ```
-        let (its_own, another): (&str, &str) = the_families_of(platform);
-        lines.push(format!(
-            "- Leave this platform out of the entry, which keeps it for the machines it is for: set its `os` to a \
-             family list this platform is not in (a {its_own} host is left out by `\"os\": [\"{another}\"]`), or delete \
-             the entry from {plan_file}; the next install writes the lock without it."
-        ));
+        let its_own: &str = the_family_of_the_id(platform);
+        let the_recorded_machines: &str = the_family_the_lock_records();
+        if its_own == the_recorded_machines {
+            lines.push(format!(
+                "- The plan has no field that leaves out one CPU of a family: `os` limits an entry to whole families, \
+                 so a list without `{its_own}` leaves out every {its_own} machine that reads the plan, this one included, \
+                 and no list leaves out this CPU alone. The state has two ends: delete the entry from {plan_file}, and \
+                 the next install writes the lock without it; or build the program for this CPU, which gives this \
+                 machine the program and leaves the entry refused."
+            ));
+        } else {
+            lines.push(format!(
+                "- Leave this platform out of the entry, which keeps it for the machines it is for: set its `os` to a \
+                 family list this platform is not in (a {its_own} host is left out by \
+                 `\"os\": [\"{the_recorded_machines}\"]`), and the install after that writes the lock with the entry \
+                 still in it and its new `os`, because `os` is read when the entry is resolved; or delete the entry \
+                 from {plan_file}, and the next install writes the lock without it."
+            ));
+        }
     } else {
         lines.push(format!(
             "- Deleting this entry from that file ends it too, and the next install writes the lock without it."
