@@ -238,6 +238,48 @@ const FIXTURE_DEPENDENCIES: readonly string[] = [
 ];
 
 /**
+ The manifest's sections above its dependency tables, which every fixture holds.
+ */
+const MANIFEST_BEFORE_DEPENDENCIES = `[package]
+name = "monochromatic-git-policy-cli"
+version = "0.0.0"
+
+[[bin]]
+name = "monochromatic-git-policy-cli"
+path = "src/main.rs"
+
+[[test]]
+name = "a_test_target"
+path = "src/a_test_target_tests.rs"
+`;
+
+/**
+ The manifest's sections below its dependency tables, which step 11 keeps.
+ */
+const MANIFEST_AFTER_DEPENDENCIES = `
+[profile.release]
+opt-level = 3
+`;
+
+/**
+ The program's manifest with the dependency tables a case writes, and the sections step 11 keeps around them.
+
+ @param dependencyTables - the manifest's dependency tables, their own line endings at the end of each
+
+ @returns the file's whole text
+
+ @example
+ ```ts
+ const text = manifestWith({ dependencyTables: '[dependencies]\nsysinfo = "0.30"\n' });
+ ```
+ */
+function manifestWith({ dependencyTables, }: {
+  readonly dependencyTables: string;
+},): string {
+  return `${MANIFEST_BEFORE_DEPENDENCIES}\n${dependencyTables}${MANIFEST_AFTER_DEPENDENCIES}`;
+}
+
+/**
  The program's manifest as the fixture holds it: the three sections step 11 keeps and one dependency table.
 
  `sysinfo` is the crate a case lets the taking library name, so it stands here the way the plan's end state holds it: a line
@@ -256,29 +298,12 @@ const FIXTURE_DEPENDENCIES: readonly string[] = [
 function programManifest({ lines, }: {
   readonly lines: readonly string[];
 },): string {
-  return `[package]
-name = "monochromatic-git-policy-cli"
-version = "0.0.0"
-
-[[bin]]
-name = "monochromatic-git-policy-cli"
-path = "src/main.rs"
-
-[[test]]
-name = "a_test_target"
-path = "src/a_test_target_tests.rs"
-
-[dependencies]
-${[
-  ...FIXTURE_DEPENDENCIES,
-  ...lines.map(function trimmed(line) {
-    return line.trimEnd();
-  },),
-].join('\n',)}
-
-[profile.release]
-opt-level = 3
-`;
+  return manifestWith({ dependencyTables: `[dependencies]\n${[
+    ...FIXTURE_DEPENDENCIES,
+    ...lines.map(function trimmed(line) {
+      return line.trimEnd();
+    },),
+  ].join('\n',)}\n` },);
 }
 
 /**
@@ -310,14 +335,18 @@ type FixtureFile = {
 
  A case plants its fault on top of this list: it writes another text to a file of it.
 
+ @param manifest - the program's manifest the case writes, and the fixture's own when the case names none
+
  @returns every file of the fixture, in the order they are written
 
  @example
  ```ts
- const files = fixtureFiles();
+ const files = fixtureFiles({});
  ```
  */
-function fixtureFiles(): readonly FixtureFile[] {
+function fixtureFiles({ manifest, }: {
+  readonly manifest?: string;
+},): readonly FixtureFile[] {
   return [
     {
       path: PLACEMENT_DATA_PATH,
@@ -325,7 +354,7 @@ function fixtureFiles(): readonly FixtureFile[] {
     },
     {
       path: PROGRAM_MANIFEST_PATH,
-      text: programManifest({ lines: [], },),
+      text: manifest ?? programManifest({ lines: [], },),
     },
     {
       path: LIFTED_LIBRARIES_PATH,
@@ -416,6 +445,8 @@ async function writeFixtureFile({
 
  @param where - the folder this tree is written under
 
+ @param manifest - the program's manifest the case writes, and the fixture's own when the case names none
+
  @param plant - the fault to plant after the tree is written
 
  @returns the tree's root
@@ -427,12 +458,14 @@ async function writeFixtureFile({
  */
 async function makeFixture({
   where,
+  manifest,
   plant,
 }: {
   readonly where: string;
+  readonly manifest?: string;
   readonly plant?: (root: string,) => Promise<void>;
 },): Promise<string> {
-  await Promise.all(fixtureFiles().map(async function written(file) {
+  await Promise.all(fixtureFiles({ ...(manifest === undefined ? {} : { manifest, }), },).map(async function written(file) {
     await writeFixtureFile({
       root: where,
       path: file.path,
@@ -510,6 +543,117 @@ pub fn memory() -> ${crate}::System {
     return ${crate}::System::new();
 }
 `;
+}
+
+/**
+ One shape a manifest writes a dependency line in, with the tables that write it.
+
+ A shape is the whole dependency area of the manifest, so a case reads exactly the tables it names.
+ */
+type DependencyShape = {
+  /**
+   How a case names the shape.
+   */
+  readonly said: string;
+  /**
+   The manifest's dependency tables, their own line ending at the end of each.
+   */
+  readonly tables: string;
+};
+
+/**
+ The shapes in which a crate a lifted library took still stands in the program's manifest, which round 13 must read not
+ done and name the crate for.
+
+ Each shape holds `serde_json`, which neither side of the split names, so the only line of the crate a case reads is the one
+ the shape writes.
+ */
+const TAKEN_SHAPES: readonly DependencyShape[] = [
+  {
+    said: 'a table of its own, `[dependencies.sysinfo]`',
+    tables: '[dependencies]\nserde_json = "1"\n\n[dependencies.sysinfo]\nversion = "0.30"\nfeatures = ["system"]\n',
+  },
+  {
+    said: 'a table of its own under `[dev-dependencies]`, `[dev-dependencies.sysinfo]`',
+    tables: '[dependencies]\nserde_json = "1"\n\n[dev-dependencies.sysinfo]\nversion = "0.30"\n',
+  },
+  {
+    said: 'a table of its own under `[build-dependencies]`, `[build-dependencies.sysinfo]`',
+    tables: '[dependencies]\nserde_json = "1"\n\n[build-dependencies.sysinfo]\nversion = "0.30"\n',
+  },
+  {
+    said: "a table of its own under a target, `[target.'cfg(unix)'.dependencies.sysinfo]`",
+    tables: "[dependencies]\nserde_json = \"1\"\n\n[target.'cfg(unix)'.dependencies.sysinfo]\nversion = \"0.30\"\n",
+  },
+  {
+    said: 'a dotted key, `sysinfo.workspace = true`',
+    tables: '[dependencies]\nserde_json = "1"\nsysinfo.workspace = true\n',
+  },
+  {
+    said: 'a dotted key with another field, `sysinfo.version = "0.30"`',
+    tables: '[dependencies]\nserde_json = "1"\nsysinfo.version = "0.30"\n',
+  },
+  {
+    said: 'a quoted key, `"sysinfo" = "0.30"`',
+    tables: '[dependencies]\nserde_json = "1"\n"sysinfo" = "0.30"\n',
+  },
+];
+
+/**
+ The shapes in which a lifted library's own line stands in the program's manifest, which both lines must read as the line
+ it is.
+
+ @param library - the library whose line the shape writes
+
+ @returns one shape per way the line is written, each holding `serde_json` beside it
+ */
+function libraryShapesOf({ library, }: {
+  readonly library: string;
+},): readonly DependencyShape[] {
+  return [
+    {
+      said: 'a table of its own',
+      tables: `[dependencies]\nserde_json = "1"\n\n[dependencies.monochromatic-${library}]\npath = "../../${library}/core-rust"\nversion = "=0.0.0"\n`,
+    },
+    {
+      said: 'a dotted key',
+      tables: `[dependencies]\nserde_json = "1"\nmonochromatic-${library}.path = "../../${library}/core-rust"\n`,
+    },
+    {
+      said: 'a quoted key',
+      tables: `[dependencies]\nserde_json = "1"\n"monochromatic-${library}" = { path = "../../${library}/core-rust", version = "=0.0.0" }\n`,
+    },
+  ];
+}
+
+/**
+ Plant one lifted library's own file so that it writes a crate's path, which is what makes that library the crate's taker.
+
+ @param library - the library whose package holds the file
+
+ @param crate - the crate whose path the file writes
+
+ @returns the planter, which the fixture maker calls with the tree's root
+
+ @example
+ ```ts
+ await makeFixture({ where, plant: libraryFileNamingCrate({ library: 'disposable-test-folders', crate: 'sysinfo' }) });
+ ```
+ */
+function libraryFileNamingCrate({
+  library,
+  crate,
+}: {
+  readonly library: string;
+  readonly crate: string;
+},): (root: string,) => Promise<void> {
+  return async function plant(root) {
+    await writeFixtureFile({
+      root,
+      path: `package/${library}/core-rust/src/lib.rs`,
+      text: libraryFileNaming({ crate, },),
+    },);
+  };
 }
 
 /**
@@ -715,6 +859,156 @@ await describe({
     },),
 
     //endregion No line for a crate the libraries took
+
+    //region The shapes a dependency line is written in
+
+    ...TAKEN_SHAPES.map(function caseOf(shape) {
+      return it({
+        name: `round 13 does not read done when a crate a lifted library took stands as ${shape.said}, and the line names `
+          + 'the crate',
+        timeout: CASE_TIMEOUT_MS,
+        async fn() {
+          await using scratch = await scratchFolder({ name: 'split-shape-taken-', },);
+          /**
+           Both lines of a tree whose manifest writes the crate in that shape while only a library's file names it.
+           */
+          const answered = await readBothLines(await makeFixture({
+            where: join(
+              scratch.path,
+              'tree',
+            ),
+            manifest: manifestWith({ dependencyTables: shape.tables, },),
+            plant: libraryFileNamingCrate({
+              library: NAMED_LIBRARY,
+              crate: 'sysinfo',
+            },),
+          },),);
+          expect(answered.thirteen.done,).toBe(false,);
+          expect(answered.thirteen.reason,).toContain('still names sysinfo',);
+          expect(answered.eleven.done,).toBe(true,);
+        },
+      },);
+    },),
+
+    ...libraryShapesOf({ library: NAMED_LIBRARY, },).map(function caseOf(shape) {
+      return it({
+        name: `round 13 reads done when a program file names a lifted library's crate and the manifest holds its line as ${
+          shape.said
+        }`,
+        timeout: CASE_TIMEOUT_MS,
+        async fn() {
+          await using scratch = await scratchFolder({ name: 'split-shape-kept-', },);
+          /**
+           Both lines of a tree whose manifest writes the library's line in that shape while a program file names its
+           crate.
+           */
+          const answered = await readBothLines(await makeFixture({
+            where: join(
+              scratch.path,
+              'tree',
+            ),
+            manifest: manifestWith({ dependencyTables: shape.tables, },),
+            plant: async function plant(root) {
+              await writeFixtureFile({
+                root,
+                path: PROGRAM_FILE_PATH,
+                text: programFileNaming({ library: NAMED_LIBRARY, },),
+              },);
+            },
+          },),);
+          expect(answered.thirteen.done,).toBe(true,);
+          expect(answered.eleven.done,).toBe(true,);
+        },
+      },);
+    },),
+
+    it({
+      name: 'round 13 reads done when a commented-out table header and a header after a `#` are the only places the '
+        + 'crate stands',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-shape-commented-', },);
+        /**
+         Both lines of a tree whose manifest spells the crate in a commented line and in a trailing comment, and nowhere
+         else.
+         */
+        const answered = await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          manifest: manifestWith({
+            dependencyTables: '[dependencies]\nserde_json = "1" # [dependencies.sysinfo]\n# [dependencies.sysinfo]\n',
+          },),
+          plant: libraryFileNamingCrate({
+            library: NAMED_LIBRARY,
+            crate: 'sysinfo',
+          },),
+        },),);
+        expect(answered.thirteen.done,).toBe(true,);
+        expect(answered.thirteen.reason,).not.toContain('sysinfo',);
+        expect(answered.eleven.done,).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'round 13 reads not done once when the crate stands in a deeper table, `[dependencies.sysinfo.features]`',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-shape-deeper-', },);
+        /**
+         Both lines of a tree whose manifest writes the crate as a table of its own and again as a table below it.
+         */
+        const answered = await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          manifest: manifestWith({
+            dependencyTables: '[dependencies]\nserde_json = "1"\n\n[dependencies.sysinfo]\nversion = "0.30"\n\n'
+              + '[dependencies.sysinfo.features]\ndefault = []\n',
+          },),
+          plant: libraryFileNamingCrate({
+            library: NAMED_LIBRARY,
+            crate: 'sysinfo',
+          },),
+        },),);
+        expect(answered.thirteen.done,).toBe(false,);
+        expect(answered.thirteen.reason.split('sysinfo',),).toHaveLength(2,);
+        expect(answered.eleven.done,).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'round 13 reads done when the crate stands only in a `[workspace.dependencies]` table and in a '
+        + '`[package.metadata]` table',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-shape-elsewhere-', },);
+        /**
+         Both lines of a tree whose manifest names the crate only in tables that are no dependency of the program.
+         */
+        const answered = await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          manifest: manifestWith({
+            dependencyTables: '[dependencies]\nserde_json = "1"\n\n[workspace.dependencies.sysinfo]\nversion = "0.30"\n\n'
+              + '[package.metadata.a_reader.dependencies.sysinfo]\nversion = "0.30"\n',
+          },),
+          plant: libraryFileNamingCrate({
+            library: NAMED_LIBRARY,
+            crate: 'sysinfo',
+          },),
+        },),);
+        expect(answered.thirteen.done,).toBe(true,);
+        expect(answered.thirteen.reason,).not.toContain('sysinfo',);
+        expect(answered.eleven.done,).toBe(true,);
+      },
+    },),
+
+    //endregion The shapes a dependency line is written in
 
     //region The list of libraries the plan lifts
 
