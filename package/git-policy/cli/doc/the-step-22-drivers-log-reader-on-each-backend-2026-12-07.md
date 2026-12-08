@@ -523,13 +523,17 @@ by `git diff --numstat origin/main...HEAD` at the tip:
   and `e2e/zfs-step-22-measurements-guest.ts` 0 and 9;
 
 - the two Markdown files,
-  638 added and 13 removed:
-  this page 622 and 0,
+  639 added and 13 removed:
+  this page 626 and 0,
   and `e2e/README.md` 16 and 13;
 
 - the one test file,
   `e2e/step-22-arms/detached-step.unit.test.ts`,
   489 added and 0 removed.
+
+Outside test files together,
+that is 850 added and 101 removed,
+of which 212 and 88 are TypeScript and 639 and 13 are Markdown.
 
 No Rust changed,
 so the crate's own budget is untouched.
