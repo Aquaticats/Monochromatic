@@ -599,7 +599,7 @@ fn one_entry_for_each_record(
         // ```
         let known: bool = records
             .iter()
-            .any(|(_state, path, _line)| record_id_at(path.as_path()) == id);
+            .any(|(_state, path, _line)| return record_id_at(path.as_path()) == id);
         if !known {
             // What: `push` adds the entry at the end of the `Vec`.
             // Why: the record was met for the first time here, so this is the entry that stands for it.
