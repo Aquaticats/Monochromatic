@@ -4,6 +4,7 @@
 //!  and every layout it must not guess is declined.
 
 use super::*;
+use crate::repo_read::repo_read_layout_environment_rules::environment_is_plain;
 use crate::repo_read::repo_read_layout_environment_rules::ENV_CONFIG_ENTRY_LIMIT;
 use crate::repo_read::repo_read_layout_environment_rules::WRAPPER_ENVIRONMENT_PREFIX;
 use crate::repo_read::repo_read_layout_environment_rules::env_config_avoids;
