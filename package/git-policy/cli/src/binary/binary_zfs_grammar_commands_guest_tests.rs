@@ -49,6 +49,7 @@ use super::zfs_sweep_guest::{
     zfs,
     zfs_ok,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use git_policy_cli::worktree_clone_binding_record::binding_words::Phase;
 use git_policy_cli::worktree_clone_mount_protocol::clone_mount_intent::{
@@ -79,6 +80,7 @@ use std::process::{
     Command,
     Output,
 };
+use std::time::Duration;
 
 /// The variable naming the guest this arm may run in.
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_GRAMMAR_GUEST";
@@ -102,6 +104,15 @@ const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
 /// A process id no process can have on this kernel,
 /// which is the owner a plan of a killed removal records.
 const A_PID_NO_PROCESS_CAN_HAVE: i64 = 9_000_001;
+
+/// How long the wrapper's own answer is waited for.
+/// Why the wrapper's own answer ceiling:
+///  the wrapper files one request and waits for the handler's receipt,
+///  so its own promise is `service::wait_ceilings::ANSWER_CEILING`
+///  (`package/git-policy/cli/src/service/wait_ceilings.rs:34`),
+///  twenty minutes.
+///  A control that waited less than the program's own promise would fail work the program still allows.
+const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::service::wait_ceilings::ANSWER_CEILING;
 
 /// Whether this run is inside the guest.
 fn in_the_guest() -> bool {
@@ -164,10 +175,11 @@ fn said(
     checkout: &Path,
     arguments: &[&str],
 ) -> Output {
-    return the_wrapper()
-        .args(arguments)
-        .current_dir(checkout)
-        .output()
+    let mut command: Command = the_wrapper();
+    command.args(arguments).current_dir(checkout);
+    // The wrapper is waited for within `A_WRAPPER_ANSWER_CEILING`, which is the window the program itself gives an
+    //  answer, so a command that never answers fails this arm by name instead of holding the guest run.
+    return output_of_within_bound(&mut command, A_WRAPPER_ANSWER_CEILING)
         .unwrap_or_else(|error| panic!("the wrapper `{arguments:?}` could not start: {error}"));
 }
 
@@ -691,36 +703,45 @@ fn the_cancel_word_reverses_a_removal_a_kill_left() {
         before.ends_with(":unmount"),
         "the kill left the clone's own `unmount` request: {before}"
     );
-    let waiting: std::process::Child = the_wrapper()
-        .args([
-            "monochromatic-git-policy-cli",
-            "cancel-worktree-removal",
-            SLOT,
-        ])
-        .current_dir(fixture.checkout.as_path())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .expect("the wrapper starts");
-    // The command writes its `mount` request and waits, so the handler's own sweep is what answers it.
-    let mut answered: bool = false;
-    for _look in 0..30 {
-        if the_request_changed(&fixture, before.as_str()) {
-            let ran: Run = sweep();
-            assert_eq!(
-                ran.status,
-                Some(0),
-                "the handler's sweep answered the request: {}",
-                ran.said
-            );
-            answered = true;
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(500));
-    }
-    let output: Output = waiting
-        .wait_with_output()
-        .expect("the wrapper's answer is read");
+    // What: the wrapper's own answer, and whether the handler's sweep answered the request it wrote.
+    // Why the sweeps run on a thread of their own:
+    //  the command writes its `mount` request and then waits for the handler's receipt,
+    //  so the sweep has to run while the wrapper waits, and it has to run only after the request changed,
+    //  because a sweep started earlier would answer the `unmount` request the killed removal left and the arm would then
+    //  prove nothing.
+    //  With the sweeps on their own thread the wrapper itself is run in the foreground through `said`,
+    //  whose wait carries `A_WRAPPER_ANSWER_CEILING` and keeps both of its streams.
+    //  The two other shapes are not open here: `wait_within` answers a status alone while these assertions read the words
+    //  the wrapper printed, and a `try_wait` loop followed by `wait_with_output` names no bound on the wait, which is
+    //  the guard's own subject.
+    let (output, answered): (Output, bool) = std::thread::scope(|scope| {
+        let sweeping: std::thread::ScopedJoinHandle<bool> = scope.spawn(|| {
+            for _look in 0..30 {
+                if the_request_changed(&fixture, before.as_str()) {
+                    let ran: Run = sweep();
+                    assert_eq!(
+                        ran.status,
+                        Some(0),
+                        "the handler's sweep answered the request: {}",
+                        ran.said
+                    );
+                    return true;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(500));
+            }
+            return false;
+        });
+        let answer: Output = said(
+            fixture.checkout.as_path(),
+            &[
+                "monochromatic-git-policy-cli",
+                "cancel-worktree-removal",
+                SLOT,
+            ],
+        );
+        let answered: bool = sweeping.join().expect("the sweeping thread ends");
+        return (answer, answered);
+    });
     let text: String = text_of(&output);
     assert!(
         answered,
