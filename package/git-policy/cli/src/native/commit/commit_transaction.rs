@@ -35,15 +35,15 @@ use crate::invocation::effective_target::ToolCacheDirectory;
 use crate::invocation::wrapper_controls::Controls;
 use crate::markdown::markdown_linter::embedded_linter;
 use crate::markdown::policy_markdown::markdown_state;
-use crate::policy::diagnostics::EngineFailureCode;
-use crate::policy::policy_checks::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::{
     ShippedChecks,
     shipped_checks,
 };
-use crate::policy::policy_content::LifecycleContent;
-use crate::policy::policy_convergence::Convergence;
-use crate::policy::policy_events::PolicyEvent;
-use crate::policy::policy_forbidden_strings::default_scanner_settings;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repeating_a_pass_until_it_settles::Convergence;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
+use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::default_scanner_settings;
 use crate::repo_read::repository_facts::RepositoryFacts;
 use crate::transaction::transaction_git::{
     GitContext,

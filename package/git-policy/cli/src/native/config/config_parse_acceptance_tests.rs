@@ -22,7 +22,7 @@ use crate::config::config_schema::{
     RulesFileEntry,
     unlisted_severity,
 };
-use crate::policy::policy_registry::{
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyId,
     Severity,
@@ -260,11 +260,11 @@ fn optional_policies_run_only_when_listed() {
         // Listed at the severity the incumbent definition declares as its default.
         let source: String = format!(
             r#"{{ "policies": {{ "{name}": "{}" }} }}"#,
-            crate::policy::policy_registry::severity_name(default_severity)
+            crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::severity_name(default_severity)
         );
         let config: CliGitConfig = parse_config(source.as_str()).expect(source.as_str());
         assert_eq!(
-            crate::policy::policy_registry::policy_descriptor(listed).default_severity,
+            crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::policy_descriptor(listed).default_severity,
             default_severity,
             "{name}"
         );

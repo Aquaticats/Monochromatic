@@ -32,14 +32,14 @@ use crate::config::config_schema::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
 use crate::invocation::effective_target::ToolCacheDirectory;
 use crate::invocation::wrapper_controls::no_controls;
-use crate::policy::policy_checks::shipped_checks;
-use crate::policy::policy_content::{
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::shipped_checks;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
     Correction,
     LifecycleContent,
 };
-use crate::policy::policy_convergence::Convergence;
-use crate::policy::policy_engine::StageRequest;
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repeating_a_pass_until_it_settles::Convergence;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 use crate::repo_read::repository_facts::git_facts;
 use crate::shadow::shadow_create::create_shadow_repository;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;

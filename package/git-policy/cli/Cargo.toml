@@ -24,7 +24,7 @@ include = [
   # The table the name policy's agreement control reads: `include_str!` embeds it, so a `cargo test` of the packaged
   # crate needs it in the archive as much as the control that reads it, and the oxlint package's own unit test reads
   # the same file to hold the lint rule's classifier to the same verdicts.
-  "src/native/policy/name_description_agreement/verdict-per-name.tsv",
+  "src/native/running_every_check_in_order/the_built_in_policies/name_description_agreement/verdict-per-name.tsv",
   "src/native/dependent_version/dependent_version_fixtures/*.json",
   "src/native/lock/index_lock_restart_manager.ps1",
   "/Cargo.toml",

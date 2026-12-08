@@ -81,12 +81,12 @@ use crate::invocation::wrapper_invocation::{
     command_region,
     command_word,
 };
-use crate::policy::diagnostics::EngineFailureCode;
-use crate::policy::event_hints::manual_push_failure_hint;
-use crate::policy::policy_checks::ShippedChecks;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::manual_push_failure_hint;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 /// What the command offers its content policies.
-use crate::policy::policy_content::LifecycleContent;
-use crate::policy::policy_engine::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     StageEnd,
     StageRequest,
     StageResult,
@@ -94,20 +94,20 @@ use crate::policy::policy_engine::{
     pass_exit_code,
     run_policy_stage,
 };
-use crate::policy::policy_events::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
     EngineFailureHint,
     PolicyEvent,
     render_policy_events,
 };
-use crate::policy::policy_pass::{
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::{
     PassResult,
     policies_of_kind,
     run_policy_pass,
 };
-use crate::policy::policy_registry::PolicyId;
-use crate::policy::policy_trigger::Trigger;
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::PolicyId;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// A valid preparation lease marks a command started by a hook of a live transaction.
-use crate::policy::unported::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::work_not_ported_yet::{
     Unported,
     unported_from_unavailable,
     unported_notice,

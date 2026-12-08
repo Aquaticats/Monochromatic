@@ -87,12 +87,12 @@ use crate::landing::service_replay::{
     already_committed_result,
     capture_stamp,
 };
-use crate::policy::policy_checks::ShippedChecks;
-use crate::policy::policy_engine::{
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     StageRequest,
     pass_exit_code,
 };
-use crate::policy::policy_events::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
 /// The object format a repository hashes its blobs under.
 use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repository_facts::RepositoryFacts;

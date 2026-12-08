@@ -1,30 +1,25 @@
 //! What:
-//!  The guard on the source folder the layout plan's step 7 replaces:
-//!  a folder named `policy` directly under `src/native`,
-//!  and a line of `layout-allow-list/folder-rule.txt` that names `src/native/policy`.
-//!  The third relation a move leaves behind is a registry of shipped checks that shares a folder with the
-//!  check it names,
-//!  is the registry's own control in `policy/policy_checks_tests.rs`,
-//!  which reads this file's ledger for the line that tolerates it.
+//!  The guard on the source folder the layout plan's step 7 replaced:
+//!  no folder named `policy` stands directly under `src/native`,
+//!  and no line of `layout-allow-list/folder-rule.txt` names `src/native/policy`.
+//!  The third relation a move leaves behind is the registry's own control beside the registry:
+//!  a registry of shipped checks must not share a folder with the check it names,
+//!  and that control reads this file's ledger for a line that would tolerate such a loop.
 //!  Each finding is held by one line of the ledger beside this file,
 //!  and the ledger may only shrink.
 //! Why:
-//!  `package/git-policy/cli/src/native/policy/` holds the engine,
-//!  the checks and the fixes today,
-//!  and step 7 places its files in the folders the placement data names
+//!  `package/git-policy/cli/src/native/policy/` held the engine,
+//!  the checks and the fixes until the move landed on 2026-12-07
+//!  (`doc/planning/cli-git-source-layout-step-7-the-policy-folder-split-grows-the-allow-list.md`),
+//!  and step 7 placed its files in the folders the placement data names
 //!  (`doc/planning/cli-git-source-layout-target-tree-files.md`,
 //!  the 31 rows beginning `<- src/native/policy/`,
-//!  and the 14 modules the plan's prefix rule places).
-//!  The split measured on 2026-12-07 needs 30 more allow-list lines than it empties,
-//!  so it waits for the owner
-//!  (`doc/planning/cli-git-source-layout-step-7-the-policy-folder-split-grows-the-allow-list.md`),
-//!  and the tree keeps the folder and its 70 list lines until then.
-//!  A round that lands the move deletes the ledger's lines as it goes,
-//!  so the two states are told apart by this file alone:
-//!  while a line stands,
-//!  the state it names may stand;
-//!  the day the state goes,
-//!  a line left behind fails here.
+//!  and the modules the plan's prefix rule and the decided rows place).
+//!  The landing round deleted every line of the ledger it emptied,
+//!  so the ledger holds no entry now and the two relations are checked rather than tolerated:
+//!  a folder of that name that appears again,
+//!  or a list line that names it,
+//!  fails here.
 //! Scope:
 //!  the entries directly under `src/native`,
 //!  read as folders by their own type

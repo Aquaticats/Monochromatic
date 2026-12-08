@@ -34,23 +34,23 @@ use crate::markdown::markdown_linter_output::{
     LintRun,
     RemainingFinding,
 };
-use crate::policy::diagnostics::EngineFailureCode;
-use crate::policy::event_path::EventPath;
-use crate::policy::policy_content::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
     ContentState,
     Correction,
     LifecycleContent,
 };
-use crate::policy::policy_engine::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     PolicyFinding,
     PolicyOutcome,
 };
-use crate::policy::policy_test_support::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
     ScriptedFacts,
     outside_worktree,
     scripted_facts,
 };
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
     executable,

@@ -79,9 +79,10 @@ missing-link src/native/account_companion -> src/native/start_probe
 missing-link src/native/candidate -> src/native/config
 missing-link src/native/candidate -> src/native/conflict
 missing-link src/native/candidate -> src/native/foundation
-missing-link src/native/candidate -> src/native/policy
 missing-link src/native/candidate -> src/native/push
+missing-link src/native/candidate -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 missing-link src/native/candidate -> src/native/repo_read
+missing-link src/native/candidate -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
 missing-link src/native/candidate -> src/native/service
 missing-link src/native/candidate -> src/native/transaction
 missing-link src/native/candidate -> src/native/worktree_copying
@@ -99,18 +100,24 @@ missing-link src/native/commit -> src/native/foundation
 missing-link src/native/commit -> src/native/index
 missing-link src/native/commit -> src/native/landing
 missing-link src/native/commit -> src/native/markdown
-missing-link src/native/commit -> src/native/policy
 missing-link src/native/commit -> src/native/process
 missing-link src/native/commit -> src/native/push
+missing-link src/native/commit -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 missing-link src/native/commit -> src/native/repo_read
+missing-link src/native/commit -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/native/commit -> src/native/running_every_check_in_order/the_built_in_policies
+missing-link src/native/commit -> src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs
+missing-link src/native/commit -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/native/commit -> src/native/service
 missing-link src/native/commit -> src/native/shadow
 missing-link src/native/commit -> src/native/transaction
+missing-link src/native/commit -> src/native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
 missing-link src/native/commit -> src/native/worktree
 missing-link src/native/config -> src/native/conflict
 missing-link src/native/config -> src/native/foundation
-missing-link src/native/config -> src/native/policy
+missing-link src/native/config -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
 missing-link src/native/config -> src/native/transaction
+missing-link src/native/config -> src/native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
 missing-link src/native/config -> src/native/worktree
 missing-link src/native/conflict -> src/native/command
 missing-link src/native/conflict -> src/native/config
@@ -122,13 +129,14 @@ missing-link src/native/conflict -> src/native/subvolume
 missing-link src/native/conflict -> src/native/transaction
 missing-link src/native/conflict -> src/native/worktree
 missing-link src/native/dependent_version -> src/native/candidate
-missing-link src/native/dependent_version -> src/native/policy
+missing-link src/native/dependent_version -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 missing-link src/native/dependent_version -> src/native/repo_read
-missing-link src/native/dependent_version -> src/native/transaction
+missing-link src/native/dependent_version -> src/native/running_every_check_in_order/checking_version_bumps_in_a_commit
+missing-link src/native/dependent_version -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
 missing-link src/native/dependent_version -> src/native/worktree
 missing-link src/native/foundation -> src/native/landing
 missing-link src/native/foundation -> src/native/lfs
-missing-link src/native/foundation -> src/native/policy
+missing-link src/native/foundation -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/native/foundation -> src/native/service
 missing-link src/native/foundation -> src/native/worktree
 missing-link src/native/health/doctor_zfs_route -> src/native/subvolume
@@ -175,11 +183,13 @@ missing-link src/native/landing -> src/native/kept_references
 missing-link src/native/landing -> src/native/lfs
 missing-link src/native/landing -> src/native/lock
 missing-link src/native/landing -> src/native/merge
-missing-link src/native/landing -> src/native/policy
 missing-link src/native/landing -> src/native/process
 missing-link src/native/landing -> src/native/push
 missing-link src/native/landing -> src/native/repair
 missing-link src/native/landing -> src/native/repo_read
+missing-link src/native/landing -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/native/landing -> src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs
+missing-link src/native/landing -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/native/landing -> src/native/service
 missing-link src/native/landing -> src/native/shadow
 missing-link src/native/landing -> src/native/standards_review
@@ -201,10 +211,11 @@ missing-link src/native/lock -> src/native/conflict
 missing-link src/native/lock -> src/native/foundation
 missing-link src/native/lock -> src/native/landing
 missing-link src/native/lock -> src/native/merge
-missing-link src/native/lock -> src/native/policy
 missing-link src/native/lock -> src/native/process
 missing-link src/native/lock -> src/native/push
 missing-link src/native/lock -> src/native/repo_read
+missing-link src/native/lock -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/native/lock -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/native/lock -> src/native/service
 missing-link src/native/lock -> src/native/subvolume
 missing-link src/native/lock -> src/native/transaction
@@ -213,10 +224,10 @@ missing-link src/native/lock -> src/native/worktree_copying
 missing-link src/native/markdown -> src/native/candidate
 missing-link src/native/markdown -> src/native/config
 missing-link src/native/markdown -> src/native/foundation
-missing-link src/native/markdown -> src/native/policy
 missing-link src/native/markdown -> src/native/process
 missing-link src/native/markdown -> src/native/push
 missing-link src/native/markdown -> src/native/repo_read
+missing-link src/native/markdown -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
 missing-link src/native/markdown -> src/native/service
 missing-link src/native/markdown -> src/native/worktree
 missing-link src/native/merge -> src/native/command
@@ -224,31 +235,14 @@ missing-link src/native/merge -> src/native/conflict
 missing-link src/native/merge -> src/native/foundation
 missing-link src/native/merge -> src/native/landing
 missing-link src/native/merge -> src/native/lock
-missing-link src/native/merge -> src/native/policy
 missing-link src/native/merge -> src/native/push
 missing-link src/native/merge -> src/native/repo_read
+missing-link src/native/merge -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/native/merge -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/native/merge -> src/native/service
 missing-link src/native/merge -> src/native/transaction
 missing-link src/native/merge -> src/native/worktree
 missing-link src/native/merge -> src/native/worktree_copying
-missing-link src/native/policy -> src/native/candidate
-missing-link src/native/policy -> src/native/command
-missing-link src/native/policy -> src/native/commit
-missing-link src/native/policy -> src/native/config
-missing-link src/native/policy -> src/native/conflict
-missing-link src/native/policy -> src/native/dependent_version
-missing-link src/native/policy -> src/native/foundation
-missing-link src/native/policy -> src/native/lfs
-missing-link src/native/policy -> src/native/markdown
-missing-link src/native/policy -> src/native/process
-missing-link src/native/policy -> src/native/push
-missing-link src/native/policy -> src/native/repo_read
-missing-link src/native/policy -> src/native/repository_link_check
-missing-link src/native/policy -> src/native/service
-missing-link src/native/policy -> src/native/subvolume
-missing-link src/native/policy -> src/native/transaction
-missing-link src/native/policy -> src/native/worktree
-missing-link src/native/policy -> src/native/worktree_copying
 missing-link src/native/process -> src/native/commit
 missing-link src/native/process -> src/native/foundation
 missing-link src/native/process -> src/native/lock
@@ -264,9 +258,9 @@ missing-link src/native/push -> src/native/landing
 missing-link src/native/push -> src/native/lfs
 missing-link src/native/push -> src/native/lock
 missing-link src/native/push -> src/native/merge
-missing-link src/native/push -> src/native/policy
 missing-link src/native/push -> src/native/process
 missing-link src/native/push -> src/native/repo_read
+missing-link src/native/push -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/native/push -> src/native/service
 missing-link src/native/push -> src/native/transaction
 missing-link src/native/push -> src/native/worktree
@@ -301,11 +295,11 @@ missing-link src/native/service -> src/native/foundation
 missing-link src/native/service -> src/native/landing
 missing-link src/native/service -> src/native/lfs
 missing-link src/native/service -> src/native/lock
-missing-link src/native/service -> src/native/policy
 missing-link src/native/service -> src/native/process
 missing-link src/native/service -> src/native/push
 missing-link src/native/service -> src/native/repo_read
 missing-link src/native/service -> src/native/repository_link_check
+missing-link src/native/service -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/native/service -> src/native/shadow
 missing-link src/native/service -> src/native/standards_review
 missing-link src/native/service -> src/native/transaction
@@ -315,8 +309,8 @@ missing-link src/native/shadow -> src/native/config
 missing-link src/native/shadow -> src/native/foundation
 missing-link src/native/shadow -> src/native/landing
 missing-link src/native/shadow -> src/native/merge
-missing-link src/native/shadow -> src/native/policy
 missing-link src/native/shadow -> src/native/repo_read
+missing-link src/native/shadow -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/native/shadow -> src/native/service
 missing-link src/native/shadow -> src/native/transaction
 missing-link src/native/shadow -> src/native/worktree
@@ -327,9 +321,9 @@ missing-link src/native/standards_review -> src/native/transaction
 missing-link src/native/start_probe -> src/native/zfs_compatibility_gate
 missing-link src/native/subvolume -> src/native/foundation
 missing-link src/native/subvolume -> src/native/lock
-missing-link src/native/subvolume -> src/native/policy
 missing-link src/native/subvolume -> src/native/process
 missing-link src/native/subvolume -> src/native/repo_read
+missing-link src/native/subvolume -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/native/subvolume -> src/native/worktree
 missing-link src/native/subvolume -> src/native/worktree_copying
 missing-link src/native/transaction -> src/native/commit
@@ -349,10 +343,10 @@ missing-link src/native/worktree -> src/native/landing
 missing-link src/native/worktree -> src/native/lfs
 missing-link src/native/worktree -> src/native/lock
 missing-link src/native/worktree -> src/native/merge
-missing-link src/native/worktree -> src/native/policy
 missing-link src/native/worktree -> src/native/process
 missing-link src/native/worktree -> src/native/push
 missing-link src/native/worktree -> src/native/repo_read
+missing-link src/native/worktree -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/native/worktree -> src/native/service
 missing-link src/native/worktree -> src/native/shadow
 missing-link src/native/worktree -> src/native/subvolume
@@ -394,10 +388,10 @@ missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/zfs_
 missing-link src/native/worktree_copying -> src/native/foundation
 missing-link src/native/worktree_copying -> src/native/invocation/typed_network_command_relay
 missing-link src/native/worktree_copying -> src/native/lock
-missing-link src/native/worktree_copying -> src/native/policy
 missing-link src/native/worktree_copying -> src/native/process
 missing-link src/native/worktree_copying -> src/native/repair
 missing-link src/native/worktree_copying -> src/native/repo_read
+missing-link src/native/worktree_copying -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/native/worktree_copying -> src/native/subvolume
 missing-link src/native/worktree_copying -> src/native/transaction
 missing-link src/native/worktree_copying -> src/native/worktree
@@ -414,7 +408,6 @@ names-group src/native/commit src/native/health
 names-group src/native/commit src/native/invocation
 names-group src/native/config src/native/invocation
 names-group src/native/conflict src/native/invocation
-names-group src/native/dependent_version src/native/invocation
 names-group src/native/foundation src/native/invocation
 names-group src/native/invocation/typed_network_command_relay src/native/invocation
 names-group src/native/kept_references src/native/invocation
@@ -423,13 +416,15 @@ names-group src/native/landing src/native/invocation
 names-group src/native/lfs src/native/invocation
 names-group src/native/lock src/native/invocation
 names-group src/native/merge src/native/invocation
-names-group src/native/policy src/native/invocation
 names-group src/native/process src/native/invocation
 names-group src/native/push src/native/invocation
 names-group src/native/repair src/native/invocation
 names-group src/native/repo_read src/native/health
 names-group src/native/repo_read src/native/invocation
 names-group src/native/repository_link_check src/native/invocation
+names-group src/native/running_every_check_in_order/running_policies_and_settling_their_corrections src/native/invocation
+names-group src/native/running_every_check_in_order/the_built_in_policies src/native/invocation
+names-group src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs src/native/invocation
 names-group src/native/service src/native/health
 names-group src/native/service src/native/invocation
 names-group src/native/shadow src/native/invocation
@@ -467,9 +462,10 @@ uses src/native/candidate -> src/native/config
 uses src/native/candidate -> src/native/conflict
 uses src/native/candidate -> src/native/foundation
 uses src/native/candidate -> src/native/invocation
-uses src/native/candidate -> src/native/policy
 uses src/native/candidate -> src/native/push
+uses src/native/candidate -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 uses src/native/candidate -> src/native/repo_read
+uses src/native/candidate -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/native/candidate -> src/native/service
 uses src/native/candidate -> src/native/transaction
 uses src/native/candidate -> src/native/worktree_copying
@@ -494,10 +490,13 @@ uses src/native/commit -> src/native/index
 uses src/native/commit -> src/native/invocation
 uses src/native/commit -> src/native/landing
 uses src/native/commit -> src/native/markdown
-uses src/native/commit -> src/native/policy
 uses src/native/commit -> src/native/process
 uses src/native/commit -> src/native/push
+uses src/native/commit -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 uses src/native/commit -> src/native/repo_read
+uses src/native/commit -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/native/commit -> src/native/running_every_check_in_order/the_built_in_policies
+uses src/native/commit -> src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs
 uses src/native/commit -> src/native/service
 uses src/native/commit -> src/native/shadow
 uses src/native/commit -> src/native/transaction
@@ -505,7 +504,7 @@ uses src/native/commit -> src/native/worktree
 uses src/native/config -> src/native/conflict
 uses src/native/config -> src/native/foundation
 uses src/native/config -> src/native/invocation
-uses src/native/config -> src/native/policy
+uses src/native/config -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/native/config -> src/native/transaction
 uses src/native/config -> src/native/worktree
 uses src/native/conflict -> src/native/command
@@ -519,22 +518,21 @@ uses src/native/conflict -> src/native/subvolume
 uses src/native/conflict -> src/native/transaction
 uses src/native/conflict -> src/native/worktree
 uses src/native/dependent_version -> src/native/candidate
-uses src/native/dependent_version -> src/native/invocation
-uses src/native/dependent_version -> src/native/policy
+uses src/native/dependent_version -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 uses src/native/dependent_version -> src/native/repo_read
-uses src/native/dependent_version -> src/native/transaction
+uses src/native/dependent_version -> src/native/running_every_check_in_order/checking_version_bumps_in_a_commit
+uses src/native/dependent_version -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/native/dependent_version -> src/native/worktree
 uses src/native/foundation -> src/native/invocation
 uses src/native/foundation -> src/native/landing
 uses src/native/foundation -> src/native/lfs
-uses src/native/foundation -> src/native/policy
 uses src/native/foundation -> src/native/service
 uses src/native/foundation -> src/native/worktree
 uses src/native/health -> src/native/config
 uses src/native/health -> src/native/conflict
 uses src/native/health -> src/native/foundation
 uses src/native/health -> src/native/invocation
-uses src/native/health -> src/native/policy
+uses src/native/health -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/native/health -> src/native/service
 uses src/native/health -> src/native/shadow
 uses src/native/health -> src/native/subvolume
@@ -571,11 +569,13 @@ uses src/native/invocation -> src/native/landing
 uses src/native/invocation -> src/native/lfs
 uses src/native/invocation -> src/native/lock
 uses src/native/invocation -> src/native/merge
-uses src/native/invocation -> src/native/policy
 uses src/native/invocation -> src/native/process
 uses src/native/invocation -> src/native/push
 uses src/native/invocation -> src/native/repo_read
 uses src/native/invocation -> src/native/repository_link_check
+uses src/native/invocation -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/native/invocation -> src/native/running_every_check_in_order/the_built_in_policies
+uses src/native/invocation -> src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs
 uses src/native/invocation -> src/native/service
 uses src/native/invocation -> src/native/shadow
 uses src/native/invocation -> src/native/subvolume
@@ -614,11 +614,12 @@ uses src/native/landing -> src/native/kept_references
 uses src/native/landing -> src/native/lfs
 uses src/native/landing -> src/native/lock
 uses src/native/landing -> src/native/merge
-uses src/native/landing -> src/native/policy
 uses src/native/landing -> src/native/process
 uses src/native/landing -> src/native/push
 uses src/native/landing -> src/native/repair
 uses src/native/landing -> src/native/repo_read
+uses src/native/landing -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/native/landing -> src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs
 uses src/native/landing -> src/native/service
 uses src/native/landing -> src/native/shadow
 uses src/native/landing -> src/native/standards_review
@@ -642,10 +643,10 @@ uses src/native/lock -> src/native/foundation
 uses src/native/lock -> src/native/invocation
 uses src/native/lock -> src/native/landing
 uses src/native/lock -> src/native/merge
-uses src/native/lock -> src/native/policy
 uses src/native/lock -> src/native/process
 uses src/native/lock -> src/native/push
 uses src/native/lock -> src/native/repo_read
+uses src/native/lock -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/native/lock -> src/native/service
 uses src/native/lock -> src/native/subvolume
 uses src/native/lock -> src/native/transaction
@@ -654,10 +655,10 @@ uses src/native/lock -> src/native/worktree_copying
 uses src/native/markdown -> src/native/candidate
 uses src/native/markdown -> src/native/config
 uses src/native/markdown -> src/native/foundation
-uses src/native/markdown -> src/native/policy
 uses src/native/markdown -> src/native/process
 uses src/native/markdown -> src/native/push
 uses src/native/markdown -> src/native/repo_read
+uses src/native/markdown -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/native/markdown -> src/native/service
 uses src/native/markdown -> src/native/worktree
 uses src/native/merge -> src/native/command
@@ -666,9 +667,9 @@ uses src/native/merge -> src/native/foundation
 uses src/native/merge -> src/native/invocation
 uses src/native/merge -> src/native/landing
 uses src/native/merge -> src/native/lock
-uses src/native/merge -> src/native/policy
 uses src/native/merge -> src/native/push
 uses src/native/merge -> src/native/repo_read
+uses src/native/merge -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/native/merge -> src/native/service
 uses src/native/merge -> src/native/transaction
 uses src/native/merge -> src/native/worktree
@@ -676,25 +677,6 @@ uses src/native/merge -> src/native/worktree_copying
 uses src/native/mount_namespace_scan -> src/native/foundation
 uses src/native/mount_namespace_scan -> src/native/subvolume
 uses src/native/mount_namespace_scan -> src/native/worktree_clone_mount
-uses src/native/policy -> src/native/candidate
-uses src/native/policy -> src/native/command
-uses src/native/policy -> src/native/commit
-uses src/native/policy -> src/native/config
-uses src/native/policy -> src/native/conflict
-uses src/native/policy -> src/native/dependent_version
-uses src/native/policy -> src/native/foundation
-uses src/native/policy -> src/native/invocation
-uses src/native/policy -> src/native/lfs
-uses src/native/policy -> src/native/markdown
-uses src/native/policy -> src/native/process
-uses src/native/policy -> src/native/push
-uses src/native/policy -> src/native/repo_read
-uses src/native/policy -> src/native/repository_link_check
-uses src/native/policy -> src/native/service
-uses src/native/policy -> src/native/subvolume
-uses src/native/policy -> src/native/transaction
-uses src/native/policy -> src/native/worktree
-uses src/native/policy -> src/native/worktree_copying
 uses src/native/process -> src/native/commit
 uses src/native/process -> src/native/foundation
 uses src/native/process -> src/native/invocation
@@ -711,13 +693,16 @@ uses src/native/push -> src/native/landing
 uses src/native/push -> src/native/lfs
 uses src/native/push -> src/native/lock
 uses src/native/push -> src/native/merge
-uses src/native/push -> src/native/policy
 uses src/native/push -> src/native/process
 uses src/native/push -> src/native/repo_read
 uses src/native/push -> src/native/service
 uses src/native/push -> src/native/transaction
 uses src/native/push -> src/native/worktree
 uses src/native/push -> src/native/worktree_copying
+uses src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/native/candidate
+uses src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/native/repo_read
+uses src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/native/running_every_check_in_order/the_built_in_policies
+uses src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/native/worktree_copying
 uses src/native/repair -> src/native/foundation
 uses src/native/repair -> src/native/invocation
 uses src/native/repair -> src/native/landing
@@ -745,6 +730,49 @@ uses src/native/repository_link_check -> src/native/foundation
 uses src/native/repository_link_check -> src/native/invocation
 uses src/native/repository_link_check -> src/native/landing
 uses src/native/repository_link_check -> src/native/subvolume
+uses src/native/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/native/candidate
+uses src/native/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/native/dependent_version
+uses src/native/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/native/repo_read
+uses src/native/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/candidate
+uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/command
+uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/commit
+uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/config
+uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/foundation
+uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/invocation
+uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/push
+uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/repo_read
+uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/transaction
+uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/worktree
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/candidate
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/command
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/config
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/conflict
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/foundation
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/invocation
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/process
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/repo_read
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/repository_link_check
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/service
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/subvolume
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/transaction
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/worktree
+uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/worktree_copying
+uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/command
+uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/conflict
+uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/dependent_version
+uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/foundation
+uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/invocation
+uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/lfs
+uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/markdown
+uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/repo_read
+uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/running_every_check_in_order/the_built_in_policies
+uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/worktree
 uses src/native/service -> src/native/commit
 uses src/native/service -> src/native/foundation
 uses src/native/service -> src/native/health
@@ -752,7 +780,6 @@ uses src/native/service -> src/native/invocation
 uses src/native/service -> src/native/landing
 uses src/native/service -> src/native/lfs
 uses src/native/service -> src/native/lock
-uses src/native/service -> src/native/policy
 uses src/native/service -> src/native/process
 uses src/native/service -> src/native/push
 uses src/native/service -> src/native/repo_read
@@ -767,7 +794,6 @@ uses src/native/shadow -> src/native/foundation
 uses src/native/shadow -> src/native/invocation
 uses src/native/shadow -> src/native/landing
 uses src/native/shadow -> src/native/merge
-uses src/native/shadow -> src/native/policy
 uses src/native/shadow -> src/native/repo_read
 uses src/native/shadow -> src/native/service
 uses src/native/shadow -> src/native/transaction
@@ -782,7 +808,6 @@ uses src/native/start_probe -> src/native/subvolume
 uses src/native/start_probe -> src/native/zfs_mounted_dataset
 uses src/native/subvolume -> src/native/foundation
 uses src/native/subvolume -> src/native/lock
-uses src/native/subvolume -> src/native/policy
 uses src/native/subvolume -> src/native/process
 uses src/native/subvolume -> src/native/repo_read
 uses src/native/subvolume -> src/native/worktree
@@ -806,7 +831,6 @@ uses src/native/worktree -> src/native/landing
 uses src/native/worktree -> src/native/lfs
 uses src/native/worktree -> src/native/lock
 uses src/native/worktree -> src/native/merge
-uses src/native/worktree -> src/native/policy
 uses src/native/worktree -> src/native/process
 uses src/native/worktree -> src/native/push
 uses src/native/worktree -> src/native/repo_read
@@ -932,7 +956,6 @@ uses src/native/worktree_copying -> src/native/foundation
 uses src/native/worktree_copying -> src/native/invocation
 uses src/native/worktree_copying -> src/native/invocation/typed_network_command_relay
 uses src/native/worktree_copying -> src/native/lock
-uses src/native/worktree_copying -> src/native/policy
 uses src/native/worktree_copying -> src/native/process
 uses src/native/worktree_copying -> src/native/repair
 uses src/native/worktree_copying -> src/native/repo_read

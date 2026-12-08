@@ -22,7 +22,7 @@
 //! ```
 
 use crate::candidate::candidate_object::CandidateMode;
-use crate::policy::policy_content::Correction;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::Correction;
 use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,

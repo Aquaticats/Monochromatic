@@ -31,9 +31,9 @@ use crate::commit::commit_transaction::{
     staged_at_base,
 };
 use crate::commit::private_index_stage::PrivateStage;
-use crate::policy::policy_checks::ShippedChecks;
-use crate::policy::policy_engine::StageRequest;
-use crate::policy::policy_pass::{
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::{
     PassResult,
     run_policy_pass,
 };
