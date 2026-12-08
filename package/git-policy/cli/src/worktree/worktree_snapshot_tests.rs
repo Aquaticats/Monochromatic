@@ -13,7 +13,6 @@ use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::is_subvolume_root;
-{
     age,
     remove,
 };

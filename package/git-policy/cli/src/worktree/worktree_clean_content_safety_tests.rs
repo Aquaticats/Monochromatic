@@ -15,7 +15,6 @@ use crate::subvolume::subvolume_test_support_fixtures::{
     backdate,
     checkout_with_worktree,
 };
-{
     age,
     remove,
 };

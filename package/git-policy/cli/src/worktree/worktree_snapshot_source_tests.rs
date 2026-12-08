@@ -5,7 +5,6 @@
 
 use super::*;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-{
     age,
     remove,
 };
