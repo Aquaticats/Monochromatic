@@ -513,8 +513,8 @@ by `git diff --numstat origin/main...HEAD` at the tip:
   and `e2e/zfs-step-22-measurements-guest.ts` 0 and 9;
 
 - the two Markdown files,
-  591 added and 13 removed:
-  this page 575 and 0,
+  629 added and 13 removed:
+  this page 613 and 0,
   and `e2e/README.md` 16 and 13;
 
 - the one test file,
@@ -573,3 +573,40 @@ What the issue still waits for:
 
 The work is unapproved and non-final:
 the owner declares completion.
+
+## 9. What the round chose that the brief did not decide
+
+- The discard is the chooser's third handler,
+  though the brief names two seams.The way not taken is a host-side removal only,
+  which costs nothing on a mounted share and silently loses the first attempt's log on a backend that keeps the folder inside the guest:
+  a second `run` on one guest would read the previous attempt's status line as the new script's end and report the previous log as a success.
+  What the round's choice costs is a third handler to hold and one `mvm exec rm` per detached step on that backend.
+
+- `lastLineFromTheGuest` and `pullGuestLog` gained an optional `backend` parameter,
+  which is the one change in `bin/mvm-guest-detached-script.ts` the brief allows.
+  The way not taken is a chooser that lets each reader resolve `MVM_BACKEND` itself,
+  which costs nothing today and would ask a different backend from the one the run named whenever a driver's `--backend` word disagreed with the environment.
+
+- The driver's steps were given one at a time,
+  not as `all`.
+  The way not taken is the single `all` call,
+  which costs a whole preparation when one long step fails and one command that cannot be watched between steps.
+  What the round's choice costs is a name to carry between calls,
+  which the driver prints in its own destroy line.
+
+- The arms ran through the driver's three modules after two `run` calls had each paid the guest's 83-minute build.
+  The way not taken is a third `run`,
+  which costs another 83 minutes to prove what two `run` calls had already proved about the reader.
+  What the round's choice costs is that the arm's own invocation is the module's and not the driver's entry point.
+
+- The commands that reach the provider run under `mise exec`,
+  because the five provider names arrive through `mise`'s environment.
+  The way not taken is the brief's bare `node`,
+  which answered `OVH_APPLICATION_KEY is required for the ovh backend` and could reach no machine at all.
+
+- The driver's guest was given the recipe's default size,
+  4 vCPUs and 8 GiB,
+  because the round named only `MVM_BACKEND` for it and saved `MVM_OVH_FLAVOR` for the crate's own rented machines.
+  The way not taken is `c3-16-flex` for the guest as well,
+  which costs more per minute and would have halved neither the one-job build nor the arm's own 300-second slow-timeout,
+  since that timeout is nextest's and not the machine's.
