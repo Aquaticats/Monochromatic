@@ -33,8 +33,8 @@ import { PLACEMENT_DATA, } from './the-crate-split-rounds-left-reading.ts';
 import { readCrateSources, } from './the-crate-split-rounds-left-sources.ts';
 import {
   liftedLibraryReadingsOf,
-  oneLibrarySentenceOf,
 } from './the-crate-split-rounds-left-whether-a-library-has-left.ts';
+import { oneLibrarySentenceOf, } from './the-crate-split-rounds-left-the-sentence-a-librarys-line-prints.ts';
 
 /**
  Minutes one case may take: a fixture read is a walk of a handful of files.
@@ -94,6 +94,57 @@ const PROGRAM_FILE_PATH = `package/git-policy/cli/src/${PROGRAM_FOLDER}/${PROGRA
  The path of the list of lifted libraries, under the fixture's root.
  */
 const LIFTED_LIBRARIES_PATH = 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json';
+
+/**
+ The path of the file that names the shelf of every target folder, under the fixture's root.
+ */
+const GROUP_FILE_PATH = 'package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json';
+
+/**
+ The file that names the shelf of the one target folder the fixture's data names when it gives the library a row.
+
+ A fixture whose data names no row for the library has no folder to name, and the fifth fact asks nothing of it.
+
+ @param named - whether the plan's data gives the library a row of its own
+
+ @returns the file's whole text
+
+ @example
+ ```ts
+ const text = groupFileOf({ named: false });
+ ```
+ */
+function groupFileOf({ named, }: {
+  readonly named: boolean;
+},): string {
+  return `${JSON.stringify(
+    {
+      target_folders: named
+        ? {
+          [`${LIBRARY}/${LIBRARY_TARGET_FOLDER}`]: {
+            crate: LIBRARY,
+            folder: LIBRARY_TARGET_FOLDER,
+            stands_under: LIBRARY.split('-',)
+              .join('_',),
+            why: 'The fixture puts the folder of a lifted crate under no shelf above it.',
+            what_it_holds: 'The fixture\'s one file of that folder.',
+          },
+        }
+        : {},
+      libraries: {
+        [LIBRARY]: {
+          spelled_as: LIBRARY.split('-',)
+            .join('_',),
+          stands: 'lifted',
+          holds_target_folders: true,
+          why: 'The fixture lifts this library.',
+        },
+      },
+    },
+    undefined,
+    2,
+  )}\n`;
+}
 
 /**
  The text of a fixture's program file, which names no library's crate.
@@ -235,6 +286,10 @@ function fixtureFiles({ named, }: {
       text: liftedLibrariesFile(),
     },
     {
+      path: GROUP_FILE_PATH,
+      text: groupFileOf({ named, },),
+    },
+    {
       path: PROGRAM_FILE_PATH,
       text: PROGRAM_FILE,
     },
@@ -246,6 +301,12 @@ function fixtureFiles({ named, }: {
       path: `package/${LIBRARY}/core-rust/src/lib.rs`,
       text: LIBRARY_SOURCE,
     },
+    ...(named
+      ? [{
+        path: `package/${LIBRARY}/core-rust/src/${LIBRARY_TARGET_FOLDER}/${LIBRARY_MODULE}.rs`,
+        text: LIBRARY_SOURCE,
+      }]
+      : []),
   ];
 }
 
@@ -438,6 +499,7 @@ await describe({
           throw new Error(`no reading of ${LIBRARY} was taken`,);
         expect(reading.namedPlaces,).toBe(1,);
         expect(reading.stillStanding,).toHaveLength(0,);
+        expect(reading.pathsNoFileStandsAt,).toHaveLength(0,);
         expect(reading.lifted,).toBe(true,);
         expect(reading.why,).toHaveLength(0,);
         /**
