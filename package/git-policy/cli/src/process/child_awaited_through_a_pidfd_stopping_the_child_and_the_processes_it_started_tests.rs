@@ -165,13 +165,15 @@ fn a_stop_of_a_child_that_ended_by_itself_ends_at_once_and_runs_the_value_once()
 }
 
 /// What:
-///  A child whose process record answers nothing is still asked to end with the polite signal,
+///  A child whose process record answers once and then stops is still asked to end with the polite signal,
 ///  so a stop over it ends at once rather than paying the grace and killing it.
 /// Why:
 ///   The child is this process's own unreaped one, so its number is certainly its own and the request needs no record read.
-///  A stop that asked through a descriptor first would send nothing where the record answers nothing,
+///  A stop that asked only where the record names the child would send nothing once the record has gone quiet,
 ///  and the child that would have ended on the request would be killed after the whole grace instead.
-///  The system's own refusal is stated here, by the seam `process_tree` keeps for a control.
+///  The system's own refusal is stated here, by the seam `process_tree` keeps for a control:
+///  the first read of this child answers, as the stop's own read of the tree does, and every read after it is refused,
+///  which is also why the last assertion reads the kernel's own table by path and never the refused record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -181,7 +183,7 @@ fn a_stop_of_a_child_that_ended_by_itself_ends_at_once_and_runs_the_value_once()
 /// ```
 #[cfg(target_os = "linux")]
 #[test]
-fn a_child_whose_record_answers_nothing_is_still_asked_to_end() {
+fn a_child_whose_record_stops_answering_is_still_asked_to_end() {
     // What: The child of this control, which ends when it is asked politely and ignores nothing.
     // Why:  A stop that sends the polite signal ends it inside the grace; one that sends nothing must wait the grace and kill it.
     //
@@ -200,14 +202,15 @@ fn a_child_whose_record_answers_nothing_is_still_asked_to_end() {
     };
     let number: i32 = i32::try_from(step.id()).expect("a process number");
     let owned: OwnedChild = adopt(step);
-    // What: The system's refusal of this child's record, armed for its next read.
-    // Why:  A record that cannot be read is what a stop meets on a child that ended a moment ago, and the request must not depend on it.
+    // What: The system's refusal of this child's record, armed for every read after the first.
+    // Why:  A record that stops answering is what a stop meets on a child that ended a moment ago,
+    //       and the polite request must not depend on it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // unreadableAfterTheNextReads(number, 0);
+    // unreadableAfterTheNextReads(number, 1);
     // ```
-    crate::process::process_tree::unreadable_after_the_next_reads(number, 0);
+    crate::process::process_tree::unreadable_after_the_next_reads(number, 1);
     let began: Instant = Instant::now();
     crate::foundation::lazy_runtime::run_on_runtime(async move {
         stop_owned_child(owned, None).await;
@@ -219,7 +222,7 @@ fn a_child_whose_record_answers_nothing_is_still_asked_to_end() {
         "the child was not asked to end: the stop paid the grace and killed it after {waited:?}"
     );
     assert!(
-        is_gone(number),
-        "the child the stop was given is still running after it answered"
+        !std::path::Path::new(&format!("/proc/{number}")).exists(),
+        "the child the stop was given is still in the kernel's own table after it answered"
     );
 }
