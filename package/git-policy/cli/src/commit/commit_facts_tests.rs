@@ -3,7 +3,7 @@
 //! candidates read the private index.
 
 use super::*;
-use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::testing::disposable_test_folders::{

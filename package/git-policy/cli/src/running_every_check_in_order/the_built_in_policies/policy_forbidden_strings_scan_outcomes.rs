@@ -17,9 +17,9 @@
 //! ```
 
 /// Import the candidates whose content a parent commit's tree already holds.
-use crate::candidate::candidate_known_content::KnownContent;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::content_the_parent_commit_already_has::KnownContent;
 /// Import the code of each scan failure.
-use crate::candidate::scanner_failure_code::finding_failure_code;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::failure_codes_of_scanning::finding_failure_code;
 /// Import the debug diagnostics on standard error.
 use crate::foundation::diagnostic_log::debug;
 /// Import the engine-failure codes.

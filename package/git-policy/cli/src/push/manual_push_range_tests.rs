@@ -7,7 +7,7 @@
 //! tree and blob targets are not ported and fail closed).
 
 use super::*;
-use crate::candidate::candidate_prediction::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::{
     CandidateRequest,
     PushedScope,
     prepare_candidates,
@@ -284,7 +284,7 @@ fn the_pushed_scope_lists_commit_deltas_and_tree_blobs() {
     let overlay = fixture_environment();
     let commit_scope = PushedScope {
         commits: vec![
-            crate::candidate::candidate_object::parse_object_id(tip.as_bytes())
+            crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::parse_object_id(tip.as_bytes())
                 .expect("object name"),
         ],
         trees: Vec::new(),
@@ -308,7 +308,7 @@ fn the_pushed_scope_lists_commit_deltas_and_tree_blobs() {
     let tree_scope = PushedScope {
         commits: Vec::new(),
         trees: vec![
-            crate::candidate::candidate_object::parse_object_id(tip.as_bytes())
+            crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::parse_object_id(tip.as_bytes())
                 .expect("object name"),
         ],
     };

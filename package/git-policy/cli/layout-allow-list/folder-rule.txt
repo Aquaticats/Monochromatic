@@ -73,23 +73,12 @@ link src/worktree_clone_removal_cancel/uses/testing not-a-source-folder
 missing-link src/account_companion -> src/foundation
 missing-link src/account_companion -> src/process
 missing-link src/account_companion -> src/start_probe
-missing-link src/candidate -> src/config
-missing-link src/candidate -> src/conflict
-missing-link src/candidate -> src/foundation
-missing-link src/candidate -> src/push
-missing-link src/candidate -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
-missing-link src/candidate -> src/repo_read
-missing-link src/candidate -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
-missing-link src/candidate -> src/service
-missing-link src/candidate -> src/transaction
-missing-link src/candidate -> src/worktree_copying
 missing-link src/command -> src/conflict
 missing-link src/command -> src/foundation
 missing-link src/command -> src/repo_read
 missing-link src/command -> src/subvolume
 missing-link src/command -> src/transaction
 missing-link src/command -> src/worktree
-missing-link src/commit -> src/candidate
 missing-link src/commit -> src/command
 missing-link src/commit -> src/config
 missing-link src/commit -> src/conflict
@@ -100,6 +89,8 @@ missing-link src/commit -> src/markdown
 missing-link src/commit -> src/process
 missing-link src/commit -> src/push
 missing-link src/commit -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+missing-link src/commit -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
+missing-link src/commit -> src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings
 missing-link src/commit -> src/repo_read
 missing-link src/commit -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 missing-link src/commit -> src/running_every_check_in_order/the_built_in_policies
@@ -125,8 +116,8 @@ missing-link src/conflict -> src/shadow
 missing-link src/conflict -> src/subvolume
 missing-link src/conflict -> src/transaction
 missing-link src/conflict -> src/worktree
-missing-link src/dependent_version -> src/candidate
 missing-link src/dependent_version -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+missing-link src/dependent_version -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 missing-link src/dependent_version -> src/repo_read
 missing-link src/dependent_version -> src/running_every_check_in_order/checking_version_bumps_in_a_commit
 missing-link src/dependent_version -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
@@ -168,7 +159,6 @@ missing-link src/kept_references -> src/landing
 missing-link src/kept_references -> src/push
 missing-link src/kept_references -> src/transaction
 missing-link src/landing -> src
-missing-link src/landing -> src/candidate
 missing-link src/landing -> src/command
 missing-link src/landing -> src/commit
 missing-link src/landing -> src/config
@@ -182,6 +172,8 @@ missing-link src/landing -> src/lock
 missing-link src/landing -> src/merge
 missing-link src/landing -> src/process
 missing-link src/landing -> src/push
+missing-link src/landing -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
+missing-link src/landing -> src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings
 missing-link src/landing -> src/repair
 missing-link src/landing -> src/repo_read
 missing-link src/landing -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
@@ -218,11 +210,11 @@ missing-link src/lock -> src/subvolume
 missing-link src/lock -> src/transaction
 missing-link src/lock -> src/worktree
 missing-link src/lock -> src/worktree_copying
-missing-link src/markdown -> src/candidate
 missing-link src/markdown -> src/config
 missing-link src/markdown -> src/foundation
 missing-link src/markdown -> src/process
 missing-link src/markdown -> src/push
+missing-link src/markdown -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 missing-link src/markdown -> src/repo_read
 missing-link src/markdown -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 missing-link src/markdown -> src/service
@@ -246,7 +238,6 @@ missing-link src/process -> src/lock
 missing-link src/process -> src/push
 missing-link src/process -> src/service
 missing-link src/push -> src
-missing-link src/push -> src/candidate
 missing-link src/push -> src/command
 missing-link src/push -> src/config
 missing-link src/push -> src/foundation
@@ -256,12 +247,24 @@ missing-link src/push -> src/lfs
 missing-link src/push -> src/lock
 missing-link src/push -> src/merge
 missing-link src/push -> src/process
+missing-link src/push -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 missing-link src/push -> src/repo_read
 missing-link src/push -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/push -> src/service
 missing-link src/push -> src/transaction
 missing-link src/push -> src/worktree
 missing-link src/push -> src/worktree_copying
+missing-link src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/conflict
+missing-link src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/foundation
+missing-link src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/push
+missing-link src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/repo_read
+missing-link src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/service
+missing-link src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/transaction
+missing-link src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/worktree_copying
+missing-link src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/config
+missing-link src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+missing-link src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/repo_read
+missing-link src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 missing-link src/repair -> src
 missing-link src/repair -> src/foundation
 missing-link src/repair -> src/landing
@@ -271,7 +274,6 @@ missing-link src/repair -> src/service
 missing-link src/repair -> src/subvolume
 missing-link src/repair -> src/worktree
 missing-link src/repair -> src/worktree_copying
-missing-link src/repo_read -> src/candidate
 missing-link src/repo_read -> src/command
 missing-link src/repo_read -> src/commit
 missing-link src/repo_read -> src/conflict
@@ -279,6 +281,7 @@ missing-link src/repo_read -> src/foundation
 missing-link src/repo_read -> src/index
 missing-link src/repo_read -> src/process
 missing-link src/repo_read -> src/push
+missing-link src/repo_read -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 missing-link src/repo_read -> src/service
 missing-link src/repo_read -> src/transaction
 missing-link src/repo_read -> src/worktree
@@ -299,12 +302,12 @@ missing-link src/service -> src/safe_file_saving/saving_files_so_a_crash_leaves_
 missing-link src/service -> src/shadow
 missing-link src/service -> src/standards_review
 missing-link src/service -> src/transaction
-missing-link src/shadow -> src/candidate
 missing-link src/shadow -> src/commit
 missing-link src/shadow -> src/config
 missing-link src/shadow -> src/foundation
 missing-link src/shadow -> src/landing
 missing-link src/shadow -> src/merge
+missing-link src/shadow -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 missing-link src/shadow -> src/repo_read
 missing-link src/shadow -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/shadow -> src/service
@@ -393,7 +396,6 @@ missing-link src/worktree_copying -> src/worktree_clone_link_repair
 missing-link src/worktree_copying -> src/worktree_clone_removal_proof_and_plan
 missing-link src/worktree_copying -> src/worktree_clone_slot_state
 missing-link src/worktree_copying -> src/zfs_mounted_dataset
-names-group src/candidate src/invocation
 names-group src/command src/invocation
 names-group src/commit src/health
 names-group src/commit src/invocation
@@ -406,9 +408,11 @@ names-group src/landing src/health
 names-group src/landing src/invocation
 names-group src/lfs src/invocation
 names-group src/lock src/invocation
+names-group src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps src/invocation
 names-group src/merge src/invocation
 names-group src/process src/invocation
 names-group src/push src/invocation
+names-group src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save src/invocation
 names-group src/repo_read src/health
 names-group src/repo_read src/invocation
 names-group src/repository_link_check src/invocation
@@ -424,7 +428,6 @@ names-group src/worktree src/invocation
 names-group src/worktree_clone_add_route src/invocation
 names-group src/worktree_clone_managed_lock src/health
 names-group src/worktree_clone_managed_lock src/invocation
-names-group src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps src/invocation
 names-group src/worktree_clone_prune_pointer src/health
 names-group src/worktree_copying src/invocation
 summary-missing src/health src/subvolume
@@ -448,17 +451,6 @@ unused-link src/worktree_clone_removal_cancel/uses/lock
 uses src/account_companion -> src/foundation
 uses src/account_companion -> src/process
 uses src/account_companion -> src/start_probe
-uses src/candidate -> src/config
-uses src/candidate -> src/conflict
-uses src/candidate -> src/foundation
-uses src/candidate -> src/invocation
-uses src/candidate -> src/push
-uses src/candidate -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
-uses src/candidate -> src/repo_read
-uses src/candidate -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/candidate -> src/service
-uses src/candidate -> src/transaction
-uses src/candidate -> src/worktree_copying
 uses src/clone_holder_scan -> src/foundation
 uses src/clone_holder_scan -> src/mount_namespace_scan
 uses src/clone_holder_scan -> src/subvolume
@@ -470,7 +462,6 @@ uses src/command -> src/repo_read
 uses src/command -> src/subvolume
 uses src/command -> src/transaction
 uses src/command -> src/worktree
-uses src/commit -> src/candidate
 uses src/commit -> src/command
 uses src/commit -> src/config
 uses src/commit -> src/conflict
@@ -483,6 +474,8 @@ uses src/commit -> src/markdown
 uses src/commit -> src/process
 uses src/commit -> src/push
 uses src/commit -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/commit -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
+uses src/commit -> src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings
 uses src/commit -> src/repo_read
 uses src/commit -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/commit -> src/running_every_check_in_order/the_built_in_policies
@@ -507,8 +500,8 @@ uses src/conflict -> src/shadow
 uses src/conflict -> src/subvolume
 uses src/conflict -> src/transaction
 uses src/conflict -> src/worktree
-uses src/dependent_version -> src/candidate
 uses src/dependent_version -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/dependent_version -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 uses src/dependent_version -> src/repo_read
 uses src/dependent_version -> src/running_every_check_in_order/checking_version_bumps_in_a_commit
 uses src/dependent_version -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
@@ -546,7 +539,6 @@ uses src/index -> src/service
 uses src/index -> src/subvolume
 uses src/index -> src/transaction
 uses src/index -> src/worktree
-uses src/invocation -> src/candidate
 uses src/invocation -> src/command
 uses src/invocation -> src/commit
 uses src/invocation -> src/config
@@ -558,9 +550,12 @@ uses src/invocation -> src/kept_references
 uses src/invocation -> src/landing
 uses src/invocation -> src/lfs
 uses src/invocation -> src/lock
+uses src/invocation -> src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps
 uses src/invocation -> src/merge
 uses src/invocation -> src/process
 uses src/invocation -> src/push
+uses src/invocation -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
+uses src/invocation -> src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings
 uses src/invocation -> src/repo_read
 uses src/invocation -> src/repository_link_check
 uses src/invocation -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
@@ -573,7 +568,6 @@ uses src/invocation -> src/transaction
 uses src/invocation -> src/worktree
 uses src/invocation -> src/worktree_clone_binding_record
 uses src/invocation -> src/worktree_clone_link_repair
-uses src/invocation -> src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps
 uses src/invocation -> src/worktree_clone_prune_pointer
 uses src/invocation -> src/worktree_copying
 uses src/invocation -> src/zfs_mounted_dataset
@@ -590,7 +584,6 @@ uses src/kept_references -> src/invocation
 uses src/kept_references -> src/landing
 uses src/kept_references -> src/push
 uses src/kept_references -> src/transaction
-uses src/landing -> src/candidate
 uses src/landing -> src/command
 uses src/landing -> src/commit
 uses src/landing -> src/config
@@ -606,6 +599,8 @@ uses src/landing -> src/lock
 uses src/landing -> src/merge
 uses src/landing -> src/process
 uses src/landing -> src/push
+uses src/landing -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
+uses src/landing -> src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings
 uses src/landing -> src/repair
 uses src/landing -> src/repo_read
 uses src/landing -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
@@ -642,11 +637,15 @@ uses src/lock -> src/subvolume
 uses src/lock -> src/transaction
 uses src/lock -> src/worktree
 uses src/lock -> src/worktree_copying
-uses src/markdown -> src/candidate
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/invocation
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_binding_record
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_slot_state
 uses src/markdown -> src/config
 uses src/markdown -> src/foundation
 uses src/markdown -> src/process
 uses src/markdown -> src/push
+uses src/markdown -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 uses src/markdown -> src/repo_read
 uses src/markdown -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/markdown -> src/service
@@ -673,7 +672,6 @@ uses src/process -> src/invocation
 uses src/process -> src/lock
 uses src/process -> src/push
 uses src/process -> src/service
-uses src/push -> src/candidate
 uses src/push -> src/command
 uses src/push -> src/config
 uses src/push -> src/foundation
@@ -684,15 +682,28 @@ uses src/push -> src/lfs
 uses src/push -> src/lock
 uses src/push -> src/merge
 uses src/push -> src/process
+uses src/push -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 uses src/push -> src/repo_read
 uses src/push -> src/service
 uses src/push -> src/transaction
 uses src/push -> src/worktree
 uses src/push -> src/worktree_copying
-uses src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/candidate
+uses src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 uses src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/repo_read
 uses src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/running_every_check_in_order/the_built_in_policies
 uses src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/worktree_copying
+uses src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/conflict
+uses src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/foundation
+uses src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/invocation
+uses src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/push
+uses src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/repo_read
+uses src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/service
+uses src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/transaction
+uses src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/worktree_copying
+uses src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/config
+uses src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/repo_read
+uses src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/repair -> src/foundation
 uses src/repair -> src/landing
 uses src/repair -> src/process
@@ -701,7 +712,6 @@ uses src/repair -> src/service
 uses src/repair -> src/subvolume
 uses src/repair -> src/worktree
 uses src/repair -> src/worktree_copying
-uses src/repo_read -> src/candidate
 uses src/repo_read -> src/command
 uses src/repo_read -> src/commit
 uses src/repo_read -> src/conflict
@@ -711,6 +721,7 @@ uses src/repo_read -> src/index
 uses src/repo_read -> src/invocation
 uses src/repo_read -> src/process
 uses src/repo_read -> src/push
+uses src/repo_read -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 uses src/repo_read -> src/service
 uses src/repo_read -> src/transaction
 uses src/repo_read -> src/worktree
@@ -718,11 +729,10 @@ uses src/repository_link_check -> src/foundation
 uses src/repository_link_check -> src/invocation
 uses src/repository_link_check -> src/landing
 uses src/repository_link_check -> src/subvolume
-uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/candidate
 uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/dependent_version
+uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/repo_read
 uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/candidate
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/command
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/commit
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/config
@@ -730,10 +740,11 @@ uses src/running_every_check_in_order/running_policies_and_settling_their_correc
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/invocation
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/push
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/repo_read
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/transaction
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/worktree
-uses src/running_every_check_in_order/the_built_in_policies -> src/candidate
 uses src/running_every_check_in_order/the_built_in_policies -> src/command
 uses src/running_every_check_in_order/the_built_in_policies -> src/config
 uses src/running_every_check_in_order/the_built_in_policies -> src/conflict
@@ -741,6 +752,8 @@ uses src/running_every_check_in_order/the_built_in_policies -> src/foundation
 uses src/running_every_check_in_order/the_built_in_policies -> src/invocation
 uses src/running_every_check_in_order/the_built_in_policies -> src/process
 uses src/running_every_check_in_order/the_built_in_policies -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/running_every_check_in_order/the_built_in_policies -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
+uses src/running_every_check_in_order/the_built_in_policies -> src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings
 uses src/running_every_check_in_order/the_built_in_policies -> src/repo_read
 uses src/running_every_check_in_order/the_built_in_policies -> src/repository_link_check
 uses src/running_every_check_in_order/the_built_in_policies -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
@@ -775,13 +788,13 @@ uses src/service -> src/repository_link_check
 uses src/service -> src/shadow
 uses src/service -> src/standards_review
 uses src/service -> src/transaction
-uses src/shadow -> src/candidate
 uses src/shadow -> src/commit
 uses src/shadow -> src/config
 uses src/shadow -> src/foundation
 uses src/shadow -> src/invocation
 uses src/shadow -> src/landing
 uses src/shadow -> src/merge
+uses src/shadow -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 uses src/shadow -> src/repo_read
 uses src/shadow -> src/service
 uses src/shadow -> src/transaction
@@ -881,10 +894,6 @@ uses src/worktree_clone_mount_handler -> src/worktree_clone_mount_protocol
 uses src/worktree_clone_mount_handler -> src/worktree_clone_unmount
 uses src/worktree_clone_mount_handler -> src/zfs_mounted_dataset
 uses src/worktree_clone_mount_protocol -> src/foundation
-uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/invocation
-uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree
-uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_binding_record
-uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_slot_state
 uses src/worktree_clone_origin_cleanup -> src/foundation
 uses src/worktree_clone_origin_cleanup -> src/worktree_clone_binding_record
 uses src/worktree_clone_origin_cleanup -> src/worktree_clone_mount_protocol

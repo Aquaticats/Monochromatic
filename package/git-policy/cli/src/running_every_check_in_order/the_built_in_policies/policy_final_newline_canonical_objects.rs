@@ -26,7 +26,7 @@
 //! ```
 
 /// The object name whose bytes a pass has already judged canonical.
-use crate::candidate::candidate_object::ObjectId;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::ObjectId;
 /// `HashSet<T>` answers whether a name was judged before,
 /// without keeping an order.
 use std::collections::HashSet;

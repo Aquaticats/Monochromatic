@@ -19852,7 +19852,7 @@ never from the worktree,
 so an edit after staging cannot change what it checks.
 One object is read whole only up to 32 MiB (`CONTENT_CEILING`,
 with its measurement beside it in
-`candidate/candidate_batch.rs`):
+`reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/reading_a_cat_file_batch_reply.rs`):
 above that the reply is consumed through a 64 KiB buffer and thrown away,
 the object is never held,
 and the reader stays in step for the next request.

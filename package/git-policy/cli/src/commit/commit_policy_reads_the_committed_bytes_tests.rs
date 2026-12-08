@@ -17,8 +17,8 @@
 //! // expect(findings.some((f) => f.path === path)).toBe(normalizeFinalNewline(committed) !== undefined);
 //! ```
 
-use crate::candidate::candidate_object::parse_object_id;
-use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::parse_object_id;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::command::command_test_support::os_arguments;
 use crate::commit::commit_facts::PrivateIndexFacts;
 use crate::commit::commit_index_selection::IndexSelection;

@@ -21,15 +21,15 @@ use super::{
     FINAL_NEWLINE_MESSAGE,
     check_final_newline,
 };
-use crate::candidate::candidate_object::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     ObjectId,
     parse_object_id,
 };
-use crate::candidate::candidate_prediction::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::{
     CandidateRequest,
     PushedScope,
 };
-use crate::candidate::candidate_version::CandidateVersion;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{

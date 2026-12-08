@@ -21,7 +21,7 @@ use super::{
     policies_of_kind,
     run_policy_pass,
 };
-use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::command::command_test_support::os_arguments;
 use crate::commit::rule_commit_only_message::ALL_FLAG_MESSAGE;
 use crate::config::config_schema::PolicyConfig;

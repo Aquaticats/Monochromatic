@@ -23,13 +23,13 @@ use super::{
     tracked_mode,
 };
 /// The modes and object names entries carry.
-use crate::candidate::candidate_object::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     CandidateMode,
     ObjectId,
     parse_object_id,
 };
 /// The store the view reads through.
-use crate::candidate::candidate_store::CandidateStore;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::owner_of_candidate_versions::CandidateStore;
 /// The planner's seam and its types.
 use crate::dependent_version::dependent_version_content::{
     ContentUnavailable,

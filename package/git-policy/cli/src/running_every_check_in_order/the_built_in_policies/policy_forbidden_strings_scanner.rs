@@ -15,14 +15,14 @@
 //! ```
 
 /// Import the scanner adapter and its failure.
-use crate::candidate::scanner_adapter::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::the_forbidden_strings_scanner::{
     CandidateScanner,
     RulesSource,
     ScannerError,
     compiled_rules_artifact_exists,
 };
 /// Import the code of each scanner failure.
-use crate::candidate::scanner_failure_code::scanner_failure_code;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::failure_codes_of_scanning::scanner_failure_code;
 /// Import the validated options of this policy.
 use crate::config::config_schema::{
     ForbiddenStringsOptions,

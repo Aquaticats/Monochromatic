@@ -22,11 +22,11 @@
 //! const selection = decideSelection(region, conclusion);
 //! ```
 
-use crate::candidate::candidate_object::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     ObjectId,
     parse_object_id,
 };
-use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::command::command_commit::CommitRegion;
 use crate::commit::capture_invocation::InvocationCapture;
 use crate::commit::commit_facts::PrivateIndexFacts;
@@ -312,7 +312,7 @@ pub fn private_checks<'a, F: RepositoryFacts>(
     real_index: &Path,
     candidates: CandidateRequest,
     known: Vec<(
-        crate::candidate::candidate_object::ObjectId,
+        crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::ObjectId,
         std::rc::Rc<[u8]>,
     )>,
 ) -> ShippedChecks<PrivateIndexFacts<&'a mut F>> {

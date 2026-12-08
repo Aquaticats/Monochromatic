@@ -33,12 +33,12 @@ use super::{
     run_isolated,
     settings,
 };
-use crate::candidate::candidate_object::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     ObjectId,
     parse_object_id,
 };
-use crate::candidate::candidate_prediction::PushedScope;
-use crate::candidate::scanner_test_support::rules_file;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::PushedScope;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::scanner_test_support::rules_file;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
 use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scan_outcomes::FORBIDDEN_STRING_CODE;
 use crate::testing::test_support::git_text;

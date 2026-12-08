@@ -22,38 +22,38 @@
 //! ```
 
 /// Import the layer's failure type and its causes.
-use crate::candidate::candidate_error::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::{
     CandidateError,
     CandidateFailure,
 };
 /// Import the lookup of content that a parent commit's tree already holds.
-use crate::candidate::candidate_known_content::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::content_the_parent_commit_already_has::{
     ContentBasis,
     KnownContent,
     find_known_content,
 };
 /// Import the candidate's mode,
 ///  which a correction keeps.
-use crate::candidate::candidate_object::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// Import what a lifecycle asks for and what preparing it yields.
-use crate::candidate::candidate_prediction::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::{
     CandidateRequest,
     PreparedCandidates,
 };
 /// Import the store the overlay reads through.
-use crate::candidate::candidate_store::CandidateStore;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::owner_of_candidate_versions::CandidateStore;
 /// Import the candidate and the immutable version type.
-use crate::candidate::candidate_version::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::{
     Candidate,
     CandidateVersion,
 };
 /// Import the scanner adapter.
-use crate::candidate::scanner_adapter::CandidateScanner;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::the_forbidden_strings_scanner::CandidateScanner;
 /// Import the code of each candidate failure.
-use crate::candidate::scanner_failure_code::candidate_failure_code;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::failure_codes_of_scanning::candidate_failure_code;
 /// Import the scan pass,
 ///  its byte reader and its failure.
-use crate::candidate::scanner_run::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::scanning_one_version::{
     CandidateBytes,
     ScanRunError,
     scan_version_skipping,

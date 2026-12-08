@@ -16,14 +16,14 @@
 
 /// The preparation a scripted repository runs,
 ///  and the cause it may fail with.
-use crate::candidate::candidate_error::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::{
     CandidateError,
     CandidateFailure,
 };
 /// Real preparation,
 ///  for scripted facts given a repository,
 ///  and the request and answer its shapes are named by.
-use crate::candidate::candidate_prediction::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::{
     CandidateRequest,
     PreparedCandidates,
     prepare_candidates,

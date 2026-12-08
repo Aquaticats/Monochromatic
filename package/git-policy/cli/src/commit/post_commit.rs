@@ -17,10 +17,10 @@
 //! ```
 
 /// The landed-commit object name and the candidate layer's landed-delta source.
-use crate::candidate::candidate_object::parse_object_id;
-use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::parse_object_id;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 /// The variable naming the forbidden-strings rules file.
-use crate::candidate::scanner_selection::RULES_VARIABLE;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::RULES_VARIABLE;
 /// The policy configuration the gate runs with.
 use crate::config::config_schema::PolicyConfig;
 /// The reading of the invocation's environment.
@@ -175,7 +175,7 @@ pub fn run_post_commit_gate(request: &PostCommitRequest) -> PostCommitGate {
 /// ```
 fn run_staged_gate(
     request: &PostCommitRequest,
-    commit: crate::candidate::candidate_object::ObjectId,
+    commit: crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::ObjectId,
 ) -> (Vec<PolicyEvent>, StageEnd) {
     let facts = git_facts(request.real_git, request.global_prefix, request.overlay);
     let mut checks = shipped_checks(
