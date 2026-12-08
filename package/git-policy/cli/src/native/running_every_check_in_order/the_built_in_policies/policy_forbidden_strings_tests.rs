@@ -181,7 +181,7 @@ fn loaded_with(
 #[test]
 fn rules_come_from_the_configuration_the_variable_or_the_default_file() {
     run_isolated(
-        "policy::policy_forbidden_strings::tests::rules_come_from_the_configuration_the_variable_or_the_default_file",
+        "running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::tests::rules_come_from_the_configuration_the_variable_or_the_default_file",
         "forbidden-rules-sources",
         rules_sources,
     );
@@ -257,7 +257,7 @@ fn rules_sources(work: &Path) {
 #[test]
 fn missing_rules_files_fail_only_when_something_is_scanned() {
     run_isolated(
-        "policy::policy_forbidden_strings::tests::missing_rules_files_fail_only_when_something_is_scanned",
+        "running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::tests::missing_rules_files_fail_only_when_something_is_scanned",
         "forbidden-rules-missing",
         missing_rules,
     );
@@ -334,7 +334,7 @@ fn missing_rules(work: &Path) {
 #[test]
 fn matches_are_redacted_and_read_from_what_would_be_staged() {
     run_isolated(
-        "policy::policy_forbidden_strings::tests::matches_are_redacted_and_read_from_what_would_be_staged",
+        "running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::tests::matches_are_redacted_and_read_from_what_would_be_staged",
         "forbidden-redacted",
         redacted_matches,
     );
@@ -445,7 +445,7 @@ fn redacted_matches(work: &Path) {
 #[test]
 fn an_uninspectable_pathname_fails_the_policy() {
     run_isolated(
-        "policy::policy_forbidden_strings::tests::an_uninspectable_pathname_fails_the_policy",
+        "running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::tests::an_uninspectable_pathname_fails_the_policy",
         "forbidden-line-break",
         line_break,
     );
@@ -532,7 +532,7 @@ fn failure_findings_take_precedence_over_matches() {
 #[test]
 fn an_unknown_top_level_is_unavailable_content() {
     run_isolated(
-        "policy::policy_forbidden_strings::tests::an_unknown_top_level_is_unavailable_content",
+        "running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::tests::an_unknown_top_level_is_unavailable_content",
         "forbidden-no-root",
         unknown_root,
     );
@@ -611,7 +611,7 @@ fn a_miss_is_published_by_whoever_was_named_beside_it() {
 #[test]
 fn a_command_with_no_service_publishes_the_rules_itself() {
     run_isolated(
-        "policy::policy_forbidden_strings::tests::a_command_with_no_service_publishes_the_rules_itself",
+        "running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::tests::a_command_with_no_service_publishes_the_rules_itself",
         "forbidden-cache-publisher",
         publishes_itself,
     );

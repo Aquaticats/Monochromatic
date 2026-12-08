@@ -412,7 +412,7 @@ fn corrections_overlay_the_prepared_bytes() {
 #[test]
 fn the_scan_reads_corrected_bytes() {
     run_isolated(
-        "policy::policy_content::tests::the_scan_reads_corrected_bytes",
+        "running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::tests::the_scan_reads_corrected_bytes",
         "content-scan-overlay",
         scan_overlay,
     );

@@ -48,7 +48,7 @@ const LATIN_ONE_DIRECTORY: &[u8] = b"caf\xe9";
 #[test]
 fn a_manifest_below_a_name_that_is_not_utf8_is_still_checked() {
     if !in_a_fixture_root_taking_any_name(
-        "policy::policy_catalog_specifiers::tests::path_cases::a_manifest_below_a_name_that_is_not_utf8_is_still_checked",
+        "running_every_check_in_order::the_built_in_policies::policy_catalog_specifiers::tests::path_cases::a_manifest_below_a_name_that_is_not_utf8_is_still_checked",
     ) {
         return;
     }
