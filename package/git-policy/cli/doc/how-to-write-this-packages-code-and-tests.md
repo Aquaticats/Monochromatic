@@ -1814,7 +1814,7 @@ A round types these,
 in this order,
 from the repository top level.
 The machine's name is the round's own:
-it begins with two letters and a hyphen,
+it begins with two lowercase Latin letters and a hyphen,
 which are the round's prefix,
 and no earlier round has used those two letters,
 because a released branch frees its label,
@@ -1832,7 +1832,7 @@ mise run //package/git-policy/cli:native:rented:check -- zh-r1
 mise run //package/git-policy/cli:native:rented:clippy -- zh-r1
 mise run //package/git-policy/cli:native:rented:test -- zh-r1 '<test name filter>'
 mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 '<test name filter>'
-# package/git-policy/cli: and this takes the machine away
+# package/git-policy/cli: and this ends every machine of the prefix
 mise run //package/git-policy/cli:native:rented:destroy -- zh-r1
 ```
 
@@ -1848,6 +1848,10 @@ No task here names a backend,
 and no task counts the project's machines:
 the provider's quota in each region is the bound,
 and a round keeps one machine at a time.
+A round makes that one machine one call at a time,
+because the listing a create reads and the create it then asks a provider for are two commands,
+so two calls racing under two names of one prefix can both pass the listing and the tool cannot refuse that race:
+the refusal of a second machine of the prefix holds only the calls that read the listing after the first one made its machine.
 The two questions a round's `destroy` and a round's create ask are about the machines of that round's own prefix,
 which are that round's and no other round's.
 
@@ -2010,8 +2014,20 @@ runs the guest recipe's destroy step once for each name that listing holds,
 and lists the prefix again.
 Its last line says nothing of the prefix is left standing only once that second listing named none;
 while a name of the prefix stands the call ends nonzero,
-and its line names the prefix,
-the count left and the line that ends them.
+and its line names each machine that still stands,
+with its own command to end it.
+A destroy step that fails does not stop the call:
+the machine it failed on is named where it failed,
+with what its step said,
+and the names after it are ended all the same.
+The call then ends nonzero and names every machine whose step failed,
+each with the command that ends it.
+A listing that fails,
+the first or the second,
+ends the call nonzero in the destroy's own words:
+it names the listing command and the lines it wrote,
+says that nothing is known about which machines stand,
+and asks for the same call again.
 `bin/native-rented-machine-destroy-of-the-round.ts` is those steps.
 
 A call that would make a machine lists the round's prefix before it asks a provider for anything.
@@ -2019,13 +2035,15 @@ The machine of this call's own name listed is the machine the call uses,
 as before,
 and no create runs.
 Any other name of the prefix standing is refused,
-with a line naming that machine and the line that ends it,
+with a line naming each of them and the line that ends each,
 and no machine is made,
 because a round keeps one machine at a time.
 A round may still destroy and make another later:
 that create finds none of the prefix standing.
-A machine name that does not begin with two letters and a hyphen is refused before anything reaches a provider,
-because those three characters are what say which machines the call may end.
+A machine name that does not begin with two lowercase Latin letters and a hyphen is refused before anything reaches a
+provider,
+because those three characters are what say which machines the call may end,
+and a name written in another case would name machines no round's listing holds.
 `bin/native-rented-machine-machines-of-a-round.ts` reads the prefix and writes those lines.
 
 ### Two calls on one machine at once, and what they share
@@ -2779,6 +2797,12 @@ and a name outside the prefix the call gave is refused the same way.
 The word is `mvm`'s own for a listing,
 so a round reads one word for one thing on both command lines:
 `mise exec -- mvm --backend ovh list --prefix zh-`.
+
+The gate's `destroy <machine>` is the four everyday actions' own destroy:
+it ends every machine of the round's prefix,
+names each one it left with the command that ends it,
+and reads the listing again before it says nothing of the prefix is left,
+so a gate round that typed two names leaves neither behind.
 
 `checks <machine>` is a round's first call on a fresh machine as well as a call on a machine a gate has run on:
 the checks' script lays the pushed tree down itself,
