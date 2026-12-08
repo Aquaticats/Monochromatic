@@ -1,14 +1,14 @@
 //! Controls for the one decision two enforcers of a step's ceiling share.
 
 use super::*;
-/// The span a stand-aside counts from and the bound it names.
-use std::time::Duration;
 /// The process the kernel is holding, and why a ceiling stood aside for it,
 /// which the stand-aside this file makes is built from.
 use crate::push::child_watch_step_bounds_and_errors::{
     TheProgramTheKernelHolds,
     WhyTheStepWasWaitedFor,
 };
+/// The span a stand-aside counts from and the bound it names.
+use std::time::Duration;
 
 /// A stand-aside of a step the kernel held,
 /// counted from the step's start.

@@ -321,9 +321,9 @@ pub fn run_native_commit_within(
     let duty: crate::process::signal_relay::CeilingDuty<'_> =
         crate::process::signal_relay::CeilingDuty {
             told: notice.step_number(),
-            ceiling: notice.ceiling_that_applies().map(|ceiling: std::time::Duration| {
+            ceiling: notice.ceiling_that_applies().map(|the_ceiling: std::time::Duration| {
                 return crate::process::signal_relay_child_published_to_the_handler::TheCeilingOfAWatchedStep {
-                    ceilings: crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::Ceilings::of(ceiling),
+                    ceilings: crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::Ceilings::of(the_ceiling),
                     told: crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::WhatTheCeilingIsTold {
                         look: &crate::commit::scratch_step_look_below::THE_LOOK_AT_THE_STEPS_KERNEL,
                         stall: notice.the_stall_decided_once(),

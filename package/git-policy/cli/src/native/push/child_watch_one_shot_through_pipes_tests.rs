@@ -211,7 +211,7 @@ fn the_run_ends_a_child_the_caller_abandoned_with_the_word_that_caller_gave_it()
     use std::sync::atomic::AtomicI32;
     /// The word one control states as its own, which is no number a process has.
     const THE_CALLERS_WORD: i32 = 7;
-    let cell: Arc<AtomicI32> = Arc::new(AtomicI32::new(THE_CALLERS_WORD));
+    let abandoned_cell: Arc<AtomicI32> = Arc::new(AtomicI32::new(THE_CALLERS_WORD));
     let abandoned: Output =
         crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop(
             &mut shell("sleep 0.2; exit 0"),
@@ -223,7 +223,7 @@ fn the_run_ends_a_child_the_caller_abandoned_with_the_word_that_caller_gave_it()
             false,
             None,
             Some(TheChildACallerWatches {
-                cell: &cell,
+                cell: &abandoned_cell,
                 abandoned: THE_CALLERS_WORD,
             }),
         )
@@ -234,7 +234,7 @@ fn the_run_ends_a_child_the_caller_abandoned_with_the_word_that_caller_gave_it()
         "the cell held the word this control stated, so the child was ended the moment it was published"
     );
     // The same cell and a word it does not hold, so the step runs its whole length.
-    let cell: Arc<AtomicI32> = Arc::new(AtomicI32::new(THE_CALLERS_WORD));
+    let kept_cell: Arc<AtomicI32> = Arc::new(AtomicI32::new(THE_CALLERS_WORD));
     let ran: Output = crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop(
         &mut shell("sleep 0.2; exit 0"),
         "a kept step",
@@ -245,7 +245,7 @@ fn the_run_ends_a_child_the_caller_abandoned_with_the_word_that_caller_gave_it()
         false,
         None,
         Some(TheChildACallerWatches {
-            cell: &cell,
+            cell: &kept_cell,
             abandoned: THE_CALLERS_WORD + 1,
         }),
     )

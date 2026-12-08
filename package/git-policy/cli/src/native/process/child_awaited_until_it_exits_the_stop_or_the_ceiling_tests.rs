@@ -15,10 +15,10 @@
 
 use super::*;
 use crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce;
+use crate::process::child_awaited_through_a_pidfd::adopt;
 /// The record a stated look names the process in,
 /// and the three answers a look may give.
 use crate::push::child_watch_step_bounds_and_errors::TheProgramTheKernelHolds;
-use crate::process::child_awaited_through_a_pidfd::adopt;
 use std::process::{
     Child,
     Command,
@@ -372,68 +372,71 @@ fn the_ceiling_asks_the_look_its_caller_handed_it() {
         }),
         asked: std::sync::atomic::AtomicU32::new(0),
     };
-    let mut command: Command = Command::new("sh");
-    command
-        .arg("-c")
-        .arg("sleep 0.4; exit 0")
-        .stdin(Stdio::null());
-    let step: Child = crate::testing::test_support::spawn_owned(&mut command)
-        .expect("a step that ends by itself");
-    let decision: TheStallDecidedOnce = TheStallDecidedOnce::new();
-    let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(
-            wait_until_it_exits_the_stop_or_the_ceiling(
-                adopt(step),
-                None,
-                ceilings,
-                "a step",
-                told_through(&held, &decision),
-            ),
-        )
-        .expect("the runtime")
-        .expect("the wait answers");
-    assert_eq!(
-        outcome,
-        ChildOutcome::Exited(0),
-        "the look this control handed over said the kernel holds the step, so it was waited for"
-    );
-    assert_eq!(
-        a_stop, None,
-        "the ceiling stood aside, so no stop is recorded"
-    );
-    assert!(
-        held.asked.load(std::sync::atomic::Ordering::SeqCst) >= 1,
-        "the ceiling asked the look it was handed"
-    );
+    {
+        let mut command: Command = Command::new("sh");
+        command
+            .arg("-c")
+            .arg("sleep 0.4; exit 0")
+            .stdin(Stdio::null());
+        let step: Child = crate::testing::test_support::spawn_owned(&mut command)
+            .expect("a step that ends by itself");
+        let decision: TheStallDecidedOnce = TheStallDecidedOnce::new();
+        let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
+            crate::foundation::lazy_runtime::run_on_runtime(
+                wait_until_it_exits_the_stop_or_the_ceiling(
+                    adopt(step),
+                    None,
+                    ceilings,
+                    "a step",
+                    told_through(&held, &decision),
+                ),
+            )
+            .expect("the runtime")
+            .expect("the wait answers");
+        assert_eq!(
+            outcome,
+            ChildOutcome::Exited(0),
+            "the look this control handed over said the kernel holds the step, so it was waited for"
+        );
+        assert_eq!(
+            a_stop, None,
+            "the ceiling stood aside, so no stop is recorded"
+        );
+        assert!(
+            held.asked.load(std::sync::atomic::Ordering::SeqCst) >= 1,
+            "the ceiling asked the look it was handed"
+        );
+    }
     // The same bounds, and a look that says nothing holds the step: the usual ceiling ends it.
     let not_held: AStatedLook = AStatedLook {
         answer: WhatTheLookSays::NotHeld,
         asked: std::sync::atomic::AtomicU32::new(0),
     };
-    let decision: TheStallDecidedOnce = TheStallDecidedOnce::new();
-    let step: Child = a_step_that_never_answers();
-    let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(
-            wait_until_it_exits_the_stop_or_the_ceiling(
-                adopt(step),
-                None,
-                ceilings,
-                "a step",
-                told_through(&not_held, &decision),
-            ),
-        )
-        .expect("the runtime")
-        .expect("the wait answers");
-    assert_eq!(
-        outcome,
-        ChildOutcome::Signaled(libc::SIGKILL),
-        "the look this control handed over said nothing holds the step, so the usual ceiling ended it"
-    );
-    assert!(a_stop.is_some(), "the usual ceiling's stop is recorded");
-    assert!(
-        not_held.asked.load(std::sync::atomic::Ordering::SeqCst) >= 1,
-        "the ceiling asked the other look it was handed"
-    );
+    {
+        let decision: TheStallDecidedOnce = TheStallDecidedOnce::new();
+        let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
+            crate::foundation::lazy_runtime::run_on_runtime(
+                wait_until_it_exits_the_stop_or_the_ceiling(
+                    adopt(a_step_that_never_answers()),
+                    None,
+                    ceilings,
+                    "a step",
+                    told_through(&not_held, &decision),
+                ),
+            )
+            .expect("the runtime")
+            .expect("the wait answers");
+        assert_eq!(
+            outcome,
+            ChildOutcome::Signaled(libc::SIGKILL),
+            "the look this control handed over said nothing holds the step, so the usual ceiling ended it"
+        );
+        assert!(a_stop.is_some(), "the usual ceiling's stop is recorded");
+        assert!(
+            not_held.asked.load(std::sync::atomic::Ordering::SeqCst) >= 1,
+            "the ceiling asked the other look it was handed"
+        );
+    }
 }
 
 /// What:
@@ -461,27 +464,29 @@ fn the_ceiling_reads_the_decision_its_caller_made() {
         answer: WhatTheLookSays::NotHeld,
         asked: std::sync::atomic::AtomicU32::new(0),
     };
-    let undecided: TheStallDecidedOnce = TheStallDecidedOnce::new();
-    let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(
-            wait_until_it_exits_the_stop_or_the_ceiling(
-                adopt(a_step_that_never_answers()),
-                None,
-                ceilings,
-                "a step",
-                told_through(&not_held, &undecided),
-            ),
-        )
-        .expect("the runtime")
-        .expect("the wait answers");
-    assert_eq!(outcome, ChildOutcome::Signaled(libc::SIGKILL));
-    let at_the_usual_ceiling: CeilingStop = a_stop.expect("the usual ceiling came");
-    assert!(
-        at_the_usual_ceiling.waited >= ceilings.usually
-            && at_the_usual_ceiling.waited < Duration::from_millis(900),
-        "a decision nothing was decided about ends the step at the usual ceiling: {:?}",
-        at_the_usual_ceiling.waited
-    );
+    {
+        let undecided: TheStallDecidedOnce = TheStallDecidedOnce::new();
+        let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
+            crate::foundation::lazy_runtime::run_on_runtime(
+                wait_until_it_exits_the_stop_or_the_ceiling(
+                    adopt(a_step_that_never_answers()),
+                    None,
+                    ceilings,
+                    "a step",
+                    told_through(&not_held, &undecided),
+                ),
+            )
+            .expect("the runtime")
+            .expect("the wait answers");
+        assert_eq!(outcome, ChildOutcome::Signaled(libc::SIGKILL));
+        let at_the_usual_ceiling: CeilingStop = a_stop.expect("the usual ceiling came");
+        assert!(
+            at_the_usual_ceiling.waited >= ceilings.usually
+                && at_the_usual_ceiling.waited < Duration::from_millis(900),
+            "a decision nothing was decided about ends the step at the usual ceiling: {:?}",
+            at_the_usual_ceiling.waited
+        );
+    }
     // The decision this control made before the wait: the step ran under the bound that decision named.
     let stood_aside: TheStallDecidedOnce = TheStallDecidedOnce::new();
     let _read: TheStall = stood_aside.stand_aside(TheStallItWaitsThrough {
@@ -489,25 +494,27 @@ fn the_ceiling_reads_the_decision_its_caller_made() {
         bound: Duration::from_secs(1),
         why: WhyTheStepWasWaitedFor::ItsStateCouldNotBeRead,
     });
-    let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::foundation::lazy_runtime::run_on_runtime(
-            wait_until_it_exits_the_stop_or_the_ceiling(
-                adopt(a_step_that_never_answers()),
-                None,
-                ceilings,
-                "a step",
-                told_through(&not_held, &stood_aside),
-            ),
-        )
-        .expect("the runtime")
-        .expect("the wait answers");
-    assert_eq!(outcome, ChildOutcome::Signaled(libc::SIGKILL));
-    let after_the_bound: CeilingStop = a_stop.expect("the bound came");
-    assert!(
-        after_the_bound.waited >= Duration::from_secs(1),
-        "the decision this control made ran the step under the bound it named: {:?}",
-        after_the_bound.waited
-    );
+    {
+        let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
+            crate::foundation::lazy_runtime::run_on_runtime(
+                wait_until_it_exits_the_stop_or_the_ceiling(
+                    adopt(a_step_that_never_answers()),
+                    None,
+                    ceilings,
+                    "a step",
+                    told_through(&not_held, &stood_aside),
+                ),
+            )
+            .expect("the runtime")
+            .expect("the wait answers");
+        assert_eq!(outcome, ChildOutcome::Signaled(libc::SIGKILL));
+        let after_the_bound: CeilingStop = a_stop.expect("the bound came");
+        assert!(
+            after_the_bound.waited >= Duration::from_secs(1),
+            "the decision this control made ran the step under the bound it named: {:?}",
+            after_the_bound.waited
+        );
+    }
 }
 
 /// The number of the program a step printed below itself.
