@@ -44,7 +44,6 @@ use self::fixture_and_assertions::{
     AN_AMEND,
     Case,
     PATIENCE,
-    THE_PLAIN_COMMIT,
     answer_phase,
     assert_plain_failure,
     case,

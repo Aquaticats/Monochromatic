@@ -51,14 +51,14 @@ use std::time::{
 /// ```
 pub(super) const PATIENCE: Duration = Duration::from_secs(60);
 
-/// The commit most controls of this file run:
+/// The commit most controls of this module run:
 /// an ordinary commit of the one edited file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_PLAIN_COMMIT = ['commit', '--quiet', '-m', 'more', '--', 'a.txt'];
 /// ```
-pub(super) const THE_PLAIN_COMMIT: &[&str] = &["commit", "--quiet", "-m", "more", "--", "a.txt"];
+const THE_PLAIN_COMMIT: &[&str] = &["commit", "--quiet", "-m", "more", "--", "a.txt"];
 
 /// The amend a control of the tree question runs:
 /// it embeds the whole tree and names no list of blobs.
