@@ -205,6 +205,14 @@ pub async fn wait_until_done_noting(
     window: Duration,
     minimum_rate: u64,
 ) -> Result<Result<ExitStatus, StopCause>, SingleFlightError> {
+    // What: The clock of this wait, with the window the caller gave for a tree whose connection is open.
+    // Why:  The window is the program's own setting, so it arrives here as the caller's value and this file names no
+    //       file of the program for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const clock = Clock.start(child.id, patience).withConnectedWindow(window).withMinimumRate(minimumRate);
+    // ```
     let clock: Clock = Clock::start(child.id(), patience)
         .with_connected_window(window)
         .with_minimum_rate(minimum_rate);
