@@ -480,13 +480,19 @@ impl HandoverSteps {
             .map(|line| {
                 return line.trim().to_string();
             });
-        // What the sweep did with the candidate, which is the line that says whether there is a record to wait for at all.
+        // What the sweep did with the candidate, which is the line that says whether there is a record to wait for at all,
+        // and every line the merge printed about looking at no worktree, because those words say why no record exists.
         let route: Option<String> = said
             .lines()
             .find(|line| {
                 return line.contains("handed the removal of the worktree")
                     || line.contains("removed the worktree")
                     || line.contains("kept the worktree");
+            })
+            .or_else(|| {
+                return said.lines().find(|line| {
+                    return line.contains("no landed worktree was looked at after this merge");
+                });
             })
             .map(|line| {
                 return line.trim().to_string();
