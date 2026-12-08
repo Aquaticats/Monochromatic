@@ -1,8 +1,8 @@
 //! What:
-//!  The ban on a file of the library target,
-//!  outside an index file,
-//!  re-exporting a name by name:
-//!  `pub use a_module::{OneName, Another};` at the first column of such a file fails,
+//!  The ban on a file outside an index file re-exporting a name or every name of a module:
+//!  a statement written `pub use`, `pub(crate) use` or `pub(super) use`
+//!  that names something of another file fails,
+//!  and so does one that ends `::*`,
 //!  and the message gives how many statements do it and one file and line to open.
 //! Why:
 //!  A re-export makes the path a caller writes name this file,
@@ -13,44 +13,44 @@
 //!  A name belongs where it is defined:
 //!  a reader, a folder's `uses/` links and the file order of its top doc
 //!  all rest on the path naming the module that defines the name.
-//!  A re-export by glob is left to another round and an index file is a folder's door,
-//!  whose re-exports stay:
-//!  the ban's scope is below, and each excuse is a statement that cannot go.
+//!  An index file is a folder's door, and its re-exports stay.
 //!
 //! Scope.
-//!  The library target only: every file this crate's `lib.rs` root reaches,
-//!  read through the shared module tree of this folder's scans,
+//!  Every target the manifest names under this crate's source root,
+//!  read through the shared module tree of this folder's scans:
+//!  the library root,
+//!  the executable's root,
+//!  and both test targets,
 //!  test-only modules included,
 //!  because a facade in a test file hides a use as well.
-//!  Outside the scope, and named so a reader looking for them does not widen it:
-//!  the nine statements of the two test targets under `binary/`
-//!  (`binary/binary_supervisor.rs` lines 129, 132, 143, 156, 162, 170 and 175,
-//!  `binary/binary_support_fixture_directories.rs` line 260 and
-//!  `binary/binary_support_fixture_service.rs` line 375),
-//!  which no `lib.rs` root reaches,
-//!  and the one library glob re-export
-//!  (`worktree_copying/worktree_copy_stage_claim_reaping.rs` line 67),
-//!  which re-exports every name of a module and is not a name-by-name statement;
-//!  the round that wrote this check deleted the other one, in `landing/service_work.rs`.
+//!  The roots come from `Cargo.toml` through `real_roots()`,
+//!  so a target a split adds is read the day it lands and no round forgets one.
 //!  A file is an index file when it is the library root `lib.rs` or is named `mod.rs`;
 //!  the root re-exports nothing and a folder's `mod.rs` is how the folder is entered.
 //!
-//! Excuses.
-//!  An entry names one file,
-//!  the line its statement starts on,
-//!  and why that statement cannot go.
-//!  The line is named rather than a count,
-//!  so a statement moved or deleted makes its entry stale and this check fails twice over,
-//!  and `every_excuse_takes_one_statement` says each entry still covers exactly one finding.
-//!  Each entry's reason is on the entry.
-//!  Two statements are excused,
-//!  both re-exporting the names of an inline `mod other` body that only a build for another platform compiles:
-//!  `conflict/discarded_store.rs` line 44 and `worktree/worktree_ladder.rs` line 116.
-//!  A third statement the round expected to excuse,
-//!  the `#[cfg(test)] pub use super::{...}` of
-//!  `worktree_clone_forced_removal/the_copy_taken_out_of_a_namespace.rs`,
-//!  went at no cost: its five names' six consumers stand in its own folder and name the modules that define them,
-//!  so the round removed it instead.
+//! The rule, and what it is not.
+//!  A statement of another file's name is a finding,
+//!  and its visibility is no part of the reading:
+//!  `pub(crate) use` and `pub(super) use` hide a use from the folder's links exactly as `pub use` does,
+//!  and the name each publishes is the name a consumer of it writes.
+//!  A statement that ends `::*` carries every name of a module,
+//!  which is the same hidden use at a width a reader cannot even list.
+//!  Three shapes are not findings, and each is a rule rather than a line to add to a list:
+//!  a statement inside an inline `mod other { ... }` body of its own file is read like any other,
+//!  because a body compiles or not by its file's own gate
+//!  (`binary/binary_tests.rs` holds six of the executable's target's statements that way);
+//!  a statement whose names come from a module written inside the same file re-exports nothing of another file,
+//!  so `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` are right to write one;
+//!  and a `pub use` inside a string, raw-string or character literal is no statement at all,
+//!  so no line of a fixture is ever read.
+//!  What a file would have to look like to be missed:
+//!  a re-export whose statement text is written across a literal boundary
+//!  (the opening visibility inside a string and the closing `;` outside it),
+//!  and one that stands in a file no target reaches.
+//!  Both are refusals of the reading rather than silent skips:
+//!  a module no `mod` declaration reaches fails `classified_sources`,
+//!  and the literal mask is the one the crate's own scan uses, so a literal it reads as open
+//!  makes this check an error rather than a pass.
 //!
 //! Anchor.
 //!  The scope must reach the library root's own file and its own words that name the rule
@@ -59,17 +59,17 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const findings = librarySources().filter((f) => !isIndex(f.path)).flatMap((f) => namingReExports(f.text));
-//! expect(findings.filter(notExcused)).toHaveLength(0);
+//! const findings = sources().filter((f) => !isIndex(f.path)).flatMap((f) => statementsIn(f.text));
+//! expect(findings.filter((s) => namesAnotherFile(s))).toHaveLength(0);
 //! ```
 
+use crate::source_guard::blocking_code_off_the_runtime_tests::read_the_code_of;
 use crate::source_guard::source_scan_tests::{
     CrateRoot,
     SourceFile,
     classified_sources,
     module_tree,
     real_roots,
-    release_root,
     source_root,
 };
 
@@ -80,129 +80,329 @@ const LIBRARY_ROOT: &str = "lib.rs";
 /// which prove the scope is the tree this ban is about.
 const THE_ROOTS_OWN_WORDS: &str = "and this root re-exports nothing";
 
+/// The three visibilities a statement re-exports with,
+/// each with the space after `use` so a longer word is no match.
+/// Why the three and not every visibility:
+///  the plan's sentence is "no `pub use`, `pub(crate) use` or `pub(super) use` outside an index file",
+///  and a `pub(in path) use` outside one is a statement of another file's name that no round has met.
+const RE_EXPORT_OPENINGS: [&str; 3] = ["pub use ", "pub(crate) use ", "pub(super) use "];
+
 /// What:
-///  `pub(crate) struct NamingReExport { ... }` is one statement that re-exports a name by name:
+///  `pub(crate) struct ReExport { ... }` is one statement that re-exports a name of another file:
 ///  the file it stands in,
 ///  the line it starts on,
 ///  and its text,
 ///  which the report quotes so a reader can tell one statement from another.
 /// Why:
-///  A finding names a place to open and the statement to read,
-///  and the excuse list compares both.
-struct NamingReExport {
-    /// The file, relative to `src/native/`.
-    file: String,
+///  A finding names a place to open and the statement to read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReExport = { file: string; line: number; text: string }
+/// ```
+#[derive(Debug, PartialEq)]
+pub(crate) struct ReExport {
+    /// The file, relative to the crate's source root.
+    pub(crate) file: String,
     /// The line the statement starts on.
-    line: usize,
+    pub(crate) line: usize,
     /// The statement's own text, with its lines run together.
-    text: String,
+    pub(crate) text: String,
 }
 
 /// What:
-///  `pub(crate) struct Excused { ... }` is one statement this ban may not see yet:
-///  the file,
-///  the line the statement starts on,
-///  and the reason.
-/// Why:
-///  The three statements the first round of this ban could not remove
-///  are named one by one rather than skipped by a pattern,
-///  so each is a decision a reader sees and the list can only shrink.
-struct Excused {
-    /// The file, relative to `src/native/`.
-    file: &'static str,
-    /// The line the statement starts on.
-    line: usize,
-    /// Why the statement cannot go without an edit this round may not make.
-    why: &'static str,
-}
-
-/// The statements this ban excuses,
-/// each with the edit that would remove it.
-const EXCUSES: &[Excused] = &[
-    Excused {
-        file: "conflict/discarded_store.rs",
-        line: 44,
-        why: "it re-exports the names of an inline `mod other` body that only a build for another platform compiles, \
-              and no path can name a module inside a body the crate's own tree does not reach; removing it takes \
-              moving those three names into a file the tree reaches, which changes what a non-unix build exports \
-              from a file this round does not otherwise touch",
-    },
-    Excused {
-        file: "worktree/worktree_ladder.rs",
-        line: 116,
-        why: "it re-exports the names of an inline `mod other` body that only a build for a system without btrfs \
-              subvolumes compiles, and removing it takes moving those four names into a file the tree reaches, \
-              which changes what such a build exports",
-    },
-];
-
-/// What:
-///  `fn is_index_file(file: &str) -> bool` answers whether a file of the library target is an index file:
+///  `fn is_index_file(file: &str) -> bool` answers whether a file is an index file:
 ///  the library root,
 ///  or a folder's `mod.rs`.
 /// Why:
 ///  A folder is entered through its `mod.rs`,
 ///  and the root states what the crate publishes,
 ///  so both are doors rather than facades.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isIndexFile = (file: string): boolean => file === 'lib.rs' || file.endsWith('/mod.rs') || file === 'mod.rs';
+/// ```
 fn is_index_file(file: &str) -> bool {
     return file == LIBRARY_ROOT || file.ends_with("/mod.rs") || file == "mod.rs";
 }
 
 /// What:
-///  `fn naming_re_exports(text: &str) -> Vec<(usize, String)>` reads one file's statements that re-export a name by
-///  name,
-///  each as the line it starts on and its text,
-///  with every line of a statement over several lines run together.
+///  `fn module_chain(file: &str) -> Vec<String>` is the module path a file's own place spells:
+///  `a/b.rs` is `a::b` and `a/mod.rs` is `a`.
 /// Why:
-///  `pub use` splits over as many lines as its names take,
-///  and a statement that ends in `::*` re-exports every name of a module,
-///  which this ban leaves to the round that takes the glob re-exports.
-/// Gotcha:
-///  Only a statement at the file's first column is read,
-///  which is where a module's own items stand;
-///  a line that starts with `//` is not code and ends a statement being collected as an unfinished one would hide it.
-fn naming_re_exports(text: &str) -> Vec<(usize, String)> {
-    let mut found: Vec<(usize, String)> = Vec::new();
-    let mut collected: Option<(usize, String)> = None;
-    for (index, line) in text.lines().enumerate() {
-        if collected.is_none() {
-            if !line.starts_with("pub use ") {
-                continue;
-            }
-            collected = Some((index + 1, line.to_owned()));
-        } else {
-            let statement: &mut String = &mut collected
-                .as_mut()
-                .expect("a statement is being collected")
-                .1;
-            statement.push(' ');
-            statement.push_str(line.trim());
-        }
-        if line.trim_end().ends_with(';') {
-            let finished: (usize, String) = collected.take().expect("the statement just collected");
-            found.push(finished);
-        }
+///  A statement's path is resolved from the module it stands in,
+///  and its own file's place is where that module begins.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const moduleChain = (file: string): string[] => file.replace(/\.rs$/, '').split('/').filter((p) => p !== 'mod');
+/// ```
+fn module_chain(file: &str) -> Vec<String> {
+    let mut parts: Vec<String> = file
+        .strip_suffix(".rs")
+        .unwrap_or(file)
+        .split('/')
+        .map(String::from)
+        .collect();
+    if parts.last().is_some_and(|last| return last == "mod") {
+        parts.pop();
     }
-    return found
-        .into_iter()
-        .filter(|(_line, statement): &(usize, String)| {
-            return !statement.trim_end().ends_with("::*;");
-        })
+    return parts;
+}
+
+/// What:
+///  `fn inline_modules(masked: &[String]) -> Vec<String>` are the names of the modules one file writes a body for,
+///  read from the lines whose comments and literal characters are spaces.
+/// Why:
+///  A `pub use other::{...}` whose `other` is a body of its own file re-exports nothing of another file,
+///  and that is a rule the reading applies rather than a line a list excuses,
+///  so `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` need no entry anywhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const inlineModules = (masked: string[]): string[] => [...masked.join('\n').matchAll(/\bmod\s+(\w+)\s*\{/g)].map((m) => m[1]);
+/// ```
+fn inline_modules(masked: &[String]) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    let text: String = masked.join("\n");
+    let characters: Vec<char> = text.chars().collect();
+    let mut index: usize = 0;
+    while index < characters.len() {
+        let word_starts_here: bool = index == 0
+            || !characters
+                .get(index - 1)
+                .is_some_and(|before| return before.is_alphanumeric() || *before == '_');
+        if !word_starts_here || characters.get(index) != Some(&'m') {
+            index += 1;
+            continue;
+        }
+        let rest: String = characters
+            .get(index..(index + 3).min(characters.len()))
+            .map(|slice| return slice.iter().collect())
+            .unwrap_or_default();
+        if rest != "mod" {
+            index += 1;
+            continue;
+        }
+        let mut cursor: usize = index + 3;
+        if characters.get(cursor) != Some(&' ') && characters.get(cursor) != Some(&'\t') {
+            index += 1;
+            continue;
+        }
+        while characters
+            .get(cursor)
+            .is_some_and(|character| return *character == ' ' || *character == '\t')
+        {
+            cursor += 1;
+        }
+        let name_start: usize = cursor;
+        while characters.get(cursor).is_some_and(|character| {
+            return character.is_alphanumeric() || *character == '_';
+        }) {
+            cursor += 1;
+        }
+        if cursor == name_start {
+            index += 1;
+            continue;
+        }
+        let name: String = characters[name_start..cursor].iter().collect();
+        while characters
+            .get(cursor)
+            .is_some_and(|character| return *character == ' ' || *character == '\t')
+        {
+            cursor += 1;
+        }
+        if characters.get(cursor) == Some(&'{') {
+            names.push(name);
+        }
+        index = cursor;
+    }
+    return names;
+}
+
+/// What:
+///  `fn path_of(statement: &str) -> Vec<String>` is the module path a statement re-exports from,
+///  without the names it lists:
+///  `pub(crate) use crate::a::b::{One, Two};` gives `["crate", "a", "b"]`.
+/// Why:
+///  A statement is a body of its own file when the module its path names stands in that file,
+///  and the path is what says which module it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pathOf = (statement: string): string[] => { const body = statement.split(/\suse\s/)[1].replace(/;$/, ''); const head = body.includes('{') ? body.split('{')[0].replace(/::$/, '') : body.slice(0, body.lastIndexOf('::')); return head.split('::').filter(Boolean); };
+/// ```
+fn path_of(statement: &str) -> Vec<String> {
+    let after_use: &str = statement
+        .split_once("use ")
+        .map_or("", |(_visibility, rest)| return rest);
+    let body: &str = after_use.trim().trim_end_matches(';').trim();
+    let head: &str = match body.split_once('{') {
+        Some((before, _names)) => before.trim().trim_end_matches("::"),
+        None => match body.rfind("::") {
+            Some(at) => &body[..at],
+            None => "",
+        },
+    };
+    return head
+        .split("::")
+        .filter(|segment| return !segment.is_empty())
+        .map(String::from)
         .collect();
 }
 
 /// What:
-///  `fn findings_in(root: &Path, roots: &[CrateRoot]) -> Result<Vec<NamingReExport>, String>` reads one source tree as
-///  the library target and answers every statement outside an index file that re-exports a name by name.
+///  `fn names_another_file(own_chain, path, inline, root) -> bool` answers whether a statement re-exports
+///  something of another file.
+/// Why:
+///  The one shape that is not a finding is a statement of a module written inside its own file,
+///  and the answer is the tree's: the module its path names has no file of its own,
+///  and its own file writes a body for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function namesAnotherFile(ownChain: string[], path: string[], inline: string[], root: string): boolean
+/// ```
+fn names_another_file(
+    own_chain: &[String],
+    path: &[String],
+    inline: &[String],
+    root: &std::path::Path,
+) -> bool {
+    let mut chain: Vec<String> = own_chain.to_vec();
+    let mut rest: &[String] = path;
+    match path.first().map(String::as_str) {
+        Some("crate") => {
+            chain.clear();
+            rest = &path[1..];
+        }
+        Some("self") => {
+            rest = &path[1..];
+        }
+        Some("super") => {
+            while rest
+                .first()
+                .is_some_and(|segment| return segment == "super")
+            {
+                chain.pop();
+                rest = &rest[1..];
+            }
+        }
+        _ => {}
+    }
+    let target: Vec<String> = chain.iter().cloned().chain(rest.iter().cloned()).collect();
+    if target.len() <= own_chain.len() {
+        return true;
+    }
+    let first: &str = rest.first().map_or("", String::as_str);
+    if !inline.iter().any(|name| return name == first) {
+        return true;
+    }
+    let plain: std::path::PathBuf = root.join(format!("{}.rs", target.join("/")));
+    let nested: std::path::PathBuf = root.join(format!("{}/mod.rs", target.join("/")));
+    return plain.is_file() || nested.is_file();
+}
+
+/// What:
+///  `fn statements_in(text: &str) -> Vec<(usize, String)>` reads one file's re-export statements,
+///  each as the line it starts on and its text,
+///  with every line of a statement over several lines joined by one space.
+/// Why:
+///  `pub use` splits over as many lines as its names take,
+///  and a statement inside an inline `mod` body is indented,
+///  so the reading trims the indentation rather than requiring the first column.
+/// Gotcha:
+///  The text is the masked reading of the file,
+///  whose comments and whose literal characters are spaces:
+///  a `pub use` a fixture writes inside a string is not a statement,
+///  and the line numbers are the file's own because every blanked character kept its place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function statementsIn(text: string): [number, string][]  // throws Error
+/// ```
+fn statements_in(text: &str) -> Result<Vec<(usize, String)>, String> {
+    let code = read_the_code_of(text)?;
+    let mut found: Vec<(usize, String)> = Vec::new();
+    let mut index: usize = 0;
+    while index < code.masked.len() {
+        let line: &str = code.masked[index].as_str();
+        let trimmed: &str = line.trim_start();
+        let opening: Option<&str> = RE_EXPORT_OPENINGS
+            .iter()
+            .copied()
+            .find(|opening| return trimmed.starts_with(opening));
+        if opening.is_none() {
+            index += 1;
+            continue;
+        }
+        let mut statement: String = trimmed.to_owned();
+        let mut end: usize = index;
+        while !statement.trim_end().ends_with(';') && end + 1 < code.masked.len() {
+            end += 1;
+            statement.push(' ');
+            statement.push_str(code.masked[end].trim());
+        }
+        found.push((index + 1, statement.trim().to_owned()));
+        index = end + 1;
+    }
+    return Ok(found);
+}
+
+/// What:
+///  `fn statements_of_another_file(text, file, root) -> Result<Vec<(usize, String)>, String>` is the reading this
+///  check makes of one file's text:
+///  the statements that re-export something of another file,
+///  each as its line and its text.
+/// Why:
+///  The fixture controls below hand it a few lines of text and read the same answer the crate's own tree gives,
+///  so a control states its layout in the test and no list decides anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function statementsOfAnotherFile(text: string, file: string, root: string): [number, string][]
+/// ```
+pub(crate) fn statements_of_another_file(
+    text: &str,
+    file: &str,
+    root: &std::path::Path,
+) -> Result<Vec<(usize, String)>, String> {
+    let code = read_the_code_of(text)?;
+    let inline: Vec<String> = inline_modules(code.masked.as_slice());
+    let own_chain: Vec<String> = module_chain(file);
+    let mut kept: Vec<(usize, String)> = Vec::new();
+    for (line, statement) in statements_in(text)? {
+        let path: Vec<String> = path_of(statement.as_str());
+        if names_another_file(
+            own_chain.as_slice(),
+            path.as_slice(),
+            inline.as_slice(),
+            root,
+        ) {
+            kept.push((line, statement));
+        }
+    }
+    return Ok(kept);
+}
+
+/// What:
+///  `fn findings_in(root: &Path, roots: &[CrateRoot]) -> Result<Vec<ReExport>, String>` reads one source tree as the
+///  manifest's targets and answers every statement outside an index file that re-exports a name of another file.
 /// Why:
 ///  The scope is the tree's own classification rather than a folder list,
 ///  so a module a split adds is read the day it lands,
 ///  and a file the tree cannot place is an error rather than a silent skip.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function findingsIn(root: string, roots: CrateRoot[]): ReExport[]  // throws Error
+/// ```
 fn findings_in(
     root: &std::path::Path,
     roots: &[CrateRoot],
-) -> Result<Vec<NamingReExport>, String> {
-    let mut found: Vec<NamingReExport> = Vec::new();
+) -> Result<Vec<ReExport>, String> {
+    let mut found: Vec<ReExport> = Vec::new();
     let sources: Vec<SourceFile> = module_tree(root, roots)?;
     for source in sources {
         if is_index_file(source.path.as_str()) {
@@ -210,8 +410,10 @@ fn findings_in(
         }
         let text: String = std::fs::read_to_string(root.join(source.path.as_str()))
             .map_err(|error| return format!("cannot read {}: {error}", source.path))?;
-        for (line, statement) in naming_re_exports(text.as_str()) {
-            found.push(NamingReExport {
+        for (line, statement) in
+            statements_of_another_file(text.as_str(), source.path.as_str(), root)?
+        {
+            found.push(ReExport {
                 file: source.path.clone(),
                 line,
                 text: statement,
@@ -221,8 +423,8 @@ fn findings_in(
     return Ok(found);
 }
 
-/// The library target's statements that re-export a name by name outside an index file.
-fn the_findings() -> Vec<NamingReExport> {
+/// Every statement of the crate's targets that re-exports a name of another file outside an index file.
+fn the_findings() -> Vec<ReExport> {
     let root: std::path::PathBuf = source_root();
     // Every file of the source root must be placed by some target before a part of it is read:
     // a file no `mod` declaration reaches is text this ban would otherwise skip in silence.
@@ -232,71 +434,32 @@ fn the_findings() -> Vec<NamingReExport> {
         placed.iter().any(|file| return file.path == LIBRARY_ROOT),
         "the manifest's targets must reach the library root"
     );
-    let roots: [CrateRoot; 1] = [release_root(LIBRARY_ROOT)];
-    return findings_in(root.as_path(), roots.as_slice()).expect("the library target's sources");
+    return findings_in(root.as_path(), real_roots().as_slice())
+        .expect("the manifest's targets' sources");
 }
 
-/// What:
-///  `fn is_excused(finding: &NamingReExport) -> bool` answers whether one excuse names this finding's file and line.
-/// Why:
-///  The three excused statements are matched by place,
-///  and the excuse's reason is read where it is written rather than repeated in the message.
-fn is_excused(finding: &NamingReExport) -> bool {
-    return EXCUSES
-        .iter()
-        .any(|entry| return entry.file == finding.file && entry.line == finding.line);
-}
-
-/// No file of the library target outside an index file re-exports a name by name.
+/// No file outside an index file re-exports a name of another file, or every name of a module.
 #[test]
 fn no_file_outside_an_index_re_exports_a_name_by_name() {
-    let findings: Vec<NamingReExport> = the_findings();
-    let unexplained: Vec<&NamingReExport> = findings
-        .iter()
-        .filter(|finding| return !is_excused(finding))
-        .collect();
-    let Some(first) = unexplained.first() else {
+    let findings: Vec<ReExport> = the_findings();
+    let Some(first) = findings.first() else {
         return;
     };
-    let mut files: Vec<&str> = unexplained
+    let mut files: Vec<&str> = findings
         .iter()
         .map(|finding| return finding.file.as_str())
         .collect();
     files.sort_unstable();
     files.dedup();
     panic!(
-        "{} statements in {} files of the library target re-export a name by name outside an index file; \
-         every use must name the module that defines the name and the statement must go. \
+        "{} statements in {} files of the crate's targets re-export a name of another file outside an \
+         index file; every use must name the module that defines the name and the statement must go. \
          First: {}:{}, `{}`",
-        unexplained.len(),
+        findings.len(),
         files.len(),
         first.file,
         first.line,
         first.text
-    );
-}
-
-/// Each excuse still covers exactly one statement,
-/// so the list can only shrink.
-#[test]
-fn every_excuse_takes_one_statement() {
-    let findings: Vec<NamingReExport> = the_findings();
-    let mut stale: Vec<String> = Vec::new();
-    for entry in EXCUSES {
-        let taken: usize = findings
-            .iter()
-            .filter(|finding| return finding.file == entry.file && finding.line == entry.line)
-            .count();
-        if taken != 1 {
-            stale.push(format!(
-                "{}:{} takes {taken} statements ({})",
-                entry.file, entry.line, entry.why
-            ));
-        }
-    }
-    assert!(
-        stale.is_empty(),
-        "an excuse must cover one statement and no more: {stale:?}"
     );
 }
 
@@ -318,23 +481,100 @@ fn the_scope_reaches_the_library_roots_own_words() {
 /// and its line is the one it starts on.
 #[test]
 fn a_statement_over_several_lines_is_one_finding() {
-    let text: &str =
-        "pub use crate::a::b::{\n    First,\n    Second,\n};\npub use crate::a::b::Third;\n";
+    let text: &str = "pub(crate) use crate::a::b::{\n    First,\n    Second,\n};\npub(super) use crate::a::b::Third;\n";
     assert_eq!(
-        naming_re_exports(text),
-        vec![
-            (1, String::from("pub use crate::a::b::{ First, Second, };")),
-            (5, String::from("pub use crate::a::b::Third;")),
-        ]
+        statements_in(text),
+        Ok(vec![
+            (
+                1,
+                String::from("pub(crate) use crate::a::b::{ First, Second, };")
+            ),
+            (5, String::from("pub(super) use crate::a::b::Third;")),
+        ])
     );
 }
 
-/// A glob re-export and an indented statement are not findings,
-/// and an index file is not read at all.
+/// Each of the three visibilities is a finding,
+/// and so is a statement that ends `::*`,
+/// in the library target and in the executable's target alike.
 #[test]
-fn a_glob_and_an_indented_statement_are_not_read() {
-    let text: &str = "pub use crate::a::b::*;\n    pub use crate::a::b::Indented;\n// pub use crate::a::b::Commented;\n";
-    assert_eq!(naming_re_exports(text), Vec::new());
+fn every_visibility_and_a_glob_are_findings() {
+    let root: std::path::PathBuf = source_root();
+    let text: &str = "pub use crate::a::b::One;\n\
+                      pub(crate) use crate::a::b::Two;\n\
+                      pub(super) use crate::a::b::Three;\n\
+                      pub(crate) use crate::a::b::*;\n\
+                      pub use crate::a::b::*;\n";
+    let found: Vec<usize> = statements_of_another_file(text, "a/facade.rs", root.as_path())
+        .expect("the fixture's text")
+        .into_iter()
+        .map(|(line, _statement)| return line)
+        .collect();
+    assert_eq!(found, vec![1, 2, 3, 4, 5]);
+}
+
+/// A statement inside an inline `mod` body is read,
+/// which is where six of the executable's target's statements stand.
+#[test]
+fn a_statement_inside_an_inline_module_is_read() {
+    let root: std::path::PathBuf = source_root();
+    let text: &str =
+        "mod the_destruction_plans_writer {\n    pub(crate) use crate::a::b::One;\n}\n";
+    let found: Vec<usize> = statements_of_another_file(text, "a/facade.rs", root.as_path())
+        .expect("the fixture's text")
+        .into_iter()
+        .map(|(line, _statement)| return line)
+        .collect();
+    assert_eq!(found, vec![2]);
+}
+
+/// A `pub use` a fixture writes inside a string, a raw string or a character literal is no statement,
+/// so no line of a fixture is ever read.
+#[test]
+fn a_pub_use_inside_a_literal_is_not_a_statement() {
+    let root: std::path::PathBuf = source_root();
+    let text: &str = "const FIXTURE: &str = \"pub use crate::a::b::One;\\npub(crate) use crate::a::b::*;\";\n\
+                      const RAW: &str = r#\"pub use crate::a::b::Two;\"#;\n\
+                      const CHARACTER: char = '\"';\n";
+    let found: Vec<usize> = statements_of_another_file(text, "a/facade.rs", root.as_path())
+        .expect("the fixture's text")
+        .into_iter()
+        .map(|(line, _statement)| return line)
+        .collect();
+    assert_eq!(found, Vec::<usize>::new());
+}
+
+/// A statement whose names come from a module written inside the same file is not a finding,
+/// by the tree's own answer rather than by a list of lines.
+#[test]
+fn a_statement_of_a_module_written_in_the_same_file_is_not_a_finding() {
+    use crate::source_guard::source_scan_tests::write_tree;
+    use crate::testing::test_support::fixture;
+    let root: std::path::PathBuf = fixture("source-guard-no-re-export-of-an-inline-module");
+    write_tree(
+        root.as_path(),
+        &[
+            ("lib.rs", "pub mod folder;\n"),
+            ("folder/mod.rs", "pub mod facade;\npub mod engine;\n"),
+            ("folder/engine.rs", "pub struct Started;\n"),
+            (
+                "folder/facade.rs",
+                "pub use other::Started;\npub use crate::folder::engine::Started;\n\nmod other {\n    pub struct Started;\n}\n",
+            ),
+        ],
+    );
+    let found: Vec<ReExport> = findings_in(
+        root.as_path(),
+        &[crate::source_guard::source_scan_tests::release_root(
+            LIBRARY_ROOT,
+        )],
+    )
+    .expect("the fixture's source tree");
+    let places: Vec<(String, usize)> = found
+        .into_iter()
+        .map(|finding| return (finding.file, finding.line))
+        .collect();
+    assert_eq!(places, vec![(String::from("folder/facade.rs"), 2)]);
 }
 
 /// A facade outside an index file is found,
@@ -362,8 +602,13 @@ fn a_facade_is_found_and_an_index_file_is_not() {
             ),
         ],
     );
-    let found: Vec<NamingReExport> = findings_in(root.as_path(), &[release_root(LIBRARY_ROOT)])
-        .expect("the fixture's source tree");
+    let found: Vec<ReExport> = findings_in(
+        root.as_path(),
+        &[crate::source_guard::source_scan_tests::release_root(
+            LIBRARY_ROOT,
+        )],
+    )
+    .expect("the fixture's source tree");
     let places: Vec<(String, usize)> = found
         .into_iter()
         .map(|finding| return (finding.file, finding.line))
