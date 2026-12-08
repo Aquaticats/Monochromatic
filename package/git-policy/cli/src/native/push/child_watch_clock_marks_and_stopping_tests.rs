@@ -140,6 +140,10 @@ fn a_stop_of_a_child_that_ended_by_itself_ends_at_once_and_runs_the_value_once()
         1,
         "the stop ran the caller's value once"
     );
-    let _ended: std::io::Result<()> = bystander.kill();
-    let _collected: std::io::Result<std::process::ExitStatus> = bystander.wait();
+    // The bystander is ended by this control and collected inside a ceiling, so no wait of this control is unbounded.
+    let _killed: std::io::Result<()> = bystander.kill();
+    let _collected = crate::process::child_waited_for_within_a_ceiling::wait_within(
+        bystander,
+        STOP_GRACE,
+    );
 }
