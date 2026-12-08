@@ -978,6 +978,12 @@ were triaged only.
 - The `source_guard/test_waits_not_yet_bounded.txt` ledger beyond its head,
   its line count (780 to 788) and its shape.
 
+A note of 2026-12-08 records that the ledger is a folder of files now,
+`source_guard/test_waits_not_yet_bounded/`,
+one `.txt` file for each source folder,
+so the file this page names stood where the folder stands
+(see `doc/the-ledger-of-unbounded-test-waits-is-one-file-for-each-source-folder-2026-12-08.md`).
+
 ### Non-test files of my part (72 touched): read through the diff of the tags, or whole, as listed in "What I read"
 
 `binary/binary_support.rs`,
