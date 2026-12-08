@@ -62,21 +62,22 @@ What each one does to the tree is measured below.
   a folder loop holding 111 of 126,
   and a group loop holding 35.
   The log is `after-merge-main-arm-split-loops.log`.
-- `main` as it stood at the round's last merge (`d600025b5f`):
-  74 pairs,
-  19 ended by a change of code and 55 by a row,
+- `main` at the round's last merge (`7cb5f75659`,
+  which holds the first lift of the crate split and the three waits of that evening):
+  73 pairs,
+  19 ended by a change of code and 54 by a row,
   two loops between files holding 7,
-  a folder loop holding 111 of 126,
+  a folder loop holding 111 of the 125 the data gives,
   and a group loop holding 35.
-  The log is `final-main-arm-split-loops.log`.
-- this branch's merged tip (`eb9c543551`,
-  which holds `d600025b5f`):
-  the same 74 pairs,
+  The log is `final2-main-arm-split-loops.log`.
+- this branch's merged tip (`ce2a211d9d`,
+  which holds `7cb5f75659`):
+  the same 73 pairs,
   none gone and none new,
   the same two loops,
   and the same folder and group loops,
   with one pair's use counts moved by the first move alone.
-  The log is `final-tip-split-loops.log`.
+  The log is `final2-tip-split-loops.log`.
 
 The first five arms are readings of `35e012912b` and of that commit with one move made,
 and each was taken before the round merged `main` again,
@@ -236,7 +237,7 @@ and the tool says why.
 The two uses the move takes away,
 2 to 0 in the direction naming to after-commit,
 are replaced by five uses the moved reader's own body makes to the folder it left.
-On `eb9c543551` they are:
+On `ce2a211d9d` they are:
 
 - `WATCH_EXTENSION`,
   `decode` and `read_file`,
@@ -281,3 +282,72 @@ and the code span ``error[E0603]: function import `notes_of` is private``
 at that file's line 25 closed the first check.
 Commit `b14599ea2e` removes the import,
 and its check log is `rented-check-at-b14599ea2e.log`.
+
+## The six runs, and what they measured
+
+All six were made on one commit,
+`2b312678d4`,
+which holds `main` at `c9ea5f6d92`,
+the commit that holds the sixteen moved items of that evening,
+and this branch's own five commits:
+every log's `sources changed since the last unpack` line names files of that merge and of this round,
+and none was made on an older commit.
+
+- check,
+  every target:
+  exit 0,
+  `rented-check-at-2b312678d4.log`,
+  `Finished` in 43.68 s and in 15.34 s (the fuzz sidecar).
+- clippy,
+  every target with warnings denied:
+  exit 0,
+  `rented-clippy-at-2b312678d4.log`,
+  `Finished` in 59.62 s.
+- format check,
+  `mise run //package/git-policy/cli:format:rust -- --check`:
+  exit 0,
+  `format-check-at-2b312678d4.log`,
+  which prints its task line and nothing else.
+- the whole library target:
+  12563 tests run,
+  12563 passed (1 slow),
+  61 skipped,
+  exit 0,
+  `rented-library-whole-at-2b312678d4.log`,
+  and no `FAIL` line in it.
+- the whole `source_guard` module:
+  312 tests run,
+  312 passed,
+  exit 0,
+  `rented-source-guard-again-at-2b312678d4.log`.
+- the whole executable target:
+  1567 tests run,
+  1567 passed (5 slow),
+  4 skipped,
+  exit 0,
+  `rented-binary-whole-at-2b312678d4.log`.
+
+The module of the test file this round changed,
+`landing::service_claim_watch::tests`,
+holds 23 `PASS` lines in the library's log,
+which is the file's own count of controls.
+The two folders this round's files stand in read 1205 `PASS` lines under `landing::` and 544 under `service::`,
+of which `service::service_files_of_a_stopped_instance::` holds 24 and `service::service_server::` 24.
+
+A red run is kept beside these,
+and it is not this round's:
+the whole executable target at `ce2a211d9d`,
+the commit before the last merge,
+read `1566 passed, 1 failed, 4 skipped` and exit 100
+(`rented-binary-whole-at-ce2a211d9d.log`).
+The control is
+`worktree_removal_held_commit::a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes`,
+at `src/binary/binary_worktree_removal_held_commit_tests.rs:1526:13`,
+and its own text says the removal was kept because process 2230007 (`git`)
+could not be proven not to hold a file in the worktree,
+the kernel refusing this account the files it holds open.
+That control passed in the whole executable run on `e6691795b7`,
+the crate's only changed files between `15f9e6cc92` and `7cb5f75659` are test files,
+and the same control passed alone on `ce2a211d9d`
+(`rented-binary-one-control-at-ce2a211d9d.log`,
+`1 test run: 1 passed`).
