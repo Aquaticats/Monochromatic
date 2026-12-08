@@ -7375,6 +7375,17 @@ with the owner's veto open:
   in `package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json`,
   which the command that says whether the split is finished reads for its rounds 10,
   11 and 13.
+- Until its lift,
+  a library's folders stand together under one folder named for the library,
+  so the lift moves one folder.
+- One round after the last lift registers the four libraries for release together
+  (`package/crate-release/cli/releasable-crates.json` and the publish workflow),
+  as the round that wrote the lifts' briefs ranked first
+  (`package/git-policy/cli/doc/the-four-lifts-of-split-round-11-the-procedure-and-what-stands-in-their-way-measured-2026-12-07.md`).
+  Registering publishes nothing,
+  and every release until then is an alpha,
+  which stays off crates.io.
+  The first release that would put a new crate name on crates.io stays the owner's decision.
 
 ### Round 5's rest: what the split's command counts, and what closes each part
 
