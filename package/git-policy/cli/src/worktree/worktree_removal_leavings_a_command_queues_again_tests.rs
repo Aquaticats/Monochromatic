@@ -6,9 +6,9 @@
 
 use super::*;
 use crate::landing::claim_time::ClaimTime;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::work_item_claim_taking::claim_next_of;
 use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::{
     Claimed,

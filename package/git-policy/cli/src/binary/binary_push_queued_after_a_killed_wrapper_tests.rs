@@ -36,7 +36,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
 };
 use git_policy_cli::landing::service_handoff_push_notices::PUSH_QUEUED_AFTER;
-use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
+use git_policy_cli::landing::work_item_record::work_directory;
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,

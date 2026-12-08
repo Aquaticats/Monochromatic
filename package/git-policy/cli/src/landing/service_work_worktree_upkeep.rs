@@ -19,10 +19,8 @@
 //! ```
 
 use super::service_work_git_handlers::GitHandlers;
-use super::service_work_handlers_and_verdicts::{
-    Verdict,
-    WorkHandlers,
-};
+use super::service_work_handlers_and_verdicts::WorkHandlers;
+use super::work_item_kinds_and_their_names::Verdict;
 use crate::landing::maintenance_run::{
     AutoMaintenanceOutcome,
     run_auto_maintenance_with_awaiting,

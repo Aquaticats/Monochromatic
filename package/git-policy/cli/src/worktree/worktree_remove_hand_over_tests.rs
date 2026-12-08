@@ -20,10 +20,10 @@
 //! fails when a removal of this file writes into the places its child was given or into that account place.
 
 use super::*;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
@@ -989,8 +989,7 @@ fn removal_records_for(
     common: &Path,
     target: &Path,
 ) -> Vec<WorkItem> {
-    let work: PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(common);
+    let work: PathBuf = crate::landing::work_item_record::work_directory(common);
     // What: `Vec::new()` makes an empty growable array, whose sibling is the fixed-length `[T; N]`.
     // Why: The caller counts the records and reads each one, so they are collected rather than answered one at a time.
     let mut found: Vec<WorkItem> = Vec::new();
@@ -1878,7 +1877,7 @@ fn a_record_of_a_removal_whose_worktree_is_gone_removes_nothing_at_the_path_it_n
 
 /// The work directory of one repository's queue.
 fn work_of(common: &Path) -> PathBuf {
-    return crate::landing::service_work_acceptable_records_and_claims::work_directory(common);
+    return crate::landing::work_item_record::work_directory(common);
 }
 
 /// Write a record into one state of the queue,

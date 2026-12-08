@@ -379,7 +379,7 @@ fn a_worktree_whose_git_is_a_named_pipe_is_refused_at_once() {
     assert!(
         matches!(
             verdict,
-            crate::landing::service_work_handlers_and_verdicts::Verdict::Failed(_)
+            crate::landing::work_item_kinds_and_their_names::Verdict::Failed(_)
         ),
         "a pipe names no Git directory, and no second try can change that"
     );
