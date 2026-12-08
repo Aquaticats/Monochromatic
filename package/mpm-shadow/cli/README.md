@@ -699,8 +699,7 @@ the daily lock step of 2026-12-08T01:49:16-05:00 (`e9bd07060b`) resolved the who
 The `musl` guard is the `github:` resolver's own,
 and the coordinating session chose it on 2026-12-07T11:20:03-05:00 with the owner's veto open,
 so it is not an answer of the owner.
-A `github:` request resolves the four Linux platforms to the same files,
-except that a `musl` platform gets a row only where the release names a `musl` build,
+A `github:` request gives a `musl` platform a row only where the release names a `musl` build,
 so a release naming none leaves both `musl` keys out;
 the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file,
 so their `musl` rows are written by those resolvers and no `update` takes them out.
@@ -718,8 +717,8 @@ and neither the exception nor the floating rule is about them:
   `github:marcosnils/bin@0.29.4` (pinned;
   keep the `bootstrap` option).
 - `mpm`:
-  `pipx:meta-package-manager@8.2.0`
-  (pinned;
+  `pipx:meta-package-manager@latest`
+  (floating;
   keep `route: mpm-uvx` and the `bootstrap` option with `distribution: wheel`).
 - `bun`:
   `github:oven-sh/bun@bun-v1.3.14` (pinned tag;
