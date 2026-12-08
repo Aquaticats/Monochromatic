@@ -163,54 +163,6 @@ pub fn nested_repository_not_saved_message(not_saved: NotSaved<'_>) -> String {
     );
 }
 
-/// What:
-///  The sentence for an interactive clean that runs with one force so its menu offers no nested repository.
-/// Why:
-///  The menu is answered after Git starts,
-///  so the wrapper cannot ask the person before Git deletes;
-///  the repository stays where it is,
-///  the menu offers exactly what the clean deletes,
-///  and the person is told which repository that is and the two ways to delete it deliberately:
-///  the same clean without `-i`,
-/// which saves it whole first,
-/// and the escape hatch,
-/// which deletes it with the rest.
-///  Nothing is written to the audit for this,
-///  because the line already names the command the person typed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function keptOutOfAnInteractiveMenuNotice(repositories: Buffer[]): string;
-/// ```
-pub fn kept_out_of_an_interactive_menu_notice(repositories: &[Vec<u8>]) -> String {
-    let mut named: Vec<String> = Vec::<String>::new();
-    for path in repositories.iter().take(SHARED_PATHS_NAMED) {
-        named.push(String::from_utf8_lossy(path).into_owned());
-    }
-    let mut listed: String = named.join(", ");
-    if repositories.len() > SHARED_PATHS_NAMED {
-        listed.push_str(format!(", and {} more", repositories.len() - SHARED_PATHS_NAMED).as_str());
-    }
-    let one: bool = repositories.len() == 1;
-    // One repository reads in the singular and several in the plural, in every clause a pronoun reaches.
-    let what: &str = if one {
-        "the Git repository"
-    } else {
-        "the Git repositories"
-    };
-    let subject: &str = if one { "it" } else { "they" };
-    let object: &str = if one { "it" } else { "them" };
-    let stays: &str = if one { "stays" } else { "stay" };
-    let is: &str = if one { "is" } else { "are" };
-    return format!(
-        "monochromatic-git-policy-cli: this interactive clean would offer {what} {listed} and everything inside it, and a menu \
-         is answered after Git starts. So the clean runs with one force instead: {what} {stays} where {subject} {is}, and the \
-         menu offers nothing of {object}. The rest of the clean runs as typed. Run the same clean without `-i` and the wrapper \
-         moves {object} whole to a saved copy before Git deletes {object}, or pass --no-enforce-worktree directly after `clean` \
-         and {object} {is} deleted with the rest.\n"
-    );
-}
-
 /// The notices and the rejection,
 /// and the paths they name.
 #[cfg(test)]
