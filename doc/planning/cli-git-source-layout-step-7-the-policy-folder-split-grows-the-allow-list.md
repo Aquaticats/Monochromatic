@@ -1,230 +1,210 @@
-# Step 7's policy folder split needs 30 more allow-list lines than it empties
+# The policy folder is gone: its files stand in the folders their placement rows name
 
 Unapproved and non-final.
-A round measured the move the layout plan asks for at step 7 for one source folder,
-`package/git-policy/cli/src/native/policy/`,
-applied it whole,
-and found that landing it means adding about 30 lines to the allow list,
-`package/git-policy/cli/layout-allow-list/folder-rule.txt`,
-where the owner's decision lets a round add none.
-So the round built nothing and names here what it measured and what closes the move.
 The owner declares completion.
+This page began as a measurement:
+a round applied the layout plan's step 7 to `package/git-policy/cli/src/native/policy/`,
+found that it adds lines to a list the owner then let only shrink,
+reverted it and named the move's cost here.
+The project answered on 2026-12-07 in [`cli-git-source-layout-target-tree.md`](cli-git-source-layout-target-tree.md),
+section "What the layout allow-list takes when a folder is split",
+deciding that the list takes every line a move writes for a use the tree held before the move,
+and the move landed in the same session's second run.
+So this page now says what landed,
+and its measurement is kept in "The measurement that asked the question".
 
-## What the plan asks, and the state on `main`
+## What landed, and where each file went
 
-The move is step 7 of [`cli-git-source-layout-target-tree.md`](cli-git-source-layout-target-tree.md),
-lines 6982 to 6992:
-"Group the files into the target folders of the same package",
-as `src/<group>/<folder>/<file>.rs` under the owner's one level of groups,
-"and `src/<crate>/<folder>/<file>.rs` for the eight libraries while they still live inside it".
-The folders of one source folder are its line at lines 886 to 892.
-The files are the 31 rows of
-[`cli-git-source-layout-target-tree-files.md`](cli-git-source-layout-target-tree-files.md),
-each beginning `<- src/native/policy/`.
-The group of each target folder is `after_adopted_crates.program_groups.groups` of
-[`cli-git-source-layout-groups.json`](cli-git-source-layout-groups.json).
+`src/native/policy/` holds no source file.
+Its 95 files moved into six target folders,
+16 of them renamed to the name a row of
+[`cli-git-source-layout-target-tree-files.md`](cli-git-source-layout-target-tree-files.md) gives,
+each with its `_tests.rs` sidecar under the subject's new name.
+Two files of `dependent_version/` moved too,
+as the session's note of 2026-12-07 places them.
+Every path below is under `src/native/`.
 
-Read at `87af40364c` (2026-12-07T18:26:21-05:00),
-with every path under `package/git-policy/cli/`:
+The engine's folder,
+`running_every_check_in_order/running_policies_and_settling_their_corrections/`:
 
-- `src/native/policy/` holds 95 `.rs` files:
-  57 production files,
-  which are `mod.rs` and 56 modules,
-  and 38 `_tests.rs` sidecars,
-  beside one data folder,
-  `name_description_agreement/verdict-per-name.tsv`.
-  `src/native/` holds 67 source folders,
-  and none of step 7's target folders stands yet.
-- The six targets are `the_built_in_policies` with 15 rows,
-  `running_policies_and_settling_their_corrections` with 10,
-  `the_list_of_checks_every_commit_runs` with 3,
-  `putting_corrected_files_into_the_private_index` with 1,
-  `the_words_meant_for_this_wrapper` with 1,
-  and the library `safe-file-saving` with 1.
-- The plan's second rule,
-  lines 777 to 779,
-  places 14 more modules by their longest prefix:
-  ten beside `policy_final_newline`,
-  `policy_forbidden_strings` and `policy_linked_worktree` in `the_built_in_policies`,
-  two beside `policy_content` and `policy_events` in `running_policies_and_settling_their_corrections`,
-  and two beside `direct_fix_install` in `putting_corrected_files_into_the_private_index`.
-- Eleven production modules have no recorded target:
-  `name_description_characters`,
-  `name_description_markers`,
-  `name_description_namespace`,
-  `name_description_refusal`,
-  `name_description_thresholds`,
-  `name_description_verdict`,
-  `name_description_words`,
-  `policy_name_description`,
-  `the_answers_a_policy_gives`,
-  `policy_test_support` and `policy_test_support_answers`.
-- The three group folders step 7 opens are `running_every_check_in_order/` at lines 2873 to 2892,
-  `reading_what_a_commit_would_save/` at line 2763,
-  and `understanding_the_git_command_you_typed/` at line 2648,
-  each holding the child folders its own entry lists.
+- `policy_content.rs` became `content_offered_to_policies.rs`;
+- `policy_convergence.rs` became `repeating_a_pass_until_it_settles.rs`;
+- `policy_engine.rs` became `running_policies_in_order.rs`;
+- `policy_events.rs` became `events_of_a_policy_pass.rs`;
+- `diagnostics.rs` became `messages_as_json_lines.rs`;
+- `event_hints.rs` became `hints_after_a_finding.rs`;
+- `event_path.rs` became `repository_path_in_an_event.rs`;
+- `policy_trigger.rs` became `points_at_which_policies_run.rs`;
+- `policy_transforms.rs` became `fixed_changes_to_a_command.rs`;
+- `unported.rs` became `work_not_ported_yet.rs`;
+- `policy_content_the_corrections_of_a_pass.rs` and `policy_events_kinds.rs` kept their names,
+  as the prefix rule places them;
+- `policy_test_support.rs` and `policy_test_support_answers.rs` kept their names and came here,
+  which is the two rows of `layout-placement/decided/native__policy.json`;
+- `dependent_version/policy_added_path.rs` became `may_a_fix_change_an_unselected_file.rs`,
+  the name its placement row gives.
 
-## What the round applied
+The built-in checks,
+`running_every_check_in_order/the_built_in_policies/`,
+each under its own name:
+`direct_fix_install_attributes.rs`,
+`direct_fix_install_attributes_reading.rs`,
+`direct_fix_install_journal.rs`,
+`direct_fix_install_journal_sweep.rs`,
+`direct_fix_install_judging.rs`,
+`direct_fix_install_messages.rs`,
+`direct_fix_install_writes.rs`,
+`policy_audited.rs`,
+`policy_branch_worktree.rs`,
+`policy_catalog_specifiers.rs`,
+`policy_final_newline.rs`,
+`policy_final_newline_canonical_objects.rs`,
+`policy_forbidden_strings.rs`,
+`policy_forbidden_strings_scan_outcomes.rs`,
+`policy_forbidden_strings_scanner.rs`,
+`policy_linked_worktree.rs`,
+`policy_linked_worktree_abort_carve_out.rs`,
+`policy_linked_worktree_conflicted_file_refusal.rs`,
+`policy_linked_worktree_entries_in_the_way_refusal.rs`,
+`policy_linked_worktree_nested_repositories.rs`,
+`policy_linked_worktree_shared_settings_refusal.rs`,
+`policy_linked_worktree_the_places_it_judged.rs`,
+`policy_linked_worktree_work_a_form_would_discard.rs`,
+`policy_linked_worktree_work_the_status_cannot_name.rs`,
+`policy_root_context.rs`,
+`name_description_characters.rs`,
+`name_description_markers.rs`,
+`name_description_namespace.rs`,
+`name_description_refusal.rs`,
+`name_description_thresholds.rs`,
+`name_description_verdict.rs`,
+`name_description_words.rs`,
+`policy_name_description.rs`,
+`the_answers_a_policy_gives.rs`,
+beside the data folder `name_description_agreement/`.
 
-The round moved all 95 files into the six target folders.
-It renamed the 16 sidecars whose subject a row renames.
-It rewrote the 659 `crate::policy::` paths in 241 files of the tree.
-It rewrote the 214 `policy::` lines of the list beside the guard,
-`src/native/source_guard/items_nameable_from_outside_release.txt`.
-It wrote each child's `uses/` links from its code,
-and each group's summary from its children.
-It wrote six child indexes and four group indexes.
-It updated `SPEC.md` on 8 lines,
-`README.md` on 1,
-`Cargo.toml` on 1,
-`bin/native-planted-controls-landing.ts` on 2,
-`src/native/source_guard/test_waits_not_yet_bounded.txt` on 2,
-and the agreement table's reader in `package/oxlint-plugin/`.
-The applied tree is a patch a reader can replay against `87af40364c`,
-and it was measured rather than committed.
+The checks list,
+`running_every_check_in_order/the_list_of_checks_every_commit_runs/`:
+`policy_pass.rs` became `one_complete_policy_pass.rs`,
+`direct_fix.rs` became `fixing_files_in_place_command.rs`,
+and `policy_checks.rs` became `the_list_of_checks_every_commit_runs/the_list_of_shipped_checks.rs`.
 
-## What the allow list does under the split
+The version-bump check's answers,
+`running_every_check_in_order/checking_version_bumps_in_a_commit/`:
+`dependent_version/policy_dependent_version_outcomes.rs` under its own name,
+the one file of that folder the slot has yet.
 
-The list may only shrink
-([`../decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`](../decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md),
-line 20:
-"The loops and mutual uses that exist today go on an allow-list that may only shrink").
-The session's answer of 2026-12-07 reads that as "a round deletes the lines its change empties and adds none".
+The correction installer,
+`reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/`:
+`direct_fix_install.rs` became `putting_corrections_into_the_private_index.rs`,
+`direct_fix_install_preparing.rs` and `direct_fix_install_records.rs` under their own names.
 
-Measured in the worktree,
-with `mise run //package/git-policy/cli:lint:monochromatic-lint` before and after:
+The wrapper's own words,
+`understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/`:
+`policy_registry.rs` became `names_of_the_built_in_policies.rs`.
 
-- `folder-rule.txt` holds 952 lines at the base,
-  70 of them naming `src/native/policy`,
-  which are 33 `missing-link`,
-  36 `uses` and 1 `names-group`.
-- The split empties all 70:
-  no use,
-  link or group they record survives the move,
-  because the folder they name no longer stands.
-- The split needs 100 lines in their place.
-  Ninety-five are the ones the lint demands once the 70 are deleted,
-  and five record the loop the move's own `candidate` and `commit` ends make.
-  The file ends at 982 lines,
-  30 more than the base.
-- One line becomes several because of the fan-out.
-  A consumer folder outside the split reaches 1 to 6 of the new folders,
-  and 42 pairs of a consumer folder and a new folder exist in all.
-  `commit` reaches 6 of them,
-  `candidate`,
-  `dependent_version` and `invocation` 4 each,
-  `landing` 3,
-  and six folders 2.
-  On the base,
-  each of those consumers owes the one folder `policy` a single line.
+The library,
+`safe_file_saving/saving_files_so_a_crash_leaves_no_half_file/`:
+`path_bytes.rs` became `paths_as_exact_bytes.rs`.
+The crate folder sits under the program's own source root,
+because the crate's one library root is `src/native/lib.rs`:
+a module path segment is a Rust identifier,
+so the plan's `src/<crate>/<folder>/<file>.rs` is spelled
+`src/native/safe_file_saving/…` while the library still lives here.
 
-## What the split leaves the lint printing
+## The allow list the move wrote
 
-`main` prints 37 `rust/folder-uses-links` findings that no line records,
-read at `87af40364c`:
+`layout-allow-list/folder-rule.txt` went from 952 lines to 975:
+74 lines deleted,
+97 written,
+and `file-rule.txt` untouched.
 
-- 36 are the use one folder makes of another inside a loop the list tolerates,
-  which the linter keys with nothing,
-  so no line may record one
-  (`package/linter/monochromatic-lint/src/layout_folder_links_tolerated_uses.rs`,
-  whose `use_joining_a_tolerated_loop` writes `key: String::new()`).
-- One is a loop of two folders,
-  `worktree_clone_mount_handler` and `worktree_clone_shutdown_unmount_pass`.
+The 74 are every line the move emptied:
+34 `missing-link`,
+38 `uses` and 2 `names-group`,
+each naming `src/native/policy` or one of the two files that left `dependent_version/`.
+The 97 are 28 `missing-link`,
+66 `uses` and 3 `names-group`.
 
-With the move applied and the allow list re-keyed as above,
-3 findings stand:
+Every one of the 97 is a use the tree held before the move,
+which is what the decision asks a round to prove by file.
+The proof is one row per line,
+with the files that make the use now and the file that made it
+before,
+in the round's report folder;
+a script checked each row against the commit before the move and found 97 verified,
+0 unproven:
+for each added line,
+a file that makes the use now is a file the pre-move tree held,
+or one that did not move,
+and the pre-move text of that file names the target module under its old path.
+No line was written for a use the tree did not hold.
+The 46 findings the folder rule prints on `main`,
+which no line records,
+stay as `main` prints them:
+they involve no folder this move touched,
+and recording them would grow the list for work this round did not do.
 
-- the same `worktree_clone_mount_handler` loop,
-  which this round did not touch;
-- a loop between `commit` and the new folders,
-  because `commit/commit_convergence.rs` line 27 names `putting_corrected_files_into_the_private_index`,
-  and the new folders name `commit` back at `content_offered_to_policies.rs` line 396;
-- the same loop read over entries rather than folders.
+## What the lint and the tests say
 
-So the move turns 36 unrecorded uses into two loops and one entry reading.
-Tolerating such a loop needs every one of its edges recorded,
-and 18 of those edges have no line yet.
-Recording them would put the file at about 1,000 lines,
-48 more than the base,
-and would leave `main` with 2 findings instead of 37.
+The layout lint at the landed tip prints exactly what the `main` it merged prints:
+the same 48 findings by file and message,
+45 `rust/folder-uses-links` and 3 `rust/file-order-in-folder`,
+none on a line this move wrote.
+The three file-order findings came with `main`'s own last commits
+(`commit/mod.rs` lists none of `commit_objects_pack.rs`,
+`commit_index_named_worktree_entries.rs` is listed after `commit_index_checks.rs`,
+and `worktree_removal_a_worktree_inside_keeps_the_outer_one.rs` and `worktree_removal_second_look.rs` use each other).
 
-## What closes it
+The crate's check and clippy pass on the rented machine at the merged tip,
+the executable's target builds,
+and every folder that lost or gained a file passes its own tests:
+211 tests in `running_every_check_in_order`,
+27 in `reading_what_a_commit_would_save`,
+4 in `understanding_the_git_command_you_typed`,
+3 in `safe_file_saving` and 122 in `dependent_version`,
+beside the whole `source_guard` module's 275.
 
-Allow the lines the fan-out needs.
-Pros:
-the split lands now,
-the 36 unrecorded uses of the old folder leave with it,
-and the two new loops are named rather than hidden.
-Cons:
-it amends "may only shrink" from the count of lines to the count of loops,
-because the loops do not grow while 30 tolerated uses join the list.
-Cost:
-`folder-rule.txt` goes from 952 to 982 lines,
-or to about 1,000 once the last loop is recorded,
-and the owner's decision takes a new section saying so.
+## The two controls this round left
 
-Write the consumer folders' `uses/` links instead of lines.
-Pros:
-no line is added at all.
-Cons:
-the decision of 2026-11-25 says a folder's links are written when its uses stop looping
-([`../decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`](../decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md),
-"What it costs"),
-and every consumer of the old folder sits inside the crate's one big loop today.
-Cost:
-nothing now,
-because the state cannot be reached before the loop breaks,
-so this way is not available to a step-7 round.
+- `source_guard/the_policy_folder_stands_no_more_tests.rs` holds that no folder named `policy` stands
+  under `src/native` and that no allow-list line names it.
+  Its ledger beside it,
+  `the_policy_folder_stands_no_more.txt`,
+  lost the three entries the move emptied and now holds none.
+- `running_every_check_in_order/the_list_of_checks_every_commit_runs/policy_checks_registry_names_its_check_tests.rs`
+  holds that the shipped checks' registry names its dependent-version check from its own import,
+  wherever the registry stands,
+  and that the two folders make no loop.
 
-Break the crate's big loop first.
-Pros:
-it is the rule's own cure,
-and the 36 unrecorded uses and both new loops go with it.
-Cons:
-the 2026-11-25 measurement put 29 of the crate's 55 folders in one strongly connected set,
-with 97 pairs using each other,
-so it is a larger effort than the rest of step 7.
-Cost:
-step 7 waits for it,
-and every source folder moved before it meets the same fan-out.
+## The measurement that asked the question
 
-Ranking:
-allow the lines,
-then break the loop first,
-then write the links.
-Allowing the lines is the only way that lands step 7 under today's tree.
-Breaking the loop removes the state but pauses step 7 behind a much larger round.
-Writing the links is not reachable at all while the loop stands.
-
-## What the round ran, and what it did not
-
-The crate's check ran on a rented machine at the base and ended 0.
-The layout lint ran on this workstation at the base,
-and once with the move applied.
-Both logs are the evidence this page's numbers come from.
-The applied move was then reverted,
-so the tree this page is committed from holds `main`'s Rust unchanged.
-
-The two controls a landing round needs stand in the tree as ledgers.
-The source guard's ledger tolerates the folder and the allow-list lines that name it,
-and the registry's own control reads the same ledger for the loop it still makes.
-Each control is red the moment its ledger stops naming what the tree holds,
-which is the run that lands the move,
-and the evidence of that is the empty-ledger run the round kept.
-A round that lands the move deletes the ledger's lines in its first commit.
+The first run applied the whole move and measured it before keeping anything:
+95 files into six target folders,
+659 `crate::policy::` paths rewritten in 241 files,
+and `folder-rule.txt` going from 952 lines to 982,
+with the loop between `commit` and the new folders visible and 18 more lines needed to record it.
+That round reverted the move,
+because a round may then only shrink the list,
+and asked whether the list takes the lines.
+The answer,
+in the section the decision names above,
+is that it does,
+and the landing round wrote 97 lines rather than the first run's 82,
+because the two files of `dependent_version/` and the decided rows of the eleven unplaced files join the move.
 
 ## Corrections this page owes the round's brief
 
 - The brief says the allow list holds 952 lines,
   70 of them naming `src/native/policy`,
   and 14 naming `src/native/dependent_version`.
-  That holds at `87af40364c`.
+  That held at the move's base,
+  `87af40364c`.
 - The brief says `main` prints the findings that the handover's list records.
   That list was read at `b9761aef43` and holds 46 bullets,
-  of which 27 still name a file and a line the lint prints at `87af40364c`,
-  while 10 findings the lint prints now are in no bullet.
+  of which the file-and-line pairs are partly stale;
+  `main` printed 45 `rust/folder-uses-links` findings when this move merged.
   The list needs a pass of its own.
-- The brief's 11 modules without a target hold.
-  The plan's third rule at line 780 gives them the source folder's line,
-  which names no file of theirs,
-  so a round places them by what they serve.
+- The eleven modules with no recorded target now have rows in `layout-placement/decided/native__policy.json`,
+  and the two test helpers among them go with the engine,
+  not with the built-in checks.
