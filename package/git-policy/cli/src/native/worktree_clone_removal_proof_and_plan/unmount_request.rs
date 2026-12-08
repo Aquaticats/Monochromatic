@@ -28,6 +28,7 @@
 //! ```
 
 use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::the_zfs_kernel_gate::LiveGate;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::{
     MountIntent,
     MountOperation,
@@ -47,7 +48,6 @@ use crate::worktree_clone_mount_protocol::mount_request_wait::{
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_unmount::staging_calls::BOOT_ID_PATH;
-use crate::zfs_compatibility_gate::LiveGate;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::time::Duration;
 

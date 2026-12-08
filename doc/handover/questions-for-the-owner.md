@@ -127,6 +127,47 @@ All are in `doc/planning/cli-git-source-layout-target-tree.md` unless another pa
   as the rule for an operational failure says;
   no README of a shadow tool states what a sibling prints.
 
+Added at 2026-12-07T23:31:41-05:00,
+the later part of the same night:
+
+- Five questions of the round that wrote round 5's briefs
+  (section "Round 5's rest:
+  five questions of the round that wrote its briefs,
+  decided,
+  and the rows measured").
+  Three placement rows moved to the library that reads each,
+  each measured against the split command's list before and after;
+  one row was moved,
+  measured worse and put back.
+- The byte tests of round 8 run once the removal of re-exports has merged,
+  and do not wait for the folder move
+  (the same section on round 8,
+  its fourth decision).
+  The plan's order put them after the move so that the rewrite is written once;
+  a tool that renames a file with its body keeps that true either way.
+- The split command's reading of a file's placement is mended in three rounds that run side by side,
+  each with a unit test file of its own:
+  a file that was moved and renamed is read as placed by the row that sent it there,
+  and the rows stay as the record of the move.
+- The red of the fault sweeps
+  ("1 of N kills left the repository unrecovered")
+  is read as a fault of the test's last assertion and not as a loss in the wrapper:
+  the assertion counts files that Git's own packing leaves when it is killed
+  (`package/git-policy/cli/doc/the-fault-sweeps-unrecovered-red-is-a-count-of-gits-own-temporary-pack-files-read-from-the-logs-and-five-probes-2026-12-07.md`).
+  A round mends the read and keeps it failing on every leftover the wrapper owns.
+  The wrapper does not sweep Git's temporary pack files:
+  no run has met a cost from them.
+- Outside the split:
+  two rounds of the shadow tools were merged over a hold of their reader,
+  each for comment or page sentences the session then mends by hand
+  (`cargo-shadow`:
+  two comments in `src/verify.rs` that say a failed read of the base refuses the run,
+  where the install warns and runs;
+  `search-shadow`:
+  two sentences that still say what a sibling prints);
+  `pnpm-shadow` gets no release now,
+  because `main` holds only comment and page changes past its newest tag.
+
 ## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
 
 This is a choice the coordinating session made itself,

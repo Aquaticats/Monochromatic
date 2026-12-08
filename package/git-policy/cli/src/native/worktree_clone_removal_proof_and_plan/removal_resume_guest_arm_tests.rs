@@ -37,6 +37,7 @@
 //! test('the removal resume guest arms', () => { /* plan, bookmark, no force, one, two */ });
 //! ```
 
+use crate::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
 use crate::worktree_clone_mount_protocol::clone_mount_intent_write::CloneIntentWriter;
@@ -68,7 +69,6 @@ use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
 };
-use crate::zfs_compatibility_gate::gate_verdict::LiveGate;
 use std::cell::Cell;
 use std::path::{
     Path,
