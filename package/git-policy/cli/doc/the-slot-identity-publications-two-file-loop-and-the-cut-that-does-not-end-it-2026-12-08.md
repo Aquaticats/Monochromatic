@@ -5,6 +5,14 @@ Measured by one round of task 998 on 2026-12-08,
 on `main` at `e843becc3f` and then on that round's branch.
 The owner declares completion.
 
+Two paths below are the reading's own.
+They are the paths the crate's `src` folder held when it was read,
+and `native/worktree_clone_mount/...` stands for `worktree_clone_mount/...`
+since the level `native/` left the crate's sources at `9741d0e94d`,
+2026-12-08T06:06:18-05:00.
+The quotations keep their text,
+because they are the command's own output.
+
 ## The loop
 
 `mise run //package/git-policy/cli:split:loops` printed it on `main` at `e843becc3f`:
@@ -39,6 +47,10 @@ smaller:
 loops between files: 12 of two or more, holding 103 of the 2572 release files
   file loop 12: 2 files and 3 uses; native/worktree_clone_mount/slot_identity_store_publication.rs, native/worktree_clone_mount/slot_identity_store_publication_one_winner.rs
 ```
+
+The two files are the ones above,
+read while the level `native/` stood,
+and they stand at `worktree_clone_mount/` now.
 
 The reason is what the two names carry with them.
 `link_or_rename` calls `publish_by_the_rename` and `lose_the_race`,
