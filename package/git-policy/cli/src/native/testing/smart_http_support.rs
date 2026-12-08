@@ -51,6 +51,18 @@ use std::sync::atomic::{
 };
 use std::thread::JoinHandle;
 
+/// How long one `git http-backend` request of this server may run before it is given up on.
+/// Why four times `FIXTURE_GIT_BOUND`:
+///  this window is the control's own stand-in and never the code's promise,
+///  so it is stated as a multiple of the bound the crate owes:
+///  the longest a control makes a backend stay silent is 65 s
+///  (`FORMER_LOW_SPEED_SECONDS` plus `PAST_THE_CUTOFF` in `push/push_slow_server_tests.rs`,
+///  the control that proves a push waits past the low-speed cutoff),
+///  and four times sixty is more than three times that silence and still under the harness's own five minutes,
+///  so a backend that never answers fails this control by name before the harness ends the run.
+const A_REQUEST_IS_GIVEN_UP_AT: std::time::Duration =
+    std::time::Duration::from_secs(FIXTURE_GIT_BOUND.as_secs() * 4);
+
 /// A running server:
 /// the port it listens on,
 /// and the thread that accepts.
@@ -227,8 +239,8 @@ fn serve(
     }
     // What:
     //  the backend is one query of real Git, so it goes through `real_git_within`: the request's body is written on a
-    //  thread of the helper's own, both its pipes are drained beside it, and `FIXTURE_GIT_BOUND` ends a backend that
-    //  never answers.
+    //  thread of the helper's own, both its pipes are drained beside it, and `A_REQUEST_IS_GIVEN_UP_AT` ends a backend
+    //  that never answers.
     // Why not `spawn_owned` and `wait_with_output`:
     //  that wait had no end, so one request the hidden Git never finished held the server's thread for ever, and the
     //  helper's own start already owns the query's process group.
@@ -239,7 +251,7 @@ fn serve(
         environment.as_slice(),
         words.as_slice(),
         Some(body.as_slice()),
-        FIXTURE_GIT_BOUND,
+        A_REQUEST_IS_GIVEN_UP_AT,
     );
     if answer.ending != QueryEnding::Itself || answer.held_open {
         // The request the client made gets no answer, as a backend that ended at its bound answered none.
