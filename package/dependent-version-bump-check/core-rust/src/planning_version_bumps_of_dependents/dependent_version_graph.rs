@@ -32,7 +32,7 @@
 /// ```ts
 /// import { patchBumpVersion } from './dependent_version_release.ts';
 /// ```
-use crate::dependent_version::dependent_version_release::{
+use crate::planning_version_bumps_of_dependents::dependent_version_release::{
     ReleaseBump,
     UnsupportedVersion,
     patch_bump_version,
@@ -106,7 +106,7 @@ pub struct PlannedBump {
 /// ```ts
 /// function transitiveDependentNames({ manifests, bumpedNames }): Set<string>;
 /// ```
-pub fn transitive_dependent_names(
+pub(crate) fn transitive_dependent_names(
     nodes: &[WorkspaceNode],
     bumped_names: &[String],
 ) -> HashSet<String> {
@@ -154,7 +154,7 @@ pub fn transitive_dependent_names(
 /// ```ts
 /// const byName = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 /// ```
-pub fn utf16_order(
+pub(crate) fn utf16_order(
     left: &str,
     right: &str,
 ) -> std::cmp::Ordering {

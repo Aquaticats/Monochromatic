@@ -1341,6 +1341,52 @@ under the section named.
   The wait for a child the kernel still holds after a kill is up to one grace of 5 s longer since `15ed7db42f`.
   A reader's substitution took every double colon out of the merge lanes' shared ledger;
   each merge's text also stands in its merge commit and its digest entry.
+- Recorded at 2026-12-08T15:03:51-05:00:
+  a round that changes only test files that stand alone owes the compile checks,
+  the source guards and its own modules' tests,
+  and not the two whole suites.
+  Its reader shows that nothing else uses the file,
+  that it starts no process and waits on nothing,
+  and that no release file changed.
+- The session ran the driver's install of the plugin rebuild unit after the swap cap merged (`5519f2a999`).
+  The install wrote the new file,
+  could not make the user manager let go of its older copy,
+  and left the watch that rebuilds Pi's plugins stopped.
+  The session started the watch again by hand two minutes later,
+  with the manager's older words,
+  and queued a round so that an install never ends with the watch stopped.
+  The new words take effect when the manager next reads its files;
+  the session runs no reload.
+- A scope that a round makes for a build sits beside the run's unit,
+  so the unit's swap cap does not reach it.
+  The session queued a round that makes the rounds' instructions name the swap cap for scopes too.
+  The same round corrects the incident's figures:
+  the session's brief had called the daemon's byte counts GiB,
+  and the machine's swap is 189.7 GiB.
+- The tracing round stopped merging when the mended diagnostic test landed first (`44c763b158`):
+  both rounds had appended a test at one place of one file.
+  A test file is not a list,
+  so no reader resolves it.
+  The round's third run makes the merge and the six runs,
+  and a second reader reads the rest of the round meanwhile and makes no merge.
+- The round that bounds 47 test waits was sent back once for the whole runs it had left out.
+  Its whole library run then read two reds in files it did not change:
+  the diagnostic test that `main` has since mended,
+  and a push progress test that passes alone.
+  The session ruled both no hold if the reader shows that no changed line stands on either test's path.
+- One read-only round finds the cause of every other test that was red in a whole run today,
+  and writes one brief per cause.
+  The session's count at 11:58 holds at most 65 such red logs in 459 whole runs,
+  outside the families and tests that have their own work.
+  Two of those tests have briefs already:
+  the CPU counters control and the hand-over control.
+- The follow-up of the rented machine tool gave the release gate's destroy the round's destroy,
+  beyond the cheaper option its brief offered.
+  Its reader looks up whether a gate's machine name can share a round's prefix before it merges.
+- Two things about the mended diagnostic test are stated and get no round.
+  Its 250 ms is one deadline for the whole wait,
+  and the kept runs took 0.062 to 0.084 s.
+  No deterministic control guards the write of the original two-line child.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
