@@ -1,4 +1,5 @@
-This tip holds `main`'s `891e22984d`, which carries `9741d0e94d` (the level `native/` leaves the crate's sources) and four rounds after it.
+This tip holds `main`'s `7c71cbd5b0`,
+which carries `9741d0e94d` (the level `native/` leaves the crate's sources) and five rounds after it.
 
 # The three `service_pruned` controls stage a removal the landing really meets
 
@@ -11,22 +12,24 @@ this round checked what is written below and nothing beyond it.
   branch `fix/git-policy-cli-the-three-service-pruned-controls-name-a-state-the-landing-really-meets-and-pass-in-a-whole-run`.
 - The work rests on `main`'s `c7f8671769`,
   which the branch was fast-forwarded to with `git merge origin/main` before the first edit.
-  It merges `origin/main` four times after that:
+  It merges `origin/main` five times after that:
   `b1452d0dff` of `e9ac8bf2e3`,
   `c110b8cab9` of `f01451a054`,
   which brought no file of `package/git-policy/cli/src` at all,
-  and `f5cf8010d9` of `891e22984d`,
-  which carries `9741d0e94d` and the level lift (§10).
+  `f5cf8010d9` of `891e22984d`,
+  which carries `9741d0e94d` and the level lift,
+  and `116715f77b` of `7c71cbd5b0` (§10).
 - The rented machines of the round stood under its own prefix,
   they are destroyed (§9),
   and no file of this branch names any of them:
-  a log this page cites, whose file name begins with the label the round gave its machines, is written here as `keep/*-<the rest of its name>`.
+  a log this page cites,
+  whose file name begins with the label the round gave its machines,
+  is written here as `keep/*-<the rest of its name>`.
 - Every log named here is the round's own,
   kept whole in its scratch folder's `keep/`.
 - Every path this page spells with the level `src/native/` is where the file stood when the line was measured or written:
   `main`'s `9741d0e94d` (2026-12-08T06:06:18-05:00) took that level out of the crate's sources,
-  so `src/native/<folder>/<file>` stands at `src/<folder>/<file>` now
-  (for example `src/native/binary/binary_service_pruned_tests.rs` is `src/binary/binary_service_pruned_tests.rs`).
+  so `src/native/<folder>/<file>` stands at `src/<folder>/<file>` now (for example `src/native/binary/binary_service_pruned_tests.rs` is `src/binary/binary_service_pruned_tests.rs`).
   The lines that quote a log or a state measured before the move keep their text (§10).
 
 ## 1. The state on `main`, and the module run that was red for it
@@ -151,11 +154,13 @@ What that says:
 - the object is in a **pack**,
   the one pack under `.git/objects/pack`,
   written before the marker.
-  The preparation writes the blobs of the paths an explicit-path commit names into the commit's own pack (`src/commit/commit_index_named_worktree_entries.rs` now, `src/native/commit/…` before the move,
+  The preparation writes the blobs of the paths an explicit-path commit names into the commit's own pack (`src/commit/commit_index_named_worktree_entries.rs` now,
+  `src/native/commit/…` before the move,
   `write_named_worktree_entries`,
   which builds `commit_objects_pack::Pack::new(objects, format)` and writes it before publishing the index that names those blobs).
   That write came with `ab502e1da9` (2026-12-07T08:28:09-05:00),
-  "the staged worktree bytes go into one pack, deflated in parallel",
+  "the staged worktree bytes go into one pack,
+  deflated in parallel",
   which adds `commit_objects_pack.rs` and the call that writes the pack before the index is published;
   `314b2d79aa` (2026-12-07T10:39:54-05:00) then changed that call to `Pack::new`,
   so the commit's own pack takes a pass's corrected bytes too.
@@ -244,6 +249,8 @@ $ mise run //package/git-policy/cli:native:rented:test:binary -- <the round's la
     the content the commit prepared, 459bb10b47f343afe765c37e16e4f20574626bed, is still in the repository, so this control staged no loss
 ```
 
+The assertion those three lines carry is `assert!(!content_is_stored(&case, case.blob.as_str()), "the content the commit prepared, {}, is still in the repository, so this control staged no loss", case.blob);`,
+which prints the object's name where the log above shows it.
 The three `assert!(` lines of that tree were 347,
 377 and 437,
 which is where the red log's panics stand.
@@ -404,8 +411,7 @@ Outside test files this round added **no** line and removed **no** line:
 `git diff --stat 4e43eff366..HEAD` names only `binary_service_pruned_tests.rs` and `binary_service_pruned_fixture_and_assertions_tests.rs`,
 both `_tests.rs` sidecars,
 and the page of this report.
-No file under `src/landing/` changed
-(`src/native/landing/` when the round began and `src/landing/` after `main`'s `9741d0e94d`).
+No file under `src/landing/` changed (`src/native/landing/` when the round began and `src/landing/` after `main`'s `9741d0e94d`).
 States whose code was cut:
 **none**.
 
@@ -428,8 +434,7 @@ so the two shapes no longer repeat the wait and the release.
 
 ## 7. Every file touched, and why
 
-- `package/git-policy/cli/src/binary/binary_service_pruned_tests.rs`
-  (`src/native/binary/…` when the round began):
+- `package/git-policy/cli/src/binary/binary_service_pruned_tests.rs` (`src/native/binary/…` when the round began):
   the three controls stage their loss with a pruning cleanup,
   each asserts its own premise before the plain failure,
   and the fixture and the assertion move to the sibling file so both stay inside the code-line budget.
@@ -447,8 +452,8 @@ so the two shapes no longer repeat the wait and the release.
 - `package/git-policy/cli/doc/the-three-service-pruned-controls-stage-a-removal-the-landing-really-meets-2026-12-08.md` (this page).
 
 - `package/git-policy/cli/src/binary/binary_tests.rs`:
-  the doc line above `#[path = "binary_service_pruned_tests.rs"] mod service_pruned;`
-  no longer says the commit is prepared again once (§8, §10).
+  the doc line above `#[path = "binary_service_pruned_tests.rs"] mod service_pruned;` no longer says the commit is prepared again once (§8,
+  §10).
 
 No other file changed.
 `src/landing/service_pruned.rs` and `src/landing/service_land_attempt_reads.rs`,
@@ -460,30 +465,43 @@ not the landing's question.
 Commits,
 in order:
 
-- `b91de51238`: the three controls' premise assertion,
+- `b91de51238`:
+  the three controls' premise assertion,
   red at its own line with the loose-file removal still in place;
-- `ae69e61000`: the pruning cleanup,
+- `ae69e61000`:
+  the pruning cleanup,
   the split of the fixture and assertion into the sibling file,
   green;
-- `c20f11c013` (2026-12-08T02:42:16-05:00): the merge of `origin/main`'s `4e43eff366`,
+- `c20f11c013` (2026-12-08T02:42:16-05:00):
+  the merge of `origin/main`'s `4e43eff366`,
   which brought nothing into these files;
-- `0298649184`: the constant the pruning arm reads,
+- `0298649184`:
+  the constant the pruning arm reads,
   which `clippy -D warnings` had called an unused import;
-- `6a5515af3e`: the doc lines' breaks where the repository's linter wants them;
-- `7f5e1e963f`: the reftable arm back in `main`'s own body,
+- `6a5515af3e`:
+  the doc lines' breaks where the repository's linter wants them;
+- `7f5e1e963f`:
+  the reftable arm back in `main`'s own body,
   which this round had switched to the pruning cleanup before it read the brief's rule that the module's other three controls do not change;
-- `b1452d0dff`: the merge of `origin/main`'s `e9ac8bf2e3`,
+- `b1452d0dff`:
+  the merge of `origin/main`'s `e9ac8bf2e3`,
   which brought nothing into these files (it split `commit_index_named_worktree_entries.rs` and added three `source_guard` files);
-- `f5cf8010d9`: the merge of `origin/main`'s `891e22984d`,
-  which carries `9741d0e94d` and the level lift, with the one file-location conflict resolved by hand (§10);
-- `08b8452558`: the module doc names its sibling file aright, and the doc above `mod service_pruned` stops saying the commit is prepared again. BOTH ARE FROM THE FIRST READ.
+- `f5cf8010d9`:
+  the merge of `origin/main`'s `891e22984d`,
+  which carries `9741d0e94d` and the level lift,
+  with the one file-location conflict resolved by hand (§10);
+- `08b8452558`:
+  the module doc names its sibling file aright,
+  and the doc above `mod service_pruned` stops saying the commit is prepared again.
+  BOTH ARE FROM THE FIRST READ.
   The last two are from the first read and this resume.
 
 ## 8. What the records say now, and what was not verified
 
 `SPEC.md` used to say the wrapper prepares the commit once more,
 and the code and the controls say it does not.
-The two passages, as they stood when this round measured the state (quoted from `main`'s `c7f8671769`):
+The two passages,
+as they stood when this round measured the state (quoted from `main`'s `c7f8671769`):
 
 - `SPEC.md` lines 23082 to 23086:
   "A `git gc --prune=now` between preparation and landing can remove such an object:
@@ -499,11 +517,12 @@ The two passages, as they stood when this round measured the state (quoted from 
 The session mended both in `81782cdcf0` (2026-12-08T06:34:19-05:00),
 which this branch holds through its merge of `origin/main`'s `7c71cbd5b0`.
 They now read:
-`and the commit ends with a plain message that says what happened and what to do. The wrapper does not prepare the commit again: the bytes the command captured are what is gone, and reading the worktree again would commit whatever it holds by then.`
-and,
-after "a missing one answers that the content is unavailable, and the commit ends with a plain message;",
-`the wrapper does not prepare the commit again.`
-So the specification, the code and the controls agree now, and nothing of that question is left open.
+they now carry the same claim as `service_pruned.rs`:
+`The wrapper does not prepare the commit again` (the first passage),
+and `the wrapper does not prepare the commit again` (the second).
+So the specification,
+the code and the controls agree now,
+and nothing of that question is left open.
 
 What holds,
 and what this change leaves standing,
@@ -525,9 +544,9 @@ because a file whose assertion says the commit was not prepared again cannot say
 No place carries the sentence that no longer holds any more:
 `SPEC.md` was the session's to mend and is mended (`81782cdcf0`).
 The other place the first read named,
-the doc line above `#[path = "binary_service_pruned_tests.rs"] mod service_pruned;` in
-`package/git-policy/cli/src/binary/binary_tests.rs`,
-read "prepared again once, then a plain failure";
+the doc line above `#[path = "binary_service_pruned_tests.rs"] mod service_pruned;` in `package/git-policy/cli/src/binary/binary_tests.rs`,
+read "prepared again once,
+then a plain failure";
 the session ruled that this round makes that one-line fix,
 since it is the round's own subject and the file renames cleanly,
 and `08b8452558` makes it (§10).
@@ -617,3 +636,221 @@ which the brief did not spell out:
 - The only `native-rented-machine` calls alive at the end belonged to other rounds,
   whose machine labels this page does not write because those machines stand;
   this round touched none of them.
+
+## 10. The resume: the level lift, the first read's bar, and the runs at the merged tip
+
+This section is the report of the run this page's round was resumed by (`2026-12-08`,
+the note of the coordinating session),
+and it says what that run did for each item of the note,
+with every check's result by name.
+
+### The merge of the level lift
+
+`git merge origin/main` met exactly one conflict,
+of the kind the first read predicted:
+the sibling this round added inside `src/native/binary/` came out as
+
+```text
+CONFLICT (file location): package/git-policy/cli/src/native/binary/binary_service_pruned_fixture_and_assertions_tests.rs added in HEAD inside a directory that was renamed in origin/main, suggesting it should perhaps be moved to package/git-policy/cli/src/binary/binary_service_pruned_fixture_and_assertions_tests.rs.
+```
+
+Resolved by taking that path,
+with `git add` on it:
+the sibling stands at `src/binary/`,
+the old path is gone from the index and from the checkout,
+`git ls-files package/git-policy/cli/src/native` prints nothing,
+and the `#[path]` line in `binary_service_pruned_tests.rs` names a bare sibling file and stands unchanged.
+No other file of this round met a conflict,
+and both files are declared:
+`binary_tests.rs` names the controls file by `#[path]`,
+and the controls file names the sibling the same way.
+The commit is `f5cf8010d9` of `origin/main`'s `891e22984d`,
+and `116715f77b` of `7c71cbd5b0` merges the five commits `main` made after it;
+`git diff --name-only 08b8452558..116715f77b -- package/git-policy/cli/src` prints nothing,
+so no file of this crate's sources moved under the runs below.
+
+### The first read's bar, item by item
+
+1. **The one file Git puts one level up**:
+   resolved as above,
+   and the tree compiles and its targets ran (§the runs).
+2. **The whole library target once at the final tip**:
+   run,
+   `12585 tests run: 12585 passed (1 slow), 61 skipped`.
+3. **The format check's exit**:
+   `mise run //package/git-policy/cli:format:rust -- --check` exits 0 and prints nothing.
+4. **The six runs at that commit**:
+   all six are in `keep/`,
+   each with `git rev-parse HEAD` as its first line and its exit status as its last (the section below names each file and its line).
+5. **The module doc's file name**:
+   mended in `08b8452558`;
+   it names `binary_service_pruned_fixture_and_assertions_tests.rs`,
+   which is the file that holds it.
+6. **The doc above `mod service_pruned`** (ruled to this round):
+   mended in `08b8452558`.
+   It read "prepared again once,
+   then a plain failure" and now reads "not prepared again,
+   and then a plain failure that says what happened",
+   which is what `landing/service_pruned.rs` lines 32 to 35 and the controls' `removed == vec![true]` say.
+7. **The page's five corrections**:
+   all five are in `08bebd4ee9`.
+   The commit that first wrote the staged worktree bytes into a pack is `ab502e1da9` (2026-12-07T08:28:09-05:00) and `314b2d79aa` only changed that call to `Pack::new`;
+   the seven dashes of the commit list are colons;
+   the premise assertion's lines in the red log are 347,
+   377 and 437;
+   the task the module run names is `//package/git-policy/cli:native:rented:test:binary`;
+   and no file of this branch names a rented machine:
+   the commands' machine word is a placeholder,
+   and a log this page cites is written `keep/*-<the rest of its name>`,
+   because the file's own name begins with the label the round gave its machines.
+   This run's own logs are named `keep/resume-*` and carry no label at all.
+
+The session's own item,
+`SPEC.md` lines 23084 and 23226,
+is mended by the session in `81782cdcf0` (2026-12-08T06:34:19-05:00),
+which this tip holds through `116715f77b`;
+§8 records both texts.
+
+### The runs at `08b8452558`, the resume's last commit that changes Rust
+
+Each line is the log's own,
+and every log is in the round's `keep/` folder with `git rev-parse HEAD` first and the exit status last.
+
+- `cargo check` for every target,
+  `native:rented:check`:
+  the log is `keep/resume-01-check-all-targets-08b84525580efa0db8c64acc58855d771c828a72.log`,
+  it ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 51.95s` after checking the fuzz sidecar,
+  holds no rustc warning (its nine `warning` lines are the preparation's own Git and OpenSSH builds),
+  exit 0.
+- `clippy` for every target with warnings denied,
+  `native:rented:clippy`:
+  `keep/resume-03-clippy-all-targets-08b84525580efa0db8c64acc58855d771c828a72.log`,
+  ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 1m 39s`,
+  not one `warning` line,
+  exit 0.
+- the format check,
+  `format:rust -- --check`:
+  `keep/resume-02-format-check-08b84525580efa0db8c64acc58855d771c828a72.log`,
+  `cargo fmt --check` printed nothing,
+  exit 0.
+- the whole library target,
+  `native:rented:test` with no filter:
+  `keep/resume-04-whole-library-target-08b84525580efa0db8c64acc58855d771c828a72.log`,
+  `Summary [ 274.377s] 12585 tests run: 12585 passed (1 slow), 61 skipped`,
+  no FAIL line,
+  exit 0.
+- the whole `source_guard` module,
+  `native:rented:test -- '<the round's label>' 'source_guard::'`:
+  `keep/resume-05-source-guard-module-08b84525580efa0db8c64acc58855d771c828a72.log`,
+  `Summary [ 23.387s] 290 tests run: 290 passed, 12356 skipped`,
+  290 PASS lines,
+  exit 0.
+- the executable's test target,
+  whole,
+  `native:rented:test:binary` with no filter:
+  `keep/resume-06-whole-binary-target-08b84525580efa0db8c64acc58855d771c828a72.log`,
+  `Summary [ 334.653s] 1557 tests run: 1555 passed (5 slow), 2 failed, 4 skipped`,
+  exit 100.
+  Its two FAIL lines by name,
+  both of the family the note classes as `main`'s own:
+  - `fault_trace::a_service_killed_at_each_rename_leaves_a_recoverable_repository`,
+    panicking at `src/binary/binary_fault_trace_tests.rs:702:5` with `2 of 12 kills left the repository unrecovered (rename count 12)` and `size-garbage: 1` over Git's own `.tmp-…-pack-…` files;
+  - `fault_trace::a_service_killed_at_each_unlink_leaves_a_recoverable_repository`,
+    the same verdict.
+
+  The six `service_pruned::` PASS lines by name:
+  - `service_pruned::a_blob_removed_below_an_amended_tree_fails_plainly_where_the_reader_declines` (1138 of 1557);
+  - `service_pruned::a_commit_git_builds_that_a_prune_removed_fails_plainly_where_the_reader_declines` (1140);
+  - `service_pruned::content_removed_before_landing_fails_plainly_in_a_reftable_repository` (1141);
+  - `service_pruned::content_removed_before_landing_fails_plainly_beside_a_replace_ref` (1142);
+  - `service_pruned::content_removed_before_landing_fails_plainly_without_reading_the_worktree_again` (1144);
+  - `service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again` (1145).
+
+  No other FAIL line stands in that log,
+  and no `service_pruned` FAIL.
+  The two `fault_trace` members carry no file of this round;
+  their verdict is the `garbage` count over Git's own temporary pack files,
+  which the note lists among `main`'s own reds.
+
+### `split:left` and `split:loops`, once on each arm, each alone in its own capped scope
+
+The tip is `08bebd4ee9`;
+the other arm is `origin/main`'s `7c71cbd5b0` read in a worktree of its own at `.claude/worktrees/pi-three-service-pruned-main-arm-891e22984d`,
+each command run in its own checkout so that both print their paths the same way.
+
+`split:left` exits 1 on both arms ("thirteen rounds:
+3 read done,
+10 not done").
+Seven of its fourteen lines differ,
+and every difference is one of two read counts,
+by exactly the round's one new sidecar file:
+
+```text
+tip   round 1 split-single-item-moves: done (read 4574 source files; every one of the 5 named changes of step 2 is in the code)
+main  round 1 split-single-item-moves: done (read 4573 source files; every one of the 5 named changes of step 2 is in the code)
+tip   round 2 split-oversized-files: not done (read 4574 source files; 19 files are over the code-line budget, and the linter exited 2 with 1 processing failure: src/health/doctor.rs, src/health/doctor_filesystem.rs, src/health/doctor_zfs_route/mod.rs, ...)
+main  round 2 split-oversized-files: not done (read 4573 source files; 19 files are over the code-line budget, and the linter exited 2 with 1 processing failure: src/health/doctor.rs, src/health/doctor_filesystem.rs, src/health/doctor_zfs_route/mod.rs, ...)
+tip   round 4 split-call-changes: done (read 4574 source files; 4 call shapes are declared; the after-stop action is a parameter shape this reading cannot name)
+main  round 4 split-call-changes: done (read 4573 source files; 4 call shapes are declared; the after-stop action is a parameter shape this reading cannot name)
+tip   round 6 split-flat-re-exports: not done (read 4574 source files; 319 re-export lines in 138 files stand outside an index file)
+main  round 6 split-flat-re-exports: not done (read 4573 source files; 319 re-export lines in 138 files stand outside an index file)
+tip   round 7 split-group-into-folders: not done (read 2702 files; 2642 of 2702 release files stand at another path ... 1792 sidecars were read ...)
+main  round 7 split-group-into-folders: not done (read 2702 files; 2642 of 2702 release files stand at another path ... 1791 sidecars were read ...)
+tip   round 8 split-byte-tests: not done (read 4574 source files; 104 declarations of a byte test stand in 81 files; ...)
+main  round 8 split-byte-tests: not done (read 4573 source files; 104 declarations of a byte test stand in 81 files; ...)
+tip   round 12 split-test-waits-<folder>: not done (read 4781 files; 771 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt)
+main  round 12 split-test-waits-<folder>: not done (read 4780 files; 771 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt)
+```
+
+Why:
+the round's new file is a `_tests.rs` sidecar declared by `#[path]`,
+so it is one more source file for rounds 1,
+2,
+4,
+6 and 8,
+one more sidecar of an existing subject for round 7,
+and one more file under `src` for round 12.
+Every count that is a finding is equal on the two arms,
+and none rises:
+19 files over the code-line budget,
+319 re-export lines in 138 files,
+2642 of 2702 release files,
+771 unbounded waits,
+5 and 6 entries read,
+3 read done and 10 not done.
+The whole outputs are `split-left-tip-08bebd4ee9.out` and `split-left-main-arm-7c71cbd5b0.out` in the round's scratch folder.
+
+`split:loops` exits 1 on both arms and its two outputs are 2830 lines each,
+of which exactly one differs:
+
+```text
+tip   read 4574 source files: 2575 the build compiles and 1999 only a test-gated declaration reaches
+main  read 4573 source files: 2575 the build compiles and 1998 only a test-gated declaration reaches
+```
+
+Every loop,
+pair and use line is byte-equal:
+105 pairs of target folders that use each other (77 ended by a loop between files,
+28 by a row),
+one folder loop of 110 folders,
+one group loop of 34 groups,
+12 file loops,
+29881 paths and 24723 followed uses,
+and the same 8 uses it cannot follow.
+The round's file adds itself and no use.
+The whole outputs are `split-loops-tip-08bebd4ee9.out` and `split-loops-main-arm-7c71cbd5b0.out`.
+
+### What this resume did not verify
+
+- the two `fault_trace` reds were not re-run alone:
+  this page says only what the whole run's log shows,
+  and its verdict is the class the note names as `main`'s own;
+- the guest arms,
+  the ZFS controls and the container gate did not run:
+  none is this round's work;
+- the TypeScript checks of the package did not run:
+  this round changes no TypeScript,
+  and `split:left`,
+  `split:loops` and the planted-control tables it reads are the checks of the command it uses;
+- the tree the runs were taken on differs from the tip by `116715f77b`'s merge,
+  which changes no file of `package/git-policy/cli/src` (`git diff --name-only 08b8452558..116715f77b -- package/git-policy/cli/src` prints nothing) and no toolchain row the crate's compiler or linter comes from (the lock's diff moves only the two shadow tools and the workspace digest).
