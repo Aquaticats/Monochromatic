@@ -40,15 +40,21 @@ use crate::commit::scratch_step_programs_below::{
     credit_between_looks,
     seen_below,
 };
-use crate::commit::scratch_step_stall_decided_once::{
-    HeldProgram,
+use crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce;
+use crate::process::child_number_told_at_start::ChildNumber;
+use crate::process::process_tree::ProcessUse;
+/// What is decided about one step's ceiling,
+/// what a stand-aside is made of,
+/// why a step was waited for,
+/// the process the kernel is holding,
+/// and the three calls both enforcers make on that one decision.
+use crate::push::child_watch_step_bounds_and_errors::{
+    TheOneDecisionTwoEnforcersMake,
+    TheProgramTheKernelHolds,
     TheStall,
-    TheStallDecidedOnce,
     TheStallItWaitsThrough,
     WhyTheStepWasWaitedFor,
 };
-use crate::process::child_number_told_at_start::ChildNumber;
-use crate::process::process_tree::ProcessUse;
 use crate::push::wait_progress::{
     Cadence,
     Ticker,
@@ -276,7 +282,7 @@ pub(crate) fn watch_the_step(the_watch: TheWatch) {
         // What: The one decision this ceiling shares with the wait that owns the step.
         // Why:  Two enforcers of one ceiling must give one answer (`scratch_step_stall_decided_once.rs`),
         //       and the bound the person is told about is that answer's.
-        let decided: TheStall = the_stall.state();
+        let decided: TheStall = the_stall.what_is_decided();
         // What: The ceiling this look counts from.
         // Why:  A control may plant one, so the ceiling comes at the look it chose instead of a slept window;
         //       and a step the kernel holds runs under the bound it is waited for, not the one it reached.
@@ -341,11 +347,11 @@ pub(crate) fn watch_the_step(the_watch: TheWatch) {
             //       until the bound it is waited for comes,
             //       because reading a failed look as "not held" killed a held step (finding 1).
             //       The later bound is only a stand-aside when it really is later.
-            let mut decided_now: TheStall = the_stall.state();
+            let mut decided_now: TheStall = the_stall.what_is_decided();
             if let TheStall::Undecided = decided_now {
                 decided_now = if !the_later_bound_is_later {
                     let _claimed: bool = the_stall.the_usual_ceiling_ends_it();
-                    the_stall.state()
+                    the_stall.what_is_decided()
                 } else if look.is_none() {
                     if since_seen < stall_bound {
                         TheStall::Undecided
@@ -363,14 +369,16 @@ pub(crate) fn watch_the_step(the_watch: TheWatch) {
                         Some((found, used)) => the_stall.stand_aside(TheStallItWaitsThrough {
                             stood_aside_after: waited,
                             bound: stall_bound,
-                            why: WhyTheStepWasWaitedFor::TheKernelHeldIt(HeldProgram {
-                                number: *found,
-                                name: used.name.clone(),
-                            }),
+                            why: WhyTheStepWasWaitedFor::TheKernelHeldIt(
+                                TheProgramTheKernelHolds {
+                                    number: *found,
+                                    name: used.name.clone(),
+                                },
+                            ),
                         }),
                         None => {
                             let _claimed: bool = the_stall.the_usual_ceiling_ends_it();
-                            the_stall.state()
+                            the_stall.what_is_decided()
                         }
                     }
                 };

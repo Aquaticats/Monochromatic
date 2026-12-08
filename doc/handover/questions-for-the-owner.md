@@ -292,6 +292,10 @@ under the section named.
   so moving it inside the crate first writes it twice.
   The test-folders library is lifted first,
   from the files where they stand.
+- The version-bump library is lifted beside the test-folders library and not after it
+  (section "The version-bump library is lifted beside the test-folders library").
+  None of its 31 files names a test helper,
+  so nothing of that library is needed for it.
 - The removal of re-exports,
   the largest round of the split,
   was merged over two holds of its reader
@@ -312,6 +316,38 @@ under the section named.
   (section "Round 7:
   two placements of test files the records named no place for"),
   with the new folder name listed in the subsection on the names of the folders.
+- The untangling of the loops starts with thirteen rounds side by side
+  (section "The untangling's first wave:
+  one round on rows and twelve on loops,
+  side by side").
+  One round changes the target folder of up to 110 files so that 33 pairs of folders stop using each other,
+  and its list of moved and declined files comes to this page when it has merged.
+  Twelve rounds each cut one loop between files.
+  A chain that had nine of them run one after another over one shared list was taken out.
+- The `native` level of the crate's source tree goes with the third round of the tool that moves folders,
+  about five thousand renames,
+  and that merge is held until the split's command reads the tree without the level
+  (section "The `native` level leaves the tree with the tool's third round,
+  and its merge waits for the commands to read that").
+  On that round's branch the command read 494 files as having no placement.
+- Round 12 runs now
+  (section "Round 12 runs now:
+  the test waits do not wait for the move of every folder nor for the lifts").
+  Its fifteen briefs were set to start after the move of every folder and two lifts,
+  seven of them one after another.
+  The brief that cuts the ledger by folder runs now;
+  the fourteen that pay the waits start side by side when it has merged,
+  on the helpers at the paths they have today;
+  each lift rewrites those callers as it does every other.
+- What the split's command reads once a library has left the crate
+  (section "What the split's command reads once a library has left the crate").
+  As built the command could not reach exit 0 after the lifts,
+  and four briefs mend that.
+  Beyond them:
+  each line that counts a kind of defect reads the lifted packages too;
+  each lifted package gets the two layout rules with allow lists of its own;
+  the one ledger of unbounded test waits stays in the program and reads the packages;
+  and round 11 also reads that each lifted file stands at the path its placement names.
 - One line of a commit message,
   which quotes a Rust path that the branch scan reads as a network address,
   was excused by name so that the command printing the loops could merge;
@@ -371,7 +407,7 @@ The fourteen written:
   disposable repositories,
   a copied program,
   a guard that ends a command which stops making progress,
-  a stand-in for the background commit program,
+  a stand-in for the per-person service manager that starts background programs,
   and the fixtures for tests that run inside a throwaway machine.
 - `cli/the_real_git_and_the_stand_ins_a_control_starts`:
   The real Git a control starts,
@@ -404,6 +440,15 @@ The fourteen written:
   Talks to the per-person service manager that starts and stops background programs,
   over the channel those programs use to call each other,
   naming the calls it makes and the errors it answers with.
+
+One of the fourteen was mended by the session after the merge,
+at 2026-12-08T01:47:29-05:00,
+on the merge owner's correction:
+the sentence of `cli/the_fixtures_and_controls_a_test_of_the_built_program_uses` named a stand-in for the background commit program,
+and the files placed in that folder hold a stand-in for the per-person service manager
+(`binary_fault_run_a_stand_in_for_the_manager.rs`),
+while the fixture starts the real commit service.
+The sentence stands above as mended.
 
 The three mended,
 each with the sentence it replaced:

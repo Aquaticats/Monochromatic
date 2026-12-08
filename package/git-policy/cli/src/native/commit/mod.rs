@@ -157,6 +157,14 @@
 //! - `commit_objects_pack.rs`:
 //!   the one pack file a commit's staged worktree bytes are written into, and its index,
 //!   so the entries naming them are ones `git write-tree` accepts.
+//! - `commit_index_named_worktree_entries_plain_files.rs`:
+//!   the named worktree files this route stages as plain files:
+//!   one file's bytes and the stat data the index records,
+//!   the modes and the bound that read follows,
+//!   and the index entry the file is written as.
+//! - `commit_index_named_worktree_entries_paths_git_would_rewrite.rs`:
+//!   the named paths Git itself would store as other bytes than the worktree holds,
+//!   asked of Git in one start.
 //! - `commit_index_named_worktree_entries.rs`:
 //!   the named worktree files an explicit-path commit writes into its private index in process,
 //!   each with the object name and the bytes the policies then read,
@@ -294,6 +302,10 @@
 //! - `scratch_step_stop_record.rs`:
 //!   the record of one stop of the scratch `git commit`,
 //!   taken whole from the enforcer of its ceiling that ended the step.
+//! - `commit_preparation_ceiling_duty.rs`:
+//!   the duty one native commit hands the wait that owns its step:
+//!   the spot the step's number is published into,
+//!   and its ceiling with everything that wait is told.
 //! - `commit_preparation.rs`:
 //!   native `git commit` in the shadow,
 //!   the prepared commit read back and `prepared.json`.
@@ -358,6 +370,14 @@ pub mod commit_staged_deletions;
 /// read in process,
 /// so the staged-deletion question and the staged-additions question start no Git over a long list of names.
 pub mod commit_index_entries_at_named_paths;
+
+/// The named worktree files this route stages as plain files,
+/// with the stat data and the index entry each one is written as.
+pub mod commit_index_named_worktree_entries_plain_files;
+
+/// The named paths Git itself would store as other bytes than the worktree holds,
+/// asked of Git in one start.
+pub mod commit_index_named_worktree_entries_paths_git_would_rewrite;
 
 /// The named worktree files an explicit-path commit writes into its private index in process,
 /// so the policies know which of the paths it names they correct before `git add` stages any of them.
@@ -611,6 +631,11 @@ pub mod commit_index_stat_staleness_reading;
 /// the choices that shape its private index,
 /// its `git add` arguments and the interactive selection.
 pub mod commit_index_selection;
+
+/// The duty one native commit hands the wait that owns its step:
+/// the spot the step's number is published into,
+/// and its ceiling with everything that wait is told.
+pub mod commit_preparation_ceiling_duty;
 
 /// Native `git commit` in the shadow,
 /// the prepared commit read back and `prepared.json`.

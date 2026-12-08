@@ -1230,7 +1230,7 @@
       "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
       "stands_under": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
       "why": "Holds the built program's own test target: the supervisor that ends a command making no progress, the fault injections, the stand-ins for the user manager and the harnesses a control runs the built program through. The plan keeps that target's files with the program's tests and names no group for them, so the folder is an entry of one folder.",
-      "what_it_holds": "The fixtures and process guards a test of the built program uses: disposable repositories, a copied program, a guard that ends a command which stops making progress, a stand-in for the background commit program, and the fixtures for tests that run inside a throwaway machine."
+      "what_it_holds": "The fixtures and process guards a test of the built program uses: disposable repositories, a copied program, a guard that ends a command which stops making progress, a stand-in for the per-person service manager that starts background programs, and the fixtures for tests that run inside a throwaway machine."
     },
     "cli/the_real_git_and_the_stand_ins_a_control_starts": {
       "crate": "cli",

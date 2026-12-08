@@ -30,8 +30,6 @@
 //! export const drain = () => { const all = [...gaps]; gaps.clear(); return all; };
 //! ```
 
-/// Escaping of a step name inside a JSON string.
-use crate::foundation::json_record::quote;
 /// A lock around the shared list.
 use std::sync::Mutex;
 /// A span of time.
@@ -121,7 +119,17 @@ fn milliseconds(gap: Duration) -> String {
 /// ```
 fn member_json(figure: &(String, Duration)) -> String {
     let (step, gap) = figure;
-    return format!("{}:{}", quote(step.as_str()), milliseconds(*gap));
+    // What: `serde_json::to_string` writes the step name as the JSON string literal a record holds,
+    //       and `unwrap_or_default` takes that text or an empty one.
+    // Why:  the timing records are read by the incumbent, so the name is escaped as JSON escapes it;
+    //       serializing a `&str` cannot fail, so the fallback is never reached.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quoted = JSON.stringify(step) ?? '';
+    // ```
+    let quoted: String = serde_json::to_string(step.as_str()).unwrap_or_default();
+    return format!("{quoted}:{}", milliseconds(*gap));
 }
 
 /// What:

@@ -10,33 +10,51 @@ import { join, } from 'node:path';
 
 import {
   CORE_RUST_FOLDER,
+  type CrateSources,
   type ReadingContext,
   type RoundReading,
 } from './the-crate-split-rounds-left-reading.ts';
 import { nameInTree, } from './the-crate-split-rounds-left-lines.ts';
 import { liftedLibrariesReadingOf, } from './the-crate-split-rounds-left-lifted-libraries.ts';
-import { manifestStands, } from './the-crate-split-rounds-left-sources.ts';
+import {
+  everyLibrarySentenceOf,
+  liftedLibraryReadingsOf,
+} from './the-crate-split-rounds-left-whether-a-library-has-left.ts';
 
 /**
  Round 11, `refactor/git-policy-cli-split-lift-<library>`: step 10's lifts.
 
- Each library the plan places files in stands when its own package folder holds a manifest. The names and the count come
- from the plan's data, so the line does not go stale as a library is added to the order.
+ Each library the plan lifts has left the program crate when four things hold, which
+ `the-crate-split-rounds-left-whether-a-library-has-left.ts` reads together: a manifest stands at
+ `package/<job>/core-rust/Cargo.toml` and declares a package, the package holds source of its own, no file the placing
+ gives the library still stands under the program crate's `src` folder, and the program's manifest names the library
+ wherever a file of the program names its crate. A manifest alone is not a lift: it can be written while every file the
+ plan gives the library still stands in the program crate, which is the state both this line and round 10 must not read
+ done. The names and the count come from the plan's data, so the line does not go stale as a library is added to the
+ order, and the line prints how many rows of the plan's data name each library beside how many of the files the placing
+ gives it still stand.
 
- @param context - repository root the data and the package folders are read from
+ @param root - repository root the data and the package folders are read from
 
- @returns the reading, done when every library crate has a manifest under `package/<job>/core-rust`
+ @param sources - the program crate's sources, read once for every predicate
+
+ @returns the reading, done when every library the plan lifts has left the program crate
 
  @example
  ```ts
- const reading = await roundEleven({ root: '/repo' });
+ const reading = await roundEleven({ root: '/repo', sources });
  ```
  */
-export async function roundEleven(context: ReadingContext,): Promise<RoundReading> {
+export async function roundEleven({
+  root,
+  sources,
+}: ReadingContext & {
+  readonly sources: CrateSources;
+},): Promise<RoundReading> {
   /**
    The decision about the libraries the plan lifts, and the refusal when it holds no list this round can read.
    */
-  const decision = await liftedLibrariesReadingOf(context,);
+  const decision = await liftedLibrariesReadingOf({ root, },);
   if (decision.problem !== undefined) {
     return {
       number: 11,
@@ -54,40 +72,30 @@ export async function roundEleven(context: ReadingContext,): Promise<RoundReadin
    */
   const libraries = decision.lifted;
   /**
-   Which libraries hold a manifest of their own, asked together.
+   One reading per library, each asked of the four facts that make a lift.
    */
-  const answered = await Promise.all(libraries.map(async function stands(library) {
-    return {
-      library,
-      stands: await manifestStands({ path: libraryManifestOf({
-        root: context.root,
-        library,
-      },), },),
-    };
-  },),);
+  const readings = await liftedLibraryReadingsOf({
+    root,
+    sources,
+    libraries,
+  },);
   /**
-   Those that hold no manifest of their own.
+   Those that have not left the program crate.
    */
-  const absent = answered
-    .filter(function missing(one: { readonly stands: boolean }) {
-      return !one.stands;
-    },)
-    .map(function named(one: { readonly library: string }) {
-      return one.library;
-    },);
+  const absent = readings.filter(function notLifted(reading) {
+    return !reading.lifted;
+  },);
   return {
     number: 11,
     round: 'split-lift-<library>',
-    done: (absent.length === 0) && (libraries.length > 0),
+    done: (absent.length === 0) && (readings.length > 0),
     read: {
-      count: libraries.length,
+      count: readings.length,
       noun: 'entries',
     },
-    reason: libraries.length === 0
+    reason: readings.length === 0
       ? 'the plan lifts no library, so nothing proves a lift'
-      : absent.length === 0
-        ? `each of the ${String(libraries.length,)} libraries the plan names holds a manifest of its own`
-        : `${String(absent.length,)} of ${String(libraries.length,)} libraries hold no manifest: ${absent.join(', ',)}`,
+      : everyLibrarySentenceOf({ readings, },),
   };
 }
 

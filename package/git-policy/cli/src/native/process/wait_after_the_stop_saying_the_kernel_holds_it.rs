@@ -13,7 +13,8 @@
 //!  "Keep waiting and say so") and the line is said once:
 //!  a person who met the same sentence three times in one failed commit read nothing new the second time,
 //!  and the command has already said how long the step lasted before it stopped it.
-//!  The words come from the step the commit runs (`commit/scratch_step_held_by_the_kernel.rs`),
+//!  The words come from the command that waits
+//!  (`commit/scratch_step_held_by_the_kernel.rs`),
 //!  and this wait says them because this wait is the one that lasts:
 //!  the notice thread that also ends a step may never have been started,
 //!  and a thread the system refused cannot say anything at all.
@@ -27,15 +28,19 @@
 //! const status = await untilReaped(owned, waitedAtTheStop, lines); // says the held process once
 //! ```
 
-/// What one look at the step says about the kernel holding it,
-/// and the look itself.
-use crate::commit::scratch_step_look_below::{
-    WhatTheLookSays,
-    what_the_look_says,
-};
 /// The child this wait owns,
 /// and the descriptor that names it for good.
 use crate::process::child_awaited_through_a_pidfd::OwnedChild;
+/// What one look at the step says about the kernel holding it,
+/// the look itself,
+/// the lines a caller builds about the step it watches,
+/// and the facts one of those lines is built from.
+use crate::push::child_watch_step_bounds_and_errors::{
+    ALookAtTheStep,
+    TheLinesAboutAStep,
+    TheStepTheKernelHolds,
+    WhatTheLookSays,
+};
 /// The end of the child,
 /// and its status.
 use std::process::ExitStatus;
@@ -95,6 +100,8 @@ pub(crate) async fn until_reaped(
     owned: &mut OwnedChild,
     waited: Duration,
     lines: Option<&SyncSender<String>>,
+    look: &dyn ALookAtTheStep,
+    lines_about_the_step: &dyn TheLinesAboutAStep,
 ) -> std::io::Result<ExitStatus> {
     let Some(queue) = lines else {
         return owned.wait().await;
@@ -112,19 +119,18 @@ pub(crate) async fn until_reaped(
             status = reaped(owned) => return status,
             () = tokio::time::sleep(pause) => {}
         }
-        match the_look(step) {
+        match look.what_it_says(u32::try_from(step).unwrap_or(u32::MAX)) {
             // What: The one line that says the kernel has not released the step.
             // Why:  A line the writer could not take is tried again at the next look rather than counted as said,
             //       and one it took is never said a second time: one stop is one sentence, not three.
+            //       The words are the caller's, so this wait names no file of the program.
             WhatTheLookSays::TheKernelHoldsIt(held) if seen_held && !said => {
                 let line: String =
-                    crate::commit::scratch_step_held_by_the_kernel::held_by_the_kernel_line(
-                        crate::commit::scratch_step_held_by_the_kernel::HeldByTheKernel {
-                            step,
-                            waited,
-                            held,
-                        },
-                    );
+                    lines_about_the_step.the_kernel_holds_the_step(TheStepTheKernelHolds {
+                        step,
+                        waited,
+                        held: &held,
+                    });
                 said = queue.try_send(line).is_ok();
                 pause = AFTER_THE_STOP;
             }
@@ -155,25 +161,6 @@ async fn reaped(owned: &mut OwnedChild) -> std::io::Result<ExitStatus> {
     #[cfg(all(test, target_os = "linux"))]
     the_controls_window::until_the_control_lets_the_reap_go().await;
     return owned.wait().await;
-}
-
-/// What:
-///  One look at the step and the programs below it,
-///  and whether the kernel is holding one of them.
-/// Why:
-///   The step's own state and its programs' are read together,
-///  by the look the notice also makes,
-///  so this wait asks the kernel the same question the notice asks
-///  and names no process it did not see.
-///  The three answers are the look's own (`scratch_step_look_below.rs`),
-///  so a step whose state could not be read is never read here as one the kernel let go.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const look = whatTheLookSays(step); // { held } | 'not-held' | 'could-not-look'
-/// ```
-fn the_look(step: i32) -> WhatTheLookSays {
-    return what_the_look_says(u32::try_from(step).unwrap_or(u32::MAX));
 }
 
 /// A control's hold on the reap of a step the kernel is said to hold.

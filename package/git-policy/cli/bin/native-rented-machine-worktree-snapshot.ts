@@ -27,7 +27,6 @@ import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { host as runHostCommand, } from './mvm-guest-host-command.ts';
 import { ensureTheGuestSharedFolder, } from './mvm-guest-shared-folder.ts';
 import { repositorySettingsFileName, } from './native-test-settings-file.ts';
-import { PLACEMENT_DATA, } from './the-crate-split-rounds-left-reading.ts';
 import {
   type SnapshotEntry,
   wrapperSnapshotEntries,
@@ -45,13 +44,21 @@ export const SNAPSHOT_ARCHIVE = 'subject.tar.gz';
 const SNAPSHOT_LIST = 'snapshot-files.txt';
 
 /**
- The files the crate list does not hold, which its tests still read from the repository root.
+ The planning data the placement of every source file is read from, as one path below the worktree's root.
+
+ `src/native/source_guard/no_lifted_library_file_names_a_program_text_helper_tests.rs` reads it to answer which
+ library a source file's folder goes to, so a machine that carries the crate carries the data beside it.
+ */
+const planningDataName = 'doc/planning/cli-git-source-layout-groups.json';
+
+/**
+ The files the crate list does not hold, which its tests still read from the repository.
 
  `src/native/config/config_repository_tests.rs` reads the repository's own settings file, and the container gate's
  snapshot copies it for that reason (`bin/native-test-snapshot.ts`); the root `clippy.toml` is copied beside it there.
- `PLACEMENT_DATA` is the plan's placement data, which
- `src/native/source_guard/no_test_changes_the_process_directory_tests.rs` reads at run time from the repository it
- stands in, so a machine without it fails that control with "could not be read" where a checkout holds the path.
+ `planningDataName` is the planning data round 7's mover places every source file by, which stands under
+ `doc/planning`, and both `source_guard` checks that place a release file read it at run time from the repository it
+ stands in, so a machine without it fails each with "could not be read" where a checkout holds the path.
 
  @param root - the worktree's own folder
 
@@ -70,7 +77,7 @@ export async function repositoryRootEntries({ root, }: { readonly root: string; 
   return [
     'clippy.toml',
     settingsFile,
-    PLACEMENT_DATA,
+    planningDataName,
   ].map(function entryOf(name: string,): SnapshotEntry {
     return {
       from: resolve(
