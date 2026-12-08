@@ -33,11 +33,14 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { type FilePlacement, } from './native-source-folder-placement.ts';
 import {
   type MoveReport,
   SourceFolderMoveRefusal,
   moveSourceFolder,
+  pathAttributeRewritesOf,
   readPlacement,
+  rewriteText,
 } from './native-source-folder-move.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 
@@ -64,11 +67,18 @@ const FIXTURE_DATA = {
       other: ['cli', 'the_notes', 'other',],
       sorts_after: ['cli', 'the_notes', 'sorts_after',],
       grouped_module: ['cli', 'a_group_folder', 'grouped_module',],
+      alpha_summary: ['cli', 'target_one', 'alpha_summary',],
+      alpha_entry: ['cli', 'target_one', 'alpha_entry',],
+      gamma_entry: ['cli', 'target_two', 'gamma_entry',],
+      beta_summary: ['cli', 'a_group_folder', 'beta_summary',],
+      gamma_summary: ['cli', 'target_two', 'gamma_summary',],
+      grouped_file: ['cli', 'target_one', 'grouped_file',],
       lifted_module: ['a_lifted_crate', 'a_lifted_folder', 'lifted_module',],
       folded_module: ['a_folded_crate', 'a_folded_folder', 'folded_module',],
     },
     folder_placement: {
       'native/source_folder': [{ target: 'cli/target_folder', files: 2, },],
+      'native/group_source': [{ target: 'cli/target_one', files: 2, },],
     },
     new_target_folders: {
       'cli/target_folder': 'The fixture folder\'s job sentence.',
@@ -736,6 +746,185 @@ path = "src/native/main.rs"
     ),
     '# The fixture\'s published names.\nsource_folder::first_module fn first\n',
   );
+  /**
+   The group folder a `names-group` line and a `summary-missing` line name, with a module file of its own and one child
+   folder, which is what makes a folder a group.
+   */
+  await mkdir(
+    join(
+      root,
+      'src',
+      'native',
+      'the_group',
+      'a_child',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'the_group',
+      'mod.rs',
+    ),
+    [
+      '//! The fixture\'s group folder, which a folder names.',
+      'pub mod a_module;',
+      'pub mod a_child;',
+      '',
+    ].join('\n',),
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'the_group',
+      'a_module.rs',
+    ),
+    '//! The module the group folder holds, which a folder names through the group.\npub struct Named;\n',
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'the_group',
+      'a_child',
+      'mod.rs',
+    ),
+    '//! The child folder of the fixture\'s group folder.\npub mod reader;\n',
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'the_group',
+      'a_child',
+      'reader.rs',
+    ),
+    '//! The child of the group folder, which a summary test makes use two target folders.\n',
+  );
+  /**
+   The folder a `summary-missing` line names, whose files go to three target folders: one outside every group, one
+   inside the fixture's group, and one no summary use reaches.
+   */
+  await mkdir(
+    join(
+      root,
+      'src',
+      'native',
+      'summary_source',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'summary_source',
+      'alpha_summary.rs',
+    ),
+    '//! The summary folder\'s first module, which goes to the first target folder.\npub fn alpha_summary() {}\n',
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'summary_source',
+      'beta_summary.rs',
+    ),
+    '//! The summary folder\'s second module, which goes to a folder inside the fixture\'s group.\npub fn beta_summary() {}\n',
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'summary_source',
+      'gamma_summary.rs',
+    ),
+    '//! The summary folder\'s third module, which goes to the second target folder and which no summary use reaches.\npub fn gamma_summary() {}\n',
+  );
+  /**
+   The folder a summary links with entry targets only, whose two files go to two folders outside every group.
+   */
+  await mkdir(
+    join(
+      root,
+      'src',
+      'native',
+      'summary_entries',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'summary_entries',
+      'alpha_entry.rs',
+    ),
+    '//! The entry folder\'s first module, which goes to the first target folder.\npub fn alpha_entry() {}\n',
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'summary_entries',
+      'gamma_entry.rs',
+    ),
+    '//! The entry folder\'s second module, which goes to the second target folder and which no summary use reaches.\npub fn gamma_entry() {}\n',
+  );
+  /**
+   The folder a `group-file` line names, which is the fixture's group of one file and an index.
+   */
+  await mkdir(
+    join(
+      root,
+      'src',
+      'native',
+      'group_source',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'group_source',
+      'mod.rs',
+    ),
+    [
+      '//! The fixture\'s folder whose only file leaves it.\n',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `grouped_file.rs`:',
+      '//!   the file the group holds and the move takes out.',
+      '',
+      'pub mod grouped_file;',
+      '',
+    ].join('\n',),
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'group_source',
+      'grouped_file.rs',
+    ),
+    '//! The file the fixture\'s group folder holds and the move takes out.\npub fn grouped_file() {}\n',
+  );
   await mkdir(
     join(
       root,
@@ -939,6 +1128,81 @@ function moveOptions({ fixture, sourceFolder, dryRun = false, message, checkComm
     checkCommand,
     gitEnvironment: fixture.gitEnvironment,
   };
+}
+
+/**
+ One source file of the fixture with one `use` statement inserted after its top doc.
+
+ @param options - the fixture, the file's path under `src/native` and the path the statement names
+
+ @returns nothing, after the file is written
+
+ @example
+ ```ts
+ await addUseTo({ fixture, file: 'split_folder/alpha.rs', use: 'crate::the_group::a_module::Named' });
+ ```
+ */
+async function addUseTo({ fixture, file, use, }: {
+  readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
+  readonly file: string;
+  readonly use: string;
+},): Promise<void> {
+  /**
+   The file's path.
+   */
+  const path: string = join(
+    fixture.root,
+    'src',
+    'native',
+    file,
+  );
+  const lines: string[] = (await readFile(
+    path,
+    'utf8',
+  )).split('\n',);
+  lines.splice(
+    1,
+    0,
+    `use ${use};`,
+  );
+  await writeFile(
+    path,
+    lines.join('\n',),
+  );
+}
+
+/**
+ Lines appended to the fixture's folder-rule allow list.
+
+ @param options - the fixture and the lines to append
+
+ @returns nothing, after the list is written
+
+ @example
+ ```ts
+ await appendAllowLines({ fixture, lines: ['names-group src/native/split_folder src/native/the_group'] });
+ ```
+ */
+async function appendAllowLines({ fixture, lines, }: {
+  readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
+  readonly lines: readonly string[];
+},): Promise<void> {
+  /**
+   The allow list's path.
+   */
+  const path: string = join(
+    fixture.root,
+    'layout-allow-list',
+    'folder-rule.txt',
+  );
+  const text: string = await readFile(
+    path,
+    'utf8',
+  );
+  await writeFile(
+    path,
+    `${text.replace(/\n+$/u, '',)}\n${lines.join('\n',)}\n`,
+  );
 }
 
 await describe({
@@ -1309,11 +1573,17 @@ await describe({
          The allow list: one line per target the use reaches, and every added line carries the file pair that made the
          use before.
          */
-        expect(report.allowList?.afterLines,).toBe(4,);
+        expect(report.allowList?.afterLines,).toBe(5,);
         expect(report.allowList?.added.map(function proof(line): readonly string[] {
           return line.usedBy;
-        },),).toEqual([['src/native/reader_folder/reader_two.rs',],],);
-        expect(report.allowList?.added[0]?.stoodBefore,).toEqual(['src/native/split_folder/beta.rs',],);
+        },),).toEqual([[
+          'src/native/reader_folder/reader_four.rs',
+          'src/native/reader_folder/reader_two.rs',
+        ],],);
+        expect(report.allowList?.added[0]?.stoodBefore,).toEqual([
+          'src/native/split_folder/beta.rs',
+          'src/native/split_folder/mod.rs',
+        ],);
         const allowText: string = await readFile(
           join(
             fixture.root,
@@ -1797,10 +2067,11 @@ await describe({
           return line.startsWith('missing-link ',);
         },);
         /**
-         The two `missing-link` lines, each of whose links the move wrote: the reading answers them with no line, so the
-         finding they tolerated is gone, and no line names the folder that no longer stands.
+         The `missing-link` line from the reader folder, whose link the move wrote for both targets, so its finding is
+         gone, and the line from the moved folder, whose target folders use the reader and hold no link to it yet, so its
+         finding stands under the target folder's own name.
          */
-        expect(missing,).toEqual([],);
+        expect(missing,).toEqual(['missing-link src/native/target_one -> src/native/reader_folder',],);
         expect(allowList,).not.toContain('src/native/split_folder',);
       },
     },),
@@ -1923,6 +2194,76 @@ await describe({
           'pub(crate) mod alpha_arm;',
         ].join('\n',),);
         expect(first,).not.toContain('mod extra_alpha;',);
+      },
+    },),
+
+    it({
+      name: 'writes the `#[path]` of a sibling that lands in another folder as that sibling\'s path from the attribute\'s own folder',
+      fn: async () => {
+        /**
+         Two files of one moved folder, the first declaring the second by a `#[path]` of its own, which the placement
+         data sends to another target folder.
+         */
+        const placements: readonly FilePlacement[] = [
+          {
+            source: 'repair/package_repair_cargo.rs',
+            module: 'package_repair_cargo',
+            target: 'fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_cargo.rs',
+            targetModule: 'package_repair_cargo',
+            targetFolder: 'repairing_installed_packages',
+            modulePath: 'fix_packages_after_copying_a_folder::repairing_installed_packages',
+            shelf: 'fix_packages_after_copying_a_folder',
+            crate: 'cli',
+            rule: 'the planning data\'s row for this module',
+          },
+          {
+            source: 'repair/package_repair_cargo_hand_over.rs',
+            module: 'package_repair_cargo_hand_over',
+            target: 'the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_hand_over.rs',
+            targetModule: 'package_repair_cargo_hand_over',
+            targetFolder: 'repairs_the_service_runs_for_a_new_worktree',
+            modulePath: 'the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree',
+            shelf: 'the_background_commit_helper',
+            crate: 'cli',
+            rule: 'the planning data\'s row for this module',
+          },
+          {
+            source: 'repair/package_repair.rs',
+            module: 'package_repair',
+            target: 'fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair.rs',
+            targetModule: 'package_repair',
+            targetFolder: 'repairing_installed_packages',
+            modulePath: 'fix_packages_after_copying_a_folder::repairing_installed_packages',
+            shelf: 'fix_packages_after_copying_a_folder',
+            crate: 'cli',
+            rule: 'the planning data\'s row for this module',
+          },
+        ];
+        /**
+         One rewrite: the sibling that lands in its own folder keeps its bare name and needs none, and the one that lands
+         in another folder takes the path from that folder.
+         */
+        expect(pathAttributeRewritesOf({
+          source: 'src/repair/package_repair_cargo.rs',
+          placements,
+        },),).toEqual([{
+          from: '#[path = "package_repair_cargo_hand_over.rs"]',
+          to: '#[path = "../../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_hand_over.rs"]',
+        },],);
+        /**
+         The same value written into one file's text, which is how a move writes it.
+         */
+        expect(rewriteText({
+          text: '#[path = "package_repair_cargo_hand_over.rs"]\npub(crate) mod hand_over;\n',
+          folder: 'repair',
+          placements,
+          paths: [],
+          pathAttributes: pathAttributeRewritesOf({
+            source: 'src/repair/package_repair_cargo.rs',
+            placements,
+          },),
+          bareFolder: true,
+        },),).toBe('#[path = "../../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_hand_over.rs"]\npub(crate) mod hand_over;\n',);
       },
     },),
 
@@ -2279,5 +2620,357 @@ await describe({
     },),
 
     //endregion The whole path, and the level it takes
+
+    //region The allow list's lines for a folder that becomes several folders
+
+    it({
+      name: 'writes one `names-group` line, for the only target folder whose files name the group, with its proof',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await addUseTo({
+          fixture,
+          file: 'split_folder/alpha.rs',
+          use: 'crate::the_group::a_module::Named',
+        },);
+        await appendAllowLines({
+          fixture,
+          lines: ['names-group src/native/split_folder src/native/the_group',],
+        },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture split folder moves',
+        },),);
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        /**
+         One line, for the target folder whose file names the group, and none for the other.
+         */
+        expect(allowList,).toContain('names-group src/native/target_one src/native/the_group',);
+        expect(allowList,).not.toContain('names-group src/native/target_two src/native/the_group',);
+        expect(report.allowList?.deleted,).not.toContain('names-group src/native/split_folder src/native/the_group',);
+        expect(report.allowList?.added.filter(function isNamesGroup(line): boolean {
+          return line.line.startsWith('names-group ',);
+        },),).toEqual([{
+          line: 'names-group src/native/target_one src/native/the_group',
+          usedBy: ['src/native/split_folder/alpha.rs',],
+          stoodBefore: ['src/native/split_folder/alpha.rs',],
+        },],);
+      },
+    },),
+
+    it({
+      name: 'writes one `names-group` line for each of two target folders whose files name the group, each proved',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await addUseTo({
+          fixture,
+          file: 'split_folder/alpha.rs',
+          use: 'crate::the_group::a_module::Named',
+        },);
+        await addUseTo({
+          fixture,
+          file: 'split_folder/beta.rs',
+          use: 'crate::the_group::a_module::Named',
+        },);
+        await appendAllowLines({
+          fixture,
+          lines: ['names-group src/native/split_folder src/native/the_group',],
+        },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture split folder moves',
+        },),);
+        expect(report.allowList?.added.filter(function isNamesGroup(line): boolean {
+          return line.line.startsWith('names-group ',);
+        },),).toEqual([
+          {
+            line: 'names-group src/native/target_one src/native/the_group',
+            usedBy: ['src/native/split_folder/alpha.rs',],
+            stoodBefore: ['src/native/split_folder/alpha.rs',],
+          },
+          {
+            line: 'names-group src/native/target_two src/native/the_group',
+            usedBy: ['src/native/split_folder/beta.rs',],
+            stoodBefore: ['src/native/split_folder/beta.rs',],
+          },
+        ],);
+      },
+    },),
+
+    it({
+      name: 'writes one `summary-missing` line for each shelf the moved folder\'s files land under, proved, and none where the summary links nothing',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'the_group',
+            'a_child',
+            'reader.rs',
+          ),
+          [
+            '//! The child of the group folder, whose uses a summary links.',
+            'use crate::summary_entries::alpha_entry::alpha_entry;',
+            '/// Uses the first module the summary links.',
+            'pub fn reads() { alpha_entry(); }',
+            '',
+          ].join('\n',),
+        );
+        await appendAllowLines({
+          fixture,
+          lines: ['summary-missing src/native/the_group src/native/summary_entries',],
+        },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/summary_entries',
+          message: 'refactor(cli): the fixture summary folder moves',
+        },),);
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        /**
+         One line, for the target folder the child uses, and none for the target folder it does not.
+         */
+        expect(allowList,).toContain('summary-missing src/native/the_group src/native/target_one',);
+        expect(allowList,).not.toContain('summary-missing src/native/the_group src/native/target_two',);
+        expect(report.allowList?.added,).toEqual([{
+          line: 'summary-missing src/native/the_group src/native/target_one',
+          usedBy: ['src/native/the_group/a_child/reader.rs',],
+          stoodBefore: ['src/native/summary_entries/alpha_entry.rs',],
+        },],);
+        /**
+         The second fixture, whose target stands under a group shelf: the level goes with it, and the line names the
+         shelf the target folder's files land under rather than the target folder.
+         */
+        const shelved = await makeFixture();
+        await writeFile(
+          join(
+            shelved.root,
+            'src',
+            'native',
+            'the_group',
+            'a_child',
+            'reader.rs',
+          ),
+          [
+            '//! The child of the group folder, whose uses a summary links.',
+            'use crate::summary_source::beta_summary::beta_summary;',
+            '/// Uses the second module, which lands inside the fixture\'s group.',
+            'pub fn reads() { beta_summary(); }',
+            '',
+          ].join('\n',),
+        );
+        await appendAllowLines({
+          fixture: shelved,
+          lines: ['summary-missing src/native/the_group src/native/summary_source',],
+        },);
+        const onAShelf: MoveReport = await moveSourceFolder(moveOptions({
+          fixture: shelved,
+          sourceFolder: 'native/summary_source',
+          message: 'refactor(cli): the fixture summary folder moves onto a shelf',
+        },),);
+        expect(onAShelf.allowList?.added,).toEqual([{
+          line: 'summary-missing src/the_group src/a_group_of_two_folders',
+          usedBy: ['src/native/the_group/a_child/reader.rs',],
+          stoodBefore: ['src/native/summary_source/beta_summary.rs',],
+        },],);
+      },
+    },),
+
+    it({
+      name: 'deletes a `group-file` line for the file the move takes out, and keeps the line for a file the move leaves',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await appendAllowLines({
+          fixture,
+          lines: [
+            'group-file src/native/group_source grouped_file.rs',
+            'group-file src/native/group_source a_file_nothing_places.rs',
+          ],
+        },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/group_source',
+          message: 'refactor(cli): the fixture group folder moves',
+        },),);
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        /**
+         The file the move takes out leaves the group, so its finding is gone; the file nothing places stays.
+         */
+        expect(report.allowList?.deleted,).toEqual(['group-file src/native/group_source grouped_file.rs',],);
+        expect(allowList,).not.toContain('group-file src/native/group_source grouped_file.rs',);
+        expect(allowList,).toContain('group-file src/native/group_source a_file_nothing_places.rs',);
+      },
+    },),
+
+    it({
+      name: 'keeps a `link` line naming another folder whose name begins with the moved folder\'s name, and goes on',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await appendAllowLines({
+          fixture,
+          lines: ['link src/native/split_folder_different/uses/testing not-a-source-folder',],
+        },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture split folder moves beside a folder whose name starts with its own',
+        },),);
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        /**
+         The line names a folder of another name, so it stands as it was and the move commits.
+         */
+        expect(allowList,).toContain('link src/native/split_folder_different/uses/testing not-a-source-folder',);
+        expect(report.allowList?.renamed.map(function changed(line): string {
+          return line.from;
+        },),).not.toContain('link src/native/split_folder_different/uses/testing not-a-source-folder',);
+        expect(report.commit?.hash,).toBe(STAND_IN_HASH,);
+      },
+    },),
+
+    it({
+      name: 'writes one `uses` line per target folder whose files make the use of a folder named by its whole path, each proved',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await addUseTo({
+          fixture,
+          file: 'split_folder/alpha.rs',
+          use: 'crate::a_group_of_two_folders::a_group_folder::Reached',
+        },);
+        await appendAllowLines({
+          fixture,
+          lines: ['uses src/native/split_folder -> src/native/a_group_of_two_folders/a_group_folder',],
+        },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture split folder moves',
+        },),);
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        /**
+         One line, for the target folder whose file makes the use, and none for the other.
+         */
+        expect(allowList,).toContain('uses src/native/target_one -> src/native/a_group_of_two_folders/a_group_folder',);
+        expect(allowList,).not.toContain('uses src/native/target_two -> src/native/a_group_of_two_folders/a_group_folder',);
+        expect(report.allowList?.renamed,).toContainEqual({
+          from: 'uses src/native/split_folder -> src/native/a_group_of_two_folders/a_group_folder',
+          to: ['uses src/native/target_one -> src/native/a_group_of_two_folders/a_group_folder',],
+        },);
+        /**
+         The second fixture, where both target folders make the use: two lines, the second of them proved.
+         */
+        const second = await makeFixture();
+        await addUseTo({
+          fixture: second,
+          file: 'split_folder/alpha.rs',
+          use: 'crate::a_group_of_two_folders::a_group_folder::Reached',
+        },);
+        await addUseTo({
+          fixture: second,
+          file: 'split_folder/beta.rs',
+          use: 'crate::a_group_of_two_folders::a_group_folder::Reached',
+        },);
+        await appendAllowLines({
+          fixture: second,
+          lines: ['uses src/native/split_folder -> src/native/a_group_of_two_folders/a_group_folder',],
+        },);
+        const both: MoveReport = await moveSourceFolder(moveOptions({
+          fixture: second,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture split folder moves',
+        },),);
+        expect(both.allowList?.added.filter(function isTheFarEnd(line): boolean {
+          return line.line.includes('a_group_of_two_folders');
+        },),).toEqual([{
+          line: 'uses src/native/target_two -> src/native/a_group_of_two_folders/a_group_folder',
+          usedBy: ['src/native/split_folder/beta.rs',],
+          stoodBefore: ['src/native/split_folder/beta.rs',],
+        },],);
+      },
+    },),
+
+    it({
+      name: 'writes a line the list already holds once, reports it as no line it added, and reports the old line as lost',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await addUseTo({
+          fixture,
+          file: 'split_folder/alpha.rs',
+          use: 'crate::a_group_of_two_folders::a_group_folder::Reached',
+        },);
+        /**
+         The line the split writes for the first target stands already, so the move must not write it a second time.
+         */
+        await appendAllowLines({
+          fixture,
+          lines: [
+            'uses src/native/split_folder -> src/native/a_group_of_two_folders/a_group_folder',
+            'uses src/native/target_one -> src/native/a_group_of_two_folders/a_group_folder',
+          ],
+        },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture split folder moves onto a list that already holds one of its lines',
+        },),);
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        /**
+         One copy of the line, and none of them reported as added: the list held it before the move.
+         */
+        const held: readonly string[] = allowList.split('\n',).filter(function isTheLine(line): boolean {
+          return line === 'uses src/native/target_one -> src/native/a_group_of_two_folders/a_group_folder';
+        },);
+        expect(held.length,).toBe(1,);
+        expect(report.allowList?.added.filter(function isTheFarEnd(line): boolean {
+          return line.line.includes('a_group_of_two_folders',);
+        },),).toEqual([],);
+        expect(report.allowList?.deleted,).toContain('uses src/native/split_folder -> src/native/a_group_of_two_folders/a_group_folder',);
+      },
+    },),
+
+    //endregion The allow list's lines for a folder that becomes several folders
   ],
 },);
