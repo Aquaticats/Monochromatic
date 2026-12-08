@@ -118,5 +118,5 @@ and this round's brief puts it out of reach.
 The pairs that moved from `CODE` to `ROW` wait for the placement rounds to move the files the
 command names for each of them.
 
-The tree this branch ships is `main`'s tree at `f4c7555bcd` with this page beside it,
-and the round's whole runs of the shipped tree are named in its report.
+The tree this branch ships is `main`'s tree at `c82ef9b872` with this page beside it,
+and the six runs the round made on it are named in its report.
