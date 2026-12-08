@@ -24,6 +24,27 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Waits until the wrapper's split is finished: a rule on work held for a goal (recorded 2026-12-07T19:20:04-05:00)
+
+The owner said on 2026-12-07:
+"Make decisions yourself until after the split."
+So no question goes to the owner before the split is finished,
+and this one waits here.
+
+Work was held for the split once before,
+from 2026-11-25,
+and the hold ended with seven of the split's thirteen rounds not started and nobody told
+(`doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md`).
+The session now runs the split under the mechanism of that page.
+The question that waits is whether `AGENTS.md` gets this rule for every session,
+under a fresh code:
+
+"Work held for a goal waits on a command that reads the goal from the tree,
+never on merges;
+the hold lifts on its exit 0 or the owner's word,
+and the owner is told that turn."
+
+
 ## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
 
 This is a choice the coordinating session made itself,
