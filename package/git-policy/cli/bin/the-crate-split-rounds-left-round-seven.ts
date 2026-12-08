@@ -16,7 +16,8 @@
 
  Two kinds of file are read apart from the release files, and the plan decides both:
  `the-crate-split-rounds-left-sidecars-and-old-index-files.ts` reads them, and its doc quotes the sentences that decide
- what a sidecar follows and what an old index file left behind is. A file none of the four sources places cannot be
+ what a sidecar follows and what an old index file left behind is; the subject a sidecar follows is read in
+ `the-crate-split-rounds-left-subjects-of-sidecars.ts`. A file none of the four sources places cannot be
  shown to stand at its placement, so it stands elsewhere for this reading: the line names those separately from the files
  whose placement it read and which are somewhere else.
  */
@@ -99,9 +100,12 @@ export async function roundSeven({
    */
   const inPlace = new Set<string>();
   /**
-   The target folders of the program the placement data puts under a group, and those it does not group.
+   The target folders of the program the placement data puts under a group.
    */
   const groupedFolders = new Set<string>();
+  /**
+   The target folders of the program the placement data names no group for.
+   */
   const ungroupedFolders = new Set<string>();
   for (const file of sources.sources) {
     /**
@@ -128,7 +132,8 @@ export async function roundSeven({
       continue;
     }
     if (row.crate === PROGRAM_CRATE) {
-      if (data.groups.has(row.folder,))
+      if (data.groups
+        .has(row.folder,))
         groupedFolders.add(row.folder,);
       else
         ungroupedFolders.add(row.folder,);
@@ -153,7 +158,10 @@ export async function roundSeven({
      */
     const stands = (own.crate === row.crate)
       && (folderOf({ pathUnderSource: own.path, },) === target.folder)
-      && ((target.file === '') || ((own.path.split('/',).at(-1,) ?? '') === target.file));
+      && ((target.file === '') || ((own.path
+        .split('/',)
+        .at(-1,)
+        ?? '') === target.file));
     if (!stands) {
       found.everywhere
         .push(under,);
@@ -179,32 +187,42 @@ export async function roundSeven({
    */
   const indexFiles = leftovers.oldIndexFiles === 0
     ? 'no old index file stands under the crate'
-    : leftovers.oldIndexFilesLeftBehind.length === 0
+    : leftovers.oldIndexFilesLeftBehind
+      .length
+      === 0
       ? `${String(leftovers.oldIndexFiles,)} old index files were read, and none stands in a folder the move has `
         + 'emptied'
-      : `${String(leftovers.oldIndexFilesLeftBehind.length,)} of the ${
+      : `${String(leftovers.oldIndexFilesLeftBehind
+        .length,)} of the ${
         String(leftovers.oldIndexFiles,)
       } old index files stand in a folder the move has emptied: ${
         firstFew(leftovers.oldIndexFilesLeftBehind,)
       }`;
   /**
-   What the line says about the sidecars, which either follow a subject that places them, stand elsewhere, or name no
-   subject at all.
+   What the line says about the sidecars, which either follow a subject that places them, stand elsewhere, follow a
+   subject the reading cannot follow, or name no subject at all.
    */
   const sidecars = leftovers.sidecars === 0
     ? 'no sidecar stands under the crate'
     : `${String(leftovers.sidecars,)} sidecars were read: ${
-      String(leftovers.sidecarsWithoutSubject.length,)
+      String(leftovers.sidecarsWithoutSubject
+        .length,)
     } name no subject a file of their folder names, ${
-      String(leftovers.sidecarsElsewhere.length,)
+      String(leftovers.sidecarsUnfollowed
+        .length,)
+    } follow a subject whose own place the reading cannot follow, ${
+      String(leftovers.sidecarsElsewhere
+        .length,)
     } stand at another folder than their subject's placement, and ${
       String(leftovers.testTargets,)
     } stand where the program manifest names them`;
   /**
-   How many target folders of the program the data groups and how many it does not, which are what the next sentence
-   counts.
+   How many target folders of the program the data groups.
    */
   const grouped = groupedFolders.size;
+  /**
+   How many target folders of the program the data names no group for.
+   */
   const ungrouped = ungroupedFolders.size;
   /**
    What the line says about the groups, which the placement data names for some program folders and for none of the
@@ -245,9 +263,18 @@ export async function roundSeven({
       && (found.everywhere
         .length
         === 0)
-      && (leftovers.sidecarsWithoutSubject.length === 0)
-      && (leftovers.sidecarsElsewhere.length === 0)
-      && (leftovers.oldIndexFilesLeftBehind.length === 0),
+      && (leftovers.sidecarsWithoutSubject
+        .length
+        === 0)
+      && (leftovers.sidecarsUnfollowed
+        .length
+        === 0)
+      && (leftovers.sidecarsElsewhere
+        .length
+        === 0)
+      && (leftovers.oldIndexFilesLeftBehind
+        .length
+        === 0),
     read: {
       count: found.read,
       noun: 'files',

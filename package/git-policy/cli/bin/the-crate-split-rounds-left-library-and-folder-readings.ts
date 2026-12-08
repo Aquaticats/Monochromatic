@@ -14,7 +14,7 @@ import {
   type RoundReading,
 } from './the-crate-split-rounds-left-reading.ts';
 import { nameInTree, } from './the-crate-split-rounds-left-lines.ts';
-import { liftedLibrariesReadingOf, } from './the-crate-split-rounds-left-placement-data.ts';
+import { liftedLibrariesReadingOf, } from './the-crate-split-rounds-left-lifted-libraries.ts';
 import { manifestStands, } from './the-crate-split-rounds-left-sources.ts';
 
 /**

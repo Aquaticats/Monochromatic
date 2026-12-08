@@ -120,6 +120,11 @@ const UNGROUPED_FOLDER = 'repairing_installed_packages';
 const TEST_TARGET_FILE = 'a_test_target_tests.rs';
 
 /**
+ The sidecar the test target declares, which follows the target where the program's manifest names it.
+ */
+const TEST_TARGET_SIDECAR = 'a_test_target_control_tests.rs';
+
+/**
  The test target's path under the crate's `src` folder, which the fixture's file and its manifest both name.
  */
 const TEST_TARGET_PATH = `${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/${TEST_TARGET_FILE}`;
@@ -364,9 +369,23 @@ pub const FIXED: u8 = 1;
 `;
 
 /**
- The fixture's test target, which the program's manifest names and whose name ends in `_tests.rs`.
+ The fixture's test target, which the program's manifest names, whose name ends in `_tests.rs`, and which names its own
+ sidecar with the `#[path]` line the plan gives a sidecar.
  */
 const FIXTURE_TEST_TARGET = `//! The program's test target, which the manifest names by its path.
+
+/// The controls of the test target itself.
+#[path = "${TEST_TARGET_SIDECAR}"]
+mod a_test_target_control_tests;
+`;
+
+/**
+ The sidecar the fixture's test target declares, which follows the target.
+ */
+const FIXTURE_TEST_TARGET_SIDECAR = `//! The controls of the test target.
+
+/// One control of the target.
+pub fn it_runs_a_command() {}
 `;
 
 /**
@@ -520,6 +539,10 @@ function fixtureFiles(): readonly FixtureFile[] {
     {
       path: `package/git-policy/cli/src/${TEST_TARGET_PATH}`,
       text: FIXTURE_TEST_TARGET,
+    },
+    {
+      path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/${TEST_TARGET_SIDECAR}`,
+      text: FIXTURE_TEST_TARGET_SIDECAR,
     },
     {
       path: `package/git-policy/cli/src/${UNGROUPED_FOLDER}/fix_a_package.rs`,
@@ -936,6 +959,18 @@ const CLOSED_GAPS: readonly PlantedFault[] = [
         root,
         path: `package/git-policy/cli/src/${UNGROUPED_FOLDER}/a_sidecar_no_file_names_tests.rs`,
         text: '//! A sidecar no subject of its folder names.\n\n/// One control.\npub fn it_names_no_subject() {}\n',
+      },);
+    },
+  },
+  {
+    round: 7,
+    breaks: 'a sidecar stands beside a test target that no line of its folder names',
+    red: [7,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/a_sidecar_beside_a_target_tests.rs`,
+        text: '//! A sidecar beside the test target, which nothing there names.\n',
       },);
     },
   },

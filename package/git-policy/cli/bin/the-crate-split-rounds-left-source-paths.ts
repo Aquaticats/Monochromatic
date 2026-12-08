@@ -67,7 +67,9 @@ export function moduleOf({ pathUnderSource, }: {
 export function isOldIndexFile({ pathUnderSource, }: {
   readonly pathUnderSource: string;
 },): boolean {
-  return (pathUnderSource.split('/',).at(-1,) ?? '') === OLD_INDEX_FILE;
+  return (pathUnderSource.split('/',)
+    .at(-1,)
+    ?? '') === OLD_INDEX_FILE;
 }
 
 /**
@@ -171,5 +173,5 @@ export function folderOf({ pathUnderSource, }: {
 export function isPlacedByItsOwnRow({ pathUnderSource, }: {
   readonly pathUnderSource: string;
 },): boolean {
-  return !isOldIndexFile({ pathUnderSource, },) && !isSidecar({ pathUnderSource, },);
+  return (!isOldIndexFile({ pathUnderSource, },)) && (!isSidecar({ pathUnderSource, },));
 }
