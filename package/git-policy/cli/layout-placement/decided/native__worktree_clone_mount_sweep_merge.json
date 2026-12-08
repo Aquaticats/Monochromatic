@@ -3,13 +3,13 @@
     "crate": "cli",
     "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
     "file": "merge_lines",
-    "why": "The lines the merge device answers with, one per answer its taker can give, and step 19's wiring calls the device at the entry of the default sweep, so it joins the root modes and their sweep."
+    "why": "The lines the merge device answers with, one per answer its taker can give, and plan step 19 puts that device at the entry of the default sweep, so it joins the root modes and their sweep."
   },
   "native/worktree_clone_mount_sweep_merge/merge_pass.rs": {
     "crate": "cli",
     "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
     "file": "merge_pass",
-    "why": "One event-driven pass with the run claim, the mark and the one-extra-pass cap around it, which the default sweep calls at its entry, so it joins the root modes and their sweep."
+    "why": "One event-driven pass with the run claim, the mark and the one-extra-pass cap around it, which plan step 19 puts at the entry of the default sweep, so it joins the root modes and their sweep."
   },
   "native/worktree_clone_mount_sweep_merge/pass_mark.rs": {
     "crate": "cli",
