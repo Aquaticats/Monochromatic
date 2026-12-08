@@ -446,7 +446,7 @@ fn run_git_watched(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const watched = outputWatchedWithinForAStop(step.command, step.subject, step.ledgerStep, step.terms, step.stoppable, step.bound, step.aStopLetsItFinish, request.startedChild);
+    // const watched = outputWatchedWithinForAStop(step.command, step.subject, step.ledgerStep, step.terms, step.stoppable, step.bound, step.aStopLetsItFinish, after, note, request.startedChild);
     // ```
     // What:     `SweepTheLocks::before_start` takes the ledger of this step before its child exists, and the watch runs its
     //           sweep inside its own task once a stop has ended the child.
