@@ -6831,7 +6831,7 @@
       ],
       "kept_reference_command": [
         "cli",
-        "the_references_kept_for_unlanded_commits",
+        "what_happens_when_you_type_a_command",
         "kept_reference_command"
       ],
       "kept_reference_limits": [
@@ -6891,7 +6891,7 @@
       ],
       "landing_location": [
         "cli",
-        "what_the_wrapper_asks_git_about_a_repository",
+        "finding_the_git_folders",
         "where_the_real_index_lives"
       ],
       "landing_state_carried_by_its_task": [
@@ -8471,7 +8471,7 @@
       ],
       "pull_isolation": [
         "cli",
-        "merging_without_touching_your_files",
+        "what_happens_when_you_type_a_command",
         "pull_isolation"
       ],
       "pull_untracked_paths_in_the_way": [
@@ -8593,6 +8593,11 @@
         "cli",
         "working_out_what_a_typed_push_would_send",
         "typed_push_that_lost_a_race"
+      ],
+      "push_stacking_the_command_itself": [
+        "cli",
+        "what_happens_when_you_type_a_command",
+        "push_stacking_the_command_itself"
       ],
       "push_tracking_ref_repair": [
         "cli",
@@ -8986,7 +8991,7 @@
       ],
       "repo_read_object": [
         "cli",
-        "reading_saved_commits_and_files",
+        "reading_and_writing_the_index_file_of_git",
         "object_shapes_and_zlib"
       ],
       "repo_read_object_format": [
@@ -11480,8 +11485,8 @@
         "longest_waits"
       ],
       "wait_progress": [
-        "starting-and-watching-programs",
-        "watching_a_started_program_until_it_stops_making_progress",
+        "cli",
+        "holding_the_index_lock_for_the_commit_service",
         "wait_notice_clock"
       ],
       "watch_rebinding": [
