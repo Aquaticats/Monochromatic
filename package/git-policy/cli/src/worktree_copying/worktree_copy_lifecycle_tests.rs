@@ -9,10 +9,6 @@ use super::*;
 /// which this control hands in.
 #[cfg(target_os = "linux")]
 use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
-/// The Git step,
-/// its status and its runner,
-/// which the copy's contract reads from the transaction's own types.
-use crate::invocation::forwarding::ChildStarted;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
@@ -35,11 +31,6 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
-use crate::transaction::transaction_git_request_and_reply_types::{
-    GitRunner,
-    GitStatus,
-    GitStep,
-};
 /// The trash a snapshot leaves in a new worktree.
 #[cfg(target_os = "linux")]
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
@@ -408,7 +399,7 @@ fn journal_for(
     main: &Path,
     common: &Path,
     destination: &Path,
-    owner: &crate::transaction::transaction_owner::CopyOwner,
+    owner: &crate::worktree_copying::worktree_copy_owner::CopyOwner,
 ) -> crate::worktree_copying::worktree_copy_journal_names_and_shapes::PendingJournal {
     use crate::worktree_copying::worktree_copy_selection::CopySelection;
     use crate::worktree_copying::worktree_copy_stage::{
@@ -2231,7 +2222,7 @@ impl Drop for LiveProcess {
 
 /// The owner a live process names,
 /// as a journal of the copy that process is making would.
-fn owner_named_by(child: &LiveProcess) -> crate::transaction::transaction_owner::CopyOwner {
+fn owner_named_by(child: &LiveProcess) -> crate::worktree_copying::worktree_copy_owner::CopyOwner {
     // What: `as_ref` lends the child the struct still holds, and `expect` answers it or fails the control.
     // Why:  the owner is read while the process runs, which is the state the journal records.
     //
@@ -2240,7 +2231,7 @@ fn owner_named_by(child: &LiveProcess) -> crate::transaction::transaction_owner:
     // const pid = child.child!.id;
     // ```
     let pid: i64 = i64::from(child.0.as_ref().expect("the owner still runs").id());
-    return crate::transaction::transaction_owner::CopyOwner {
+    return crate::worktree_copying::worktree_copy_owner::CopyOwner {
         pid,
         birth_identity: crate::process::process_identity::process_birth_identity(pid)
             .expect("identity")
@@ -2282,7 +2273,8 @@ fn a_creation_leaves_a_live_journal_alone_and_does_not_wait() {
         ],
     );
     let copy_in_progress: LiveProcess = LiveProcess::sleeping("86400");
-    let owner: crate::transaction::transaction_owner::CopyOwner = owner_named_by(&copy_in_progress);
+    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        owner_named_by(&copy_in_progress);
     let live = journal_for(main.as_path(), common.as_path(), older.as_path(), &owner);
     let topic: PathBuf = root.join("topic");
     let mut stderr: Vec<u8> = Vec::new();
@@ -3038,7 +3030,8 @@ fn assert_nothing_left(
                 .into_owned();
         })
         .filter(|name| {
-            return name.starts_with(crate::worktree::worktree_kept_folders::STAGE_PREFIX);
+            return name
+                .starts_with(crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX);
         })
         .collect();
     assert!(leftovers.is_empty(), "{leftovers:?}");

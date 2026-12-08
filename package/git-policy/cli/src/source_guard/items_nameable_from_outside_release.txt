@@ -178,6 +178,7 @@ worktree_copying::the_slots_cleanliness field TheLiveCleanliness::context
 worktree_copying::the_slots_cleanliness struct TheSlotToCheck
 worktree_copying::the_slots_cleanliness trait TheSlotsCleanliness
 worktree_copying::the_slots_cleanliness struct TheLiveCleanliness
+worktree_copying::worktree_copy_owner struct CopyOwner
 
 # New code of a commit after 0.6.1-alpha.47, published because the commit's own code is, one reason per name:
 #   007451ae0a fix(git-policy-cli): the self-exclusion control holds on a slow host
@@ -3926,6 +3927,8 @@ landing::landing_state_carried_by_its_task fn in_a_landing
 landing::landing_state_carried_by_its_task fn in_a_landing_task
 landing::landing_state_carried_by_its_task fn in_a_landing_with
 landing::landing_state_carried_by_its_task fn inside_a_landing
+landing::landing_state_carried_by_its_task fn on_the_landing_state
+landing::landing_state_carried_by_its_task struct LandingState
 landing::maintenance_decision const MAINTENANCE_CONFIG_PATTERN
 landing::maintenance_decision enum MaintenanceDecision
 landing::maintenance_decision enum MaintenanceError
@@ -5589,11 +5592,15 @@ mount_namespace_scan::namespace_table_reads fn read_one_namespace
 mount_namespace_scan::namespace_table_reads struct NamespaceTableRead
 mount_namespace_scan::zfs_source_mounts fn is_of_source
 mount_namespace_scan::zfs_source_mounts fn mounts_of_source
+running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines const LEGACY_CONFIG_IGNORED_CODE
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines const SCHEMA_VERSION
+running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines enum EngineFailureCode
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn engine_failure_code_name
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn engine_failure_hint
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn json_string
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn push_hint_field
+running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn render_configuration_warning
+running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn render_engine_failure
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn render_engine_failure_with_hint
 running_every_check_in_order::the_list_of_checks_every_commit_runs::fixing_files_in_place_command const DIRECT_FIX_CYCLE_MESSAGE
 running_every_check_in_order::the_list_of_checks_every_commit_runs::fixing_files_in_place_command const NO_GIT_DIR_MESSAGE
@@ -7139,6 +7146,7 @@ service::service_client_settings_and_watches struct ClientConfig
 service::service_client_settings_and_watches struct FreshScratch
 service::service_client_settings_and_watches struct ManagerWatch
 service::service_client_shadow_hand_out const DRAWN_ANSWER_DEADLINE
+service::service_client_shadow_hand_out fn ask_for_a_drawn_shadow
 service::service_client_the_failure_a_person_reads fn failure_for
 service::service_client_the_failure_a_person_reads fn read_only_failure
 service::service_client_wake fn forget_programs
@@ -7184,7 +7192,6 @@ service::service_instance const LONGEST_SOCKET_PATH
 service::service_instance const PROGRAM_LINK
 service::service_instance const SOCKET_ADDRESS_BYTES
 service::service_instance const SOCKET_DIRECTORY
-service::service_instance enum Bind
 service::service_instance field GitDirUnreachable::path
 service::service_instance field GitDirUnreachable::reason
 service::service_instance fn digest_of_bytes
@@ -7298,7 +7305,6 @@ service::service_protocol_encode_the_commit_line fn commit_request_fits
 service::service_protocol_messages_and_name_checks const ALLOWED_MODES
 service::service_protocol_messages_and_name_checks const HEARTBEAT_EVERY
 service::service_protocol_messages_and_name_checks const HEARTBEAT_SILENCE
-service::service_protocol_messages_and_name_checks const LEGACY_CONFIG_IGNORED_CODE
 service::service_protocol_messages_and_name_checks const MAX_CHANGES
 service::service_protocol_messages_and_name_checks const MAX_FORGOTTEN_RECORDS
 service::service_protocol_messages_and_name_checks const MAX_ID_BYTES
@@ -7308,7 +7314,6 @@ service::service_protocol_messages_and_name_checks const PROTOCOL_VERSION
 service::service_protocol_messages_and_name_checks const RELEASE
 service::service_protocol_messages_and_name_checks const SCRATCH_PREFIX
 service::service_protocol_messages_and_name_checks enum ClientMessage
-service::service_protocol_messages_and_name_checks enum EngineFailureCode
 service::service_protocol_messages_and_name_checks enum FailureCode
 service::service_protocol_messages_and_name_checks enum ServiceMessage
 service::service_protocol_messages_and_name_checks field Change::blob
@@ -7356,8 +7361,6 @@ service::service_protocol_messages_and_name_checks fn is_object_name
 service::service_protocol_messages_and_name_checks fn is_plain_path
 service::service_protocol_messages_and_name_checks fn is_scratch_path
 service::service_protocol_messages_and_name_checks fn is_zero_object
-service::service_protocol_messages_and_name_checks fn render_configuration_warning
-service::service_protocol_messages_and_name_checks fn render_engine_failure
 service::service_protocol_messages_and_name_checks struct Change
 service::service_protocol_messages_and_name_checks struct Cleanup
 service::service_protocol_messages_and_name_checks struct CommitRequest
@@ -7429,6 +7432,7 @@ service::service_server_serve_settings field ServeSettings::stuck_after
 service::service_server_serve_settings fn ServeSettings::new
 service::service_server_serve_settings struct ServeSettings
 service::service_server_socket_binding const INHERITED_DESCRIPTOR
+service::service_server_socket_binding enum Bind
 service::service_server_socket_binding fn address_text
 service::service_server_socket_binding fn bind
 service::service_server_socket_binding fn socket_passed_in
@@ -7684,7 +7688,6 @@ shadow::shadow_config fn repository_format_from_snapshot
 shadow::shadow_config struct RepositoryFormat
 shadow::shadow_create field ShadowTree::handed
 shadow::shadow_create field ShadowTree::path
-shadow::shadow_create fn ask_for_a_drawn_shadow
 shadow::shadow_create fn create_shadow_repository
 shadow::shadow_create fn create_shadow_repository_at
 shadow::shadow_create fn create_shadow_repository_carrying
@@ -8640,7 +8643,6 @@ transaction::transaction_git fn run_git_checked
 transaction::transaction_git_awaiting fn run_git_awaiting
 transaction::transaction_git_awaiting fn run_git_checked_awaiting
 transaction::transaction_git_request_and_reply_types const ABANDONED_CHILD
-transaction::transaction_git_request_and_reply_types enum GitStep
 transaction::transaction_git_request_and_reply_types field GitContext::common_dir
 transaction::transaction_git_request_and_reply_types field GitContext::global_prefix
 transaction::transaction_git_request_and_reply_types field GitContext::overlay
@@ -8662,7 +8664,6 @@ transaction::transaction_git_request_and_reply_types field GitRequest::repositor
 transaction::transaction_git_request_and_reply_types field GitRequest::started_child
 transaction::transaction_git_request_and_reply_types field GitRequest::unset
 transaction::transaction_git_request_and_reply_types field GitRequest::without_prefix
-transaction::transaction_git_request_and_reply_types field GitStatus::code
 transaction::transaction_git_request_and_reply_types fn GitOutput::error_text
 transaction::transaction_git_request_and_reply_types fn GitOutput::succeeded
 transaction::transaction_git_request_and_reply_types fn GitRequest::beside_another_step
@@ -8672,14 +8673,11 @@ transaction::transaction_git_request_and_reply_types fn GitRequest::in_the_calle
 transaction::transaction_git_request_and_reply_types fn GitRequest::new
 transaction::transaction_git_request_and_reply_types fn GitRequest::own_pathspecs
 transaction::transaction_git_request_and_reply_types fn GitRequest::publishing_its_child
-transaction::transaction_git_request_and_reply_types fn GitStatus::succeeded
 transaction::transaction_git_request_and_reply_types fn command_text
 transaction::transaction_git_request_and_reply_types struct GitContext
 transaction::transaction_git_request_and_reply_types struct GitFailure
 transaction::transaction_git_request_and_reply_types struct GitOutput
 transaction::transaction_git_request_and_reply_types struct GitRequest
-transaction::transaction_git_request_and_reply_types struct GitStatus
-transaction::transaction_git_request_and_reply_types trait GitRunner
 transaction::transaction_journal enum Base
 transaction::transaction_journal enum Conclusion
 transaction::transaction_journal enum RefFormat
@@ -8690,29 +8688,20 @@ transaction::transaction_journal field AddedPath::intended
 transaction::transaction_journal field AddedPath::original
 transaction::transaction_journal field AddedPath::original_oid
 transaction::transaction_journal field AddedPath::path
-transaction::transaction_journal fn on_the_landing_state
 transaction::transaction_journal struct AddedPath
-transaction::transaction_journal struct LandingState
 transaction::transaction_owner const TRANSACTION_OWNER_SCHEMA_VERSION
 transaction::transaction_owner enum OwnerLiveness
 transaction::transaction_owner enum OwnerLivenessError
-transaction::transaction_owner field CopyOwner::birth_identity
-transaction::transaction_owner field CopyOwner::pid
-transaction::transaction_owner field CopyOwner::pid_namespace
 transaction::transaction_owner field TransactionOwner::created_at
 transaction::transaction_owner field TransactionOwner::owner_identity
 transaction::transaction_owner field TransactionOwner::owner_pid
 transaction::transaction_owner field TransactionOwner::owner_pid_namespace
 transaction::transaction_owner field TransactionOwner::transaction_id
-transaction::transaction_owner fn CopyOwner::from_token
-transaction::transaction_owner fn CopyOwner::is_alive
-transaction::transaction_owner fn CopyOwner::token
 transaction::transaction_owner fn classify_transaction_owner
 transaction::transaction_owner fn classify_transaction_owner_record
 transaction::transaction_owner fn current_transaction_owner
 transaction::transaction_owner fn encode_transaction_owner
 transaction::transaction_owner fn parse_transaction_owner
-transaction::transaction_owner struct CopyOwner
 transaction::transaction_owner struct TransactionOwner
 transaction::transaction_phase const PHASE_PATIENCE
 transaction::transaction_phase const PHASE_SIGNAL_VARIABLE
@@ -9229,7 +9218,6 @@ worktree::worktree_identity fn git_directory
 worktree::worktree_identity fn parse_identity_output
 worktree::worktree_identity fn resolve_worktree_identity
 worktree::worktree_identity fn worktree_root
-worktree::worktree_kept_folders const STAGE_PREFIX
 worktree::worktree_kept_notices const KEPT_NOTICE_DIRECTORY
 worktree::worktree_kept_notices fn kept_notice_directory
 worktree::worktree_kept_notices fn kept_worktree_notices
@@ -12357,6 +12345,8 @@ worktree_clone_watch_rebinding::watch_rebinding fn the_object_the_path_shows
 worktree_clone_watch_rebinding::watch_rebinding fn the_persons_line
 worktree_clone_watch_rebinding::watch_rebinding fn what_a_watch_set_before_still_sees
 worktree_clone_watch_rebinding::watch_rebinding struct AfterTheMount
+worktree_copying::worktree_copy enum GitStep
+worktree_copying::worktree_copy field GitStatus::code
 worktree_copying::worktree_copy field Invocation::add_plan
 worktree_copying::worktree_copy field Invocation::context
 worktree_copying::worktree_copy field Invocation::creates
@@ -12369,10 +12359,13 @@ worktree_copying::worktree_copy field Invocation::repair
 worktree_copying::worktree_copy field Invocation::short_circuit
 worktree_copying::worktree_copy field Settlement::copy_failure
 worktree_copying::worktree_copy field Settlement::git
+worktree_copying::worktree_copy fn GitStatus::succeeded
 worktree_copying::worktree_copy fn exit_code
 worktree_copying::worktree_copy fn summary_line
+worktree_copying::worktree_copy struct GitStatus
 worktree_copying::worktree_copy struct Invocation
 worktree_copying::worktree_copy struct Settlement
+worktree_copying::worktree_copy trait GitRunner
 worktree_copying::worktree_copy_atomic_write fn temporary_path
 worktree_copying::worktree_copy_atomic_write fn temporary_writer_token
 worktree_copying::worktree_copy_atomic_write fn write_atomic
@@ -12513,6 +12506,12 @@ worktree_copying::worktree_copy_notices const UNKNOWN_DESTINATION_NOTICE
 worktree_copying::worktree_copy_owed_copy fn finish_owed_worktree_copies
 worktree_copying::worktree_copy_owed_copy fn owed_selection_of
 worktree_copying::worktree_copy_owed_copy_notices fn owed_in_another_worktree_notice
+worktree_copying::worktree_copy_owner field CopyOwner::birth_identity
+worktree_copying::worktree_copy_owner field CopyOwner::pid
+worktree_copying::worktree_copy_owner field CopyOwner::pid_namespace
+worktree_copying::worktree_copy_owner fn CopyOwner::from_token
+worktree_copying::worktree_copy_owner fn CopyOwner::is_alive
+worktree_copying::worktree_copy_owner fn CopyOwner::token
 worktree_copying::worktree_copy_owner fn copy_owner_of_process
 worktree_copying::worktree_copy_owner fn current_copy_owner
 worktree_copying::worktree_copy_owner fn token_owner_is_dead
@@ -12670,6 +12669,7 @@ worktree_copying::worktree_copy_stage_made_object fn record_made_at
 worktree_copying::worktree_copy_stage_made_object fn remove_made
 worktree_copying::worktree_copy_stage_made_object fn the_made_object_stands_at
 worktree_copying::worktree_copy_stage_made_object struct MadeObject
+worktree_copying::worktree_copy_stage_prefix const STAGE_PREFIX
 worktree_copying::worktree_copy_stage_snapshot field StagedSnapshot::entries
 worktree_copying::worktree_copy_stage_snapshot field StagedSnapshot::selected_roots
 worktree_copying::worktree_copy_stage_snapshot field StagedSnapshot::source_root

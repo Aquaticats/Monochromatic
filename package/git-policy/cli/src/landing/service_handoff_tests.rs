@@ -12,7 +12,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
 };
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_client_settings_and_watches::Activation;
-use crate::service::service_instance::Bind;
+use crate::service::service_server_socket_binding::Bind;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

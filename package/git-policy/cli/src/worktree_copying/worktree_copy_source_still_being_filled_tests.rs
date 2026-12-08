@@ -13,15 +13,16 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
-use crate::transaction::transaction_owner::CopyOwner;
 use crate::worktree::worktree_add_binding_record::Binding;
-use crate::worktree::worktree_kept_folders::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_journal::{
     create_journal_for,
     ensure_journal_root,
 };
 use crate::worktree_copying::worktree_copy_journal_names_and_shapes::PendingJournal;
-use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
+use crate::worktree_copying::worktree_copy_owner::{
+    CopyOwner,
+    current_copy_owner,
+};
 use crate::worktree_copying::worktree_copy_selection::CopySelection;
 use crate::worktree_copying::worktree_copy_stage::{
     new_stage_container,
@@ -32,6 +33,7 @@ use crate::worktree_copying::worktree_copy_stage_claim::{
     claim_stage_for_add_as,
 };
 use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled;
 
 /// A repository with an ignored `cache` directory and one linked worktree `source`,

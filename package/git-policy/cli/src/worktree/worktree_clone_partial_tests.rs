@@ -17,10 +17,6 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
-use crate::transaction::transaction_git_request_and_reply_types::{
-    GitStatus,
-    GitStep,
-};
 use crate::worktree::worktree_clean_state::head_commit;
 use crate::worktree::worktree_clone_partial_staged::a_staged_path_among_the_clones;
 use crate::worktree::worktree_clone_slices::{
@@ -39,6 +35,10 @@ use crate::worktree::worktree_ladder_test_support::{
 use crate::worktree::worktree_snapshot_source::{
     SnapshotSource,
     source_or_dirty,
+};
+use crate::worktree_copying::worktree_copy::{
+    GitStatus,
+    GitStep,
 };
 use std::ffi::OsString;
 use std::os::unix::fs::MetadataExt;

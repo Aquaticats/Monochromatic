@@ -29,7 +29,7 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
     config_text,
 };
 /// The engine's failure codes.
-use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// The finding and outcome types of a check.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
 /// The shared candidates,

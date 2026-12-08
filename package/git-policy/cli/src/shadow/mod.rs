@@ -93,8 +93,7 @@
 //!   whether its worktree holds a conclusion,
 //!   and the parts the commit adds to its shadow.
 //! - `shadow_create.rs`:
-//!   creation of the shadow repository of one transaction,
-//!   and the question a commit asks its service for a shadow drawn ahead of it.
+//!   creation of the shadow repository of one transaction.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

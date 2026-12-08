@@ -13,6 +13,7 @@
 //! - `worktree_copy.rs`:
 //!   the copy's contract:
 //!   the facts a settlement is handed,
+//!   the steps it asks its Git runner for,
 //!   the settlement it answers with,
 //!   and the summary line and exit status a person reads.
 //! - `worktree_copy_after_lock.rs`:
@@ -36,8 +37,9 @@
 //!   whether the worktree a copy takes its state from can still be one,
 //!   and the reason a copy is given up on when it cannot.
 //! - `worktree_copy_owner.rs`:
-//!   the running process an item of a copy transaction is named by,
-//!   and the proof that its owner still runs.
+//!   the process that owns one item of a copy transaction,
+//!   written into the item's name,
+//!   and the proof that it still runs.
 //! - `worktree_copy_publish_file_temporary_name.rs`:
 //!   the stable name a fallback's temporary is filled under,
 //!   computed from the stage token and the entry's path.
@@ -60,6 +62,8 @@
 //!   the bytes of one repository path,
 //!   how its components are joined and compared,
 //!   and the validation every one passes.
+//! - `worktree_copy_stage_prefix.rs`:
+//!   the prefix every private stage container's name begins with.
 //! - `worktree_copy_prune.rs`:
 //!   what a copy from a main checkout leaves out:
 //!   caches,
@@ -440,6 +444,9 @@ pub mod worktree_copy_other_file_systems;
 /// The ignored source paths a linked-worktree copy selects,
 /// and the path validation every selection passes.
 pub mod worktree_copy_selection;
+
+/// The prefix every private stage container's name begins with.
+pub mod worktree_copy_stage_prefix;
 
 /// What a copy from a main checkout leaves out:
 /// caches,

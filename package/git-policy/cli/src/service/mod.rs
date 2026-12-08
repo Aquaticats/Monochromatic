@@ -95,7 +95,6 @@
 //!   sent in the work message.
 //! - `service_protocol_messages_and_name_checks.rs`:
 //!   the protocol messages as typed values,
-//!   the lines the wrapper itself writes about a failure or a configuration warning,
 //!   and the checks on the names they carry.
 //! - `service_protocol_decode_the_words_of_a_refused_line.rs`:
 //!   the sentence a protocol line that cannot be read is refused with.
@@ -142,11 +141,6 @@
 //! - `service_address_takeover_claim.rs`:
 //!   the right to replace one address's socket file,
 //!   held for the three system calls of a takeover and no longer.
-//! - `service_instance.rs`:
-//!   which commit service instance belongs to a worktree:
-//!   its name,
-//!   socket and unit instances,
-//!   and the socket a service binds.
 //! - `service_server_socket_binding.rs`:
 //!   gets the listening socket of the commit service.
 //! - `service_shadow_pool_fill.rs`:
@@ -202,6 +196,10 @@
 //! - `systemd_dbus_the_calls_a_stop_asks.rs`:
 //!   the two calls a stop of a unit asks the session bus for,
 //!   and the manager that answers them.
+//! - `service_instance.rs`:
+//!   which commit service instance belongs to a worktree:
+//!   its name,
+//!   socket and unit instances.
 //! - `service_files_of_a_stopped_instance_note_beside_socket.rs`:
 //!   the note an instance's service leaves beside its address,
 //!   and the two functions that write it.
@@ -377,8 +375,7 @@
 //!   writing a request within a bound,
 //!   and asking an older service to retire.
 //! - `service_client_shadow_hand_out.rs`:
-//!   the span of the question a commit asks its service for the finished shadow drawn ahead of it,
-//!   which the ask itself carries in `shadow/shadow_create.rs`.
+//!   the question a commit asks its service for the finished shadow drawn ahead of it.
 //! - `service_main.rs`:
 //!   the service as a mode of the one executable:
 //!   the words that select it and the start of the service.

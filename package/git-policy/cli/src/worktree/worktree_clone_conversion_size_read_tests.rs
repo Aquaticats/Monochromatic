@@ -17,10 +17,6 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 };
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
-use crate::transaction::transaction_git_request_and_reply_types::{
-    GitStatus,
-    GitStep,
-};
 use crate::worktree::add_timing::{
     ADD_TIMING_FILE,
     finish as finish_timing,
@@ -51,6 +47,10 @@ use crate::worktree::worktree_ladder_test_support::{
     tracked,
 };
 use crate::worktree::worktree_snapshot_source::source_refusal;
+use crate::worktree_copying::worktree_copy::{
+    GitStatus,
+    GitStep,
+};
 use std::path::{
     Path,
     PathBuf,

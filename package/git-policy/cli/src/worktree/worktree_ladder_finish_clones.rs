@@ -17,11 +17,7 @@
 
 use crate::foundation::diagnostic_log::warn;
 use crate::foundation::parallel_budget::HostResources;
-use crate::transaction::transaction_git_request_and_reply_types::{
-    GitContext,
-    GitRunner,
-    GitStatus,
-};
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
@@ -52,6 +48,10 @@ use crate::worktree::worktree_ladder_target::{
     prepare_target,
 };
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::worktree_copying::worktree_copy::{
+    GitRunner,
+    GitStatus,
+};
 use std::path::Path;
 
 /// Import the tag every line of this folder's ladder work carries.

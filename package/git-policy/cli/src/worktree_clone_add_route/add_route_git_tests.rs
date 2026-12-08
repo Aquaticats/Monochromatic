@@ -13,7 +13,7 @@ use crate::testing::disposable_test_folders::{
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStep,
 };

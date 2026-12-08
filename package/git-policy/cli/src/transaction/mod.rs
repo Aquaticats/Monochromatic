@@ -18,9 +18,7 @@
 //!   no-follow file operations recovery and landing share.
 //! - `transaction_git_request_and_reply_types.rs`:
 //!   the request,
-//!   reply and failure types of the Git runner,
-//!   the step it is asked for and the runner it is asked of,
-//!   and the text of a command line.
+//!   reply and failure types of the Git runner and the text of a command line.
 //! - `transaction_git_step_words.rs`:
 //!   the subcommand of a Git step,
 //!   the words after it,
@@ -43,12 +41,9 @@
 //!   running real Git for transaction,
 //!   recovery and landing work.
 //! - `transaction_journal.rs`:
-//!   the schema-version-2 journal records of one commit transaction and their filenames,
-//!   and the state a landing keeps for the task that runs it.
+//!   the schema-version-2 journal records of one commit transaction and their filenames.
 //! - `transaction_owner.rs`:
-//!   the owner record of one commit-transaction directory,
-//!   its liveness rule,
-//!   and the owner one item of a copy transaction is named by.
+//!   the owner record of one commit-transaction directory and its liveness rule.
 //! - `transaction_phase.rs`:
 //!   test-only transaction phase markers,
 //!   whose call stands in the release executable and the read of the variable does not
