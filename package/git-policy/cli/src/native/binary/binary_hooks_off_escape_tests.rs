@@ -136,13 +136,13 @@ fn an_alias_that_carries_hook_options_cannot_bring_a_hook_back() {
         scene.repo.as_path(),
         &["config", "alias.escape", value.as_str()],
     );
-    let mut control: std::process::Command = direct(&fixture);
-    control.current_dir(&scene.repo).args(["escape"]);
+    let mut escape_command: std::process::Command = direct(&fixture);
+    escape_command.current_dir(&scene.repo).args(["escape"]);
     // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
     //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
-    let within: Duration = line_bound_of(&control).kept;
+    let escape_within: Duration = line_bound_of(&escape_command).kept;
     let control: std::process::Output =
-        output_of_within_bound(&mut control, within).expect("git starts");
+        output_of_within_bound(&mut escape_command, escape_within).expect("git starts");
     assert!(
         control.status.success(),
         "{}",
@@ -182,8 +182,8 @@ fn a_wrapped_commit_never_runs_the_core_fsmonitor_program() {
     std::fs::write(scene.repo.join("a.txt"), b"one\n").expect("a.txt");
     git(&fixture, scene.repo.as_path(), &["add", "--", "a.txt"]);
     // Positive control: real Git started directly runs the program and makes the commit.
-    let mut control: std::process::Command = direct(&fixture);
-    control.current_dir(&scene.repo).args([
+    let mut fsmonitor_commit: std::process::Command = direct(&fixture);
+    fsmonitor_commit.current_dir(&scene.repo).args([
         "commit",
         "--quiet",
         "--message=control",
@@ -192,9 +192,9 @@ fn a_wrapped_commit_never_runs_the_core_fsmonitor_program() {
     ]);
     // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
     //  backstop), read by the harness's own reader of that line, so this wait ends the commit where the line does.
-    let within: Duration = line_bound_of(&control).kept;
+    let fsmonitor_within: Duration = line_bound_of(&fsmonitor_commit).kept;
     let control: std::process::Output =
-        output_of_within_bound(&mut control, within).expect("git starts");
+        output_of_within_bound(&mut fsmonitor_commit, fsmonitor_within).expect("git starts");
     assert!(
         control.status.success(),
         "{}",
@@ -289,9 +289,9 @@ fn a_git_started_by_the_config_editor_runs_no_hook() {
         .env("TERM", "xterm");
     // The wait reads only the status, and its bound is the one the command's own line states
     //  (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared backstop), read by the harness's own reader of that line.
-    let within: Duration = line_bound_of(&control).kept;
+    let edit_within: Duration = line_bound_of(&control).kept;
     assert!(
-        output_of_within_bound(&mut control, within)
+        output_of_within_bound(&mut control, edit_within)
             .expect("git starts")
             .status
             .success()

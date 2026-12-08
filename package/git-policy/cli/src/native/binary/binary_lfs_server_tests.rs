@@ -947,8 +947,8 @@ fn side_branch_with_a_pointer(
     //  the harness's own reader of that line.
     let mut switching: std::process::Command = real_git_with_lfs(fixture, repo);
     switching.args(["switch", "--quiet", "--create", "side"]);
-    let within: Duration = line_bound_of(&switching).kept;
-    let switched = output_of_within_bound(&mut switching, within).expect("switch starts");
+    let switch_within: Duration = line_bound_of(&switching).kept;
+    let switched = output_of_within_bound(&mut switching, switch_within).expect("switch starts");
     assert!(
         switched.status.success(),
         "{}",
@@ -962,8 +962,9 @@ fn side_branch_with_a_pointer(
     assert_eq!(added.code, Some(0), "{}", stderr_of(&added));
     let mut committing: std::process::Command = real_git_with_lfs(fixture, repo);
     committing.args(["commit", "--quiet", "--message=side"]);
-    let within: Duration = line_bound_of(&committing).kept;
-    let committed = output_of_within_bound(&mut committing, within).expect("commit starts");
+    let side_commit_within: Duration = line_bound_of(&committing).kept;
+    let committed =
+        output_of_within_bound(&mut committing, side_commit_within).expect("commit starts");
     assert!(
         committed.status.success(),
         "{}",
@@ -972,8 +973,8 @@ fn side_branch_with_a_pointer(
     let oid: String = pointer_oid_at(fixture, repo, "side:side.bin");
     let mut back_command: std::process::Command = real_git_with_lfs(fixture, repo);
     back_command.args(["switch", "--quiet", "main"]);
-    let within: Duration = line_bound_of(&back_command).kept;
-    let back = output_of_within_bound(&mut back_command, within).expect("switch starts");
+    let back_within: Duration = line_bound_of(&back_command).kept;
+    let back = output_of_within_bound(&mut back_command, back_within).expect("switch starts");
     assert!(
         back.status.success(),
         "{}",

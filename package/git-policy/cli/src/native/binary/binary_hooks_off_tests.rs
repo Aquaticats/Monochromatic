@@ -165,15 +165,15 @@ fn a_forwarded_command_does_not_run_a_hook_file() {
         "the hook file must not run through the wrapper"
     );
     // Positive control: the same command straight to real Git runs the hook file.
-    let mut control: std::process::Command = direct(&fixture);
-    control
+    let mut control_command: std::process::Command = direct(&fixture);
+    control_command
         .current_dir(&world.repo)
         .args(["checkout", "--quiet", "main"]);
     // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
     //  backstop), read by the harness's own reader of that line, so this wait ends the command where the line does.
-    let within: Duration = line_bound_of(&control).kept;
+    let control_within: Duration = line_bound_of(&control_command).kept;
     let control: std::process::Output =
-        output_of_within_bound(&mut control, within).expect("git starts");
+        output_of_within_bound(&mut control_command, control_within).expect("git starts");
     assert!(control.status.success());
     assert_eq!(
         markers(&world),
@@ -289,18 +289,20 @@ fn a_failing_pre_push_hook_file_blocks_neither_a_push_nor_an_auto_push() {
     assert_eq!(markers(&world), "", "no hook file ran");
     // Both reads are one query of real Git each, and each wait keeps the bound its own command's line states
     //  (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared backstop), read by the harness's own reader of that line.
-    let mut asked: std::process::Command = direct(&fixture);
-    asked.current_dir(&world.repo).args(["rev-parse", "HEAD"]);
-    let head_within: Duration = line_bound_of(&asked).kept;
+    let mut head_query: std::process::Command = direct(&fixture);
+    head_query
+        .current_dir(&world.repo)
+        .args(["rev-parse", "HEAD"]);
+    let head_within: Duration = line_bound_of(&head_query).kept;
     let head: std::process::Output =
-        output_of_within_bound(&mut asked, head_within).expect("git starts");
-    let mut asked: std::process::Command = direct(&fixture);
-    asked
+        output_of_within_bound(&mut head_query, head_within).expect("git starts");
+    let mut published_query: std::process::Command = direct(&fixture);
+    published_query
         .current_dir(&world.origin)
         .args(["rev-parse", "refs/heads/main"]);
-    let published_within: Duration = line_bound_of(&asked).kept;
+    let published_within: Duration = line_bound_of(&published_query).kept;
     let published: std::process::Output =
-        output_of_within_bound(&mut asked, published_within).expect("git starts");
+        output_of_within_bound(&mut published_query, published_within).expect("git starts");
     assert_eq!(
         head.stdout, published.stdout,
         "the auto-push published the commit"
@@ -456,16 +458,16 @@ fn a_regenerated_pre_push_shim_does_not_double_the_upload() {
     // Positive control: real Git started directly (with the wrapper first on PATH for the shim's own `git`) runs the
     // shim, and so uploads through it.
     commit_directly(&fixture, &world, "b.txt");
-    let mut control: std::process::Command = direct(&fixture);
-    control
+    let mut shim_push: std::process::Command = direct(&fixture);
+    shim_push
         .current_dir(&world.repo)
         .env("PATH", wrapper_first_path(&fixture))
         .args(["push", "origin", "main"]);
     // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
     //  backstop), read by the harness's own reader of that line, so this wait ends the push where the line does.
-    let within: Duration = line_bound_of(&control).kept;
+    let shim_push_within: Duration = line_bound_of(&shim_push).kept;
     let control: std::process::Output =
-        output_of_within_bound(&mut control, within).expect("git starts");
+        output_of_within_bound(&mut shim_push, shim_push_within).expect("git starts");
     assert!(
         control.status.success(),
         "{}",
@@ -636,16 +638,16 @@ fn the_recognized_shim_bytes_are_the_ones_the_real_git_lfs_writes() {
     }
     // Positive control: the same add by real Git started directly writes the four shims, with the recognized bytes.
     std::fs::write(repo.join("y.bin"), b"world\n").expect("y.bin");
-    let mut control: std::process::Command = direct(&fixture);
-    control
+    let mut shim_add: std::process::Command = direct(&fixture);
+    shim_add
         .current_dir(&repo)
         .env("PATH", wrapper_first_path(&fixture))
         .args(["add", "--", "y.bin"]);
     // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
     //  backstop), read by the harness's own reader of that line, so this wait ends the add where the line does.
-    let within: Duration = line_bound_of(&control).kept;
+    let shim_add_within: Duration = line_bound_of(&shim_add).kept;
     let control: std::process::Output =
-        output_of_within_bound(&mut control, within).expect("git starts");
+        output_of_within_bound(&mut shim_add, shim_add_within).expect("git starts");
     assert!(
         control.status.success(),
         "{}",
