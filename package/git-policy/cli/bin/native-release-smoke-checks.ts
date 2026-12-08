@@ -11,7 +11,7 @@
  - the words `monochromatic-git-policy-cli zfs-root --version` answer as the root modes.
 
  The two root-mode lines are what `doctor` and `native:install` compare, and the two routes are two different selectors
- of the same mode (`src/native/worktree_clone_mount_handler/root_mode_names.rs`: the name is compared as the whole last
+ of the same mode (`src/worktree_clone_mount_handler/root_mode_names.rs`: the name is compared as the whole last
  path component and the words are read before it), so a build that lost either selector is a build every install of it
  would answer wrongly.
 
@@ -79,7 +79,7 @@ export const rootModeVersionLinePrefix: string = `${commandWord} ${rootModeGroup
  The ZED history event's own file name, the one start name that selects a root mode.
 
  The name is the wrapper's own constant, `ZEDLET_START_NAME` in
- `src/native/worktree_clone_mount_handler/root_mode_names.rs`, and the control beside this program reads that file to fail
+ `src/worktree_clone_mount_handler/root_mode_names.rs`, and the control beside this program reads that file to fail
  on the day the two disagree.
  */
 export const zedletStartName = 'history_event-mount_git_worktree_clone_datasets';
