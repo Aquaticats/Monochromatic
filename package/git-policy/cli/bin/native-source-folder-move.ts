@@ -880,12 +880,24 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     /**
      What the move put back, each path it wrote, and what Git answered for the index.
      */
-    const putBack: UndoAnswer = await undo.undoAll({
-      crateRoot,
-      options,
-      startCommit,
-      written,
-    },);
+    /**
+     What the stop put back, or the sentence saying what it could not: a stop that could not put every path back still
+     reports the refusal that stopped it, and names the paths it could not restore.
+     */
+    let putBack: UndoAnswer;
+    try {
+      putBack = await undo.undoAll({
+        crateRoot,
+        options,
+        startCommit,
+        written,
+      },);
+    }
+    catch (undoFailure) {
+      throw new SourceFolderMoveRefusal(
+        `${(error as Error).message}\nthe move stopped before its commit, and putting its paths back failed: ${(undoFailure as Error).message}`,
+      );
+    }
     /**
      Each path the stop put back, once, in the order it put them back: the formatter's record of a file the move wrote
      stands beside the move's own.
@@ -1131,19 +1143,12 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
    The paths this move renames: each placed file, and, when the level goes, every other entry of the source root's
    folder.
    */
-  const moved: readonly MovedPath[] = [
-    ...placements.map(function movedPath(placement): MovedPath {
-      return {
-        from: `src/${placement.source}`,
-        to: `src/${placement.target}`,
-      };
-    },),
-    ...levelTake ? await levelMoves({
-      crateRoot,
-      sourceRoot,
-      placements,
-    },) : [],
-  ];
+  const placementMoved: readonly MovedPath[] = placements.map(function movedPath(placement): MovedPath {
+    return {
+      from: `src/${placement.source}`,
+      to: `src/${placement.target}`,
+    };
+  },);
   /**
    The path rewrites a line naming a moved file or the moved folder needs, longest old path first.
    */
@@ -1167,7 +1172,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
   /**
    The old path of each moved file, so its rewritten text is written at its new path.
    */
-  const newPathOf: ReadonlyMap<string, string> = new Map(moved.map(function byOldPath(path): [string, string] {
+  const newPathOf: ReadonlyMap<string, string> = new Map(placementMoved.map(function byOldPath(path): [string, string] {
     return [path.from, path.to,];
   },),);
   /**
@@ -1239,10 +1244,20 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, text,);
       continue;
     }
-    const writtenAt: string = newPathOf.get(pathUnderCrate,) ?? pathUnderCrate;
+    /**
+     The path the text is written at: a placed file's own target, and every other entry of the source root moved up one
+     level when this move takes the level.
+     */
+    const writtenAt: string = newPathOf.get(pathUnderCrate,)
+      ?? (levelTake
+        ? withoutLevel({
+          path: pathUnderCrate,
+          sourceRoot,
+        },)
+        : pathUnderCrate);
     texts.set(writtenAt, next,);
     if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, next,);
-    if (!moved.some(function isMoved(path): boolean {
+    if (!placementMoved.some(function isMoved(path): boolean {
       return path.from === pathUnderCrate;
     },)) {
       rewritten.push({
@@ -1318,6 +1333,22 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     levelTake,
   },);
   /**
+   Every path this move renames: the placed files, the links, and, when the level goes, every other entry of the source
+   root's folder. The level's own list leaves out every path a placement or a link already carries, so nothing is renamed
+   twice.
+   */
+  const moved: readonly MovedPath[] = [
+    ...placementMoved,
+    ...levelTake ? await levelMoves({
+      crateRoot,
+      sourceRoot,
+      taken: new Set([...placementMoved, ...links,].map(function oldPath(path): string {
+        return path.from;
+      },),),
+    },) : [],
+    ...links,
+  ];
+  /**
    The allow list's new text, worked out from the lines the move renames, deletes and adds.
    */
   const allowList: WritePlan['allowList'] = await planAllowList({
@@ -1351,6 +1382,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     placements,
     sourceRoot,
     newPathOf,
+    levelTake,
   },);
   /**
    The shelf's own index file, whose child line the move writes when it places a folder under that shelf.
@@ -1373,7 +1405,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
   for (const [path, text] of indexes.texts) texts.set(path, text,);
   return {
     sourceRoot,
-    moved: [...moved, ...links,],
+    moved,
     rewritten,
     texts,
     allowList,
@@ -1420,6 +1452,11 @@ function withoutLevel({ path, sourceRoot, }: {
   readonly path: string;
   readonly sourceRoot: string;
 },): string {
+  /**
+   The path of a file the crate's own reading names, which carries the crate's `src/` in front of the source root.
+   */
+  const underSrc: string = `src/${sourceRoot}/`;
+  if (path.startsWith(underSrc,)) return `src/${path.slice(underSrc.length,)}`;
   const prefix: string = `${sourceRoot}/`;
   return path.startsWith(prefix,) ? path.slice(prefix.length,) : path;
 }
@@ -1502,17 +1539,11 @@ function modulePrefixOf({ path, }: {
  await levelMoves({ crateRoot, sourceRoot: 'native', placements });
  ```
  */
-async function levelMoves({ crateRoot, sourceRoot, placements, }: {
+async function levelMoves({ crateRoot, sourceRoot, taken, }: {
   readonly crateRoot: string;
   readonly sourceRoot: string;
-  readonly placements: readonly FilePlacement[];
+  readonly taken: ReadonlySet<string>;
 },): Promise<readonly MovedPath[]> {
-  /**
-   The paths the placements already carry, which this walk leaves to them.
-   */
-  const placed: ReadonlySet<string> = new Set(placements.map(function underSrc(placement): string {
-    return `src/${placement.source}`;
-  },),);
   /**
    Each entry's own path under the source root's folder.
    */
@@ -1528,8 +1559,8 @@ async function levelMoves({ crateRoot, sourceRoot, placements, }: {
       from: `src/${sourceRoot}/${path}`,
       to: `src/${path}`,
     };
-  },).filter(function notPlaced(path): boolean {
-    return !placed.has(path.from,);
+  },).filter(function notAlreadyCarried(path): boolean {
+    return !taken.has(path.from,);
   },);
 }
 
@@ -1602,6 +1633,7 @@ async function filesToRewrite({ options, levelTake = false, }: {
     ),
   },)).filter(function isRead(path): boolean {
     if (path.endsWith('items_nameable_from_outside_release.txt',)) return false;
+    if (path.endsWith('.json',)) return !path.includes('/word_merge_corpus/',);
     return path.endsWith('.rs',) || path.endsWith('.txt',);
   },);
   /**
@@ -1618,7 +1650,7 @@ async function filesToRewrite({ options, levelTake = false, }: {
     );
     if (!existsSync(root,)) continue;
     for (const path of await sourceTreeFiles({ root, },))
-      if (path.endsWith('.ts',) || path.endsWith('.toml',)) harness.push(path,);
+      if (path.endsWith('.ts',) || path.endsWith('.toml',) || (folder === 'e2e' && path.endsWith('.md',))) harness.push(path,);
   }
   /**
    The same for every folder beside the crate that names this crate's sources, such as the fuzz drivers.
@@ -1628,9 +1660,25 @@ async function filesToRewrite({ options, levelTake = false, }: {
     for (const path of await sourceTreeFiles({ root: beside, },))
       if (path.endsWith('.ts',) || path.endsWith('.toml',)) harness.push(path,);
   }
+  /**
+   The crate's own prose and data outside `src/`, which name source paths too: its two release documents, its design
+   page, its Clippy configuration and its test image's recipe. A `.json` file under `src/` is one of these when it is not
+   a fixture of another program's bytes.
+   */
+  const prose: readonly string[] = [join(
+    crateRoot,
+    'clippy.toml',
+  ), join(
+    crateRoot,
+    'DESIGN.md',
+  ), join(
+    crateRoot,
+    'native-test-base.Containerfile',
+  ),];
   return [
     ...own,
     ...harness,
+    ...prose,
     join(
       crateRoot,
       'README.md',
@@ -1859,12 +1907,8 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
         to: '',
       },
       {
-        from: `"src/${sourceRoot}"`,
-        to: '"src"',
-      },
-      {
-        from: `'src/${sourceRoot}'`,
-        to: "'src'",
+        from: `src/${sourceRoot}`,
+        to: 'src',
       },
     );
   }
@@ -2611,12 +2655,13 @@ function useProof({ placements, oldSourceText, folder, target, movedEnd, }: {
  const list = await planItemList({ crateRoot, oldFolder, answer });
  ```
  */
-async function planItemList({ crateRoot, oldFolder, placements, sourceRoot, newPathOf, }: {
+async function planItemList({ crateRoot, oldFolder, placements, sourceRoot, newPathOf, levelTake, }: {
   readonly crateRoot: string;
   readonly oldFolder: string;
   readonly placements: readonly FilePlacement[];
   readonly sourceRoot: string;
   readonly newPathOf: ReadonlyMap<string, string>;
+  readonly levelTake: boolean;
 },): Promise<{ readonly path: string; readonly text: string; readonly lines: number; readonly renamed: number; }> {
   /**
    The list's path before the move, and after it: the level take renames the folder the list stands in with every other
@@ -2634,10 +2679,18 @@ async function planItemList({ crateRoot, oldFolder, placements, sourceRoot, newP
     newPathOf.get(relative(
       crateRoot,
       before,
-    ),) ?? relative(
-      crateRoot,
-      before,
-    ),
+    ),) ?? (levelTake
+      ? withoutLevel({
+        path: relative(
+          crateRoot,
+          before,
+        ),
+        sourceRoot,
+      },)
+      : relative(
+        crateRoot,
+        before,
+      )),
   );
   const text: string = await readFile(
     before,
@@ -2661,12 +2714,21 @@ async function planItemList({ crateRoot, oldFolder, placements, sourceRoot, newP
     renamed += 1;
     return `${placement.modulePath}::${placement.targetModule}${line.slice(key[0].length - 1,)}`;
   },);
+  /**
+   The list's own text, whose comment lines name source paths the level take rewrites with every other line.
+   */
+  const written: string = levelTake
+    ? manifestText({
+      text: next.join('\n',),
+      sourceRoot,
+    },)
+    : next.join('\n',);
   return {
     path: relative(
       crateRoot,
       path,
     ),
-    text: next.join('\n',),
+    text: written,
     lines: next.length - 1,
     renamed,
   };
@@ -3350,6 +3412,15 @@ class UndoLog {
         await unlink(join(
           crateRoot,
           step.to,
+        ),).catch(function gone(): void {
+          return undefined;
+        },);
+        /**
+         The old path, which a link that became two links has already put back once.
+         */
+        await unlink(join(
+          crateRoot,
+          step.from,
         ),).catch(function gone(): void {
           return undefined;
         },);
