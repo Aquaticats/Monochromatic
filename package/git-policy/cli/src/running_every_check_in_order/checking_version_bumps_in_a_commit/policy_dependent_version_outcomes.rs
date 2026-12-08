@@ -26,7 +26,7 @@ use crate::candidate::candidate_record::CandidateChange as RecordChange;
 use crate::candidate::candidate_version::Candidate as LayerCandidate;
 /// The planner's failures,
 ///  modes and messages.
-use crate::dependent_version::dependent_version_content::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::{
     ContentUnavailable,
     PlanError,
     TrackedMode,
@@ -36,7 +36,7 @@ use crate::dependent_version::dependent_version_content::{
 /// The planner's view of the candidate state.
 use crate::dependent_version::dependent_version_lifecycle::LifecycleWorkspace;
 /// The planner's bump of one manifest.
-use crate::dependent_version::dependent_version_plan::ManifestBump;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_plan::ManifestBump;
 /// The planner's candidate and findings.
 use crate::dependent_version::dependent_version_policy::{
     Candidate,

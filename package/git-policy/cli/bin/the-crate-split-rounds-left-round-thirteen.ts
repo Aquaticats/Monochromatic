@@ -41,16 +41,28 @@ import {
 } from './the-crate-split-rounds-left-sources.ts';
 
 /**
- The sections step 11 keeps in the program's manifest.
+ The sections step 11 keeps in the program's manifest: the binary, a test target, the binstall metadata and the release
+ profile (`doc/planning/cli-git-source-layout-target-tree.md`, "Move order", item 11: "its `Cargo.toml` keeps `[[bin]]`,
+ the one `[[test]]` target for the built program, the binstall metadata and the release profile, and loses the
+ dependencies the libraries took").
 
  `[[test]]` stands for the one test target the step keeps; today's manifest holds two, and the step's own sentence is
- about the target the binary's tests run in rather than about a count.
+ about the target the binary's tests run in rather than about a count. The line says on every run that it does not read
+ which target that is.
  */
 const KEPT_SECTIONS: readonly string[] = [
   '[[bin]]',
   '[[test]]',
+  '[package.metadata.binstall]',
   '[profile.release]',
 ];
+
+/**
+ What the line says it did not read, which every run ends with: a count of `[[test]]` sections is no reading of the one
+ target the built program's tests run in, and a table that stands says nothing about what it holds.
+ */
+const UNREAD_LEFTOVERS = 'it does not read that the test target it finds is the one the built program\'s tests run in, '
+  + 'nor what the sections it finds hold';
 
 /**
  One file of the program that writes a library's crate path, said as the line that reads it prints it.
@@ -91,6 +103,84 @@ function lineToLoseSentenceOf({ toLose, }: {
     return `still names ${toLose.crate}, which no file of the program names`;
   return `still names ${toLose.crate}, which ${toLose.tookBy
     .join(', ',)} took: no file the program crate holds names it`;
+}
+
+/**
+ What the line found, as one sentence, before the words it ends with about what it did not read.
+
+ The branches stand in the order a reader mends them: a section the step keeps that the manifest lost, a dependency line the
+ program owes a library a file of the program names, a line the libraries took, a library no lift has made, and the done
+ sentence.
+
+ @param missing - the sections step 11 keeps that the manifest no longer holds
+
+ @param owed - the dependency lines the program owes a library a file of the program names
+
+ @param toLose - the dependency lines the libraries took
+
+ @param standing - how many of the plan's libraries stand as packages of their own
+
+ @param libraries - how many libraries the plan lifts
+
+ @param programFiles - how many files the placing gives the program
+
+ @param libraryFiles - how many files the lifted packages hold
+
+ @returns the sentence the line prints, and the done sentence when nothing is wrong
+
+ @example
+ ```ts
+ const said = foundOf({ missing: [], owed: [], toLose: [], standing: 5, libraries: 5, programFiles: 1, libraryFiles: 1 });
+ ```
+ */
+function foundOf({
+  missing,
+  owed,
+  toLose,
+  standing,
+  libraries,
+  programFiles,
+  libraryFiles,
+}: {
+  readonly missing: readonly string[];
+  readonly owed: readonly {
+    readonly crate: string;
+    readonly files: readonly string[]
+  }[];
+  readonly toLose: readonly DependencyLineToLose[];
+  readonly standing: number;
+  readonly libraries: number;
+  readonly programFiles: number;
+  readonly libraryFiles: number;
+},): string {
+  if (missing.length > 0)
+    return `${PROGRAM_MANIFEST} no longer holds ${missing.join(', ',)}`;
+  if (owed.length > 0) {
+    return owed.map(function owedLine(one) {
+      /**
+       How many files of the program name that crate.
+       */
+      const { files } = one;
+      return `${PROGRAM_MANIFEST} holds no line for ${one.crate}, which ${
+        filesOfTheProgramSaying({ count: files.length, },)
+      }`;
+    },)
+      .join('; ',);
+  }
+  if (toLose.length > 0) {
+    return `${PROGRAM_MANIFEST} ${toLose
+      .map(function wrong(one) {
+        return lineToLoseSentenceOf({ toLose: one, },);
+      },)
+      .join('; ',)}`;
+  }
+  if (standing < libraries) {
+    return `only ${String(standing,)} of ${String(libraries,)} libraries stand, so a manifest with no `
+      + 'line for a crate a library took proves nothing';
+  }
+  return `${PROGRAM_MANIFEST} keeps its binary, its test target, the binstall metadata and its release profile, `
+    + `holds a line for every library one of the ${String(programFiles,)} files the placing gives the program names, and `
+    + `holds no line for a crate one of the ${String(libraryFiles,)} files the lifted packages hold names`;
 }
 
 /**
@@ -185,32 +275,14 @@ export async function roundThirteen(context: ReadingContext & { readonly sources
       count: 1 + libraries.length,
       noun: 'entries',
     },
-    reason: missing.length > 0
-      ? `${PROGRAM_MANIFEST} no longer holds ${missing.join(', ',)}`
-      : lines.owed
-        .length
-        > 0
-        ? lines.owed
-          .map(function owed(one) {
-            return `${PROGRAM_MANIFEST} holds no line for ${one.crate}, which ${
-            filesOfTheProgramSaying({ count: one.files
-              .length, },)
-          }`;
-          },)
-          .join('; ',)
-        : lines.toLose
-          .length
-          > 0
-          ? `${PROGRAM_MANIFEST} ${lines.toLose
-            .map(function wrong(one) {
-            return lineToLoseSentenceOf({ toLose: one, },);
-          },)
-            .join('; ',)}`
-          : standing.count < libraries.length
-            ? `only ${String(standing.count,)} of ${String(libraries.length,)} libraries stand, so a manifest with no `
-              + 'line for a crate a library took proves nothing'
-            : `${PROGRAM_MANIFEST} keeps its binary, its test target and its release profile, holds a line for every `
-              + `library one of the ${String(lines.programFiles,)} files the placing gives the program names, and holds `
-              + `no line for a crate one of the ${String(lines.libraryFiles,)} files the lifted packages hold names`,
+    reason: `${foundOf({
+      missing,
+      owed: lines.owed,
+      toLose: lines.toLose,
+      standing: standing.count,
+      libraries: libraries.length,
+      programFiles: lines.programFiles,
+      libraryFiles: lines.libraryFiles,
+    },)}; ${UNREAD_LEFTOVERS}`,
   };
 }

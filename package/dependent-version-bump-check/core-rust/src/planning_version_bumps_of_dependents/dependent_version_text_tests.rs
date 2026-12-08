@@ -17,7 +17,7 @@
 
 /// The rewrite and the failure type.
 use super::replace_manifest_version;
-use crate::dependent_version::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
+use crate::planning_version_bumps_of_dependents::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
 
 /// The path every case names.
 const PATH: &[u8] = b"package.json";
