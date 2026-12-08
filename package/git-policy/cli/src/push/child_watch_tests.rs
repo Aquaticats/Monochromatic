@@ -108,8 +108,9 @@ fn terms(
 #[test]
 fn a_notice_begins_with_the_word_the_caller_stated() {
     let sink: SharedSink = SharedSink::default();
-    let child: Child = crate::testing::test_support::spawn_owned(Command::new("sleep").arg("30"))
-        .expect("sleeper");
+    let child: Child =
+        crate::testing::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
+            .expect("sleeper");
     let mut stated: WatchTerms = terms(Duration::from_millis(450), &sink);
     statement::set_message_prefix(&mut stated, "another-program");
     let watch: ChildWatch = ChildWatch::start("the sleeper", child.id(), stated);
