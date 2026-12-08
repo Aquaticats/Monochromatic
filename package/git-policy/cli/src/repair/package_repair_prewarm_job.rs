@@ -276,6 +276,9 @@ pub(crate) async fn prewarm_awaiting_with(
         cargo,
         limits: environment.limits(),
         kept_in: Some(item.git_dir.clone()),
+        // The service's own copy of the worktree's lock is written by the program's own exclusive write, which keeps the
+        //  owner's fallback for a disk that has neither a rename that refuses to replace nor hard links.
+        write: crate::foundation::private_storage::write_exclusive_synced,
     };
     let mut published: usize = 0;
     let mut kept: usize = 0;

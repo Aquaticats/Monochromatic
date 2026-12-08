@@ -80,6 +80,15 @@ const A_NOTICE_WRITE_NO_CONTROL_REACHES: std::time::Duration =
 const NO_CARGO: &str = "/nonexistent/monochromatic-prewarm-control/cargo";
 
 /// What a control fills with when it expects the clean to stop it.
+/// This program's own exclusive,
+/// synced write,
+/// which every fill here is handed as the program hands it,
+/// so a control's clean writes the lock's copies the way a run of the service does.
+fn the_programs_write() -> crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite
+{
+    return crate::foundation::private_storage::write_exclusive_synced;
+}
+
 fn fill_of_nowhere() -> Fill {
     return Fill {
         cargo: PathBuf::from(NO_CARGO),
@@ -93,6 +102,7 @@ fn fill_of_nowhere() -> Fill {
             notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         kept_in: None,
+        write: the_programs_write(),
     };
 }
 
@@ -400,6 +410,7 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
             notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         kept_in: None,
+        write: the_programs_write(),
     };
     let filled: Filled = super::fill_one_in_a_control(&fill, &working)
         .expect("the staged state is cleaned and published");
@@ -1204,6 +1215,7 @@ fn a_lock_the_person_writes_while_a_clean_runs_is_left_exactly_as_they_wrote_it(
                 notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
             kept_in: Some(root.join("git-dir")),
+            write: the_programs_write(),
         };
         let filled: Filled =
             super::fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
@@ -1293,6 +1305,7 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
             notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         kept_in: Some(root.join("git-dir")),
+        write: the_programs_write(),
     };
     let filled: Filled = super::fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
     assert_eq!(
@@ -1385,6 +1398,7 @@ fn a_directory_at_the_staging_name_that_this_job_did_not_make_is_never_removed()
                 notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
             kept_in: None,
+            write: the_programs_write(),
         };
         let filled: Filled =
             super::fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
@@ -1458,6 +1472,7 @@ fn a_published_filling_leaves_no_target_directory_of_its_own() {
             notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         kept_in: None,
+        write: the_programs_write(),
     };
     let filled: Filled =
         super::fill_one_in_a_control(&fill, &entry).expect("the copy is cleaned and published");
@@ -1542,6 +1557,7 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
             notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         kept_in: None,
+        write: the_programs_write(),
     };
     let filled: Filled =
         super::fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
@@ -1736,6 +1752,7 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
                         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
                     },
                     kept_in: None,
+                    write: the_programs_write(),
                 };
                 return super::fill_one_in_a_control(&fill, &entry);
             },
@@ -1796,6 +1813,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
             notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         kept_in: None,
+        write: the_programs_write(),
     };
     let filled: Result<Filled, String> = super::fill_one_in_a_control(&fill, &entry);
     crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
