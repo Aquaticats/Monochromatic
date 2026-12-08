@@ -7,6 +7,13 @@ Written on the round
 from the tree at `9f27d1d782`,
 whose `main` side is `2970f733fa`.
 
+Read again on the round
+`git-policy-cli-the-splits-round-5-reads-every-dependency-a-lifted-librarys-manifest-declares-under-any-name`,
+from the tree at `46373c32de`,
+whose `main` side is `404c8f5d42`,
+which added the reading of a lifted library's manifest,
+in the section "A lifted library's manifest is read".
+
 The round-5 line of `mise run //package/git-policy/cli:split:left` said whether a library file of the program crate uses
 a program file,
 and it read those files out of the crate's own walk of `package/git-policy/cli/src` and no other folder.
@@ -48,6 +55,69 @@ A row of the line's counts now names a fourth beginning beside the three words a
 which is how many paths a lifted file wrote by another crate's own name.
 A path of a file standing in the program crate always begins with one of the three words,
 because the crates that crate holds are its own modules.
+
+## A lifted library's manifest is read
+
+A lifted library's manifest is read beside its files:
+a dependency entry whose package is the program's,
+or a library the plan's order puts below the library's own,
+is one use,
+whatever key the entry is written under and whatever alias a file hides the crate behind.
+
+The manifest is read,
+and not the file's `extern crate` or `use` lines,
+because every one of those forms needs the manifest to name the package first:
+`extern crate monochromatic_git_policy_cli as program;` with `use program::a::B;`,
+a bare `use monochromatic_git_policy_cli;`,
+and a manifest that renames the dependency as `program = { package = "monochromatic-git-policy-cli", path = "..." }`
+all leave the file writing `program::a::B`,
+which begins with no crate name the plan knows.
+A reading of `as` would still miss the manifest entry that every one of those files needs before it compiles,
+so the manifest is the reading that covers every alias at once.
+
+An alias of the program inside a file under the program crate's own `src` needs no reading,
+because there the program is `crate`:
+`crate::one_module::ONE` reaches it with no alias between,
+and no manifest stands between the file and the module it names.
+
+The package of an entry is its `package` key when it has one and its own key otherwise.
+An entry written `workspace = true` takes its package from the entry of the same key in the manifest's own
+`[workspace.dependencies]` table,
+so `program = { workspace = true }` beside `program = { package = "monochromatic-git-policy-cli" }` there is a use of
+the program.
+The tables read are `[dependencies]`,
+`[dev-dependencies]`,
+`[build-dependencies]` and each of their `[target.<target>.…]` forms,
+and a crate's own table under any of them.
+A dependency on a library the order puts above the library's own,
+on the library's own package,
+or on a crate no library of the split is,
+counts nothing.
+
+A manifest entry is counted under a fifth beginning the line prints,
+`a manifest entry::`,
+and each one is named by the manifest's path,
+the table and the entry's key,
+as `package/<job>/core-rust/Cargo.toml: [dependencies] program`.
+The count of that beginning is printed only when the reading counted one,
+so a tree whose lifted packages hold no manifest prints the four beginnings a path may carry and its line reads as it
+did.
+
+The manifest reading is `bin/the-crate-split-rounds-left-library-manifest-uses.ts`,
+which asks the entries of `bin/the-crate-split-rounds-left-manifest-dependency-lines.ts`
+and answers each entry's use with the plan's order.
+That file's two siblings hold what it is made of:
+`bin/the-crate-split-rounds-left-manifest-names.ts` reads the names and the fields a manifest writes
+(`package`,
+and the inline table's other fields),
+and `bin/the-crate-split-rounds-left-manifest-tables.ts` reads which table a header opens.
+Three files rather than one,
+because one file of this package stays under its code-line budget,
+and one reading of a manifest,
+because no other file of this package reads a manifest's dependency tables.
+`crateOfPackage` in `bin/the-crate-split-rounds-left-library-uses.ts` answers the crate name the plan's data gives a
+package,
+the inverse of `writtenNameOf`.
 
 ## What later rounds build on
 
@@ -101,3 +171,12 @@ because no library has been lifted yet and a lifted package holds no file.
 The command still exits 1,
 because ten of its thirteen lines read not done,
 and what this line waits on is the lift of a library rather than a change to this reading.
+
+The round that added the manifest reading measured the whole output of
+`mise run //package/git-policy/cli:split:left` at its base,
+`fa5b401da7`,
+and at its tip,
+`46373c32de`:
+the two logs are identical byte for byte,
+so round 5's line and the other twelve read exactly as they did,
+because no lifted package stands on this tree and a manifest entry is counted only where one stands.
