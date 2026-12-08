@@ -1,13 +1,28 @@
 /**
- The uses of one crate by another, as the crate split's round 5 counts them: the `crate::` paths one file writes, the module
- each path names, and the direction the plan's dependency order forbids.
+ The uses of one crate by another, as the crate split's round 5 counts them: the `crate::`, `super::` and `self::` paths
+ one file writes, the module each path names, and the direction the plan's dependency order forbids.
+
+ A path is counted however its beginning is written, because the plan's criterion is about the file a use reaches and not
+ about the spelling that reaches it (`doc/planning/cli-git-source-layout-target-tree.md`, "with no use of a program file
+ by a library file and no loop"). A `crate::` path names its module from the crate root, and a `super::` or `self::` path
+ names its module from the module of the file that holds it, so the module of a path is read from the file's own place in
+ the crate as well as from the path's own names.
+
+ An entry of a brace list is a path of its own: `use super::{Alpha, bravo::Zulu}` writes two paths, each of which names a module
+ the file may reach, and a reading that counted the list once would count the module before the brace and not the two the
+ entries name. The reading of one text, which finds the paths and their names, is
+ `the-crate-split-rounds-left-paths-in-a-text.ts`.
 
  The plan's own criterion is that a library file uses no program file and that the libraries' uses make no loop
  (`doc/planning/cli-git-source-layout-target-tree.md`,
  "with no use of a program file by a library file and no loop"), so a use of a library the order puts *above* the file's own
  is a dependency the plan lets a library have, and one the order puts *below* is the direction a loop is made of.
  */
+import { CHAIN_SEPARATOR, } from './the-crate-split-rounds-left-path-characters.ts';
+import type { PathInText, } from './the-crate-split-rounds-left-paths-in-a-text.ts';
 import { PROGRAM_CRATE, } from './the-crate-split-rounds-left-reading.ts';
+
+//region The order the crates stand in
 
 /**
  The order the crates stand in for a use of one by another, read from the plan's own decision.
@@ -69,126 +84,6 @@ export function isTheProgram({
 }
 
 /**
- The spelling of a path from the crate root, which this crate's own modules are named through.
- */
-const AT_THE_CRATE_ROOT = 'crate::';
-
-/**
- The segments of every `crate::` path one text writes, each in the order the text names them.
-
- @param text - one source file's text
-
- @returns one array of segments per `crate::` path
-
- @example
- ```ts
- const paths = cratePathsIn({ text: 'use crate::foundation::private_storage::rename_noreplace;' });
- ```
- */
-export function cratePathsIn({ text, }: {
-  readonly text: string;
-},): readonly (readonly string[])[] {
-  /**
-   The paths found so far.
-   */
-  const paths: (readonly string[])[] = [];
-  /**
-   Where the next `crate::` stands, and `-1` once none stands further on.
-   */
-  const found = { at: text.indexOf(AT_THE_CRATE_ROOT,), };
-  while (found.at !== (-1)) {
-    /**
-     Where the path after `crate::` begins.
-     */
-    const from = found.at + AT_THE_CRATE_ROOT.length;
-    /**
-     How far the path runs.
-     */
-    const run = { end: from, };
-    while (run.end < text.length) {
-      /**
-       The character at this place in the path.
-       */
-      const at = text.charAt(run.end,);
-      /**
-       Whether the character may stand in a path of names.
-       */
-      const inPath = (at === ':') || (at === '_')
-        || ((at >= 'a') && (at <= 'z'))
-        || ((at >= 'A') && (at <= 'Z'))
-        || ((at >= '0') && (at <= '9'));
-      if (!inPath)
-        break;
-      run.end += 1;
-    }
-    paths.push(text.slice(
-      from,
-      run.end,
-    )
-      .split(':',)
-      .filter(function isName(segment) {
-        return segment !== '';
-      },),);
-    found.at = text.indexOf(
-      AT_THE_CRATE_ROOT,
-      run.end,
-    );
-  }
-  return paths;
-}
-
-/**
- The `crate::` path one line of a finding names, which a reader can search the file for.
-
- @param segments - the path's segments, in the order the text names them
-
- @returns the path as the file wrote it
-
- @example
- ```ts
- const written = cratePath({ segments: ['foundation', 'private_storage'] });
- ```
- */
-export function cratePath({ segments, }: {
-  readonly segments: readonly string[];
-},): string {
-  return `${AT_THE_CRATE_ROOT}${segments.join('::',)}`;
-}
-
-/**
- The module one `crate::` path names: the first segment of it the plan places.
-
- `crate::foundation::private_storage` names the module `private_storage` in the folder `foundation`, and `crate::lock` names
- the folder's own module, so a path is read segment by segment and the first one the data knows is the module.
-
- @param segments - the path's segments, in the order the text names them
-
- @param moduleCrates - each module the plan places, by its crate
-
- @returns the module's name, and nothing when no segment is a module the plan places
-
- @example
- ```ts
- const module = moduleNamedBy({ segments: ['foundation', 'private_storage'], moduleCrates });
- ```
- */
-export function moduleNamedBy({
-  segments,
-  moduleCrates,
-}: {
-  readonly segments: readonly string[];
-  readonly moduleCrates: ReadonlyMap<string, string>;
-},): { readonly module?: string } {
-  /**
-   The first segment the plan places, which is the module the path names.
-   */
-  const module = segments.find(function placed(segment) {
-    return moduleCrates.has(segment,);
-  },);
-  return module === undefined ? {} : { module, };
-}
-
-/**
  Whether the order puts the named library above the file's own, which the plan lets a library use.
 
  @param order - the plan's dependency order over the crates
@@ -224,3 +119,177 @@ export function isAbove({
     return false;
   return places.named < places.user;
 }
+
+//endregion The order the crates stand in
+
+
+//region The module one path names
+
+/**
+ The module one `crate::` path names: the first name of it the plan places.
+
+ `crate::foundation::private_storage` names the module `private_storage` in the folder `foundation`, and `crate::lock`
+ names the folder's own module, so a path is read name by name and the first one the data knows is the module.
+
+ @param segments - the path's names, in the order the text writes them
+
+ @param chainsByName - each module the plan places, by its own name
+
+ @returns the run of modules the named module stands inside, and nothing when no name is a module the plan places
+
+ @example
+ ```ts
+ const module = namedFromTheCrateRoot({ segments: ['foundation', 'private_storage'], chainsByName });
+ ```
+ */
+function namedFromTheCrateRoot({
+  segments,
+  chainsByName,
+}: {
+  readonly segments: readonly string[];
+  readonly chainsByName: ReadonlyMap<string, readonly string[]>;
+},): { readonly chain?: readonly string[] } {
+  /**
+   The first name the plan places, which is the module the path names.
+   */
+  const named = segments.find(function placed(segment) {
+    return chainsByName.has(segment,);
+  },);
+  if (named === undefined)
+    return {};
+  return { chain: chainsByName.get(named,) ?? [], };
+}
+
+/**
+ The module one `super::` or `self::` path names: the longest run of its names, after the module it is read from, that a
+ file the plan places stands in.
+
+ The path is resolved from the module of the file that holds it, one module up for each `super::` it writes, and its names
+ are then read from there. The longest run the plan places is the module it names, and when no run is a module the plan
+ places the path names an item of the module it started from: `super::A_NAME` reaches the file above the one that holds it.
+ A path whose first name is a module the tree holds and the plan places nowhere is no item of that module but a module the
+ reading cannot place, and a path never names the module above the one it is read from.
+
+ @param path - the path a text writes
+
+ @param ownChain - the modules the file that holds the path stands inside, its own last
+
+ @param moduleChains - each module the plan places, by the run of names the file that declares it stands inside
+
+ @param treeChains - every module the tree holds, placed or not, by the same run of names
+
+ @returns the run of names that is the module, and nothing when the path names a module nothing places
+
+ @example
+ ```ts
+ const module = namedFromThisModule({ path, ownChain, moduleChains, treeChains });
+ ```
+ */
+function namedFromThisModule({
+  path,
+  ownChain,
+  moduleChains,
+  treeChains,
+}: {
+  readonly path: PathInText;
+  readonly ownChain: readonly string[];
+  readonly moduleChains: ReadonlyMap<string, string>;
+  readonly treeChains: ReadonlySet<string>;
+},): { readonly chain?: readonly string[] } {
+  /**
+   The modules the path's names are read from, which the file's own chain gives.
+   */
+  const base = ownChain.slice(
+    0,
+    ownChain.length - path.upSteps,
+  );
+  /**
+   The names the path resolves to, from the module it is read from to the last name it writes.
+   */
+  const resolved = [
+    ...base,
+    ...path.segments,
+  ];
+  /**
+   The longest run of those names, below the module the path is read from, that the plan places.
+   */
+  for (let {length} = resolved; length > base.length; length -= 1) {
+    /**
+     The run of that length.
+     */
+    const chain = resolved.slice(
+      0,
+      length,
+    );
+    if (moduleChains.has(chain.join(CHAIN_SEPARATOR,),))
+      return { chain, };
+  }
+  /**
+   The first name the path writes, as the name of a module of the module it is read from.
+   */
+  const first = path.segments
+    .at(0,);
+  if (first === undefined)
+    return moduleChains.has(base.join(CHAIN_SEPARATOR,),) ? { chain: base, } : {};
+  if (treeChains.has([
+    ...base,
+    first,
+  ].join(CHAIN_SEPARATOR,),))
+    return {};
+  if (moduleChains.has(base.join(CHAIN_SEPARATOR,),))
+    return { chain: base, };
+  return {};
+}
+
+/**
+ The module one path names, read from the module of the file that holds it.
+
+ A `crate::` path is read from the crate root, and a `super::` or `self::` path is read from the module of the file that
+ holds it. Both answer the run of names the module stands under, which the reading of the file's placement turns into the
+ crate the module is placed in.
+
+ @param path - the path a text writes
+
+ @param ownChain - the modules the file that holds the path stands inside, its own last
+
+ @param chainsByName - each module the plan places, by its own name
+
+ @param moduleChains - each module the plan places, by the run of names the file that declares it stands inside
+
+ @param treeChains - every module the tree holds, placed or not, by the same run of names
+
+ @returns the run of names that is the module, and nothing when the path names a module nothing places
+
+ @example
+ ```ts
+ const module = moduleNamedByAPath({ path, ownChain, chainsByName, moduleChains, treeChains });
+ ```
+ */
+export function moduleNamedByAPath({
+  path,
+  ownChain,
+  chainsByName,
+  moduleChains,
+  treeChains,
+}: {
+  readonly path: PathInText;
+  readonly ownChain: readonly string[];
+  readonly chainsByName: ReadonlyMap<string, readonly string[]>;
+  readonly moduleChains: ReadonlyMap<string, string>;
+  readonly treeChains: ReadonlySet<string>;
+},): { readonly chain?: readonly string[] } {
+  if (path.beginning === 'crate') {
+    return namedFromTheCrateRoot({
+      segments: path.segments,
+      chainsByName,
+    },);
+  }
+  return namedFromThisModule({
+    path,
+    ownChain,
+    moduleChains,
+    treeChains,
+  },);
+}
+
+//endregion The module one path names
