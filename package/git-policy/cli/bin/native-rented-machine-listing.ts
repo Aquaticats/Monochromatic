@@ -136,6 +136,35 @@ export function refusalOfAListingThatCouldNotBeRead({
 }
 
 /**
+ The refusal one destroy reads when the listing of the round's prefix could not be read.
+
+ A destroy asks which machines of the round's prefix stand, and a listing that failed is no answer: the call knows
+ neither which machines to end nor what is left, so it says that in its own words rather than in a create's, gives the
+ listing's own last lines and the command as a person types it, and tells a person to run the same call again, which is
+ safe because a destroy of a machine the listing no longer names ends nothing.
+
+ @param prefix - the round's prefix, read from this call's machine's name
+
+ @param listing - the answer whose `command` and `said` the sentence quotes
+
+ @returns the sentence a person reads
+
+ @example
+ ```ts
+ throw new RentedMachineError(refusalOfADestroysListingThatCouldNotBeRead({ prefix: 'zh-', listing }));
+ ```
+ */
+export function refusalOfADestroysListingThatCouldNotBeRead({
+  prefix,
+  listing,
+}: {
+  readonly prefix: string;
+  readonly listing: UnreadableListing;
+},): string {
+  return `could not read the machines of the round's prefix '${prefix}', so nothing is known about which of them stand: ${listing.command} failed and said:\n${listing.said}\nRun the same call again when that listing answers: it ends every machine of the prefix the listing names and reads the listing again before it says nothing of the prefix is left standing.`;
+}
+
+/**
  Whether one machine of this call's name is listed by the backend, or the listing could not be read.
 
  @param chosen - the machine the call names and its host-side log folder
