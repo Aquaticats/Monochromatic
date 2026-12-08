@@ -42,15 +42,15 @@ use crate::push::child_watch_step_bounds_and_errors::{
     TheStepTheKernelHolds,
     WhatTheLookSays,
 };
+/// The last process a control's words were told about,
+/// kept where a control reads it once the wait has said its line.
+use std::sync::Mutex;
 /// The count of looks a control made,
 /// which shows the watcher asked the look it was handed.
 use std::sync::atomic::{
     AtomicU32,
     Ordering,
 };
-/// The last process a control's words were told about,
-/// kept where a control reads it once the wait has said its line.
-use std::sync::Mutex;
 
 /// What:
 ///  `ALookAControlStates` is a look a control states:
@@ -355,10 +355,7 @@ impl TheLinesAboutAStep for TheWordsAControlWrites {
                 .told_the_held
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            *kept = Some((
-                held.held.number,
-                held.held.name.clone(),
-            ));
+            *kept = Some((held.held.number, held.held.name.clone()));
         }
         return self.held_step.clone();
     }
