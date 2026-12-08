@@ -145,9 +145,10 @@ async function main(): Promise<void> {
      */
     const queued: readonly string[] = foldersPlaced({
       folders: [...data.folderPlacement.keys(),],
-      sourceFolders: await foldersHoldingRust({
+      sourceFolders: await foldersHoldingPlacedRust({
         crateRoot: options.values['crate-root'],
         sourceRoot: layout.sourceFolder,
+        placements: data.placements,
       },),
       targetFolders: targetFoldersOf({ data, sourceRoot: layout.sourceFolder, },),
     },);
@@ -492,20 +493,26 @@ export function targetFoldersOf({ data, sourceRoot, }: {
 }
 
 /**
- Every folder directly under the crate's source root that holds Rust files.
+ Every folder directly under the crate's source root that holds a Rust file the placement data has a row for.
 
- @param options - the crate's root and the source root's path under `src/`
+ A folder that holds only an index and folders of its own is no source folder: the tree of another round already holds
+ the target tree's group folders and its lifted crates' folders, and a sweep that read those as source folders would
+ place their files at the names they already hold. A folder the data's own table names is queued whatever its files are,
+ and this reading is what adds the folders the table does not know.
+
+ @param options - the crate's root, the source root's path under `src/` and the data's placement rows
 
  @returns each folder's path under `src/`, in code unit order
 
  @example
  ```ts
- await foldersHoldingRust({ crateRoot: '/repo/package/git-policy/cli', sourceRoot: 'native' });
+ await foldersHoldingPlacedRust({ crateRoot: '/repo/package/git-policy/cli', sourceRoot: 'native', placements });
  ```
  */
-export async function foldersHoldingRust({ crateRoot, sourceRoot, }: {
+export async function foldersHoldingPlacedRust({ crateRoot, sourceRoot, placements, }: {
   readonly crateRoot: string;
   readonly sourceRoot: string;
+  readonly placements: ReadonlyMap<string, unknown>;
 },): Promise<readonly string[]> {
   const root: string = join(
     crateRoot,
@@ -513,7 +520,7 @@ export async function foldersHoldingRust({ crateRoot, sourceRoot, }: {
     sourceRoot,
   );
   /**
-   The folders of the source root that hold a Rust file of their own.
+   The folders of the source root that hold a Rust file whose module the data places.
    */
   const folders: string[] = [];
   for (const entry of await readdir(
@@ -525,9 +532,18 @@ export async function foldersHoldingRust({ crateRoot, sourceRoot, }: {
       root,
       entry.name,
     ), { withFileTypes: true, },);
-    if (children.some(function isRust(child): boolean {
-      return child.isFile() && child.name.endsWith('.rs',);
-    },)) folders.push(`${sourceRoot}/${entry.name}`,);
+    /**
+     Whether a Rust file of this folder is a module the data places.
+     */
+    const placed: boolean = children.some(function isPlaced(child): boolean {
+      return child.isFile()
+        && child.name.endsWith('.rs',)
+        && placements.has(child.name.slice(
+          0,
+          -'.rs'.length,
+        ),);
+    },);
+    if (placed) folders.push(`${sourceRoot}/${entry.name}`,);
   }
   return folders.toSorted();
 }

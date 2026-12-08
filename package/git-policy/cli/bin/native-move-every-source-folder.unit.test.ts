@@ -464,6 +464,7 @@ await describe({
         expect(foldersPlaced({
           folders: ['native/a_folder_of_the_data',],
           sourceFolders: ['native/a_folder_of_the_source_root',],
+          targetFolders: ['native/a_folder_of_the_data', 'native/a_target_folder',],
         },),).toEqual(['native/a_folder_of_the_data', 'native/a_folder_of_the_source_root',],);
       },
     },),
