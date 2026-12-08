@@ -37,7 +37,7 @@
 //! ```
 
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
-use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReader,

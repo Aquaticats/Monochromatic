@@ -3,7 +3,7 @@
 //! not constants.
 
 use super::*;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 
 /// A subvolume made through the platform is a subvolume root,
@@ -55,7 +55,7 @@ fn btrfs_the_platform_creates_a_subvolume_and_tells_it_from_a_directory() {
 ///  that answered `Ok` to either would fail here without a btrfs fixture.
 #[test]
 fn the_platform_reports_the_error_for_a_path_that_is_not_there() {
-    let root = crate::testing::disposable_test_folders::fixture("platform-absent");
+    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("platform-absent");
     let platform: LinuxPlatform = LinuxPlatform::default();
     assert!(
         platform
@@ -75,7 +75,7 @@ fn the_platform_reports_the_error_for_a_path_that_is_not_there() {
 /// and the creation of a subvolume where the filesystem has none is refused by the kernel and leaves nothing behind.
 #[test]
 fn an_ordinary_directory_is_no_subvolume_root_whatever_the_filesystem() {
-    let root = crate::testing::disposable_test_folders::fixture("platform-ordinary");
+    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("platform-ordinary");
     let platform: LinuxPlatform = LinuxPlatform::default();
     std::fs::create_dir(root.join("plain")).expect("directory");
     assert_eq!(
@@ -122,7 +122,7 @@ fn disposable_variables(root: &Path) -> Vec<(std::ffi::OsString, std::ffi::OsStr
 /// so the content decision stays on the refusing side.
 #[test]
 fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
-    let root = crate::testing::disposable_test_folders::fixture("platform-names-git");
+    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("platform-names-git");
     let variables = disposable_variables(root.as_path());
     assert!(!variables.iter().any(|(name, _value)| {
         return name == crate::invocation::child_environment::FORWARD_TARGET_VARIABLE;
@@ -170,7 +170,7 @@ fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
 /// or the content decision would judge a worktree by different rules than the command was told.
 #[test]
 fn a_platform_settled_early_reads_the_facts_the_late_answer_gives() {
-    let root = crate::testing::disposable_test_folders::fixture("platform-settles-its-environment");
+    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("platform-settles-its-environment");
     let variables = disposable_variables(root.as_path());
     let settling: LinuxPlatform = LinuxPlatform::forwarding_to(
         variables.as_slice(),
@@ -202,7 +202,7 @@ fn a_platform_settled_early_reads_the_facts_the_late_answer_gives() {
 ///  environment the facts were read from is the one the configuration listing reads its entries from.
 #[test]
 fn the_environment_the_facts_come_from_is_the_one_kept() {
-    let root = crate::testing::disposable_test_folders::fixture("platform-keeps-environment");
+    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("platform-keeps-environment");
     let mut variables = disposable_variables(root.as_path());
     variables.push((
         std::ffi::OsString::from("GIT_CONFIG_COUNT"),

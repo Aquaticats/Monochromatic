@@ -42,7 +42,7 @@ use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::transaction::transaction_owner::{
     TransactionOwner,
@@ -476,7 +476,7 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
                 std::fs::File::open(aside.as_path()).expect("the copy's descriptor"),
             ));
             let mut holder: std::process::Child =
-                crate::testing::test_process_owner::spawn_owned(&mut holder_command)
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut holder_command)
                     .expect("a program holding the copy open");
             let holder_id: u32 = holder.id();
             let mut said: Vec<u8> = Vec::new();
@@ -512,7 +512,7 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
             let the_program: std::cell::RefCell<std::process::Child> =
                 std::cell::RefCell::new(holder);
             let ended: bool =
-                crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
                     return the_program
                         .borrow_mut()
                         .try_wait()
@@ -522,7 +522,7 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
                 ended,
                 "the program holding the copy (process {holder_id}) ended, which this control waited for through \
                  {:?} of the run showing no work; the copy it held is {}",
-                crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW,
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::STILL_WORKING_WINDOW,
                 aside.display()
             );
             let mut later: Vec<u8> = Vec::new();

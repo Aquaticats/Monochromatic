@@ -20,7 +20,7 @@
 
 use crate::subvolume::fs_btrfs_test_support::FixtureRootVariables;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture as a_btrfs_root_the_library_makes;
-use crate::testing::fixture_support_shared_by_both_test_targets::FIXTURE_ROOT_VARIABLE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::FIXTURE_ROOT_VARIABLE;
 use std::path::PathBuf;
 
 /// What:

@@ -9,9 +9,9 @@ use crate::process::member_signalled_through_its_pidfd::{
 };
 use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
 use crate::process::process_tree_thread_child_lists::read_proc_text_at;
-use crate::testing::disposable_test_folders::fixture;
-use crate::testing::disposable_test_folders::remove;
-use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use std::io::{
     BufRead,
     BufReader,

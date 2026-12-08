@@ -4,7 +4,7 @@
 //!  refused with its reason.
 
 use super::*;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
     remove,
 };
@@ -177,7 +177,7 @@ fn btrfs_each_condition_that_rules_a_source_out_is_refused_with_its_reason() {
 /// and one that is gone is nothing.
 #[test]
 fn a_nested_worktree_reached_through_a_link_is_found() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("source-nested-link");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-nested-link");
     let real: PathBuf = std::fs::canonicalize(root.as_path()).expect("canonical");
     std::fs::create_dir_all(real.join("moved/wt")).expect("moved");
     std::os::unix::fs::symlink(real.join("moved"), real.join("group")).expect("link");
@@ -189,7 +189,7 @@ fn a_nested_worktree_reached_through_a_link_is_found() {
         nested_through_link(&[real.join("moved/wt"), real.join("gone/wt")]),
         None
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// A nested worktree whose record still spells the name the repository had before it moved behind a link is found by the
@@ -248,7 +248,7 @@ fn btrfs_a_nested_worktree_registered_before_the_move_behind_a_link_is_found() {
 /// a real edit is listed with its path.
 #[test]
 fn changed_paths_lists_nothing_for_files_the_stat_data_cannot_vouch_for_and_one_path_for_an_edit() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("changed-paths-empty");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("changed-paths-empty");
     let repo: PathBuf = repository(root.as_path(), "repo");
     tracked(repo.as_path(), "shared.txt", b"first\n");
     commit_all(repo.as_path(), "first");
@@ -294,7 +294,7 @@ fn changed_paths_lists_nothing_for_files_the_stat_data_cannot_vouch_for_and_one_
 #[test]
 fn changed_paths_notices_an_untracked_deep_attributes_file_under_literal_pathspec_mode() {
     let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture("changed-paths-literal-mode");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("changed-paths-literal-mode");
     let repo: PathBuf = repository(root.as_path(), "repo");
     tracked(repo.as_path(), "top.txt", b"top\n");
     commit_all(repo.as_path(), "first");
@@ -320,10 +320,10 @@ fn changed_paths_notices_an_untracked_deep_attributes_file_under_literal_pathspe
 /// so the person can read the same error.
 #[test]
 fn changed_paths_names_the_run_the_exit_code_and_what_git_said_when_git_fails() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("changed-paths-failure");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("changed-paths-failure");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let stub: PathBuf = root.join("failing-git");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         stub.as_path(),
         b"#!/bin/sh\necho 'fatal: index file corrupt' >&2\nexit 128\n",
     );
