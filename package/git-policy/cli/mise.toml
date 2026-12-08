@@ -441,3 +441,12 @@ run = [
 [tasks."split:left"]
 description = "Print one line for each of the crate split's thirteen rounds, read from the tree, and exit 0 only when every line reads done: each line names the round, its state, how many files or entries its predicate read and why; a predicate that read nothing or whose tool failed is red. `-- --repository <path>` reads another copy of the tree, and the planted controls of `bin/the-crate-split-rounds-left-read-from-the-tree.unit.test.ts` hang every predicate's red on a fixture of the test's own"
 run = "node bin/the-crate-split-rounds-left-read-from-the-tree.ts"
+
+# The untangling of the one folder loop the move leaves is planned from this command's output and its rounds are counted
+# against it (doc/planning/cli-git-source-layout-target-tree.md, "Round 9's real size: the folder loop, and the group
+# level the move must create"). Each use is followed to the file that DEFINES the item it names, through as many
+# re-exports as stand between, and a use the reading cannot follow is printed with its count rather than dropped; the
+# group level is read from the data the round beside this one writes, and the command says so when that data is absent.
+[tasks."split:loops"]
+description = "Print the loops between the files, the target folders and the groups of the crate's sources, each use followed to the file that defines the item it names, and for each pair of target folders that use each other the uses of both directions and the word that ends it (ROW when moving the fewest files ends the pair, CODE when a loop between files does); counts first and the largest loops first, `-- --json <file>` writes the whole reading as data, `-- --repository <path>` reads another copy of the tree, and the command exits 0 only when no loop of any kind stands"
+run = "node bin/the-crate-split-loops-from-the-tree.ts"
