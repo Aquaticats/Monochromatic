@@ -142,6 +142,9 @@ impl RemovalUnmount for TheRequestFiledAndAnswered {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        // What: the clone-local values a forced removal writes beside its intent, which this arm states as none.
+        // Why:  this arm files the intent alone, so a clone this guest holds carries no caller property.
+        values: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
         _the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         self.asked.set(self.asked.get() + 1);
@@ -152,7 +155,7 @@ impl RemovalUnmount for TheRequestFiledAndAnswered {
                     said: refusal.message(),
                 };
             })?;
-        writer.request(intent).map_err(|refusal| {
+        writer.request_carrying(intent, values).map_err(|refusal| {
             return RemovalStop::UnmountFailed {
                 step: String::from("intent"),
                 said: refusal.message(),

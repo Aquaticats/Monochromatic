@@ -2532,6 +2532,11 @@ or nothing published fits so the library stays.
 ### What the verdicts do to the table
 
 The owner has not said how many libraries remain ("I'm not ready to answer this specific question yet.").
+Note of 2026-12-07T22:00:57-05:00:
+the owner answered the count on 2026-11-07T11:05:21-05:00,
+"Four libraries (Recommended)",
+after this sentence was written;
+see the section "Which libraries are lifted".
 These are readings,
 not a proposal to decide:
 
@@ -7273,59 +7278,148 @@ and it takes no closure.
 
 ### Which libraries are lifted
 
-Decided by the coordinating session at 2026-12-07T21:26:45-05:00,
-under the owner's "Make decisions yourself until after the split.",
-with the owner's veto open.
+Recorded by the coordinating session at 2026-12-07T21:26:45-05:00,
+and corrected at 2026-12-07T22:00:57-05:00.
+Which libraries are lifted is the owner's answer,
+not a decision of the session.
 
 What the records hold,
-all in this page's list of the owner's answers:
+all in this page's list of the owner's answers,
+in the order the page's history gives
+(`git log -S` for each quotation):
 
-- On 2026-11-07T11:05:21-05:00 the owner picked "Four libraries (Recommended)":
+- At 2026-11-07T03:32:11-05:00 the page first held the owner's words on the study of published crates,
+  among them,
+  of how many library crates of ours remain:
+  "I'm not ready to answer this specific question yet."
+- At 2026-11-07T10:44:10-05:00 the section "Open points for the owner" put two readings of the count,
+  D and E,
+  and said the count was not answered.
+- On 2026-11-07T11:05:21-05:00,
+  after those,
+  the owner picked "Four libraries (Recommended)",
+  which is reading D:
   `starting-and-watching-programs`,
   `parallel-work-within-a-budget`,
   `fix-packages-after-copying-a-folder` and `dependent-version-bump-check`,
   with the other four folding into the program.
   In the same dialog the owner picked "tracing (Recommended)" for how a library writes log lines.
-- Later that day,
-  asked again after the study of published crates,
-  the owner said of how many library crates remain:
-  "I'm not ready to answer this specific question yet."
-  No later answer names a count.
+  No later answer of the owner names a count.
 - On 2026-11-15 the owner answered that the test helpers become "A separate library (Recommended)",
   that the libraries live under "package/<job>/core-rust (Recommended)",
   and "Keep the names,
   exempt them (Recommended)".
 
-The session wrote three sections of this page that evening before it had read the answers of 11:05,
-and it corrects them here and in place.
+Sentences of this page that say the count is not answered were true when written at 10:44 on 2026-11-07,
+or were written on 2026-11-26 by a round that had not read the answer of 11:05;
+each carries a note in place since this correction.
+The first wording of this section,
+of 2026-12-07T21:26:45-05:00,
+made the same mistake the other way round:
+it put the answer "I'm not ready" after "Four libraries",
+and called the count a decision of the session with the owner's veto open.
+The session had also written three sections of this page that evening before it had read the answers of 11:05,
+and corrected them in place.
 
-What the session decided:
+What the owner decided:
 
+- Four libraries are lifted,
+  the four named in the answer of 11:05:21.
+- `safe-file-saving`,
+  `linux-file-and-disk-calls`,
+  `text-time-and-log-line-formats` and `talking-to-the-systemd-user-manager` fold into the program.
+- A lifted library writes its log lines through `tracing`,
+  and the program installs the output.
+- The test helpers become a library of their own,
+  and the libraries live under `package/<job>/core-rust` with their names kept.
+
+What the session decided,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open:
+
+- The answers of 2026-11-15 govern the split.
+  The round of 2026-11-26 left that for the owner to say.
 - Round 10 lifts the test-folders library,
-  as the owner answered.
-- Round 11 lifts the four libraries of the owner's own pick,
-  in this order:
+  and round 11 lifts the four in this order:
   `parallel-work-within-a-budget` and `dependent-version-bump-check`,
   which use no crate of ours,
   then `starting-and-watching-programs`,
   then `fix-packages-after-copying-a-folder`.
-  It is the owner's last answer that names libraries,
-  and a library left in the program can be lifted later with nothing undone.
-- `safe-file-saving`,
-  `linux-file-and-disk-calls`,
-  `text-time-and-log-line-formats` and `talking-to-the-systemd-user-manager` fold into the program.
-  Round 7 still moves their files to the folders the placement data names;
+- Round 7 still moves the files of the four folded names to the folders the placement data names;
   those four names are then folders of the program and no round lifts them.
-- A lifted library writes its log lines through `tracing`,
-  and the program installs the output,
-  as the owner answered.
-  That closes a library's uses of `diagnostic_log` without a sink handed in.
-- So the uses that keep a library from standing alone are counted for the four lifted libraries and the test-folders library only.
+- The uses that keep a library from standing alone are counted for the four lifted libraries and the test-folders library only.
+  The owner's `tracing` closes a library's uses of `diagnostic_log` without a sink handed in.
 - The lifted libraries are listed,
   in lift order,
   in `package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json`,
   which the command that says whether the split is finished reads for its rounds 10,
   11 and 13.
+
+### Round 5's rest: what the split's command counts, and what closes each part
+
+Recorded by the coordinating session at 2026-12-07T21:53:33-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+`mise run //package/git-policy/cli:split:left` reads round 5 as not done on `main`.
+After the one row this section changes,
+322 `crate::` paths in 262 files the plan places in a lifted library name a file of the program,
+and 3 paths cannot be placed.
+The whole list is kept beside
+`package/git-policy/cli/doc/the-uses-that-keep-the-wrappers-libraries-from-standing-alone-measured-2026-12-07.md`,
+whose last section says how it was printed and why it is larger than that page's 41 uses.
+
+Each part,
+and what closes it:
+
+- 218 paths stand in a test,
+  a fixture or a test-support file,
+  and 131 of all the paths name `test_support`.
+  Round 10 closes them:
+  the test-folders library takes the helpers that use no Git,
+  and a test that needs the program stays with the program
+  (this page's part on tests that name a higher crate).
+- 27 paths name `diagnostic_log`.
+  `tracing` closes them,
+  as the owner answered.
+  The two uses of the macro `service_error!` in a repair file are log lines too,
+  and are two of the 3 paths the command cannot place.
+- 10 paths name `js_text` or `json_record`.
+  The standard library's `str::trim` and `str::parse` and `serde_json` close them,
+  as the section "What the verdicts do to the table" names;
+  the wrapper already depends on `serde_json`,
+  and the owner said text identical to JavaScript output is not needed.
+- 12 paths name `plain_file`,
+  `rename_that_never_replaces`,
+  `private_storage` or `path_bytes_in_records`.
+  The published calls the verdict for `safe-file-saving` names close them
+  (`tempfile`,
+  `rustix` and `tokio::fs`,
+  which the wrapper already depends on),
+  on the owner's word that file saving is nothing this project owns.
+  A use that needs the fallback the owner kept is named to the session and not rewritten.
+- `shell_quote` is placed in `fix-packages-after-copying-a-folder`,
+  the lowest crate that uses it,
+  as this page's list of the owner's answers settled on 2026-11-07,
+  and the program uses it from there.
+  Its row in `doc/planning/cli-git-source-layout-groups.json` said `text-time-and-log-line-formats`,
+  folder `lines_printed_for_the_person`,
+  until this decision;
+  it says `fix-packages-after-copying-a-folder`,
+  folder `repairing_installed_packages`,
+  since.
+  The change took four paths off the list and put six of its own test's on it,
+  which round 10 closes.
+- The paths that name a file of the program proper outside a test are closed by the two briefs on the watcher's records
+  and on the ceilings and the program's name,
+  by the decisions of the section "Round 5's rest:
+  the uses no change of the plan names,
+  decided",
+  and,
+  for what those leave,
+  by briefs a brief-writing round writes from the list.
+
+A brief-writing round takes the list and writes one brief for each part that shares no file with another.
 
 ### Where each step stands today (2026-11-26)
 
@@ -7505,6 +7599,10 @@ it says which branch a step still needs.
 - Step 11,
   the program crate as what is left:
   nothing to do until step 10 lifts something.
+
+Read from the tree at 2026-12-07T21:36:40-05:00 for the section "Next":
+3 of the 13 rounds read done,
+and the whole of the command's output is in `doc/planning/cli-git-source-layout-the-splits-rounds-read-from-the-tree.md`.
 
 ### How the tests and scripts follow
 
@@ -7737,6 +7835,11 @@ the recommendation is the first option.
   and a fold from D to E later costs one folder move per job.
   The owner has not answered the count ("I'm not ready to answer this specific question yet."),
   so neither reading is taken.
+  Note of 2026-12-07T22:00:57-05:00:
+  the owner answered the count on 2026-11-07T11:05:21-05:00,
+  "Four libraries (Recommended)",
+  reading D;
+  see the section "Which libraries are lifted".
 - The test helpers.
   Options:
   - A,
@@ -8663,11 +8766,20 @@ and is not decided in this section:
   ("I'm not ready to answer this specific question yet."),
   so readings D and E of "Open points for the owner" stand,
   and steps 9 to 11 of the order move whichever reading the answer picks.
+  Note of 2026-12-07T22:00:57-05:00:
+  the owner answered the count on 2026-11-07T11:05:21-05:00,
+  "Four libraries (Recommended)",
+  reading D;
+  see the section "Which libraries are lifted".
 - The 32 new folder names of the ZFS route,
   which are this round's wording and need the veto round MKY asks for.
 - Whether `repairs_the_service_runs_for_a_new_worktree` stays a program folder:
   its 11 modules run inside the commit service and belong to the repair library's subject,
   and the owner's reading D or E decides which crate owns them.
+  Note of 2026-12-07T22:00:57-05:00:
+  the owner's reading is D,
+  so the repair library is kept;
+  which crate owns these modules is read by the round on round 5's rest.
 - Whether the ZFS route's folders become a group of their own under "One level of groups",
   or stand as one-folder entries beside the existing ones.
 - The wording of the group rule LYL now checks,

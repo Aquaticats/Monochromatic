@@ -23,7 +23,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const intent = RemovalIntent.fresh();
-//! const answer = LiveRemovalUnmount.open(clone, guid).requestTheUnmount(intent.mountIntent());
+//! const answer = LiveRemovalUnmount.open(clone, guid).requestTheUnmount(intent.mountIntent(), values);
 //! const proof = verifyTheAnswer(answer, expected);
 //! ```
 
@@ -48,6 +48,7 @@ use crate::worktree_clone_mount_protocol::mount_request_wait::{
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_unmount::staging_calls::BOOT_ID_PATH;
+use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::time::Duration;
 
 /// What:
@@ -199,11 +200,13 @@ pub struct ExpectedUnmount {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface RemovalUnmount { requestTheUnmount(intent: MountIntent, thePoolsAnswer: DatasetGuid): Answer }
+/// interface RemovalUnmount { requestTheUnmount(intent: MountIntent, values: NvList, thePoolsAnswer: DatasetGuid): Answer }
 /// ```
 pub trait RemovalUnmount {
     /// File the `unmount` intent on the clone and wait for its receipt,
     /// which is filed under the GUID the handler will name.
+    /// The values a forced removal writes before its intent travel in this call,
+    /// so the clone's own property list carries them and the intent together.
     ///
     /// # Throws
     ///
@@ -213,6 +216,7 @@ pub trait RemovalUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        values: &NvList,
         the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop>;
 }
@@ -231,7 +235,7 @@ pub trait RemovalUnmount {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = LiveRemovalUnmount.open(clone)?.requestTheUnmount(intent, thePoolsAnswer);
+/// const answer = LiveRemovalUnmount.open(clone)?.requestTheUnmount(intent, values, thePoolsAnswer);
 /// ```
 pub struct LiveRemovalUnmount {
     clone: String,
@@ -281,6 +285,7 @@ impl RemovalUnmount for LiveRemovalUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        values: &NvList,
         the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         let writer: CloneIntentWriter = CloneIntentWriter::open(&LiveGate, self.clone.as_str())
@@ -290,7 +295,7 @@ impl RemovalUnmount for LiveRemovalUnmount {
                     said: refusal.message(),
                 };
             })?;
-        writer.request(intent).map_err(|refusal| {
+        writer.request_carrying(intent, values).map_err(|refusal| {
             return RemovalStop::UnmountFailed {
                 step: String::from("intent"),
                 said: refusal.message(),
