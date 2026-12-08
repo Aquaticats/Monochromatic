@@ -20,8 +20,7 @@
 //!  (the classification `test_children_owned_tests.rs` uses),
 //!  in this crate
 //!  and in each library the split lifts whose package stands.
-//!  The lifted libraries are the ones
-//!  `layout-placement/the-libraries-the-split-lifts.json` names as lifted,
+//!  The lifted libraries are the ones `layout-placement/the-libraries-the-split-lifts.json` names as lifted,
 //!  read at run time,
 //!  so no list of packages is typed in here
 //!  and a package that does not stand is not read at all.
@@ -365,7 +364,8 @@ const HELPERS_IN_SCOPE: &[&str] = &[
 ///  and the roots its build starts from.
 ///  `PathBuf` is an owned file-system path (sibling:
 ///  `&Path`,
-///  a borrowed one, which cannot outlive the line that made it);
+///  a borrowed one,
+///  which cannot outlive the line that made it);
 ///  `String` is an owned text buffer (sibling:
 ///  `&str`,
 ///  a borrowed view);
@@ -424,7 +424,9 @@ fn the_crate_folder() -> PathBuf {
 /// Why:
 ///  A lifted library's package stands under `package/` at that level,
 ///  and the ledger names a lifted file from it,
-///  so a wrong answer would look for packages where none stand, read none of them, and pass every tree.
+///  so a wrong answer would look for packages where none stand,
+///  read none of them,
+///  and pass every tree.
 ///  The three `..` steps are how this crate's folder reaches it,
 ///  and the check is what turns a wrong count into a failure with the folder named (sibling spelling:
 ///  the guard beside this one makes the same three steps to read the planning data).
@@ -487,7 +489,9 @@ fn the_program_tree(crate_folder: &Path) -> Result<SourceTree, String> {
 /// What:
 ///  `fn lifted_source_trees(crate_folder, repository) -> Result<Vec<SourceTree>, String>` is one tree for each library
 ///  the split's decision names as lifted whose package stands:
-///  the package's `src`, the roots its manifest lists, and the prefix its files are named by.
+///  the package's `src`,
+///  the roots its manifest lists,
+///  and the prefix its files are named by.
 /// Why:
 ///  That decision file is the one place the lifted libraries are named,
 ///  so the guard reads it at run time and keeps no list of its own:
@@ -577,11 +581,13 @@ fn lifted_source_trees(
 
 /// What:
 ///  `fn trees_of(crate_folder, repository) -> Result<Vec<SourceTree>, String>` is every tree this guard reads in a tree:
-///  this crate's own `src` first, then each lifted library whose package stands.
+///  this crate's own `src` first,
+///  then each lifted library whose package stands.
 /// Why:
-///  One list answers the scope sentence, and every reader below asks its question of that one list,
-///  so a file of a lifted library is read by the same walk, the same classification and the same scan as a program
-///  file.
+///  One list answers the scope sentence,
+///  and every reader below asks its question of that one list,
+///  so a file of a lifted library is read by the same walk,
+///  the same classification and the same scan as a program file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -601,7 +607,8 @@ fn trees_of(
 ///  this crate's own `src` and each lifted library whose package stands.
 /// Why:
 ///  The control over the real tree and the control that an excuse still names a wait ask their questions of the same
-///  scope, so the scope is named once.
+///  scope,
+///  so the scope is named once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1837,7 +1844,8 @@ const A_LIBRARY_ROOT_DECLARING_ONE_TEST_MODULE: &str = "//! A fixture library ro
 
 /// What:
 ///  The manifest a fixture package stands with:
-///  one library target, whose path is written under the package's `src`.
+///  one library target,
+///  whose path is written under the package's `src`.
 /// Why:
 ///  A target path is what the guard's manifest reader turns into a root,
 ///  and without one there is no tree to read.
@@ -1879,7 +1887,8 @@ const A_PROGRAM_TEST_SOURCE_WITH_NO_WAIT: &str = "fn nothing_here() -> u8 {\n   
 ///  and the second library's `src` holding the same test source with no manifest above it.
 ///  `PathBuf` is an owned path (sibling:
 ///  `&Path`,
-///  a borrow of one), and the pair is what the caller needs:
+///  a borrow of one),
+///  and the pair is what the caller needs:
 ///  the folder to remove and the trees to read.
 /// Why:
 ///  One tree answers both questions the scope raises:
@@ -1953,13 +1962,16 @@ fn a_tree_with_a_lifted_package(name: &str) -> (PathBuf, Vec<SourceTree>) {
 
 /// What:
 ///  The manifest of the fixture's program crate:
-///  one test target, written under the crate's `src`,
+///  one test target,
+///  written under the crate's `src`,
 ///  whose file holds no wait.
 /// Why:
 ///  The program's own reading takes its roots from a manifest,
 ///  and one test target is what makes a fixture file a test source at all;
-///  the fixture writes no library root, so its manifest names none (sibling spelling:
-///  the package beside it names a library target, because a lifted library's test sources are reached through one).
+///  the fixture writes no library root,
+///  so its manifest names none (sibling spelling:
+///  the package beside it names a library target,
+///  because a lifted library's test sources are reached through one).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
