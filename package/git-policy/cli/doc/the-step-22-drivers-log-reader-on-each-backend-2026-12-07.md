@@ -503,8 +503,8 @@ by `git diff --numstat origin/main...HEAD` at the tip:
   and `e2e/zfs-step-22-measurements-guest.ts` 0 and 9;
 
 - the two Markdown files,
-  573 added and 13 removed:
-  this page 557 and 0,
+  581 added and 13 removed:
+  this page 565 and 0,
   and `e2e/README.md` 16 and 13;
 
 - the one test file,
