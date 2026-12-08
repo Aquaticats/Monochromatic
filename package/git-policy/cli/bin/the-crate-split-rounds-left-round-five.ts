@@ -78,6 +78,8 @@ export async function roundFive({
    The plan's placement data.
    */
   const data = await placementDataOf({ root, },);
+  if (data.liftedLibrariesProblem !== undefined)
+    throw new Error(data.liftedLibrariesProblem,);
   /**
    The placing of one file, in the order the placement README gives.
    */

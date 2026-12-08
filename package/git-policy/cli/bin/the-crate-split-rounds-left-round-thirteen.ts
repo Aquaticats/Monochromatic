@@ -11,7 +11,7 @@ import {
   libraryManifestOf,
   namedInTree,
 } from './the-crate-split-rounds-left-library-and-folder-readings.ts';
-import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
+import { liftedLibrariesReadingOf, } from './the-crate-split-rounds-left-placement-data.ts';
 import {
   PACKAGE_NAME_PREFIX,
   PROGRAM_MANIFEST,
@@ -101,9 +101,25 @@ export async function roundThirteen(context: ReadingContext,): Promise<RoundRead
     PROGRAM_MANIFEST,
   ), },);
   /**
+   The decision about the libraries the plan lifts, and the refusal when it holds no list this round can read.
+   */
+  const decision = await liftedLibrariesReadingOf(context,);
+  if (decision.problem !== undefined) {
+    return {
+      number: 13,
+      round: 'split-program-leftovers',
+      done: false,
+      read: {
+        count: 1,
+        noun: 'entry',
+      },
+      reason: `no lift is known, so an empty dependency list proves nothing: ${decision.problem}`,
+    };
+  }
+  /**
    The libraries the plan lifts, in the order it lifts them, which is the decision this round stands on.
    */
-  const libraries = (await placementDataOf(context,)).lifted;
+  const libraries = decision.lifted;
   /**
    The program's manifest as a line names it, which every refusal of this reading prints.
    */

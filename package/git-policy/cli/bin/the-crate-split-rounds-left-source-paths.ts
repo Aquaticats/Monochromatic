@@ -1,10 +1,11 @@
 /**
  The path of one file of the crate, as every reading of a placement names it: its path under the crate's `src` folder, the
- module it declares, the folder it sits in, and whether a row of its own places it at all.
+ module it declares, the folder it sits in, the crate it stands in, and whether a row of its own places it at all.
 
  Two file names no row places, and both are the plan's own decision rather than a gap a reading fills: an old folder
  `mod.rs`, which the plan replaces with a new index file rather than moving, and a sidecar, which follows its subject.
  */
+import { PROGRAM_CRATE, } from './the-crate-split-rounds-left-reading.ts';
 
 /**
  The file name an old folder index carries, which the plan replaces rather than moves.
@@ -52,6 +53,85 @@ export function moduleOf({ pathUnderSource, }: {
 }
 
 /**
+ Whether a file is an old folder index file, which the plan replaces with a new index file rather than moving.
+
+ @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
+
+ @returns true when the file is an old folder's `mod.rs`
+
+ @example
+ ```ts
+ const old = isOldIndexFile({ pathUnderSource: 'native/lock/mod.rs' });
+ ```
+ */
+export function isOldIndexFile({ pathUnderSource, }: {
+  readonly pathUnderSource: string;
+},): boolean {
+  return (pathUnderSource.split('/',).at(-1,) ?? '') === OLD_INDEX_FILE;
+}
+
+/**
+ Whether a file is a sidecar, which follows its subject rather than taking a row of its own.
+
+ @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
+
+ @returns true when the file's name ends in `_tests.rs`
+
+ @example
+ ```ts
+ const follows = isSidecar({ pathUnderSource: 'native/lock/index_lock_evidence_tests.rs' });
+ ```
+ */
+export function isSidecar({ pathUnderSource, }: {
+  readonly pathUnderSource: string;
+},): boolean {
+  return pathUnderSource.endsWith(SIDECAR_ENDING,);
+}
+
+/**
+ The crate a file stands in and its path inside that crate, read from its path under the crate's `src` folder.
+
+ A library's files stand under a folder named for the library, as the plan's move writes them while the libraries still
+ live inside the program; every other path under `src` is the program's own.
+
+ @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
+
+ @param crates - every crate the plan names
+
+ @returns the crate the path puts the file in, and the file's path inside that crate
+
+ @example
+ ```ts
+ const placed = crateAndPathOf({ pathUnderSource: 'parallel-work-within-a-budget/running_jobs/shared.rs', crates: ['cli', 'parallel-work-within-a-budget'] });
+ ```
+ */
+export function crateAndPathOf({
+  pathUnderSource,
+  crates,
+}: {
+  readonly pathUnderSource: string;
+  readonly crates: readonly string[];
+},): {
+  readonly crate: string;
+  readonly path: string;
+} {
+  /**
+   The first folder the file stands under, and everything after it.
+   */
+  const [first, ...rest] = pathUnderSource.split('/',);
+  if ((first !== undefined) && crates.includes(first,)
+    && (first !== PROGRAM_CRATE))
+    return {
+      crate: first,
+      path: rest.join('/',),
+    };
+  return {
+    crate: PROGRAM_CRATE,
+    path: pathUnderSource,
+  };
+}
+
+/**
  The folder a file sits in, as the plan's folder map keys it: its path under the crate's `src` folder without its name.
 
  @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
@@ -91,13 +171,5 @@ export function folderOf({ pathUnderSource, }: {
 export function isPlacedByItsOwnRow({ pathUnderSource, }: {
   readonly pathUnderSource: string;
 },): boolean {
-  /**
-   The file's own name.
-   */
-  const name = pathUnderSource.split('/',)
-    .at(-1,)
-    ?? '';
-  if (name === OLD_INDEX_FILE)
-    return false;
-  return !name.endsWith(SIDECAR_ENDING,);
+  return !isOldIndexFile({ pathUnderSource, },) && !isSidecar({ pathUnderSource, },);
 }
