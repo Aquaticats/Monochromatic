@@ -32,8 +32,8 @@ import {
 import { liftedLibrariesReadingOf, } from './the-crate-split-rounds-left-lifted-libraries.ts';
 import {
   liftedLibraryReadingsOf,
-  oneLibrarySentenceOf,
 } from './the-crate-split-rounds-left-whether-a-library-has-left.ts';
+import { oneLibrarySentenceOf, } from './the-crate-split-rounds-left-the-sentence-a-librarys-line-prints.ts';
 import {
   exists,
   readText,
