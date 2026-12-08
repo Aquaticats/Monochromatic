@@ -32,19 +32,13 @@
  */
 import {
   byteTestDeclarationsIn,
-  type ByteTestCall,
   type ByteTestDeclaration,
 } from './the-crate-split-rounds-left-byte-test-declarations.ts';
 import {
   firstFew,
   nameInTree,
 } from './the-crate-split-rounds-left-lines.ts';
-import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
-import {
-  type Placements,
-  placementTreeOf,
-  placementsIn,
-} from './the-crate-split-rounds-left-placements.ts';
+import { librariesOf, } from './the-crate-split-rounds-left-round-eight-libraries.ts';
 import {
   moduleNamesOf,
   publishedKeyOf,
@@ -85,6 +79,20 @@ type DeclaringFile = {
    Each declaration the file holds, in the order it writes them.
    */
   readonly declarations: readonly ByteTestDeclaration[];
+};
+
+/**
+ One declaration of a file that is no shared home, with the file it stands in.
+ */
+type DeclarationInFile = {
+  /**
+   The file the declaration stands in.
+   */
+  readonly file: DeclaringFile;
+  /**
+   The declaration the file holds.
+   */
+  readonly declaration: ByteTestDeclaration;
 };
 
 /**
@@ -148,7 +156,7 @@ type ByteTestReading = {
  Whether one declaration's body is exactly one call of a function the shared file declares, handing that call the
  declaration's own argument.
 
- @param call - the call the body holds, absent when the body is no one call
+ @param declaration - the declaration whose body is read
 
  @param shared - the file the round's tests are shared from
 
@@ -159,29 +167,31 @@ type ByteTestReading = {
  @returns true when the body calls the shared file's own function with its own argument
  */
 function isOneLineCallingTheShared({
-  call,
+  declaration,
   shared,
   sources,
   sourceRoot,
 }: {
-  readonly call: ByteTestCall | undefined;
+  readonly declaration: ByteTestDeclaration;
   readonly shared: DeclaringFile;
   readonly sources: CrateSources;
   readonly sourceRoot: string;
 },): boolean {
-  if (call === undefined)
+  if (declaration.call === undefined)
     return false;
   /**
    The names the call writes, the function it calls last.
    */
-  const names = call.path;
+  const names = declaration.call
+    .path;
   /**
    The name the call gives the function it calls.
    */
-  const called = names[names.length - 1] ?? '';
-  if (!shared.declarations.some(function declares(declaration) {
-    return declaration.name === called;
-  },))
+  const called = names.at(-1) ?? '';
+  if (!shared.declarations
+    .some(function declares(declared) {
+      return declared.name === called;
+    },))
     return false;
   /**
    The path the shared file's own function takes from the crate root: `crate`, the file's own module path, and the name.
@@ -195,7 +205,10 @@ function isOneLineCallingTheShared({
     },),
     called,
   ];
-  return (names.length === expected.length) && names.every(function same(at, index) {
+  return (names.length === expected.length) && names.every(function same(
+    at,
+    index
+  ) {
     return at === expected[index];
   },);
 }
@@ -250,7 +263,9 @@ async function byteTestReadingOf({
    Every file that declares the four bodies, which is the shared home when there is exactly one of them.
    */
   const sharedFiles = declaring.filter(function declaresTheFour(file) {
-    return file.declarations.length >= BYTE_TESTS;
+    return file.declarations
+      .length
+      >= BYTE_TESTS;
   },);
   /**
    The one file every declaration may stand in, when one file holds the four bodies.
@@ -263,60 +278,39 @@ async function byteTestReadingOf({
     return file !== shared;
   },);
   /**
-   Where the placement puts each file: a file the placement gives a library the plan lifts keeps its own copies, because
-   after the lift it cannot call a file of the program.
+   Where the placement puts the files that are no shared home: a file the placement gives a library the plan lifts keeps
+   its own copies, because after the lift it cannot call a file of the program.
    */
-  const inLibraries = new Set<string>();
+  const placed = await librariesOf({
+    root,
+    sources,
+    sourceRoot,
+    paths: others.map(function pathOf(file) {
+      return file.path;
+    },),
+  },);
   /**
-   Why no library's placement could be read, which leaves every declaration to the kinds that are known.
+   The files the placement gives a lifted library.
    */
-  let liftedProblem: string | undefined;
-  if (others.length > 0) {
-    /**
-     The plan's placement data, whose lifted libraries say which files may keep their own copy.
-     */
-    const data = await placementDataOf({ root, },);
-    liftedProblem = data.liftedLibrariesProblem;
-    if (data.liftedLibrariesProblem === undefined) {
-      /**
-       The tree's facts about the crate, which the placing reads beside the data.
-       */
-      const placements: Placements = placementsIn(
-        data,
-        placementTreeOf({
-          sources,
-          sourceRoot,
-        },),
-      );
-      for (const file of others) {
-        /**
-         The crate the placement gives this file.
-         */
-        const crate = placements.rowOf(nameInTree({
-          root: sourceRoot,
-          path: file.path,
-        },),).row?.crate;
-        if ((crate !== undefined) && data.lifted.includes(crate,))
-          inLibraries.add(file.path,);
-      }
-    }
-  }
+  const {inLibraries} = placed;
   /**
    Each declaration of the files that are no shared home, with the file it stands in.
    */
-  const rest = others.flatMap(function each(file) {
-    return file.declarations.map(function named(declaration) {
-      return {
-        file,
-        declaration,
-      };
-    },);
+  const rest = others.flatMap(function each(file): readonly DeclarationInFile[] {
+    return file.declarations
+      .map(function named(one): DeclarationInFile {
+        return {
+          file,
+          declaration: one,
+        };
+      },);
   },);
   /**
    The declarations that need a line of the published list to be excused, which is what asks for the list to be read.
    */
   const needingTheList = rest.filter(function outsideALibrary(one) {
-    return !inLibraries.has(one.file.path,);
+    return !inLibraries.has(one.file
+      .path,);
   },);
   /**
    The list the release publishes, read only where a declaration stands that needs it.
@@ -328,58 +322,78 @@ async function byteTestReadingOf({
       sources,
     },);
   /**
-   The declarations a release publishes as one line calling the shared file, and the ones that count against done.
+   The declarations a release publishes as one line calling the shared file.
    */
   const published: Excused[] = [];
+  /**
+   The declarations that count against done.
+   */
   const counting: Excused[] = [];
   for (const one of needingTheList) {
     /**
      The file and the name this declaration is excused or counted under.
      */
     const excused = {
-      file: one.file.named,
-      name: one.declaration.name,
+      file: one.file
+        .named,
+      name: one.declaration
+        .name,
     };
     /**
      Whether the release publishes this function from the module the file publishes.
      */
-    const isPublished = publishedNames.entries.has(publishedKeyOf({
-      sources,
-      sourceRoot,
-      source: one.file.path,
-      name: one.declaration.name,
-    },),);
-    if (isPublished && (shared !== undefined) && isOneLineCallingTheShared({
-      call: one.declaration.call,
-      shared,
-      sources,
-      sourceRoot,
-    },)) {
+    const isPublished = publishedNames.entries
+      .has(publishedKeyOf({
+        sources,
+        sourceRoot,
+        source: one.file
+          .path,
+        name: one.declaration
+          .name,
+      },),);
+    if (isPublished && (shared !== undefined)
+      && isOneLineCallingTheShared({
+        declaration: one.declaration,
+        shared,
+        sources,
+        sourceRoot,
+      },)) {
       published.push(excused,);
       continue;
     }
     counting.push(excused,);
   }
   return {
-    declarations: declaring.reduce(function counted(total, file) {
-      return total + file.declarations.length;
-    }, 0,),
+    declarations: declaring.reduce(
+      function counted(
+        total,
+        file
+      ) {
+        return total
+          + file.declarations
+            .length;
+      },
+      0,
+    ),
     files: declaring.length,
     ...(shared === undefined ? {} : { shared, }),
     sharedFiles,
     published,
     library: rest.filter(function inALibrary(one) {
-      return inLibraries.has(one.file.path,);
+      return inLibraries.has(one.file
+        .path,);
     },)
       .map(function named(one) {
         return {
-          file: one.file.named,
-          name: one.declaration.name,
+          file: one.file
+            .named,
+          name: one.declaration
+            .name,
         };
       },),
     counting,
     ...(publishedNames.problem === undefined ? {} : { publishedProblem: publishedNames.problem, }),
-    ...(liftedProblem === undefined ? {} : { liftedProblem, }),
+    ...(placed.liftedProblem === undefined ? {} : { liftedProblem: placed.liftedProblem }),
   };
 }
 
@@ -438,14 +452,21 @@ function sharedClause({ reading, }: {
   readonly reading: ByteTestReading;
 },): string {
   if (reading.shared !== undefined) {
-    return `${String(reading.shared.declarations.length,)} byte tests stand in one shared file, ${
-      reading.shared.named
+    return `${String(reading.shared
+      .declarations
+      .length,)} byte tests stand in one shared file, ${
+      reading.shared
+        .named
     }`;
   }
-  if (reading.sharedFiles.length === 0)
+  if (reading.sharedFiles
+    .length
+    === 0)
     return 'no file of the crate declares the four bodies of a shared home';
-  return `${String(reading.sharedFiles.length,)} files declare the four bodies of a shared home, ${
-    reading.sharedFiles.map(function named(file) {
+  return `${String(reading.sharedFiles
+    .length,)} files declare the four bodies of a shared home, ${
+    reading.sharedFiles
+      .map(function named(file) {
       return file.named;
     },)
       .join(', ',)
@@ -483,13 +504,16 @@ export async function roundEight({
   /**
    Whether every declaration is one of the three kinds, and the shared home stands.
    */
-  const done = (reading.shared !== undefined) && (reading.counting.length === 0);
+  const done = (reading.shared !== undefined) && (reading.counting
+    .length
+    === 0);
   /**
    The files the declarations that count stand in, each named once.
    */
-  const countingFiles = [...new Set(reading.counting.map(function fileOf(one) {
-    return one.file;
-  },),),];
+  const countingFiles = [...new Set(reading.counting
+    .map(function fileOf(one) {
+      return one.file;
+    },),),];
   /**
    The clauses the line prints after the count of declarations, each refusal among them.
    */
@@ -509,7 +533,8 @@ export async function roundEight({
     round: 'split-byte-tests',
     done,
     read: {
-      count: sources.sources.length,
+      count: sources.sources
+        .length,
       noun: 'source files',
     },
     reason: done
@@ -517,7 +542,8 @@ export async function roundEight({
       : `${
         String(reading.declarations,)
       } declarations of a byte test stand in ${String(reading.files,)} files; ${clauses.join('; ',)}; ${
-        String(reading.counting.length,)
+        String(reading.counting
+          .length,)
       } count against done, in ${String(countingFiles.length,)} ${
         countingFiles.length === 1 ? 'file' : 'files'
       }: ${firstFew(countingFiles,)}`,

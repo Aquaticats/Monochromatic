@@ -161,7 +161,7 @@ const FOLDED_SOURCE = `${MODULE_ROOT}/formatting_a_line/${FOLDED_MODULE}.rs`;
  */
 const SHARED_BODIES: readonly [string, string][] = [
   ['is_nul_byte', 'return *byte == 0;',],
-  ['is_line_feed_byte', "return *byte == b'\\n';",],
+  ['is_line_feed_byte', String.raw`return *byte == b'\n';`,],
   ['is_space_byte', "return *byte == b' ';",],
   ['is_slash', "return *byte == b'/';",],
 ];
@@ -643,7 +643,7 @@ await describe({
               path: FOLDED_SOURCE,
               text: sourceOf({
                 name: 'is_newline',
-                body: "return *byte == b'\\n';",
+                body: String.raw`return *byte == b'\n';`,
                 published: false,
               },),
             },);

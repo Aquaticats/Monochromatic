@@ -16,7 +16,10 @@
  `crate::<module>::<name>(<the declaration's own parameter>)`, which is the shape the round that wrote the calls leaves and
  the one a reader of the crate can check without following an import.
  */
-import { nonCodePiecesIn, } from './the-crate-split-rounds-left-comments-of-a-text.ts';
+import {
+  type NonCodePiece,
+  nonCodePiecesIn,
+} from './the-crate-split-rounds-left-comments-of-a-text.ts';
 import {
   isNameCharacter,
   linesOf,
@@ -46,7 +49,7 @@ export const BYTE_TEST_NAMES: readonly string[] = [
 const RETURN = 'return';
 
 /**
- The keyword that opens a declaration, and the characters a signature of one declaration never holds.
+ The keyword that opens a declaration.
  */
 const DECLARES = 'fn';
 
@@ -59,19 +62,27 @@ const ENDS_A_SIGNATURE: readonly string[] = [
 ];
 
 /**
- What one declaration's body is when it is exactly one call: the names of the path the call writes and the text it hands
- over.
+ The character a body opens with, and the one it closes with.
+ */
+const OPENING = '{';
+
+/**
+ The character a body closes with.
+ */
+const CLOSING = '}';
+
+/**
+ What one declaration's body is when it is exactly one call: the names of the path the call writes, the last of them the
+ function it calls.
+
+ The call hands over the declaration's own parameter and nothing else, so the argument is not a field: a call that hands
+ over anything else is no one line of this reading.
  */
 export type ByteTestCall = {
   /**
-   The names of the path the call writes, the last of them the function it calls: `crate::foundation::the_bytes::is_slash`
-   is four names.
+   The names of the path the call writes: `crate::foundation::the_bytes::is_slash` is four names.
    */
   readonly path: readonly string[];
-  /**
-   The text the call hands the function, which is the declaration's own parameter for the one shape this reading excuses.
-   */
-  readonly argument: string;
 };
 
 /**
@@ -95,7 +106,66 @@ export type ByteTestDeclaration = {
 
 //endregion The eight names, and the four bodies they answer
 
-//region Reading one text's declarations
+//region Reading the code and the braces of one text
+
+/**
+ One run of code between the pieces of a text that are not code.
+ */
+type CodeRegion = {
+  /**
+   Where the run starts.
+   */
+  readonly start: number;
+  /**
+   Where it ends, which is where the next piece begins or the text's own end.
+   */
+  readonly end: number;
+};
+
+/**
+ The runs of code one text holds, in order, between its comments and its literals.
+
+ @param text - the text to read
+
+ @param pieces - the text's pieces that are not code, in the order the text writes them
+
+ @returns one run for each stretch of code, the first before the first piece and the last after the last
+ */
+function codeRegionsIn({
+  text,
+  pieces,
+}: {
+  readonly text: string;
+  readonly pieces: readonly NonCodePiece[];
+},): readonly CodeRegion[] {
+  /**
+   Where each run starts, the code before the first piece being the first.
+   */
+  const starts = [
+    0,
+    ...pieces.map(function after(piece) {
+      return piece.after;
+    },),
+  ];
+  /**
+   Where each run ends, which is where the piece after it begins.
+   */
+  const ends = [
+    ...pieces.map(function before(piece) {
+      return piece.start;
+    },),
+    text.length,
+  ];
+  return starts.map(function region(
+    start,
+    index
+  ) {
+    return {
+      start,
+      end: ends[index] ?? text.length,
+    };
+  },);
+}
 
 /**
  One text with every piece of it that is not code replaced by a space, which is how a signature or a body is read as the
@@ -114,22 +184,31 @@ function codeIn({ text, }: {
   readonly text: string;
 },): string {
   /**
-   The code found so far.
+   The code read so far, and where the reading goes on.
    */
-  let code = '';
-  /**
-   Where the reading goes on.
-   */
-  let at = 0;
-  for (const piece of nonCodePiecesIn({ text, },)) {
-    code += text.slice(
-      at,
-      piece.start,
+  const walked = nonCodePiecesIn({ text, },)
+    .reduce(
+    function between(
+      walk: {
+        readonly code: string;
+        readonly at: number
+      },
+      piece,
+    ) {
+      return {
+        code: `${walk.code}${text.slice(
+          walk.at,
+          piece.start,
+        )} `,
+        at: piece.after,
+      };
+    },
+    {
+      code: '',
+      at: 0,
+    },
     );
-    code += ' ';
-    at = piece.after;
-  }
-  return code + text.slice(at,);
+  return `${walked.code}${text.slice(walked.at,)}`;
 }
 
 /**
@@ -149,25 +228,26 @@ function bodyOpensAt({
   readonly from: number;
 },): number {
   /**
-   The pieces of this text that are not code, in the order the text writes them.
+   The runs of code this text holds.
    */
-  const pieces = nonCodePiecesIn({ text, },);
-  /**
-   Which piece the search is inside.
-   */
-  let piece = 0;
-  for (let at = from; at < text.length; at += 1) {
-    while ((piece < pieces.length) && (((pieces[piece]?.after) ?? 0) <= at))
-      piece += 1;
-    /**
-     The piece standing at this place, when one begins here.
-     */
-    const here = pieces[piece];
-    if ((here !== undefined) && (here.start <= at) && (at < here.after)) {
-      at = here.after - 1;
+  const regions = codeRegionsIn({
+    text,
+    pieces: nonCodePiecesIn({ text, },),
+  },);
+  for (const region of regions) {
+    if (region.end <= from)
       continue;
-    }
-    if (text.charAt(at,) === '{')
+    /**
+     Where this run's own `{` stands, when it holds one.
+     */
+    const at = text.indexOf(
+      OPENING,
+      Math.max(
+        from,
+        region.start,
+      ),
+    );
+    if ((at !== (-1)) && (at < region.end))
       return at;
   }
   return -1;
@@ -190,79 +270,112 @@ function bodyClosesAt({
   readonly open: number;
 },): number {
   /**
-   The pieces of this text that are not code, in the order the text writes them.
+   The characters of the code that stands after the body's opening brace, each with its own place in the text.
    */
-  const pieces = nonCodePiecesIn({ text, },);
+  const characters = codeRegionsIn({
+    text,
+    pieces: nonCodePiecesIn({ text, },),
+  },)
+    .filter(function afterTheBrace(region) {
+      return region.end > open;
+    },)
+    .flatMap(function charactersOf(region) {
+      /**
+       Where this run's code that stands after the brace begins.
+       */
+      const start = Math.max(
+        open,
+        region.start,
+      );
+      return Array.from(
+        text.slice(
+          start,
+          region.end,
+        ),
+        function placed(
+          character,
+          index
+        ) {
+          return {
+            at: start + index,
+            character,
+          };
+        },
+      );
+    },);
   /**
-   Which piece the walk is inside.
+   How many braces are open and where the body closed, which the walk answers once it read them all.
    */
-  let piece = 0;
-  /**
-   How many braces are open.
-   */
-  let held = 0;
-  for (let at = open; at < text.length; at += 1) {
-    while ((piece < pieces.length) && (((pieces[piece]?.after) ?? 0) <= at))
-      piece += 1;
+  const closed = characters.reduce(
+    function counted(
+      held: {
+        readonly depth: number;
+        readonly close: number
+      },
+      one: {
+        readonly at: number;
+        readonly character: string
+      },
+    ) {
+      if (held.close !== (-1))
+        return held;
     /**
-     The piece standing at this place, when one begins here.
+     How many braces are open after this character.
      */
-    const here = pieces[piece];
-    if ((here !== undefined) && (here.start <= at) && (at < here.after)) {
-      at = here.after - 1;
-      continue;
-    }
-    /**
-     The character at this place of the text.
-     */
-    const character = text.charAt(at,);
-    if (character === '{')
-      held += 1;
-    if (character !== '}')
-      continue;
-    held -= 1;
-    if (held === 0)
-      return at;
-  }
-  return -1;
+      const depth = (held.depth + (one.character === OPENING ? 1 : 0)) - (one.character === CLOSING ? 1 : 0);
+      return {
+        depth,
+        close: (one.character === CLOSING) && (depth === 0) ? one.at : (-1),
+      };
+    },
+    {
+      depth: 0,
+      close: -1,
+    },
+  );
+  return closed.close;
 }
 
+//endregion Reading the code and the braces of one text
+
+//region Reading a declaration's signature, its parameter and its one call
+
 /**
- The names of one path, and nothing when the text is no path of names.
+ The names of one path and whether the text is one.
 
  @param text - the text to read
 
- @returns the names the path writes, in order, and `undefined` for text that is no such path
+ @returns the names the path writes, in order, and nothing when the text is no path of names
  */
 function pathNamesIn({ text, }: {
   readonly text: string;
-},): readonly string[] | undefined {
+},): { readonly names?: readonly string[] } {
   /**
    The names the path writes.
    */
   const names = text.split('::',);
   for (const name of names) {
     if (name === '')
-      return undefined;
+      return {};
     for (let index = 0; index < name.length; index += 1) {
       if (!isNameCharacter({
         line: name,
         index,
       },))
-        return undefined;
+        return {};
     }
   }
-  return names;
+  return { names, };
 }
 
 /**
- The call one expression holds, when the expression is exactly one call.
+ The call one expression holds, when the expression is exactly one call of the declaration's own parameter.
 
  @param expression - the body's one expression, with the `return` and the semicolon taken off
 
  @param parameter - the name of the declaration's own first parameter, which the call must hand over
 
- @returns the path the call writes and the text it hands over, and nothing when the expression is no such call
+ @returns the call, and nothing when the expression is no such call
  */
 function callIn({
   expression,
@@ -270,58 +383,23 @@ function callIn({
 }: {
   readonly expression: string;
   readonly parameter: string;
-},): ByteTestCall | undefined {
-  if (!expression.endsWith(')',))
-    return undefined;
+},): { readonly call?: ByteTestCall } {
   /**
-   The place of the `(` that opens the call's argument list, which is the last `(` the argument's own parentheses are
-   inside of.
+   The closing of a call that hands over the declaration's parameter and nothing else.
    */
-  let open = -1;
+  const argument = `(${parameter})`;
+  if ((parameter === '') || (!expression.endsWith(argument,)))
+    return {};
   /**
-   How many parentheses the walk has closed without opening them.
-   */
-  let nested = 0;
-  for (let at = expression.length - 2; at >= 0; at -= 1) {
-    /**
-     The character at this place of the expression.
-     */
-    const character = expression.charAt(at,);
-    if (character === ')')
-      nested += 1;
-    else if (character === '(') {
-      if (nested === 0) {
-        open = at;
-        break;
-      }
-      nested -= 1;
-    }
-  }
-  if (open <= 0)
-    return undefined;
-  /**
-   The text the call hands over, which is the declaration's own parameter and nothing else.
-   */
-  const argument = expression.slice(
-    open + 1,
-    -1,
-  )
-    .trim();
-  if ((parameter === '') || (argument !== parameter))
-    return undefined;
-  /**
-   The path the call writes.
+   The names of the path the call writes before that closing.
    */
   const path = pathNamesIn({ text: expression.slice(
     0,
-    open,
+    -argument.length,
   )
     .trim(), },);
-  if (path === undefined)
-    return undefined;
-  return {
-    path,
-    argument,
+  return path.names === undefined ? {} : {
+    call: { path: path.names, },
   };
 }
 
@@ -343,23 +421,23 @@ function callOfBody({
 }: {
   readonly body: string;
   readonly parameter: string;
-},): ByteTestCall | undefined {
+},): { readonly call?: ByteTestCall } {
   /**
    The body's code, with its comments and literals blanked.
    */
-  let expression = codeIn({ text: body, },)
+  const code = codeIn({ text: body, },)
     .trim();
-  if (expression.startsWith(`${RETURN} `))
-    expression = expression.slice(RETURN.length,)
-      .trim();
-  if (expression.endsWith(';'))
-    expression = expression.slice(
+  /**
+   The expression the body hands back, with a `return` before it taken off.
+   */
+  const handed = code.startsWith(`${RETURN} `) ? code.slice(RETURN.length,)
+    .trim() : code;
+  return callIn({
+    expression: handed.endsWith(';',) ? handed.slice(
       0,
       -1,
     )
-      .trim();
-  return callIn({
-    expression,
+      .trim() : handed,
     parameter,
   },);
 }
@@ -416,9 +494,7 @@ function parameterIn({ signature, }: {
     colon,
   )
     .trim();
-  return name.startsWith('mut ')
-    ? name.slice('mut '.length,)
-    : name;
+  return name.startsWith('mut ') ? name.slice('mut '.length,) : name;
 }
 
 /**
@@ -443,8 +519,13 @@ function isOneSignature({ signature, }: {
     .filter(function isTheKeyword(word) {
       return word === DECLARES;
     },)
-    .length === 1;
+    .length
+    === 1;
 }
+
+//endregion Reading a declaration's signature, its parameter and its one call
+
+//region Reading one text's declarations
 
 /**
  Every declaration of one of the eight names one source text holds, in the order the text writes them.
@@ -462,21 +543,32 @@ export function byteTestDeclarationsIn({ text, }: {
   readonly text: string;
 },): readonly ByteTestDeclaration[] {
   /**
+   The text's lines.
+   */
+  const lines = linesOf({ text, },);
+  /**
+   Where each line begins in the text, the first at its own start.
+   */
+  const starts: number[] = [0,];
+  for (const line of lines)
+    starts.push((starts.at(-1) ?? 0) + line.length
+      + 1);
+  /**
    The declarations found so far.
    */
   const declarations: ByteTestDeclaration[] = [];
-  /**
-   The place in the text where the line being read begins.
-   */
-  let lineStart = 0;
-  for (const line of linesOf({ text, },)) {
+  for (const [lineIndex, line] of lines.entries()) {
+    /**
+     Where this line begins in the text.
+     */
+    const lineStart = starts[lineIndex] ?? 0;
     /**
      The names this line spells.
      */
     const words = wordsOf({ line, },);
     for (let index = 0; index < (words.length
       - 1); index += 1) {
-      if ((words[index] !== DECLARES) || !BYTE_TEST_NAMES.includes(words[index + 1] ?? '',))
+      if ((words[index] !== DECLARES) || (!BYTE_TEST_NAMES.includes(words[index + 1] ?? '',)))
         continue;
       /**
        Where a body opens after this declaration's line, and `-1` when no `{` stands in code after it.
@@ -495,12 +587,10 @@ export function byteTestDeclarationsIn({ text, }: {
       /**
        Where that body closes, when the text between them is one declaration's signature.
        */
-      const close = (open === (-1)) || !isOneSignature({ signature, },)
-        ? (-1)
-        : bodyClosesAt({
-          text,
-          open,
-        },);
+      const close = (open === (-1)) || (!isOneSignature({ signature, },)) ? (-1) : bodyClosesAt({
+        text,
+        open,
+      },);
       /**
        The name of the parameter the declaration takes, which a call must hand over.
        */
@@ -508,25 +598,22 @@ export function byteTestDeclarationsIn({ text, }: {
       /**
        The one call the declaration's body holds, when the body is one call.
        */
-      const call = close === (-1) ? undefined : callOfBody({
+      const call = close === (-1) ? {} : callOfBody({
         body: text.slice(
           open + 1,
           close,
         ),
         parameter,
       },);
-      declarations.push(call === undefined
-        ? {
-          name: words[index + 1] ?? '',
-          parameter,
-        }
-        : {
-          name: words[index + 1] ?? '',
-          parameter,
-          call,
-        },);
+      declarations.push(call.call === undefined ? {
+        name: words[index + 1] ?? '',
+        parameter,
+      } : {
+        name: words[index + 1] ?? '',
+        parameter,
+        call: call.call,
+      },);
     }
-    lineStart += line.length + 1;
   }
   return declarations;
 }

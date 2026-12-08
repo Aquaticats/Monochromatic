@@ -26,8 +26,10 @@ import {
   nameInTree,
   oneLine,
 } from './the-crate-split-rounds-left-lines.ts';
-import { INDEX_FILE_NAMES, } from './the-crate-split-rounds-left-reading.ts';
-import type { CrateSources, } from './the-crate-split-rounds-left-reading.ts';
+import {
+  type CrateSources,
+  INDEX_FILE_NAMES,
+} from './the-crate-split-rounds-left-reading.ts';
 import { readText, } from './the-crate-split-rounds-left-sources.ts';
 
 //region The list, and what it answers
@@ -100,7 +102,10 @@ export function moduleRootOf({
   /**
    The library root the walk reached, and the folder it stands in.
    */
-  const root = { folder: sourceRoot, depth: Number.POSITIVE_INFINITY, };
+  const root = {
+    folder: sourceRoot,
+    depth: Number.POSITIVE_INFINITY,
+  };
   for (const file of sources.files) {
     if (basename(file,) !== 'lib.rs')
       continue;
@@ -115,7 +120,11 @@ export function moduleRootOf({
       root: sourceRoot,
       path: folder,
     },);
-    const depth = under === '' ? 0 : under.split('/',).length;
+    /**
+     How deep that folder stands, the source root itself being none.
+     */
+    const depth = under === '' ? 0 : under.split('/',)
+      .length;
     if (depth >= root.depth)
       continue;
     root.folder = folder;
@@ -169,7 +178,7 @@ export function moduleNamesOf({
   /**
    The file's own name, which is kept only where it names a module of its own.
    */
-  const own = names[names.length - 1] ?? '';
+  const own = names.at(-1) ?? '';
   /**
    Whether the file is its folder's index file, which publishes the folder's module and no module of its own name.
    */
@@ -284,6 +293,11 @@ export function publishedKeyOf({
  @returns every entry line, and why no list could be read when none could
 
  @throws Never: a list that is missing or unreadable is answered as a refusal a reading prints
+
+ @example
+ ```ts
+ const listed = await publishedNamesOf({ root: '/repo', sources });
+ ```
  */
 export async function publishedNamesOf({
   root,
@@ -295,21 +309,24 @@ export async function publishedNamesOf({
   /**
    The list the walk reached, when one stands in the guard's own folder.
    */
-  const list = sources.files.find(function isTheList(file) {
-    return (basename(file,) === PUBLISHED_NAMES_FILE) && (basename(dirname(file,),) === GUARD_FOLDER);
-  },);
+  const list = sources.files
+    .find(function isTheList(file) {
+      return (basename(file,) === PUBLISHED_NAMES_FILE) && (basename(dirname(file,),) === GUARD_FOLDER);
+    },);
   if (list === undefined) {
     return {
       entries: new Set<string>(),
       problem: `no list of published names stands in the crate's ${GUARD_FOLDER} folder (${PUBLISHED_NAMES_FILE})`,
     };
   }
-  /**
-   What the list holds, read out of the file.
-   */
-  let text = '';
   try {
-    text = await readText({ path: list, },);
+    /**
+     What the list holds, read out of the file.
+     */
+    const text = await readText({ path: list, },);
+    return {
+      entries: new Set(entryLines({ text, },),),
+    };
   }
   catch (caught) {
     return {
@@ -320,9 +337,6 @@ export async function publishedNamesOf({
       },)} could not be read: ${oneLine({ text: caughtValueText(caught,), },)}`,
     };
   }
-  return {
-    entries: new Set(entryLines({ text, },),),
-  };
 }
 
 //endregion Reading the list
