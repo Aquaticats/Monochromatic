@@ -9,7 +9,8 @@
 
  The source root is read from the crate's own manifest: `Cargo.toml` gives the `[lib]` path and each `[[bin]]` path, and
  their one shared folder under `src/` is the root every source folder of a move stands under. Measured on 2026-12-08,
- `src/lib.rs` and `src/main.rs` share `src`, so the root is `native`.
+ `src/lib.rs` and `src/main.rs` share `src` itself, so the root is the empty text, and a move places each file directly
+ under `src/`.
 
  A move that read either name from a constant would refuse a row the data places, or write a path the crate does not
  hold, as soon as the data or the manifest named something else.
@@ -283,7 +284,7 @@ export function manifestPaths({ text, }: {
 
  @example
  ```ts
- sourceFolder({ paths: ['src/lib.rs', 'src/main.rs'] }); // 'native'
+ sourceFolder({ paths: ['src/native/lib.rs', 'src/native/main.rs'] }); // 'native'
  sourceFolder({ paths: ['src/lib.rs', 'src/main.rs'] }); // ''
  ```
  */

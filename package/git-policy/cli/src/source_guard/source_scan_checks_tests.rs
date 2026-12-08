@@ -429,7 +429,9 @@ fn the_manifest_gives_the_roots() {
         summary,
         vec![("lib.rs", false), ("main.rs", false), ("t_tests.rs", true)]
     );
-    assert!(manifest_roots("[[bin]]\npath = \"src/other/main.rs\"\n", "src/").is_err());
+    // A target that stands outside the source root is refused, whatever the root is: the check reads every target of the
+    // manifest, and one that names a file the walk never reaches would hide it.
+    assert!(manifest_roots("[[bin]]\npath = \"elsewhere/main.rs\"\n", "src/").is_err());
     assert!(
         manifest_roots("[package]\n", "src/").is_err(),
         "no target at all"

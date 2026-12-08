@@ -263,8 +263,11 @@ impl ThePlan {
         &self,
         relative: &str,
     ) -> Option<String> {
+        // The path the placement data and its decided rows spell this file by: a key keeps the level the mover took,
+        // because the rows are the record of the move and no round re-keys them.
+        let named: String = format!("native/{relative}");
         // The row a round decided for this exact file comes first in that order's reading of the file's own name.
-        if let Some(library) = self.decided.get(relative) {
+        if let Some(library) = self.decided.get(named.as_str()) {
             // The decided row's library, which is the one the mover would move the file into.
             return Some(library.clone());
         }

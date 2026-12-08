@@ -265,9 +265,7 @@ fn crate_paths_in(text: &str) -> Vec<String> {
 /// and a loop between the two folders is a finding no ledger line of today tolerates.
 #[test]
 fn the_shipped_checks_registry_names_its_check_from_wherever_the_registry_stands() {
-    let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("src")
-        .join("native");
+    let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let registry: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(file!())
         .parent()
@@ -379,9 +377,7 @@ fn a_planted_registry_text_is_read_for_the_names_it_brings_in() {
         "{:?}",
         imports[0].1
     );
-    let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("src")
-        .join("native");
+    let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     assert!(
         file_of_module(
             root.as_path(),

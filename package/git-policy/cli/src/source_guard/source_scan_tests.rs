@@ -55,12 +55,10 @@ pub(crate) const SOURCE_PREFIX: &str = "src/";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function sourceRoot(): string { return join(manifestDir, 'src', 'native') }
+/// export function sourceRoot(): string { return join(manifestDir, 'src') }
 /// ```
 pub(crate) fn source_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("src")
-        .join("native");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
 }
 
 /// What:

@@ -604,9 +604,7 @@ fn is_test_file(relative: &str) -> bool {
 /// The source root of this package,
 /// `src`.
 fn native_root() -> PathBuf {
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("src")
-        .join("native");
+    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
 }
 
 /// The code lines of a text:
