@@ -707,3 +707,109 @@ scope that ended with its command.
   `88129e68c5`,
   `ed6f725793` and `2045e72f14`:
   the merges of `origin/main` after the fast-forward the round started with.
+
+## The resume of 2026-12-08: the ledger's cut merged, so the entries move and the runs are made again
+
+Tip `16e519dbb5`.
+It holds both commits the session's note names:
+`git merge-base --is-ancestor b965895670 HEAD` and `git merge-base --is-ancestor c1d16c93bf HEAD` both answer yes,
+and `origin/main` at the merge was `021eaaaff7` (`git rev-parse origin/main`).
+
+The entries this round paid moved out of the old one file and into the cut's own file:
+the old `src/source_guard/test_waits_not_yet_bounded.txt` is deleted here (`git rm`),
+and **22 lines were deleted from `src/source_guard/test_waits_not_yet_bounded/binary.txt`**,
+which holds the entries of the 20 test-support files of `binary/`.
+That is the count of the minus entry lines of
+`git diff daa157ea52 fee15f36c1 -- src/source_guard/test_waits_not_yet_bounded.txt`,
+one copy each.
+`binary.txt` keeps one entry,
+`binary_support_fixture_directories.rs | copy_executable | .status(`,
+so the file is not emptied and is not deleted;
+the round that closes item 7 adds that site's harness entry and deletes the file.
+
+The merge met exactly one conflict,
+`CONFLICT (modify/delete)` on the old one file,
+resolved by `git rm` as the cut's reader wrote it;
+no other path conflicted,
+so nothing of `main`'s re-export removal and none of the five moved items touched a file of this round.
+
+The six runs,
+each on `16e519dbb5`,
+each log's first line that commit and its last the exit status:
+
+- `keep/resume-check-02-first-after-merge.log`,
+  `native:rented:check` (`cargo check --locked --offline --all-targets`),
+  exit 0,
+  `Finished ... in 1m 57s` then `52.13s` for the sidecar.
+  This was the first build of the merged tree and it named no unresolved path.
+- `keep/resume-clippy-03.log`,
+  `native:rented:clippy` (warnings denied),
+  exit 0,
+  `Finished ... in 1m 36s`.
+- `keep/resume-format-04.log`,
+  `format:rust -- --check`,
+  exit 0.
+- `keep/resume-test-06-whole-library.log`,
+  the whole library target,
+  `Summary [ 268.326s] 12591 tests run: 12591 passed (1 slow), 61 skipped`,
+  exit 0.
+- `keep/resume-test-05-source-guard.log`,
+  the whole `source_guard` module:
+  `Summary [ 24.520s] 293 tests run: 293 passed, 12359 skipped`,
+  and `PASS [ 4.985s] ( 85/293) source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded` by name.
+- `keep/resume-test-07-executable-target.log`,
+  the executable's test target:
+  `Summary [ 343.702s] 1557 tests run: 1545 passed (4 slow), 12 failed, 4 skipped`,
+  every red in a class the session's note names as `main`'s own,
+  each with its verdict:
+  `budget::a_commit_with_core_fsmonitor_true_costs_what_one_without_costs` and
+  `budget::a_warm_commit_stays_within_its_budget` (`garbage: 3`,
+  `size-garbage: 1`),
+  `fault_limits::a_descriptor_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_repository`
+  (`garbage: 2`,
+  `size-garbage: 1`),
+  `fault_limits::a_memory_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_repository`
+  (`1 of 11 limits left the repository unrecovered`,
+  then `garbage: 2`,
+  `size-garbage: 1`),
+  `fault_trace::a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository`
+  (`2 of 46 faults left the repository unrecovered`,
+  `garbage: 2`),
+  `fault_trace::a_filesystem_that_refuses_hard_links_does_not_stop_a_commit`
+  (`garbage: 3`,
+  `size-garbage: 1`),
+  `fault_trace::a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository`
+  (`1 of 5 kills`,
+  `garbage: 3`),
+  `fault_trace::a_service_killed_at_each_unlink_leaves_a_recoverable_repository`
+  (`1 of 12 kills`,
+  `garbage: 2`),
+  `fault_trace::storage_that_fails_during_a_commit_leaves_a_recoverable_repository`
+  (`1 of 46 faults`,
+  `garbage: 2`),
+  and the three `service_pruned::content_removed_` controls,
+  each with the verdict ``assertion `left == right` failed: left: Some(0), right: Some(1)``.
+  None of those five test files is one this round changed
+  (`git diff --name-only origin/main...HEAD` names none of them).
+
+`mise run //package/git-policy/cli:split:left` at the tip
+(`keep/resume-split-left-08-at-tip.log`) reads round 12 whole as
+`not done (read 4826 files; 749 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded: ...
+binary.txt 1, ...)`,
+where this round's own base run (`keep/split-left-at-base.log`) read
+`not done (read 4779 files; 771 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt)`
+and the cut's reader measured `main` at **771** at the cut:
+the 22 entries this round paid are gone,
+and `binary.txt`'s one remaining line is the unpaid site.
+I did not run `main`'s own line here:
+the count above is the cut's own measurement of `main`,
+and this round's two readings are the base's 771 and the tip's 749.
+
+Lines added and removed outside test files:
+**0 added and 0 removed**.
+This resume changed no Rust file,
+so the nineteen test-only files of the round stand as the page above
+records them (308 lines added and 84 removed in them,
+as `git diff --numstat origin/main...HEAD` reads),
+and what the resume changed is the deleted old one file and the 22 lines of the cut's `binary.txt`.
+No bound outside a test file changed in this round at any point.
