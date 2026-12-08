@@ -32,6 +32,7 @@
 //! expect([...declaring]).toEqual(END_STATE);
 //! ```
 
+use super::*;
 use crate::source_guard::source_scan_tests::{
     CrateRoot,
     SourceFile,
