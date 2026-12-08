@@ -13,9 +13,13 @@
 //! (`every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program_does`):
 //! a line is written by a thread of its own,
 //! so a body that returns and lets its process end loses the lines that thread had not reached,
-//! and each body here writes what waits before it returns.
+//! and each body here writes what waits before it returns,
+//! as `end_after_the_log` of `main.rs` does.
 
 use super::*;
+/// The program's own ceiling for one diagnostic line,
+///  which is the bound each child body of this file hands the wait at its end.
+use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 /// Reading the child's stream of lines from a thread of this control's own,
 ///  which is what lets it drain while the child is still there to write.
 use std::io::Read as _;
@@ -96,7 +100,9 @@ fn a_child_runs(test_name: &str) -> String {
 }
 
 /// The body the parent starts in a child:
-/// it prints one debug and one warning line carrying Git's words.
+/// it prints one debug and one warning line carrying Git's words,
+///  and ends as the program ends,
+///  by writing what waits.
 /// Run without the child's variable it returns at once and checks nothing.
 #[test]
 fn child_prints_a_debug_and_a_warning_line_naming_a_remote() {
@@ -105,10 +111,23 @@ fn child_prints_a_debug_and_a_warning_line_naming_a_remote() {
     }
     debug(CHILD_TAG, git_words_naming_a_remote().as_str());
     warn(CHILD_TAG, git_words_naming_a_remote().as_str());
+    // What: the end of this body is the end of the program's process, which waits once for what it handed over.
+    // Why:  a diagnostic line is written by a thread of its own, and a process that ends at once ends that thread
+    //       where it stands: whole library runs of 2026-12-08 lost this body's warning line that way, and the parent's
+    //       assertion reads an empty stream for it.
+    assert!(
+        crate::foundation::diagnostic_lines_off_the_calling_thread::write_what_waits(
+            WARNING_WRITE_CEILING
+        ),
+        "the two lines this body said are in the stream before it returns"
+    );
 }
 
 /// The body `every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program_does` starts:
-/// it says `MANY_LINES` warning lines and reports on its standard output when it has said them all.
+/// it says `MANY_LINES` warning lines,
+///  reports on its standard output when it has said them all,
+///  and ends as the program ends,
+///  by writing what waits.
 /// Run without the child's variable it returns at once and checks nothing.
 #[test]
 fn child_says_many_warning_lines_and_reports_when_it_has_said_them() {
@@ -121,6 +140,15 @@ fn child_says_many_warning_lines_and_reports_when_it_has_said_them() {
     }
     // The report comes before this body ends, and the parent reads the child's standard error only after it.
     println!("{MANY_LINES_REPORT_TAG} {MANY_LINES}");
+    // What: the end of this body is the end of the program's process, which waits once for what it handed over.
+    // Why:  without it most of the lines this body said are lost, which is what the parent counts
+    //       (`every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program_does`).
+    assert!(
+        crate::foundation::diagnostic_lines_off_the_calling_thread::write_what_waits(
+            WARNING_WRITE_CEILING
+        ),
+        "every line this body said is in the stream before it returns"
+    );
 }
 
 /// Standard error of a child that runs the test binary on `child_prints_a_debug_and_a_warning_line_naming_a_remote`,
