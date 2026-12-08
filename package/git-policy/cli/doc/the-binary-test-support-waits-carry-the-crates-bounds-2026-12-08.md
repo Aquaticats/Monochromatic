@@ -710,13 +710,24 @@ scope that ended with its command.
 
 ## The resume of 2026-12-08: the ledger's cut merged, so the entries move and the runs are made again
 
-Tip `7b78df6167`,
-after the second merge of `main` this resume made and after the ledger commit that carries the deletions.
+Tip `4ad905ece4`,
+after the fourth merge of `main` this resume made and after the ledger commit that carries the deletions.
+That merge holds `7d359cdad2` (`git merge-base --is-ancestor` answers yes),
+which mends the kill sweeps' reading of an unrecovered repository,
+and `d192e70b04`,
+which mends the held-commit control.
+It met two files of this round,
+`binary_fault_run.rs` and `binary_fault_support.rs`,
+with no conflict:
+both keep this round's bounds and take main's mended sweeps
+(`verify_recovery_with_the_packs_before` is there and `verify_recovery` is gone).
 It holds both commits the session's note names:
 `git merge-base --is-ancestor b965895670 HEAD` and `git merge-base --is-ancestor c1d16c93bf HEAD` both answer yes,
 and `origin/main` at the first merge was `021eaaaff7` and at the second `59ee32d372`
 (`git rev-parse origin/main`).
-The second merge brought no Rust file of this crate and no conflict.
+The second merge brought no Rust file of this crate and no conflict;
+the third brought other rounds' Rust
+and no conflict.
 
 The entries this round paid moved out of the old one file and into the cut's own file.
 The merge commit `16e519dbb5` carried the index only,
@@ -769,6 +780,69 @@ except for which members of `main`'s own red classes the executable's target met
 - `keep/resume-format-17-at-last-merge.log`,
   `format:rust -- --check`,
   exit 0.
+- the six runs at `4ad905ece4`,
+  the last tip:
+  `keep/resume-check-45-kill-sweep-tip.log` (exit 0,
+  `Finished ... in 45.38s` then `14.64s`),
+  `keep/resume-clippy-46-kill-sweep-tip.log` (exit 0,
+  `Finished ... in 1m 01s`),
+  `keep/resume-format-47-kill-sweep-tip.log` (exit 0),
+  `keep/resume-test-48-source-guard-kill-sweep-tip.log`
+  (`Summary [ 23.523s] 295 tests run: 295 passed, 12373 skipped`,
+  and `PASS [ 4.786s] ( 82/295) source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded`),
+  `keep/resume-test-49-library-kill-sweep-tip.log`
+  (`Summary [ 277.301s] 12607 tests run: 12606 passed (1 slow), 1 failed, 61 skipped`) and
+  `keep/resume-test-50-executable-kill-sweep-tip.log`
+  (`Summary [ 347.669s] 1567 tests run: 1564 passed (5 slow), 3 failed, 4 skipped`).
+  The executable's target now fails only the three `service_pruned::content_removed_` controls,
+  which the session's note still calls `main`'s own on every commit,
+  each with ``assertion `left == right` failed: left: Some(0), right: Some(1)``;
+  no `fault_trace`,
+  `fault_limits` or `budget` control fails there at all.
+  The library's one red is `foundation::diagnostic_log::tests::git_words_in_a_verbose_debug_line_reach_standard_error_without_the_userinfo`,
+  whose whole panic is
+  ``thread 'foundation::diagnostic_log::tests::git_words_in_a_verbose_debug_line_reach_standard_error_without_the_userinfo' panicked at src/foundation/diagnostic_log_tests.rs:114:5:``
+  with an empty message:
+  the assertion prints `{quiet}`,
+  and the quiet run printed nothing.
+  That file is not one this round changed,
+  and it reaches `child_test_process::passed`,
+  which this round did not change.
+  Run alone once at the same commit it passes
+  (`keep/resume-test-51-one-test-alone.log`,
+  `Summary [ 0.066s] 1 test run: 1 passed, 12667 skipped`),
+  so it is a control that alternates under a whole run and not a red of this round's.
+- the six runs at `79461dea2d`:
+  `keep/resume-check-35-at-final-tip.log` (exit 0,
+  `Finished ... in 21.94s` then `7.56s`),
+  `keep/resume-clippy-36-at-final-tip.log` (exit 0,
+  `Finished ... in 31.71s`),
+  `keep/resume-format-37-at-final-tip.log` (exit 0),
+  `keep/resume-test-38-source-guard-at-final-tip.log`
+  (`Summary [ 23.838s] 293 tests run: 293 passed, 12366 skipped`,
+  and `PASS [ 4.881s] ( 82/293) source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded`),
+  `keep/resume-test-39-whole-library-at-final-tip.log`
+  (`Summary [ 272.258s] 12598 tests run: 12598 passed (1 slow), 61 skipped`) and
+  `keep/resume-test-40-executable-at-final-tip.log`
+  (`Summary [ 343.766s] 1562 tests run: 1553 passed (4 slow), 9 failed, 4 skipped`),
+  whose nine reds are `budget::a_commit_with_core_fsmonitor_true_costs_what_one_without_costs`
+  (`garbage: 2`),
+  `fault_limits::a_descriptor_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_repository`
+  (`1 of 13 limits`,
+  `garbage: 3`),
+  `fault_limits::a_descriptor_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_repository`
+  (`garbage: 2`),
+  `fault_trace::a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository`
+  (`2 of 46 faults`,
+  `garbage: 3`),
+  `fault_trace::a_service_killed_at_each_rename_leaves_a_recoverable_repository`
+  (`1 of 12 kills`,
+  `garbage: 2`),
+  `fault_trace::storage_that_fails_during_a_commit_leaves_a_recoverable_repository`
+  (`3 of 46 faults`,
+  `garbage: 2`) and the three `service_pruned::content_removed_` controls
+  (``assertion `left == right` failed: left: Some(0), right: Some(1)``),
+  every one of them `main`'s own by the session's note.
 - `keep/resume-test-28-source-guard-after-ledger-commit.log` and
   `keep/resume-test-29-whole-library-after-ledger-commit.log`,
   the `source_guard` module and the whole library at `7b78df6167`,
@@ -827,9 +901,12 @@ except for which members of `main`'s own red classes the executable's target met
   (`git diff --name-only origin/main...HEAD` names none of them).
 
 `mise run //package/git-policy/cli:split:left` at the tip
-(`keep/resume-split-left-21-at-final-tip.log`,
+(`keep/resume-split-left-52-at-final-tip.log`,
+which reads `574` waits in the folder and `binary.txt 1`;
+the earlier readings were `keep/resume-split-left-41-at-final-tip.log` at 638 and
+`keep/resume-split-left-21-at-final-tip.log` at 749,
 and the earlier merge's `keep/resume-split-left-08-at-tip.log`) reads round 12 whole as
-`not done (read 4826 files; 749 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded: ...
+`not done (read 4812 files; 574 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded: ...
 binary.txt 1, ...)`,
 where this round's own base run (`keep/split-left-at-base.log`) read
 `not done (read 4779 files; 771 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt)`
@@ -838,7 +915,10 @@ the 22 entries this round paid are gone,
 and `binary.txt`'s one remaining line is the unpaid site.
 I did not run `main`'s own line here:
 the count above is the cut's own measurement of `main`,
-and this round's two readings are the base's 771 and the tip's 749.
+and this round's readings are the base's 771 and the tips' 749,
+749,
+638 and 574,
+each of the last four named by its own log.
 
 Lines added and removed outside test files:
 **0 added and 0 removed**.
