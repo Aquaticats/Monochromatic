@@ -42,7 +42,7 @@ use std::path::PathBuf;
 #[test]
 fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("cargo-repair-carried-state");
+        fixture("cargo-repair-carried-state");
     let worktree: PathBuf = root.join("worktree");
     let package: PathBuf = worktree.join("package/tiny");
     let source: PathBuf = root.join("source");
@@ -82,7 +82,7 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
     let git_directory: PathBuf = root.join("git-directory");
     std::fs::create_dir_all(git_directory.as_path()).expect("the fixture's Git directory");
     let steps: StepTimesMeasured = StepTimesMeasured::default();
-    let done: Done = crate::foundation::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
+    let done: Done = run_on_runtime(repair_workspace_awaiting(
         &tool,
         &workspace,
         worktree.as_path(),
@@ -114,7 +114,7 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
     );
     assert_eq!(
         staged,
-        crate::repair::package_repair_prewarm_job::names::staging_of(entry.to.as_path()),
+        staging_of(entry.to.as_path()),
         "the state waits beside the build directory it was taken from"
     );
     let exclude: String = std::fs::read_to_string(git_directory.join("info/exclude"))
@@ -128,5 +128,5 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
         "the copy's state sits at the staging name: {}",
         staged.display()
     );
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    remove(root.as_path());
 }

@@ -11,7 +11,6 @@
 use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;
 use crate::worktree::shell_quote::shell_quote;
 use crate::worktree::shell_quote::tests::WORDS_CEILING;
-use std::os::unix::ffi::OsStrExt;
 use std::process::Command;
 
 /// What:

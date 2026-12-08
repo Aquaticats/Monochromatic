@@ -13,17 +13,12 @@ use crate::repair::package_repair_cargo_one_workspace::CargoTool;
 use crate::repair::package_repair_cargo_one_workspace::Done;
 use crate::repair::package_repair_cargo_one_workspace::repair_workspace_awaiting;
 use crate::repair::package_repair_cargo_workspaces::{
-    MANIFEST,
     distinct_workspaces,
     parse_metadata,
     read_workspace,
 };
 use crate::repair::package_repair_command_answers::ToolLimits;
 use crate::repair::package_repair_step_times::StepTimesMeasured;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
-    remove,
-};
 use std::path::{
     Path,
     PathBuf,
