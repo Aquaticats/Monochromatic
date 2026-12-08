@@ -66,19 +66,37 @@ use std::process::{
 /// which is what bounds every wait of this file.
 use std::time::Duration;
 
-/// How long one commit this file starts may take before the control ends it.
-/// Why this value:
-///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`,
-/// 120 seconds,
-/// five times the shared five-second bound because a commit is far more work than one Git command),
+/// What:
+///  The bound one commit this file starts runs under, read as a span from the text its own command line states.
+/// Why:
+///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
 ///  and the command line `wrapped_commit` builds carries exactly that `timeout`,
-///  so the control waits the bound the command already has.
+///  so the control's wait names that same bound rather than a number of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_COMMIT_CEILING = seconds(Number(COMMIT_BOUND_SECONDS));
+/// function aCommitCeiling(): Duration { return seconds(Number(COMMIT_BOUND_SECONDS)); }   // throws when it is no number
 /// ```
-const A_COMMIT_CEILING: Duration = Duration::from_secs(120);
+fn a_commit_ceiling() -> Duration {
+    // What: the bound as a count of seconds, parsed from the text the command line takes.
+    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(COMMIT_BOUND_SECONDS);
+    // ```
+    let seconds: u64 = super::commit::COMMIT_BOUND_SECONDS
+        .parse()
+        .expect("the commit bound is a count of seconds");
+    // What: the span those seconds name.
+    // Why:  the waits below take a span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1000;
+    // ```
+    return Duration::from_secs(seconds);
+}
 
 /// How long one command started without a `timeout` in front may run before the control ends it.
 /// Why this value:
@@ -212,9 +230,9 @@ fn commit_with_faulty_streams(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const finished = waitWithin(child, A_COMMIT_CEILING);   // throws at the ceiling
+    // const finished = waitWithin(child, a_commit_ceiling());   // throws at the ceiling
     // ```
-    let finished: ExitStatus = wait_within(child, A_COMMIT_CEILING)
+    let finished: ExitStatus = wait_within(child, a_commit_ceiling())
         .expect("the commit ends within the bound its own command line carries");
     assert_ne!(
         finished.signal(),
@@ -278,7 +296,7 @@ fn a_commit_with_faulty_streams_ends_as_git_does() {
         // const wrappedChild = throughWrapper.spawn();
         // ```
         let wrapped_child: Child = through_wrapper.spawn().expect("the wrapped commit starts");
-        let wrapped: ExitStatus = wait_within(wrapped_child, A_COMMIT_CEILING)
+        let wrapped: ExitStatus = wait_within(wrapped_child, a_commit_ceiling())
             .expect("the wrapped commit ends within the bound its own command line carries");
         let direct_repo: PathBuf = staged_repository(&fixture, &format!("direct-{fault:?}"));
         // No `timeout` in front: this control compares the ending signal of the Git it starts with the wrapper's.
