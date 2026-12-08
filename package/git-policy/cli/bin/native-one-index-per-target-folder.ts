@@ -63,7 +63,7 @@ export type {
 
  @param text - the old index's whole text
 
- @param folder - the old index's folder, as its path under `src/`, as in `native/command`
+ @param folder - the old index's folder, as its path under `src/`, as in `command`
 
  @param placements - the placement of every module the index names, keyed by the module name the index looks it up by
 
@@ -74,7 +74,7 @@ export type {
 
  @example
  ```ts
- const answer = oneIndexPerTargetFolder({ text, folder: 'native/command', placements, preambles });
+ const answer = oneIndexPerTargetFolder({ text, folder: 'command', placements, preambles });
  for (const index of answer.indexes) console.log(index.targetFolder, index.entries, index.lines);
  ```
  */

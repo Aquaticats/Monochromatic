@@ -25,7 +25,7 @@ export type Plant = {
 export const plants: readonly Plant[] = [
   {
     name: 'PID file text keeps trailing whitespace before the pid prefix is read',
-    file: 'package/git-policy/cli/src/native/lock/index_lock_evidence.rs',
+    file: 'package/git-policy/cli/src/lock/index_lock_evidence.rs',
     edits: [{
       from: 'let trimmed: &str = crate::foundation::js_text::trim_javascript_end(text);',
       to: 'let trimmed: &str = text;'
@@ -33,7 +33,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'start ticks past the safe integers are accepted',
-    file: 'package/git-policy/cli/src/native/process/process_start.rs',
+    file: 'package/git-policy/cli/src/process/process_start.rs',
     edits: [{
       from: 'if ticks > crate::foundation::json_record::MAX_SAFE_INTEGER {',
       to: 'if ticks > i64::MAX {'
@@ -41,7 +41,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'branch -d is treated as a presentation letter',
-    file: 'package/git-policy/cli/src/native/config/config_loading.rs',
+    file: 'package/git-policy/cli/src/config/config_loading.rs',
     edits: [
       {
         from: 'b"cCdDfmMut"',
@@ -55,7 +55,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'a bare git skips configuration',
-    file: 'package/git-policy/cli/src/native/config/config_loading.rs',
+    file: 'package/git-policy/cli/src/config/config_loading.rs',
     edits: [{
       from: 'if layout.outcome == GlobalOutcome::NoCommand {\n        return ConfigLoading::Required;',
       to: 'if layout.outcome == GlobalOutcome::NoCommand {\n        return ConfigLoading::Skip;',
@@ -63,7 +63,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'a separated global value is not consumed',
-    file: 'package/git-policy/cli/src/native/invocation/global_arguments.rs',
+    file: 'package/git-policy/cli/src/invocation/global_arguments.rs',
     // `is_value = true;` alone occurs twice in this file: here in `global_scan`, where the value a separated option takes
     // must not be read as a command, and in `directory_changes`, which skips a `-C` value. The `continue;` beside it is
     // what makes the plant unique, and it was measured on 2026-11-29: planted in `directory_changes` instead, every
@@ -75,7 +75,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'warn is read as error',
-    file: 'package/git-policy/cli/src/native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/names_of_the_built_in_policies.rs',
+    file: 'package/git-policy/cli/src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/names_of_the_built_in_policies.rs',
     edits: [{
       from: 'if name == "warn" {\n        return Some(Severity::Warn);',
       to: 'if name == "warn" {\n        return Some(Severity::Error);',
@@ -83,7 +83,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'the landing section is rejected as unknown',
-    file: 'package/git-policy/cli/src/native/config/config_parse.rs',
+    file: 'package/git-policy/cli/src/config/config_parse.rs',
     edits: [{
       from: 'key == "hooks" || key == "indexLock" || key == "landing"',
       to: 'key == "hooks" || key == "indexLock"',
@@ -91,7 +91,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'a control spelling is removed anywhere in a region read without a table',
-    file: 'package/git-policy/cli/src/native/invocation/wrapper_invocation.rs',
+    file: 'package/git-policy/cli/src/invocation/wrapper_invocation.rs',
     edits: [{
       from: 'break;',
       to: 'continue;'
@@ -99,7 +99,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'keep-going is removed without being recorded',
-    file: 'package/git-policy/cli/src/native/invocation/wrapper_controls.rs',
+    file: 'package/git-policy/cli/src/invocation/wrapper_controls.rs',
     edits: [{
       from: 'ControlMeaning::KeepGoing => controls.keep_going = true,',
       to: 'ControlMeaning::KeepGoing => controls.keep_going = false,',
@@ -107,7 +107,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'a publishing push skips the manual-push gate',
-    file: 'package/git-policy/cli/src/native/invocation/wrapped_command.rs',
+    file: 'package/git-policy/cli/src/invocation/wrapped_command.rs',
     edits: [{
       from: 'if any_policy_applies(&gate_request, gated.as_slice()) {',
       to: 'if false {',
@@ -115,7 +115,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'object content past its declared size is accepted',
-    file: 'package/git-policy/cli/src/native/candidate/candidate_batch.rs',
+    file: 'package/git-policy/cli/src/candidate/candidate_batch.rs',
     edits: [{
       from: String.raw`if terminator[0] != b'\n' {`,
       to: 'if false {'
@@ -123,7 +123,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'an object reply for another object is accepted',
-    file: 'package/git-policy/cli/src/native/candidate/candidate_batch.rs',
+    file: 'package/git-policy/cli/src/candidate/candidate_batch.rs',
     edits: [{
       from: 'if requested.is_some() && requested.as_ref() != Some(&object) {',
       to: 'if false {',
@@ -131,7 +131,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'a path whose index records changed is left out of the staged delta',
-    file: 'package/git-policy/cli/src/native/candidate/candidate_stage.rs',
+    file: 'package/git-policy/cli/src/candidate/candidate_stage.rs',
     edits: [{
       from: 'if later != Some(*records) {',
       to: 'if later.is_none() {'
@@ -139,7 +139,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'a rules file named with .. is accepted',
-    file: 'package/git-policy/cli/src/native/config/config_rules_file.rs',
+    file: 'package/git-policy/cli/src/config/config_rules_file.rs',
     edits: [{
       from: 'if component == "." || component == ".." {',
       to: 'if component == "." {',
@@ -147,7 +147,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'an owner token naming PID 0 is accepted',
-    file: 'package/git-policy/cli/src/native/worktree_copying/worktree_copy_owner.rs',
+    file: 'package/git-policy/cli/src/worktree_copying/worktree_copy_owner.rs',
     edits: [{
       from: 'if pid < 1 {',
       to: 'if false {',
@@ -155,7 +155,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'a claim naming PID 0 is accepted',
-    file: 'package/git-policy/cli/src/native/lock/single_owner_claim_record.rs',
+    file: 'package/git-policy/cli/src/lock/single_owner_claim_record.rs',
     edits: [{
       from: 'if pid <= 0 {',
       to: 'if pid < 0 {',
@@ -163,7 +163,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'the start time is read from the field before it',
-    file: 'package/git-policy/cli/src/native/process/process_identity.rs',
+    file: 'package/git-policy/cli/src/process/process_identity.rs',
     edits: [{
       from: 'const LINUX_START_FIELD_INDEX: usize = 19;',
       to: 'const LINUX_START_FIELD_INDEX: usize = 18;'
@@ -171,7 +171,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'extra final line feeds are kept',
-    file: 'package/git-policy/cli/src/native/running_every_check_in_order/the_built_in_policies/policy_final_newline.rs',
+    file: 'package/git-policy/cli/src/running_every_check_in_order/the_built_in_policies/policy_final_newline.rs',
     edits: [{
       from: 'if content_end + 1 == bytes.len() {',
       to: 'if content_end < bytes.len() {',
