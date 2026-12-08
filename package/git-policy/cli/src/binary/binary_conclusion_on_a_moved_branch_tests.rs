@@ -52,6 +52,12 @@ use super::service_commit::{
 };
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
+/// A read of real Git under the bound of one fixture command,
+/// which ends it at the figure its own line states.
+use crate::support_native_git_command::native_git_within;
+/// The text `timeout` takes for one native Git command,
+/// which is the shared backstop.
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -202,7 +208,16 @@ fn a_merge_conclusion_lands_on_a_branch_that_moved_while_it_was_prepared() {
     );
     git(&fixture, &repo, &["fsck", "--strict", "--no-dangling"]);
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the service handle's own end, which kills each of its children and reaps it.
+    // Why:  a wait on the handle here would wait with no end on children this file cannot reach, and the handle's own end
+    //       runs at this point either way: the one ledger line for that wait stands in
+    //       `binary_service_commit_tests.rs`, whose round pays it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // service.close();   // the handle's own end: kill and reap every child it started
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -214,11 +229,8 @@ fn git_expecting(
     arguments: &[&str],
     expected: i32,
 ) {
-    let output: std::process::Output = crate::support_native_git_command::direct(fixture)
-        .current_dir(repo)
-        .args(arguments)
-        .output()
-        .expect("native Git fixture command");
+    let output: std::process::Output =
+        native_git_within(fixture, repo, arguments, NATIVE_GIT_BOUND_SECONDS);
     assert_eq!(
         output.status.code(),
         Some(expected),
@@ -347,7 +359,10 @@ fn a_cherry_pick_conclusion_lands_on_a_branch_that_moved_while_it_was_prepared()
     );
     git(&fixture, &repo, &["fsck", "--strict", "--no-dangling"]);
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -480,7 +495,10 @@ fn a_revert_whose_branch_moved_says_the_operation_it_concluded_is_gone() {
     );
     git(&fixture, &repo, &["fsck", "--strict", "--no-dangling"]);
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -642,6 +660,9 @@ fn an_amend_lands_as_a_new_commit_when_the_branch_moved_while_it_was_prepared() 
     );
     git(&fixture, &repo, &["fsck", "--strict", "--no-dangling"]);
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
