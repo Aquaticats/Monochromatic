@@ -173,6 +173,16 @@ so the only difference between the two trees is this change:
   77 are ended by a change of code on this branch against 79 on `main`,
   and 44 by a placement row against 42.
 
+Run again after this branch's last merge of `main` at `2b4dc27241`,
+which brought a round's placement rows and no Rust file,
+the same comparison reads:
+12 loops between files on `main` and 11 here,
+105 pairs of folders on both trees,
+and 75 ended by code here against 77 on `main`,
+with 30 by a row against 28.
+The rows that round moved take sixteen folder pairs out of the mutual set on both trees,
+and this change still moves the same two pairs from `CODE` to `ROW`.
+
 Two pairs moved from `CODE` to `ROW`:
 `cli/pushing_what_the_commit_service_saved` with `cli/running_git_push_until_it_ends_or_stalls`,
 and `cli/running_git_push_until_it_ends_or_stalls` with `starting-and-watching-programs/watching_a_started_program_until_it_stops_making_progress`.
