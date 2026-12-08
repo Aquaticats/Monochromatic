@@ -4,13 +4,15 @@
 //! and odd spellings are unsure.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    remove,
-    repository,
 };
+use crate::testing::test_support::fixture_repository_makers::repository;
 
 /// The refs Git lists,
 /// as `(name, object name)`.

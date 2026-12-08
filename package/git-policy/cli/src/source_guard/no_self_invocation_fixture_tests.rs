@@ -16,7 +16,7 @@ use crate::source_guard::source_scan_tests::{
     release_root,
     write_tree,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 
 /// A line the `own-executable` rule matches.
 const OWN_EXECUTABLE: &str = "let exe = std::env::current_exe();\n";

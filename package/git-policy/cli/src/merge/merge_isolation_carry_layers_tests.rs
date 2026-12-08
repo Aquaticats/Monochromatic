@@ -7,12 +7,14 @@ use super::*;
 use crate::merge::merge_isolation_carry_layer_sides::Layer;
 use crate::merge::merge_isolation_carry_layer_sides::Side;
 use crate::merge::merge_second_pass_git_runner::ContextRunner;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
     git_context,
     git_text,
-    remove,
-    repository,
 };
 use std::path::{
     Path,

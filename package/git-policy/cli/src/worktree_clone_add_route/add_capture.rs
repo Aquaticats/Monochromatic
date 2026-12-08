@@ -42,7 +42,7 @@
 //! ```
 
 use crate::subvolume::fs_beneath_open::open_file_at;
-use crate::subvolume::subvolume_index_files::matches_stored_exactly;
+use crate::subvolume::subvolume_index_file_stat_fields::matches_stored_exactly;
 use crate::subvolume::subvolume_index_rewrite_contract::StoredStat;
 use crate::subvolume::subvolume_sha::sha256;
 use crate::worktree::worktree_clean_state::stored_stats;

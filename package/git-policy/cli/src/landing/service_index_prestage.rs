@@ -52,7 +52,7 @@ use crate::landing::service_index_placement::sync_file;
 #[cfg(test)]
 use crate::landing::service_index_prestage_the_markers_made_ahead::COMMIT_WAITING;
 use crate::landing::service_index_prestage_the_markers_made_ahead::Prestaged;
-pub(crate) use crate::landing::service_index_prestage_the_markers_made_ahead::Slot;
+use crate::landing::service_index_prestage_the_markers_made_ahead::Slot;
 use crate::landing::service_index_prestage_the_markers_made_ahead::{
     MADE_AHEAD,
     MadeAhead,

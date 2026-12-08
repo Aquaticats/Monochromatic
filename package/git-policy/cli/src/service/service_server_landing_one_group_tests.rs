@@ -211,7 +211,7 @@ fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_sys
     //       two controls never share one folder.
     // Why:  the journal and the records of one group are the control's own, and a second control's would collide.
     let root: PathBuf =
-        crate::testing::test_support::fixture("landing-one-group-admission-refused");
+        crate::testing::disposable_test_folders::fixture("landing-one-group-admission-refused");
     let journal: PathBuf = root.join("journal");
     // What: `&journal` lends the path to the call, which reads it and keeps nothing.
     // Why:  the folder has to exist before the board makes its `busy` folder inside it.
@@ -380,5 +380,5 @@ fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_sys
     // ```ts
     // remove(root);
     // ```
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }

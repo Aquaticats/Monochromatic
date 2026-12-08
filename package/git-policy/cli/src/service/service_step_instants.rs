@@ -32,13 +32,6 @@
 //! const steps = stepsOfTheScopes([serving.socket, join(journal, 'busy')]);
 //! ```
 
-/// The entries a control reads:
-/// the kept instants,
-/// the scope each was recorded under,
-/// and the name of each step.
-#[cfg(test)]
-pub(crate) use self::kept::steps_of_the_scopes;
-
 /// What:
 ///  The entries a test build keeps in one place of the process,
 ///  and the read a control makes of its own scopes.
@@ -54,7 +47,7 @@ pub(crate) use self::kept::steps_of_the_scopes;
 /// ```
 #[cfg(test)]
 #[path = "service_step_instants_kept_while_the_process_runs.rs"]
-mod kept;
+pub(crate) mod kept;
 
 /// What:
 ///  `step(scope, name)` records that `name` was reached now,

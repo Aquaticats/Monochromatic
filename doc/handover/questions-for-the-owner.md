@@ -145,6 +145,20 @@ Ranking:
 the first over the second,
 because both leave the shim's check in place,
 and the first also makes the three commands work in the layout where they find nothing today.
+Corrected by the coordinating session at 2026-12-08T07:22:24-05:00,
+from the read of the release 0.1.5-alpha.41:
+the shim's install step does not check that layout either.
+It skips a crate at the catalog root and runs the command,
+and the sentence it carries for the skip is not printed.
+That is read from the code:
+`relative_crate_dir` in `src/install_step.rs` answers nothing for an empty path,
+and `preflight_of` in `src/shadow_step.rs` turns the skip into running the command.
+No run has met it.
+So the second option's README sentence would say that the layout is not checked,
+and the ranking's reason is this:
+the first makes the tool check the layout,
+and the second writes down that it does not.
+A change that prints the skip's sentence is briefed and does not wait for this answer.
 The round that drafted this is recorded in
 `package/cargo-shadow/cli/doc/the-two-briefs-after-the-second-pass-read-of-0.1.5-alpha.40-and-one-sentence-for-each-finding-with-no-brief-measured-2026-12-08.md`.
 

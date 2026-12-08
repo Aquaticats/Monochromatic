@@ -30,9 +30,9 @@ use crate::command::command_test_support::{
     git_status,
     os_arguments,
     output_text,
-    remove,
-    repository,
 };
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::{
     Path,
     PathBuf,

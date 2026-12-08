@@ -34,11 +34,11 @@ use super::strace::{
     strace_available_or_acknowledged,
     strace_program,
 };
-use super::support::{
-    Fixture,
-    REAL_GIT,
-    direct,
-    fixture,
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };

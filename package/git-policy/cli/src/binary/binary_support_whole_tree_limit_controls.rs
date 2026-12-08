@@ -19,7 +19,7 @@
 //! // if (!onAFilesystemWithTheWholeTreeLimit(fixture, 'the_control')) return;
 //! ```
 
-use super::support::Fixture;
+use crate::support_fixture_service::Fixture;
 use git_policy_cli::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,

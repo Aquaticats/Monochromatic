@@ -32,7 +32,7 @@ pub(crate) fn git_did_not_start(error: std::io::Error) -> String {
 
 /// The reference a batch's commit is kept on while its branch has not moved.
 pub fn kept_reference(sequence: u64) -> String {
-    return crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(sequence);
+    return crate::landing::service_scratch_ref_names_and_values::scratch_ref(sequence);
 }
 
 /// What:
@@ -108,10 +108,10 @@ pub(crate) fn move_the_branch(
 ) -> Result<bool, String> {
     // A restart has no request in memory, so it holds the pushes of the batch and no programs: each record keeps the flag it was
     //  written with, and a push whose command chose a transport stops rather than speaking another (`push_without_its_transport`).
-    crate::service::service_server_land_group::what_a_batch_owes(written, &[]);
+    crate::service::service_server_land_group_owed_pushes::what_a_batch_owes(written, &[]);
     let moved: Result<bool, String> = move_branch(git, held, written, commit, current);
     if matches!(moved, Ok(false) | Err(_)) {
-        crate::service::service_server_land_group::forget_what_a_batch_owes(written);
+        crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(written);
     }
     return moved;
 }
