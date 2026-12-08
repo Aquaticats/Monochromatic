@@ -31,11 +31,35 @@ use crate::fixture_support_shared_by_both_test_targets::run_fixture_root;
 use crate::support_fixture_service::Fixture;
 use crate::support_program_names_and_time_bound::WRAPPER;
 use crate::support_resource_limits::ServiceLaunch;
+/// What:
+///  `output_of_within_bound` is the crate's one way to run a command whose wait carries a ceiling of its own;
+///  its sibling `output_of` is the wait that ends only when the child does.
+/// Why:
+///  a fixture's copy of the wrapper's bytes runs under a ceiling rather than holding a control with no end,
+///  and that helper is where the ceiling's kill and the reap are written once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { outputOfWithinBound } from 'monochromatic-git-policy-cli/process/captured-child-run-to-its-end';
+/// ```
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::process::Command;
+/// What:
+///  `Duration` is a span of time.
+///  Its siblings are `Instant` (a clock reading) and `SystemTime` (a reading that may leave this process).
+/// Why:
+///  the ceiling this file hands the copy is a `Duration`;
+///  every bounded wait of the crate takes one of those.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Duration = number; // milliseconds
+/// ```
+use std::time::Duration;
 
 /// What:
 ///  Read the fixture's wrapper once per test process,
