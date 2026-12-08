@@ -58,7 +58,7 @@ pub(super) const PATIENCE: Duration = Duration::from_secs(60);
 /// ```ts
 /// const THE_PLAIN_COMMIT = ['commit', '--quiet', '-m', 'more', '--', 'a.txt'];
 /// ```
-const THE_PLAIN_COMMIT: &[&str] = &["commit", "--quiet", "-m", "more", "--", "a.txt"];
+pub(super) const THE_PLAIN_COMMIT: &[&str] = &["commit", "--quiet", "-m", "more", "--", "a.txt"];
 
 /// The amend a control of the tree question runs:
 /// it embeds the whole tree and names no list of blobs.

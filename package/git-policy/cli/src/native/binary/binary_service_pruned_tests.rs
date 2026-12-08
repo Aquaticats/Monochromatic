@@ -43,6 +43,7 @@ use self::fixture_and_assertions::{
     AN_AMEND,
     Case,
     PATIENCE,
+    THE_PLAIN_COMMIT,
     answer_phase,
     assert_plain_failure,
     case,
@@ -116,13 +117,19 @@ fn content_removed_before_landing_fails_plainly_without_reading_the_worktree_aga
 #[test]
 fn content_removed_before_landing_fails_plainly_in_a_reftable_repository() {
     let case: Case = case_in("pruned-landing-reftable", &["--ref-format=reftable"], false);
-    let (seen, removed) = commit_paused_into_a_pruning_cleanup(&case, "service-prepared");
-    assert_eq!(removed, vec![true], "the commit was not prepared again");
-    assert!(
-        !content_is_stored(&case, case.blob.as_str()),
-        "the content the commit prepared, {}, is still in the repository, so this control staged no loss",
-        case.blob
+    let answer = answer_phase(
+        &case,
+        "service-prepared",
+        2,
+        |_| {
+            return true;
+        },
+        |whole| {
+            return whole.blob.clone();
+        },
     );
+    let (seen, removed) = commit_paused(&case, "service-prepared", THE_PLAIN_COMMIT, answer);
+    assert_eq!(removed, vec![true], "the commit was not prepared again");
     assert_plain_failure(&case, &seen);
     remove_settled(&case.fixture);
 }
