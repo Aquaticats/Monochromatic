@@ -190,12 +190,14 @@ fn the_one_shot_run_that_ends_at_a_ceiling_no_longer_blocks_a_thread_on_the_chil
 /// Why:
 ///   The owner may abandon a run before its child exists,
 ///  and the runner then ends the child the moment it publishes it
-///  (`worktree_clone_conversion_size_read.rs`, `abandon`),
+///  (`worktree_clone_conversion_size_read.rs`,
+///  `abandon`),
 ///  so the cell holds one value that is no process id and the runner reads it.
 ///  That word is the program's,
 ///  and a run that held a word of its own would end a child on a marker only it knows:
 ///  a second caller's word must leave a child running,
-///  and it does, so the value the caller handed over is the one read.
+///  and it does,
+///  so the value the caller handed over is the one read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,7 +211,8 @@ fn the_run_ends_a_child_the_caller_abandoned_with_the_word_that_caller_gave_it()
     use std::os::unix::process::ExitStatusExt;
     use std::sync::Arc;
     use std::sync::atomic::AtomicI32;
-    /// The word one control states as its own, which is no number a process has.
+    /// The word one control states as its own,
+    /// which is no number a process has.
     const THE_CALLERS_WORD: i32 = 7;
     let abandoned_cell: Arc<AtomicI32> = Arc::new(AtomicI32::new(THE_CALLERS_WORD));
     let abandoned: Output =

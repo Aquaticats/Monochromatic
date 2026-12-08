@@ -4,7 +4,9 @@
 //!  the bound the step then runs under,
 //!  why it was waited for,
 //!  and the process the kernel is holding.
-//!  The value the decision is made of, and the three states it may stand in, are the library's
+//!  The value the decision is made of,
+//!  and the three states it may stand in,
+//!  are the library's
 //!  (`push/child_watch_step_bounds_and_errors.rs`),
 //!  because the wait that owns the child is a file of that library and asks the same question;
 //!  this file holds the one value the commit makes and both enforcers read.

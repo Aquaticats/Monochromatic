@@ -291,6 +291,10 @@
 //! - `scratch_step_stop_record.rs`:
 //!   the record of one stop of the scratch `git commit`,
 //!   taken whole from the enforcer of its ceiling that ended the step.
+//! - `commit_preparation_ceiling_duty.rs`:
+//!   the duty one native commit hands the wait that owns its step:
+//!   the spot the step's number is published into,
+//!   and its ceiling with everything that wait is told.
 //! - `commit_preparation.rs`:
 //!   native `git commit` in the shadow,
 //!   the prepared commit read back and `prepared.json`.
@@ -608,6 +612,11 @@ pub mod commit_index_stat_staleness_reading;
 /// the choices that shape its private index,
 /// its `git add` arguments and the interactive selection.
 pub mod commit_index_selection;
+
+/// The duty one native commit hands the wait that owns its step:
+/// the spot the step's number is published into,
+/// and its ceiling with everything that wait is told.
+pub mod commit_preparation_ceiling_duty;
 
 /// Native `git commit` in the shadow,
 /// the prepared commit read back and `prepared.json`.

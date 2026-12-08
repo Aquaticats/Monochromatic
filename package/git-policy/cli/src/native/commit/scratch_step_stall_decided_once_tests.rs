@@ -1,7 +1,8 @@
 //! Controls for the one decision two enforcers of a step's ceiling share.
 
 use super::*;
-/// The process the kernel is holding, and why a ceiling stood aside for it,
+/// The process the kernel is holding,
+/// and why a ceiling stood aside for it,
 /// which the stand-aside this file makes is built from.
 use crate::push::child_watch_step_bounds_and_errors::{
     TheProgramTheKernelHolds,

@@ -310,29 +310,16 @@ pub fn run_native_commit_within(
     // The stand-aside is one decision the two share (`scratch_step_stall_decided_once.rs`), so neither can end the step at
     //  the usual ceiling after the other has stood aside, and the words name the bound that really ended it.
     // What: The step's ceiling, with everything its wait is told.
-    // Why:  The wait that owns the child is a file of the library, so the look at the kernel's answer, the one
-    //       decision it shares with the notice's thread, where its lines go and the commit's own words all arrive
-    //       from this file, and no library file names a file of the commit.
+    // Why:  The wait that owns the child is a file of the library, so its look, its decision, its queue and the
+    //       commit's words all arrive from the program, and they are built in
+    //       `commit_preparation_ceiling_duty.rs`, which keeps this file inside `rust/max-lines`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const duty = { told: notice.stepNumber(), ceiling: notice.ceilingThatApplies() ? { ceilings: Ceilings.of(c), told: { look: THE_LOOK_AT_THE_STEPS_KERNEL, stall: notice.theStallDecidedOnce(), lines: notice.linesForTheWait(), linesAboutTheStep: THE_LINES_ABOUT_THE_COMMIT_STEP } } : undefined };
+    // const duty = ceilingDutyOf(notice);
     // ```
     let duty: crate::process::signal_relay::CeilingDuty<'_> =
-        crate::process::signal_relay::CeilingDuty {
-            told: notice.step_number(),
-            ceiling: notice.ceiling_that_applies().map(|the_ceiling: std::time::Duration| {
-                return crate::process::signal_relay_child_published_to_the_handler::TheCeilingOfAWatchedStep {
-                    ceilings: crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::Ceilings::of(the_ceiling),
-                    told: crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::WhatTheCeilingIsTold {
-                        look: &crate::commit::scratch_step_look_below::THE_LOOK_AT_THE_STEPS_KERNEL,
-                        stall: notice.the_stall_decided_once(),
-                        lines: notice.lines_for_the_wait(),
-                        lines_about_the_step: &crate::commit::scratch_step_held_by_the_kernel::THE_LINES_ABOUT_THE_COMMIT_STEP,
-                    },
-                };
-            }),
-        };
+        crate::commit::commit_preparation_ceiling_duty::of(&notice);
     let finished = run_guarded_child(&mut command, duty);
     // The decision both enforcers read, taken before the notice is ended: it can change no more than the step it watched.
     let the_stall: crate::push::child_watch_step_bounds_and_errors::TheStall =

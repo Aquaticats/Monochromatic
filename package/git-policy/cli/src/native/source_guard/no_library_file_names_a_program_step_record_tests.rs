@@ -13,10 +13,12 @@
 //!  because a crate boundary never comes between two files of one crate.
 //!  The six uses change 1 left open were written on seven code lines of four files
 //!  (`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`,
-//!  section "What is left, and what closing each use needs");
+//!  section "What is left,
+//!  and what closing each use needs");
 //!  this control reads the whole library rather than those four files,
 //!  and it found three more lines of the same kind in a file the plan's table has no row for.
-//!  What this control cannot see, and why:
+//!  What this control cannot see,
+//!  and why:
 //!  its list of the library's files is a copy of the plan's table,
 //!  because a control runs where the table is absent (a rented machine unpacks the crates and two root files),
 //!  so a release file added to the library and not added to the list is missed,
@@ -106,7 +108,8 @@ const THE_FILES_THE_PLAN_PLACES_IN_THE_LIBRARY: &[&str] = &[
 ///  and the wait for a step the kernel holds,
 ///  which round six's page calls a file of this library
 ///  (`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`,
-///  section "What is left, and what closing each use needs").
+///  section "What is left,
+///  and what closing each use needs").
 /// Why:
 ///   A new module joins the target of the placed module in its folder whose name is its longest prefix,
 ///  so the table's rows alone would leave the two out and the control would pass over them.
@@ -163,7 +166,8 @@ const THE_PROGRAM_STEP_RECORDS: &[&str] = &[
 struct Finding {
     /// The file's `/`-separated identity under `src/native`.
     file: &'static str,
-    /// The line's number, counting from one.
+    /// The line's number,
+    /// counting from one.
     number: usize,
     /// The line as written.
     line: String,

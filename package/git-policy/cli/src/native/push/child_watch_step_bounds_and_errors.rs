@@ -672,6 +672,15 @@ pub struct TheStallTheWordsName<'a> {
     pub why: &'a WhyTheStepWasWaitedFor,
 }
 
+/// The values a control of the watcher hands it:
+/// the looks it states,
+/// the decisions it states,
+/// and the words it writes,
+/// all of them the control's own and none of them the program's.
+#[cfg(test)]
+#[path = "child_watch_step_bounds_and_errors_values_a_control_hands.rs"]
+pub(crate) mod values_a_control_hands;
+
 /// What:
 ///  `TheLinesAboutAStep` is the lines a caller builds about the step its ceiling watches:
 ///  the one said while a step the kernel holds is waited for,

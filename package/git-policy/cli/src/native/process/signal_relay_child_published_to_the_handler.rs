@@ -182,7 +182,8 @@ pub struct TheCeilingOfAWatchedStep<'a> {
     /// The two moments that end the step,
     /// both counted from its start.
     pub ceilings: Ceilings,
-    /// One look at the step, the decision this ceiling shares with the notice's thread,
+    /// One look at the step,
+    /// the decision this ceiling shares with the notice's thread,
     /// the queue the command's lines go through,
     /// and the lines the command builds about the step.
     pub told: WhatTheCeilingIsTold<'a>,
