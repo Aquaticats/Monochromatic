@@ -536,16 +536,20 @@ in the second between the pipes' release and the stop's arm.
 - **The executable's target exercises none of this round's lines.**
   Both controls are library-target controls,
   and the 1567-test executable run is owed for its own sake rather than as evidence about them.
-- **The live-label class of the branch scan is unverified.**
-  The scan makes its listing only by asking a backend's `list`,
-  which this round's frame forbids a round to call,
-  so the session's scan before the merge is the step that decides it.
-  Nothing this round wrote names any machine:
-  the destroy's own line names the round's prefix and a count,
-  and no address,
-  identifier,
-  project,
-  account or key stands in any file or message of the round.
+- **The branch scan is red on `main`'s own tree,
+  and none of its findings is this round's.**
+  `mise run //package/mvm/cli:scan:branch -- --base origin/main --live-listing <the listing of this
+  round's prefix>` (`the-branchs-privacy-scan.txt`) exited 1 with 56 findings,
+  and every one is `live-machine-label` and `in the tree`.
+  The listing the scan read held one machine alive,
+  of another round,
+  which is why the class fired at all.
+  No finding names a file this round changed,
+  and the files the findings do name are byte-identical to `origin/main`
+  (`sha256sum` of three of them against `git show origin/main:<path>`).
+  The listing of this round's own prefix printed one line and it says no VM begins the prefix,
+  so no machine of this round stood when the round ended
+  (`the-listing-of-the-rounds-prefix-read-at-the-end.txt`).
 - **No wait,
   window,
   bound,
