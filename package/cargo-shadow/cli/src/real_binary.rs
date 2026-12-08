@@ -34,58 +34,39 @@ use crate::constants::{
     PATH_VARIABLE,
     SHADOWED_NAME,
 };
-/// Error text built only on failure,
-/// from a `format_args!` value.
-use crate::lazy_error_text::ExplainedError;
-/// What:
-/// `use std::env;` imports the process-environment module for the two functions this file needs:
-/// `var_os`,
-/// which reads a variable as operating-system text,
-/// and `split_paths`,
-/// which splits a path list at this platform's own separator.
-/// Why:
-/// The list is the platform's to spell,
-/// and a value whose bytes are not valid UTF-8 is still a value (issue 6802).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { delimiter } from 'node:path';
-/// ```
-use std::env;
-/// What:
-/// `use std::ffi::{OsStr, OsString};` imports the borrowed and the owned form of operating-system text:
+/// Imports the owned form of operating-system text:
 /// a value whose bytes need not be valid UTF-8.
 /// The sibling a reader might expect is `String`,
-/// which holds valid text only,
-/// and `&str` is its borrowed form.
+/// which holds valid text only.
 /// Why:
-/// The list is taken in that shape and never converted to `String`:
+/// A variable this file reads is taken in that shape and never converted to `String`:
 /// the conversion is what refused a list holding bytes that are not text (issue 6802).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // No equivalent: a Node string is UTF-16 text, and the byte form is a Buffer.
 /// ```
-use std::ffi::{
-    OsStr,
-    OsString,
-};
+use std::ffi::OsString;
 /// Imports the file-system module (resolves symlinks,
 /// reads permissions).
 use std::fs;
 
-/// What:
-/// `use std::os::unix::fs::PermissionsExt;` imports a trait (a named bundle of methods that types opt into,
-/// like a
-/// TS interface) that makes `.mode()` available on file permissions.
+/// Imports the error type every refusal about an unopened file carries,
+/// with its family of failure kept whole.
 /// Why:
-/// The execute bits live in the Unix mode number.
+/// The three opens this file makes answer that error,
+/// and the refusal hands it on unchanged so the sentence about what to do follows the family.
+/// The siblings a reader might expect are `String`,
+/// which keeps the words and no family,
+/// and `std::io::ErrorKind`,
+/// which keeps the family and no words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No equivalent: in TS `stats.mode` is always available.
+/// // No import: `Error` is the standard error type.
 /// ```
-use std::os::unix::fs::PermissionsExt;
+use std::io::Error;
+
 
 /// Imports the borrowed and owned path types.
 use std::path::{
@@ -94,172 +75,30 @@ use std::path::{
 };
 
 /// What:
-/// `const EXECUTE_BITS: u32 = 0o111;` is an unsigned 32-bit integer (siblings:
-/// `i32`,
-/// `u64`).
-/// The `0o` prefix writes
-/// it in base 8:
-/// the owner,
-/// group and other execute bits.
-/// Why:
-/// A file is runnable when any of those bits is set;
-/// `u32` because `.mode()` returns that type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const EXECUTE_BITS = 0o111;
-/// ```
-const EXECUTE_BITS: u32 = 0o111;
-
 /// What:
-/// `fn is_executable_file(path: &Path) -> bool` is a private function over a borrowed path.
+/// `mod find_in_path;` declares the search of `PATH` for the real tool,
+/// in `src/real_binary/find_in_path.rs`.
 /// Why:
-/// The search must ignore directories,
-/// missing files and files without an execute bit.
+/// The search is one subject and the check of what it found is another,
+/// and splitting them keeps this file under the code-line limit while leaving every caller's
+/// `crate::real_binary::find_in_path` the path it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isExecutableFile(path: string): boolean { return statSync(path, { throwIfNoEntry: false })?.isFile() === true && (statSync(path).mode & 0o111) !== 0; }
+/// // export * from './real_binary/find_in_path.ts';
 /// ```
-fn is_executable_file(path: &Path) -> bool {
-    if !path.is_file() {
-        return false;
-    }
-    // `fs::metadata(path)` returns a `Result`; `if let Ok(metadata)` runs the block only on success.
-    if let Ok(metadata) = fs::metadata(path) {
-        return (metadata.permissions().mode() & EXECUTE_BITS) != 0;
-    }
-    return false;
-}
-
-/// What:
-/// `pub fn find_in_path(name: &str, path_variable: impl AsRef<OsStr>, skip: &[PathBuf]) -> Option<PathBuf>` takes three borrowed
-/// inputs and returns `Some(path)` when found,
-/// `None` when not.
-/// `Option` is Rust's "value or nothing" (a TS
-/// `T | undefined`).
-/// `&[PathBuf]` is a borrowed view of a list of owned paths (siblings:
-/// `Vec<PathBuf>`,
-/// the owned list).
-/// `impl AsRef<OsStr>` is a promise about the argument's type:
-/// the list may arrive as `&OsStr`,
-/// `&OsString`,
-/// `&str` or `&String`,
-/// and every one of them can lend itself as operating-system text.
-/// Why:
-/// `skip` holds resolved paths the loop must never return:
-/// the shadow's own executable,
-/// and every candidate an earlier
-/// shadow instance already picked (`guard.rs`),
-/// because a launcher or other link that leads back to the shadow resolves to
-/// a path that is not the shadow's own.
-/// `PathBuf` (owned) and not `&Path` (borrowed) because the result outlives the
-/// borrowed inputs.
-/// The list is not `&str` because a value the caller's environment holds may carry bytes that are not valid text,
-/// and `&str` cannot carry them (issue 6802);
-/// a bound rather than `&OsStr` alone so a caller holding text or an owned value calls it directly.
+mod find_in_path;
+/// The search and the run of it that is given the running image's identity,
+/// re-exported so every caller keeps naming them through this module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function findInPath(name: string, pathVariable: Buffer, skip: string[]): string | undefined
+/// // export { findInPath, findInPathWithImage } from './real_binary/find_in_path.ts';
 /// ```
-pub fn find_in_path(
-    name: &str,
-    path_variable: impl AsRef<OsStr>,
-    skip: &[PathBuf],
-) -> Option<PathBuf> {
-    return find_in_path_with_image(name, path_variable, skip, running_image_identity());
-}
-
-/// What:
-/// `pub fn find_in_path_with_image(name, path_variable, skip, image) -> Option<PathBuf>` is `find_in_path` with the identity of the
-/// running executable image given.
-/// Why:
-/// The identity of the image that is running comes from the open image,
-/// not from a pathname:
-/// an installer may replace the installed
-/// path while the shadow runs,
-/// after which the path names another file (or reads with a ` (deleted)` suffix) and a hard link of the
-/// image still on PATH would not be recognized.
-/// A test gives the identity it took before such a replacement.
-/// The list is taken as operating-system text for the reason `find_in_path` gives.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function findInPathWithImage(name: string, pathVariable: Buffer, skip: string[], image: [bigint, bigint] | undefined): string | undefined
-/// ```
-pub fn find_in_path_with_image(
-    name: &str,
-    path_variable: impl AsRef<OsStr>,
-    skip: &[PathBuf],
-    image: Option<(u64, u64)>,
-) -> Option<PathBuf> {
-    // The skipped executables by file identity: a hard link to the shadow resolves to another pathname than the shadow's own and is
-    // still the same file, so the pathname alone cannot tell it (certification, third pass); the running image is one of them.
-    let mut skipped: Vec<(u64, u64)> = Vec::new();
-    for path in skip {
-        if let Some(found) = identity_of(path) {
-            skipped.push(found);
-        }
-    }
-    skipped.extend(image);
-    // What: `env::split_paths(path_variable.as_ref())` takes the loan the bound promises, reads it as `&OsStr`,
-    // and splits it at
-    // this platform's own separator (`:` on Linux). Each entry's bytes are handed over untouched, one entry at a time,
-    // as an
-    // owned `PathBuf`.
-    // Why: The separator is the platform's rule,
-    // and its reading is the standard library's rather than a second rule of ours;
-    // a value that is not valid text splits into the same entries a shell would read (issue 6802).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const directory of pathVariable.split(delimiter)) {
-    // ```
-    for directory in env::split_paths(path_variable.as_ref()) {
-        // What: `directory.as_os_str().is_empty()` asks whether this entry holds no bytes at all.
-        // Why: An empty PATH entry means the current directory in a shell; the shadow ignores it on purpose,
-        // because that folder
-        // is the one the cargo command was pointed at,
-        // and a plain file named `cargo` there would become the program that runs it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (directory.length === 0) continue;
-        // ```
-        if directory.as_os_str().is_empty() {
-            continue;
-        }
-        // What: `directory.join(name)` appends the file name to the entry, giving an owned `PathBuf`.
-        // Why: This is the full path of the candidate tool.
-        let candidate: PathBuf = directory.join(name);
-        if !is_executable_file(&candidate) {
-            continue;
-        }
-
-        // `fs::canonicalize(&candidate)` resolves every symlink to the final path, so every link to the shadow
-        // resolves to the one executable and is recognized under whatever name it was found. The `&&` joins two
-        // conditions inside one `if let`.
-        if has_skipped_identity(&candidate, &skipped) {
-            continue;
-        }
-        if let Ok(resolved) = fs::canonicalize(&candidate)
-            && (skip.contains(&resolved) || leads_back_to(&resolved, skip, &skipped))
-        {
-            continue;
-        }
-
-        // A candidate that is a shadow of any version, or a launcher that leads to one, is skipped without being started:
-        // what a file is does not depend on its path or its version (`shadow_identity.rs`).
-        if crate::shadow_identity::shadow_behind(&candidate).is_some() {
-            continue;
-        }
-
-        // `Some(candidate)` wraps the found path in the present case of `Option`: the first real cargo in PATH order wins.
-        return Some(candidate);
-    }
-    return None;
-}
+pub use self::find_in_path::{
+    find_in_path,
+    find_in_path_with_image,
+};
 
 /// The suffix of the record that the toolchain writes beside a launcher (`mpm-shadow`,
 /// `package/mpm-shadow/cli/README.md`,
@@ -273,7 +112,31 @@ pub const LAUNCH_RECORD_SUFFIX: &str = ".launch";
 const MAX_LAUNCHER_HOPS: usize = 8;
 
 /// What:
-/// `pub fn refuse_if_ourselves(program: &Path) -> Result<(), String>` fails when the file a chosen program names is now the running image
+/// `mod check_refusal;` declares what the check of a chosen program answers when it hands back no program,
+/// in `src/real_binary/check_refusal.rs`.
+/// Why:
+/// Three states are decided by that answer,
+/// and the words a person reads for each of them are chosen from it;
+/// splitting the type out keeps this file under the code-line limit and leaves the search here.
+/// The items are re-exported below,
+/// so `crate::real_binary::CheckRefusal` is the path it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // export * from './real_binary/check_refusal.ts';
+/// ```
+mod check_refusal;
+/// The check's answer as a value,
+/// re-exported so every caller keeps naming it through this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // export type { CheckRefusal } from './real_binary/check_refusal.ts';
+/// ```
+pub use self::check_refusal::CheckRefusal;
+
+/// What:
+/// `pub fn refuse_if_ourselves(program: &Path) -> Result<(), CheckRefusal>` fails when the file a chosen program names is now the running image
 /// (or a recorded launcher that leads to it).
 /// Why:
 /// The choice of the real cargo and its start are two steps,
@@ -297,16 +160,18 @@ const MAX_LAUNCHER_HOPS: usize = 8;
 /// ```ts
 /// export function refuseIfOurselves(program: string): void  // throws the reason
 /// ```
-pub fn refuse_if_ourselves(program: &Path) -> Result<(), String> {
+pub fn refuse_if_ourselves(program: &Path) -> Result<(), CheckRefusal> {
     let Some(image) = running_image_identity() else {
         return Ok(());
     };
     let named_us: bool = identity_of(program) == Some(image) || leads_back_through(program, image);
     if named_us {
-        return Err(format!(
-            "{} names this program itself at the moment of the start, so it was not started",
-            program.display()
-        ));
+        return Err(CheckRefusal::ThisProgramItself {
+            sentence: format!(
+                "{} names this program itself at the moment of the start, so it was not started",
+                program.display()
+            ),
+        });
     }
     return Ok(());
 }
@@ -368,7 +233,7 @@ pub fn after_check_for_test(hook: Option<std::rc::Rc<dyn Fn()>>) {
 }
 
 /// What:
-/// `pub fn vet(program: &Path, named: &std::ffi::OsStr) -> Result<Vetted, String>` opens the chosen program and checks the open file:
+/// `pub fn vet(program: &Path, named: &std::ffi::OsStr) -> Result<Vetted, CheckRefusal>` opens the chosen program and checks the open file:
 /// it must not be the running
 /// image,
 /// nor a recorded launcher that leads to it.
@@ -389,7 +254,7 @@ pub fn after_check_for_test(hook: Option<std::rc::Rc<dyn Fn()>>) {
 pub fn vet(
     program: &Path,
     named: &std::ffi::OsStr,
-) -> Result<Vetted, String> {
+) -> Result<Vetted, CheckRefusal> {
     /// Reads the first bytes of the file to see whether it is a script or a compiled program.
     use std::io::Read;
     /// The raw descriptor number that names the opened file in `/proc/self/fd`.
@@ -413,19 +278,64 @@ pub fn vet(
             {
                 Ok(opened) => opened,
                 Err(second) => {
-                    return Err(format!(
-                        "{} cannot be opened ({error}; by path only: {second})",
-                        program.display()
-                    ));
+                    // What:     Both attempts failed, so one error carries both answers and the second's family.
+                    // Why:      The reader needs both, and the sentence about what to do follows the family.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // return { kind: 'not-opened', error: new Error(`...`) };
+                    // ```
+                    return Err(CheckRefusal::NotOpened {
+                        error: Error::new(
+                            second.kind(),
+                            format!(
+                                "{} cannot be opened ({error}; by path only: {second})",
+                                program.display()
+                            ),
+                        ),
+                    });
                 }
             };
             (by_path, false)
         }
-        Err(error) => return Err(format!("{} cannot be opened ({error})", program.display())),
+        // What:     The system's own error is handed on inside the refusal, kind and text together.
+        // Why:      A missing program has to be told apart from every other refusal, and its text is the first line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'not-opened', error: new Error(`${program} cannot be opened (${error})`) };
+        // ```
+        Err(error) => {
+            return Err(CheckRefusal::NotOpened {
+                error: Error::new(
+                    error.kind(),
+                    format!("{} cannot be opened ({error})", program.display()),
+                ),
+            });
+        }
     };
-    let metadata: fs::Metadata = file
-        .metadata()
-        .explained(format_args!("{} cannot be examined", program.display()))?;
+    // What:     `file.metadata()` asks the open file what it is, and the `Err(error)` arm turns that failure into the
+    //           refusal about a file the check could not examine, with that error's family kept.
+    // Why:      The family chooses the sentence about what to do, and the text is the first line a person reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let metadata: Stats; try { metadata = fstat(file); } catch (error) { return { kind: 'not-opened', error }; }
+    // ```
+    let metadata: fs::Metadata = match file.metadata() {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(CheckRefusal::NotOpened {
+                error: Error::new(
+                    error.kind(),
+                    format!(
+                        "{} cannot be examined ({error})",
+                        program.display()
+                    ),
+                ),
+            });
+        }
+    };
     let image: Option<(u64, u64)> = running_image_identity();
     let named_us: bool = image == Some((metadata.dev(), metadata.ino()))
         || match image {
@@ -436,20 +346,24 @@ pub fn vet(
             None => false,
         };
     if named_us {
-        return Err(format!(
-            "{} names this program itself at the moment of the start, so it was not started",
-            program.display()
-        ));
+        return Err(CheckRefusal::ThisProgramItself {
+            sentence: format!(
+                "{} names this program itself at the moment of the start, so it was not started",
+                program.display()
+            ),
+        });
     }
     // Any other shadow, of any version, or a launcher that leads to one (`shadow_identity.rs`): judged on the open file when no launcher
     // record stands beside it, and by where the record leads when one does (a launcher is a copy of mpm-shadow, which carries the identity).
     if let Some(identity) =
         crate::shadow_identity::identity_of_open_file_unless_launcher(&file, program)
     {
-        return Err(format!(
-            "{} is {identity}, a shadow, so it was not started",
-            program.display()
-        ));
+        return Err(CheckRefusal::LeadsToShadow {
+            sentence: format!(
+                "{} is {identity}, a shadow, so it was not started",
+                program.display()
+            ),
+        });
     }
     let mut magic: [u8; 4] = [0; 4];
     let looks_compiled: bool =
@@ -473,7 +387,7 @@ pub fn vet(
 /// The methods of the type above.
 impl Vetted {
     /// What:
-    /// `pub fn command(&self) -> Result<Command, String>` is the command that starts the vetted program.
+    /// `pub fn command(&self) -> Result<Command, CheckRefusal>` is the command that starts the vetted program.
     /// Why:
     /// A compiled program is started through the open file (`/proc/self/fd/<n>` names the inode that was checked,
     /// wherever the path
@@ -493,7 +407,7 @@ impl Vetted {
     /// ```ts
     /// command(): Command  // throws the reason
     /// ```
-    pub fn command(&self) -> Result<std::process::Command, String> {
+    pub fn command(&self) -> Result<std::process::Command, CheckRefusal> {
         /// The raw descriptor number the vetted file is started through.
         use std::os::fd::AsRawFd;
         /// The exec call that replaces the current process image with the vetted program.
@@ -519,7 +433,7 @@ impl Vetted {
     }
 
     /// What:
-    /// `pub fn command_by_path(&self) -> Result<Command, String>` is the command that starts the program by the path it was chosen
+    /// `pub fn command_by_path(&self) -> Result<Command, CheckRefusal>` is the command that starts the program by the path it was chosen
     /// under,
     /// after the check is repeated.
     /// Why:
@@ -535,7 +449,7 @@ impl Vetted {
     /// ```ts
     /// commandByPath(): Command  // throws the reason
     /// ```
-    pub fn command_by_path(&self) -> Result<std::process::Command, String> {
+    pub fn command_by_path(&self) -> Result<std::process::Command, CheckRefusal> {
         /// The trait that adds `arg0` to a command.
         use std::os::unix::process::CommandExt;
         refuse_if_ourselves(&self.spelled)?;
@@ -578,7 +492,7 @@ pub fn running_image_identity() -> Option<(u64, u64)> {
 /// ```ts
 /// function identityOf(path: string): [bigint, bigint] | undefined { const s = statSync(path, { bigint: true, throwIfNoEntry: false }); return s && [s.dev, s.ino]; }
 /// ```
-fn identity_of(path: &Path) -> Option<(u64, u64)> {
+pub(super) fn identity_of(path: &Path) -> Option<(u64, u64)> {
     /// The device and inode numbers that identify an executable whatever its name.
     use std::os::unix::fs::MetadataExt;
     let found: fs::Metadata = fs::metadata(path).ok()?;
@@ -589,7 +503,7 @@ fn identity_of(path: &Path) -> Option<(u64, u64)> {
 /// `fn has_skipped_identity(path: &Path, skipped: &[(u64, u64)]) -> bool` says whether the file a path names is one of the skipped files.
 /// Why:
 /// A function replaces the closure that compared the identity with the skipped list.
-fn has_skipped_identity(
+pub(super) fn has_skipped_identity(
     path: &Path,
     skipped: &[(u64, u64)],
 ) -> bool {
@@ -646,7 +560,7 @@ fn real_path_of_record(text: &str) -> Option<PathBuf> {
 /// ```ts
 /// function leadsBackTo(resolved: string, skip: string[]): boolean
 /// ```
-fn leads_back_to(
+pub(super) fn leads_back_to(
     resolved: &Path,
     skip: &[PathBuf],
     skipped: &[(u64, u64)],
