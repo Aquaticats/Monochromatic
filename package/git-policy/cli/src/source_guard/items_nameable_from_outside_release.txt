@@ -7214,7 +7214,6 @@ service::service_client_settings_and_watches struct ClientConfig
 service::service_client_settings_and_watches struct FreshScratch
 service::service_client_settings_and_watches struct ManagerWatch
 service::service_client_shadow_hand_out const DRAWN_ANSWER_DEADLINE
-service::service_client_shadow_hand_out fn ask_for_a_drawn_shadow
 service::service_client_the_failure_a_person_reads fn failure_for
 service::service_client_the_failure_a_person_reads fn read_only_failure
 service::service_client_wake fn forget_programs
@@ -7760,6 +7759,7 @@ shadow::shadow_config fn repository_format_from_snapshot
 shadow::shadow_config struct RepositoryFormat
 shadow::shadow_create field ShadowTree::handed
 shadow::shadow_create field ShadowTree::path
+shadow::shadow_create fn ask_for_a_drawn_shadow
 shadow::shadow_create fn create_shadow_repository
 shadow::shadow_create fn create_shadow_repository_at
 shadow::shadow_create fn create_shadow_repository_carrying

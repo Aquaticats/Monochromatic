@@ -375,7 +375,8 @@
 //!   writing a request within a bound,
 //!   and asking an older service to retire.
 //! - `service_client_shadow_hand_out.rs`:
-//!   the question a commit asks its service for the finished shadow drawn ahead of it.
+//!   the span of the question a commit asks its service for the finished shadow drawn ahead of it,
+//!   which the ask itself carries in `shadow/shadow_create.rs`.
 //! - `service_main.rs`:
 //!   the service as a mode of the one executable:
 //!   the words that select it and the start of the service.

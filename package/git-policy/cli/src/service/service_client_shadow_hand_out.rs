@@ -20,43 +20,17 @@
 //!  a commit that fell back is slower for a reason the person cannot act on,
 //!  and the record of its build names the stretches that were slow.
 //!
+//!  The ask itself stands with the shadow it asks for,
+//!  in `shadow/shadow_create.rs`,
+//!  because a commit that takes a finished tree is the only reader it has.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const tree = askForADrawnShadow(address, template, scratch); // the path, or undefined
+//! const deadline = 250; // DRAWN_ANSWER_DEADLINE, the span one ask has
 //! ```
 
-/// What a connection to a socket that takes no connection costs.
-use crate::foundation::unix_socket_connect_within_a_deadline::connect_within;
-/// A reader of the answers,
-/// and the failure of a socket that closed.
-use crate::service::service_client_listen_and_ask_to_retire::read_message;
-use crate::service::service_protocol_encode_client_messages::encode_client;
-/// One line of the protocol in each direction.
-use crate::service::service_protocol_messages_and_name_checks::{
-    ClientMessage,
-    ServiceMessage,
-};
-/// Where the service listens.
-use crate::service::service_server_socket_binding::Bind;
-/// The facts a creation is made from.
-use crate::shadow::shadow_create_template::ShadowTemplate;
-/// Whether an answer names a tree of this worktree's drawn folder.
-use crate::shadow::shadow_drawn::is_a_drawn_tree;
-/// The connection and the reader over it.
-use std::io::BufReader;
-/// The bytes of one line.
-use std::io::Write;
-use std::os::unix::net::UnixStream;
-/// The socket,
-/// the deadline and the path an answer names.
-use std::path::{
-    Path,
-    PathBuf,
-};
-use std::time::{
-    Duration,
-    Instant,
-};
+/// The span of one ask, which its deadline is written in.
+use std::time::Duration;
 
 /// The span one ask has,
 /// from the connection to the last byte of the answer.
@@ -71,137 +45,6 @@ use std::time::{
 ///  it covers a stalled listing or a busy service and stays far inside the owner's five seconds,
 ///  and a commit that waits past it takes today's path rather than waiting for an answer that is not coming.
 pub const DRAWN_ANSWER_DEADLINE: Duration = Duration::from_millis(250);
-
-/// What:
-///  Asks the service for the finished shadow it drew ahead of this commit,
-///  and answers where it is,
-///  or nothing when the service holds none or did not answer.
-/// Why:
-///  The ask is an offer and never a step the commit needs,
-///  so every ending other than a tree this invocation can use is silence:
-///  a socket nothing listens on is answered without a wait,
-///  the exchange is bounded as a whole,
-///  and an answer naming a path outside this worktree's drawn folder is refused here
-///  even though the service is this wrapper's own,
-///  because a commit removes the tree it was handed and must never remove one the wrapper did not make.
-///  A socket with no name in the filesystem is not asked:
-///  this ask holds a connection to a deadline and looks for the socket's file before it connects,
-///  and an abstract address has no file (`service_address_of_a_worktree.rs`).
-///  A commit under a runtime directory too long for a path therefore builds its own shadow,
-///  which is the path this ask saves a second off.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const tree = askForADrawnShadow(address, template, scratch);
-/// ```
-pub fn ask_for_a_drawn_shadow(
-    address: &Bind,
-    template: &ShadowTemplate,
-    scratch: &Path,
-) -> Option<PathBuf> {
-    let socket: &Path = match address {
-        Bind::Path(path) => path.as_path(),
-        Bind::Abstract(_) | Bind::Inherited => return None,
-    };
-    // A socket file that is not there is no service, and asking would start one: the commit keeps today's path.
-    if !socket.exists() {
-        return None;
-    }
-    let deadline: Instant = Instant::now() + DRAWN_ANSWER_DEADLINE;
-    let line: String = encode_client(&ClientMessage::Shadow {
-        git_dir: template.git_dir.clone(),
-        scratch: scratch.to_path_buf(),
-    });
-    let mut reader: BufReader<UnixStream> = BufReader::new(connected_within(socket, deadline)?);
-    let _greeting: ServiceMessage = answered_within(&mut reader, deadline)?;
-    let _set: std::io::Result<()> = reader.get_mut().set_write_timeout(Some(left_of(deadline)?));
-    if reader
-        .get_mut()
-        .write_all(format!("{line}\n").as_bytes())
-        .is_err()
-    {
-        return None;
-    }
-    let answer: ServiceMessage = answered_within(&mut reader, deadline)?;
-    let ServiceMessage::Drawn {
-        tree,
-    } = answer
-    else {
-        return None;
-    };
-    if !is_a_drawn_tree(
-        tree.as_path(),
-        template.common_dir.as_path(),
-        template.git_dir.as_path(),
-    ) {
-        crate::foundation::diagnostic_log::debug(
-            "shadowDrawn",
-            format!(
-                "refused the answer {}: it is not a drawn shadow of this worktree",
-                tree.display()
-            )
-            .as_str(),
-        );
-        return None;
-    }
-    return Some(tree);
-}
-
-/// What:
-///  A connection to the service's socket made within the deadline.
-/// Why:
-///  A socket whose listener is stopped takes no connection and refuses nothing,
-///  and the ask is bounded from its first byte,
-///  not from its first answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const stream = connectedWithin(socket, deadline); // undefined when the deadline passed
-/// ```
-fn connected_within(
-    socket: &Path,
-    deadline: Instant,
-) -> Option<UnixStream> {
-    return connect_within(socket, left_of(deadline)?).ok();
-}
-
-/// What:
-///  One message of the service read within the deadline.
-/// Why:
-///  A service that greets and then says nothing is the same to a commit as no service,
-///  and its read timeout is what ends the wait.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const message = answeredWithin(reader, deadline); // undefined when nothing came in time
-/// ```
-fn answered_within(
-    reader: &mut BufReader<UnixStream>,
-    deadline: Instant,
-) -> Option<ServiceMessage> {
-    let left: Duration = left_of(deadline)?;
-    let _set: std::io::Result<()> = reader.get_ref().set_read_timeout(Some(left));
-    return read_message(reader);
-}
-
-/// What:
-///  What is left of the ask's deadline,
-///  and nothing when it has passed.
-/// Why:
-///  Every step shares the one span,
-///  so a slow connection cannot be followed by a slow read that doubles it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const left = (deadline) => deadline - Date.now() || undefined;
-/// ```
-fn left_of(deadline: Instant) -> Option<Duration> {
-    let left: Duration = deadline.saturating_duration_since(Instant::now());
-    if left.is_zero() {
-        return None;
-    }
-    return Some(left);
-}
 
 /// The ask is controlled in the test module.
 #[cfg(test)]
