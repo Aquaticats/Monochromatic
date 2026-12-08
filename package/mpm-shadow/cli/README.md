@@ -503,27 +503,41 @@ or a Java major line such as `21`).
   which pins every platform that reads the plan,
   and then run `update <id>` and `install`.
   A package-registry request ends the refusal only when it is set on that entry's `request` and `route` together,
-  and its `bins` name the programs the new request's package holds,
-  as `cargo:` with `cargo-binstall`,
-  `npm:` with `mpm-pnpm`,
-  `pipx:` with `mpm-uvx`,
-  or `go:` with `go-install`.
-  Deleting the entry ends it too.
-  A `cargo:` request needs `cargo` and `cargo-binstall` on `PATH`;
-  `npm:` starts the plan's own `pnpm` row,
-  `pipx:` its `uv` row,
-  and `go:` its `go` row.
+  and its `bins` name the programs the new request's package holds.
+  `cargo:` with `cargo-binstall` is printed on every arm.
+  `cargo binstall` places the crate itself,
+  so it needs only `cargo` and `cargo-binstall` on `PATH`.
+  Each manager form starts the plan's own manager row:
+  `npm:` starts `pnpm`,
+  `pipx:` starts `uv`,
+  and `go:` starts `go`.
+  A form is printed only where the plan declares that row,
+  where the lock holds a row of it for the platform,
+  and where its route reads that row.
+  The refusal names the row a form needs instead,
+  and where that row has no artifact for the platform,
+  it says that row's own install is refused too.
+  Deleting the entry ends the refusal,
+  and a platform the lock never records gets one more step:
+  set the entry's `os` to a family list that platform is not in,
+  for example `"os": ["linux"]` on a macOS host,
+  or delete the entry,
+  and the next install writes the lock without it.
   Neither a program placed by its own installer or by the system package manager
   nor a new entry added beside the refused one ends it.
   `options.asset` narrows the names the chooser may pick from:
   it lets a GPU build's name through,
   and a pattern of your own that matches none of the release's names takes every name away,
   so it cannot give a platform a name the release does not carry.
+  On a platform the lock never records,
+  no name a pattern matches gives that platform a row at all.
 - A tool this repository publishes gets one more line.
   Its crates are never compiled from a `cargo:` request,
   so the step is `cargo build --release --target <target>` for the platform's target in the crate's own folder,
   and a release of it carries a `musl` archive only where a build job of
   `.github/workflows/cargo-publish.yml` lists a `musl` target.
+  That build gives the machine the program and does not end the refusal by itself:
+  the entry stays refused until it is edited or deleted.
 - The version is the tag without its `v` or `name-v` prefix.
 - `options.tagPrefix` picks one program's releases in a repository that tags several
   (this repository tags `monochromatic-mpm-shadow-v0.2.0`,
@@ -582,11 +596,17 @@ or a Java major line such as `21`).
   Windows,
   is no host at all,
   because the crate's `shadow_identity` module is `std::os::unix`.
-  `install` there prints the refusal that names the platform and the plan edits that end it,
-  a package-registry request set on that entry's `request` and `route` together,
-  or the entry deleted.
+  `install` there prints the refusal that names the platform and the steps that end it:
+  a `cargo:` request set on that entry's `request` and `route` together,
+  the entry deleted,
+  or the entry's `os` set to a family list that platform is not in.
   It names no version step and no `update`,
-  because no plan and no release can give that platform a row.
+  because no plan and no release can give that platform a row,
+  and it prints no `npm:` form,
+  no `pipx:` form,
+  and no `go:` form,
+  because each of those starts a row of the plan.
+  Such a row's own install has no artifact for that platform.
   A platform the lock does record,
   whose release carries nothing that platform can take,
   is the other case.
