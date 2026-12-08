@@ -39,55 +39,22 @@ use super::THE_INNER_HALF_S_REPORT;
 /// // import { ATaskOfANumber } from './a_task_of_a_number_the_control_asks_for';
 /// // import { mountProcOfThisPidNamespace } from './mounting_the_proc_of_this_pid_namespace';
 /// ```
-use crate::folders_child_processes_and_sinks_a_test_throws_away::a_task_of_a_number_the_control_asks_for::ATaskOfANumber;
-use crate::folders_child_processes_and_sinks_a_test_throws_away::a_writer_a_nested_namespace_gives_its_number::THE_NUMBER_THE_WRITER_IS_GIVEN;
-use crate::folders_child_processes_and_sinks_a_test_throws_away::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
-/// What:
-///  `Read` gives `read_to_string`,
-///  which reads this half's input to its end,
-///  and its sibling `read_line` stops at the first line,
-///  which is not what ends this half.
+use crate::folders_child_processes_and_sinks_a_test_throws_away::a_writer_a_nested_namespace_gives_its_number::the_inner_half_of_a_writer_in_this_namespace;
+
+/// The inner half of `lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone`,
+/// which runs in a PID namespace of its own:
+/// the body is the library's, and these two lines are what every crate's own inner half writes,
+/// because the half must be a test of the binary that starts it.
 /// Why:
-///  The outer half ends its input by closing the pipe,
-///  so reading to the end is how this half waits for that.
+///  It is `#[ignore]`d because the outer half starts it and nothing else may:
+///  a plain run of this module in this process would ask for a number in this process's namespace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await stream.text(); // reads to the stream's end
+/// it.skip('a_writer_of_the_number_the_control_asks_for', () => theInnerHalfOfAWriterInThisNamespace());
 /// ```
-use std::io::Read as _;
-
-/// The inner half of `a_writer_in_a_real_nested_namespace_is_not_judged_gone`:
-/// mount the procfs of this PID namespace,
-/// start a writer of the number the control asks for,
-/// read that number back from this namespace's own table,
-/// and hold the writer until this half's input ends.
-/// Why:
-///  The record read here is the namespace's own,
-///  and the number in it is the one the kernel was asked for,
-///  so the outer half's wait on this process's table is a read of a fact this half proved.
 #[test]
 #[ignore = "the inner half of `a_writer_in_a_real_nested_namespace_is_not_judged_gone`, in a PID namespace of its own"]
 fn a_writer_of_the_number_the_control_asks_for() {
-    mount_the_proc_of_this_pid_namespace();
-    let number: i32 = THE_NUMBER_THE_WRITER_IS_GIVEN;
-    let writer: ATaskOfANumber = ATaskOfANumber::start(number);
-    let record: String = std::fs::read_to_string(format!("/proc/{number}/status"))
-        .expect("the writer's record in this namespace's own table");
-    assert!(
-        record.lines().any(|line| return line.starts_with("NSpid:")),
-        "the writer's record names the namespaces it belongs to: {record}"
-    );
-    println!("{THE_INNER_HALF_S_REPORT} its namespace gave it: number={number}");
-    // What: this half's standard input, read until its end, which the outer half writes by closing the pipe.
-    // Why: the writer must hold the number while the outer half judges,
-    //  and only that half knows when it is done.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // await once(process.stdin, 'end');
-    // ```
-    let mut held: String = String::new();
-    let _read: std::io::Result<usize> = std::io::stdin().read_to_string(&mut held);
-    writer.end();
+    the_inner_half_of_a_writer_in_this_namespace();
 }

@@ -41,6 +41,7 @@ use crate::lock::stale_ref_lock_stage::{
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_writer_a_nested_namespace_gives_its_number::{
     AWriterInANamespaceOfItsOwn,
     THE_NUMBER_THE_WRITER_IS_GIVEN,
+    the_inner_half_of_a_writer_in_this_namespace,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::{
     THE_WRITER_CONTROL,
@@ -1428,7 +1429,7 @@ fn a_writer_in_a_real_nested_namespace_is_not_judged_gone() {
     let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-real-namespace", true);
     let number: i32 = THE_NUMBER_THE_WRITER_IS_GIVEN;
     let Some(writer): Option<AWriterInANamespaceOfItsOwn> =
-        AWriterInANamespaceOfItsOwn::start(number, THE_CONTROL)
+        AWriterInANamespaceOfItsOwn::start(number, THE_CONTROL, THE_INNER_HALF)
     else {
         // This host lets no unprivileged user namespace, and the run said so: the ask printed one line naming this
         // control and the kernel's refusal, and nothing here proves anything about a lock.
@@ -1483,6 +1484,40 @@ fn a_writer_in_a_real_nested_namespace_is_not_judged_gone() {
 /// const THE_CONTROL = THE_WRITER_CONTROL;
 /// ```
 const THE_CONTROL: &str = THE_WRITER_CONTROL;
+
+/// What:
+///  The inner half of this file's writer control,
+///  which runs in a PID namespace of its own.
+/// Why:
+///  `AWriterInANamespaceOfItsOwn::start` runs the calling crate's own test binary on the name it is handed,
+///  so the half must be a test of this crate and never one of the library's,
+///  whose binary this crate never starts.
+///  The body is the library's, so the namespace, the number and the held writer are written once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_INNER_HALF = 'lock::stale_ref_locks::tests::the_writer_of_the_number_in_a_namespace_of_its_own';
+/// ```
+const THE_INNER_HALF: &str =
+    "lock::stale_ref_locks::tests::the_writer_of_the_number_in_a_namespace_of_its_own";
+
+/// The inner half itself:
+/// mount the procfs of this PID namespace,
+/// start a writer of the number the control asks for,
+/// and hold it until the outer half closes this half's input.
+/// Why:
+///  It is `#[ignore]`d because the outer half starts it and nothing else may:
+///  a plain run of this module in this process would ask for a number in this process's namespace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it.skip('the_writer_of_the_number_in_a_namespace_of_its_own', () => theInnerHalfOfAWriterInThisNamespace());
+/// ```
+#[test]
+#[ignore = "the inner half of `a_writer_in_a_real_nested_namespace_is_not_judged_gone`, in a PID namespace of its own"]
+fn the_writer_of_the_number_in_a_namespace_of_its_own() {
+    the_inner_half_of_a_writer_in_this_namespace();
+}
 
 //endregion
 

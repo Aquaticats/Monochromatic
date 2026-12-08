@@ -106,6 +106,31 @@ use super::child_test_process::{
 /// // import { thisHostMakesUserNamespaces } from './root_namespace_test_support';
 /// ```
 use super::root_namespace_test_support::this_host_makes_user_namespaces;
+/// The task of a number the kernel is asked for,
+/// whose `start` is the writer this half starts,
+/// and the one way a control mounts the procfs of the namespace it made.
+/// Why:
+///  This half is what uses them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { ATaskOfANumber } from './a_task_of_a_number_the_control_asks_for';
+/// // import { mountProcOfThisPidNamespace } from './mounting_the_proc_of_this_pid_namespace';
+/// ```
+use super::a_task_of_a_number_the_control_asks_for::ATaskOfANumber;
+use super::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
+/// What:
+///  `Read` gives `read_to_string`,
+///  which reads the inner half's input to its end.
+///  Its sibling `read_line` stops at the first line, which is not what ends the half.
+/// Why:
+///  The outer half ends its input by closing the pipe, so reading to the end is how the half waits for that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await stream.text(); // reads to the stream's end
+/// ```
+use std::io::Read as _;
 /// What:
 ///  The process table the outer half reads,
 ///  which is the one this process and every control of this crate see.
@@ -167,21 +192,6 @@ const THE_SWITCHES_FOR_A_PID_NAMESPACE: &[&str] = &[
     "private",
 ];
 
-/// What:
-///  The one test the child of this file runs:
-///  the inner half,
-///  which mounts the namespace's own procfs and holds a writer of the number asked for.
-/// Why:
-///  The outer half starts this test binary on this name and on no other,
-///  and a name that matches no test would end successfully and prove nothing,
-///  which `passed_after_being_told` refuses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const THE_INNER_HALF = 'folders_child_processes_and_sinks_a_test_throws_away::a_writer_a_nested_namespace_gives_its_number::tests::a_writer_of_the_number_the_control_asks_for';
-/// ```
-pub const THE_INNER_HALF: &str =
-    "folders_child_processes_and_sinks_a_test_throws_away::a_writer_a_nested_namespace_gives_its_number::tests::a_writer_of_the_number_the_control_asks_for";
 
 /// What:
 ///  The start of the line the inner half writes once the writer holds the number,
@@ -253,6 +263,10 @@ pub struct AWriterInANamespaceOfItsOwn {
     /// kept so its own result is read once it ends.
     /// Nothing once `end` took it.
     report: Option<ChildStdout>,
+    /// The name the caller's own test binary gives the inner half,
+    /// which is the test this file's `start` ran in a namespace of its own.
+    /// It is the caller's because the half must be a test of the binary that starts it.
+    inner_half: &'static str,
 }
 
 impl AWriterInANamespaceOfItsOwn {
@@ -272,6 +286,7 @@ impl AWriterInANamespaceOfItsOwn {
     pub fn start(
         number: i32,
         control: &str,
+        inner_half: &'static str,
     ) -> Option<AWriterInANamespaceOfItsOwn> {
         // What: the host is asked about the namespace this file makes before any of its children starts.
         // Why: a host that refuses it would leave the child below as an `unshare` whose refusal nobody reads.
@@ -284,7 +299,7 @@ impl AWriterInANamespaceOfItsOwn {
             return None;
         }
         let mut child: Child = started(ChildTest {
-            exact_test: THE_INNER_HALF,
+            exact_test: inner_half,
             ignored: true,
             running_program: Some(ProgramRunningTheTest {
                 program: "unshare",
@@ -313,7 +328,7 @@ impl AWriterInANamespaceOfItsOwn {
             // own words are the answer the failure carries.
             let _killed: std::io::Result<()> = child.kill();
             let output: std::process::Output =
-                passed_after_being_told(child, report, THE_INNER_HALF);
+                passed_after_being_told(child, report, inner_half);
             panic!(
                 "the inner half of {control} did not report a writer of the number {number}, and it said: {}",
                 String::from_utf8_lossy(output.stdout.as_slice())
@@ -338,6 +353,7 @@ impl AWriterInANamespaceOfItsOwn {
             number,
             child: Some(child),
             report: Some(report),
+            inner_half,
         });
     }
 
@@ -368,7 +384,7 @@ impl AWriterInANamespaceOfItsOwn {
         // child.stdin.end();
         // ```
         drop(child.stdin.take());
-        let _checked: std::process::Output = passed_after_being_told(child, report, THE_INNER_HALF);
+        let _checked: std::process::Output = passed_after_being_told(child, report, self.inner_half);
     }
 }
 
@@ -500,3 +516,54 @@ impl Drop for AWriterInANamespaceOfItsOwn {
 #[cfg(test)]
 #[path = "a_writer_a_nested_namespace_gives_its_number_tests.rs"]
 mod tests;
+
+/// What:
+///  The body of the inner half of a control that needs a writer whose number this process's own table
+///  answers for nothing:
+///  mount the procfs of this PID namespace,
+///  start a writer of the number the control asks for,
+///  read that number back from this namespace's own table,
+///  and hold the writer until this half's input ends.
+/// Why:
+///  The record read here is the namespace's own,
+///  and the number in it is the one the kernel was asked for,
+///  so the caller's wait on this process's table is a read of a fact this half proved.
+///  Every crate that controls such a judge writes two lines of its own around this body,
+///  because the half must be a test of the binary that starts it:
+///  `AWriterInANamespaceOfItsOwn::start` runs the caller's own test binary on the caller's own name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theInnerHalfOfAWriterInThisNamespace(): void {
+///     mountProcOfThisPidNamespace();
+///     const writer = ATaskOfANumber.start(THE_NUMBER_THE_WRITER_IS_GIVEN);
+///     const record = readFileSync(`/proc/${writer.number}/status`, 'utf8');
+///     if (!record.includes('NSpid:')) throw new Error(record);
+///     console.log(`${THE_INNER_HALF_S_REPORT} its namespace gave it: number=${writer.number}`);
+///     readStdinToString(); // ends when the outer half closes the pipe
+///     writer.end();
+/// }
+/// ```
+pub fn the_inner_half_of_a_writer_in_this_namespace() {
+    // What: the procfs of the namespace this process made for itself, mounted where `/proc` reads it.
+    // Why:  the namespace's own table is the only place the number the kernel gave the writer is written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mountProcOfThisPidNamespace();
+    // ```
+    mount_the_proc_of_this_pid_namespace();
+    let number: i32 = THE_NUMBER_THE_WRITER_IS_GIVEN;
+    let writer: ATaskOfANumber = ATaskOfANumber::start(number);
+    let record: String = std::fs::read_to_string(format!("/proc/{number}/status"))
+        .expect("the writer's record in this namespace's own table");
+    assert!(
+        record.lines().any(|line| return line.starts_with("NSpid:")),
+        "the writer's record names the namespaces it belongs to: {record}"
+    );
+    println!("{THE_INNER_HALF_S_REPORT} its namespace gave it: number={number}");
+    let mut held: String = String::new();
+    // The read's result is dropped: the outer half closes the pipe when it is done, and an error there is its own ending.
+    let _read: std::io::Result<usize> = std::io::stdin().read_to_string(&mut held);
+    writer.end();
+}
