@@ -1,7 +1,8 @@
 //! Finding a program on the person's search path:
 //! the first match wins in the order of the path,
 //! a relative entry names the absolute file the lookup found,
-//! and an absent name, a file that is not executable and an absent search path are all "not found".
+//! and an absent name,
+//! a file that is not executable and an absent search path are all "not found".
 //!
 //! They stand beside `StartDirectory`,
 //! because every one of them hands the lookup a directory of the program's own read,
