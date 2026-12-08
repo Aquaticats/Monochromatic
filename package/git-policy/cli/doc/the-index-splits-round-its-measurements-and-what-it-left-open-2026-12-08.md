@@ -6,8 +6,8 @@ Round of 2026-12-08,
 branch `feat/git-policy-cli-the-folder-mover-splits-an-index-so-a-folder-of-several-targets-moves-whole-in-one-move`,
 made from `main` at `486d75fa38ca75626d51123b1028853a2a9b3055`,
 with `origin/main` at `3ebca85667` merged at `0fef960188`,
-and `origin/main` at `59ee32d372` merged at `d4e325b2db`,
-which is the tip this page describes.
+and `origin/main` at `59ee32d372` merged at `d4e325b2db`;
+every commit after that merge changed this page alone.
 
 The round's own commits,
 each with `git log --format=%cI`:
