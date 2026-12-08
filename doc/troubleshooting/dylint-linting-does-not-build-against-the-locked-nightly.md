@@ -18,7 +18,7 @@ quoted from the run of 2026-11-30:
 
 ```text
 error[E0603]: enum `ErrorOutputType` is private
-   --> /home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.4.0/src/lib.rs:794:66
+   --> <cargo home>/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.4.0/src/lib.rs:794:66
     |
 794 |         rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
     |                                                                  ^^^^^^^^^^^^^^ private enum
@@ -41,7 +41,7 @@ which the package's lock resolves to `6.4.0`
 and one function in it names the early diagnostic's output type:
 
 ```rust
-// /home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.4.0/src/lib.rs:792-796
+// <cargo home>/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.4.0/src/lib.rs:792-796
 #[rustversion::since(2024-03-05)]
 fn early_error(msg: impl Into<rustc_errors::DiagMessage>) -> ! {
     let handler =
@@ -172,7 +172,8 @@ and the PR is named for the next reader to check.
 ## The same failure on `nightly-2026-12-08`
 
 Measured 2026-12-08T04:45:29-05:00 to 2026-12-08T04:48:34-05:00,
-from a worktree standing on `main` at `af4b5d9ebb`,
+from a worktree of the branch that wrote this section,
+before its merge of `main` at `af4b5d9ebb`,
 in scopes with `MemoryMax=8G`,
 `CPUQuota=200%`,
 `TasksMax=1024`,
@@ -185,7 +186,7 @@ and the closure library's lock still resolves `dylint_linting` to `6.4.0`
 so the failure is unchanged in kind and changed in its own words.
 
 ```sh
-mise exec -- /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint <a file of the package>
+mise exec -- .cache/toolchain-bin/monochromatic-lint <a file of the package>
 ```
 
 Two shapes stand one behind the other.
@@ -219,11 +220,13 @@ error: could not compile `dylint_linting` (lib) due to 1 previous error
 
 So the type is once more not reachable at the path `6.4.0`'s line 794 names.
 The path the compiler's own help suggests is the one the 2026-11-30 reading above found it in.
-The error's code is E0603,
-the code for a private module.
-Its caret stands on `rustc_session`'s own import of that module
+The help line is the one E0603 carries,
+the error for a private item,
+which the run of 2026-11-30 printed with its header:
+the enum `ErrorOutputType` is private at the path line 794 names.
+The caret stands on `rustc_session`'s own import of that enum
 (`use crate::output::{...}`),
-so the module the help points at is the one the compiler calls private.
+and the help names the path at which the enum is public.
 
 What the linter reports either way is the same:
 one `core/processing-failure` finding,

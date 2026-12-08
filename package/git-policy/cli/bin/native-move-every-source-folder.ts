@@ -48,6 +48,7 @@ import {
   type PlacementAnswer,
   PlacementDataError,
   readPlacementData,
+  targetFolderPath,
 } from './native-source-folder-placement.ts';
 import {
   type MoveOptions,
@@ -60,6 +61,11 @@ import {
   refuseDirtyTree,
 } from './native-source-folder-move.ts';
 import { existsSync, } from 'node:fs';
+import {
+  type TheGroupOfEachTargetFolder,
+  readGroupRecord,
+} from './the-group-of-each-target-folder.ts';
+import { underSourceRoot, } from './source-root-paths.ts';
 
 /**
  The crate's root, which is the folder this command's `bin/` sits in.
@@ -115,6 +121,7 @@ const options = parseArgs({
       ),
     },
     'lifts': { type: 'string', },
+    'group': { type: 'string', },
     'beside-the-crate': { type: 'string', multiple: true, default: [], },
     'dry-run': { type: 'boolean', default: false, },
     'check-command': { type: 'string', },
@@ -127,7 +134,7 @@ const options = parseArgs({
  One folder this run attempts, with where its files go.
  */
 interface AttemptedFolder {
-  /** The folder's path under `src/`, as in `native/lock`. */
+  /** The folder's path under `src/`, as in `lock`. */
   readonly folder: string;
   /** What the move answered. */
   readonly report: MoveReport;
@@ -160,17 +167,57 @@ async function main(): Promise<void> {
     },);
     const data = await readPlacementData({ path: options.values.data, },);
     /**
+     The group file, which names the shelf each target folder stands under.
+     */
+    const group: TheGroupOfEachTargetFolder | undefined = await groupRecordOrNothing({
+      path: options.values['group'] ?? join(
+        options.values['crate-root'],
+        'layout-placement',
+        'the-group-of-each-target-folder.json',
+      ),
+    },);
+    /**
+     Every folder a move may put a file in: each target the data names, each shelf, and each library's own folder.
+     */
+    const named: readonly string[] = namedFolders({
+      data,
+      group,
+      sourceRoot: layout.sourceFolder,
+    },);
+    if (group === undefined) {
+      console.error(`native-move-every-source-folder: no group file stands at '${options.values['group'] ?? join(
+        options.values['crate-root'],
+        'layout-placement',
+        'the-group-of-each-target-folder.json',
+      )}', so this walk names each target as a folder of the source root and no shelf`,);
+    }
+    /**
      The folders the data places, in the order the plan's "Move order" gives: every folder of the source root that holds
      Rust files, and every folder the data's folder table names.
      */
+    /**
+     The folders standing under the source root, which a data key is resolved against.
+     */
+    const standing: readonly string[] = await foldersStanding({
+      crateRoot: options.values['crate-root'],
+      sourceRoot: layout.sourceFolder,
+    },);
+    /**
+     The data's own folder keys, each as the folder it names stands in this tree: a key is a path under `src/` of the
+     tree the data was written for, and a move that took the source root's own level left the folder one level up.
+     */
+    const resolved: { readonly folders: readonly string[]; readonly missing: readonly string[]; } = resolvedSourceFolders({
+      keys: [...data.folderPlacement.keys(),],
+      standing,
+    },);
     const queued: readonly string[] = foldersPlaced({
-      folders: [...data.folderPlacement.keys(),],
+      folders: resolved.folders,
       sourceFolders: await foldersHoldingPlacedRust({
         crateRoot: options.values['crate-root'],
         sourceRoot: layout.sourceFolder,
         placements: data.placements,
       },),
-      targetFolders: targetFoldersOf({ data, sourceRoot: layout.sourceFolder, },),
+      targetFolders: named,
     },);
     const ordered: readonly string[] = foldersBottomFirst({
       folders: queued,
@@ -185,20 +232,11 @@ async function main(): Promise<void> {
      that said "nothing left" while one stood would hide folders nothing placed.
      */
     const unnamed: readonly string[] = unnamedFolders({
-      standing: await foldersStanding({
-        crateRoot: options.values['crate-root'],
-        sourceRoot: layout.sourceFolder,
-      },),
+      standing,
       named: foldersNamed({
         queued,
-        targets: targetFoldersOf({
-          data,
-          sourceRoot: layout.sourceFolder,
-        },),
-        rows: rowFoldersOf({
-          data,
-          sourceRoot: layout.sourceFolder,
-        },),
+        targets: named,
+        rows: [],
       },),
     },);
     const attempted: AttemptedFolder[] = [];
@@ -217,6 +255,7 @@ async function main(): Promise<void> {
       decidedPath: options.values.decided,
       targetTreeFilesPath: options.values['target-tree-files'],
       liftsPath: options.values.lifts,
+      groupPath: options.values['group'],
       besideTheCrate: options.values['beside-the-crate'],
       dryRun: options.values['dry-run'],
       checkCommand: options.values['check-command'],
@@ -253,6 +292,7 @@ async function main(): Promise<void> {
           dataPath: options.values.data,
           decidedPath: options.values.decided,
           liftsPath: options.values.lifts,
+          groupPath: options.values['group'],
         },);
         if (alreadyAtItsTarget({ crateRoot: options.values['crate-root'], answer, },)) {
           already.push({
@@ -302,6 +342,7 @@ async function main(): Promise<void> {
         else throw error;
       }
     }
+    missing.push(...resolved.missing,);
     printSweep({
       attempted,
       missing,
@@ -421,6 +462,7 @@ function printSweep({
     console.log(`${dryRun ? 'would move' : 'moved'} ${attempt.folder}: ${String(report.placements.length,)} placed, ${String(report.refused.length,)} refused`);
     for (const placement of report.placements) console.log(`  ${placement.target} <- ${placement.source} (${placement.rule})`,);
     for (const refused of report.refused) console.log(`  REFUSED ${refused.message}`,);
+    if (report.levelTake !== undefined) console.log(`  level take: the source root's own level goes, and ${String(report.levelTake.entries,)} entries move up with it`,);
     if (report.commit !== undefined) console.log(`  committed ${report.commit.hash}: ${String(report.commit.paths.length,)} paths`,);
   }
   for (const atTarget of already) console.log(`already at its target: ${atTarget.folder} (${String(atTarget.files,)} files)`,);
@@ -450,7 +492,7 @@ function printSweep({
 /**
  The folders each source folder's `uses/` links name, as the graph the move order is read from.
 
- A link is a folder's own name, and the tree holds it under the source root: `src/native/<folder>/uses/<name>`. A name
+ A link is a folder's own name, and the tree holds it under the source root: `src/<folder>/uses/<name>`. A name
  that matches no folder of the data is left out, and a name two folders share takes the one that stands at the source
  root. A folder under a group folder also names that group, because the group's own move rewrites the paths its children
  stand under.
@@ -517,6 +559,155 @@ export async function folderUses({ crateRoot, sourceRoot, folders, }: {
 }
 
 /**
+ The folders a data key names in this tree, and the keys this tree holds no folder for.
+
+ A `folder_placement` key is a path under `src/` of the tree the data was written for. A move that takes the source root's
+ own level lifts every folder one level, and a folder a later move regrouped stands under a shelf, so the key's path no
+ longer names it: the folder of that name that stands under the source root is the one the key is about, and a name two
+ folders share takes the one with the fewest segments.
+
+ @param options - the data's keys and every folder standing under the source root
+
+ @returns the folders found, and the keys no folder answers
+
+ @example
+ ```ts
+ resolvedSourceFolders({ keys: ['lock'], standing: ['lock'] }); // { folders: ['lock'], missing: [] }
+ ```
+ */
+export function resolvedSourceFolders({ keys, standing, }: {
+  readonly keys: readonly string[];
+  readonly standing: readonly string[];
+},): { readonly folders: readonly string[]; readonly missing: readonly string[]; } {
+  /**
+   The folder each name stands for, which is the one with the fewest segments when two share a name.
+   */
+  const byName: Map<string, string> = new Map();
+  for (const folder of standing) {
+    const name: string = folder.slice(folder.lastIndexOf('/',) + 1,);
+    const known: string | undefined = byName.get(name,);
+    if (known === undefined || folder.split('/',).length < known.split('/',).length) byName.set(name, folder,);
+  }
+  /**
+   The folders found, and the keys nothing answers.
+   */
+  const folders: string[] = [];
+  const missing: string[] = [];
+  for (const key of keys) {
+    const name: string = key.slice(key.lastIndexOf('/',) + 1,);
+    const found: string | undefined = standing.includes(key,) ? key : byName.get(name,);
+    if (found === undefined) {
+      missing.push(key,);
+      continue;
+    }
+    if (!folders.includes(found,)) folders.push(found,);
+  }
+  return {
+    folders: folders.toSorted(),
+    missing,
+  };
+}
+
+/**
+ The group file's record, or nothing when the tree holds no such file.
+
+ The walk over every folder works without it: a tree that has no group file names each target as a folder of the source
+ root, and every other reading of the sweep is the same.
+
+ @param options - the record's path
+
+ @returns the record, or nothing when no file stands there
+
+ @example
+ ```ts
+ await groupRecordOrNothing({ path: 'layout-placement/the-group-of-each-target-folder.json' });
+ ```
+ */
+async function groupRecordOrNothing({ path, }: {
+  readonly path: string;
+},): Promise<TheGroupOfEachTargetFolder | undefined> {
+  try {
+    return await readGroupRecord({ path, },);
+  }
+  catch (error) {
+    if ((error as { readonly code?: unknown; }).code === 'ENOENT') return undefined;
+    if ((error as Error).message.includes('ENOENT',)) return undefined;
+    throw error;
+  }
+}
+
+/**
+ Every folder a move may put a file in, as the whole path each stands at after the move.
+
+ A target the data names stands under the shelf the group file gives it, a shelf is a folder of its own, and a lifted
+ library's folders stand under the library's spelled folder. All of them are named, so a sweep that finds one standing is
+ not hiding a folder nothing visits.
+
+ @param options - the data, the group file and the source root
+
+ @returns each folder's path under `src/`, in code unit order
+
+ @example
+ ```ts
+ namedFolders({ data, group, sourceRoot: 'native' });
+ ```
+ */
+export function namedFolders({ data, group, sourceRoot, }: {
+  readonly data: { readonly placements: ReadonlyMap<string, { readonly crate: string; readonly folder: string; }>; readonly folderPlacement: ReadonlyMap<string, readonly { readonly target: string; }[]>; };
+  readonly group: TheGroupOfEachTargetFolder | undefined;
+  readonly sourceRoot: string;
+},): readonly string[] {
+  /**
+   The record, or an empty one when the tree holds no group file: a walk with none names each target as a folder of the
+   source root, which is the naming the rounds before the shelf level used.
+   */
+  const theGroup: TheGroupOfEachTargetFolder = group ?? { shelves: new Map(), libraries: new Map(), rows: new Map(), };
+  /**
+   Each `crate/folder` the data names, which the group file gives a path.
+   */
+  const targets: Set<string> = new Set();
+  for (const row of data.placements.values()) {
+    if (row.folder !== '') targets.add(`${row.crate}/${row.folder}`,);
+  }
+  for (const list of data.folderPlacement.values())
+    for (const target of list) targets.add(target.target,);
+  /**
+   The paths those targets stand at, plus each shelf's own folder and each lifted library's own folder.
+   */
+  const folders: Set<string> = new Set();
+  for (const key of targets) {
+    const slash: number = key.indexOf('/',);
+    if (slash <= 0) continue;
+    const path: { readonly path: string; readonly missing: string | undefined; } = targetFolderPath({
+      group: theGroup,
+      crate: key.slice(
+        0,
+        slash,
+      ),
+      folder: key.slice(slash + 1,),
+      sourceFolder: sourceRoot,
+    },);
+    folders.add(path.missing === undefined
+      ? path.path
+      : underSourceRoot({
+        sourceFolder: sourceRoot,
+        path: key.slice(slash + 1,),
+      },),);
+  }
+  for (const [name, shelf] of theGroup.shelves)
+    if (shelf.kind === 'group') folders.add(underSourceRoot({
+      sourceFolder: sourceRoot,
+      path: name,
+    },),);
+  for (const library of theGroup.libraries.values())
+    if (library.stands === 'lifted') folders.add(underSourceRoot({
+      sourceFolder: sourceRoot,
+      path: library.spelled_as,
+    },),);
+  return [...folders,].toSorted();
+}
+
+/**
  Every folder a move may put a file in: the ones the order visits, the data's target folders and its rows' folders.
 
  @param queued - the folders the order visits
@@ -527,7 +718,7 @@ export async function folderUses({ crateRoot, sourceRoot, folders, }: {
 
  @example
  ```ts
- foldersNamed({ queued: ['native/a'], targets: [], rows: [] }); // ['native/a']
+ foldersNamed({ queued: ['a'], targets: [], rows: [] }); // ['a']
  ```
  */
 export function foldersNamed({
@@ -559,7 +750,7 @@ export function foldersNamed({
 
  @example
  ```ts
- unnamedFolders({ standing: ['native/a', 'native/b'], named: ['native/a'] }); // ['native/b']
+ unnamedFolders({ standing: ['a', 'b'], named: ['a'] }); // ['b']
  ```
  */
 export function unnamedFolders({ standing, named, }: {
@@ -632,10 +823,16 @@ export async function foldersStanding({
         entry.name,
         child.name,
       ), { withFileTypes: true, },);
-      return holdsRust({ entries: inside, },) ? [`${sourceRoot}/${entry.name}/${child.name}`,] : [];
+      return holdsRust({ entries: inside, },) ? [underSourceRoot({
+        sourceFolder: sourceRoot,
+        path: `${entry.name}/${child.name}`,
+      },),] : [];
     },),);
     return [
-      ...holdsRust({ entries: children, },) ? [`${sourceRoot}/${entry.name}`,] : [],
+      ...holdsRust({ entries: children, },) ? [underSourceRoot({
+        sourceFolder: sourceRoot,
+        path: entry.name,
+      },),] : [],
       ...deeper.flat(),
     ];
   },),);
@@ -677,7 +874,7 @@ function holdsRust({ entries, }: {
 
  @example
  ```ts
- foldersPlaced({ folders: ['native/a'], sourceFolders: ['native/a', 'native/testing'], targetFolders: ['native/a_target'] });
+ foldersPlaced({ folders: ['a'], sourceFolders: ['a', 'testing'], targetFolders: ['a_target'] });
  ```
  */
 export function foldersPlaced({ folders, sourceFolders, targetFolders = [], }: {
@@ -804,7 +1001,10 @@ export async function foldersHoldingPlacedRust({ crateRoot, sourceRoot, placemen
           -'.rs'.length,
         ),);
     },);
-    if (placed) folders.push(`${sourceRoot}/${entry.name}`,);
+    if (placed) folders.push(underSourceRoot({
+      sourceFolder: sourceRoot,
+      path: entry.name,
+    },),);
   }
   return folders.toSorted();
 }
@@ -821,7 +1021,7 @@ export async function foldersHoldingPlacedRust({ crateRoot, sourceRoot, placemen
 
  @example
  ```ts
- foldersBottomFirst({ folders: ['native/a', 'native/b'], uses: new Map([['native/a', ['native/b']]]) });
+ foldersBottomFirst({ folders: ['a', 'b'], uses: new Map([['a', ['b']]]) });
  ```
  */
 export function foldersBottomFirst({ folders, uses, }: {
