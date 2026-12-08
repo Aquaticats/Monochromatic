@@ -296,6 +296,7 @@ fn the_repair_of(
         destination: scene.destination.as_path(),
         switch,
         environment: &scene.environment,
+        exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
     };
     return repair_copied_folder(&request, sink);
 }

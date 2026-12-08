@@ -38,7 +38,7 @@
 //! a write made over the file by an earlier version was in neither the copy nor the file afterwards.
 //! So the checked-out bytes are staged in the displaced directory and exchanged with the lock in one step
 //! (`renameat2(RENAME_EXCHANGE)`,
-//! `rename_that_never_replaces.rs`),
+//! which `package_repair_cargo_lock_never_replacing.rs` asks `rustix` for),
 //! which hands back the file that stood there at that instant:
 //! the file the reading named goes,
 //! and any other is put back where the person wrote it while the checked-out bytes stay where the line names them
@@ -65,7 +65,13 @@
 
 /// Import the debug log of the repair.
 use crate::foundation::diagnostic_log::debug;
-use crate::repair::package_repair_cargo_lock_keeping_the_bytes::keep_the_bytes;
+/// Import the copy that survives the clean,
+/// and the write the program handed this repair,
+/// which every copy here is made with.
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::{
+    ExclusiveWrite,
+    keep_the_bytes,
+};
 use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
 use crate::repair::package_repair_cargo_lock_never_replacing::Restored;
 use crate::repair::package_repair_cargo_lock_never_replacing::replace_the_clean_s_own;
@@ -118,14 +124,15 @@ pub fn read_lock(root: &Path) -> Option<Vec<u8>> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const said = restoreLock({ root, before, keptIn }); // string | undefined
+/// const said = restoreLock({ root, before, keptIn, write }); // string | undefined
 /// ```
 pub fn restore_lock(
     root: &Path,
     before: Option<&[u8]>,
     kept_in: Option<&Path>,
+    write: ExclusiveWrite,
 ) -> Option<String> {
-    return put_the_checkout_back(root, before, kept_in, None);
+    return put_the_checkout_back(root, before, kept_in, None, write);
 }
 
 /// What:
@@ -146,15 +153,16 @@ pub fn restore_lock(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const said = restoreOnlyTheCleansOwn({ root, before, keptIn, theCleansOwn }); // string | undefined
+/// const said = restoreOnlyTheCleansOwn({ root, before, keptIn, theCleansOwn, write }); // string | undefined
 /// ```
 pub fn restore_only_the_cleans_own(
     root: &Path,
     before: Option<&[u8]>,
     kept_in: Option<&Path>,
     the_cleans_own: &[u8],
+    write: ExclusiveWrite,
 ) -> Option<String> {
-    return put_the_checkout_back(root, before, kept_in, Some(the_cleans_own));
+    return put_the_checkout_back(root, before, kept_in, Some(the_cleans_own), write);
 }
 
 /// What:
@@ -167,13 +175,14 @@ pub fn restore_only_the_cleans_own(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function putTheCheckoutBack({ root, before, keptIn, onlyWhen }): string | undefined;
+/// function putTheCheckoutBack({ root, before, keptIn, onlyWhen, write }): string | undefined;
 /// ```
 fn put_the_checkout_back(
     root: &Path,
     before: Option<&[u8]>,
     kept_in: Option<&Path>,
     only_when: Option<&[u8]>,
+    write: ExclusiveWrite,
 ) -> Option<String> {
     let path: PathBuf = root.join(LOCK_FILE);
     let after: Option<Vec<u8>> = std::fs::read(&path).ok();
@@ -201,20 +210,22 @@ fn put_the_checkout_back(
                 path.display()
             ));
         }
-        (Some(directory), Some(bytes)) => match keep_the_bytes(directory, path.as_path(), bytes) {
-            Ok(copy) => Some(copy),
-            Err(reason) => {
-                return Some(format!(
-                    "the {LOCK_FILE} of {} changed while the clean ran, and the bytes that changed it could not be kept ({reason}), so the file \
+        (Some(directory), Some(bytes)) => {
+            match keep_the_bytes(directory, path.as_path(), bytes, write) {
+                Ok(copy) => Some(copy),
+                Err(reason) => {
+                    return Some(format!(
+                        "the {LOCK_FILE} of {} changed while the clean ran, and the bytes that changed it could not be kept ({reason}), so the file \
                      is left exactly as it is found; `git diff -- {LOCK_FILE}` in that worktree shows what changed, and the branch holds the \
                      bytes it was checked out with",
-                    path.display()
-                ));
+                        path.display()
+                    ));
+                }
             }
-        },
+        }
     };
     let restored: Restored =
-        replace_the_clean_s_own(path.as_path(), before, after.as_deref(), kept_in);
+        replace_the_clean_s_own(path.as_path(), before, after.as_deref(), kept_in, write);
     return match (restored, kept) {
         (Restored::TheirWriteStays(Some(kept_lock)), _) => Some(format!(
             "the {LOCK_FILE} of {} was written again while the checked-out lock was being put back, so the file is left exactly as it is found; \
