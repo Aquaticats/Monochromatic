@@ -324,6 +324,21 @@ under the section named.
   and its list of moved and declined files comes to this page when it has merged.
   Twelve rounds each cut one loop between files.
   A chain that had nine of them run one after another over one shared list was taken out.
+- The `native` level of the crate's source tree goes with the third round of the tool that moves folders,
+  about five thousand renames,
+  and that merge is held until the split's command reads the tree without the level
+  (section "The `native` level leaves the tree with the tool's third round,
+  and its merge waits for the commands to read that").
+  On that round's branch the command read 494 files as having no placement.
+- What the split's command reads once a library has left the crate
+  (section "What the split's command reads once a library has left the crate").
+  As built the command could not reach exit 0 after the lifts,
+  and four briefs mend that.
+  Beyond them:
+  each line that counts a kind of defect reads the lifted packages too;
+  each lifted package gets the two layout rules with allow lists of its own;
+  the one ledger of unbounded test waits stays in the program and reads the packages;
+  and round 11 also reads that each lifted file stands at the path its placement names.
 - One line of a commit message,
   which quotes a Rust path that the branch scan reads as a network address,
   was excused by name so that the command printing the loops could merge;
