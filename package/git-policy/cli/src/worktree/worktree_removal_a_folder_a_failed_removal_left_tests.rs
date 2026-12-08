@@ -311,6 +311,8 @@ fn a_leaving_of_a_renamed_subvolume_is_another_steps() {
         branch_ref: String::from("refs/worktree/cli-git-service/delete"),
         ..item.clone()
     };
+    // A publish is exclusive, so the record the fixture wrote goes before the other one is published at its name.
+    std::fs::remove_file(record.as_path()).expect("the record of the whole-worktree removal goes");
     write_private_file_unsynced(record.as_path(), renamed.encode().as_bytes())
         .expect("the record of a renamed subvolume");
     let said: Vec<String> = the_folders_a_failed_removal_left(standing.common_dir.as_path());
