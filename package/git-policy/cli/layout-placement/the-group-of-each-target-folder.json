@@ -438,15 +438,15 @@
       "crate": "cli",
       "folder": "converting_a_linked_worktree",
       "stands_under": "extra_working_folders_for_one_project",
-      "why": "Holds the worktree_convert files, converting a linked worktree so an instant copy can carry it, and the map of 2026-11-07 moved it off the btrfs shelf to this one.",
-      "what_it_holds": "Converts a linked worktree into a btrfs subvolume with a journal."
+      "why": "Holds the worktree_convert files of the command that converts a linked worktree, so an instant copy can carry it: its words, its targets and lanes, and every step from its copy to its removal, and the map of 2026-11-07 moved it off the btrfs shelf to this one.",
+      "what_it_holds": "Runs the conversion of linked worktrees: the words a person types, the worktrees one run covers and how many run at once, a job per worktree through its phases, its copy, its compare and its swap, the removal of the old tree, the report, and the undo of a conversion that stopped."
     },
     "cli/converting_the_main_checkout": {
       "crate": "cli",
       "folder": "converting_the_main_checkout",
       "stands_under": "converting_the_main_checkout",
-      "why": "Holds the whole subvolume_ family, the conversion of the main checkout to a disk that copies a folder instantly, a job the map of 2026-11-07 kept as an entry of one folder.",
-      "what_it_holds": "Turns a project folder into a btrfs subvolume, which can be copied instantly, and can undo it."
+      "why": "Holds the whole subvolume_ family, which turns the main checkout into a btrfs subvolume and back, the stand-ins its controls run on, and the worktree_convert and single_owner_claim files both conversions share (the first look at a worktree, the journal, the stage identity, the claim), a job the map of 2026-11-07 kept as an entry of one folder.",
+      "what_it_holds": "Turns the main checkout into a btrfs subvolume, a kind of disk that copies a whole folder at once, and undoes it, and holds what both conversions are made of: the disk's calls, the pass that copies a tree, the rewrite of Git's index, the journal, the first look at a worktree a conversion might change, the proof of what it swaps, and the claim one command takes."
     },
     "cli/copying_ignored_files_around_one_git_command": {
       "crate": "cli",
