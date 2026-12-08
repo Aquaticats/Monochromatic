@@ -1131,9 +1131,13 @@ function subjectOf({ sidecar, files, declarations, }: {
     };
   }
   /**
-   The one file whose `#[path]` line declares this sidecar, which is its subject whatever it is named.
+   The one file whose `#[path]` line declares this sidecar, which is its subject whatever it is named: a value that names
+   a file of another folder writes the walk to it (`../landing/<name>_tests.rs`), so the value's last segment is read too.
    */
-  const declared = declarations.get(`${sidecar.module}.rs`,);
+  const declared = declarations.get(`${sidecar.module}.rs`,)
+    ?? [...declarations,].find(function namesIt([name]): boolean {
+      return name.endsWith(`/${sidecar.module}.rs`,);
+    },)?.[1];
   if (declared !== undefined) {
     return {
       module: moduleOfFile({ file: declared, },),
@@ -2635,6 +2639,32 @@ function placeSidecar(options: SidecarPlacement,): FilePlacement | string {
    folder, and a sidecar whose subject is the index of a folder the data places into several target folders all take the
    placement their own module's rules name instead, and are refused by name only when those name none.
    */
+  /**
+   The placement the subject's own module has in the data, when the subject is no file of this folder: a `#[path]`
+   attribute of a file of another folder mounts the sidecar, and that file is its subject.
+   */
+  const subjectRow: PlacementRow | undefined = subject === undefined || subjectFile !== undefined
+    ? undefined
+    : data.placements.get(subject.module,);
+  if (subjectRow !== undefined && subject !== undefined) {
+    /**
+     The name the sidecar takes: its subject's new name with `_tests` on it where its own name is its subject's with
+     `_tests` on it, and its own name otherwise.
+     */
+    const followsTheName: boolean = file.module === `${subject.module}_tests`;
+    return targetOf({
+      file,
+      row: {
+        crate: subjectRow.crate,
+        folder: subjectRow.folder,
+        file: followsTheName ? `${subjectRow.file}_tests` : file.module,
+      },
+      rule: `the sidecar rule, which follows ${subject.module} (${subject.how})`,
+      group,
+      programCrate,
+      sourceFolder,
+    },);
+  }
   if (subject === undefined || subjectFile === undefined || subjectOwn === undefined || subjectIsAnIndexOfSeveralTargets) {
     return placeByItsOwnModule({
       data,
