@@ -1,28 +1,30 @@
 //! What:
 //!  Controls on the `/proc/<pid>/fd` scan:
-//!  the name the scan reports for a holder,
+//!  the name a holder is reported under,
 //!  which is that process's own `comm` file with the whitespace at its ends removed,
-//!  and the absence of a text helper the plan folds into the program from the scan's own source.
+//!  and the absence from the scan's own source of a text helper the plan folds into the program.
 //! Why:
-//!  The scan names a holder the way the kernel names it,
+//!  The scan reports a holder the way the kernel names it,
 //!  and the trimming it does decided which crate this file may be lifted into:
 //!  the JavaScript-shaped trim it used kept this library naming a file of the program,
-//!  and the owner answered that text identical to JavaScript output is not needed
-//!  (`doc/planning/cli-git-source-layout-target-tree.md`,
-//!  section "The owner's words and the rules that bind this").
+//!  and the owner answered that text identical to JavaScript output is not needed.
+//!  The answer is recorded in `doc/planning/cli-git-source-layout-target-tree.md`,
+//!  section "The owner's words and the rules that bind this".
 //!  A process's name is not JavaScript's text:
-//!  the kernel keeps fifteen bytes of whatever the process set and writes one line feed after them,
+//!  the kernel keeps fifteen bytes of whatever name the process set,
+//!  and writes one line feed after them,
 //!  so what a name can hold decides which whitespace the scan may remove.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(names_the_scan_reports({ 'git\n': 'git', ' git\n': 'git', 'a b\n': 'a b' })).toEqual({ git: 'git', git2: 'git' });
+//! expect(names_the_scan_reports({ 'git\n': 'git' })).toEqual({ git: 'git' });
 //! ```
 
 use super::*;
 use crate::lock::holder_scan_evidence::Holder;
 use crate::lock::holder_scan_evidence::HolderEvidence;
-/// The two numbers a descriptor's open file is known by, which this file's stand-in `/proc` answers.
+/// The two numbers a descriptor's open file is known by,
+/// which this file's stand-in `/proc` answers.
 use crate::process::the_file_a_descriptor_holds_open::OpenedFile;
 /// The disposable folder a control writes its own process table under,
 /// and the one helper that writes a stand-in process's name.
@@ -37,26 +39,35 @@ use std::path::PathBuf;
 
 /// The text helpers `text-time-and-log-line-formats` holds that the plan folds into the program,
 /// which the standard library's own calls close:
-/// `str::trim` for the trimming a JavaScript `String.prototype.trim` did, and `serde_json` for a JSON record.
-/// The plan gives them to `str::trim`, `str::parse` and `serde_json`
+/// `str::trim` for the trimming a JavaScript `String.prototype.trim` did,
+/// and `serde_json` for a JSON record.
+/// The plan gives those uses to `str::trim`,
+/// `str::parse` and `serde_json`
 /// (`doc/planning/cli-git-source-layout-target-tree.md`,
-/// section "Round 5's rest: what the split's command counts, and what closes each part");
-/// the guard `source_guard::no_lifted_library_file_names_a_program_text_helper_tests` names the same two,
+/// section "Round 5's rest:
+/// what the split's command counts,
+/// and what closes each part").
+/// The guard `source_guard::no_lifted_library_file_names_a_program_text_helper_tests` names the same two helpers,
 /// and this control reads its own subject rather than that guard's reading of the plan,
-/// which does not place this file (the section "Round 5's rest: five questions" says why).
+/// which places no file of this folder.
 const THE_TEXT_HELPERS_THE_PLAN_FOLDS_INTO_THE_PROGRAM: &[&str] = &["js_text", "json_record"];
 
 /// No code line of the process scan names a text helper the plan folds into the program.
 ///
 /// What it covers:
-///  the scan's own source, read whole at compile time with `include_str!`,
-///  and only its code lines: a line whose first characters are `//` is that file's own words about a helper and no use,
+///  the scan's own source,
+///  read whole at compile time with `include_str!`,
+///  and only its code lines:
+///  a line whose first characters are `//` is that file's own words about a helper,
+///  and no use,
 ///  which is how `source_guard::source_scan_tests::code_lines` cuts the text it reads.
 /// Excuses:
 ///  none,
 ///  because the library this file's scan is placed in becomes a package of its own,
-///  and "A surviving library must show none"
-///  (`doc/planning/cli-git-source-layout-target-tree.md`, section "The crate split").
+///  and "A surviving library must show none".
+///  The sentence is the plan's:
+///  `doc/planning/cli-git-source-layout-target-tree.md`,
+///  section "The crate split".
 /// Anchored by:
 ///  `fn trimmed(` and `"comm"` still standing in the text this control read,
 ///  so a file that stopped being the scan fails here instead of passing over nothing;
@@ -66,9 +77,11 @@ const THE_TEXT_HELPERS_THE_PLAN_FOLDS_INTO_THE_PROGRAM: &[&str] = &["js_text", "
 ///  which is the use this round cleared.
 /// What it cannot see:
 ///  a name a macro expanded outside this file brings in,
-///  a helper reached under another spelling (a renamed import or a glob),
+///  a helper reached under another spelling,
+///  which is a renamed import or a glob import,
 ///  and the log line of this file,
-///  which names `diagnostic_log`, another module of the same folded crate that the `tracing` round takes.
+///  which names `diagnostic_log`,
+///  another module of the same folded crate that the `tracing` round takes.
 #[test]
 fn the_process_scan_names_no_file_the_plan_places_in_the_program() {
     let source: &str = include_str!("proc_fd_holder_scan.rs");
@@ -107,7 +120,8 @@ fn the_process_scan_names_no_file_the_plan_places_in_the_program() {
 /// The scan reports a holder's name with only the whitespace a process's name can carry removed.
 ///
 /// What it covers:
-///  the name a holder is reported under, read through `scan_proc_fd_holders_with`,
+///  the name a holder is reported under,
+///  read through `scan_proc_fd_holders_with`,
 ///  which is the door a caller outside this file uses,
 ///  over a stand-in `/proc` this control writes:
 ///  the line feed the kernel writes after a name goes,
@@ -115,10 +129,14 @@ fn the_process_scan_names_no_file_the_plan_places_in_the_program() {
 ///  a space inside a name stays,
 ///  a name of the fifteen bytes the kernel keeps comes back whole,
 ///  and the two characters JavaScript's `trim` and Rust's disagree about answer as this round decided:
-///  `U+FEFF` stays, because it is no whitespace to Rust's text type,
-///  and `U+0085` goes, because it is.
+///  `U+FEFF` stays,
+///  because it is no whitespace to Rust's text type,
+///  and `U+0085` goes,
+///  because it is.
 /// Excuses:
-///  none; every case is a name a process can be given, and the two differing characters are named below.
+///  none;
+///  every case is a name a process can be given,
+///  and the two differing characters are named below.
 #[test]
 fn a_holders_process_name_loses_only_the_whitespace_a_name_can_carry() {
     let root: PathBuf = fixture("proc-fd-holder-scan-names");
@@ -161,8 +179,8 @@ fn a_holders_process_name_loses_only_the_whitespace_a_name_can_carry() {
         let holder: Option<&Holder> = evidence
             .holders
             .iter()
-            .find(|holder| holder.pid == i64::from(*pid));
-        let found: Option<&str> = holder.and_then(|holder| holder.command.as_deref());
+            .find(|candidate| return candidate.pid == i64::from(*pid));
+        let found: Option<&str> = holder.and_then(|one| return one.command.as_deref());
         assert_eq!(
             found,
             Some(*reported),
