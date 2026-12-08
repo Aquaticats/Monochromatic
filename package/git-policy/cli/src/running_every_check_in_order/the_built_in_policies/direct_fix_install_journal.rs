@@ -28,7 +28,7 @@
 //! ```
 
 /// The unique name part shared with the private index directories.
-use crate::candidate::candidate_private_index::unique_suffix;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::private_copy_of_the_index::unique_suffix;
 /// One extended attribute of the file a correction belongs to.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_attributes::Attribute;
 /// The corrected bytes,

@@ -25,22 +25,22 @@
 
 /// The layer's failure type,
 /// whose message is reported as the reason.
-use crate::candidate::candidate_error::CandidateError;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::CandidateError;
 /// The modes and object names of index and tree entries.
-use crate::candidate::candidate_object::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     CandidateMode,
     ObjectId,
 };
 /// The records a derived version is built from,
 /// and their change kinds.
-use crate::candidate::candidate_record::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_diff_records::{
     CandidateChange,
     CandidateRecord,
 };
 /// The store the candidates were prepared in.
-use crate::candidate::candidate_store::CandidateStore;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::owner_of_candidate_versions::CandidateStore;
 /// The versions whose entries the store reads bytes for.
-use crate::candidate::candidate_version::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::{
     Candidate,
     CandidateVersion,
 };

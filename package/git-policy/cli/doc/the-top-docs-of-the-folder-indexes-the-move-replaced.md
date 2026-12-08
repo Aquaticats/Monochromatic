@@ -21,3 +21,18 @@ and the paragraph's every line whole and unchanged.
 Nothing else edits this page.
 
 ## The paragraphs
+
+### `candidate/mod.rs`
+
+The commit `refactor(cli): the source folder candidate moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Candidate content:
+//!  what a commit or push would add,
+//!  read from the index or objects,
+//!  and the scanner run over it.
+//! Why:
+//!  Policies judge candidates,
+//!  so the readers and the scanner adapter share a folder.
+````

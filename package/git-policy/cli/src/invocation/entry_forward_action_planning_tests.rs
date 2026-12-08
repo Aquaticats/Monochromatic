@@ -30,7 +30,7 @@
 ///  its action and the failure status both of its branches end in.
 use super::*;
 /// The request the stage makes for the bytes of a file an `add` would stage.
-use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::config::config_file::CONFIG_FILE_NAME;
 /// The settings a stage runs with,
 ///  and the one constructor of the shipped checks.

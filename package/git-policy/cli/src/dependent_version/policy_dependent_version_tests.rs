@@ -19,9 +19,9 @@
 /// Import the check under test.
 use super::DependentCheck;
 /// The modes a correction keeps.
-use crate::candidate::candidate_object::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// What a lifecycle asks the candidate layer for.
-use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 /// The registry configuration the generator writes,
 ///  and its repository path.
 use crate::dependent_version::dependent_version_test_support::{
@@ -672,7 +672,7 @@ fn commit_naming(
     )
     .trim()
     .to_string();
-    let base = crate::candidate::candidate_object::parse_object_id(head.as_bytes())
+    let base = crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::parse_object_id(head.as_bytes())
         .expect("a commit name");
     let changed: Vec<Vec<u8>> = paths
         .iter()

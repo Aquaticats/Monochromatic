@@ -15,8 +15,8 @@
 //! const updates = await probeManualPushUpdates({ gitPath, cwd, args });
 //! ```
 
-use crate::candidate::candidate_object::parse_object_id;
-use crate::candidate::candidate_prediction::PushedScope;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::parse_object_id;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::PushedScope;
 use crate::foundation::line_sink::LineSink;
 use crate::foundation::parallel_budget::{
     BudgetRequest,
@@ -311,13 +311,13 @@ pub fn scopes_of_updates_on(
 /// function candidateTargets(scopes: UpdateScope[]): { commits: string[]; trees: string[] };
 /// ```
 pub fn pushed_scope(scopes: &[UpdateScope]) -> Result<PushedScope, ManualPushFailure> {
-    let mut commits: Vec<crate::candidate::candidate_object::ObjectId> = Vec::new();
+    let mut commits: Vec<crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::ObjectId> = Vec::new();
     // A set answers "is this one already listed" by naming the one collected name the
     //  candidate is compared with, so a push that publishes many commits stays one pass
     //  (`AGENTS.md` `RG2`); the list beside it keeps first-seen order.
-    let mut listed_commits: HashSet<crate::candidate::candidate_object::ObjectId> = HashSet::new();
-    let mut trees: Vec<crate::candidate::candidate_object::ObjectId> = Vec::new();
-    let mut listed_trees: HashSet<crate::candidate::candidate_object::ObjectId> = HashSet::new();
+    let mut listed_commits: HashSet<crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::ObjectId> = HashSet::new();
+    let mut trees: Vec<crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::ObjectId> = Vec::new();
+    let mut listed_trees: HashSet<crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::ObjectId> = HashSet::new();
     for scope in scopes {
         match scope {
             UpdateScope::None => {}

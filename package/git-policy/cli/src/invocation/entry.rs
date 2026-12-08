@@ -164,7 +164,7 @@ pub fn the_pause_a_control_states() -> std::time::Duration {
     return std::time::Duration::from_millis(milliseconds.unwrap_or(0));
 }
 /// The variable that names the forbidden-strings rules list.
-use crate::candidate::scanner_selection::RULES_VARIABLE;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::RULES_VARIABLE;
 /// Where the command it runs starts.
 use crate::foundation::start_directory::StartDirectory;
 use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;

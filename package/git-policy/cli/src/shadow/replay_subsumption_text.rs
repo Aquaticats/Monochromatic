@@ -14,7 +14,7 @@
 //! ```
 
 /// Blob batch reader and the index-named tree writer's shadow runs.
-use crate::candidate::blob_batch::load_blob_batch;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::blob_batch::load_blob_batch;
 /// The one-sided extension and the strict reverse check.
 use crate::shadow::replay_containment::contains_landed_change;
 use crate::shadow::replay_patch::{

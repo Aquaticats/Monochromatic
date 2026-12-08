@@ -35,11 +35,11 @@
 
 /// Import the candidate's mode,
 ///  which decides whether it is a file of text.
-use crate::candidate::candidate_object::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// Import the candidate's change kinds.
-use crate::candidate::candidate_record::CandidateChange;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_diff_records::CandidateChange;
 /// Import the candidate and version types.
-use crate::candidate::candidate_version::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::{
     Candidate,
     CandidateVersion,
 };

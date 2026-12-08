@@ -33,14 +33,14 @@
 use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
 
 /// Import the candidate's mode.
-use crate::candidate::candidate_object::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// Import the request a lifecycle makes for candidates,
 ///  which says which state the bytes a finding names came from.
-use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 /// Import the candidate's change kinds.
-use crate::candidate::candidate_record::CandidateChange;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_diff_records::CandidateChange;
 /// Import the candidate and version types.
-use crate::candidate::candidate_version::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::{
     Candidate,
     CandidateVersion,
 };

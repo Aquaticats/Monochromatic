@@ -20,7 +20,7 @@
 
 /// The mode a candidate carries,
 ///  which the installed wrapper's fix records beside each correction.
-use crate::candidate::candidate_object::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// What the file being replaced had:
 ///  its permission bits and owner.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_writes::Kept;

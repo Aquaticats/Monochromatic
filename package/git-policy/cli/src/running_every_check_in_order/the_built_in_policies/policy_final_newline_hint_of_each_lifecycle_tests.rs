@@ -44,11 +44,11 @@
 #![cfg(unix)]
 
 /// Import the report and the stage under test.
-use crate::candidate::candidate_object::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     ObjectId,
     parse_object_id,
 };
-use crate::candidate::candidate_prediction::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::{
     CandidateRequest,
     PushedScope,
 };

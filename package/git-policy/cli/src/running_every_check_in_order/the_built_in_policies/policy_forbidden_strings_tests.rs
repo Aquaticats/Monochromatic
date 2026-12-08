@@ -24,14 +24,14 @@
 use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scanner::{CachePublisher, ScannerSettings, ScannerState, cache_access, default_scanner_settings, unloaded_scanner};
 use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scan_outcomes::{ENGINE_ERROR_MESSAGE, FORBIDDEN_STRING_CODE, LINE_BREAK_MESSAGE};
 use super::{check_forbidden_strings, incomplete_scan, match_finding, service_reads_the_same_rules};
-use crate::candidate::candidate_prediction::CandidateRequest;
-use crate::candidate::scanner_adapter::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::the_forbidden_strings_scanner::{
     CandidateScanner,
     RulesSource,
     compiled_rules_artifact_exists,
 };
-use crate::candidate::scanner_selection::rules_source;
-use crate::candidate::scanner_test_support::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::rules_source;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::scanner_test_support::{
     needle,
     run_isolated,
 };

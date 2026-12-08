@@ -23,9 +23,9 @@
 //! ```
 
 /// The modes and object names a correction keeps and compares.
-use crate::candidate::candidate_object::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// The candidate and version types.
-use crate::candidate::candidate_version::CandidateVersion;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
 /// The planner's modes,
 ///  failures and messages.
 use crate::dependent_version::dependent_version_content::{

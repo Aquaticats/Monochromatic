@@ -41,7 +41,7 @@
 //!  and `parallel_test_support.rs` are modules of the `testing` folder that their callers name directly;
 //!  the other files are compiled by path into the binary's test target
 //!  (`binary/binary_tests.rs` and the `binary/binary_support_*` files),
-//!  and `test_process_owner.rs` into `candidate/candidate_consumer_tests.rs` as well,
+//!  and `test_process_owner.rs` into `reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/candidate_consumer_tests.rs` as well,
 //!  so a later step moves them together with the paths that reach them.
 //!
 //! In TS you'd write (pseudocode):

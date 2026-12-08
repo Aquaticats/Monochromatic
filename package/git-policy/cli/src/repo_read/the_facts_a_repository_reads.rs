@@ -19,9 +19,9 @@
 //! ```
 
 /// Import the cause a candidate preparation may fail with.
-use crate::candidate::candidate_error::CandidateError;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::CandidateError;
 /// Import what a content policy reads and the candidates prepared for it.
-use crate::candidate::candidate_prediction::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::{
     CandidateRequest,
     PreparedCandidates,
 };

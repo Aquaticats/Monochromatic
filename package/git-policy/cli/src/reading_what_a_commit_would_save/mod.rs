@@ -16,4 +16,5 @@
 //! // reading_what_a_commit_would_save/index.ts: one `export * from './child'` per child folder below.
 //! ```
 
-pub mod putting_corrected_files_into_the_private_index;
+pub mod reading_the_bytes_a_commit_would_save;
+pub mod scanning_those_bytes_for_forbidden_strings;

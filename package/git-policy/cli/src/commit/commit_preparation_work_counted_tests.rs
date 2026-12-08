@@ -21,8 +21,8 @@
 //! ```
 #![cfg(unix)]
 
-use crate::candidate::candidate_prediction::CandidateRequest;
-use crate::candidate::candidate_reader;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_long_lived_cat_file_process;
 use crate::commit::commit_index_checks::carry_selected_staged_additions;
 use crate::commit::commit_index_selection::IndexSelection;
 use crate::commit::commit_named_ignored_files::named_ignored_files;

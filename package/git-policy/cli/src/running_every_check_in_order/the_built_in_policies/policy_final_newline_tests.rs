@@ -22,8 +22,8 @@ use super::{
     is_final_newline_excluded,
     normalized_final_newline,
 };
-use crate::candidate::candidate_object::CandidateMode;
-use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::Correction;
@@ -365,7 +365,7 @@ fn the_check_reports_each_noncanonical_text_file() {
     let only: LifecycleContent =
         LifecycleContent::Requested(CandidateRequest::Add(vec![OsString::from("b-missing.txt")]));
     let mut unreadable: ContentState = ContentState::new();
-    let listed: std::rc::Rc<crate::candidate::candidate_version::CandidateVersion> = unreadable
+    let listed: std::rc::Rc<crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion> = unreadable
         .version(&only, &mut unreadable_facts)
         .expect("listed")
         .expect("candidates");
