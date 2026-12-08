@@ -48,6 +48,7 @@ import {
   type PlacementAnswer,
   PlacementDataError,
   readPlacementData,
+  targetFolderPath,
 } from './native-source-folder-placement.ts';
 import {
   type MoveOptions,
@@ -60,6 +61,11 @@ import {
   refuseDirtyTree,
 } from './native-source-folder-move.ts';
 import { existsSync, } from 'node:fs';
+import {
+  type TheGroupOfEachTargetFolder,
+  readGroupRecord,
+} from './the-group-of-each-target-folder.ts';
+import { underSourceRoot, } from './source-root-paths.ts';
 
 /**
  The crate's root, which is the folder this command's `bin/` sits in.
@@ -115,6 +121,7 @@ const options = parseArgs({
       ),
     },
     'lifts': { type: 'string', },
+    'group': { type: 'string', },
     'beside-the-crate': { type: 'string', multiple: true, default: [], },
     'dry-run': { type: 'boolean', default: false, },
     'check-command': { type: 'string', },
@@ -160,6 +167,24 @@ async function main(): Promise<void> {
     },);
     const data = await readPlacementData({ path: options.values.data, },);
     /**
+     The group file, which names the shelf each target folder stands under.
+     */
+    const group: TheGroupOfEachTargetFolder = await readGroupRecord({
+      path: options.values['group'] ?? join(
+        options.values['crate-root'],
+        'layout-placement',
+        'the-group-of-each-target-folder.json',
+      ),
+    },);
+    /**
+     Every folder a move may put a file in: each target the data names, each shelf, and each library's own folder.
+     */
+    const named: readonly string[] = namedFolders({
+      data,
+      group,
+      sourceRoot: layout.sourceFolder,
+    },);
+    /**
      The folders the data places, in the order the plan's "Move order" gives: every folder of the source root that holds
      Rust files, and every folder the data's folder table names.
      */
@@ -170,7 +195,7 @@ async function main(): Promise<void> {
         sourceRoot: layout.sourceFolder,
         placements: data.placements,
       },),
-      targetFolders: targetFoldersOf({ data, sourceRoot: layout.sourceFolder, },),
+      targetFolders: named,
     },);
     const ordered: readonly string[] = foldersBottomFirst({
       folders: queued,
@@ -191,14 +216,8 @@ async function main(): Promise<void> {
       },),
       named: foldersNamed({
         queued,
-        targets: targetFoldersOf({
-          data,
-          sourceRoot: layout.sourceFolder,
-        },),
-        rows: rowFoldersOf({
-          data,
-          sourceRoot: layout.sourceFolder,
-        },),
+        targets: named,
+        rows: [],
       },),
     },);
     const attempted: AttemptedFolder[] = [];
@@ -253,6 +272,7 @@ async function main(): Promise<void> {
           dataPath: options.values.data,
           decidedPath: options.values.decided,
           liftsPath: options.values.lifts,
+          groupPath: options.values['group'],
         },);
         if (alreadyAtItsTarget({ crateRoot: options.values['crate-root'], answer, },)) {
           already.push({
@@ -515,6 +535,67 @@ export async function folderUses({ crateRoot, sourceRoot, folders, }: {
     );
   }
   return uses;
+}
+
+/**
+ Every folder a move may put a file in, as the whole path each stands at after the move.
+
+ A target the data names stands under the shelf the group file gives it, a shelf is a folder of its own, and a lifted
+ library's folders stand under the library's spelled folder. All of them are named, so a sweep that finds one standing is
+ not hiding a folder nothing visits.
+
+ @param options - the data, the group file and the source root
+
+ @returns each folder's path under `src/`, in code unit order
+
+ @example
+ ```ts
+ namedFolders({ data, group, sourceRoot: 'native' });
+ ```
+ */
+export function namedFolders({ data, group, sourceRoot, }: {
+  readonly data: { readonly placements: ReadonlyMap<string, { readonly crate: string; readonly folder: string; }>; readonly folderPlacement: ReadonlyMap<string, readonly { readonly target: string; }[]>; };
+  readonly group: TheGroupOfEachTargetFolder;
+  readonly sourceRoot: string;
+},): readonly string[] {
+  /**
+   Each `crate/folder` the data names, which the group file gives a path.
+   */
+  const targets: Set<string> = new Set();
+  for (const row of data.placements.values()) {
+    if (row.folder !== '') targets.add(`${row.crate}/${row.folder}`,);
+  }
+  for (const list of data.folderPlacement.values())
+    for (const target of list) targets.add(target.target,);
+  /**
+   The paths those targets stand at, plus each shelf's own folder and each lifted library's own folder.
+   */
+  const folders: Set<string> = new Set();
+  for (const key of targets) {
+    const slash: number = key.indexOf('/',);
+    if (slash <= 0) continue;
+    const path: { readonly path: string; readonly missing: string | undefined; } = targetFolderPath({
+      group,
+      crate: key.slice(
+        0,
+        slash,
+      ),
+      folder: key.slice(slash + 1,),
+      sourceFolder: sourceRoot,
+    },);
+    if (path.missing === undefined) folders.add(path.path,);
+  }
+  for (const [name, shelf] of group.shelves)
+    if (shelf.kind === 'group') folders.add(underSourceRoot({
+      sourceFolder: sourceRoot,
+      path: name,
+    },),);
+  for (const library of group.libraries.values())
+    if (library.stands === 'lifted') folders.add(underSourceRoot({
+      sourceFolder: sourceRoot,
+      path: library.spelled_as,
+    },),);
+  return [...folders,].toSorted();
 }
 
 /**

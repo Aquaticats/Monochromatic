@@ -1188,26 +1188,73 @@ function wholePathOfRow({ row, group, programCrate, sourceFolder, source, }: {
     };
   }
   /**
+   The target folder's own path under `src/`, which is the file's path without the file's name.
+   */
+  const folderPath: { readonly path: string; readonly shelf: string | undefined; readonly missing: 'folder' | 'shelf' | undefined; } = targetFolderPath({
+    group,
+    crate: row.crate,
+    folder: row.folder,
+    sourceFolder,
+  },);
+  if (folderPath.missing !== undefined) {
+    return {
+      refusal: folderPath.missing === 'folder'
+        ? `'${source}' places into '${key}', which layout-placement/the-group-of-each-target-folder.json does not hold as a target folder: the move writes no path for a folder the data gives no shelf`
+        : `'${source}' places into '${key}', whose shelf '${folderPath.path}' neither the group file's shelves nor its libraries hold: the move writes no path for a level nothing names`,
+    };
+  }
+  return {
+    path: `${folderPath.path}/${row.file}.rs`,
+    shelf: folderPath.shelf,
+  };
+}
+
+/**
+ The path one target folder has after the move, under `src/`, and the shelf its files' module paths take.
+
+ A folder of a group takes the shelf's folder and its own; an entry takes its own alone, because its name is the shelf's.
+ A lifted library's folder takes the library's spelled folder, and a folded library's folder takes the shelf the group
+ file's own row gives.
+
+ @param options - the group file, the crate and folder the row names, and the source root
+
+ @returns the folder's path, its shelf, and which of the two the group file leaves out when it holds no row for it
+
+ @example
+ ```ts
+ targetFolderPath({ group, crate: 'cli', folder: 'the_lock', sourceFolder: 'native' });
+ ```
+ */
+export function targetFolderPath({ group, crate, folder, sourceFolder, }: {
+  readonly group: TheGroupOfEachTargetFolder;
+  readonly crate: string;
+  readonly folder: string;
+  readonly sourceFolder: string;
+},): { readonly path: string; readonly shelf: string | undefined; readonly missing: 'folder' | 'shelf' | undefined; } {
+  /**
+   The crate's own row in the group file, which says what its folders are.
+   */
+  const library = group.libraries.get(crate,);
+  /**
    The shelf the path takes: a lifted library's own spelled folder, and otherwise the shelf the group file's row gives.
    */
   const lifted: string | undefined = library !== undefined && library.stands === 'lifted' ? library.spelled_as : undefined;
-  /**
-   The shelf the group file's own row gives the folder.
-   */
-  const rowShelf: string | undefined = group.rows.get(key,)?.stands_under;
-  const shelf: string | undefined = lifted ?? rowShelf;
+  const shelf: string | undefined = lifted ?? group.rows.get(`${crate}/${folder}`,)?.stands_under;
   if (shelf === undefined) {
     return {
-      refusal: `'${source}' places into '${key}', which layout-placement/the-group-of-each-target-folder.json does not hold as a target folder: the move writes no path for a folder the data gives no shelf`,
+      path: '',
+      shelf: undefined,
+      missing: 'folder',
     };
   }
   if (lifted !== undefined) {
     return {
       path: underSourceRoot({
         sourceFolder,
-        path: `${lifted}/${row.folder}/${row.file}.rs`,
+        path: `${lifted}/${folder}`,
       },),
       shelf: lifted,
+      missing: undefined,
     };
   }
   /**
@@ -1216,15 +1263,18 @@ function wholePathOfRow({ row, group, programCrate, sourceFolder, source, }: {
   const kind: string | undefined = group.shelves.get(shelf,)?.kind;
   if (kind === undefined) {
     return {
-      refusal: `'${source}' places into '${key}', whose shelf '${shelf}' neither the group file's shelves nor its libraries hold: the move writes no path for a level nothing names`,
+      path: shelf,
+      shelf,
+      missing: 'shelf',
     };
   }
   return {
     path: underSourceRoot({
       sourceFolder,
-      path: kind === 'entry' ? `${row.folder}/${row.file}.rs` : `${shelf}/${row.folder}/${row.file}.rs`,
+      path: kind === 'entry' ? folder : `${shelf}/${folder}`,
     },),
     shelf: kind === 'entry' ? undefined : shelf,
+    missing: undefined,
   };
 }
 
