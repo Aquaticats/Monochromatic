@@ -23,6 +23,7 @@ use crate::subvolume::subvolume_index_refresh_of_every_worktree::{
     refresh_all_indexes_awaiting,
     refresh_all_indexes_with,
 };
+use crate::subvolume::subvolume_test_support_fixtures::backdate;
 use crate::subvolume::subvolume_test_support_fixtures::make_checkout;
 use crate::testing::disposable_test_folders::{
     fixture,
@@ -63,16 +64,19 @@ const TRACKED_FILES_IN_THE_FIXTURE_CHECKOUT: usize = 7;
 
 /// The entries of the fixture checkout's own index that a refresh rewrites,
 /// measured on this fixture:
-/// of the tracked files the checkout commits,
-/// one is not rewritten here.
+/// `make_checkout` backdates its files a quarter of an hour before it stages them,
+/// so every entry is provably older than the index and only the empty file is left out.
 /// A legitimate change to the fixture or to the rewrite breaks the control that names this on purpose.
 const CHECKOUT_ENTRIES_REFRESHED: usize = TRACKED_FILES_IN_THE_FIXTURE_CHECKOUT - 1;
 
 /// The entries of a linked worktree's index that a refresh rewrites,
 /// measured on this fixture:
-/// `git worktree add` writes that index from the files it checks out,
-/// so a refresh finds nothing to rewrite.
-const LINKED_ENTRIES_REFRESHED: usize = 0;
+/// the fixture writes that index a quarter of an hour after the files it checks out
+/// (`settle_every_index`),
+/// so every entry is provably older than the index and only the empty file is left out,
+/// as in the checkout's own index.
+/// A legitimate change to the fixture or to the rewrite breaks the control that names this on purpose.
+const LINKED_ENTRIES_REFRESHED: usize = TRACKED_FILES_IN_THE_FIXTURE_CHECKOUT - 1;
 
 /// A host large enough that neither the CPUs nor the memory bound a run over `LINKED + 1` indexes.
 const LARGE_HOST: HostResources = HostResources {
@@ -99,18 +103,14 @@ const PLANTED_FILES_IN_THE_EARLIER_SECOND: usize = 3;
 ///  `git worktree add` writes a worktree's index in the same act as the files it checks out,
 ///  so a second boundary between the two writings leaves entries that a refresh counts,
 ///  because Git counts an entry only when it is strictly older than the index;
-///  a whole library run met this control red with `3 of 7` and with `6 of 7` that way.
-///  `DecidedByTheFixture` is the state a control asks for its recorded lines;
-///  the other two write what a loaded machine's clock left, planted.
+///  a whole library run met this control red with `3 of 7` and with `6 of 7` that way,
+///  and each arm here writes what a loaded machine's clock left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheSecondBoundary = 'decided by the fixture' | 'every countable file in the earlier second' | 'three files in the earlier second';
+/// type TheSecondBoundary = 'every countable file in the earlier second' | 'three files in the earlier second';
 /// ```
-#[derive(Clone, Copy)]
 enum TheSecondBoundary {
-    /// The fixture writes every index itself, a quarter of an hour after its entries.
-    DecidedByTheFixture,
     /// The boundary fell after every countable file of a worktree had been written, and before its index.
     EveryCountableFileInTheEarlierSecond,
     /// The boundary fell after three of a worktree's countable files had been written, and before its index.
@@ -242,7 +242,6 @@ fn plant_the_boundary(
         let worktree: PathBuf = root.join(format!("w{index}"));
         let paths: Vec<PathBuf> = countable_paths(worktree.as_path());
         let in_the_earlier_second: usize = match boundary {
-            TheSecondBoundary::DecidedByTheFixture => return 0,
             TheSecondBoundary::EveryCountableFileInTheEarlierSecond => paths.len(),
             TheSecondBoundary::ThreeFilesInTheEarlierSecond => PLANTED_FILES_IN_THE_EARLIER_SECOND,
         };
@@ -265,6 +264,29 @@ fn plant_the_boundary(
         counted = in_the_earlier_second;
     }
     return counted;
+}
+
+/// What:
+///  Write every linked worktree's index a quarter of an hour after the files it checked out,
+///  so every entry is provably older than its index and a refresh counts it.
+/// Why:
+///  This is what decides the stat state of the indexes instead of where a clock's second fell:
+///  `git worktree add` writes a worktree's index in the same act as its files,
+///  so a second boundary between the two writings leaves entries a refresh counts,
+///  which is why this control's report moved between whole runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function settleEveryIndex(root: string): void;   // backdate the worktree's files, then write its index
+/// ```
+fn settle_every_index(root: &Path) {
+    for index in 0..LINKED {
+        let worktree: PathBuf = root.join(format!("w{index}"));
+        // The files a quarter of an hour old, as the checkout's own files are when the fixture stages them.
+        backdate(worktree.as_path());
+        // The index written now, so every entry it records is provably older than the index.
+        git(worktree.as_path(), &["update-index", "--refresh"]);
+    }
 }
 
 /// A checkout with `LINKED` linked worktrees `w0`,
@@ -293,9 +315,11 @@ fn checkout_with_linked_just_as_the_add_left_it(name: &str) -> (PathBuf, PathBuf
 /// A checkout with `LINKED` linked worktrees `w0`,
 /// `w1`,
 /// ... inside it,
-/// each with an index.
+/// each with an index the fixture itself wrote.
 fn checkout_with_linked(name: &str) -> (PathBuf, PathBuf) {
-    return checkout_with_linked_just_as_the_add_left_it(name);
+    let (parent, root) = checkout_with_linked_just_as_the_add_left_it(name);
+    settle_every_index(root.as_path());
+    return (parent, root);
 }
 
 /// Rewrite every index of `root` with `rewrite` on `host` and return the count and the lines.
@@ -594,6 +618,8 @@ fn assert_the_recorded_lines_after_a_boundary(
     let (parent, root) = checkout_with_linked_just_as_the_add_left_it(name);
     // The boundary the clock made, written by the fixture itself.
     let _planted: usize = plant_the_boundary(root.as_path(), boundary);
+    // What the fixture now does about it: every index written a quarter of an hour after its entries.
+    settle_every_index(root.as_path());
     let (count, lines) = refresh_with(
         root.as_path(),
         &LARGE_HOST,
@@ -617,7 +643,10 @@ fn assert_the_recorded_lines_after_a_boundary(
 ///  `git worktree add` wrote a worktree's index in the same act as the files it checks out,
 ///  so a second boundary between the two writings leaves entries a refresh counts;
 ///  this control plants that boundary inside the fixture's own making,
-///  so a run meets what a loaded machine made the clock do on purpose.
+///  so a run meets what a loaded machine made the clock do on purpose,
+///  and then asks what the fixture's own settling makes of it.
+/// The log of this control before the settling existed, red at its own assertion,
+/// is `doc/a-linked-worktrees-index-second-no-longer-decides-the-report-of-a-run-2026-12-08-evidence/the-two-planted-controls-red-before-the-fixture-settled-every-index.txt`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -638,6 +667,8 @@ fn the_lines_of_a_run_are_the_ones_recorded_after_the_whole_add_crossed_a_second
 /// Why:
 ///  A boundary that leaves only some files in the earlier second is the state a loaded machine made often,
 ///  and it is the one no settled fixture can share by accident.
+/// The log of this control before the settling existed, red at its own assertion,
+/// is `doc/a-linked-worktrees-index-second-no-longer-decides-the-report-of-a-run-2026-12-08-evidence/the-two-planted-controls-red-before-the-fixture-settled-every-index.txt`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -649,6 +680,60 @@ fn the_lines_of_a_run_are_the_ones_recorded_after_three_files_fell_in_the_earlie
         "index-parallel-lines-after-three-files-crossed",
         TheSecondBoundary::ThreeFilesInTheEarlierSecond,
     );
+}
+
+/// What:
+///  A planted boundary of three files with the fixture's settling taken out moves the report,
+///  so the controls beside this one are shown able to notice such a boundary.
+/// Why:
+///  `AGENTS.md` rule `QPC`:
+///  a reading that finds no difference counts only from a probe proven able to show one,
+///  and this is that proof.
+///  The other boundary this round plants leaves every countable file in the earlier second,
+///  whose report is `6 of 7`, which is the count the settled fixture reports too;
+///  no report can tell that boundary from the settled one,
+///  so this control asks the boundary that a report can tell apart.
+/// The log of this control with the boundary's own plant taken out of it for one run,
+/// red at its own assertion,
+/// is `doc/a-linked-worktrees-index-second-no-longer-decides-the-report-of-a-run-2026-12-08-evidence/the-positive-control-red-with-the-plant-taken-out.txt`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { parent, root } = checkoutJustAsTheAddLeftIt(name);
+/// const planted = plantTheBoundary(root, 'three files in the earlier second');
+/// const lines = report(root);   // no settling
+/// assert(lines.slice(1).every((line) => line.endsWith(`${planted} of 7 entries refreshed`)));
+/// assert(lines differs from recordedLines(root));
+/// ```
+#[test]
+fn a_boundary_with_no_settling_moves_the_report() {
+    let (parent, root) =
+        checkout_with_linked_just_as_the_add_left_it("index-parallel-lines-with-no-settling");
+    let planted: usize = plant_the_boundary(
+        root.as_path(),
+        TheSecondBoundary::ThreeFilesInTheEarlierSecond,
+    );
+    let (count, lines) = refresh_with(
+        root.as_path(),
+        &LARGE_HOST,
+        &(Arc::new(refresh_index_file_with) as Arc<RewriteOne>),
+        false,
+    );
+    assert_eq!(count, LINKED + 1, "{lines:#?}");
+    let of_a_worktree: String =
+        format!("{planted} of {TRACKED_FILES_IN_THE_FIXTURE_CHECKOUT} entries refreshed");
+    for index in 0..LINKED {
+        assert!(
+            lines[index + 1].ends_with(of_a_worktree.as_str()),
+            "a worktree's line carries the count the planted boundary leaves: {lines:#?}"
+        );
+    }
+    assert_ne!(
+        lines,
+        recorded_lines(root.as_path()),
+        "a planted boundary with the settling taken out moves the report, so the controls beside this one can notice one"
+    );
+    remove(parent.as_path());
 }
 
 /// What:
