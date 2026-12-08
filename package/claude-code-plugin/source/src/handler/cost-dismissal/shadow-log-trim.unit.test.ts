@@ -17,10 +17,13 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { DEFAULT_LOG_MAX_AGE_DAYS, } from '@monochromatic-dev/logger-core/ts/sink/file-retention-policy.ts';
 import {
+  appendFile,
+  copyFile,
   mkdir,
   mkdtempDisposable,
   readFile,
   readdir,
+  rename,
   stat,
   writeFile,
 } from 'node:fs/promises';
@@ -146,6 +149,54 @@ async function logLines(logPath: string,): Promise<readonly string[]> {
     .filter(function isNonEmpty(line,) {
       return line !== '';
     },);
+}
+
+/**
+ What a trim learns about the file standing at the log's path, as the trim takes it.
+ */
+type LogIdentity = {
+  /**
+   Byte size of the file.
+   */
+  readonly size: number;
+
+  /**
+   Device the file lives on.
+   */
+  readonly device: number;
+
+  /**
+   Inode number of the file.
+   */
+  readonly inode: number;
+};
+
+/**
+ Answers the size and identity of the file standing at a path.
+
+ A case hands this answer to a trim in place of the trim's own read of the path,
+ so the case can change the log in the window between the trim's read and its
+ rename and then report what it actually left there.
+
+ @param logPath - path whose file to inspect
+
+ @returns size and identity of the file at the path
+
+ @example
+ ```ts
+ await logIdentityOf('/scratch/shadow.jsonl');
+ ```
+ */
+async function logIdentityOf(logPath: string,): Promise<LogIdentity> {
+  /**
+   Metadata of the file standing at the path now.
+   */
+  const fileStat = await stat(logPath,);
+  return {
+    size: fileStat.size,
+    device: fileStat.dev,
+    inode: fileStat.ino,
+  };
 }
 
 await describe({
@@ -347,6 +398,155 @@ await describe({
               .toBe(0,);
           },
         },),
+
+        //region A log that changed under the trim
+
+        it({
+          name: 'stands down when an append landed between its read and its rename',
+          fn: async () => {
+            /**
+             Folder holding this case's log and nothing else.
+             */
+            const folder = join(
+              SCRATCH,
+              'an-append-under-the-trim',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            /**
+             Planted records, oldest first.
+             */
+            const planted = await plantLog({ logPath, bytes: PLANTED_LOG_BYTES, },);
+            /**
+             Byte size of the planted log, before the append.
+             */
+            const sizeBefore = (await stat(logPath,)).size;
+            /**
+             Inode of the file the trim read, which a rewrite would replace.
+             */
+            const inodeBefore = (await stat(logPath,)).ino;
+            /**
+             One whole record another writer appends after the trim read its
+             window, appended without the log's lock: a writer that fell back to
+             the unlocked path of `withShadowLogLock` appends exactly this way.
+             */
+            const appendedLine = recordLine(planted.length,);
+            /**
+             Byte size of the log the trim found at the path just before its rename.
+             */
+            let sizeAtTheCheck = 0;
+
+            const trim = await trimShadowLog({
+              logPath,
+              readCurrentIdentity: async function appendThenAnswer({ logPath: path, },) {
+                await appendFile(
+                  path,
+                  `${appendedLine}\n`,
+                  'utf8',
+                );
+                sizeAtTheCheck = (await stat(path,)).size;
+                return await logIdentityOf(path,);
+              },
+            },);
+
+            expect(trim.bytesBefore,)
+              .toBe(sizeBefore,);
+            expect(await readFile(
+              logPath,
+              'utf8',
+            ),)
+              .toBe(`${planted.join('\n',)}\n${appendedLine}\n`,);
+            expect(trim.trimmed,)
+              .toBe(false,);
+            expect(trim.bytesAfter,)
+              .toBe(sizeAtTheCheck,);
+            expect((await stat(logPath,)).ino,)
+              .toBe(inodeBefore,);
+            expect(await readdir(folder,),)
+              .toEqual(['shadow.jsonl',],);
+          },
+        },),
+
+        it({
+          name: 'stands down when another trim put a file of the same size at the path',
+          fn: async () => {
+            /**
+             Folder holding this case's log and nothing else.
+             */
+            const folder = join(
+              SCRATCH,
+              'a-file-of-the-same-size',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            /**
+             Planted records, oldest first.
+             */
+            const planted = await plantLog({ logPath, bytes: PLANTED_LOG_BYTES, },);
+            /**
+             Byte size of the planted log, which the replacement keeps.
+             */
+            const sizeBefore = (await stat(logPath,)).size;
+            /**
+             Inode of the file the trim read.
+             */
+            const inodeBefore = (await stat(logPath,)).ino;
+            /**
+             Path the replacement file is written at before it replaces the log.
+             */
+            const replacementPath = `${logPath}.replacement`;
+            /**
+             Inode of the file the replacement put at the path.
+             */
+            let replacementInode = 0;
+
+            const trim = await trimShadowLog({
+              logPath,
+              readCurrentIdentity: async function replaceThenAnswer({ logPath: path, },) {
+                await copyFile(
+                  path,
+                  replacementPath,
+                );
+                await rename(
+                  replacementPath,
+                  path,
+                );
+                replacementInode = (await stat(path,)).ino;
+                return await logIdentityOf(path,);
+              },
+            },);
+
+            expect((await stat(logPath,)).ino,)
+              .toBe(replacementInode,);
+            expect(trim.trimmed,)
+              .toBe(false,);
+            expect(trim.bytesAfter,)
+              .toBe(sizeBefore,);
+            expect(await readFile(
+              logPath,
+              'utf8',
+            ),)
+              .toBe(`${planted.join('\n',)}\n`,);
+            expect(replacementInode,)
+              .not.toBe(inodeBefore,);
+            expect(await readdir(folder,),)
+              .toEqual(['shadow.jsonl',],);
+          },
+        },),
+
+        //endregion A log that changed under the trim
 
         it({
           name: 'releases the lock it took',
