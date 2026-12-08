@@ -7375,6 +7375,17 @@ with the owner's veto open:
   in `package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json`,
   which the command that says whether the split is finished reads for its rounds 10,
   11 and 13.
+- Until its lift,
+  a library's folders stand together under one folder named for the library,
+  so the lift moves one folder.
+- One round after the last lift registers the four libraries for release together
+  (`package/crate-release/cli/releasable-crates.json` and the publish workflow),
+  as the round that wrote the lifts' briefs ranked first
+  (`package/git-policy/cli/doc/the-four-lifts-of-split-round-11-the-procedure-and-what-stands-in-their-way-measured-2026-12-07.md`).
+  Registering publishes nothing,
+  and every release until then is an alpha,
+  which stays off crates.io.
+  The first release that would put a new crate name on crates.io stays the owner's decision.
 
 ### Round 5's rest: what the split's command counts, and what closes each part
 
@@ -7441,6 +7452,161 @@ and what closes it:
   by briefs a brief-writing round writes from the list.
 
 A brief-writing round takes the list and writes one brief for each part that shares no file with another.
+
+### Round 5's rest: five questions of the round that wrote its briefs, decided, and the rows measured
+
+Decided by the coordinating session at 2026-12-07T22:57:02-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A second read-only round wrote five briefs for 59 of the 104 paths that stand outside a test file,
+and asked five questions for 15 more.
+Of the 104,
+its own count:
+10 belong to the round on the watcher's records,
+4 to the round written for the ceilings and the program's name,
+5 to the round that removes re-exports outside index files,
+8 to a recorded decision,
+59 to the five briefs,
+2 to a placement the command's reading mis-places,
+1 to a row a written brief's file list omits,
+and 15 to a question.
+
+The questions.
+Where the round ranked a change of a placement row first,
+the session changed the row and measured the command's list before and after,
+because a file that moves into a library brings its own uses with it.
+
+- `lock_holder_records::note_child_started`,
+  2 paths:
+  the caller hands the watcher a value that takes the note,
+  beside the after-stop value the library already takes.
+  The note keeps its place before the child's id can reach a client that ends it,
+  which is the order issue 6535 fixed.
+- `proc_fd_holder_scan`,
+  1 path and two calls:
+  its row moves to `starting-and-watching-programs`,
+  folder `which_programs_are_running_and_since_when`,
+  and the row of `index_lock_holders_accounts` follows it,
+  a file that names nothing but the standard library.
+  Measured:
+  2 paths leave the list and 3 of the scan's own come onto it.
+  One of the 3 names `holder_scan_evidence`,
+  which a decided row already places in that folder and the command's reading mis-places;
+  the other two name `diagnostic_log` and `js_text`,
+  which the briefs on `tracing` and on the standard library take with the rest.
+- `path_bytes_in_records::hex_of_path`,
+  1 path:
+  the library takes the encoded name its caller builds.
+  The row is not moved.
+  Measured:
+  moving it took 1 path off the list and put 6 of its own on it,
+  so the row went back to `safe-file-saving`.
+  This replaces the clause of the section "Round 5's rest:
+  what the split's command counts,
+  and what closes each part" that gave `path_bytes_in_records` to the published calls:
+  no published call gives the hex of a path's bytes.
+- `standard_error_descriptor` and `shown_so_it_cannot_rewrite_the_line`,
+  1 path each:
+  each row moves to the one lifted library that reads it,
+  `fix-packages-after-copying-a-folder` and `starting-and-watching-programs`,
+  and the program uses it from there.
+  Measured:
+  each takes 1 path off the list and adds none.
+- The repair's files in the program folder `repairs_the_service_runs_for_a_new_worktree`,
+  9 paths:
+  the parts that do the repair's own work move into `fix-packages-after-copying-a-folder`
+  (the entries,
+  their encoding,
+  the staging job and the relink notice),
+  and the parts that speak to the service stay in the program.
+  A round splits the files and writes the new files' rows in the same commit.
+
+After the rows of this section the command's list holds 321 paths,
+104 of them outside a test file,
+in 267 library files.
+The reading that mis-places `holder_scan_evidence` takes the longest placed module name a file's name begins with over every module of the plan,
+not over the file's own source folder;
+a round on the command's reading mends it,
+and the mover's next round checks that its own placing does not do the same.
+
+### Round 9's real size: the folder loop, and the group level the move must create
+
+Decided by the coordinating session at 2026-12-07T22:39:43-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+What the owner decided is named as the owner's.
+
+A read-only round read round 9 on `main`
+(`package/git-policy/cli/doc/the-folder-loop-that-split-round-9-must-break-and-the-missing-group-level-measured-2026-12-07.md`).
+It found two things this page did not hold.
+
+- The folder loop.
+  Round 9 reads done when the folder rule's allow list is empty,
+  and 490 of its 945 lines are uses between two folders of one loop.
+  The placement data gives the tree after the move 109 program folders,
+  and one loop holds 83 of them.
+  The move does not lower the loop.
+  Two sentences of this page expected steps 3 and 6 to end it,
+  and both are older than the tree.
+- The group level.
+  The owner answered "One level of groups",
+  and the group map of 2026-11-07 is loop free over the 78 folders of that day
+  (section "One level of groups in the program").
+  The rows the move follows,
+  of the rescan of 2026-11-26,
+  place 110 program folders one level under the crate and name no group.
+
+What the session measured on `main`,
+with scripts kept beside that page,
+approximately:
+with each use followed to the file that defines the item,
+the largest loop between files outside tests holds at most 281 files,
+and 49 of 63 pairs of folders that use each other hold no two files of one file loop.
+So most of the folder loop comes from how files are put into folders,
+and a part of it is a loop in the code.
+
+What the session decided:
+
+- The loop is untangled,
+  and round 9's measure stays an empty allow list.
+  A measure that let the command read done over a tree that is one loop is not taken:
+  the rule that two source folders never use each other is the project's,
+  and the owner's words on issue 6261 ask for a tree where one can tell what depends on what.
+- The untangling has two parts.
+  A pair of folders whose files share no file loop is ended by a placement row,
+  which costs a move of that file and no change of code.
+  A loop between files is ended by a change of code,
+  one commit per loop edge,
+  as step 3 ended the file loops.
+- The owner's "One level of groups" governs the move:
+  round 7's sweep puts each program folder under its group.
+  A flat sweep followed by a move into groups would rewrite every path of the crate twice,
+  and each crate-wide rewrite collides with every open branch,
+  as three folder moves did on 2026-12-07.
+- So the sweep waits for two things,
+  and for nothing else of this section:
+  a group for each program folder of the rescan,
+  written as data beside the placement rows,
+  with no loop between groups;
+  and a mover that places a folder under its group.
+  The untangling of the folder loop does not hold the sweep:
+  it goes on after it,
+  file by file.
+- A command prints the loops:
+  between files,
+  between target folders and between groups,
+  each use followed to the file that defines the item,
+  and for each pair of folders that use each other whether a row or a change of code ends it.
+  The untangling is planned from its output and its rounds are counted against it.
+- The tool the read-only round briefed,
+  which writes the `uses/` link a finding names and deletes the line it closes,
+  is built now and applied as pairs leave the loop.
+
+Where round 9 stands is therefore:
+its briefs for the group data,
+the command and the link tool are written or queued,
+and its untangling is not sized until the command has printed the loops.
 
 ### Where each step stands today (2026-11-26)
 

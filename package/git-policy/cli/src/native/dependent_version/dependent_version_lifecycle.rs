@@ -52,7 +52,7 @@ use crate::dependent_version::dependent_version_content::{
     WorkspaceContent,
 };
 /// The corrected files of this invocation.
-use crate::policy::direct_fix_install::InstallChange;
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::InstallChange;
 /// What:
 /// `BTreeMap<K, V>` is a map kept sorted by key.
 /// Why:

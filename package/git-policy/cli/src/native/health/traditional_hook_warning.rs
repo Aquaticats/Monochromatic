@@ -36,7 +36,7 @@ use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
 /// The warning's JSONL rendering,
 /// shared with the other configuration warnings.
-use crate::policy::diagnostics::render_configuration_warning;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::render_configuration_warning;
 /// The longest this optional line may take to reach the stream it is written to.
 use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 use crate::shadow::shadow_git::{

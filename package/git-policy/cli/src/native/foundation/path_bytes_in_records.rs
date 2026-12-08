@@ -68,7 +68,7 @@ pub const GITDIR_HEX_PREFIX: &str = "gitdirHex=";
 /// const pathBytesHex = (path: string) => Buffer.from(path).toString('hex');
 /// ```
 pub fn hex_of_path(path: &Path) -> String {
-    return hex_of_bytes(crate::policy::path_bytes::path_bytes_of(path));
+    return hex_of_bytes(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(path));
 }
 
 /// What:

@@ -24,7 +24,7 @@ use crate::config::config_schema::{
     PolicySetting,
 };
 /// Import the registry rows and the severity spellings.
-use crate::policy::policy_registry::{
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyDescriptor,
     PolicyId,
@@ -34,7 +34,7 @@ use crate::policy::policy_registry::{
     severity_name,
 };
 /// Import the lifecycle points and which policy runs at which.
-use crate::policy::policy_trigger::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::{
     Trigger,
     policy_runs_on,
 };

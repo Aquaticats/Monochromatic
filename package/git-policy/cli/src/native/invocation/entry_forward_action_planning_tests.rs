@@ -41,20 +41,20 @@ use crate::config::invocation_config::{
 };
 use crate::foundation::start_directory::StartDirectory;
 use crate::invocation::wrapper_controls::no_controls;
-use crate::policy::policy_checks::shipped_checks;
-use crate::policy::policy_content::LifecycleContent;
-use crate::policy::policy_engine::{
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::shipped_checks;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     StageRequest,
     run_policy_stage,
 };
-use crate::policy::policy_events::render_policy_events;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_events;
 /// The one policy each control runs,
 ///  and the severity that makes it print a finding instead of refusing.
-use crate::policy::policy_registry::{
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// The facts provider of a real invocation,
 ///  which is what `forward_action` is written against.
 use crate::repo_read::repository_facts::git_facts;

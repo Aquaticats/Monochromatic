@@ -334,8 +334,7 @@ const THE_PARTS_OF_A_REFUSED_START: usize = 3;
 /// `const WHAT_TO_DO_LEAD: &str = "cargo-shadow: what to do: ";` is the beginning of the second line a refused start
 /// prints.
 /// Why:
-/// The lead is how a reader and this control tell the repair part from the cause and the status,
-/// and `mpm-shadow` and `pnpm-shadow` print the same lead for the same event.
+/// The lead is how a reader and this control tell the repair part from the cause and the status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

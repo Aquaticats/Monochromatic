@@ -56,13 +56,13 @@ use git_policy_cli::invocation::global_arguments::{
 };
 /// The production conversion of raw bytes to an argument,
 /// so the generators feed the code under test the same way.
-use git_policy_cli::policy::path_bytes::os_from_path_bytes as argument;
-use git_policy_cli::policy::policy_checks::{
+use git_policy_cli::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes as argument;
+use git_policy_cli::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::{
     ShippedChecks,
     shipped_checks,
 };
-use git_policy_cli::policy::policy_content::LifecycleContent;
-use git_policy_cli::policy::policy_registry::{
+use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
+use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyId,
 };

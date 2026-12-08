@@ -1,0 +1,8 @@
+Command: .cache/search-shadow-bin/tokei --output json <files>  (code = tokei's "code")
+Files chosen by the placement data: every module the plan places in the crate, plus its _tests sidecar.
+
+library                          files  code  sidecars  sidecar code
+parallel-work-within-a-budget        25  2328        22          3584
+dependent-version-bump-check         14  1778        13          2099
+starting-and-watching-programs       46  7031        32          9184
+fix-packages-after-copying-a-folder    20  2938        11          4621

@@ -489,7 +489,7 @@ pub(crate) fn intent_path_list(
                         "an item of a list of bytes is not the bytes of a path",
                     ));
                 };
-                paths.push(crate::policy::path_bytes::path_bytes_of(path.as_path()).to_vec());
+                paths.push(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(path.as_path()).to_vec());
             }
             return Ok(Some(paths));
         }

@@ -1031,29 +1031,15 @@ in that order:
   which says that the command reports `126` rather than an exit status of cargo's own,
   and that nothing of cargo ran.
 
-The four shadows do not print the same parts.
-`pnpm-shadow` prints these three.
-`search-shadow` prints its repair part only when it has advice for the state,
-so it prints two parts or three.
-`mpm-shadow` prints more for a start its shadow mode meets:
-the command,
-the program,
-the stage,
-the cause,
-what to do,
-the status,
-and a part of its own that begins `what completed:`.
-The second part here follows `pnpm-shadow`'s for the same states,
-and the status part is that program's words with its own name in them
-(`package/pnpm-shadow/cli/README.md`,
-section "The three parts of a refused start").
-`search-shadow` names the tool in backticks in the cause and names the program as well
-(`package/search-shadow/cli/src/refused_start.rs`),
-and `mpm-shadow`'s status sentence ends before this crate's last clause:
-"and nothing of cargo ran" (`package/mpm-shadow/cli/src/start_failure.rs`).
+This page says what `cargo-shadow` prints,
+and nothing of what another shadow of this repository prints.
+Each of the other three says its own parts in its own README:
+`package/pnpm-shadow/cli/README.md`,
+`package/search-shadow/cli/README.md` and `package/mpm-shadow/cli/README.md`.
+A sentence about a sibling's output has no check behind it in this crate,
+so none is kept here.
 Where the kernel's words cannot say which file is missing,
-this crate keeps the kernel's cause and names the file in the repair,
-where `pnpm-shadow` names it in the cause instead.
+this crate keeps the kernel's cause and names the file in the repair.
 `126` is the shell's convention for a program that was found and could not be started,
 and every site of the shadow mode that reports a refused start returns it and prints that part,
 so a script that keys on a status reads a start that did not happen as one
