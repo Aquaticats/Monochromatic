@@ -43,7 +43,7 @@ use crate::push::push_retry_waiting_branches::{
     RetryChange,
     Retrying,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -67,7 +67,8 @@ use std::time::Duration;
 ///  A mount and an unmount of a tmpfs on this machine answer at once,
 ///  so only a hang reaches this bound.
 #[cfg(target_os = "linux")]
-const A_CHILD_ENDS_WITHIN: Duration = crate::testing::test_support::FIXTURE_GIT_BOUND;
+const A_CHILD_ENDS_WITHIN: Duration =
+    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// The first pause of a plan,
 /// as a service that retries states it.

@@ -19,11 +19,11 @@ use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_fault::hooks;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// How long the child this control started is waited for,
 /// so its number names no running process.
@@ -41,8 +41,9 @@ const A_CHILD_ENDS_WITHIN: std::time::Duration = FIXTURE_GIT_BOUND;
 /// A killed service's lock for batch `seq`:
 /// a marker whose holder is not any running process.
 fn stale_lock_text(seq: u64) -> String {
-    let child = crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
-        .expect("a short process");
+    let child =
+        crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
+            .expect("a short process");
     let pid: i64 = i64::from(child.id());
     wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
     // The format of this release: the claim chain reclaims no other.

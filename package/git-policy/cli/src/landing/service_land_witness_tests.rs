@@ -19,12 +19,10 @@ use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    git,
-    git_text,
-    remove,
-};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
 
 /// How long the child this control started is waited for when it is a program as short as `true`.
 /// Why:
@@ -383,7 +381,8 @@ fn conflicted_autostash(
         .env("GIT_INDEX_FILE", scratch.join("commit.index"))
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
-    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("update-index");
+    let mut child =
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("update-index");
     child
         .stdin
         .take()
@@ -463,8 +462,9 @@ fn a_session_that_stages_between_the_stale_lock_and_the_restart_is_kept() {
     let landed: CommitRequest = request(&world, "landed", "a.txt", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     // The killed service's lock, as it stays after a kill: its marker names a process that is gone.
-    let child = crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
-        .expect("a short process");
+    let child =
+        crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
+            .expect("a short process");
     let dead: u32 = child.id();
     wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
     std::fs::write(

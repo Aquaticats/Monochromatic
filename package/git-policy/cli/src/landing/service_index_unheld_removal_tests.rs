@@ -34,11 +34,11 @@ use crate::lock::proc_fd_holder_scan::{
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_fault::hooks;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::sync::Mutex;
 use std::sync::atomic::{
     AtomicI64,
@@ -120,7 +120,7 @@ fn holder_of(lock: &Path) -> std::process::Child {
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg("120").stdin(std::process::Stdio::from(file));
     let child: std::process::Child =
-        crate::testing::test_support::spawn_owned(&mut command).expect("a holder");
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a holder");
     // The command held the parent's copy of the descriptor until here.
     drop(command);
     return child;
@@ -137,8 +137,9 @@ fn release(mut child: std::process::Child) {
 
 /// The number of a process that has exited and been reaped.
 fn dead_pid() -> i64 {
-    let child = crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
-        .expect("a short process");
+    let child =
+        crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
+            .expect("a short process");
     let pid: i64 = i64::from(child.id());
     wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
     return pid;
@@ -225,14 +226,21 @@ fn an_empty_unheld_lock_with_no_pid_file_is_removed_and_the_proof_names_the_file
 #[test]
 fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why() {
     let root: PathBuf = fixture("unheld-real-editor");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), "a\n").expect("a");
-    crate::testing::test_support::git(repo.as_path(), &["add", "a.txt"]);
-    crate::testing::test_support::git(repo.as_path(), &["commit", "--quiet", "--message=a"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["add", "a.txt"],
+    );
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=a"],
+    );
     std::fs::write(repo.join("a.txt"), "changed\n").expect("change a");
     // The editor gives the commit its message, says it started, and waits (a bounded number of looks) for the control to release it.
     let editor: PathBuf = root.join("editor");
-    crate::testing::test_support::executable(
+    crate::testing::test_support::fixture_executable::executable(
         editor.as_path(),
         b"#!/bin/sh\necho message > \"$1\"\ntouch \"$0.started\"\nlooks=0\nwhile [ ! -e \"$0.release\" ] && [ $looks -lt 1200 ]; do sleep 0.05; looks=$((looks + 1)); done\n",
     );
@@ -251,7 +259,7 @@ fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why()
         .env("GIT_EDITOR", &editor)
         .args(["commit", "--all", "--quiet"]);
     let commit: std::process::Child =
-        crate::testing::test_support::spawn_owned(&mut command).expect("a real commit");
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a real commit");
     let started: PathBuf = root.join("editor.started");
     let give_up: Instant = Instant::now() + Duration::from_secs(60);
     while !started.exists() && Instant::now() < give_up {

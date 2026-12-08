@@ -49,18 +49,22 @@ use crate::push::push_retry_waiting_branches::{
 };
 use crate::service::service_server_work_loop::work_loop;
 use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    REAL_GIT,
-    WaitingFor,
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_context,
-    git_text,
     remove,
-    repository,
+};
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::test_support_wait_bounds::{
+    WaitingFor,
     wait_until,
     wait_until_for,
+};
+use crate::testing::test_support::{
+    REAL_GIT,
+    git_context,
+    git_text,
 };
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -336,7 +340,10 @@ fn a_push_refused_for_an_unknown_host_key_is_retried_with_the_way_to_add_the_key
         real = crate::testing::test_support::REAL_GIT,
     );
     let stand_in: PathBuf = stage.root.join("git-stand-in");
-    crate::testing::test_support::executable(stand_in.as_path(), script.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(
+        stand_in.as_path(),
+        script.as_bytes(),
+    );
     let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
         git_context();
     context.real_git = stand_in;
@@ -892,14 +899,16 @@ const RESTART_PATIENCE: Duration = LONGEST_CONTENDED_PUSH
 #[test]
 fn the_controls_window_covers_the_longest_push_measured_under_the_suite() {
     assert!(
-        crate::testing::test_support::STILL_WORKING_WINDOW > LONGEST_CONTENDED_PUSH,
+        crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW
+            > LONGEST_CONTENDED_PUSH,
         "{:?} is not above the {LONGEST_CONTENDED_PUSH:?} a contended push measured",
-        crate::testing::test_support::STILL_WORKING_WINDOW
+        crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW
     );
     assert!(
-        crate::testing::test_support::STILL_WORKING_WINDOW > RESTART_PATIENCE,
+        crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW
+            > RESTART_PATIENCE,
         "{:?} is not above the {RESTART_PATIENCE:?} main allowed a delivery",
-        crate::testing::test_support::STILL_WORKING_WINDOW
+        crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW
     );
 }
 
@@ -2096,7 +2105,7 @@ fn recorder(
     log: &Path,
 ) -> PathBuf {
     let program: PathBuf = root.join("recorded-askpass");
-    crate::testing::test_support::executable(
+    crate::testing::test_support::fixture_executable::executable(
         program.as_path(),
         format!(
             "#!/bin/sh\nprintf '%s\\n' \"$1\" >> '{}'\nprintf 'probe-user\\n'\n",
@@ -2146,7 +2155,9 @@ fn git_logs_the_recorders_question(
         .current_dir(stage.repo.as_path())
         .env_clear()
         .env("PATH", "/usr/bin:/bin");
-    for (name, value) in crate::testing::test_support::isolated_overlay() {
+    for (name, value) in
+        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay()
+    {
         command.env(name, value);
     }
     for (name, value) in names {
@@ -2267,7 +2278,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
     let seen: PathBuf = stage.root.join("lfs-terminal-prompt");
     let bin: PathBuf = stage.root.join("bin");
     std::fs::create_dir_all(bin.as_path()).expect("bin directory");
-    crate::testing::test_support::executable(
+    crate::testing::test_support::fixture_executable::executable(
         bin.join("git-lfs").as_path(),
         format!("#!/bin/sh\nprintf '%s' \"$GIT_TERMINAL_PROMPT\" > '{}'\nasker=\"${{GIT_ASKPASS-$SSH_ASKPASS}}\"\nif [ -n \"$asker\" ]; then \"$asker\" 'Username for \"http://127.0.0.1\"' > /dev/null; fi\nexit 2\n", seen.display()).as_bytes(),
     );
@@ -2414,7 +2425,10 @@ fn a_failed_push_whose_output_names_a_url_with_a_password_leaves_it_in_no_file_t
     );
     std::fs::remove_file(planted.as_path()).expect("the planted file goes");
     let direct =
-        crate::testing::test_support::git_output(stage.repo.as_path(), &["push", "origin", "main"]);
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            stage.repo.as_path(),
+            &["push", "origin", "main"],
+        );
     assert!(
         String::from_utf8_lossy(direct.stderr.as_slice()).contains(SENTINEL_URL_USERINFO),
         "Git's own words carry the credentials, so the scan below is not vacuous"
@@ -4503,7 +4517,10 @@ fn a_network_failure_at_an_address_that_can_never_be_a_remote_keeps_its_plan() {
         real = crate::testing::test_support::REAL_GIT,
     );
     let stand_in: PathBuf = stage.root.join("git-stand-in");
-    crate::testing::test_support::executable(stand_in.as_path(), script.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(
+        stand_in.as_path(),
+        script.as_bytes(),
+    );
     git(
         stage.repo.as_path(),
         &[

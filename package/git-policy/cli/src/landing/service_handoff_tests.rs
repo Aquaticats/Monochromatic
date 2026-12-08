@@ -19,12 +19,12 @@ use crate::landing::work_item_state_directories_and_claim_names::{
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_client_settings_and_watches::Activation;
 use crate::service::service_server_socket_binding::Bind;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
-    spawn_owned,
 };
+use crate::testing::test_process_owner::spawn_owned;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::time::Duration;
 
 /// How long the child this control started is waited for once it has been killed.
@@ -463,29 +463,31 @@ fn the_verdict_a_commit_records_flushes_nothing() {
     )
     .expect("the synced writer");
     assert_eq!(
-        crate::foundation::private_storage::take_file_syncs(),
+        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
         vec![probe.clone()],
         "the synced writer flushes the record"
     );
     assert_eq!(
-        crate::foundation::private_storage::take_directory_syncs().len(),
+        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs().len(),
         1,
         "and its directory once"
     );
-    crate::foundation::private_storage::take_file_syncs();
-    crate::foundation::private_storage::take_directory_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
+    );
     crate::landing::work_item_holding::hold(work.as_path(), &item, "1/2/3")
         .expect("the push is held");
-    crate::foundation::private_storage::take_file_syncs();
-    crate::foundation::private_storage::take_directory_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
+    );
     promote_the_push(&handoff, OID).expect("the gate approved the backup");
     assert_eq!(
-        crate::foundation::private_storage::take_file_syncs(),
+        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
         Vec::<std::path::PathBuf>::new(),
         "a pass is written without a flush"
     );
     assert_eq!(
-        crate::foundation::private_storage::take_directory_syncs(),
+        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(),
         Vec::<std::path::PathBuf>::new(),
         "and its directory is not flushed either"
     );
@@ -860,7 +862,7 @@ fn a_command_that_has_ended() -> String {
     let _waited = wait_within(child, A_CHILD_ENDS_WITHIN);
     return format!(
         "{}/{pid}/{birth}",
-        crate::landing::claim_time::current_boot_id()
+        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id()
     );
 }
 
@@ -1354,8 +1356,9 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
         work.as_path(),
         crate::landing::work_item_holding_the_verdicts_and_the_promotion::BLOCKED,
     );
-    crate::foundation::private_storage::take_file_syncs();
-    crate::foundation::private_storage::take_directory_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
+    );
 
     let _reported = forget_the_push(
         &handoff,
@@ -1364,9 +1367,10 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
         &Woken::default(),
     );
 
-    let files: Vec<std::path::PathBuf> = crate::foundation::private_storage::take_file_syncs();
+    let files: Vec<std::path::PathBuf> =
+        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     let directories: Vec<std::path::PathBuf> =
-        crate::foundation::private_storage::take_directory_syncs();
+        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
     assert!(
         files.contains(&held_dir.join(item.id())),
         "the refusal in the record is flushed: {files:?}"
@@ -1505,20 +1509,21 @@ fn a_record_that_is_a_named_pipe_is_answered_at_once() {
         )
         .expect("an old record");
     let inside: std::path::PathBuf = handoff.git_dir.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
-        let held_lines: Vec<String> = held_push_notices(
-            inside.as_path(),
-            &TheRemoteHolds(false),
-            &the_service_is_not_woken(),
-        );
-        let queued_lines: Vec<String> = queued_push_notices(
-            inside.as_path(),
-            std::time::SystemTime::now(),
-            &TheRemoteHolds(false),
-            &the_service_is_not_woken(),
-        );
-        return (held_lines, queued_lines);
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            let held_lines: Vec<String> = held_push_notices(
+                inside.as_path(),
+                &TheRemoteHolds(false),
+                &the_service_is_not_woken(),
+            );
+            let queued_lines: Vec<String> = queued_push_notices(
+                inside.as_path(),
+                std::time::SystemTime::now(),
+                &TheRemoteHolds(false),
+                &the_service_is_not_woken(),
+            );
+            return (held_lines, queued_lines);
+        });
     let Some((held_lines, queued_lines)) = answered else {
         panic!("a record that is a named pipe held the notices")
     };
@@ -1567,7 +1572,7 @@ fn a_push_record_waiting_for_its_commands_programs_is_named_as_waiting_and_not_a
     );
     // The command that wrote it is this test process, which lives for the whole control.
     let here: String = crate::landing::push_record_waiting_for_its_programs::this_process();
-    crate::landing::work_item::enqueue_waiting_for_its_programs(
+    crate::landing::work_item_enqueue::enqueue_waiting_for_its_programs(
         work.as_path(),
         &item,
         here.as_str(),

@@ -24,15 +24,13 @@ use super::{
     this_command,
     with_holding,
 };
-use crate::landing::claim_time::current_boot_id;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
 use crate::process::process_identity::current_birth_identity;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    spawn_owned,
-};
+use crate::testing::test_process_owner::spawn_owned;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::path::PathBuf;
 
 /// How long the child this control started is waited for once it has been killed.
