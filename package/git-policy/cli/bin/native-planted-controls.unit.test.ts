@@ -35,7 +35,6 @@ await describe({
         const sources = (await Promise.all((await sourceTreeFiles({ root: join(
           packageDirectory,
           'src',
-          'native',
         ), }))
           .filter(function isRust(path) {
             return path.endsWith('.rs');

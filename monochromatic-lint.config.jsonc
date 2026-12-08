@@ -202,7 +202,7 @@
   {
     "name": "old-gate-scope",
     "files": [
-      "package/git-policy/cli/src/native/**/*.rs",
+      "package/git-policy/cli/src/**/*.rs",
       "doc/troubleshooting/**/*.rs",
     ],
     "ignores": [
