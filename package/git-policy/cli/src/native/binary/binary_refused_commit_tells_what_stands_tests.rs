@@ -261,7 +261,7 @@ fn shown(
     // Why:  A command that fills the pipe must never be held by this control, and both handles of the writing end go to
     //       the child, so the bytes of the two streams arrive in one order.
     let (kept, _ended) = draining(read_end);
-    let mut child: Child = spawn_owned(&mut command).expect("the wrapped commit starts");
+    let child: Child = spawn_owned(&mut command).expect("the wrapped commit starts");
     // What: the bound the wrapped commit's own line states, read from that line.
     // Why:  the commit runs under `timeout --signal=KILL 120`, and the wait below ends it at the figure its line
     //       already carries rather than one typed here.

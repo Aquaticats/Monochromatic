@@ -332,7 +332,7 @@ fn saved_merge_record(
         repo,
         &["update-ref", "refs/cli-git/kept/1", merge.as_str()],
     );
-    let mut ended: Child =
+    let ended: Child =
         spawn_owned(Command::new("/bin/sh").arg("-c").arg("exit 0")).expect("a process that ends");
     let gone: i64 = i64::from(ended.id());
     // What: `wait_within` waits for the shell under `WAIT_CEILING` and ends it at that bound.

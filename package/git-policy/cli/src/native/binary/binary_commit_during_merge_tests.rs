@@ -36,8 +36,10 @@ use super::service_commit::{
 };
 use super::support::{
     Fixture,
+    NATIVE_GIT_BOUND_SECONDS,
     fixture,
     git,
+    native_git_within,
     repository,
 };
 /// The full pipe nobody drains,
@@ -177,7 +179,16 @@ fn a_path_commit_during_an_unfinished_merge_lands_and_the_merge_is_carried_forwa
     );
     assert!(!repo.join(".git/MERGE_HEAD").exists());
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the service handle's own end, which kills each of its children and reaps it.
+    // Why:  a wait on the handle here would wait with no end on children this file cannot reach, and the handle's own end
+    //       runs at this point either way: the one ledger line for that wait stands in
+    //       `binary_service_commit_tests.rs`, whose round pays it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // service.close();   // the handle's own end: kill and reap every child it started
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -212,11 +223,12 @@ fn during_a_conflicted_merge_an_unrelated_path_lands_and_the_conflict_is_carried
         &repo,
         &["commit", "--quiet", "--all", "--message=main"],
     );
-    let merged = super::support::direct(&fixture)
-        .current_dir(&repo)
-        .args(["merge", "--no-edit", "other"])
-        .output()
-        .expect("git runs");
+    let merged: Output = native_git_within(
+        &fixture,
+        &repo,
+        &["merge", "--no-edit", "other"],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     assert_eq!(merged.status.code(), Some(1), "the merge conflicts");
     let name: String = format!("cdc-{}", std::process::id());
     let mut service: Running = start(&fixture, name.as_str());
@@ -251,7 +263,10 @@ fn during_a_conflicted_merge_an_unrelated_path_lands_and_the_conflict_is_carried
         "the conflict is still the merge's to resolve"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -294,11 +309,12 @@ fn a_commit_naming_a_conflicted_path_lands_with_its_markers_and_warns() {
         &repo,
         &["commit", "--quiet", "--all", "--message=main"],
     );
-    let merged = super::support::direct(&fixture)
-        .current_dir(&repo)
-        .args(["merge", "--no-edit", "other"])
-        .output()
-        .expect("git runs");
+    let merged: Output = native_git_within(
+        &fixture,
+        &repo,
+        &["merge", "--no-edit", "other"],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     assert_eq!(merged.status.code(), Some(1), "the merge conflicts");
     let name: String = format!("ccp-{}", std::process::id());
     let mut service: Running = start(&fixture, name.as_str());
@@ -346,7 +362,10 @@ fn a_commit_naming_a_conflicted_path_lands_with_its_markers_and_warns() {
         "the committed path is no longer unmerged in the index"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -393,11 +412,12 @@ fn conflicted_merge_with_attributes(
         &repo,
         &["commit", "--quiet", "--all", "--message=main"],
     );
-    let merged = super::support::direct(fixture)
-        .current_dir(&repo)
-        .args(["merge", "--no-edit", "other"])
-        .output()
-        .expect("git runs");
+    let merged: Output = native_git_within(
+        fixture,
+        &repo,
+        &["merge", "--no-edit", "other"],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     assert_eq!(merged.status.code(), Some(1), "the merge conflicts");
     return repo;
 }
@@ -463,7 +483,10 @@ fn a_plain_commit_with_unmerged_files_finishes_the_merge_with_their_markers_and_
         "the warning says how to fix it: {stderr}"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -514,7 +537,10 @@ fn a_plain_commit_with_unmerged_files_finishes_the_merge_under_literal_pathspec_
         "nothing is unmerged any more"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -569,7 +595,10 @@ fn a_commit_with_all_over_unmerged_files_commits_their_markers_and_warns() {
         "the warning says how to fix it: {stderr}"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -636,7 +665,10 @@ fn a_resolved_but_unstaged_path_committed_by_name_makes_no_marker_claim_and_says
         "the merge is concluded"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -671,7 +703,10 @@ fn a_path_committed_by_name_with_marker_lines_keeps_the_claim_and_says_the_merge
         "the follow-up commit is not offered as the way to finish the merge: {stderr}"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -714,7 +749,10 @@ fn the_claim_follows_the_conflict_marker_size_attribute() {
             "{label}: the claim follows the size the attribute gives: {stderr}"
         );
         let _killed = service.kill();
-        let _waited = service.wait();
+        // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+        // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+        //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+        drop(service);
         remove_settled(&fixture);
     }
 }
@@ -783,6 +821,9 @@ fn a_committed_conflict_marker_holds_nobody_with_its_standard_error_full() {
         "the pipe was read by nobody, so every byte this control put in it is still there"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }

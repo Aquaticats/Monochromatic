@@ -1660,7 +1660,7 @@ fn attributes_the_wait_for_a_foreign_index_holder(
         SAFETY_IDLE_SECONDS,
         &["--instance", instance.as_str()],
     );
-    let (holder, release): (Child, PathBuf) =
+    let (mut holder, release): (Child, PathBuf) =
         foreign_commit_until_released(&fixture, &repo, HOLD_SECONDS);
     std::thread::sleep(stall);
     // The service's first notice that the commit waits for a holder it proved alive names the holder's process; the foreign
@@ -5008,7 +5008,7 @@ fn a_commit_whose_client_is_killed_while_it_waits_is_not_made() {
         "the change is staged before the commit"
     );
     // A foreign commit holds the repository's index, so this commit waits in the service's landing.
-    let (holder, release): (Child, PathBuf) = foreign_commit_until_released(&fixture, &repo, 0);
+    let (mut holder, release): (Child, PathBuf) = foreign_commit_until_released(&fixture, &repo, 0);
     let mut command: Command =
         super::fault_run::unbounded_wrapper(&fixture, repo.as_path(), &["commit", "-m", MESSAGE]);
     command.env("XDG_RUNTIME_DIR", runtime_for(name.as_str()).as_path());
