@@ -8,15 +8,15 @@
 //! and a lane set that leaves an item out is refused.
 
 use super::*;
-use super::blocking_jobs_within_the_budget::budgeted_blocking_jobs;
-use super::running_jobs_side_by_side::Event;
-use super::what_a_failed_run_says_to_a_person::OrderedRunError;
+use crate::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs;
+use crate::running_independent_jobs_side_by_side::running_jobs_side_by_side::Event;
+use crate::running_independent_jobs_side_by_side::what_a_failed_run_says_to_a_person::OrderedRunError;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start;
-use super::parallel_test_support::{
+use crate::running_independent_jobs_side_by_side::parallel_test_support::{
     PATIENCE,
     Rendezvous,
 };
-use super::process_wide_state_child_test_support::hold_the_blocking_jobs_to;
+use crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::hold_the_blocking_jobs_to;
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
@@ -286,7 +286,7 @@ impl OrderedEvents<u64> for CountEnds {
 /// one place means one item at a time and a run as long as the items one after another.
 #[test]
 fn the_process_bound_holds_the_items_to_one_at_a_time() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_process_bound_holds_the_items_to_one_at_a_time",
         || {

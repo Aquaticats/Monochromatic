@@ -5,8 +5,8 @@
 //! error value,
 //! not a panic.
 
-use super::lazy_runtime::run_on_runtime;
 use super::*;
+use crate::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 
 /// The job's value comes back.
 #[test]

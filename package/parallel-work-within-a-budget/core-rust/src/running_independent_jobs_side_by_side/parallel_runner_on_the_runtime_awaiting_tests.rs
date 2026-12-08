@@ -6,13 +6,13 @@
 //! The control of an item that awaits a real Git child needs the program's Git context and its fixture repository,
 //! so it stands beside the program's own awaited Git step and not beside this file.
 
-use super::line_sink::LineSink;
-use super::parallel_test_support::{
+use super::*;
+use crate::running_independent_jobs_side_by_side::line_sink::LineSink;
+use crate::running_independent_jobs_side_by_side::parallel_test_support::{
     PATIENCE,
     Rendezvous,
 };
-use super::running_jobs_side_by_side::Event;
-use super::*;
+use crate::running_independent_jobs_side_by_side::running_jobs_side_by_side::Event;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -42,15 +42,15 @@ fn run_beside_each_other<R: Send + 'static>(
     on_event: &mut dyn OrderedEvents<R>,
 ) -> Result<(), OrderedRunError> {
     let count: usize = items.len();
-    return super::lazy_runtime::run_on_runtime(run_ordered_awaiting_on_the_runtime(
-        OrderedRunOfAwaitingOwned {
+    return crate::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        run_ordered_awaiting_on_the_runtime(OrderedRunOfAwaitingOwned {
             items: Arc::from(items),
             lanes: single_lanes(count),
             workers: count,
             work,
             on_event,
-        },
-    ))
+        }),
+    )
     .expect("the runtime");
 }
 
@@ -233,15 +233,15 @@ fn a_lane_runs_its_items_one_after_another() {
         order: Arc::clone(&order),
     });
     let mut counted: CountNothing = CountNothing::default();
-    super::lazy_runtime::run_on_runtime(run_ordered_awaiting_on_the_runtime(
-        OrderedRunOfAwaitingOwned {
+    crate::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        run_ordered_awaiting_on_the_runtime(OrderedRunOfAwaitingOwned {
             items: Arc::from(vec![0; ITEMS]),
             lanes: Arc::from(vec![vec![0, 1], vec![2, 3]]),
             workers: 2,
             work,
             on_event: &mut counted,
-        },
-    ))
+        }),
+    )
     .expect("the runtime")
     .expect("the run finished");
     let seen: Vec<String> = order.lock().expect("lock").clone();
@@ -285,7 +285,7 @@ impl OrderedAwaitingWork<u64, u64> for SayFromThePool {
             let seen: Arc<Rendezvous> = Arc::clone(&self.seen_by_the_consumer);
             // The job takes the sink: it is `'static`, and a sink the item owns may travel with it.
             let said: bool =
-                super::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                crate::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                     move || {
                         let mut sink: LinesToTheConsumer<u64> = say;
                         sink.say("halfway");
@@ -406,16 +406,17 @@ fn a_lane_task_that_panics_ends_the_run_and_the_item_behind_it_is_not_run() {
         ran: Arc::clone(&ran),
     });
     let mut seen: SeenText = SeenText::default();
-    let finished: Result<(), OrderedRunError> = super::lazy_runtime::run_on_runtime(
-        run_ordered_awaiting_on_the_runtime(OrderedRunOfAwaitingOwned {
-            items: Arc::from(vec![0, 1, 2]),
-            lanes: Arc::from(vec![vec![0, 1], vec![2]]),
-            workers: 2,
-            work,
-            on_event: &mut seen,
-        }),
-    )
-    .expect("the runtime");
+    let finished: Result<(), OrderedRunError> =
+        crate::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+            run_ordered_awaiting_on_the_runtime(OrderedRunOfAwaitingOwned {
+                items: Arc::from(vec![0, 1, 2]),
+                lanes: Arc::from(vec![vec![0, 1], vec![2]]),
+                workers: 2,
+                work,
+                on_event: &mut seen,
+            }),
+        )
+        .expect("the runtime");
     let began: Vec<usize> = ran.lock().expect("the indexes that began").clone();
     assert!(
         matches!(finished, Err(OrderedRunError::Panicked)),

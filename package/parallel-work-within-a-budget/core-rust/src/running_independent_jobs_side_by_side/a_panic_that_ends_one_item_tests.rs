@@ -38,7 +38,8 @@ fn awaited_on_the_runtime<Output>(work: impl std::future::Future<Output = Output
     // ```ts
     // return onTheRuntime(work).expect('the runtime runs the work');
     // ```
-    return super::lazy_runtime::run_on_runtime(work).expect("the runtime runs the work");
+    return crate::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(work)
+        .expect("the runtime runs the work");
 }
 
 /// What:

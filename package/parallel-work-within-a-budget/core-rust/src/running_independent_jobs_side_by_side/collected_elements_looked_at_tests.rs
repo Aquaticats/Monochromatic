@@ -72,7 +72,10 @@ fn another_thread_counts_its_own_work() {
     let here: u64 = looked_at();
     note_looked_at(3);
     let there: Vec<std::thread::Result<u64>> =
-        super::side_by_side_threads::run_all_side_by_side(vec![()], count_and_report);
+        crate::running_independent_jobs_side_by_side::side_by_side_threads::run_all_side_by_side(
+            vec![()],
+            count_and_report,
+        );
     assert_eq!(there.len(), 1, "one job ran");
     let mut results = there.into_iter();
     let other: u64 = results.next().expect("one result").expect("no panic");

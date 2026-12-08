@@ -2,8 +2,8 @@
 //! how many workers the budget and the limits allow,
 //! and when the plan is the current-thread runtime.
 
-use super::how_many_jobs_may_run_together::cpu_margin;
 use super::*;
+use crate::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::cpu_margin;
 
 /// A host with this many threads,
 /// memory not limiting.
@@ -56,12 +56,12 @@ const ROOM_FOR_THE_CONTROL: usize = 3;
 /// ```
 #[test]
 fn a_controls_room_is_what_this_process_plans_with_and_not_what_a_stated_host_gives() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_controls_room_is_what_this_process_plans_with_and_not_what_a_stated_host_gives",
         || {
             let _room: usize =
-                super::room_for_blocking_jobs_in_a_control::for_a_control(ROOM_FOR_THE_CONTROL);
+                crate::running_independent_jobs_side_by_side::room_for_blocking_jobs_in_a_control::for_a_control(ROOM_FOR_THE_CONTROL);
             let large: HostResources = host(32);
             assert_eq!(
                 workers_for_this_process(&large, &NO_LIMITS),
@@ -69,7 +69,7 @@ fn a_controls_room_is_what_this_process_plans_with_and_not_what_a_stated_host_gi
                 "this process plans with the room its control gave it"
             );
             assert_eq!(
-                super::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                crate::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 ROOM_FOR_THE_CONTROL,
                 "the bound on blocking jobs takes the same room the runtime plans with"
             );

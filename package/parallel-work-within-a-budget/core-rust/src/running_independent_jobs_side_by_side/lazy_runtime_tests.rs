@@ -4,19 +4,19 @@
 //! and a
 //! refusal instead of a panic when called from inside the runtime.
 
-use super::the_build_of_the_process_runtime::BUILD_DEADLINE;
-use super::the_build_of_the_process_runtime::LATE_RUNTIME;
-#[cfg(test)]
-use super::the_build_of_the_process_runtime::THE_BUILD_STOPS_BEFORE_KEEPING;
-#[cfg(test)]
-use super::the_build_of_the_process_runtime::THE_CALLER_STOPS_WAITING;
-use super::the_build_of_the_process_runtime::build_with_deadline;
-#[cfg(test)]
-use super::the_build_of_the_process_runtime::build_with_deadline_and;
-use super::what_a_built_runtime_is::BuiltFlavor;
-use super::what_a_built_runtime_is::BuiltRuntime;
-use super::what_a_built_runtime_is::RuntimeError;
 use super::*;
+use crate::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE;
+use crate::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::LATE_RUNTIME;
+#[cfg(test)]
+use crate::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::THE_BUILD_STOPS_BEFORE_KEEPING;
+#[cfg(test)]
+use crate::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::THE_CALLER_STOPS_WAITING;
+use crate::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::build_with_deadline;
+#[cfg(test)]
+use crate::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::build_with_deadline_and;
+use crate::running_independent_jobs_side_by_side::what_a_built_runtime_is::BuiltFlavor;
+use crate::running_independent_jobs_side_by_side::what_a_built_runtime_is::BuiltRuntime;
+use crate::running_independent_jobs_side_by_side::what_a_built_runtime_is::RuntimeError;
 use std::time::Instant;
 
 /// A multi-thread builder as production writes it,
@@ -41,7 +41,7 @@ const TWO: RuntimePlan = RuntimePlan::MultiThread {
 /// A plan for the current-thread runtime builds it and never calls the multi-thread builder.
 #[test]
 fn a_current_thread_plan_builds_the_current_thread_runtime() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_current_thread_plan_builds_the_current_thread_runtime",
         || {
@@ -65,7 +65,7 @@ fn a_current_thread_plan_builds_the_current_thread_runtime() {
 /// A multi-thread plan whose build finishes in time gives the multi-thread runtime with the planned workers.
 #[test]
 fn a_multi_thread_plan_that_builds_in_time_gives_the_multi_thread_runtime() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_multi_thread_plan_that_builds_in_time_gives_the_multi_thread_runtime",
         || {
@@ -91,7 +91,7 @@ fn a_multi_thread_plan_that_builds_in_time_gives_the_multi_thread_runtime() {
 /// by the deadline.
 #[test]
 fn a_build_that_outlasts_the_deadline_is_replaced_by_the_current_thread_runtime() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_build_that_outlasts_the_deadline_is_replaced_by_the_current_thread_runtime",
         || {
@@ -128,7 +128,7 @@ fn a_build_that_outlasts_the_deadline_is_replaced_by_the_current_thread_runtime(
 /// is replaced at once.
 #[test]
 fn a_build_that_panics_is_replaced_by_the_current_thread_runtime() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_build_that_panics_is_replaced_by_the_current_thread_runtime",
         || {
@@ -145,7 +145,7 @@ fn a_build_that_panics_is_replaced_by_the_current_thread_runtime() {
 /// A build that reports an error is replaced at once.
 #[test]
 fn a_build_that_fails_is_replaced_by_the_current_thread_runtime() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_build_that_fails_is_replaced_by_the_current_thread_runtime",
         || {
@@ -163,7 +163,7 @@ fn a_build_that_fails_is_replaced_by_the_current_thread_runtime() {
 /// a second call sees the flavor the first built.
 #[test]
 fn every_call_runs_on_the_same_runtime() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "every_call_runs_on_the_same_runtime",
         || {
@@ -245,7 +245,7 @@ fn child_that_has_needed_no_runtime_yet() {
 /// ```
 #[test]
 fn nothing_is_built_before_the_first_need() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "nothing_is_built_before_the_first_need",
         || {
@@ -266,7 +266,7 @@ fn nothing_is_built_before_the_first_need() {
 /// A call from inside the runtime is refused with an error where `block_on` would panic.
 #[test]
 fn a_call_from_inside_the_runtime_is_refused() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_call_from_inside_the_runtime_is_refused",
         || {
@@ -290,7 +290,7 @@ fn a_call_from_inside_the_runtime_is_refused() {
 /// the control would fail if the task ran only when the caller drove the runtime.
 #[test]
 fn a_spawned_task_runs_while_the_caller_is_blocked() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_spawned_task_runs_while_the_caller_is_blocked",
         || {
@@ -380,7 +380,7 @@ pub(super) fn this_read_of_the_late_runtime_is_held_back() -> bool {
 /// ```
 #[test]
 fn a_task_that_needs_a_worker_waits_for_a_build_that_is_still_coming() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_task_that_needs_a_worker_waits_for_a_build_that_is_still_coming",
         || {
@@ -418,7 +418,7 @@ fn a_task_that_needs_a_worker_waits_for_a_build_that_is_still_coming() {
 /// ```
 #[test]
 fn a_task_that_needs_a_worker_does_not_wait_for_a_runtime_that_nothing_brings() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_task_that_needs_a_worker_does_not_wait_for_a_runtime_that_nothing_brings",
         || {
@@ -458,7 +458,7 @@ fn a_task_that_needs_a_worker_does_not_wait_for_a_runtime_that_nothing_brings() 
 /// ```
 #[test]
 fn a_task_that_needs_a_worker_starts_when_the_build_arrives_as_the_caller_asks_about_it() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_task_that_needs_a_worker_starts_when_the_build_arrives_as_the_caller_asks_about_it",
         || {
@@ -523,7 +523,7 @@ const A_MOMENT_REACHED: Duration = Duration::from_secs(30);
 /// ```
 #[test]
 fn a_build_that_finishes_while_the_caller_gives_up_is_kept() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_build_that_finishes_while_the_caller_gives_up_is_kept",
         || {
@@ -630,7 +630,7 @@ fn a_build_that_finishes_while_the_caller_gives_up_is_kept() {
 /// ```
 #[test]
 fn a_build_that_arrives_while_the_caller_stands_in_is_kept() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_build_that_arrives_while_the_caller_stands_in_is_kept",
         || {
@@ -708,7 +708,7 @@ fn a_build_that_arrives_while_the_caller_stands_in_is_kept() {
 /// ```
 #[test]
 fn a_build_that_arrives_after_the_channel_is_closed_takes_the_work_it_was_built_for() {
-    super::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_build_that_arrives_after_the_channel_is_closed_takes_the_work_it_was_built_for",
         || {
