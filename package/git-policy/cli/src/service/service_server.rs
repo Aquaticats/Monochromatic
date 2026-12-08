@@ -55,8 +55,8 @@ use crate::service::service_server_batch_read::{
     answer_the_withdrawals,
     group_the_batch,
 };
-use crate::service::service_server_connection_handling::ConnectionShared;
-use crate::service::service_server_land_group::settle_open_batches;
+use crate::service::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
+use crate::service::service_server_land_group_the_batches_left_open::settle_open_batches;
 use crate::service::service_server_landing_one_group::{
     TheGroupLanding,
     land_the_group,

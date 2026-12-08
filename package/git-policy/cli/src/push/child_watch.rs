@@ -65,10 +65,6 @@ use crate::push::child_watch_clock_marks_and_stopping::{
     Mark,
     WatchFlags,
 };
-/// The refusal a control arms,
-/// which only a control build can reach.
-#[cfg(test)]
-pub(crate) use crate::push::child_watch_running_task::refuse_the_next_left_running_waiter;
 use crate::push::child_watch_running_task::{
     RunningWatcher,
     WATCHER_END_BOUND,
@@ -257,11 +253,13 @@ impl ChildWatch {
         let variable: &'static str = terms.window_variable;
         // The child is this process's own unreaped child at this moment, so its number is certainly its own: the pin taken here
         //  names that child for good, and every signal of the stop goes through it (the third review's finding 1).
-        let root_pin: crate::push::child_watch_clock_marks_and_stopping::RootPin =
-            crate::push::child_watch_clock_marks_and_stopping::pin_at_start(pid);
+        let root_pin: crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin =
+            crate::push::child_watch_signalling_only_the_child_that_was_started::pin_at_start(pid);
         // Whether that pin proves the process decides, later, whether this watch can end the step it watches at all.
         let could_end_the_step: bool =
-            crate::push::child_watch_clock_marks_and_stopping::the_root_is_proven(&root_pin);
+            crate::push::child_watch_signalling_only_the_child_that_was_started::the_root_is_proven(
+                &root_pin,
+            );
         let (ended, finished): (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) =
             std::sync::mpsc::channel();
         // The task holds `ended` and drops it however it ends (a panic or an abort included), which `finished` reads as a

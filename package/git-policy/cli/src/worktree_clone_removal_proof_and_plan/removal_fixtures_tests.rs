@@ -20,7 +20,7 @@
 //! expect(proveTheLineage(pool, fixture.recorded, fixture.originInventory)).toThrow();
 //! ```
 
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::testing::the_destruction_plan_a_control_plants::{
     ACloneAPlanNames,
     APlanAControlPlants,

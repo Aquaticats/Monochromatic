@@ -21,8 +21,8 @@ use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
 };
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::the_units_state_after_the_last_signal::TheUnitsStateAfterTheLastSignal;
+use crate::testing::disposable_test_folders::spawn_owned_quiet;
 use crate::testing::test_process_owner;
-use crate::testing::test_support::spawn_owned_quiet;
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
     EndResult,
@@ -630,7 +630,7 @@ fn the_tasks_the_unit_holds_are_the_numbers_the_kernel_lists() {
     // ```ts
     // const folder = fixture('the_units_tasks_held');
     // ```
-    let folder: PathBuf = crate::testing::test_support::fixture("the_units_tasks_held");
+    let folder: PathBuf = crate::testing::disposable_test_folders::fixture("the_units_tasks_held");
     let tasks_file: PathBuf = folder.join("cgroup.procs");
     let (blocker, mut child) = start_a_child("exec sleep 30");
     let listed: String = format!("{}\n", blocker.pid);

@@ -28,7 +28,7 @@ use super::{
     the_gaps,
 };
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
@@ -246,7 +246,8 @@ fn a_helper_killed_before_it_records_leaves_the_claim_and_the_attempt_under_it()
     let mut helper: std::process::Command = std::process::Command::new("/usr/bin/sleep");
     helper.arg("60");
     let mut child: std::process::Child =
-        crate::testing::test_support::spawn_owned(&mut helper).expect("the stand-in helper starts");
+        crate::testing::test_process_owner::spawn_owned(&mut helper)
+            .expect("the stand-in helper starts");
     child.kill().expect("the control kills the stand-in helper");
     let ended: std::process::ExitStatus =
         wait_within(child, A_CHILD_ENDS_WITHIN).expect("the stand-in helper ends");

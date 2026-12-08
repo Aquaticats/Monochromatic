@@ -28,7 +28,7 @@ use crate::clone_holder_scan::{
     HolderScan,
     parse_holder_scan,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::DMU_OBJECT_SET_FILESYSTEM;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,

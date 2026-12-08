@@ -21,14 +21,18 @@
 //!  in `doc/a-mistyped-word-never-runs-a-guessed-command-2026-12-03.md`.
 //!  That section shows each arm's standard error and exit status as the run printed them.
 
-use super::support::{
-    Fixture,
-    Observed,
-    direct,
+use crate::support_fixture_directories::{
     fixture,
-    git,
-    observe,
     remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     run_wrapped,
     stderr_of,

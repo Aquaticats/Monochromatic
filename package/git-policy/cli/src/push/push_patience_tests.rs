@@ -20,7 +20,7 @@
 //! ```
 #![cfg(unix)]
 
-use crate::push::bounded_push::run_bounded_push;
+use crate::lock::push_lock_clearing::run_bounded_push;
 use crate::push::one_push_attempt_and_its_failure::PushAttempt;
 use crate::push::push_deadline_and_patience_settings::{
     DEFAULT_PUSH_DEADLINE,
@@ -33,13 +33,13 @@ use crate::push::push_progress::{
     push_patience,
 };
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
-    repository,
-    scratch_environment,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::scratch_environment;
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;

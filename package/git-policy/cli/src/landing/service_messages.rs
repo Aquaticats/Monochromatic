@@ -1,37 +1,5 @@
-//! What:
-//!  The text of every failure the wrapper tells the user when it cannot get a commit landed by the resident service,
-//! and the notices
-//!  it prints while it waits.
-//! Why:
-//!  A failure the system can resolve is resolved without the user;
-//! the rest ends the command with plain words,
-//! the
-//!  affected input named,
-//! every remedy given,
-//! and no implementation term (`doc/planning/cli-git-resident-service.md`,
-//!  "Failures the client can meet").
-//! The notices it prints while it waits are declared in
-//! `service_messages_of_a_wait_for_the_service.rs`
-//! and read from here.
-//! The failures themselves and the facts their text names are declared in
-//! `service_messages_the_failures_a_person_can_meet.rs`,
-//! and the commands and words a failure gives a person in
-//! `service_messages_what_a_failure_gives_a_person.rs`,
-//! so a test can check each rendering against a list of terms that must never reach a user,
-//! and so the text a client prints cannot drift from the text the tests read.
-//! Each of them is read from here,
-//! so no caller names the file a name moved to.
-//!
-//! In TS you'd write (pseudocode):
-//! ```ts
-//! // landing/serviceMessages.ts
-//! export const render = (failure: ClientFailure): string => `The commit service ...`;
-//! ```
-/// The sentences about what the service last said it waited for are read by the failures below and by the two of an interrupt.
-pub(crate) use crate::landing::service_messages_of_a_wait_for_the_service::{
-    it_had_said,
-    waiting_for,
-};
+use crate::landing::service_messages_of_a_wait_for_the_service::it_had_said;
+use crate::landing::service_messages_of_a_wait_for_the_service::waiting_for;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::landing::service_messages_what_a_failure_gives_a_person::CHECK_COMMANDS;
 use crate::landing::service_messages_what_a_failure_gives_a_person::LOG_COMMAND;

@@ -1,7 +1,7 @@
 //! Controls for the file operations recovery shares.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

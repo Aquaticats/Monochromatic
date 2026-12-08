@@ -20,8 +20,8 @@
 use crate::support_fixture_service::{
     Fixture,
     FixtureService,
-    start_fixture_service_in,
 };
+use crate::support_fixture_services_of_the_worktrees::start_fixture_service_in;
 use crate::support_resource_limits::ServiceLaunch;
 use std::path::PathBuf;
 use std::process::{

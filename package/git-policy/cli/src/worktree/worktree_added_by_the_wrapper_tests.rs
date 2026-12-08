@@ -10,12 +10,10 @@
 //! expect(addedByTheWrapper(admin, worktree)).toBe(true);
 //! ```
 
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_text,
-    repository,
-};
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_text;
 use crate::worktree::worktree_added_by_the_wrapper::{
     ADDED_RECORD_NAME,
     added_by_the_wrapper,

@@ -43,13 +43,10 @@ use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wra
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::repo_read::repository_location::RepositoryLocation;
-use crate::testing::test_support::{
-    REAL_GIT,
-    fixture,
-    git,
-    remove,
-    repository,
-};
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,

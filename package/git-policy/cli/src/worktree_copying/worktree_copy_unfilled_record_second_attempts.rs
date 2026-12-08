@@ -20,11 +20,11 @@
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_journal::journal_root;
 use crate::worktree_copying::worktree_copy_unfilled_record_reading::{
-    UnfilledCopy,
     read_unfilled,
     unfilled_names,
 };
 use crate::worktree_copying::worktree_copy_unfilled_record_words::Ended;
+use crate::worktree_copying::worktree_copy_unfilled_record_words::UnfilledCopy;
 use std::path::Path;
 use std::path::PathBuf;
 

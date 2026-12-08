@@ -14,14 +14,16 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::{
-    Fixture,
+use super::support::decline_in_process_lfs_scan;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
     Observed,
-    decline_in_process_lfs_scan,
-    executable,
-    fixture,
-    git,
     observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     stderr_of,
 };

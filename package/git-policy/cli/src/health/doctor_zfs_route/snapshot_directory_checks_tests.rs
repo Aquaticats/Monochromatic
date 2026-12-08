@@ -35,12 +35,14 @@ use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckOutcome,
 };
-use crate::health::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts_datasets::{
+    DatasetBuilder,
+    dataset,
+};
+use crate::health::doctor_zfs_route::route_test_facts_names::{
     CHECKOUT,
     CHECKOUT_DATASET,
     CONTAINER_DATASET,
-    DatasetBuilder,
-    dataset,
 };
 use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
     DatasetFacts,
@@ -374,7 +376,7 @@ fn a_clone_names_the_container_its_value_comes_from() {
 /// so the builder and this check agree on what a healthy dataset is.
 #[test]
 fn the_healthy_datasets_carry_disabled() {
-    for facts in crate::health::doctor_zfs_route::route_test_facts::healthy_datasets() {
+    for facts in crate::health::doctor_zfs_route::route_test_facts_datasets::healthy_datasets() {
         if matches!(facts.role, DatasetRole::Clone) {
             continue;
         }

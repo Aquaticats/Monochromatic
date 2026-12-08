@@ -46,7 +46,7 @@ const WRAPPER_FOLDER = fileURLToPath(new URL('../../../git-policy/cli/', import.
  */
 const CHILD_CLASS_FILE = join(
   WRAPPER_FOLDER,
-  'src/native/push/child_class.rs',
+  'src/push/child_class.rs',
 );
 
 /**

@@ -22,100 +22,8 @@ use std::process::Output;
 
 /// The real Git 2.56.0 executable installed in the verification image.
 pub(crate) const REAL_GIT: &str = "/usr/bin/git";
-
-/// What:
-///  The Git-free half of the fixtures,
-///  named here so every `crate::testing::test_support::name` path stays the same.
-/// Why:
-///  These helpers name no program and no program variable,
-///  so they stand apart in `disposable_test_folders.rs`
-///  (the source layout plan's section "The test helpers split").
-///  A caller reaches them through this name exactly as it did before.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './disposable_test_folders';
-/// ```
-pub(crate) use super::disposable_test_folders::{
-    A_HIDDEN_PROGRAMS_UNLISTED_NAME,
-    QUIET_WINDOW,
-    age,
-    an_empty_process_table,
-    arm_watchdog,
-    fixture,
-    fixture_with_prefix,
-    remove,
-    saying_its_program_is,
-    spawn_owned_quiet,
-    track_for_this_thread,
-};
-
-/// What:
-///  The fixture lifecycle both this target and the binary controls run on,
-///  in one file both include by `#[path]` so a fix lands in both,
-///  which this folder's `mod.rs` declares because the Git-free half reaches it too.
-/// Why:
-///  The two targets each kept a copy of these helpers and the copies drifted apart
-/// (`doc/debt-ledger-2026-11-25.md`,
-///  item 11),
-/// so every helper of that lifecycle is written once in `fixture_support_shared_by_both_test_targets.rs`,
-///  and this name keeps the module path every caller already writes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // shared/fixture-support.ts
-/// ```
-pub(crate) use super::fixture_support_shared_by_both_test_targets;
-
-/// The shared helpers,
-/// named here so every `crate::testing::test_support::name` path stays the same.
-pub(crate) use super::fixture_support_shared_by_both_test_targets::{
-    FIXTURE_ROOT_VARIABLE,
-    fixture_root,
-    forbid_core_dumps,
-    restore_owner_access,
-    settle_fixture,
-    system_temporary_directories,
-    this_test_binary,
-};
-
-/// What:
-///  Whether a test process still runs inside one fixture's folder,
-///  named here so every `crate::testing::test_support::name` path stays the same.
-/// Why:
-///  A fixture that a process still works in cannot be removed,
-///  and the file that answers the question is `test_alive.rs`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { whileTestLives } from './test_alive';
-/// ```
-#[cfg(unix)]
-pub(crate) use super::test_alive::while_test_lives;
-
-/// What:
-///  The owner of every helper process a control starts,
-///  named here so every `crate::testing::test_support::name` path stays the same.
-///  The owner is a file of its own because the binary controls' crate and the candidate consumer's crate include it by
-///  path,
-///  and the library's test-only modules are invisible to them.
-/// Why:
-///  One shape starts such a helper,
-///  so one file decides when it dies.
-///  `own_group` is not named here:
-///  the library's own controls all start their helper through `spawn_owned`,
-///  and a target
-///  that starts one without it names the owner directly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { spawnOwned } from './test_process_owner';
-/// ```
-pub(crate) use super::test_process_owner::spawn_owned;
-
-/// The folder chooser and the runtime directory built to a length inside it,
-/// named here so every `crate::testing::test_support::name` path stays the same.
-pub(crate) use crate::testing::runtime_directory_folders::*;
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::fixture_support_shared_by_both_test_targets::fixture_root;
 
 /// What:
 ///  Shows each notice to a buffer and answers the words it wrote,
@@ -154,81 +62,38 @@ pub(crate) fn shown_notices(
 ///  (`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`),
 ///  and a control whose subject is what such a run does asks for it itself.
 #[path = "fixture_repository_makers.rs"]
-mod fixture_repository_makers;
-
-/// The fixture every control takes,
-/// and the fixture whose commit starts no automatic maintenance.
-pub(crate) use self::fixture_repository_makers::{
-    repository,
-    repository_without_automatic_maintenance,
-};
+pub(crate) mod fixture_repository_makers;
 
 /// The one writer of executable fixture files,
 /// shared with the binary-level controls.
 #[cfg(unix)]
 #[path = "fixture_git_commands.rs"]
 pub(crate) mod fixture_git_commands;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 
-/// Run real Git in a fixture with no system or global configuration and a fixed identity.
-pub(crate) use fixture_git_commands::{
-    FIXTURE_GIT_BOUND,
-    PIPE_GRACE,
-    QueryAnswer,
-    QueryEnding,
-    git,
-    git_output,
-    real_git_within,
-};
+/// The owner helper the shared writer starts its child through: a private `use`, not a re-export,
+/// so the file both crates compile reaches it as `super::spawn_owned`.
+use crate::testing::test_process_owner::spawn_owned;
 
 #[path = "fixture_executable.rs"]
-mod fixture_executable;
-
-#[cfg(unix)]
-pub(crate) use fixture_executable::executable;
+pub(crate) mod fixture_executable;
 
 /// The writer of a fixture file under a new inode,
 /// and the reading of whether two names reach one object,
 /// shared with the binary-level controls.
 #[cfg(unix)]
 #[path = "fixture_inode.rs"]
-mod fixture_inode;
-
-#[cfg(unix)]
-pub(crate) use fixture_inode::{
-    renew_inode,
-    the_same_object,
-};
+pub(crate) mod fixture_inode;
 
 /// The sinks a control reads a notice from,
 /// in a file of their own.
 #[path = "fixture_notice_sinks.rs"]
-mod fixture_notice_sinks;
-
-pub(crate) use self::fixture_notice_sinks::{
-    AStreamThatRefusesEveryByte,
-    ActionSink,
-    SharedSink,
-    standard_error_whose_writer_refuses_every_line,
-};
+pub(crate) mod fixture_notice_sinks;
 
 /// The bounds a control's wait and its timed step give up under,
 /// in a file of their own.
 #[path = "test_support_wait_bounds.rs"]
-mod test_support_wait_bounds;
-
-pub(crate) use test_support_wait_bounds::{
-    STILL_WORKING_WINDOW,
-    WAIT_LOOK_EVERY,
-    WaitingFor,
-    finished_within,
-    finished_within_at,
-    wait_until,
-    wait_until_for,
-};
-
-/// The variables that isolate a fixture's Git children and name its cache place,
-/// re-exported here so every `crate::testing::test_support::isolated_overlay` path stays the same.
-pub(crate) use crate::testing::fixture_environment_naming_a_cache_place::*;
+pub(crate) mod test_support_wait_bounds;
 
 /// What:
 ///  A transaction Git context running the real fixture Git with the isolating overlay.
@@ -414,7 +279,3 @@ pub(crate) fn leave_free(free: usize) -> Vec<std::fs::File> {
 /// Controls for the fixture helpers above.
 #[path = "test_support_tests.rs"]
 mod tests;
-
-/// The owner of a process that really started and was then killed,
-/// a fixture a control builds instead of waiting for a real crash.
-pub(crate) use crate::testing::test_support_dead_copy_owner::dead_copy_owner;

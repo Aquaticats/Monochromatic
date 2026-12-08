@@ -25,7 +25,6 @@ use crate::shadow::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
 use crate::shadow::shadow_init_attempts::note_init_attempt;
 use crate::transaction::transaction_git::{
     checked_from,
-    refused_by_the_system,
     run_git,
 };
 /// Process context,
@@ -37,6 +36,7 @@ use crate::transaction::transaction_git_request_and_reply_types::{
     GitOutput,
     GitRequest,
 };
+use crate::transaction::transaction_git_step_about_to_start::refused_by_the_system;
 /// Where Git's words go now that the `init` carries no `--quiet`.
 use crate::worktree::inner_git_words::record_words;
 /// `OsString` is owned operating-system text of raw bytes.

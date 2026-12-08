@@ -6,13 +6,13 @@
 use super::RouteGit;
 use crate::invocation::forwarding::NoChildRecorded;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    REAL_GIT,
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
 };
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStep,

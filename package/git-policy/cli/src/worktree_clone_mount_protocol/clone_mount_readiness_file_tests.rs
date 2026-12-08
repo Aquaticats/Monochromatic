@@ -19,7 +19,7 @@
 use super::{READINESS_DIRECTORY, READINESS_DIRECTORY_MODE, READINESS_NAME, ReadinessFile};
 use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::clone_mount_readiness_file_publish::{READINESS_STAGING_NAME, readiness_staging_name};
 use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::clone_mount_readiness_file_refusals::ReadinessFileRefusal;
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_mount_protocol::clone_mount_property_names::NONCE_HEX_DIGITS;
 use crate::worktree_clone_mount_protocol::clone_mount_readiness::{
     READINESS_MODE,
@@ -302,7 +302,7 @@ fn two_publishes_at_once_leave_one_whole_record() {
             scope.spawn(move || {
                 let _arrived: usize = shared.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 assert!(
-                    crate::testing::test_support::wait_until(&|| {
+                    crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
                         return shared.load(std::sync::atomic::Ordering::SeqCst) == writers;
                     }),
                     "both writers reached the gate before publishing"

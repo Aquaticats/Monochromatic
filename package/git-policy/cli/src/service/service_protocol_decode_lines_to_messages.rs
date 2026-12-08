@@ -26,6 +26,7 @@
 //! ```
 
 use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::foundation::wrapper_names_old_and_new::is_identity_byte;
 use crate::service::service_protocol_decode_the_words_of_a_refused_line::error_text;
 use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
@@ -39,7 +40,6 @@ use crate::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     ends_a_ref_name,
     field,
-    is_identity_byte,
     is_object_name,
     is_plain_path,
     is_scratch_path,
