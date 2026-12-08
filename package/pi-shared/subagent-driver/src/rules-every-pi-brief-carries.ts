@@ -31,6 +31,16 @@ export const NO_SYNTHETIC_HOST_LOAD: string =
     + 'full test runs; cap the test\'s own container (`--cpus` sized to the test) instead.';
 
 /**
+ The sentence every brief quotes about the memory a command may hold: a run's unit caps the memory and the swap its whole cgroup may
+ hold, the kernel kills the process that ran past both, the unit goes on, and the command's tool result says it was killed.
+
+ It is what tells a run's agent to bound every script and search it starts, and how to read the one that was killed: a `Killed` line
+ and exit status 137 in its tool result are the cap working, not the run failing.
+ */
+export const EVERY_SCRIPT_AND_SEARCH_IS_BOUNDED: string = 'Every script and search a round starts is bounded, and a command '
+  + 'killed for memory was holding more than the unit\'s cap; write a smaller one and go on.';
+
+/**
  Reads the rules file's path in one checkout.
 
  @param checkoutFolder - the top of the checkout the run works in

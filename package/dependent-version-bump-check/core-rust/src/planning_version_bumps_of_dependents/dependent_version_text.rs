@@ -35,11 +35,11 @@
 /// ```ts
 /// import { shape } from './dependent_version_manifest.ts';
 /// ```
-use crate::dependent_version::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
+use crate::planning_version_bumps_of_dependents::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
 /// The incumbent's shape-problem message for a manifest.
-use crate::dependent_version::dependent_version_manifest::shape;
+use crate::planning_version_bumps_of_dependents::dependent_version_manifest::shape;
 /// `JSON.stringify` quoting of the expected and new versions.
-use crate::dependent_version::dependent_version_release::json_quote_units;
+use crate::planning_version_bumps_of_dependents::dependent_version_release::json_quote_units;
 
 /// What:
 /// The raw spelling of the key this module looks for,
