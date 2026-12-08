@@ -231,6 +231,32 @@ which is why that tree's count fell from 53 to 49 when the subject of a sidecar 
 `child_watch_drop_time_measurement_tests.rs` and
 `child_watch_one_shot_through_pipes_tests.rs` follow a subject whose own name differs from theirs.
 
+## A library's manifest is read too
+
+The round
+`git-policy-cli-the-splits-round-5-reads-every-dependency-a-lifted-librarys-manifest-declares-under-any-name`
+adds a second reading beside the paths,
+which the page
+`package/git-policy/cli/doc/round-five-counts-a-library-s-files-where-they-stand-2026-12-08.md`
+holds in its section "A lifted library's manifest is read":
+a lifted library's manifest is read,
+and a dependency entry whose package is the program's,
+or a library the plan's order puts below the library's own,
+is one use.
+It is counted under a fifth beginning the line prints,
+`a manifest entry::`,
+whose count stands only when the reading counted one,
+and it is named by the manifest's path, the table and the entry's key.
+
+The reason is the one this page's account of a path cannot reach:
+`extern crate monochromatic_git_policy_cli as program;` with `use program::a::B;`,
+a bare `use monochromatic_git_policy_cli;`,
+and a manifest that renames the dependency as `program = { package = "monochromatic-git-policy-cli", path = "..." }`
+all leave a file writing `program::a::B`,
+which begins with no crate name the plan knows.
+So every alias needs the manifest to name the package first,
+and the manifest is what the reading asks.
+
 ## What it does not read
 
 - A path a text says in its words rather than in its code:
@@ -349,3 +375,13 @@ which read as they do on `main`.
 
 The case that read a list of lifted libraries the reading cannot read is `main`'s own case,
 in the merged round's file.
+
+The manifest reading's twelve cases stand in
+`bin/the-crate-split-rounds-left-round-five-reads-a-lifted-librarys-manifest.unit.test.ts`,
+and nine of them read red by name against the reading `main` holds at
+`fa5b401da725a17227e5e58876188c5d6949b11d`,
+each from a failed assertion on `reading.done`;
+the three that read green there are the two positive controls
+(a library the order puts above the library's own, and a crate whose name only begins with the program's)
+and the package folder with sources and no manifest,
+which reads as it did before.
