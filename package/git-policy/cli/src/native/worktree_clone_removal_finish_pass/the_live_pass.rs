@@ -19,6 +19,7 @@
 //! const lines = finishTheRemovalPlansLive(commonDir);
 //! ```
 
+use crate::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
 use crate::worktree_clone_removal_finish_pass::pass_over_the_plans::finish_the_removal_plans;
@@ -29,7 +30,6 @@ use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
     ThePlansFolder,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_settle::TheLiveSettle;
-use crate::zfs_compatibility_gate::gate_verdict::LiveGate;
 use std::path::{
     Path,
     PathBuf,

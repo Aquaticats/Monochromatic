@@ -75,6 +75,8 @@ const crateEntryNames = {
     'SPEC.md',
     'clippy.toml',
     'e2e',
+    // `source_guard/the_zfs_compatibility_gate_folder_is_gone_tests.rs` reads this folder at run time, and a machine
+    // given the sources without it fails that control with "could not be read" where a checkout holds the path.
     'layout-allow-list',
     'layout-placement',
     'src/native',

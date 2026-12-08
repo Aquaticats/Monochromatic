@@ -1,16 +1,23 @@
 /**
- The planted controls of the crate split's thirteen round predicates: one fixture tree every round reads done from, and
- one fault planted in a copy of it for each round, which that round must not read done through.
+ The planted controls of the crate split's thirteen round predicates: one fixture tree every round reads done from, one
+ fault planted in a copy of it for each round, and one more for each of the five places a later round closed, which the
+ rounds it names must not read done through.
 
  A predicate proved only by this checkout is proved by nothing: the tree changes under it every day, and a predicate that
- cannot be shown red could be a predicate that only ever prints done. So each of the thirteen reads the same fixture twice,
- once untouched and once with the one thing it is about broken, and the fault is planted in a temporary folder of this
- test's own (`AGENTS.md` rule `THR`).
+ cannot be shown red could be a predicate that only ever prints done. So each round reads the same fixture twice, once
+ untouched and once with the one thing it is about broken, and the fault is planted in a temporary folder of this test's
+ own (`AGENTS.md` rule `THR`).
+
+ The copies the closes read are these: a sidecar nothing in its folder names, which the move must not treat as a file it
+ followed; a program file under a folder of the right name in the wrong group; an old index file in a folder the move has
+ emptied; and the list of lifted libraries that names no library, is not JSON, or is missing. Each of those turned a line
+ green before the round that closed it, so its case here fails by name on that code.
  */
 import {
   cp,
   mkdir,
   mkdtempDisposable,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -84,6 +91,50 @@ const PLACED_LIBRARY_FOLDER = 'running_jobs_side_by_side';
 const PLACED_PROGRAM_FOLDER = 'reading_the_command';
 
 /**
+ The group the fixture's program folder stands under, which the placement data names for it.
+
+ The program's folders stand in group folders one level deep, and a file under the right folder name in another group is
+ one the whole path catches and a comparison of the last folder name does not.
+ */
+const PROGRAM_GROUP = 'understanding_the_git_command_you_typed';
+
+/**
+ The second group the placement data names, which is where the fault of the wrong group plants a file.
+ */
+const OTHER_PROGRAM_GROUP = 'running_every_check_in_order';
+
+/**
+ The folder the fixture's checks live in, which stands under the second group.
+ */
+const CHECK_FOLDER = 'guarding_the_tree';
+
+/**
+ The folder the placement data names no group for, which is where the fixture keeps a program file the line's group
+ sentence counts.
+ */
+const UNGROUPED_FOLDER = 'repairing_installed_packages';
+
+/**
+ The program's test target, whose name ends in `_tests.rs` and which the fixture's manifest names by its path.
+ */
+const TEST_TARGET_FILE = 'a_test_target_tests.rs';
+
+/**
+ The sidecar the test target declares, which follows the target where the program's manifest names it.
+ */
+const TEST_TARGET_SIDECAR = 'a_test_target_control_tests.rs';
+
+/**
+ The test target's path under the crate's `src` folder, which the fixture's file and its manifest both name.
+ */
+const TEST_TARGET_PATH = `${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/${TEST_TARGET_FILE}`;
+
+/**
+ The paths the fixture's manifest names as its test targets.
+ */
+const FIXTURE_TEST_TARGETS: readonly string[] = [`src/${TEST_TARGET_PATH}`,];
+
+/**
  The library of test helpers step 9 lifts, which the plan names `disposable-test-folders`.
  */
 const TEST_FOLDERS_LIBRARY = 'disposable-test-folders';
@@ -111,26 +162,58 @@ const FIXTURE_CONFIGURATION = `[
 `;
 
 /**
- The plan's placement data as a fixture holds it: every crate the split names, and a source folder the move has already
- emptied, so round 7 reads the table without reading a folder that stands.
+ The placement rows the fixture's data holds: every crate the split names, the program's files under a group and in a
+ folder the data does not group, and a library's file under its own crate.
+ */
+const FIXTURE_PLACEMENT_ROWS: Readonly<Record<string, readonly [string, string, string]>> = {
+  shared: [FIXTURE_LIBRARY, PLACED_LIBRARY_FOLDER, 'shared',],
+  one_module: ['cli', PLACED_PROGRAM_FOLDER, 'one_module',],
+  another_module: ['cli', CHECK_FOLDER, 'another_module',],
+  every_test_wait_is_bounded: ['cli', CHECK_FOLDER, 'every_test_wait_is_bounded',],
+  fix_a_package: ['cli', UNGROUPED_FOLDER, 'fix_a_package',],
+  text_of_a_line: ['text-time-and-log-line-formats', 'formatting_a_line', 'text_of_a_line',],
+  version_of_a_dependency: ['dependent-version-bump-check', 'reading_a_version', 'version_of_a_dependency',],
+  relinking_a_package: ['fix-packages-after-copying-a-folder', 'relinking_a_package', 'relinking_a_package',],
+  free_space_on_a_disk: ['linux-file-and-disk-calls', 'reading_a_disk', 'free_space_on_a_disk',],
+  saving_a_file: ['safe-file-saving', 'saving_a_file', 'saving_a_file',],
+  starting_a_program: ['starting-and-watching-programs', 'starting_a_program', 'starting_a_program',],
+  asking_the_manager: ['talking-to-the-systemd-user-manager', 'asking_the_manager', 'asking_the_manager',],
+};
+
+/**
+ The groups the fixture's data names, which put the program's folders in group folders one level deep.
+ */
+const FIXTURE_GROUPS: Readonly<Record<string, readonly string[]>> = {
+  [PROGRAM_GROUP]: [
+    PLACED_PROGRAM_FOLDER,
+    'the_words_meant_for_this_wrapper',
+  ],
+  [OTHER_PROGRAM_GROUP]: [
+    CHECK_FOLDER,
+    'checking_the_tree',
+  ],
+};
+
+/**
+ The plan's placement data as a fixture holds it: the rows above, the group map that puts a program folder under its
+ group, and a source folder the move has already emptied, so round 7 reads the table without reading a folder that
+ stands.
  */
 const FIXTURE_PLACEMENTS = `${JSON.stringify(
   {
     after_the_reformat: {
-      placements: {
-        shared: [FIXTURE_LIBRARY, PLACED_LIBRARY_FOLDER, 'shared',],
-        one_module: ['cli', PLACED_PROGRAM_FOLDER, 'one_module',],
-        every_test_wait_is_bounded_tests: ['cli', 'guarding_the_tree', 'every_test_wait_is_bounded_tests',],
-        text_of_a_line: ['text-time-and-log-line-formats', 'formatting_a_line', 'text_of_a_line',],
-        version_of_a_dependency: ['dependent-version-bump-check', 'reading_a_version', 'version_of_a_dependency',],
-        relinking_a_package: ['fix-packages-after-copying-a-folder', 'relinking_a_package', 'relinking_a_package',],
-        free_space_on_a_disk: ['linux-file-and-disk-calls', 'reading_a_disk', 'free_space_on_a_disk',],
-        saving_a_file: ['safe-file-saving', 'saving_a_file', 'saving_a_file',],
-        starting_a_program: ['starting-and-watching-programs', 'starting_a_program', 'starting_a_program',],
-        asking_the_manager: ['talking-to-the-systemd-user-manager', 'asking_the_manager', 'asking_the_manager',],
-      },
+      placements: FIXTURE_PLACEMENT_ROWS,
       folder_placement: {
         'native/already_moved': [{ target: 'cli/later', files: 1, },],
+      },
+    },
+    after_adopted_crates: {
+      program_groups: {
+        entries: {
+          [PROGRAM_GROUP]: PROGRAM_GROUP,
+          [OTHER_PROGRAM_GROUP]: OTHER_PROGRAM_GROUP,
+        },
+        groups: FIXTURE_GROUPS,
       },
     },
   },
@@ -231,7 +314,9 @@ pub fn is_space(byte: &u8) -> bool {
 `;
 
 /**
- The fixture's source the plan places in the program crate, which round 6 and round 8 plant their faults in.
+ The fixture's source the plan places in the program crate, which round 6 and round 8 plant their faults in, and which
+ names its sidecar the way the plan says a sidecar is named: "The `#[path = "..."]` line in the subject is the only place
+ that names it."
  */
 const FIXTURE_PROGRAM_SOURCE = `//! A module the plan places in the program crate.
 
@@ -240,15 +325,89 @@ pub const ONE: u8 = 1;
 
 /// A call the program makes.
 pub fn thing() {}
+
+/// The controls of this module, named here because a sidecar follows its subject.
+#[path = "one_module_tests.rs"]
+mod one_module_tests;
 `;
 
 /**
- The fixture's wait guard, whose presence is what makes round 12's empty ledger a reading.
+ The fixture's sidecar beside the program module, which follows the subject that names it.
  */
-const FIXTURE_WAIT_GUARD = `//! The guard that reads the ledger of child waits given no bound.
+const FIXTURE_PROGRAM_SIDECAR = `//! The controls of the one module.
+
+/// One control of the program module.
+pub fn it_reads_one() {}
+`;
+
+/**
+ The fixture's new index file, which the move writes in a folder whose files stand in place, so it is no old index file
+ the move left behind.
+ */
+const FIXTURE_NEW_INDEX_FILE = `//! The index file of this folder, which the move wrote here.
+
+pub mod one_module;
+`;
+
+/**
+ The fixture's second program module, which round 2's fault grows past the line budget.
+ */
+const FIXTURE_ANOTHER_MODULE = `//! A second module the plan places in the check folder.
+
+/// One number this module names.
+pub const ANOTHER: u8 = 1;
+`;
+
+/**
+ The fixture's module in a program folder the placement data gives no group, which stands directly under the crate's
+ `src`.
+ */
+const FIXTURE_UNGROUPED_MODULE = `//! A module the plan places in a folder the data names no group for.
+
+/// One number this module names.
+pub const FIXED: u8 = 1;
+`;
+
+/**
+ The fixture's test target, which the program's manifest names, whose name ends in `_tests.rs`, and which names its own
+ sidecar with the `#[path]` line the plan gives a sidecar.
+ */
+const FIXTURE_TEST_TARGET = `//! The program's test target, which the manifest names by its path.
+
+/// The controls of the test target itself.
+#[path = "${TEST_TARGET_SIDECAR}"]
+mod a_test_target_control_tests;
+`;
+
+/**
+ The sidecar the fixture's test target declares, which follows the target.
+ */
+const FIXTURE_TEST_TARGET_SIDECAR = `//! The controls of the test target.
+
+/// One control of the target.
+pub fn it_runs_a_command() {}
+`;
+
+/**
+ The fixture's subject of the wait guard, whose presence is what makes round 12's empty ledger a reading, and which names
+ the guard with the `#[path]` line the plan gives a sidecar.
+ */
+const FIXTURE_WAIT_GUARD_SUBJECT = `//! The guard that reads the ledger of child waits given no bound.
 
 /// One number the guard names.
 pub const GUARD: u8 = 1;
+
+#[path = "every_test_wait_is_bounded_tests.rs"]
+mod every_test_wait_is_bounded_tests;
+`;
+
+/**
+ The fixture's wait guard, which follows the subject beside it.
+ */
+const FIXTURE_WAIT_GUARD = `//! The controls of the wait guard.
+
+/// One control of the ledger's reader.
+pub fn it_reads_the_ledger() {}
 `;
 
 /**
@@ -262,10 +421,9 @@ version = "0.0.0"
 name = "monochromatic-git-policy-cli"
 path = "src/main.rs"
 
-[[test]]
-name = "native_binary"
-path = "tests/native_binary.rs"
-
+${FIXTURE_TEST_TARGETS.map(function testTarget(path, index) {
+  return `[[test]]\nname = "test_target_${String(index,)}"\npath = "${path}"\n`;
+},).join('\n',)}
 [dependencies]
 serde = "1"
 
@@ -351,16 +509,44 @@ function fixtureFiles(): readonly FixtureFile[] {
       text: FIXTURE_SHARED_SOURCE,
     },
     {
-      path: `package/git-policy/cli/src/${PLACED_PROGRAM_FOLDER}/one_module.rs`,
+      path: `package/git-policy/cli/src/${PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/one_module.rs`,
       text: FIXTURE_PROGRAM_SOURCE,
     },
     {
-      path: 'package/git-policy/cli/src/source_guard/every_test_wait_is_bounded_tests.rs',
+      path: `package/git-policy/cli/src/${PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/one_module_tests.rs`,
+      text: FIXTURE_PROGRAM_SIDECAR,
+    },
+    {
+      path: `package/git-policy/cli/src/${PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/mod.rs`,
+      text: FIXTURE_NEW_INDEX_FILE,
+    },
+    {
+      path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/every_test_wait_is_bounded.rs`,
+      text: FIXTURE_WAIT_GUARD_SUBJECT,
+    },
+    {
+      path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/every_test_wait_is_bounded_tests.rs`,
       text: FIXTURE_WAIT_GUARD,
     },
     {
-      path: 'package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt',
+      path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/test_waits_not_yet_bounded.txt`,
       text: FIXTURE_WAIT_LEDGER,
+    },
+    {
+      path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/another_module.rs`,
+      text: FIXTURE_ANOTHER_MODULE,
+    },
+    {
+      path: `package/git-policy/cli/src/${TEST_TARGET_PATH}`,
+      text: FIXTURE_TEST_TARGET,
+    },
+    {
+      path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/${TEST_TARGET_SIDECAR}`,
+      text: FIXTURE_TEST_TARGET_SIDECAR,
+    },
+    {
+      path: `package/git-policy/cli/src/${UNGROUPED_FOLDER}/fix_a_package.rs`,
+      text: FIXTURE_UNGROUPED_MODULE,
     },
     {
       path: `package/${TEST_FOLDERS_LIBRARY}/core-rust/Cargo.toml`,
@@ -369,6 +555,59 @@ function fixtureFiles(): readonly FixtureFile[] {
     ...libraryManifests,
   ];
 }
+
+/**
+ The fixture's sidecars, which are the files whose names end in `_tests.rs`.
+ */
+const FIXTURE_SIDECARS: readonly string[] = fixtureFiles()
+  .map(function pathOf(file) {
+    return file.path;
+  },)
+  .filter(function isSidecar(path) {
+    return path.endsWith('_tests.rs',);
+  },);
+
+/**
+ The fixture's old index files, which are the `mod.rs` files of its folders.
+ */
+const FIXTURE_OLD_INDEX_FILES: readonly string[] = fixtureFiles()
+  .map(function pathOf(file) {
+    return file.path;
+  },)
+  .filter(function isOldIndex(path) {
+    return path.endsWith('/mod.rs',);
+  },);
+
+/**
+ The program target folders the placement data gives no group, which the line's sentence counts.
+ */
+const FIXTURE_UNGROUPED_FOLDERS: readonly string[] = [...new Set(Object.values(FIXTURE_PLACEMENT_ROWS,)
+  .filter(function isProgram(row) {
+    return row[0] === 'cli';
+  },)
+  .map(function folderOf(row) {
+    return row[1];
+  },),),]
+  .filter(function ungrouped(folder) {
+    return !Object.values(FIXTURE_GROUPS,)
+      .some(function holds(children) {
+        return children.includes(folder,);
+      },);
+  },);
+
+/**
+ The program target folders the placement data puts under a group, which the line's sentence counts beside the others.
+ */
+const FIXTURE_GROUPED_FOLDERS: readonly string[] = [...new Set(Object.values(FIXTURE_PLACEMENT_ROWS,)
+  .filter(function isProgram(row) {
+    return row[0] === 'cli';
+  },)
+  .map(function folderOf(row) {
+    return row[1];
+  },),),]
+  .filter(function grouped(folder) {
+    return !FIXTURE_UNGROUPED_FOLDERS.includes(folder,);
+  },);
 
 /**
  A temporary folder of this test's own, under the place every agent run keeps its scratch.
@@ -552,7 +791,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: 'package/git-policy/cli/src/over_the_budget_tests.rs',
+        path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/another_module.rs`,
         text: overTheBudget(),
       },);
     },
@@ -612,7 +851,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: `package/git-policy/cli/src/${PLACED_PROGRAM_FOLDER}/one_module.rs`,
+        path: `package/git-policy/cli/src/${PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/one_module.rs`,
         text: `${FIXTURE_PROGRAM_SOURCE}\npub use crate::one_module::thing;\n`,
       },);
     },
@@ -636,7 +875,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: `package/git-policy/cli/src/${PLACED_PROGRAM_FOLDER}/one_module.rs`,
+        path: `package/git-policy/cli/src/${PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/one_module.rs`,
         text: `${FIXTURE_PROGRAM_SOURCE}\npub fn is_space(byte: &u8) -> bool {\n    return *byte == b' ';\n}\n`,
       },);
     },
@@ -684,7 +923,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: 'package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt',
+        path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/test_waits_not_yet_bounded.txt`,
         text: `${FIXTURE_WAIT_LEDGER}one_module.rs|thing|wait_with_output|the round that mends it has not run\n`,
       },);
     },
@@ -699,6 +938,113 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
         path: 'package/git-policy/cli/Cargo.toml',
         text: `${FIXTURE_PROGRAM_MANIFEST}${dependencyOn({ library: FIXTURE_LIBRARY, },)}`,
       },);
+    },
+  },
+];
+
+/**
+ The faults the five places a later round closed are planted against, each in the fixture tree above.
+
+ Every one of them is a state the reading before that round found nothing to say about: a sidecar it skipped, a file whose
+ last folder name was right under a group that was not, an old index file it left out of its count, and a list of lifted
+ libraries it did not read. A line that still reads done through one is the defect that round closed.
+ */
+const CLOSED_GAPS: readonly PlantedFault[] = [
+  {
+    round: 7,
+    breaks: 'a sidecar stands where no file of its folder names a subject for it',
+    red: [7,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: `package/git-policy/cli/src/${UNGROUPED_FOLDER}/a_sidecar_no_file_names_tests.rs`,
+        text: '//! A sidecar no subject of its folder names.\n\n/// One control.\npub fn it_names_no_subject() {}\n',
+      },);
+    },
+  },
+  {
+    round: 7,
+    breaks: 'a sidecar stands beside a test target that no line of its folder names',
+    red: [7,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/a_sidecar_beside_a_target_tests.rs`,
+        text: '//! A sidecar beside the test target, which nothing there names.\n',
+      },);
+    },
+  },
+  {
+    round: 7,
+    breaks: 'a program file stands under a folder of the right name in the wrong group',
+    red: [7,],
+    async plant(root) {
+      await rm(join(
+        root,
+        'package/git-policy/cli/src',
+        PROGRAM_GROUP,
+        PLACED_PROGRAM_FOLDER,
+        'one_module.rs',
+      ),);
+      await writeFixtureFile({
+        root,
+        path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/one_module.rs`,
+        text: FIXTURE_PROGRAM_SOURCE,
+      },);
+    },
+  },
+  {
+    round: 7,
+    breaks: 'an old index file stands in a folder the move has emptied',
+    red: [7,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: 'package/git-policy/cli/src/a_folder_the_move_emptied/mod.rs',
+        text: FIXTURE_NEW_INDEX_FILE,
+      },);
+    },
+  },
+  {
+    round: 10,
+    breaks: 'the list of lifted libraries names no lifted library',
+    red: [5, 10, 11, 13,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json',
+        text: `${JSON.stringify(
+          {
+            'lifted, in the order of the lifts': [],
+            'folded into the program': [],
+          },
+          undefined,
+          2,
+        )}\n`,
+      },);
+    },
+  },
+  {
+    round: 11,
+    breaks: 'the list of lifted libraries is not JSON',
+    red: [5, 10, 11, 13,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json',
+        text: '{"lifted, in the order of the lifts": [}\n',
+      },);
+    },
+  },
+  {
+    round: 13,
+    breaks: 'the list of lifted libraries is missing',
+    red: [5, 10, 11, 13,],
+    async plant(root) {
+      await rm(join(
+        root,
+        'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json',
+      ),);
     },
   },
 ];
@@ -836,6 +1182,55 @@ async function readRounds(root: string,): ReturnType<typeof readEveryRound> {
 }
 
 /**
+ Write one stand-in linter into a copy of the baseline, which a case about round 2 runs instead of the repository linter.
+
+ @param root - the copy's root
+
+ @param text - the stand-in's whole program
+
+ @example
+ ```ts
+ await plantStandIn({ root, text: STAND_IN_LINTER_THAT_ANSWERS_NOTHING });
+ ```
+ */
+async function plantStandIn({
+  root,
+  text,
+}: {
+  readonly root: string;
+  readonly text: string;
+},): Promise<void> {
+  await writeFixtureFile({
+    root,
+    path: STAND_IN_LINTER,
+    text,
+    mode: 0o755,
+  },);
+}
+
+/**
+ Read the thirteen rounds of one copy of the baseline with a stand-in linter in place of the repository linter.
+
+ @param root - the copy's root
+
+ @returns the thirteen readings
+
+ @example
+ ```ts
+ const readings = await withPlantedTree({ name: 'split-left-linter-silent-', read: readWithStandIn });
+ ```
+ */
+async function readWithStandIn(root: string,): ReturnType<typeof readEveryRound> {
+  return await readEveryRound({
+    root,
+    lintProgram: join(
+      root,
+      STAND_IN_LINTER,
+    ),
+  },);
+}
+
+/**
  Start the command the task runs, pointed at one copy of the tree, and answer what it printed and how it ended.
 
  @param root - the copy's root
@@ -914,22 +1309,12 @@ await describe({
         const readings = await withPlantedTree({
           name: 'split-left-linter-answers-',
           plant: async function standIn(root) {
-            await writeFixtureFile({
+            await plantStandIn({
               root,
-              path: STAND_IN_LINTER,
               text: STAND_IN_LINTER_THAT_ANSWERS,
-              mode: 0o755,
             },);
           },
-          read: async function rounds(root) {
-            return await readEveryRound({
-              root,
-              lintProgram: join(
-                root,
-                STAND_IN_LINTER,
-              ),
-            },);
-          },
+          read: readWithStandIn,
         },);
         expect(notDone(readings,),).toEqual([],);
         expect(readings[1]?.reason,).toContain('it exited 2 with 1 finding of every rule',);
@@ -946,22 +1331,12 @@ await describe({
         const readings = await withPlantedTree({
           name: 'split-left-linter-silent-',
           plant: async function standIn(root) {
-            await writeFixtureFile({
+            await plantStandIn({
               root,
-              path: STAND_IN_LINTER,
               text: STAND_IN_LINTER_THAT_ANSWERS_NOTHING,
-              mode: 0o755,
             },);
           },
-          read: async function rounds(root) {
-            return await readEveryRound({
-              root,
-              lintProgram: join(
-                root,
-                STAND_IN_LINTER,
-              ),
-            },);
-          },
+          read: readWithStandIn,
         },);
         expect(notDone(readings,),).toEqual([2,],);
         expect(readings[1]?.done,).toBe(false,);
@@ -1001,6 +1376,146 @@ await describe({
     },),
 
     //endregion One planted fault per round
+
+    //region The five places a later round closed
+
+    ...CLOSED_GAPS.map(function caseOf(fault) {
+      return it({
+        name: `round ${String(fault.round,)} does not read done when ${fault.breaks}`,
+        timeout: CASE_TIMEOUT_MS,
+        async fn() {
+          /**
+           The readings of a copy this case planted the fault in.
+           */
+          const readings = await withPlantedTree({
+            name: `split-left-closed-gap-${String(fault.round,)}-`,
+            plant: fault.plant,
+            read: readRounds,
+          },);
+          expect(notDone(readings,),).toEqual([...fault.red,],);
+          expect(readings[fault.round - 1]?.done,).toBe(false,);
+          expect(readings[fault.round - 1]?.reason.length,).toBeGreaterThan(0,);
+        },
+      },);
+    },),
+
+    it({
+      name: 'round 7 counts the sidecars it read, those standing elsewhere and the old index files it found',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The readings of an untouched copy, whose sidecars follow the subjects beside them and whose old index file
+         stands in a folder that holds a file in place.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-sidecar-counts-',
+          read: readRounds,
+        },);
+        /**
+         The line round 7 printed, which names both counts.
+         */
+        const reason = readings[6]?.reason
+          ?? '';
+        expect(reason,).toContain(`${String(FIXTURE_SIDECARS.length,)} sidecars were read`,);
+        expect(reason,).toContain(`${String(FIXTURE_OLD_INDEX_FILES.length,)} old index files were read`,);
+        expect(reason,).toContain('none stands in a folder the move has emptied',);
+      },
+    },),
+
+    it({
+      name: 'round 7 says how many target folders of the program the placement data does not group',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The readings of an untouched copy, one of whose program folders the data gives no group.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-group-counts-',
+          read: readRounds,
+        },);
+        /**
+         The line round 7 printed, which names both group counts.
+         */
+        const reason = readings[6]?.reason
+          ?? '';
+        expect(reason,).toContain(`gives a group to ${String(FIXTURE_GROUPED_FOLDERS.length,)} target folders`,);
+        expect(reason,).toContain(`names none for ${String(FIXTURE_UNGROUPED_FOLDERS.length,)}`,);
+      },
+    },),
+
+    it({
+      name: 'the command prints all thirteen lines and exits nonzero when the list of lifted libraries is not JSON',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The case that breaks the list, whose plant this case runs the whole command through.
+         */
+        const broken = CLOSED_GAPS.find(function isTheBrokenList(planted) {
+          return planted.breaks === 'the list of lifted libraries is not JSON';
+        },);
+        expect(broken,).toBeDefined();
+        if (broken === undefined)
+          throw new Error('the case that breaks the list of lifted libraries is not in the list',);
+        /**
+         What the command answered for a copy whose list of lifted libraries is not JSON.
+         */
+        const outcome = await withPlantedTree({
+          name: 'split-left-command-broken-list-',
+          plant: broken.plant,
+          read: runTheCommand,
+        },);
+        /**
+         The command's output's lines, blank ones left out.
+         */
+        const lines = outcome.stdout.split('\n',)
+          .map(function trimmed(line) {
+            return line.trim();
+          },)
+          .filter(function isLine(line) {
+            return line !== '';
+          },);
+        expect(outcome.status,).not.toBe(0,);
+        expect(lines,).toHaveLength(14,);
+        for (let round = 1; round <= 13; round += 1)
+          expect(lines[round - 1],).toContain(`round ${String(round,)} `,);
+        /**
+         Round 11's line, which says the list's refusal rather than that a predicate threw.
+         */
+        const eleventh = lines[10] ?? '';
+        expect(eleventh,).toContain('round 11 split-lift-<library>: not done',);
+        expect(eleventh,).toContain('is not valid JSON',);
+      },
+    },),
+
+    it({
+      name: 'round 2 says the count is unknown when the linter itself failed, and never that no file is over the budget',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The thirteen readings of a fixture whose linter could read nothing.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-linter-reason-',
+          plant: async function standIn(root) {
+            await plantStandIn({
+              root,
+              text: STAND_IN_LINTER_THAT_ANSWERS_NOTHING,
+            },);
+          },
+          read: readWithStandIn,
+        },);
+        /**
+         The line round 2 printed, whose first clause is about the linter and not about the tree.
+         */
+        const reason = readings[1]?.reason
+          ?? '';
+        expect(readings[1]?.done,).toBe(false,);
+        expect(reason,).not.toContain('reports no file over the budget',);
+        expect(reason,).toContain('no count of the files over the code-line budget is known',);
+      },
+    },),
+
+    //endregion The five places a later round closed
 
     //region The command a person runs
 
