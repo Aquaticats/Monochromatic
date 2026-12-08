@@ -279,7 +279,6 @@ missing-link src/native/repo_read -> src/native/commit
 missing-link src/native/repo_read -> src/native/conflict
 missing-link src/native/repo_read -> src/native/foundation
 missing-link src/native/repo_read -> src/native/index
-missing-link src/native/repo_read -> src/native/landing
 missing-link src/native/repo_read -> src/native/process
 missing-link src/native/repo_read -> src/native/push
 missing-link src/native/repo_read -> src/native/service
@@ -712,7 +711,6 @@ uses src/native/repo_read -> src/native/foundation
 uses src/native/repo_read -> src/native/health
 uses src/native/repo_read -> src/native/index
 uses src/native/repo_read -> src/native/invocation
-uses src/native/repo_read -> src/native/landing
 uses src/native/repo_read -> src/native/process
 uses src/native/repo_read -> src/native/push
 uses src/native/repo_read -> src/native/service
