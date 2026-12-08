@@ -12,6 +12,11 @@ stands in the plan's section whose title begins "Round 9's real size:":
 that section is in `doc/planning/cli-git-source-layout-target-tree.md`.
 The two rules it serves are `AGENTS.md` `LYF` and `LYL`.
 
+Every path this page gives is written from the crate's `src` folder.
+The `native/` level left that folder in `9741d0e94d` (2026-12-08T06:06:18-05:00),
+so a path written `foundation/...` here stands at `src/foundation/...` now and stood at
+`src/native/foundation/...` before that merge.
+
 ## The loop, and the use that ends it
 
 The reading of `main` at `9fcaf690cb`,
@@ -49,6 +54,12 @@ so it keeps its home.
 The fold read it once,
 at `foundation/earlier_names_folded_into_current.rs:241`,
 to tell the look at the earlier program which journals belong to this worktree.
+
+The fold now spells that folder shape a second time,
+in `earlier_journals_folder` beside `FoldSurroundings`,
+and one control in `landing/earlier_batches_settled_on_request_tests.rs`
+holds its answer to `earlier_journals_in_state(state, instance).shared`,
+so the two spellings cannot drift apart unread.
 
 ## The change
 
@@ -95,6 +106,13 @@ each run kept as a log in the round's scratch folder.
 
 ## What this round did not do
 
+- The plan names a move this round does not make:
+  `doc/planning/cli-git-source-layout-target-tree.md` gives
+  `earlier_journals_in_state` and `EarlierJournals` to `wrapper_names_old_and_new`
+  (its section "What the scan found,
+  and the named changes it needs"),
+  and the coordinating session ruled that the move stays unmade,
+  because the control above makes the second spelling safe.
 - No file is added,
   so the placement data takes no row,
   and no rule of it was changed.
