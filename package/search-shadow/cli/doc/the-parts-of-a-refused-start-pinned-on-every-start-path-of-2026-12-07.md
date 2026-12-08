@@ -94,9 +94,6 @@ the four shadow crates print this of a refused start:
 - What each of the other three prints is its own README's account,
   which this page no longer gives (see the note below).
 
-The README and the doc of `exit_status_part` say that now,
-where both claimed one reading served every shadow.
-
 #### A note of 2026-12-07T23:03:33-05:00: the sibling accounts are removed from this section
 
 This section,
@@ -122,7 +119,9 @@ Each of the three says what its own refused start prints in its own README:
 `package/mpm-shadow/cli/README.md`.
 What this crate prints is above,
 unchanged.
-The README and the doc of `exit_status_part` now say this crate's parts alone and name those three pages,
+Before this round the README and the doc of `exit_status_part` said that one reading served every shadow,
+which is the claim M3 answered and M-1 mended;
+both now say this crate's parts alone and name those three pages,
 and `tests/no_document_of_this_crate_says_what_a_sibling_shadow_prints.rs`
 fails on a document of this crate that says what another shadow prints.
 
