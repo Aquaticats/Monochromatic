@@ -31,10 +31,10 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::ignored_file_message;
 /// The record of every decision,
 /// and the facts a record may carry.
-use crate::conflict::discard_audit_record::AuditOutcome;
-use crate::conflict::discard_audit::record_audit_with_facts;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_record::AuditOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit::record_audit_with_facts;
 /// The named facts a record of an exemption carries.
-use crate::conflict::discard_audit_facts::AuditFact;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_facts::AuditFact;
 /// The engine's findings and outcomes and the rejection every refusal shares.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives;

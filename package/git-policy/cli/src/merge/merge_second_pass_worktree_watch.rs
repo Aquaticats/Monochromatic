@@ -17,7 +17,7 @@
 //! const conflicts = conflictsOfIndex(entriesAfter, created); // [{ path, base, ours, theirs }]
 //! ```
 
-use crate::conflict::conflict_side_state::conflicted_paths;
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::operation_in_progress::conflicted_paths;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::invocation::child_environment::environment_value;
 use crate::lock::index_writer_forward::CoordinatedForward;

@@ -54,7 +54,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 // The answer is the shared one: `is_nul_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
-use crate::conflict::discard_audit_facts::AuditFact;
 use crate::health::hooks_path_values::{
     path_answer,
     without_trailing_newlines,
@@ -65,6 +64,7 @@ use crate::repo_read::git_metadata::{
     run_metadata_git_within,
 };
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_facts::AuditFact;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `OsString`/`OsStr` are owned/borrowed operating-system text of raw bytes,
 ///  and `Path`/`PathBuf` owned/borrowed paths.

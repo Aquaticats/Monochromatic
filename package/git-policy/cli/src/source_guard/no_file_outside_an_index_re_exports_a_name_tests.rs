@@ -40,7 +40,7 @@
 //!  because a body compiles or not by its file's own gate
 //!  (`binary/binary_tests.rs` holds six of the executable's target's statements that way);
 //!  a statement whose names come from a module written inside the same file re-exports nothing of another file,
-//!  so `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` are right to write one;
+//!  so `saving_copies_of_what_a_command_would_throw_away/discarded_store.rs` and `worktree/worktree_ladder.rs` are right to write one;
 //!  and a `pub use` inside a string, raw-string or character literal is no statement at all,
 //!  so no line of a fixture is ever read.
 //!  What a file would have to look like to be missed:
@@ -159,7 +159,7 @@ fn module_chain(file: &str) -> Vec<String> {
 /// Why:
 ///  A `pub use other::{...}` whose `other` is a body of its own file re-exports nothing of another file,
 ///  and that is a rule the reading applies rather than a line a list excuses,
-///  so `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` need no entry anywhere.
+///  so `saving_copies_of_what_a_command_would_throw_away/discarded_store.rs` and `worktree/worktree_ladder.rs` need no entry anywhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

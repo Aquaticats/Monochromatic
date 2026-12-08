@@ -16,17 +16,17 @@
 //! const place = await freshSavedDirectory(commonDir, milliseconds); // <discarded>/2026-11-02T14-01-07
 //! ```
 
-use crate::conflict::discarded_prune::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune::{
     directory_name_of,
     prune,
 };
 /// The limits of the folder of saved copies,
 /// and the pass that applies them.
-use crate::conflict::discarded_prune_limits::Limits;
-use crate::conflict::discarded_prune_problems::Problem;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_limits::Limits;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_problems::Problem;
 /// Where the copies live,
 /// below the common Git directory.
-use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::saving_copies_of_what_a_command_would_throw_away::where_discarded_copies_live::SAVED_DIRECTORY;
 /// The private directories a save is made of.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     create_private_directory,

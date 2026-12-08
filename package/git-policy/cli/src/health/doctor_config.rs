@@ -24,7 +24,7 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
     ConcurrencyConfig,
 };
 use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::read_config_snapshot_awaiting;
-use crate::conflict::discarded_prune_limits::Limits;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_limits::Limits;
 use crate::health::external_hooks::{
     ConfiguredHook,
     configured_hooks,

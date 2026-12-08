@@ -44,33 +44,33 @@
 //! ```
 
 /// The audit record's own path.
-use crate::conflict::discard_audit::AUDIT_FILE;
-use crate::conflict::discarded_prune_limits::Limits;
-use crate::conflict::discarded_prune_listing::list_stamped_below;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit::AUDIT_FILE;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_limits::Limits;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_listing::list_stamped_below;
 /// The listing of the folder,
 /// and why the folder cannot be used.
-use crate::conflict::discarded_prune_listing::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_listing::{
     list_in,
     unusable,
 };
-use crate::conflict::discarded_prune_plan::Reason;
-use crate::conflict::discarded_prune_plan::plan;
-use crate::conflict::discarded_prune_problems::Listing;
-use crate::conflict::discarded_prune_problems::Problem;
-use crate::conflict::discarded_prune_problems::ProblemKind;
-use crate::conflict::discarded_prune_removal::PruneOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_plan::Reason;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_plan::plan;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_problems::Listing;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_problems::Problem;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_problems::ProblemKind;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_removal::PruneOutcome;
 /// One chosen directory removed,
 /// and the pass that removes it.
-use crate::conflict::discarded_prune_removal::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_removal::{
     Removal,
     remove_entry,
 };
-use crate::conflict::discarded_prune_stamps::Stamped;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_stamps::Stamped;
 /// The folder of saved copies,
 /// opened once without following a link.
-use crate::conflict::discarded_store::Store;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_store::Store;
 /// The folder of saved copies inside a Git directory.
-use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::saving_copies_of_what_a_command_would_throw_away::where_discarded_copies_live::SAVED_DIRECTORY;
 /// Whether the audit record can take the line a removal is about to write.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::check_appendable;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.

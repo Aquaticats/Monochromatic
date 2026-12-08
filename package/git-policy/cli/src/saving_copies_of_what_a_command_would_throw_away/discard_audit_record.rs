@@ -15,7 +15,7 @@
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::AuditedCommand;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 /// The release and the quoting helpers every field uses.
-use crate::conflict::discard_audit_facts::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_facts::{
     AuditFact,
     facts_object,
 };

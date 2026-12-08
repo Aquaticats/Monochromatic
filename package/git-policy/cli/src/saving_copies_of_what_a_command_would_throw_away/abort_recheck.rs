@@ -22,8 +22,8 @@
 //! ```
 
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
-use crate::conflict::discard_audit::record_audit;
-use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit::record_audit;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_record::AuditOutcome;
 use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_identity::WorktreeIdentity;
@@ -155,8 +155,8 @@ pub fn recheck_before_the_command() -> Option<String> {
         plan.context.global_prefix.as_slice(),
         plan.context.overlay.as_slice(),
     );
-    let crate::conflict::abort_discard_guard::AbortVerdict::Refused(text) =
-        crate::conflict::abort_discard_guard::judge_abort_discard(&mut facts, plan.command)
+    let crate::saving_copies_of_what_a_command_would_throw_away::abort_discard_guard::AbortVerdict::Refused(text) =
+        crate::saving_copies_of_what_a_command_would_throw_away::abort_discard_guard::judge_abort_discard(&mut facts, plan.command)
     else {
         return None;
     };

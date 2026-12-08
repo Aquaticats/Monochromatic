@@ -131,10 +131,8 @@ pub mod lfs;
 ///  isolated merges and pull handling.
 pub mod merge;
 
-/// Conflict handling around commits and checkouts:
-///  side flags,
-///  the folder a saved copy goes into and leftover markers.
-pub mod conflict;
+/// Saves a copy of work a command would throw away, records what happened, and removes old copies.
+pub mod saving_copies_of_what_a_command_would_throw_away;
 
 //endregion
 

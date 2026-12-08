@@ -133,8 +133,10 @@ pub(crate) fn fixture(name: &str) -> PathBuf {
 /// ```
 pub(crate) fn audit_records(common: &Path) -> Vec<serde_json::Value> {
     let text: String =
-        std::fs::read_to_string(common.join(crate::conflict::discard_audit::AUDIT_FILE))
-            .unwrap_or_default();
+        std::fs::read_to_string(common.join(
+            crate::saving_copies_of_what_a_command_would_throw_away::discard_audit::AUDIT_FILE,
+        ))
+        .unwrap_or_default();
     // Only what a newline ended: `split_inclusive` keeps each newline, so a last piece without one is a partial record.
     return text
         .split_inclusive('\n')

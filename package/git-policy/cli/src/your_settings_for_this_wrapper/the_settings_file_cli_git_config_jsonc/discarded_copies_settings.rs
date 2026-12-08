@@ -29,7 +29,7 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
     text,
     wrong_kind,
 };
-use crate::conflict::discarded_prune_limits::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_limits::{
     Limits,
     parse_size,
 };
@@ -119,5 +119,5 @@ pub fn parse_discarded_copies(value: &JsoncValue) -> Result<Limits, ConfigError>
 
 /// Section controls stay out of the release executable.
 #[cfg(test)]
-#[path = "config_discarded_tests.rs"]
+#[path = "discarded_copies_settings_tests.rs"]
 mod tests;

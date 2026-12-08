@@ -21,7 +21,7 @@ use crate::commit::commit_transaction::{
 };
 /// The marker lines a committed file still holds,
 /// and the line about an operation left open.
-use crate::conflict::conflict_markers::{
+use crate::saving_copies_of_what_a_command_would_throw_away::conflict_markers::{
     open_operation_line,
     paths_with_markers,
 };

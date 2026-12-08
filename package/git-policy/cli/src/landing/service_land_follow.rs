@@ -35,7 +35,7 @@ use crate::commit::commit_index_stat_refresh::{
 };
 use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
 use crate::commit::conclusion_cleanup::reproduce_conclusion_cleanup;
-use crate::conflict::autostash_carry::carry_stash;
+use crate::saving_copies_of_what_a_command_would_throw_away::autostash_carry::carry_stash;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::landing::service_index_hold::IndexLock;
 use crate::landing::service_land_copy::PrivateCopy;

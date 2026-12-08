@@ -11334,7 +11334,7 @@ each with its sidecar test file.
   the executable's or either test target,
   so an import names the file the name is declared in.
   A statement whose names come from a module written inside its own file re-exports nothing of another file,
-  which is what `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` write for a build this platform does not compile;
+  which is what `saving_copies_of_what_a_command_would_throw_away/discarded_store.rs` and `worktree/worktree_ladder.rs` write for a build this platform does not compile;
   `source_guard::no_file_outside_an_index_re_exports_a_name_tests` is the guard,
   and it reads the tree's own answer rather than a list of lines.
 - From another crate the same module is `git_policy_cli::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option`.

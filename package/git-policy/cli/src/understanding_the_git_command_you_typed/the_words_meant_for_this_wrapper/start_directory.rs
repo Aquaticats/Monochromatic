@@ -62,7 +62,7 @@ impl StartDirectory {
     ///  which this type does not serve yet:
     ///  `lfs/lfs_interactive.rs`,
     ///  `lock/forwarded_lock_notice.rs`,
-    ///  `conflict/discard_audit.rs`,
+    ///  `saving_copies_of_what_a_command_would_throw_away/discard_audit.rs`,
     ///  `repo_read/repo_read_query.rs`,
     ///  `repo_read/repo_read_layout_disk_and_directory_facts.rs` and
     ///  `repo_read/git_directory_roots.rs`.

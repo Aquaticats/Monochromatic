@@ -20,24 +20,24 @@
 //! ```
 
 /// The listing's shape and what a pass can say went wrong.
-use crate::conflict::discarded_prune_problems::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_problems::{
     Listing,
     Problem,
     ProblemKind,
 };
 /// A directory's name as a time,
 /// and the reading of that name.
-use crate::conflict::discarded_prune_stamps::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_stamps::{
     Stamped,
     parse_stamp,
 };
-use crate::conflict::discarded_store::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_store::{
     OpenFailure,
     Store,
 };
 /// The opened folder,
 /// the plain values of one directory and what a walk left.
-use crate::conflict::discarded_store_records::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_store_records::{
     Identity,
     Interrupted,
     Tally,

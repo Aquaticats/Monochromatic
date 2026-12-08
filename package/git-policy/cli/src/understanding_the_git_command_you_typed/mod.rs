@@ -16,5 +16,4 @@
 //! // understanding_the_git_command_you_typed/index.ts: one `export * from './child'` per child folder below.
 //! ```
 
-pub mod reading_options_the_way_git_does;
 pub mod what_each_git_command_accepts;

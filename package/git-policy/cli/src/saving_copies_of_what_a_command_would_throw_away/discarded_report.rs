@@ -18,17 +18,17 @@
 //! ```
 
 /// The limits of that folder.
-use crate::conflict::discarded_prune_limits::Limits;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_limits::Limits;
 /// The listing of that folder.
-use crate::conflict::discarded_prune_listing::list_stamped_below;
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_listing::list_stamped_below;
 /// The listing's shape and what could not be read,
 /// which are the pruning pass's.
-use crate::conflict::discarded_prune_problems::{
+use crate::saving_copies_of_what_a_command_would_throw_away::discarded_prune_problems::{
     Listing,
     Problem,
 };
 /// The folder of saved copies inside a Git directory.
-use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::saving_copies_of_what_a_command_would_throw_away::where_discarded_copies_live::SAVED_DIRECTORY;
 /// The relative spelling a reader uses for the folder that exists.
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::relative_paths_for_reading;
 /// The job of such a read,

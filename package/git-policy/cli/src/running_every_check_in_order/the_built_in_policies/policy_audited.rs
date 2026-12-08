@@ -29,9 +29,9 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     worktree_removal,
 };
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::AuditedCommand;
-use crate::conflict::discard_audit::record_audit_with_facts;
-use crate::conflict::discard_audit_facts::AuditFact;
-use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit::record_audit_with_facts;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_facts::AuditFact;
+use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_record::AuditOutcome;
 use crate::invocation::global_arguments::command_tokens;
 use crate::repo_read::repository_location::{
     RepositoryLocation,
