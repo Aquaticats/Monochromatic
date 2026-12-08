@@ -13891,7 +13891,7 @@ A service killed between that look and the connection is replaced by the connect
 the client finds nothing answering at the address and starts a fresh service,
 and no check before a connection is one with it.
 The client keeps compiling on a cache miss.
-`src/native/policy/policy_forbidden_strings.rs` decides whether that miss writes the shared cache
+`src/native/running_every_check_in_order/the_built_in_policies/policy_forbidden_strings.rs` decides whether that miss writes the shared cache
 (`CachePublisher`,
 `cache_access`):
 when the cache holds no artifact for the rules text
@@ -17451,6 +17451,12 @@ and a folder a broken command filled shrinks by one window per command that take
 A record outside the window explains no lock of that pass,
 so such a lock keeps the bounded wait and the line it always had,
 which is the same answer a lock no record explains gets.
+The line is withheld in one case,
+for any lock no record explains:
+while the lock's PID file names a running process whose name begins with `git`,
+the pass prints nothing about the lock,
+because a running Git is the holder;
+the bounded wait and its own line about the holder are as they were.
 
 #### The proof
 
@@ -17601,7 +17607,10 @@ and what each does:
   an editor or an IDE,
   carries no record,
   so nothing proves its holder gone and it stays,
-  with the bounded wait and the report it always had.
+  with the bounded wait and the report it always had,
+  except that the pass prints no line about the lock while its PID file names a running process whose name begins with `git`:
+  a running Git is the holder,
+  and a line that calls its lock abandoned would be false.
   That covers the equal birth stamp too:
   a lock whose PID file carries the lock's own stamp is kept where no record names the number,
   which is every lock a program other than this wrapper left.
@@ -20353,8 +20362,8 @@ A name that is not UTF-8 text is left to Git,
 
 The verdict is the rule's,
  with the repetition test left out
- (`src/native/policy/name_description_verdict.rs`,
- whose thresholds are `src/native/policy/name_description_thresholds.rs`).
+ (`src/native/running_every_check_in_order/the_built_in_policies/name_description_verdict.rs`,
+ whose thresholds are `src/native/running_every_check_in_order/the_built_in_policies/name_description_thresholds.rs`).
 They are tried in the rule's own order,
  and each is the rule's own constant,
  named after it:
@@ -20382,12 +20391,12 @@ Words are split as the rule splits them:
 One source of the judgement.
 The wrapper's classifier is written in Rust and the rule's in TypeScript,
  so neither side answers alone:
- `src/native/policy/name_description_agreement/verdict-per-name.tsv` holds one verdict per name,
+ `src/native/running_every_check_in_order/the_built_in_policies/name_description_agreement/verdict-per-name.tsv` holds one verdict per name,
  written by the rule's classifier with its repetition test left out
  (`classifySymbolDescriptionWithoutRepetitionTest` in the rule's `classify.ts`).
 `src/no-low-information-symbol-description-without-repetition.unit.test.ts` in that package fails when the table and
  the rule disagree,
- and `src/native/policy/name_description_agreement_tests.rs` fails when the table and this crate disagree,
+ and `src/native/running_every_check_in_order/the_built_in_policies/name_description_agreement_tests.rs` fails when the table and this crate disagree,
  so a threshold that moves on either side stops the other.
 The table's names are the rule's three labeled data files
  (every passing,
@@ -20400,7 +20409,7 @@ naming the first refused name of the command,
  says in plain words which test refused it,
  shows a name that passes,
  and names `--no-enforce-name-description`
- (`src/native/policy/name_description_refusal.rs`).
+ (`src/native/running_every_check_in_order/the_built_in_policies/name_description_refusal.rs`).
 The sentence describes the name and never the person who typed it.
 
 Stated limits,
@@ -25089,7 +25098,7 @@ That followed merge `b971df44f5`,
 which carried a record two sides had written,
 and merge `ef43afe9f9`,
 which shipped `return return without_variable == *selected;`
-in `package/git-policy/cli/src/native/policy/policy_forbidden_strings.rs`.
+in `package/git-policy/cli/src/native/running_every_check_in_order/the_built_in_policies/policy_forbidden_strings.rs`.
 So the pass keeps the decision of 2026-11-03 and refuses a region whose word merge would write more than
 a resolution of two edits:
 a word written twice in a row that none of the three texts writes twice in a row,
@@ -29512,7 +29521,7 @@ changed to,
 with the same real-Git control writing the shared file through the same relative spelling.
 The decision is `src/native/command/rule_shared_remote.rs`,
 the path a `--file` region names is read by `src/native/command/command_config.rs`,
-and the comparison with `$GIT_COMMON_DIR/config` is `src/native/policy/policy_linked_worktree.rs`.
+and the comparison with `$GIT_COMMON_DIR/config` is `src/native/running_every_check_in_order/the_built_in_policies/policy_linked_worktree.rs`.
 
 ### Dependent version bump
 

@@ -195,7 +195,7 @@ fn changed_paths(batch: &[&CommitRequest]) -> Vec<Vec<u8>> {
     let mut named: Vec<Vec<u8>> = Vec::new();
     for request in batch {
         for change in &request.changes {
-            named.push(crate::policy::path_bytes::path_bytes_of(change.path.as_path()).to_vec());
+            named.push(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(change.path.as_path()).to_vec());
         }
     }
     return named;

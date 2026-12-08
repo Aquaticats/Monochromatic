@@ -21,7 +21,7 @@ use super::{
 };
 use git_policy_cli::config::config_parse::parse_config;
 use git_policy_cli::config::config_schema::CliGitConfig;
-use git_policy_cli::policy::policy_registry::{
+use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };

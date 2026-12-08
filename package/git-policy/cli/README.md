@@ -4759,7 +4759,7 @@ not the index the pass read before it:
 the staged-lifecycle sentence is dropped once the commit lands,
 and the landed sentence follows from the post-commit gate,
 so the person reads one sentence about the file and it is still true.
-`src/native/policy/event_hints.rs` holds the texts,
+`src/native/running_every_check_in_order/running_policies_and_settling_their_corrections/hints_after_a_finding.rs` holds the texts,
 and its tests fail when a finding code or an engine failure code has no hint.
 The hint never says that a commit which may correct the bytes corrects them,
 because a lifecycle that corrects applies its correction in a pass of its own and reports no finding at all:

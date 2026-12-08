@@ -154,7 +154,7 @@ const INVENTORY: &[&str] = &[
     //  passes of one command reach it, and under the lock one name is inserted or looked up while nothing of it
     //  touches a disk. The names are bounded and a set past its bound is emptied, so the memory it takes cannot grow
     //  with the commits a service process serves.
-    "policy/policy_final_newline_canonical_objects.rs",
+    "running_every_check_in_order/the_built_in_policies/policy_final_newline_canonical_objects.rs",
     // The instant each named step of one test request was reached, in memory only:
     //  a client's own thread, a service's connection task and its landing thread all record one under their fixture's
     //  scope, and under the lock one entry is pushed or the oldest are dropped, while nothing of it touches a disk. The
@@ -271,7 +271,7 @@ fn reason_above(
 ///  and a lock added there must be a decision recorded here like any other.
 const CHECK_ROUTE_FOLDERS: &[&str] = &[
     "candidate/",
-    "policy/",
+    "running_every_check_in_order/",
     "markdown/",
     "standards_review/",
     "commit/",

@@ -35,7 +35,7 @@ use crate::candidate::candidate_version::{
 /// Import the request the commit transaction asks its candidates with.
 use crate::commit::commit_transaction::staged_at_base;
 /// Import the conversion of a repository path to the operating system's own text.
-use crate::policy::path_bytes::os_from_path_bytes;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
 use crate::testing::test_support::{
     REAL_GIT,
     executable,

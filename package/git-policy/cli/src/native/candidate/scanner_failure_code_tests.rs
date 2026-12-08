@@ -29,7 +29,7 @@ use crate::candidate::scanner_adapter::{
     ScannerFailure,
 };
 use crate::candidate::scanner_run::ScanRunError;
-use crate::policy::diagnostics::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
     EngineFailureCode,
     engine_failure_code_name,
 };

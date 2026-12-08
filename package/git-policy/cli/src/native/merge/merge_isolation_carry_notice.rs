@@ -216,7 +216,7 @@ pub(crate) fn note_left_alone<W: std::io::Write + ?Sized>(
 /// const text = (path: Uint8Array) => pathMessageText(path);
 /// ```
 fn text(path: &[u8]) -> String {
-    return crate::policy::path_bytes::path_message_text(path);
+    return crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text(path);
 }
 
 /// What:

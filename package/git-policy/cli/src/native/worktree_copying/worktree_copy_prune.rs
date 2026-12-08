@@ -29,7 +29,7 @@
 //! const STAGE_PREFIX = '.cli-git-worktree-copy-';
 //! ```
 
-use crate::policy::path_bytes::path_bytes_of;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
 use crate::worktree::worktree_trash_manifest::is_trash_name;
 use crate::worktree_copying::worktree_copy_repository_path::is_separator_byte;
 use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;

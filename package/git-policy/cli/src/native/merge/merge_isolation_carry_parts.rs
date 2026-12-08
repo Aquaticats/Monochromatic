@@ -347,7 +347,7 @@ pub fn decode(value: &Value) -> Option<Capture> {
         let entry: &Map<String, Value> = item.as_object()?;
         let decoded: std::path::PathBuf =
             crate::foundation::path_bytes_in_records::path_of_hex(field(entry, "pathHex")?)?;
-        let path: Vec<u8> = crate::policy::path_bytes::path_bytes_of(decoded.as_path()).to_vec();
+        let path: Vec<u8> = crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(decoded.as_path()).to_vec();
         let worktree: Option<CapturedFile> = match object(entry, "worktree") {
             Some(file) => Some(CapturedFile {
                 mode: String::from(field(file, "mode")?),

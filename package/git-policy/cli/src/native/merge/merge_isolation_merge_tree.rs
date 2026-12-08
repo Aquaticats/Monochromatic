@@ -46,7 +46,7 @@ use crate::merge::merge_second_pass_tree::{
     attribute_tree_variables,
     resolve_tree,
 };
-use crate::policy::path_bytes::path_message_text;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 /// Real Git.
 use crate::transaction::transaction_git::GitContext;
 /// Owned operating-system text.

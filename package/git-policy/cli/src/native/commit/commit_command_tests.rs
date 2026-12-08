@@ -5,7 +5,7 @@ use super::*;
 ///  and the event a stop's reason is read from.
 use crate::commit::commit_stop_reason::CommitStopReason;
 use crate::commit::commit_transaction::TransactionResult;
-use crate::policy::policy_events::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
 /// The process directory and a `-C` chain of raw argument bytes.
 use std::ffi::OsString;
 use std::path::Path;
