@@ -7837,6 +7837,141 @@ Every round that changes the crate's Rust and is running when the level goes mer
 Git carries its changes to the renamed files,
 and a file it added under `src/native/` is moved by hand.
 
+### Round 12 runs now: the test waits do not wait for the move of every folder nor for the lifts
+
+Decided by the coordinating session at 2026-12-08T03:01:59-05:00,
+under the owner's "Make decisions yourself until after the split.",
+and under their standing question "Can we parallelize better?",
+with the owner's veto open.
+
+The fifteen briefs of round 12 were written to start last:
+the first,
+which cuts the ledger of test waits given no bound into one file for each source folder,
+waited for the move of every folder,
+and the fourteen that pay the waits waited for that brief,
+for the move,
+for the lift of the test-folders library and for the lift of `starting-and-watching-programs`;
+seven of them also waited for one another in a chain.
+The record of why is `package/git-policy/cli/doc/`,
+the page on the fifteen briefs for the test waits,
+dated 2026-12-07:
+three of the four helpers a bounded wait is moved onto leave the program crate with those lifts,
+so a test rewritten today imports a name a lift then moves;
+and a ledger folder cut before the move stands beside a guard the move later takes elsewhere.
+
+Both are true,
+and neither is worth the order they bought.
+Read on 2026-12-08,
+the move of every folder is four rounds of its tool away,
+and the lift of `starting-and-watching-programs` is the last of the lifts,
+so the fourteen rounds,
+each a round of Rust on a rented machine,
+with seven of them one after another,
+would have started when everything else had ended.
+
+What changes:
+
+- The brief that cuts the ledger runs now,
+  where the single file stands,
+  with one file for each source folder as the folders stand today.
+  A file's name is only how rounds stay out of one another's way;
+  the guard reads the lines.
+  The round that gives the source guards their target folder carries the ledger folder with the other data files the guards read.
+- The fourteen briefs start when that one has merged,
+  side by side.
+  The seven over the executable's test folder no longer wait for one another:
+  the first of them,
+  which bounds the folder's test-support files,
+  runs with the seven over the program's folders,
+  and the other six start when it has merged.
+  Those six share one ledger file;
+  a round whose merge of `main` meets another round's deleted lines keeps both deletions,
+  and the guard,
+  which fails on a wait no line names and on a line whose site is gone,
+  says whether the result is right.
+- Each wait is moved onto the helper at the path it has today.
+  A lift rewrites the path of every caller of what it lifts,
+  as it does for the callers that stand already,
+  so the lifts gain call sites to rewrite and no new kind of work.
+  A round that merges `main` after a lift follows the new path.
+- A line of the ledger still follows its file when a lift takes the file
+  (section "What the split's command reads once a library has left the crate").
+
+What this costs,
+stated:
+fifteen more rounds of Rust run beside the tree-wide rewrites,
+so each merges `main` before its last runs and some merge it twice;
+the lifts and the move rewrite more lines;
+and if a round of the fourteen is still open at the move,
+its ledger file keeps the name of a folder that no longer stands until its last line is paid.
+
+### What the split's command reads once a library has left the crate
+
+Decided by the coordinating session at 2026-12-08T02:33:03-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The command that says whether the split is finished releases held work when each of its thirteen lines reads done.
+A merge owner found,
+and a read-only round then checked line by line against the plan's end state,
+that as built it could not get there and could also get there too soon
+(`package/git-policy/cli/doc/`,
+the page on the thirteen lines at the plan's end state,
+dated 2026-12-08).
+
+What cannot read done,
+and is mended by briefs that round wrote:
+
+- round 13 read done only when the program's manifest depends on none of the libraries,
+  where step 11 has it lose the dependencies the libraries took and keep a line for each library it uses;
+- round 5 read library files only inside the program crate,
+  where none stands after the last lift;
+- a library that the placing gives no file read as lifted on a manifest and a source file alone.
+
+A fourth brief builds one fixture tree in the plan's end state on which the command prints thirteen done lines and exits 0,
+and thirteen copies with one fault each on which it does not.
+That is the proof that the end can be reached,
+and reached only there.
+
+What the read-only round left open,
+and the session decides:
+
+- A round of the command that counts a kind of defect reads the crate and the lifted packages.
+  A re-export outside an index file,
+  a file over the line budget,
+  a tolerated finding of the two layout rules and a test wait given no bound are the same defect in a lifted package as in the program,
+  and a count that drops because a file left the crate has not been worked off.
+  So the lines of rounds 2,
+  3,
+  6,
+  9 and 12 follow the files,
+  as round 5's does.
+  There stay thirteen lines.
+  Round 8 is the exception this page already decided:
+  a byte test's site in a lifted library keeps its own line.
+- Each lifted package gets the two layout rules,
+  with allow lists of its own,
+  written by the round that lifts it.
+  A package can then empty its own lists,
+  and a rule of the project is enforced wherever its files stand.
+- The ledger of test waits given no bound,
+  and its guard,
+  stay one,
+  in the program,
+  and the guard reads the lifted packages' sources too.
+  A guard copied into five packages would be five copies of one reader;
+  the answer on controls that read source text already lets a control read a sibling package.
+  A line of the ledger follows its file when the file is lifted.
+- Round 11 also reads that each lifted file stands at the path its placement names inside its package,
+  as round 7 reads it for the program.
+  A lift that wrote its files elsewhere would otherwise leave the tree short of the plan with the command at exit 0.
+
+What this costs,
+stated:
+five more walks for five readings,
+and a line that stays not done for a package until its lists are written,
+which the lift's own round does.
+
 ### A tree-wide rewrite of paths is not held for a file it pushes over the line budget
 
 Decided by the coordinating session at 2026-12-08T01:26:03-05:00,
