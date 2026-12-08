@@ -76,9 +76,9 @@ use crate::merging_without_touching_your_files::merge_isolation_the_merges_paths
 };
 /// The awaited start of a Git command,
 /// which is the only face a task of the runtime can use.
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_awaiting::run_git_awaiting;
 /// The request one Git command of this decision is written as.
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest;
 /// Owned operating-system text,
 /// which a Git command's arguments are.
 use std::ffi::OsString;

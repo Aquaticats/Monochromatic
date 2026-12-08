@@ -17,7 +17,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,

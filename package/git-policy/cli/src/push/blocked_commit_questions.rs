@@ -44,9 +44,9 @@ use crate::push::push_held_back_by_a_blocked_commit::{
     WhereThePushStops,
     where_the_push_stops,
 };
-use crate::transaction::transaction_git::run_git;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
 /// The repository-wide questions a command asks with its own Git context.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
     GitRequest,

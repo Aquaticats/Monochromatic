@@ -35,7 +35,7 @@ use crate::repo_read::the_fields_and_subject_of_a_commit::{
 };
 use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::read_config_snapshot;
 use crate::subvolume::fs_beneath_names::handle_path;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::Bound;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity;
 use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_state::head_commit;

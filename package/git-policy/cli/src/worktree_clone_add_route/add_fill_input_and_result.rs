@@ -20,7 +20,7 @@
 //! ```
 
 use super::add_capture::Capture;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_source::SnapshotSource;

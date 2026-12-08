@@ -24,7 +24,7 @@ use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side:
 };
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::subvolume::subvolume_index_file_options::repository_hash_length;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_state::head_commit;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_git_reads::BlobSizes;
 #[cfg(test)]

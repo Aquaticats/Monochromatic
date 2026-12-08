@@ -34,7 +34,7 @@ use crate::the_background_commit_helper::landing_commits::service_scratch_ref_na
     value_of,
 };
 use crate::the_background_commit_helper::landing_commits::the_side_references_a_commit_is_kept_on::keep_the_batches_commit;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 
 /// What:
 ///  Keeps the commit of a batch that recovery drops on `refs/cli-git/kept/<number>`,

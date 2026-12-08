@@ -281,7 +281,11 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
     ("start_probe/probe_mount_calls.rs", 1, "system"),
     ("subvolume/fs_beneath_mount_facts.rs", 1, "system"),
     ("subvolume/subvolume_lock.rs", 1, "own-record"),
-    ("transaction/recovery_files.rs", 1, "own-record"),
+    (
+        "waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/file_steps_that_report_why_they_failed.rs",
+        1,
+        "own-record",
+    ),
     (
         "extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_block_cloning.rs",
         1,

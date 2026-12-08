@@ -37,7 +37,7 @@ use crate::the_commit_command::service_replay_the_captured_change::{
     retry_of,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
-use crate::transaction::transaction_journal::Base;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::Base;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Instant;

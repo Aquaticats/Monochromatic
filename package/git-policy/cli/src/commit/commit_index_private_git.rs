@@ -16,12 +16,12 @@
 /// One required Git start,
 /// its request builder and the failure text.
 use crate::commit::private_index_request::indexed_request;
-use crate::transaction::transaction_git::run_git_checked;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git_checked;
 /// The transaction Git wrapper:
 ///  the context a step runs in,
 ///  the failure it reports,
 ///  the output it prints and the start that requires success.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitFailure,
     GitOutput,

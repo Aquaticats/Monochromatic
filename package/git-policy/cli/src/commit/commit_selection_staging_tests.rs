@@ -8,7 +8,7 @@ use crate::commit::commit_selection_staging_selection::PATHSPEC_FILE_LIMIT;
 use crate::commit::commit_selection_staging_selection::Selected;
 use crate::commit::commit_selection_staging_selection::selection_elements;
 use crate::commit::commit_selection_staging_selection::selection_items;
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::TransactionMode;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 

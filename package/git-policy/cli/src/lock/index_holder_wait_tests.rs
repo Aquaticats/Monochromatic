@@ -206,7 +206,7 @@ fn a_number_this_table_does_not_have_ends_the_wait_at_once_with_the_number_named
     std::fs::write(&lock, b"").expect("the lock");
     let gone: i64 = i64::from(gone_process_id());
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(index.as_path()),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
         format!("pid {gone}\n"),
     )
     .expect("the PID file");
@@ -306,7 +306,7 @@ fn a_holder_proven_alive_is_given_up_on_at_the_ceiling() {
     let lock: std::path::PathBuf = root.join("index.lock");
     std::fs::write(&lock, b"").expect("the lock");
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(index.as_path()),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("the PID file");
@@ -361,7 +361,7 @@ fn a_holder_proven_alive_is_waited_for_until_the_lock_is_released() {
     std::fs::write(&lock, b"").expect("the lock");
     // The PID file names this process, which runs and started before the lock was made.
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(index.as_path()),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("the PID file");
@@ -637,7 +637,7 @@ fn a_merge_looks_once_at_the_index_and_names_a_dead_owner() {
     std::fs::write(&lock, b"").expect("the lock a killed Git left");
     let gone: i64 = i64::from(gone_process_id());
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(index.as_path()),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
         format!("pid {gone}\n"),
     )
     .expect("the PID file");

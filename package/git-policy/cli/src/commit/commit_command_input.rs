@@ -18,7 +18,7 @@
 use crate::invocation::wrapper_controls::Controls;
 /// The transaction Git wrapper,
 ///  whose context a commit runs in.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// The `git commit` options Git's own table read.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::CommitRegion;
 /// The loaded configuration.

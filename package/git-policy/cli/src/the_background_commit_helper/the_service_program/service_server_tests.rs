@@ -253,7 +253,7 @@ fn a_restart_says_each_batch_it_settled() {
     use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
     use crate::the_background_commit_helper::landing_commits::service_journal::write_intent;
     use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
-    use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+    use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
     let root = crate::testing::disposable_test_folders::fixture("server-settled");
     let journal = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");

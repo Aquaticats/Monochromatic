@@ -105,8 +105,8 @@ pub(crate) mod test_support_wait_bounds;
 /// const context = { gitPath: '/usr/bin/git', overlay: isolatedOverlay(), globalPrefix: [] };
 /// ```
 pub(crate) fn git_context()
--> crate::transaction::transaction_git_request_and_reply_types::GitContext {
-    return crate::transaction::transaction_git_request_and_reply_types::GitContext {
+-> crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext{
+    return crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext {
         real_git: PathBuf::from(REAL_GIT),
         overlay: isolated_overlay(),
         global_prefix: Vec::new(),

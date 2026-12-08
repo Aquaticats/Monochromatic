@@ -38,10 +38,10 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     git_dir_option,
     shadow_request,
 };
-use crate::transaction::transaction_git::run_git_checked;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git_checked;
 /// Context,
 /// one required Git start and failure text.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -280,7 +280,7 @@ pub fn run_native_commit_within(
     //  signing and an editor included.
     let step: String = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(arguments.as_slice());
     let cadence: crate::push::wait_progress::Cadence =
-        crate::transaction::transaction_git::watch_terms_of(
+        crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::watch_terms_of(
             crate::push::child_class::ChildClass::Object,
             false,
         )
@@ -329,7 +329,7 @@ pub fn run_native_commit_within(
     // The step's own figure is the child alone. The notice's own end is reported beside it in `scratchSteps`, and the time
     // the signing program ran below the step is there too, so a long step names no work the person's terminal did and no
     // line the notice could not hand to a reader that stopped reading.
-    crate::transaction::transaction_step_durations::note_step(
+    crate::running_the_real_git_program::running_git_for_a_transaction::transaction_step_durations::note_step(
         step.as_str(),
         began,
         began.elapsed(),

@@ -45,15 +45,15 @@ use crate::push::start_retry::{
 };
 use crate::push::wait_progress::Cadence;
 use crate::repo_read::repo_read_hook::try_request;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
-use crate::transaction::transaction_git_request_and_reply_types::command_text;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitFailure;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitOutput;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::command_text;
 /// The step both faces start,
 /// what it answers once it ended,
 /// and how one start's answer is read.
-use crate::transaction::transaction_git_step_about_to_start::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_step_about_to_start::{
     StepAboutToStart,
     answer_of_a_start,
     start_failure,
@@ -64,8 +64,8 @@ use crate::transaction::transaction_git_step_about_to_start::{
 /// The bound a step is given,
 /// which the step's own preparation reads and the controls of the bounds still ask.
 #[cfg(test)]
-use crate::transaction::transaction_git_step_bounds::step_bound;
-use crate::transaction::transaction_git_step_rerun_and_end_rules::may_be_rerun;
+use crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::step_bound;
+use crate::running_the_real_git_program::running_git_for_a_transaction::which_git_steps_run_again_or_end_early::may_be_rerun;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// A span of time,
@@ -478,7 +478,7 @@ fn run_git_watched(
         request.started_child.as_ref().map(|cell: &std::sync::Arc<std::sync::atomic::AtomicI32>| {
             return crate::push::child_watch_one_shot_run::TheChildACallerWatches {
                 cell,
-                abandoned: crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+                abandoned: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::ABANDONED_CHILD,
             };
         }),
     );
@@ -561,5 +561,5 @@ pub(crate) fn checked_from(
 
 /// Real-Git runner controls stay out of the release executable.
 #[cfg(test)]
-#[path = "transaction_git_tests.rs"]
+#[path = "running_git_for_a_transaction_tests.rs"]
 mod tests;

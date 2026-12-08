@@ -48,9 +48,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_STATE_CEILING;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
     GitRequest,

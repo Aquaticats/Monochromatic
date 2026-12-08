@@ -36,8 +36,8 @@ use crate::commit::commit_transaction::TransactionStop;
 use crate::commit::private_index_request::CaptureIndexes;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::TransactionMode;
 use std::path::{
     Path,
     PathBuf,

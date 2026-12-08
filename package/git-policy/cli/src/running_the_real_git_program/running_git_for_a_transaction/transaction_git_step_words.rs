@@ -17,7 +17,7 @@
 
 /// The request whose words are split,
 /// and the arguments it holds.
-use super::transaction_git_request_and_reply_types::GitRequest;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest;
 /// `OsString` is owned operating-system text,
 /// the type of a command-line argument.
 use std::ffi::OsString;

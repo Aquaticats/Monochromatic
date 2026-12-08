@@ -53,12 +53,12 @@ use crate::merging_without_touching_your_files::merge_isolation_run_types::{
     refused,
 };
 /// One Git command's output.
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitOutput;
 /// The owner of the intent record,
 /// and its identifier.
-use crate::transaction::transaction_owner::current_transaction_owner;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
 /// Marker phases for the crash controls.
-use crate::transaction::transaction_phase::{
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     Phase,
     reach_transaction_phase,
 };

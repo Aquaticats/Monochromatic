@@ -58,7 +58,7 @@ use crate::the_background_commit_helper::landing_commits::service_journal_intent
 use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents;
 #[cfg(test)]
 #[cfg(test)]
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 #[cfg(test)]
 use std::path::Path;
 

@@ -23,8 +23,8 @@
 
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::Correction;
-use crate::transaction::transaction_git_request_and_reply_types::{GitContext, GitOutput, GitRequest};
-use crate::transaction::transaction_git::run_git;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{GitContext, GitOutput, GitRequest};
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
 use std::path::{
     Path,
     PathBuf,

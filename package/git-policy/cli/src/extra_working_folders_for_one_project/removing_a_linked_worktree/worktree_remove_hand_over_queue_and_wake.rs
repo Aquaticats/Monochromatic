@@ -58,7 +58,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     WITHDRAW_CEILING,
     waiting_notice_after,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
     deleting_name,
     removal_item,

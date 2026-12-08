@@ -85,12 +85,6 @@ pub mod commit;
 /// Prepares a commit in a hidden second Git folder, re-applies prepared changes onto commits that landed meanwhile, and keeps the references that hold a commit reachable until it lands.
 pub mod a_hidden_copy_of_git_data_for_preparing_commits;
 
-/// Durable transaction state:
-///  owner records,
-///  journal,
-///  phases and recovery.
-pub mod transaction;
-
 /// Asks the background helper to save a commit, starting it first when nothing answers.
 pub mod asking_the_commit_service_to_save_a_commit;
 /// The push the wrapper makes after each commit, the push you type, and what happens when someone else pushed first.

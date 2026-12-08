@@ -77,7 +77,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 /// The number this command is known by in the journal.
 use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
 /// Real Git.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 

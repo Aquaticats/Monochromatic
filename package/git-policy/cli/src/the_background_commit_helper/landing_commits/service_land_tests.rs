@@ -1057,7 +1057,7 @@ fn an_absent_pid_number_is_waited_for_and_changes_nothing() {
     let gone_pid: u32 = gone.id();
     gone.wait().expect("it ends");
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(world.repo.join(".git/index").as_path()),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.repo.join(".git/index").as_path()),
         format!("pid {gone_pid}\n"),
     )
     .expect("PID file");
@@ -1493,7 +1493,7 @@ fn a_proven_holder_at_the_ceiling_is_named_in_the_withdrawal() {
     let lock: PathBuf = world.repo.join(".git/index.lock");
     std::fs::write(&lock, "foreign").expect("foreign lock");
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(world.repo.join(".git/index").as_path()),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.repo.join(".git/index").as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("PID file");
@@ -1590,10 +1590,10 @@ fn a_branch_write_that_outlasts_the_step_ceiling_is_not_ended() {
             crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord::in_the_landing_at(
                 board.directory.clone(),
             );
-        crate::transaction::transaction_git_step_bounds::EXTRA_WAIT_FOR_THIS_THREAD.with(|cell| {
+        crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::EXTRA_WAIT_FOR_THIS_THREAD.with(|cell| {
             cell.set(Some(std::time::Duration::from_secs(1)));
         });
-        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(
+        crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD.with(
             |cell| {
                 cell.set(Some(SHORT_STEP_CEILING));
             },
@@ -1602,7 +1602,7 @@ fn a_branch_write_that_outlasts_the_step_ceiling_is_not_ended() {
         let answered = land_batch_announcing(&context, 1, &[request], &|note: Announce| {
             said.lock().expect("lock").push(note);
         });
-        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(
+        crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD.with(
             |cell| {
                 cell.set(None);
             },
@@ -1694,7 +1694,7 @@ fn a_read_step_ended_at_its_ceiling_ends_the_landing_with_the_step_named() {
             .git
             .overlay
             .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
-        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(
+        crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD.with(
             |cell| {
                 cell.set(Some(SHORT_STEP_CEILING));
             },
@@ -1703,7 +1703,7 @@ fn a_read_step_ended_at_its_ceiling_ends_the_landing_with_the_step_named() {
         let answered = land_batch_announcing(&context, 1, &[request], &|note: Announce| {
             said.lock().expect("lock").push(note);
         });
-        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(
+        crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD.with(
             |cell| {
                 cell.set(None);
             },

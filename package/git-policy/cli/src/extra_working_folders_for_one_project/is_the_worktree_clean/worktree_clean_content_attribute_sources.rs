@@ -140,7 +140,7 @@ impl ConversionEnvironment {
 /// const environment = ConversionEnvironment.fromVariables({ ...process.env, ...overlay, [FORWARD_TARGET]: realGit });
 /// ```
 pub fn for_context(
-    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext
+    context: &crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext
 ) -> ConversionEnvironment {
     // What: this process's own variables, less every one the context's overlay replaces.
     // Why: the merge a child's environment gets is this one (`environment_with_overlay`),

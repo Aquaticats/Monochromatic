@@ -31,7 +31,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_ref_write::write_shadow_refs;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_refs::SnapshotSources;
 /// Process context and the failure of a step.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitFailure,
 };
@@ -89,7 +89,7 @@ pub(crate) fn may_be_handed_a_tree(
     if carry_conclusion {
         return false;
     }
-    if template.ref_format == crate::transaction::transaction_journal::RefFormat::Reftable {
+    if template.ref_format == crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::RefFormat::Reftable {
         return false;
     }
     return !crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::keeps_its_own_info(

@@ -376,7 +376,7 @@ fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
                 String::from_utf8_lossy(output.stderr.as_slice())
             );
             let (steps, dropped) =
-                crate::transaction::transaction_step_durations::drain_steps(began);
+                crate::running_the_real_git_program::running_git_for_a_transaction::transaction_step_durations::drain_steps(began);
             assert_eq!(dropped, 0);
             assert!(
                 steps.iter().any(|step| {

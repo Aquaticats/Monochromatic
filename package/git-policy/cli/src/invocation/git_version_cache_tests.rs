@@ -28,7 +28,7 @@ use crate::testing::test_support::{
     REAL_GIT,
     git_context,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 
 /// A context whose Git is the executable at `path`.
 fn context_for(path: &Path) -> GitContext {

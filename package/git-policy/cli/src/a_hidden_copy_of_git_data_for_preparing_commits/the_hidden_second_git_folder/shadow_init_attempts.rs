@@ -22,7 +22,7 @@
 
 /// The request a start is made from,
 /// whose environment the attempt number is added to in test builds.
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest;
 /// `OsString` is owned operating-system text of raw bytes,
 /// for the attempt number a control's stand-in reads.
 #[cfg(test)]
@@ -101,7 +101,7 @@ pub(crate) fn clear_the_planted_cut() {
     CUT_AT.with(|cell| {
         cell.set(None);
     });
-    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
 }
@@ -125,14 +125,14 @@ fn apply_the_planted_cut(attempt: u32) {
         return;
     };
     if attempt == 1 {
-        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(
+        crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD.with(
             |cell| {
                 cell.set(Some(ceiling));
             },
         );
         return;
     }
-    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
     CUT_AT.with(|cell| {

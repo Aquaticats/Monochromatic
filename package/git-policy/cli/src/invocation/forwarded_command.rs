@@ -39,7 +39,7 @@ use crate::invocation::global_arguments::{
 };
 /// Running real Git,
 ///  for the nested reads of a shell alias and the refusals they answer.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.

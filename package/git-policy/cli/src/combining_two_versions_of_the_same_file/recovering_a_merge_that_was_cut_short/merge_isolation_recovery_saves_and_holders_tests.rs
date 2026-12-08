@@ -44,7 +44,7 @@ use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_
 use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::transaction::transaction_owner::{
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     TransactionOwner,
     current_transaction_owner,
 };

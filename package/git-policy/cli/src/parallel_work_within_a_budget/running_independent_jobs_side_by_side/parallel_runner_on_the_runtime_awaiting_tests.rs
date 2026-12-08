@@ -275,7 +275,7 @@ fn a_lane_runs_its_items_one_after_another() {
 /// and the child's end is awaited through its pidfd.
 struct AskGit {
     /// The repository the question is put to.
-    context: crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext,
     /// The directory of the repository.
     directory: PathBuf,
 }
@@ -288,12 +288,12 @@ impl OrderedAwaitingWork<u64, Option<String>> for AskGit {
         _say: LinesToTheConsumer<Option<String>>,
     ) -> Pin<Box<dyn Future<Output = Option<String>> + Send + 'a>> {
         return Box::pin(async move {
-            let request: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
-                crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(
+            let request: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest =
+                crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest::new(
                     self.directory.as_path(),
                     &["rev-parse", "--show-toplevel"],
                 );
-            let output = crate::transaction::transaction_git_awaiting::run_git_awaiting(
+            let output = crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_awaiting::run_git_awaiting(
                 &self.context,
                 &request,
             )

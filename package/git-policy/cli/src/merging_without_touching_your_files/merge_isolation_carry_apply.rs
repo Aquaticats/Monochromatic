@@ -88,7 +88,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 /// The entry of the process runtime that a synchronous caller takes.
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The Git context a read and a write take.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// A path of the worktree.
 use std::path::Path;
 

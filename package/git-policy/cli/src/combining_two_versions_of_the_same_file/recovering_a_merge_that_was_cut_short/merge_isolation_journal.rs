@@ -50,15 +50,15 @@ use crate::merging_without_touching_your_files::merge_isolation_carry_parts::{
     encode,
 };
 /// The fail-closed recovery failure.
-use crate::transaction::recovery_error::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
     io_failure,
 };
-use crate::transaction::transaction_owner::{
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     OwnerLiveness,
     OwnerLivenessError,
 };
-use crate::transaction::transaction_owner::{
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     TransactionOwner,
     classify_transaction_owner_record,
 };

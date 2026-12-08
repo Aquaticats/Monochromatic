@@ -48,7 +48,7 @@ use crate::the_commit_command::service_replay_the_word_pass::word_merge_notice;
 use crate::the_commit_command::service_replay_conclusion::the_same_conclusion;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged as MergedFile;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use std::path::Path;
 
 /// What:

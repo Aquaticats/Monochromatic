@@ -72,7 +72,7 @@ use crate::start_probe::probe_test_switch::{
     keep_descriptor_from_environment,
     test_switch_from_environment,
 };
-use crate::transaction::transaction_phase::{
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     PHASE_SIGNAL_VARIABLE,
     Phase,
     reach_transaction_phase,
@@ -262,7 +262,7 @@ fn the_answers_a_build_without_the_feature_gives() {
 
     asking(PHASE_SIGNAL_VARIABLE);
     // The marker would end this process; returning at all is the answer.
-    let reached: Result<(), crate::transaction::transaction_phase::PhaseMarkerError> =
+    let reached: Result<(), crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PhaseMarkerError> =
         reach_transaction_phase(Phase::MergeIntent, None);
     assert!(
         reached.is_ok(),

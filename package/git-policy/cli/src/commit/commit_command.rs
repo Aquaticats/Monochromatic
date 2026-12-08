@@ -79,7 +79,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_events;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
 /// `Instant` is a monotonic reading the phases are measured with.

@@ -72,7 +72,7 @@ use crate::repo_read::repo_read_tree::FlatEntry;
 use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
 /// The Git context the worktree's attributes are read in,
 /// and the paths a caller resets.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// The path the private copy is written to.
 use std::path::Path;
 /// The update,

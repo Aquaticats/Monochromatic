@@ -185,7 +185,7 @@ const SHA256_HASH_LENGTH: usize = 32;
 /// The words for an index or a file this cannot read,
 /// which leaves the worktree kept rather than read as clear.
 pub(crate) fn hidden_edits_beneath(
-    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    context: &crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext,
     places: &[Taken],
     common_dir: &Path,
 ) -> Result<Vec<String>, String> {
@@ -210,7 +210,7 @@ pub(crate) fn hidden_edits_beneath(
 /// hiddenEditsInOne(context, worktree, admin, commonDir) // string[]; throws the reason
 /// ```
 fn hidden_edits_in_one(
-    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    context: &crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext,
     worktree: &Path,
     admin: &Path,
     common_dir: &Path,

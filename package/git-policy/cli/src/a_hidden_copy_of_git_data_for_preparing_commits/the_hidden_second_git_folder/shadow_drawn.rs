@@ -71,7 +71,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_member::refusal;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::pool_key;
 /// One Git start.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitFailure,
 };
@@ -238,7 +238,7 @@ pub fn draw(
     _context: &GitContext,
     template: &ShadowTemplate,
 ) -> Result<Option<PathBuf>, GitFailure> {
-    if template.ref_format == crate::transaction::transaction_journal::RefFormat::Reftable {
+    if template.ref_format == crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::RefFormat::Reftable {
         return Ok(None);
     }
     match keeps_its_own_info(template.common_dir.as_path(), template.git_dir.as_path()) {

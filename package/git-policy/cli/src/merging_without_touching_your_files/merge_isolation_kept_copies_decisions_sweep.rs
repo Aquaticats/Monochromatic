@@ -58,9 +58,9 @@ use crate::merging_without_touching_your_files::merge_isolation_take_aside_names
     stale_carry_names_of,
 };
 /// Real Git.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// Whether the process that owns a merge still runs.
-use crate::transaction::transaction_owner::OwnerLiveness;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::OwnerLiveness;
 /// Writing the lines a person reads.
 use std::io::Write;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

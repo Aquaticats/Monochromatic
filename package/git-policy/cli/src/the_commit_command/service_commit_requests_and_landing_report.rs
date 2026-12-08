@@ -51,7 +51,7 @@ use crate::the_commit_command::service_prepare_ready_shapes::{
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 /// The kind of operation a commit concludes.
-use crate::transaction::transaction_journal::Conclusion;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::Conclusion;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion::install_added_worktree_files;
 use std::io::Write;
 use std::path::PathBuf;
@@ -249,7 +249,7 @@ pub(crate) fn report_landing(
 /// const messageStop = (error: { 0: string }) => new TransactionStop(error[0]);
 /// ```
 pub(crate) fn message_stop(
-    error: crate::transaction::recovery_error::RecoveryError
+    error: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError
 ) -> TransactionStop {
     return TransactionStop::Message(error.0);
 }

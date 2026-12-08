@@ -72,7 +72,7 @@ use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_
 /// The private name a take and a kept entry are given.
 use crate::merging_without_touching_your_files::merge_isolation_take_aside_names::aside_name;
 /// The Git context a read and a write take.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// A place in the worktree,
 /// and the private name beside it.
 use std::path::{

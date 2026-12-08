@@ -31,11 +31,11 @@ use crate::the_background_commit_helper::landing_commits::maintenance_decision::
     auto_maintenance_arguments,
     parse_config_records,
 };
-use crate::transaction::transaction_git::run_git;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
 /// The same start awaited by a task of the runtime.
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_awaiting::run_git_awaiting;
 /// The real-Git context and the captured output of one start.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
     GitRequest,

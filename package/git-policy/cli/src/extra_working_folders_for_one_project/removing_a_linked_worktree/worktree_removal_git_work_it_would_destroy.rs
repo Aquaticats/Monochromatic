@@ -26,14 +26,14 @@
 // import { CurrentStepRecord } from '../current_step_record';
 // ```
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
-// What:     `use crate::transaction::transaction_git::GitContext;` imports how a Git is started.
+// What:     `use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::GitContext;` imports how a Git is started.
 // Why:      Both readings start Git, so the caller's context travels into them.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import type { GitContext } from '../transaction/transaction_git';
 // ```
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_hidden_edits::hidden_edits_beneath;` imports the reading of the tracked files a
 //           mark hides from Git.
 // Why:      An edit no command of Git sees is Git work, and the destroy would delete its bytes.

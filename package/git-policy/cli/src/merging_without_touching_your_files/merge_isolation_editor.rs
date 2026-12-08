@@ -38,7 +38,7 @@ use crate::merging_without_touching_your_files::merge_isolation_git_reads::Sessi
 /// The start that rides out a refused start of a child.
 use crate::push::start_retry::RetryStart;
 /// Real Git.
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitOutput;
 /// Owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

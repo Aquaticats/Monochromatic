@@ -6,7 +6,7 @@
 //! Why:
 //!  Some item's work waits on Git,
 //! and a Git step must be awaited on the runtime rather than blocked on
-//! (`transaction/transaction_git_awaiting.rs`):
+//! (`running_the_real_git_program/running_git_for_a_transaction/transaction_git_awaiting.rs`):
 //!  a job of the blocking pool cannot await anything,
 //! and the synchronous faces that enter the runtime refuse a call
 //!  from inside it (`lazy_runtime::run_on_runtime`,

@@ -38,9 +38,9 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     SnapshotSources,
     list_real_refs_from,
 };
-use crate::transaction::transaction_git::run_git_checked;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git_checked;
 /// The runner every Git start of a transaction goes through.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitFailure,
     GitRequest,
@@ -48,7 +48,7 @@ use crate::transaction::transaction_git_request_and_reply_types::{
 /// Journal enums:
 /// the ref backend,
 /// the base and the symbolic `HEAD` at invocation.
-use crate::transaction::transaction_journal::{
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::{
     Base,
     RefFormat,
     SymbolicHead,

@@ -25,9 +25,9 @@ use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
 use crate::commit::private_index_request::CaptureIndexes;
 /// The transaction Git wrapper:
 ///  the context a step runs in.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// Commit selection mode of the transaction.
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::TransactionMode;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,

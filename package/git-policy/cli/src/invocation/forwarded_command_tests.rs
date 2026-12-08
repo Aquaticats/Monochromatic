@@ -37,7 +37,7 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
     git,
     git_output,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;
 use std::path::{

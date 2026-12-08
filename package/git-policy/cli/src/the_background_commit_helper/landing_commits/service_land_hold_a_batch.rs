@@ -50,7 +50,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_be
 };
 use crate::the_background_commit_helper::the_service_program::service_server_land_group_owed_pushes::forget_what_a_batch_owes;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::LandTiming;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,

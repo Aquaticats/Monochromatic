@@ -31,7 +31,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_be
     is_zero_object,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::LandTiming;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use std::path::{
     Path,
     PathBuf,

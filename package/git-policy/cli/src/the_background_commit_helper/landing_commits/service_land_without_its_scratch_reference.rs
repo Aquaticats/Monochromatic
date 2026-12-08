@@ -45,7 +45,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::the_background_commit_helper::landing_commits::the_side_references_a_commit_is_kept_on::keep_the_batches_commit;
 use crate::the_background_commit_helper::landing_commits::the_write_of_a_side_reference::the_batch_reference_names;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use std::path::Path;
 
 /// What:

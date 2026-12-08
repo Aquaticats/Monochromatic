@@ -8,8 +8,8 @@ use crate::testing::disposable_test_folders::{
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git_checked;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitOutput;
 
 /// The shadow path derives from the common directory and the transaction ID.
 #[test]
@@ -87,7 +87,7 @@ fn shadow_commands_ignore_redirects() {
         ],
     );
     let shadow: PathBuf = shadow_parent.join(".git");
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     context.overlay.push((
         OsString::from("GIT_DIR"),

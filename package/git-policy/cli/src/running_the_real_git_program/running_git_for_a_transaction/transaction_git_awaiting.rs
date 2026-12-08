@@ -47,7 +47,7 @@ use crate::push::start_retry::{
 };
 /// An in-process answer to an exact read-only command line.
 use crate::repo_read::repo_read_hook::try_request;
-use crate::transaction::transaction_git::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::{
     RefusableGitRun,
     TermsOfRequest,
     WatchTermsSource,
@@ -55,7 +55,7 @@ use crate::transaction::transaction_git::{
 };
 /// Building a Git child from an argument array and an overlay,
 /// the private input file and the subject a notice names.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -64,7 +64,7 @@ use crate::transaction::transaction_git_request_and_reply_types::{
 };
 /// The step both faces start,
 /// and what it answers once it ended.
-use crate::transaction::transaction_git_step_about_to_start::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_step_about_to_start::{
     StepAboutToStart,
     answer_of_a_start,
     start_failure,
@@ -73,7 +73,7 @@ use crate::transaction::transaction_git_step_about_to_start::{
     step_is_run_again,
 };
 /// The rules for which steps may be run again.
-use crate::transaction::transaction_git_step_rerun_and_end_rules::may_be_rerun;
+use crate::running_the_real_git_program::running_git_for_a_transaction::which_git_steps_run_again_or_end_early::may_be_rerun;
 /// A span of time,
 /// for the retry budget.
 use std::time::Duration;

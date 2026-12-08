@@ -91,7 +91,7 @@ use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::transaction::transaction_journal::Conclusion;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::Conclusion;
 /// Owned operating-system text stands in for the pathspecs,
 ///  and the fixture is a pair of paths.
 use std::ffi::OsString;

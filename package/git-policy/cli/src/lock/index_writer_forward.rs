@@ -68,7 +68,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     render_engine_failure,
 };
 /// Running real Git for the location query.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// Running real Git,
 /// settling the linked-worktree copy around it when one applies.
 /// The facts a settled forward carries.

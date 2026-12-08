@@ -51,11 +51,11 @@ use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_
     MergeRecoveryOutcome,
 };
 use crate::merging_without_touching_your_files::merge_isolation_take_aside_names::merge_key_of_a_record;
-use crate::transaction::recovery_error::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
     io_failure,
 };
-use crate::transaction::transaction_owner::OwnerLiveness;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::OwnerLiveness;
 use std::io::Write;
 use std::path::{
     Path,

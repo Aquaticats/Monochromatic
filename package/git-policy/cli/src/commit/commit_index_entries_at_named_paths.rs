@@ -78,7 +78,7 @@ use crate::repo_read::repo_read_layout_beside_a_pathspec_mode::read_layout_ignor
 use crate::repo_read::repo_read_object::name_length;
 /// The context a question runs in:
 ///  the real Git and the caller's environment additions.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// `BTreeMap<K, V>` keeps its keys sorted,
 /// which is the path order Git writes an index in.
 use std::collections::BTreeMap;

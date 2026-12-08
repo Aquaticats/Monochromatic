@@ -186,9 +186,9 @@ pub(crate) fn log_answer(
     let quiet: Vec<(String, Duration)> = crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::drain();
     // The Git steps since the previous answer, with their offsets from this request's acceptance.
     let (steps, steps_dropped): (
-        Vec<crate::transaction::transaction_step_durations::StepFigure>,
+        Vec<crate::running_the_real_git_program::running_git_for_a_transaction::transaction_step_durations::StepFigure>,
         usize,
-    ) = crate::transaction::transaction_step_durations::drain_steps(arrival.accepted);
+    ) = crate::running_the_real_git_program::running_git_for_a_transaction::transaction_step_durations::drain_steps(arrival.accepted);
     let line: String = answered_line(&Answered {
         request: request.id.as_str(),
         reference: request.reference.spoken().as_str(),

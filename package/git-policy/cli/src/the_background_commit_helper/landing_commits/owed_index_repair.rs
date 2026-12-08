@@ -76,8 +76,8 @@ use crate::the_background_commit_helper::landing_commits::owed_index_entries::{
 };
 use crate::the_background_commit_helper::landing_commits::service_land_start::IndexWitness;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitRequest,
 };

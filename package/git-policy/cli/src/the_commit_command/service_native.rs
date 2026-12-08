@@ -49,11 +49,11 @@ use crate::commit::commit_preparation::{
 use crate::commit::commit_transaction::TransactionStop;
 use crate::invocation::global_arguments::global_layout;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create::take_or_create_shadow;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::TransactionMode;
 /// The phases a commit reaches,
 /// which the service's own marker helper numbers.
-use crate::transaction::transaction_phase::Phase;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
 use std::ffi::OsString;
 use std::path::{
     Path,

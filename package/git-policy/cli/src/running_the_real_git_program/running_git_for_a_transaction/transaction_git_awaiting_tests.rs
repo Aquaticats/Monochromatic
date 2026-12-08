@@ -58,7 +58,7 @@ fn the_synchronous_face_of_the_same_query_is_refused_from_inside_the_runtime() {
     let request: GitRequest = GitRequest::new(repo.as_path(), &["rev-parse", "--show-toplevel"]);
     let refused: std::io::Result<GitOutput> =
         crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
-            return crate::transaction::transaction_git::run_git(&context, &request);
+            return crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git(&context, &request);
         })
         .expect("the runtime");
     let error: std::io::Error = refused.expect_err(
@@ -277,7 +277,7 @@ fn a_branch_write_of_the_landing_asked_of_the_synchronous_face_inside_the_runtim
     );
     let written: GitOutput = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         return in_a_landing_task(async {
-            return crate::transaction::transaction_git::run_git(&context, &moving);
+            return crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git(&context, &moving);
         })
         .await;
     })

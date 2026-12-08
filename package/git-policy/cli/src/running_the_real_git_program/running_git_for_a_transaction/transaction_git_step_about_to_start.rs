@@ -54,16 +54,16 @@ use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
 /// The Git child's request and answer,
 /// and the text of a command line.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
     GitRequest,
     command_text,
 };
 /// How long the step is waited for and what happens at the bound.
-use crate::transaction::transaction_git_step_bounds::step_bound;
+use crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::step_bound;
 /// Whether the step may be re-run and whether a stop lets it finish.
-use crate::transaction::transaction_git_step_rerun_and_end_rules::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::which_git_steps_run_again_or_end_early::{
     is_branch_write,
     may_be_rerun,
 };
@@ -457,7 +457,7 @@ pub(crate) fn step_finished(
     // ```ts
     // noteStepAsked(ledgerStep, request.arguments, began, now() - began);
     // ```
-    crate::transaction::transaction_step_durations::note_step_asked(
+    crate::running_the_real_git_program::running_git_for_a_transaction::transaction_step_durations::note_step_asked(
         ledger_step,
         request.arguments.as_slice(),
         began,

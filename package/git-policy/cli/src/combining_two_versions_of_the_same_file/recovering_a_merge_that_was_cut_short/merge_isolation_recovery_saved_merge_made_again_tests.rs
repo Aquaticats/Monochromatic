@@ -378,7 +378,7 @@ fn a_saved_merge_over_the_persons_own_bytes_stays_on_its_side_ref() {
 #[test]
 fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
     let world: World = world("merge-recovery-made-again-capture");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         crate::testing::test_support::git_context();
     std::fs::write(world.repo.join("f.txt"), b"the person's own line\n")
         .expect("the person's file");

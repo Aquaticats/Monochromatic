@@ -18,8 +18,8 @@ use crate::testing::test_support::{REAL_GIT, git_context};
 use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
-use crate::transaction::transaction_git::run_git;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
 use std::path::{
     Path,
     PathBuf,

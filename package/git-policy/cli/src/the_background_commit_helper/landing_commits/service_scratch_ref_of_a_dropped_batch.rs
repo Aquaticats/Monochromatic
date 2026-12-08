@@ -73,8 +73,8 @@ use crate::the_background_commit_helper::landing_commits::service_scratch_ref_na
     left,
     write_ref,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_git_step_rerun_and_end_rules::NO_REFLOG_SETTING;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
+use crate::running_the_real_git_program::running_git_for_a_transaction::which_git_steps_run_again_or_end_early::NO_REFLOG_SETTING;
 use std::path::Path;
 
 /// What:

@@ -83,7 +83,7 @@ use crate::the_commit_command::service_prepare_ready_shapes::{
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT;
 /// The Git the short name of a held commit is asked for.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// A path on the filesystem.
 use std::io::Write;
 use std::path::{

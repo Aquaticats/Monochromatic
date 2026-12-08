@@ -51,7 +51,7 @@ use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_
 /// The merging of a saved merge again on the head the branch moved to.
 use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_recovery_saved_merge_made_again::the_saved_merge_made_again_awaiting;
 /// The fail-closed recovery failure.
-use crate::transaction::recovery_error::RecoveryError;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// Writing the notices of what recovery did.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.

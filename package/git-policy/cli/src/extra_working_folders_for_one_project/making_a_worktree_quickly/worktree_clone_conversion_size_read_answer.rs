@@ -282,7 +282,7 @@ impl SizeReadBesideTheCheck {
     /// ```
     fn end_the_child(&self) {
         let published: i32 = self.child.swap(
-            crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+            crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::ABANDONED_CHILD,
             std::sync::atomic::Ordering::SeqCst,
         );
         if published > 0 {

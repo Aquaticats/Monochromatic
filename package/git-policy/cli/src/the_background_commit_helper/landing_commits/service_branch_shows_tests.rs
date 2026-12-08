@@ -24,7 +24,7 @@ fn what_the_branch_shows_is_read_from_the_branch() {
         crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD~0"])
             .trim()
             .to_string();
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         crate::testing::test_support::git_context();
     // An object that is not there at all: Git answers 128, which is neither "yes" nor "no", so nothing is claimed.
     let at_the_commit: WhatTheBranchShows = what_the_branch_shows(
@@ -109,7 +109,7 @@ fn a_commit_a_later_commit_sits_on_top_of_was_made() {
         );
         made
     };
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         crate::testing::test_support::git_context();
     let on_top: WhatTheBranchShows = what_the_branch_shows(
         &context,
@@ -207,7 +207,7 @@ fn a_silence_the_branch_shows_as_made_is_not_a_failure() {
         crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         crate::testing::test_support::git_context();
     let at_the_commit: Option<
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure,

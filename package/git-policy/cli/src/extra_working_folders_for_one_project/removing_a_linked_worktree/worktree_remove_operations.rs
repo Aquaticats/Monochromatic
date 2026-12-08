@@ -64,7 +64,7 @@ use crate::subvolume::fs_kind::is_subvolume_root;
 // import { readMountFacts } from '../fs_mount_options';
 // ```
 use crate::subvolume::fs_mount_options::read_mount_facts;
-// What:     `use crate::transaction::transaction_git::GitContext;` imports the Git the removal
+// What:     `use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::GitContext;` imports the Git the removal
 //           runs and the overlay it runs Git in.
 // Why:      The hand-over of a subvolume to the commit service carries that context.
 //
@@ -72,7 +72,7 @@ use crate::subvolume::fs_mount_options::read_mount_facts;
 // ```ts
 // import type { GitContext } from '../transaction_git';
 // ```
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 // What:     `use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_a_removals_proof::{TheWorktreeToProve,
 //           check_clean_for_a_removal, check_clean_for_a_removal_by_content};` imports
 //           the two faces of the proof a removal makes before it destroys a worktree.

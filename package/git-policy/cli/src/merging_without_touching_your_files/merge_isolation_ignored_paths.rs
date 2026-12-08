@@ -28,10 +28,10 @@ use crate::merging_without_touching_your_files::merge_isolation_carry_reads::pat
 /// The entry of the process runtime a synchronous caller takes.
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::push::auto_push_dirty_paths::diff_paths;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_awaiting::run_git_awaiting;
 /// Real Git,
 /// and the bytes of one of its starts waited for.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
     GitRequest,

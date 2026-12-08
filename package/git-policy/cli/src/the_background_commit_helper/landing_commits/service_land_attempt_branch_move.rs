@@ -24,7 +24,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_hold_a_ba
     end_a_batch_the_write_never_started,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitOutput;
 use std::time::Instant;
 
 /// What:

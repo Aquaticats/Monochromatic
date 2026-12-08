@@ -53,7 +53,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     waiting_notice_after,
 };
 use crate::subvolume::subvolume_sha::sha256;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use std::ffi::OsString;
 use std::path::Path;
 use std::time::Duration;

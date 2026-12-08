@@ -42,8 +42,8 @@ use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_
 };
 use crate::the_commit_command::facts_of_the_commit_an_amend_replaces::split_author;
 use crate::the_commit_command::service_amend_replayed::stored_commit_fields;
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git_checked;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitRequest,
 };

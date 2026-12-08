@@ -26,7 +26,7 @@ use crate::the_background_commit_helper::landing_commits::service_scratch_ref_na
     value_of,
 };
 use crate::the_background_commit_helper::landing_commits::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits_words::{
     words_of_a_commit_kept,
     words_of_a_commit_kept_beside,

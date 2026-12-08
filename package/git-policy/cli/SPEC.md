@@ -8997,7 +8997,7 @@ and a repair of that worktree runs as for any other checkout
 The two facts Git is asked for on the repair's behalf,
 the folders that hold a tracked `Cargo.toml` and the repository's common Git directory,
 are asked only where the repair reads them
-(`src/transaction/the_git_facts_a_package_repair_is_given.rs`):
+(`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/the_git_facts_a_package_repair_is_given.rs`):
 a `--no-checkout` add's repair answers before it reads either,
 so that add starts no Git process for them,
 and a repair told nothing about a fact it does not read is handed no answer
@@ -13477,7 +13477,7 @@ of the Markdown check,
 of the review call and of the whole review).
 
 - A Git step of a commit (`src/push/child_watch.rs`,
-  `src/transaction/transaction_git.rs`) is judged by the push meter on
+  `src/running_the_real_git_program/running_git_for_a_transaction/running_git_for_a_transaction.rs`) is judged by the push meter on
   the
   process the wrapper started.
   A step that has shown no sign of work for the window,
@@ -13499,7 +13499,7 @@ of the review call and of the whole review).
   the writers of content-addressed objects and the changes
   of a
   private index (`may_be_rerun`).
-  A step keeps a ceiling only when `may_be_ended` in `src/transaction/transaction_git.rs` says so.
+  A step keeps a ceiling only when `may_be_ended` in `src/running_the_real_git_program/running_git_for_a_transaction/running_git_for_a_transaction.rs` says so.
   The owner decided it for
   the branch write on 2026-11-04 ("Never cut a branch write (Recommended)"),
   and the coordinator's follow-up made the owner's
@@ -13826,13 +13826,13 @@ others of
 that batch hold none;
 a figure is a gap of some step of the service since the previous answer,
 not of one request.
-Every Git step a command or a landing starts is also listed with its duration (`src/transaction/transaction_step_durations.rs`):
+Every Git step a command or a landing starts is also listed with its duration (`src/running_the_real_git_program/running_git_for_a_running_the_real_git_program/running_git_for_a_transaction/transaction_step_durations.rs`):
 `steps` in the commit timing record (`name`,
 and the read-only queries the in-process readers decline count here too,
 because a commit that waits on one must name it (`src/repo_read/git_metadata.rs`);
 the program and the subcommand,
 then `arguments` for a step that ran `NAMED_STEP` (1,000 ms) or longer
-(`src/transaction/git_step_arguments.rs`:
+(`src/running_the_real_git_program/running_git_for_a_running_the_real_git_program/running_git_for_a_transaction/git_step_arguments.rs`:
 the arguments are named so that a slow child explains itself,
 the value of an option that carries the person's own text is replaced by `an argument`,
 so is every word that is neither an object name nor a ref name,
@@ -25010,7 +25010,7 @@ the line merge is Git's own,
 whose exit status is the number of conflicts;
 the line merge is a read:
 it writes nothing
-(`src/transaction/transaction_git_step_rerun_and_end_rules.rs`,
+(`src/running_the_real_git_program/running_git_for_a_transaction/which_git_steps_run_again_or_end_early.rs`,
 `merge_file_reads_only`),
 so the wrapper may run it again after a refusal and end it at the ceiling of its class,
 and its whole answer is read rather than the tail a step that is never ended keeps;

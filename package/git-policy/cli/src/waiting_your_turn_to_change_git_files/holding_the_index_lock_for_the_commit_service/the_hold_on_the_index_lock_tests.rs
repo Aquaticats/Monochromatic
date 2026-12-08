@@ -494,7 +494,7 @@ fn a_number_this_table_does_not_have_is_waited_for_within_the_ceiling() {
     std::fs::write(lock_path_of(&index), "foreign").expect("foreign lock");
     let gone: i64 = dead_pid();
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(&index),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
         format!("pid {gone}\n"),
     )
     .expect("PID file");
@@ -535,7 +535,7 @@ fn a_holder_proven_alive_is_waited_for_until_the_holder_lets_go() {
     std::fs::write(lock_path_of(&index), "foreign").expect("foreign lock");
     // The PID file names this process, which runs and started before the lock was made.
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(&index),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
         format!("pid {}\n", std::process::id()),
     )
     .expect("PID file");
@@ -2986,7 +2986,7 @@ fn a_holder_proven_alive_is_named_with_its_program_start_time_and_the_way_out() 
     // The PID file names this process, which runs and started before the lock was made.
     let pid: u32 = std::process::id();
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(&index),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
         format!("pid {pid}\n"),
     )
     .expect("PID file");

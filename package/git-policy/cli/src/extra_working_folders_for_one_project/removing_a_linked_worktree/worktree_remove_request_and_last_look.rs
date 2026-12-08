@@ -19,7 +19,7 @@
 //! interface LastLook { ask(): void } // throws the reason nothing is removed
 //! ```
 
-// What:     `use crate::transaction::transaction_git::GitContext;` imports the type a request
+// What:     `use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::GitContext;` imports the type a request
 //           carries for starting real Git, from the file that owns it.
 // Why:      The cleanliness proof starts Git, so a request names the repository
 //           that was invoked and nothing of this file can be written without it.
@@ -28,7 +28,7 @@
 // ```ts
 // import type { GitContext } from '../transaction/git_context';
 // ```
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 
 // What:     `use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::RemovePlan;` imports the record of
 //           the one `git worktree remove` this plan serves: the target, the operand

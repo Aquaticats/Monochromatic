@@ -50,7 +50,7 @@ use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_
 };
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::push::auto_push_dirty_paths::listed;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
 };

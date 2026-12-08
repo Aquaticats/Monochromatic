@@ -194,7 +194,7 @@ fn a_read_ahead_over_an_oversized_object_keeps_the_reader_in_step() {
         Path::new(REAL_GIT),
         prefix(repo.as_path()).as_slice(),
         &[],
-        crate::transaction::transaction_git::object_reader_terms(),
+        crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::object_reader_terms(),
         8,
     )
     .expect("reader starts");
@@ -348,7 +348,7 @@ fn an_oversized_head_is_still_the_commit_it_names() {
         Path::new(REAL_GIT),
         prefix(repo.as_path()).as_slice(),
         &[],
-        crate::transaction::transaction_git::object_reader_terms(),
+        crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::object_reader_terms(),
         4,
     )
     .expect("reader starts");

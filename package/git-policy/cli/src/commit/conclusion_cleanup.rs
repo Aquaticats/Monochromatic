@@ -23,27 +23,27 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// Shadow commands.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_git::shadow_request;
 /// The fail-closed recovery failure.
-use crate::transaction::recovery_error::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
     io_failure,
 };
 /// Exact reads and existence probes.
-use crate::transaction::recovery_files::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::{
     path_present,
     read_optional,
     remove_file_if_present,
 };
-use crate::transaction::transaction_git::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::{
     run_git,
     run_git_checked,
 };
 /// Running real Git.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitRequest,
 };
 /// The ref storage backend.
-use crate::transaction::transaction_journal::RefFormat;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::RefFormat;
 /// `BTreeMap` is a sorted map.
 use std::collections::BTreeMap;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
@@ -127,7 +127,7 @@ pub fn resolve_pseudoref(
     context: &GitContext,
     request: GitRequest,
 ) -> Option<String> {
-    let output: crate::transaction::transaction_git_request_and_reply_types::GitOutput =
+    let output: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitOutput =
         run_git(context, &request).ok()?;
     if !output.succeeded() {
         return None;

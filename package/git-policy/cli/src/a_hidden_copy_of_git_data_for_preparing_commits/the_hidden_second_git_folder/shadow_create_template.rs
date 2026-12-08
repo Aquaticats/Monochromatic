@@ -26,7 +26,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     repository_format_from_snapshot,
 };
 /// Process context and why reading the facts can fail.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitFailure,
 };
@@ -64,7 +64,7 @@ pub struct ShadowTemplate {
     /// The object hash algorithm the shadow is made with.
     pub object_format: String,
     /// The ref storage backend of the repository.
-    pub ref_format: crate::transaction::transaction_journal::RefFormat,
+    pub ref_format: crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::RefFormat,
     /// The format facts the shadow's `config` copies from the real common config.
     pub format: RepositoryFormat,
 }

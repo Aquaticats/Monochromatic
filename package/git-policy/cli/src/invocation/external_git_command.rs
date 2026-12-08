@@ -41,10 +41,10 @@ use crate::invocation::global_arguments::directory_changes;
 /// The directory a `--exec-path=` global names,
 ///  read from the caller's own options.
 use crate::invocation::global_arguments::exec_path_option;
-use crate::transaction::transaction_git::run_git;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
 /// Running real Git,
 ///  for the exec path only Git knows.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitRequest,
 };

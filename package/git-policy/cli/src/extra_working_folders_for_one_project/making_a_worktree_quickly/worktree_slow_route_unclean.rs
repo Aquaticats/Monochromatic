@@ -16,7 +16,7 @@
 //! const route = explainUnclean({ context, root, subject, kind, reason });
 //! ```
 
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_stat_verdicts::CleanRefusalKind;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_slow_route_words::{
     LEAD,

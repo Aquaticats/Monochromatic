@@ -39,7 +39,7 @@ use super::worktree_removal_the_names_that_survive_it::surviving_names;
 // import { asGitPrintsAnObjectName } from './worktree_removal_what_a_record_holds';
 // ```
 use super::worktree_removal_what_a_record_holds::as_git_prints_an_object_name;
-// What:     `use crate::transaction::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
+// What:     `use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
 //           what it answers.
 // Why:      What each object is, and what the walk leaves, are Git's own answers, so neither question is worked out here.
 //
@@ -47,8 +47,8 @@ use super::worktree_removal_what_a_record_holds::as_git_prints_an_object_name;
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
     GitRequest,
