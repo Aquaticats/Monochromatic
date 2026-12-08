@@ -12,6 +12,14 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `the_bytes_that_separate_lines_paths_and_words.rs`:
+//!   the questions a scan of text asks of one byte,
+//!   each answered once for the whole crate:
+//!   the NUL that ends a record of a `-z` listing,
+//!   the line feed that ends a line,
+//!   the space that separates two words,
+//!   the slash that separates two parts of a path,
+//!   and the four bytes Git's own word splitting calls whitespace.
 //! - `current_step_record.rs`:
 //!   the record a run keeps of the write it is inside when that write is never ended,
 //!   the detail that says what the write does,
@@ -332,6 +340,11 @@
 //! ```ts
 //! // foundation/index.ts: one `export * from './file'` per module below.
 //! ```
+
+/// The questions a scan of text asks of one byte,
+///  each answered once for the whole crate,
+///  and the control that holds the copies of those answers out.
+pub mod the_bytes_that_separate_lines_paths_and_words;
 
 /// The permission bits that keep a file or a folder to the account that made it,
 /// the folders the wrapper creates with them,

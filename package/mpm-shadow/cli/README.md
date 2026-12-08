@@ -5606,13 +5606,28 @@ and a store the account reaches through a link.
 The controls that run the built binary read a table of their own rather than an answer:
 the prune runs as another program,
 so `read_the_table_as` cannot reach it,
-and `tests/toolchain.rs` names a directory in its fixture through `MPM_SHADOW_TEST_PROCESS_TABLE` instead
+and the fixture each of those controls runs in makes an empty folder and hands it to the child as
+`MPM_SHADOW_TEST_PROCESS_TABLE`
 (`src/toolchain/the_process_table_this_run_reads.rs`).
-That variable is compiled out of a release build behind the crate's `test-seams` feature,
-which the `test` tasks build with,
-the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
-`the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes` reads such a table for both of its runs,
+Every control of the seven test files that drive `prune --toolchain` reads such a folder,
+so no verdict among them rests on whichever processes this account happens to be running.
+A named table that exists and holds nothing names no process and keeps nothing,
+which is the answer those controls mean,
+and the folder has to exist:
+a folder this run cannot list is the arm of the walk that keeps every copy.
+A control that judges what the pass does with a process writes that process into a table of its own,
+as `tests/toolchain.rs` does with `a_process_table_the_control_owns` and `a_process_that_shows_nothing`:
+`the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes` builds such a table for both of its runs,
 and `the_prune_keeps_every_copy_when_a_process_that_hides_what_it_runs_has_no_start_this_run_can_read` holds one
 entry of it in the state the pass keeps every copy for:
 it hides what it runs,
 and its start cannot be read.
+That variable is compiled out of a release build behind the crate's `test-seams` feature,
+which the `test` tasks build with,
+the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
+A test target built without the feature reads `/proc` again,
+so the guarantee above is the guarantee of a test run that was built with it,
+and each of this crate's three tasks that run a test binary passes it,
+which are `test`,
+`test:debug`
+and `test:filter` in `mise.toml`.
