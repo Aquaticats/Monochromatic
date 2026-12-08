@@ -23,7 +23,8 @@ A line that cannot see those uses reads done while they stand,
 and the held work it releases is released early.
 
 The round `git-policy-cli-the-split-command-reads-a-path-declared-child-module-as-standing-inside-the-file-that-declares-it`
-amends one account below, from the tree at `de32eb42ac`:
+amends one account below,
+from the tree at `de32eb42ac`:
 a file another file's `#[path]` line declares is a module of the file that declares it,
 so a `super::` path the declared file writes is read from that declaring file's module.
 The section "What it cannot place,
@@ -80,11 +81,14 @@ which is also how `use super::*;` is read.
 The modules a file stands inside are what `moduleChainOf` answers:
 the folders it sits in,
 then its own module,
-with an old folder `mod.rs` read as its folder's module and a sidecar read as a module of the subject the tree says
-declares it.
-The subject comes from the placement tree's own `subjects`,
-which `subjectsOfSidecars` filled from the `#[path]` and `mod` lines that `main`'s round of 2026-12-07 added and that the
-round of 2026-12-08 hands every placement reading,
+with an old folder `mod.rs` read as its folder's module,
+a sidecar read as a module of the subject the tree says declares it,
+and a file another file's `#[path]` line declares read as a module of the file that holds the line,
+so its chain is that file's chain and then the module's own name.
+The declaring file comes from the placement tree's own `subjects`,
+which `subjectsOfSidecars` filled from every `#[path]` line of the crate,
+and from the `mod` lines of a folder's index file,
+which name the sidecars beside it,
 so a sidecar whose own name says nothing about its subject is read through the file that declares it.
 The reading of one text stands in three files beside each other:
 `the-crate-split-rounds-left-path-characters.ts` for the characters a path is written with,
@@ -163,7 +167,9 @@ because a use nothing can place is a use nothing can prove safe.
 
 The account this page first gave of those paths read the tree at `79d5088fdb` and counted 56 of them,
 49 of them `super::` paths whose parent module it called the folder's own `mod.rs`.
-Neither holds on the tree the round of 2026-12-08 read, `de32eb42ac`, where the line counts 55:
+Neither holds on the tree the round of 2026-12-08 read,
+`de32eb42ac`,
+where the line counts 55:
 
 - 6 `crate::` paths that name an item and not a module:
   `crate::service_error`,
@@ -172,21 +178,24 @@ Neither holds on the tree the round of 2026-12-08 read, `de32eb42ac`, where the 
   `native/process/captured_child_run_to_its_end_callers_tests.rs` reaches.
   The `crate::` rule names the first of a path's names that is a module,
   and none of these names a module the plan places;
-- 49 `super::` paths, in two shapes:
+- 49 `super::` paths,
+  in two shapes:
   - 3 that a comment line writes:
     `native/repair/package_repair_cargo_lock.rs:260` and `native/repair/package_repair_command.rs:445`,
     each reading "The names this module's controls reach through `super::`,",
     and `native/repair/package_repair_toolchain.rs:87`,
     reading "The slots this module's controls reach through `super::`,".
-    The reading counts a path a comment writes, as the section "What it does not read" states,
+    The reading counts a path a comment writes,
+    as the section "What it does not read" states,
     so a comment that quotes the word is a path it cannot place;
     no repair release file holds a `use super::*;`,
     which is what `rg --line-number 'super::\*' package/git-policy/cli/src/native/repair/` answers,
     its twelve hits all in files whose names end `_tests.rs`;
   - 46 that a file writes which another file's `#[path = "..."]` line declares:
     30 stand in the children of `native/repair/package_repair_toolchain.rs`,
-    14 in the children of `native/testing/run_progress.rs`, and
-    2 in `native/testing/fixture_executable.rs`, a child of `native/testing/test_support.rs`.
+    14 in the children of `native/testing/run_progress.rs`,
+    and 2 in `native/testing/fixture_executable.rs`,
+    a child of `native/testing/test_support.rs`.
     All three declaring files have a row of their own:
     a planning row of `fix-packages-after-copying-a-folder / repairing_installed_packages / package_repair_toolchain`,
     a decided row of `disposable-test-folders / folders_child_processes_and_sinks_a_test_throws_away / run_progress`,
@@ -198,8 +207,10 @@ Neither holds on the tree the round of 2026-12-08 read, `de32eb42ac`, where the 
     The round of 2026-12-08 reads such a file as a module of the file that declares it,
     which `the-crate-split-rounds-left-a-path-declared-child-module.unit.test.ts` holds,
     and the line then counts those 46 by the crate of the module they name:
-    37 name the file's own crate, 2 name the program,
-    6 name a library the order puts above their own, and 1 names a library the order puts below its own.
+    37 name the file's own crate,
+    2 name the program,
+    6 name a library the order puts above their own,
+    and 1 names a library the order puts below its own.
     What still cannot be placed on that tree is the 6 `crate::` paths and the 3 comment lines.
 
 One other shape is counted apart,
