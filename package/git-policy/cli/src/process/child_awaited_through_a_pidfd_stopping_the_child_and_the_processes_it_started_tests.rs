@@ -168,11 +168,16 @@ fn a_stop_of_a_child_that_ended_by_itself_ends_at_once_and_runs_the_value_once()
 ///  A child whose process record answers once and then stops is still asked to end with the polite signal,
 ///  so a stop over it ends at once rather than paying the grace and killing it.
 /// Why:
-///   The child is this process's own unreaped one, so its number is certainly its own and the request needs no record read.
+///   The child is this process's own unreaped one,
+///  so its number is certainly its own,
+///  and the request needs no record read.
 ///  A stop that asked only where the record names the child would send nothing once the record has gone quiet,
 ///  and the child that would have ended on the request would be killed after the whole grace instead.
-///  The system's own refusal is stated here, by the seam `process_tree` keeps for a control:
-///  the first read of this child answers, as the stop's own read of the tree does, and every read after it is refused,
+///  The system's own refusal is stated here,
+///  by the seam `process_tree` keeps for a control:
+///  the first read of this child answers,
+///  as the stop's own read of the tree does,
+///  and every read after it is refused,
 ///  which is also why the last assertion reads the kernel's own table by path and never the refused record.
 ///
 /// In TS you'd write (pseudocode):

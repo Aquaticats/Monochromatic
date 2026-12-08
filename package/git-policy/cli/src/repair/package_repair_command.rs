@@ -443,11 +443,13 @@ use std::path::PathBuf;
 /// Why:
 ///   The clock that judges a tool is a library's job,
 ///  so the two figures are the program's and travel as one value:
-///  the quiet window comes from the repair's own request (600 s), which a tool may use up while it works,
+///  the quiet window comes from the repair's own request (600 s),
+///  which a tool may use up while it works,
 ///  and the connected window is the program's figure for a remote that has not answered (150 s,
-///  `CONNECTED_PUSH_QUIET_WINDOW`), handed to the request by every caller that builds one.
-///   A control asks this function rather than reading the line, so a clock handed the tool's quiet window in place of
-///  the connected one fails it by name.
+///  `CONNECTED_PUSH_QUIET_WINDOW`),
+///  handed to the request by every caller that builds one.
+///   A control asks this function rather than reading the line,
+///  so a clock handed the tool's quiet window in place of the connected one fails it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -180,10 +180,12 @@ pub(crate) async fn stop_owned_child(
 ///  Asks the child to end with the signal it catches,
 ///  by its number and only while that number names a process at all.
 /// Why:
-///   The child is this process's own unreaped one, so no process can have taken its number, and the request needs no
-///  record read to prove it.
-///  A child that was already reaped answers zero, and a signal to number zero reaches every process of this command's
-///  group, so no signal is sent then.
+///   The child is this process's own unreaped one,
+///  so no process can have taken its number,
+///  and the request needs no record read to prove it.
+///  A child that was already reaped answers zero,
+///  and a signal to number zero reaches every process of this command's group,
+///  so no signal is sent then.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,7 +204,8 @@ fn ask_to_stop(number: u32) {
     unsafe { libc::kill(pid, libc::SIGTERM) };
 }
 
-/// A platform without signals asks the child nothing; the kill is all it has.
+/// A platform without signals asks the child nothing,
+/// and the kill is all it has.
 // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
 #[cfg(not(unix))]
 fn ask_to_stop(_number: u32) {}

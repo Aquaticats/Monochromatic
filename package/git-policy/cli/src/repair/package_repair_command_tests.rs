@@ -1799,9 +1799,11 @@ fn a_standard_error_whose_reader_stopped_draining_does_not_hold_the_tool_past_it
 ///  The two figures are different on purpose:
 ///  a tool may show no sign of work for its quiet window while it works (600 s),
 ///  and a tool whose connection to a registry is open and silent is ended at the program's window for a remote that has
-///  not answered (150 s, `CONNECTED_PUSH_QUIET_WINDOW`), which every caller hands the repair's request.
-///  A clock handed the quiet window here would let a silent open connection run four times as long, which no move of a
-///  wait may do.
+///  not answered,
+///  which is 150 s (`CONNECTED_PUSH_QUIET_WINDOW`),
+///  which every caller hands the repair's request.
+///  A clock handed the quiet window here would let a silent open connection run four times as long,
+///  which no move of a wait may do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
