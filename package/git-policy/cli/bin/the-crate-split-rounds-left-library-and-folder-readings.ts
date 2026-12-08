@@ -1,9 +1,10 @@
 /**
- Round 11 of the crate split, read out of the plan's placement data and out of the package folders it names: the libraries
- the lifts create.
+ Round 11 of the crate split, read out of the plan's own decision about which libraries are lifted and out of the package
+ folders it names.
 
- The data is a goal and never a status. It names the crates a finished split has, and no row of it says whether a crate
- stands, so the reading compares the tree with it and never reads an answer out of it.
+ The decision is a goal and never a status. It lists the libraries that become packages of their own, in the order of the
+ lifts, and the crate names whose files fold into the program; no row of it says whether a library stands, so the reading
+ compares the tree with it and never reads an answer out of it.
  */
 import { join, } from 'node:path';
 
@@ -11,11 +12,8 @@ import {
   CORE_RUST_FOLDER,
   type ReadingContext,
   type RoundReading,
-  PLACEMENT_DATA,
-  PROGRAM_CRATE,
 } from './the-crate-split-rounds-left-reading.ts';
 import { nameInTree, } from './the-crate-split-rounds-left-lines.ts';
-import { placementsIn, } from './the-crate-split-rounds-left-placements.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
 import { manifestStands, } from './the-crate-split-rounds-left-sources.ts';
 
@@ -36,17 +34,9 @@ import { manifestStands, } from './the-crate-split-rounds-left-sources.ts';
  */
 export async function roundEleven(context: ReadingContext,): Promise<RoundReading> {
   /**
-   Every crate the plan names, of which the program's own is the one that is not a library.
+   The libraries the plan lifts, in the order it lifts them, which is the decision this round stands on.
    */
-  const crates = placementsIn(await placementDataOf(context,),)
-    .crates
-    .filter(function isALibrary(crate) {
-      return crate !== PROGRAM_CRATE;
-    },);
-  /**
-   The libraries the plan names.
-   */
-  const libraries = crates;
+  const { lifted: libraries, } = await placementDataOf(context,);
   /**
    Which libraries hold a manifest of their own, asked together.
    */
@@ -78,7 +68,7 @@ export async function roundEleven(context: ReadingContext,): Promise<RoundReadin
       noun: 'entries',
     },
     reason: libraries.length === 0
-      ? `${PLACEMENT_DATA} names no library crate, so nothing proves a lift`
+      ? 'the plan lifts no library, so nothing proves a lift'
       : absent.length === 0
         ? `each of the ${String(libraries.length,)} libraries the plan names holds a manifest of its own`
         : `${String(absent.length,)} of ${String(libraries.length,)} libraries hold no manifest: ${absent.join(', ',)}`,

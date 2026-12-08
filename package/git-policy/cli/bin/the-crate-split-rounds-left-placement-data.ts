@@ -131,6 +131,92 @@ function folderTargetsIn(holder: object,): ReadonlyMap<string, readonly string[]
 }
 
 /**
+ The folder the session's decision about the lifted libraries sits in, relative to the package.
+ */
+const LIFTED_LIBRARIES = 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json';
+
+/**
+ The texts one named member of an object holds, when the member is an array of strings.
+
+ @param holder - the object to read
+
+ @param name - the member's name
+
+ @returns the texts the member holds, and an empty list when the object holds no such member or it is no array
+
+ @example
+ ```ts
+ const lifted = textsIn({ holder: written, name: 'lifted, in the order of the lifts' });
+ ```
+ */
+function textsIn({
+  holder,
+  name,
+}: {
+  readonly holder: object;
+  readonly name: string;
+},): readonly string[] {
+  /**
+   The member's value, when the object holds one.
+   */
+  const { member, } = memberOf({
+    holder,
+    name,
+  },);
+  if (member === undefined)
+    return [];
+  /**
+   The texts the member holds, one per element, read from the member's own values.
+   */
+  const texts: string[] = [];
+  for (const value of Object.values(member,)) {
+    if ((typeof value) !== 'string')
+      continue;
+    texts.push(value,);
+  }
+  return texts;
+}
+
+/**
+ Read which libraries the plan lifts, in the order it lifts them, and which crate names fold into the program.
+
+ @param context - repository root the decision is read from
+
+ @returns the lifted libraries in their order, and the folded crate names
+
+ @throws Error when the decision cannot be read or does not hold its two lists
+
+ @example
+ ```ts
+ const lists = await liftedLibrariesOf({ root: '/repo' });
+ ```
+ */
+export async function liftedLibrariesOf(context: ReadingContext,): Promise<{
+  readonly lifted: readonly string[];
+  readonly folded: readonly string[];
+}> {
+  /**
+   What the decision's file parsed to.
+   */
+  const parsed: unknown = JSON.parse(await readText({ path: join(
+    context.root,
+    LIFTED_LIBRARIES,
+  ), },),);
+  if (!isAnObject(parsed,))
+    throw new Error(`${LIFTED_LIBRARIES} holds no object`,);
+  return {
+    lifted: textsIn({
+      holder: parsed,
+      name: 'lifted, in the order of the lifts',
+    },),
+    folded: textsIn({
+      holder: parsed,
+      name: 'folded into the program',
+    },),
+  };
+}
+
+/**
  Read the plan's placement data and the decided rows as the maps a reading of one file needs.
 
  @param context - repository root the data is read from
@@ -169,5 +255,6 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
     },),
     folderTargets: folderTargetsIn(after,),
     decided: await decidedRowsOf(context,),
+    ...await liftedLibrariesOf(context,),
   };
 }

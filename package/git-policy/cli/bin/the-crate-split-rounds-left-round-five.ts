@@ -26,11 +26,12 @@ import {
   nameInTree,
 } from './the-crate-split-rounds-left-lines.ts';
 import {
-  DEPENDENCY_ORDER,
   cratePath,
   cratePathsIn,
   isAbove,
+  isTheProgram,
   moduleNamedBy,
+  orderOf,
 } from './the-crate-split-rounds-left-library-uses.ts';
 import {
   type Placements,
@@ -41,17 +42,20 @@ import {
   moduleOf,
 } from './the-crate-split-rounds-left-source-paths.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
-import {
-  type CrateSources,
-  PROGRAM_CRATE,
-  type ReadingContext,
-  type RoundReading,
+import type {
+  CrateSources,
+  ReadingContext,
+  RoundReading,
 } from './the-crate-split-rounds-left-reading.ts';
 import { sourceRootOf, } from './the-crate-split-rounds-left-sources.ts';
 
 /**
  Round 5, `refactor/git-policy-cli-split-libraries-stand-alone`: step 5's changes, which remove the uses that keep a
  library from standing alone.
+
+ The program a library may not use is the program crate and every crate name the plan folds into it, and the order a
+ library's uses must follow is the plan's own lift order, read from
+ `layout-placement/the-libraries-the-split-lifts.json`.
 
  @param root - repository root the plan's data is read from
 
@@ -78,6 +82,13 @@ export async function roundFive({
    The placing of one file, in the order the placement README gives.
    */
   const placements: Placements = placementsIn(data,);
+  /**
+   The order the crates stand in for a use of one by another, which the plan's own lift order fixes.
+   */
+  const order = orderOf({
+    lifted: data.lifted,
+    folded: data.folded,
+  },);
   /**
    The folder the crate's sources sit in, which is where every path starts.
    */
@@ -132,7 +143,10 @@ export async function roundFive({
     libraryFiles: [] as string[],
   };
   for (const file of known.files) {
-    if (file.crate === PROGRAM_CRATE)
+    if (isTheProgram({
+      crate: file.crate,
+      folded: data.folded,
+    },))
       continue;
     found.libraryFiles
       .push(file.under,);
@@ -162,13 +176,16 @@ export async function roundFive({
       }
       if (crate === file.crate)
         continue;
-      if (crate === PROGRAM_CRATE) {
+      if (isTheProgram({
+        crate,
+        folded: data.folded,
+      },)) {
         found.program
           .push(`${file.under}: ${cratePath({ segments, },)}`,);
         continue;
       }
       if (isAbove({
-        order: DEPENDENCY_ORDER,
+        order,
         user: file.crate,
         named: crate,
       },)) {

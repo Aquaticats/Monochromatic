@@ -140,6 +140,23 @@ const FIXTURE_PLACEMENTS = `${JSON.stringify(
 `;
 
 /**
+ The fixture's decision about its libraries: one library is lifted, and no crate name folds into the program.
+
+ The reading asks it in the order `layout-placement/README.md` gives, and round 11 reads this list rather than every crate
+ the placement data names, so the fixture names one library and holds its manifest.
+ */
+const FIXTURE_LIFTED_LIBRARIES = `${JSON.stringify(
+  {
+    'lifted, in the order of the lifts': [FIXTURE_LIBRARY,],
+    'folded into the program': [],
+    decided: 'the fixture\'s own decision',
+  },
+  undefined,
+  2,
+)}
+`;
+
+/**
  The crate's one source file the fixture places in a library, holding every shape rounds 1, 4 and 8 read.
 
  Its five names are declarations rather than mentions, so a planted fault that takes one away takes the declaration too,
@@ -316,6 +333,10 @@ function fixtureFiles(): readonly FixtureFile[] {
     {
       path: 'package/git-policy/cli/Cargo.toml',
       text: FIXTURE_PROGRAM_MANIFEST,
+    },
+    {
+      path: 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json',
+      text: FIXTURE_LIFTED_LIBRARIES,
     },
     {
       path: 'package/git-policy/cli/layout-allow-list/file-rule.txt',
@@ -646,12 +667,12 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
   },
   {
     round: 11,
-    breaks: 'one of the libraries the plan names declares no package, which leaves round 13 empty of proof',
+    breaks: 'the library the plan lifts declares no package, which leaves round 13 empty of proof',
     red: [11, 13,],
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: 'package/safe-file-saving/core-rust/Cargo.toml',
+        path: `package/${FIXTURE_LIBRARY}/core-rust/Cargo.toml`,
         text: '# a library the plan lifts declares a package of its own\n',
       },);
     },

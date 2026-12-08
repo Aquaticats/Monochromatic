@@ -15,7 +15,8 @@ export type PlacementRow = {
 };
 
 /**
- The plan's placement data, as the three maps a reading of one file's placement needs.
+ The plan's placement data, as the three maps a reading of one file's placement needs, and the two lists that say which
+ crate names become libraries of their own and which fold into the program.
  */
 export type PlacementData = {
   /**
@@ -30,6 +31,15 @@ export type PlacementData = {
    Each decided row, keyed by the file's path under `src`.
    */
   readonly decided: ReadonlyMap<string, PlacementRow>;
+  /**
+   The libraries that become packages of their own, in the order the plan lifts them.
+   */
+  readonly lifted: readonly string[];
+  /**
+   The crate names of the placement data whose files fold into the program, the plan keeping them as folders of the
+   program rather than as packages of their own.
+   */
+  readonly folded: readonly string[];
 };
 
 /**

@@ -7,29 +7,66 @@
  "with no use of a program file by a library file and no loop"), so a use of a library the order puts *above* the file's own
  is a dependency the plan lets a library have, and one the order puts *below* is the direction a loop is made of.
  */
-import {
-  PROGRAM_CRATE,
-  TEST_FOLDERS_LIBRARY,
-} from './the-crate-split-rounds-left-reading.ts';
+import { PROGRAM_CRATE, } from './the-crate-split-rounds-left-reading.ts';
 
 /**
- The plan's dependency order over the crates of the split, the library lifted first standing first.
+ The order the crates stand in for a use of one by another, read from the plan's own decision.
 
- The order is the one the plan's section "Next" gives for step 10's lifts; the program stands last because every library
- stands under it.
+ A library the plan lifts stands at its place in the lift order, which is what
+ `layout-placement/the-libraries-the-split-lifts.json` lists; every crate name that folds into the program stands with the
+ program, because a file placed under a folded name becomes a folder of the program rather than a package of its own.
+
+ @param lifted - the libraries the plan lifts, in the order it lifts them
+
+ @param folded - the crate names whose files fold into the program
+
+ @returns every crate, the program's own included, in the order a use may run
+
+ @example
+ ```ts
+ const order = orderOf({ lifted: ['parallel-work-within-a-budget'], folded: ['safe-file-saving'] });
+ ```
  */
-export const DEPENDENCY_ORDER: readonly string[] = [
-  TEST_FOLDERS_LIBRARY,
-  'text-time-and-log-line-formats',
-  'dependent-version-bump-check',
-  'talking-to-the-systemd-user-manager',
-  'parallel-work-within-a-budget',
-  'safe-file-saving',
-  'starting-and-watching-programs',
-  'linux-file-and-disk-calls',
-  'fix-packages-after-copying-a-folder',
-  PROGRAM_CRATE,
-];
+export function orderOf({
+  lifted,
+  folded,
+}: {
+  readonly lifted: readonly string[];
+  readonly folded: readonly string[];
+},): readonly string[] {
+  return [
+    ...lifted,
+    PROGRAM_CRATE,
+    ...folded,
+  ];
+}
+
+/**
+ Whether a crate name is the program's own, which a use of it counts as a use of the program.
+
+ A crate the plan folds into the program is the program's by the plan's decision, so a file placed under that name is a
+ program file and a library's use of it is the use round 5 exists to remove.
+
+ @param crate - the crate name to ask about
+
+ @param folded - the crate names whose files fold into the program
+
+ @returns true when a use of that crate's files is a use of the program
+
+ @example
+ ```ts
+ const isTheProgram = isTheProgram({ crate: 'safe-file-saving', folded: ['safe-file-saving'] });
+ ```
+ */
+export function isTheProgram({
+  crate,
+  folded,
+}: {
+  readonly crate: string;
+  readonly folded: readonly string[];
+},): boolean {
+  return (crate === PROGRAM_CRATE) || folded.includes(crate,);
+}
 
 /**
  The spelling of a path from the crate root, which this crate's own modules are named through.
