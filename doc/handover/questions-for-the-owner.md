@@ -371,7 +371,7 @@ The fourteen written:
   disposable repositories,
   a copied program,
   a guard that ends a command which stops making progress,
-  a stand-in for the background commit program,
+  a stand-in for the per-person service manager that starts background programs,
   and the fixtures for tests that run inside a throwaway machine.
 - `cli/the_real_git_and_the_stand_ins_a_control_starts`:
   The real Git a control starts,
@@ -404,6 +404,15 @@ The fourteen written:
   Talks to the per-person service manager that starts and stops background programs,
   over the channel those programs use to call each other,
   naming the calls it makes and the errors it answers with.
+
+One of the fourteen was mended by the session after the merge,
+at 2026-12-08T01:47:29-05:00,
+on the merge owner's correction:
+the sentence of `cli/the_fixtures_and_controls_a_test_of_the_built_program_uses` named a stand-in for the background commit program,
+and the files placed in that folder hold a stand-in for the per-person service manager
+(`binary_fault_run_a_stand_in_for_the_manager.rs`),
+while the fixture starts the real commit service.
+The sentence stands above as mended.
 
 The three mended,
 each with the sentence it replaced:
