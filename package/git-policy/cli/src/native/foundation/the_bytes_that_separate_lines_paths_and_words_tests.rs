@@ -238,7 +238,8 @@ fn zero_is_the_nul_byte_and_no_other_byte_of_the_five_is() {
         "zero is the byte a record of a `-z` listing ends at"
     );
     // Two bytes a path holds every day, and three that end a line or separate words and parts.
-    for byte in [b'a', b'/', b' ', b'\n', b'\t'] {
+    // `*b"…"` is one byte string's bytes, taken out of it one at a time, where a list would spell each byte literally.
+    for byte in *b"a/ \n\t" {
         assert!(!is_nul_byte(&byte), "{byte} is not the NUL byte");
     }
 }
@@ -323,13 +324,14 @@ fn the_slash_separates_path_parts_and_the_backslash_does_not() {
 /// ```
 #[test]
 fn git_space_is_the_four_bytes_gits_word_split_separates_on() {
-    for byte in [b' ', b'\t', b'\n', b'\r'] {
+    // `*b"…"` is the byte string's four bytes, taken out one at a time.
+    for byte in *b" \t\n\r" {
         assert!(
             is_git_space_byte(&byte),
             "{byte} is one of the four bytes GIT_SPACE holds"
         );
     }
-    for byte in [0x0b, 0x0c, b'a'] {
+    for byte in [0x0b, 0x0c, 0x61] {
         assert!(
             !is_git_space_byte(&byte),
             "{byte} is no separator to Git's word splitting"
