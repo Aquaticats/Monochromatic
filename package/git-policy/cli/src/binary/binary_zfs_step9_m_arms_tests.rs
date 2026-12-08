@@ -21,6 +21,8 @@
 //! await m3(); await m4(); … // each builds its scene and asserts its own expectation
 //! ```
 
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree_clone_mount_protocol::DatasetGuid;
 use git_policy_cli::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
 use git_policy_cli::worktree_clone_unmount::staged_folder_record::write_record;
@@ -52,7 +54,10 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Command;
+use std::process::{
+    Command,
+    Output,
+};
 use std::time::Duration;
 
 const GUEST: &str = "CLI_GIT_ZFS_M_GUEST";
@@ -61,6 +66,26 @@ const SBIN: &str = "CLI_GIT_ZFS_SWEEP_SBIN";
 const CHECKOUT: &str = "CLI_GIT_ZFS_SWEEP_CHECKOUT";
 const HOME: &str = "/home/ubuntu";
 const CACHE: &str = "/home/ubuntu/.cache";
+
+/// What:
+///  `COMMAND_CEILING` is how long one program this file starts may take before the arm ends it.
+/// Why:
+///  every wait of this file has a bound of its own,
+///  and a command that never answers would hold a whole guest run instead of failing one arm;
+///  the value is the crate's own wall clock for one command the harness runs,
+///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`, ten minutes),
+///  which is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
+///  and the same clock the supervisor's own `timeout` line gives a wrapped command.
+///  What this bound gives up is the supervisor's progress window:
+///  these commands are started without the shared `timeout` line,
+///  so a program that is alive and making no progress spends the whole clock before the arm fails,
+///  which is a failure at a named ceiling and never a hang.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMMAND_CEILING = supervisorLimits.SHARED.backstop; // 600_000 ms
+/// ```
+const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
 
 fn required(name: &str) -> String {
     return std::env::var(name).unwrap_or_else(|_| panic!("{name} is unset"));
@@ -79,10 +104,20 @@ fn in_guest() -> bool {
 }
 
 fn sh(script: &str) -> (bool, String) {
-    let out = Command::new("sh")
-        .args(["-c", script])
-        .output()
-        .expect("sh starts");
+    // What: `let mut command: Command = Command::new("sh")` builds the shell's invocation one field at a time;
+    //  `mut` is what the bounded wait asks for, because it hands the command over to the wait.
+    // Why:  the wait below carries a bound of this file's own instead of `Command::output`'s wait with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = exec('sh'); command.args = ['-c', script];
+    // ```
+    let mut command: Command = Command::new("sh");
+    command.args(["-c", script]);
+    // What: the shell's status and both streams, waited for within `COMMAND_CEILING`.
+    // Why:  a shell that never answers must fail this arm at the ceiling rather than hold the guest run.
+    let out: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("sh runs and answers within the arm's ceiling");
     let said = format!(
         "{}{}",
         String::from_utf8_lossy(&out.stdout),
@@ -94,10 +129,12 @@ fn sh(script: &str) -> (bool, String) {
 /// One shell command whose output keeps its own line breaks,
 /// for a table the arm splits itself.
 fn sh_raw(script: &str) -> (bool, String) {
-    let out = Command::new("sh")
-        .args(["-c", script])
-        .output()
-        .expect("sh starts");
+    // What: the same bounded shell as `sh` above, built once here because this call keeps the line breaks.
+    // Why:  the wait's bound is the file's own, so a script that hangs fails this arm at `COMMAND_CEILING`.
+    let mut command: Command = Command::new("sh");
+    command.args(["-c", script]);
+    let out: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("sh runs and answers within the arm's ceiling");
     return (
         out.status.success(),
         format!(
@@ -120,10 +157,12 @@ fn zfs(
     sbin: &str,
     args: &[&str],
 ) -> (bool, String) {
-    let out = Command::new(format!("{sbin}/zfs"))
-        .args(args)
-        .output()
-        .expect("zfs starts");
+    // What: one `zfs` of the guest's own userspace, built as a command so the bounded wait can take it.
+    // Why:  a pool command a full disk holds would otherwise hold the guest run, and the arm's ceiling ends it.
+    let mut command: Command = Command::new(format!("{sbin}/zfs"));
+    command.args(args);
+    let out: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("zfs runs and answers within the arm's ceiling");
     return (
         out.status.success(),
         format!(
@@ -379,9 +418,11 @@ struct Scene {
 }
 
 fn sweep() -> (Option<i32>, String) {
-    let out = Command::new(crate::support_installed_name::installed_name("step9"))
-        .output()
-        .expect("the sweep starts under the installed name");
+    // What: the built handler's default invocation, as the command the bounded wait takes.
+    // Why:  the handler walks every clone of the guest, and one that never answers must fail at the ceiling.
+    let mut command: Command = Command::new(crate::support_installed_name::installed_name("step9"));
+    let out: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("the sweep runs and answers within the arm's ceiling");
     return (
         out.status.code(),
         format!(
@@ -824,7 +865,10 @@ fn m4_unbind_and_rmdir() {
     let host_rows = rows_of_source(&second.clone);
     let after_destroy = host_rows.len();
     let _ = holder.kill();
-    let _ = holder.wait();
+    // What: `wait_within(holder, COMMAND_CEILING)` reaps the holder this arm killed, and ends it when the ceiling
+    //  has passed; `holder` is handed over by value because the wait takes the child it owns.
+    // Why:  `Child::wait` waits with no end, and this holder was left for the arm to reap.
+    let _ended: std::io::Result<std::process::ExitStatus> = wait_within(holder, COMMAND_CEILING);
     println!(
         "ARM-M4 after-destroy-rows={after_destroy} rmdir-before={rmdir_before} [{said_before}] bind-row={:?} unbind={unbound} [{said_unbound}] rows-after={rows_after:?} rmdir-after={rmdir_after} [{said_after}] foreign-rmdir-host-rows={host_rows:?} destroy={destroyed} [{said_destroy}]",
         bind_row
@@ -1165,14 +1209,19 @@ fn m7_two_removals() {
     let first_link = binary.clone();
     let second_link = binary.clone();
     let first = std::thread::spawn(move || {
-        return Command::new(first_link)
-            .output()
-            .expect("the first handler");
+        // What: the first handler's command, built inside the thread that runs it.
+        // Why:  the bounded wait takes the command by `&mut`, and a handler that never answers must fail this arm
+        //  at the ceiling rather than hold the guest run.
+        let mut command: Command = Command::new(first_link);
+        return output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the first handler runs and answers within the arm's ceiling");
     });
     let second = std::thread::spawn(move || {
-        return Command::new(second_link)
-            .output()
-            .expect("the second handler");
+        // What: the second handler's command, built the same way in its own thread.
+        // Why:  both removals run side by side, and each takes the same bound.
+        let mut command: Command = Command::new(second_link);
+        return output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the second handler runs and answers within the arm's ceiling");
     });
     let a = first.join().expect("the first ends");
     let b = second.join().expect("the second ends");

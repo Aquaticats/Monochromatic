@@ -59,7 +59,22 @@
 //! await unloadKey(encrypted); await sweep('two'); await loadKey(encrypted); await sweep('two'); // item 5
 //! ```
 
+/// What:
+///  `wait_under_bound` is the crate's bounded wait for a child a caller started itself,
+///  and `Answer` and `LineBound` are what it takes and answers.
+/// Why:
+///  the bound a site of this file gets is a `Duration` beside the wait, and the wait's own reading
+///  of a command's line states none, so the bound is passed whole;
+///  `main`'s re-export removal names each item at the module that defines it, so the two names
+///  come from the file that defines them and the wait from the file that holds it.
+use crate::support_observation_bound::wait_under_bound;
+use crate::support_observation_bound_what_the_wait_answers_with::{
+    Answer,
+    LineBound,
+};
 use git_policy_cli::foundation::lazy_runtime::run_on_runtime;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,
@@ -118,6 +133,7 @@ use std::path::{
     PathBuf,
 };
 use std::process::{
+    Child,
     Command,
     Output,
     Stdio,
@@ -237,9 +253,7 @@ pub(super) fn zfs(
         pipe.write_all(text.as_bytes())
             .expect("the passphrase reaches the key command");
     }
-    let output: Output = child
-        .wait_with_output()
-        .unwrap_or_else(|error| panic!("{program} {arguments:?} could not be waited for: {error}"));
+    let output: Output = output_of_the_started_child(child);
     return (
         output.status.success(),
         String::from_utf8_lossy(output.stdout.as_slice()).to_string(),
@@ -269,11 +283,17 @@ pub(super) fn command_ok(
     program: &str,
     arguments: &[&str],
 ) {
-    let status: std::process::ExitStatus = Command::new(program)
-        .args(arguments)
-        .status()
-        .unwrap_or_else(|error| panic!("{program} {arguments:?} could not start: {error}"));
-    assert!(status.success(), "{program} {arguments:?} was refused");
+    // What: one program of the guest, built as the command the bounded wait takes.
+    // Why:  `Command::status` waits with no end, and a `mount` the kernel holds answering would hold the guest run.
+    let mut command: Command = Command::new(program);
+    command.args(arguments);
+    let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .unwrap_or_else(|error| panic!("{program} {arguments:?} could not run: {error}"));
+    assert!(
+        output.status.success(),
+        "{program} {arguments:?} was refused: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
 }
 
 /// Whether any mount claims the dataset as its source.
@@ -313,8 +333,12 @@ pub(super) fn rows_naming(dataset: &str) -> Vec<String> {
 /// Take one mount down by its path where the arm cannot be sure it stands,
 /// which is cleanup of a fixture rather than a proof.
 fn unmount_if_it_stands(folder: &Path) {
-    let _ignored: std::io::Result<std::process::ExitStatus> =
-        Command::new("umount").arg(folder).status();
+    // What: the cleanup's own `umount`, built as a command so the bounded wait can take it.
+    // Why:  a mount the kernel will not let go answers at once, and the arm's ceiling is what would end one that
+    //  does not.
+    let mut command: Command = Command::new("umount");
+    command.arg(folder);
+    let _ignored: std::io::Result<Output> = output_of_within_bound(&mut command, COMMAND_CEILING);
 }
 
 /// How long a mount the arm is cleaning up may take to let go.
@@ -322,6 +346,65 @@ const UNMOUNT_WAIT: Duration = Duration::from_secs(10);
 
 /// How often the cleanup looks at a mount that would not go.
 const POLL: Duration = Duration::from_millis(100);
+
+/// What:
+///  `COMMAND_CEILING` is how long one program this file starts may take before the arm ends it.
+/// Why:
+///  every wait of this file has a bound of its own,
+///  and the handler of a full pool or a mount the kernel will not release would otherwise hold a whole guest run;
+///  the value is the crate's own wall clock for one command the harness runs,
+///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`, ten minutes),
+///  which is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
+///  and the same clock the supervisor's own `timeout` line gives a wrapped command.
+///  What this bound gives up is the supervisor's progress window:
+///  these commands are started without the shared `timeout` line,
+///  so a program that is alive and making no progress spends the whole clock before the arm fails,
+///  which is a failure at a named ceiling and never a hang.
+///  `UNMOUNT_WAIT` above stays the smaller bound for a cleanup that is the arm's own and not the route's:
+///  an unmount of one folder is not the handler's whole walk, so it keeps the window its own comment sizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMMAND_CEILING = supervisorLimits.SHARED.backstop; // 600_000 ms
+/// ```
+const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
+
+/// What:
+///  `fn output_of_the_started_child(child: Child) -> Output` waits for a child this file started itself and answers
+///  its status and both streams.
+/// Why:
+///  three arms of this file change the guest's mounts while the handler walks,
+///  and two of its commands are fed a passphrase on standard input,
+///  so neither of them can be handed to a helper that starts the command itself;
+///  this wait drains both pipes on threads of its own, bounds the wait by `COMMAND_CEILING`,
+///  and at the bound ends the child and says so rather than waiting for ever.
+///  `None` for the group because the child was started by a plain `spawn` and leads no process group.
+///  `refuse_a_second_ending` is the crate's own reading of the answer, so an arm that reached the ceiling fails by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = waitUnderBound(child, null, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
+/// answer.refuseASecondEnding(); return answer.output;
+/// ```
+fn output_of_the_started_child(child: Child) -> Output {
+    let answer: Answer = wait_under_bound(
+        child,
+        None,
+        LineBound {
+            kept: COMMAND_CEILING,
+            stated: None,
+        },
+        // What: no input, because the two commands this file feeds are given it before the wait.
+        // Why:  an empty slice leaves the child's standard input as the caller wrote it.
+        b"",
+    );
+    answer.refuse_a_second_ending("a command this arm started", None);
+    return Output {
+        status: answer.status,
+        stdout: answer.stdout,
+        stderr: answer.stderr,
+    };
+}
 
 /// What:
 ///  Take one mount down by its path,
@@ -340,11 +423,14 @@ const POLL: Duration = Duration::from_millis(100);
 pub(super) fn unmount_at(folder: &Path) {
     let started: Instant = Instant::now();
     loop {
-        let status: std::process::ExitStatus = Command::new("umount")
-            .arg(folder)
-            .status()
-            .expect("the cleanup unmount starts");
-        if status.success() {
+        // What: one cleanup `umount`, built inside the loop so each attempt is its own command.
+        // Why:  a busy mount answers at once and the loop tries again; a `umount` that never answers is ended by
+        //  the arm's own ceiling instead of holding the guest run.
+        let mut command: Command = Command::new("umount");
+        command.arg(folder);
+        let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the cleanup unmount runs and answers within the arm's ceiling");
+        if output.status.success() {
             return;
         }
         assert!(
@@ -372,9 +458,12 @@ pub(super) struct Run {
 pub(super) fn sweep() -> Run {
     let binary: PathBuf = crate::support_installed_name::installed_name("sweep");
     let started: Instant = Instant::now();
-    let output: Output = Command::new(binary)
-        .output()
-        .expect("the sweep starts under the installed name");
+    // What: the handler's default invocation, built as the command the bounded wait takes.
+    // Why:  the walk of every clone of the guest is the call this arm is about, so a walk that never answers must fail
+    //  at the ceiling rather than hold the guest run.
+    let mut command: Command = Command::new(binary);
+    let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("the sweep runs and answers within the arm's ceiling");
     return Run {
         status: output.status.code(),
         said: format!(
@@ -391,11 +480,14 @@ pub(super) fn sweep() -> Run {
 fn start_probe() -> Run {
     let binary: PathBuf = crate::support_installed_name::installed_name("sweep");
     let started: Instant = Instant::now();
-    let output: Output = Command::new(binary)
+    // What: the probe mode of the same handler, built as the command the bounded wait takes.
+    // Why:  the probe reads the guest's kernel and its pool, so an answer that never comes is ended by the ceiling.
+    let mut command: Command = Command::new(binary);
+    command
         .args(crate::support_installed_name::root_mode_words())
-        .arg("start-probe")
-        .output()
-        .expect("the probe mode starts");
+        .arg("start-probe");
+    let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("the probe mode runs and answers within the arm's ceiling");
     return Run {
         status: output.status.code(),
         said: format!(
@@ -1833,7 +1925,10 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         attached_mount.mount_id
     );
     let _ = holder.kill();
-    let _ = holder.wait();
+    // What: `wait_within` reaps the holder this arm killed, and hands a holder the signal could not end to the crate's
+    //  own reaper once the ceiling has passed.
+    // Why:  `Child::wait` waits with no end, and the guest's own ZFS keeps a reference a lost holder's clone leaves.
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(holder, COMMAND_CEILING);
     std::thread::sleep(Duration::from_millis(250));
     unmount_through_descriptor(&held.target).expect("the same call succeeds after the holder left");
     assert!(
@@ -2032,7 +2127,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
             stale_slot_folder.display().to_string().as_str(),
         ],
     );
-    let flags_output: Output = running.wait_with_output().expect("the stale sweep ends");
+    let flags_output: Output = output_of_the_started_child(running);
     let flags_said: String = format!(
         "{}{}",
         String::from_utf8_lossy(flags_output.stdout.as_slice()),
@@ -2101,9 +2196,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
             .next()
             .unwrap_or_default()
             .to_string();
-        let replaced_output: Output = replaced_running
-            .wait_with_output()
-            .expect("the stale sweep ends");
+        let replaced_output: Output = output_of_the_started_child(replaced_running);
         let replaced_said: String = format!(
             "{}{}",
             String::from_utf8_lossy(replaced_output.stdout.as_slice()),
@@ -2168,9 +2261,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         sbin.as_str(),
         &["rename", replacement.as_str(), stale_clone.as_str()],
     );
-    let swapped_output: Output = swapped_running
-        .wait_with_output()
-        .expect("the stale sweep ends");
+    let swapped_output: Output = output_of_the_started_child(swapped_running);
     let swapped_said: String = format!(
         "{}{}",
         String::from_utf8_lossy(swapped_output.stdout.as_slice()),

@@ -18,8 +18,10 @@
 //! const reasons = refusals(platform, candidate, owned, commandLineAttributes); // every reason the conversion must not start
 //! ```
 
+use crate::foundation::plain_file::GIT_FILE_LIMIT;
 /// Import the bounded read of one plain file,
-/// which is how a registration is read.
+/// which is how a registration is read,
+/// and the bound it is read to.
 use crate::foundation::plain_file::read_plain_file;
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
@@ -34,7 +36,6 @@ use crate::process::process_use_targets_and_answers::UseTarget;
 use crate::subvolume::subvolume_platform::Platform;
 use crate::worktree::worktree_clean::check_clean_tracked_by_content;
 use crate::worktree::worktree_convert_candidate::Candidate;
-use crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,

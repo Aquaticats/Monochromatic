@@ -22,6 +22,7 @@
 //! ```
 
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::foundation::plain_file::GIT_FILE_LIMIT;
 use crate::foundation::plain_file::read_plain_file;
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::repair::package_repair_pnpm::manual_command;
@@ -31,7 +32,6 @@ use crate::repair::package_repair_relink_record::{
     decode,
 };
 use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
-use crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
 use std::path::{
     Path,
     PathBuf,

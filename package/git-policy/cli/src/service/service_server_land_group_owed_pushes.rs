@@ -28,7 +28,7 @@ use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 /// ```
 pub(crate) fn what_a_batch_owes(
     intent: &crate::service::service_journal_intent_text_and_parse::Intent,
-    programs: &[Option<crate::service::service_push_programs_held_in_memory::PushPrograms>],
+    programs: &[Option<crate::service::service_protocol_programs_of_a_request::PushPrograms>],
 ) {
     crate::landing::owed_index_update::write(
         &crate::landing::the_record_of_an_owed_index_update::of_intent(intent),
@@ -41,7 +41,7 @@ pub(crate) fn what_a_batch_owes(
 ///  Holds the programs and transport settings of every request of `intent` against the push record its commit became.
 /// Why:
 ///   Those values are never written (the owner's "Memory only",
-/// `service_push_programs_held_in_memory`),
+/// `push_record_waiting_for_its_programs`),
 /// and the push runs in a round of its own,
 /// possibly after this landing's thread is gone:
 /// the memory of this service is the only place both sides share.
@@ -56,7 +56,7 @@ pub(crate) fn what_a_batch_owes(
 /// ```
 fn remember_the_programs_of(
     intent: &crate::service::service_journal_intent_text_and_parse::Intent,
-    programs: &[Option<crate::service::service_push_programs_held_in_memory::PushPrograms>],
+    programs: &[Option<crate::service::service_protocol_programs_of_a_request::PushPrograms>],
 ) {
     let Some(reference) = intent.reference.text() else {
         return;
@@ -73,7 +73,7 @@ fn remember_the_programs_of(
             intent.old.as_str(),
             false,
         );
-        crate::service::service_push_programs_held_in_memory::remember(
+        crate::landing::push_record_waiting_for_its_programs::remember(
             intent.git_dir.as_path(),
             item.id().as_str(),
             held.clone(),
@@ -210,8 +210,8 @@ pub(crate) fn forget_the_pushes_of(
             );
             // What: The values of that record go with it, because nothing can run it now.
             // Why:  They live in this service's memory alone, and one of them can hold a password, so a record a batch gave back
-            //  keeps none of them (`service_push_programs_held_in_memory`).
-            crate::service::service_push_programs_held_in_memory::forget(
+            //  keeps none of them (`push_record_waiting_for_its_programs`).
+            crate::landing::push_record_waiting_for_its_programs::forget(
                 intent.git_dir.as_path(),
                 name.as_str(),
             );
