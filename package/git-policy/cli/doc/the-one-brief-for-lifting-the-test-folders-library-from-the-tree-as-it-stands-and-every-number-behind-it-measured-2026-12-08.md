@@ -180,6 +180,12 @@ each measured:
   no `testing/` item,
   so the program's published surface does not change.
 - `bin/native-wrapper-snapshot.ts`'s `pathCrates` and the two controls of `bin/native-wrapper-snapshot.unit.test.ts`.
+
+A note of 2026-12-08 records that the ledger is a folder of files now,
+`source_guard/test_waits_not_yet_bounded/`,
+one `.txt` file for each source folder,
+and the sixteen lines this page measured stood in the one file until that day.
+See `doc/the-ledger-of-unbounded-test-waits-is-one-file-for-each-source-folder-2026-12-08.md`.
 - The wrapper's `README.md` (lines 9317 and 9361;
   line 9213 names a path the function is not in either),
   the guide

@@ -1322,11 +1322,15 @@ Its message names `real_git_within`,
 `wait_within` and `passed`,
 and it fails too on a ledger line whose site is gone,
 and on an entry of `BOUNDED_BY_THE_HARNESS` whose function holds no such wait.
-The sites the tree still holds are one line each in `source_guard/test_waits_not_yet_bounded.txt`,
-naming the file,
+The sites the tree still holds are one line each in a file of `source_guard/test_waits_not_yet_bounded/`,
+the ledger folder that holds one file for each source folder of the crate and names the site's file,
 the function the wait stands in and the call it makes,
 so a wait added to a file the ledger lists is a finding while the place it stands in is not counted yet,
-and the sites `doc/planning/cli-git-no-unbounded-waits.md` item 35 leaves to nextest's five minutes are the entries of
+and two rounds that pay two folders edit no file of one another.
+A round deletes the line of a site in the commit that pays it,
+and deletes its folder's file once that file holds no entry,
+so a ledger line names what the tree still owes and never what it has paid.
+The sites `doc/planning/cli-git-no-unbounded-waits.md` item 35 leaves to nextest's five minutes are the entries of
 `BOUNDED_BY_THE_HARNESS` in that control,
 so a fixture helper given no bound of its own needs one of those two lists to pass.
 
@@ -1446,10 +1450,13 @@ because an entry naming a line is made stale by every edit earlier in the file.
 The scan answers that function (`item_a_line_declares`),
 so a wait that moved into another function is still a finding.
 That guard's ledger,
-`source_guard/test_waits_not_yet_bounded.txt`,
-names each site the same three ways and is counted for the place it names rather than for the file,
+the folder `source_guard/test_waits_not_yet_bounded/`,
+holds one file for each source folder of the crate,
+naming each site the same three ways and counting it for the place it names rather than for the file,
 so a wait written into a function the ledger does not count is a finding although the file's own count of waits has not
 risen (issue 6809).
+The guard reads every `.txt` file of that folder at run time,
+so a round that pays one folder's lines changes a file of the tree and no source of the guard.
 
 Anchor.
 `anchors_the_scope_no_longer_holds(sources, anchors)` fails when no file of the scope holds a text that proves

@@ -67,9 +67,6 @@ use crate::foundation::what_a_fold_says_to_a_person::{
 use crate::foundation::wrapper_names_old_and_new::KEPT_BESIDE_SUFFIX;
 /// The pair of spellings of each name the folds above work on.
 use crate::foundation::wrapper_names_old_and_new::RenamedName;
-/// The journals an earlier commit service kept in the state folder,
-/// and their names.
-use crate::landing::earlier_service_journal_adopted::earlier_journals_in_state;
 use crate::landing::earlier_service_process_look::{
     earlier_service_process_hold,
     effective_user,
@@ -229,18 +226,24 @@ fn reason_of(holding: Holding) -> Hold {
     return holding.because;
 }
 
-/// The look at the earlier commit service of the worktree whose Git directory this is,
-/// processes only.
+/// What:
+///  The look at the earlier commit service of the worktree whose Git directory this is,
+///  processes only.
+/// Why:
+///   The look recognises an earlier helper by the journal it was started for,
+/// so it is given the two folders of this worktree from the surroundings the caller filled:
+/// the one below the earlier journals folder,
+///  named by the worktree's instance,
+/// and the shared one above every instance's own,
+/// and nothing when the caller knows no state folder.
 fn earlier_program_hold(
     directory: &Path,
     surroundings: &FoldSurroundings,
 ) -> Option<Hold> {
     let instance: String = instance_of(directory);
-    let journals: Vec<PathBuf> = match surroundings.state_dir.as_deref() {
-        Some(state) => {
-            let earlier = earlier_journals_in_state(state, instance.as_str());
-            vec![earlier.per_instance, earlier.shared]
-        }
+    let journals: Vec<PathBuf> = match surroundings.earlier_journals_folder.as_deref() {
+        // The instance folder an earlier helper of this worktree was started for, and the folder it stands in.
+        Some(folder) => vec![folder.join(instance.as_str()), folder.to_path_buf()],
         None => Vec::new(),
     };
     let look: ServiceLook = ServiceLook {
