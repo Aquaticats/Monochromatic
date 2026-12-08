@@ -39,9 +39,7 @@ use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_re
 /// The tag this module's diagnostic lines carry,
 /// which the sweep's file defines.
 use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::TAG;
-/// The check that a folder is this account's private directory,
-/// which every preparation of a folder it did not make makes.
-pub(crate) use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::assert_private_directory;
+use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::assert_private_directory;
 use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::sweep_stale;
 /// The private creation primitives shared by every durable record.
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{

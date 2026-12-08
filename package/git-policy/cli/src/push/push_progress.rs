@@ -125,15 +125,11 @@
 //! ```
 
 use crate::push::push_progress_meter::Meter;
+use crate::push::push_progress_meter::RemoteConnection;
 use crate::push::push_progress_meter::SAMPLE_INTERVAL;
 use crate::push::push_progress_meter::WaitReport;
 /// What the clock reads of the system itself.
 use crate::push::push_progress_meter::system_measures;
-pub(crate) use crate::push::push_progress_meter::{
-    RemoteConnection,
-    is_working,
-    parse_activity,
-};
 /// The patience a clock keeps,
 /// and what a stop reports.
 use crate::push::stop_cause_and_words::{

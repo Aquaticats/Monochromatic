@@ -32,10 +32,6 @@ use crate::foundation::diagnostic_lines_off_the_calling_thread::write_line;
 /// The current time in `toISOString` form.
 use crate::foundation::iso_time::now_iso;
 use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::diagnostic_line;
-/// The record of the lines this thread wrote,
-///  which a control reads through this file's name and no release path asks for.
-#[cfg(test)]
-pub(crate) use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written;
 use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::verbose_enabled;
 use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::warnings_suppressed;
 

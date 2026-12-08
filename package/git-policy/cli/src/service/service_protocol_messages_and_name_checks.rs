@@ -707,10 +707,7 @@ pub fn is_object_name(text: &str) -> bool {
 fn is_plain_part(part: &[u8]) -> bool {
     return !part.is_empty() && part != b"." && part != b".." && part != b".git";
 }
-
-/// Whether a byte may appear in a request identity or a scratch directory identity.
-/// The rule and its reason are in the foundation module that names what this program keeps on disk.
-pub(crate) use crate::foundation::wrapper_names_old_and_new::is_identity_byte;
+use crate::foundation::wrapper_names_old_and_new::is_identity_byte;
 
 /// What:
 ///  Whether one component of a directory path is a normal step:

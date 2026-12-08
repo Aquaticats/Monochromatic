@@ -7,12 +7,10 @@
 //! and a filesystem that is not btrfs gets no sentence.
 
 use super::*;
-use crate::testing::test_support::{
-    git,
-    git_context,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;
 use crate::worktree::worktree_ladder_test_support::{
@@ -260,11 +258,11 @@ fn unsupported_features_and_failures_are_told_in_the_checks_words() {
 /// with a stale index and a failing status the sentence names the failure and never "out of date".
 #[test]
 fn a_failed_status_is_told_with_its_error_and_the_remedies() {
-    let root: PathBuf = crate::testing::test_support::fixture("slow-status-failed");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("slow-status-failed");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let identity: WorktreeIdentity = main_identity(repo.as_path());
     let stub: PathBuf = root.join("failing-git");
-    crate::testing::test_support::executable(
+    crate::testing::test_support::fixture_executable::executable(
         stub.as_path(),
         b"#!/bin/sh\necho 'fatal: index file corrupt' >&2\nexit 128\n",
     );

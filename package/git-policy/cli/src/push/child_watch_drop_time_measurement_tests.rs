@@ -15,12 +15,12 @@ use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
-use crate::testing::test_support::{
-    SharedSink,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_notice_sinks::SharedSink;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 use std::process::{
     Command,
@@ -128,7 +128,7 @@ fn terms(
 #[test]
 #[ignore = "a measurement for the handover, not a control"]
 fn measure_how_long_dropping_a_watch_takes() {
-    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(
+    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         Command::new("sleep").arg("120").stdin(Stdio::null()),
     )
     .expect("a child to name");
@@ -184,7 +184,7 @@ fn measure_how_long_dropping_a_watch_takes() {
     let root: PathBuf = fixture("drop-time-measurement");
     let repo: PathBuf = repository(root.as_path(), "repo");
     for number in 0..40 {
-        crate::testing::test_support::git(
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
             repo.as_path(),
             &["branch", format!("b{number}").as_str()],
         );

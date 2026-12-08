@@ -3,14 +3,14 @@
 //! and how a settled run ends.
 
 use super::*;
-use crate::testing::test_support::{
-    REAL_GIT,
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    isolated_overlay,
     remove,
-    repository,
 };
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_command_facts::{
     AddPlan,
     RemovePlan,
@@ -545,7 +545,7 @@ fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
     // start the filter.
     let filters: PathBuf = root.join("filters");
     std::fs::create_dir_all(filters.as_path()).expect("filter directory");
-    crate::testing::test_support::executable(
+    crate::testing::test_support::fixture_executable::executable(
         filters.join("git-lfs").as_path(),
         b"#!/bin/sh\nsleep 5\n",
     );
@@ -1158,7 +1158,10 @@ fn a_git_that_records_its_start(root: &Path) -> (PathBuf, PathBuf) {
         "#!/bin/sh\nprintf '%s\\n' \"$*\" > '{}'\nprintf 'fatal: the stand-in Git was started\\n' >&2\nexit 128\n",
         marker.display()
     );
-    crate::testing::test_support::executable(stand_in.as_path(), script.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(
+        stand_in.as_path(),
+        script.as_bytes(),
+    );
     return (stand_in, marker);
 }
 

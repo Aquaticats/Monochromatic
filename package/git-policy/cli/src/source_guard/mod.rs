@@ -523,10 +523,10 @@ pub(super) fn assert_whole_line_comments_only(
 ///  and a tree that cannot be fully classified is an error.
 pub(super) fn release_sources_in(
     root: &std::path::Path,
-    roots: &[source_scan_tests::CrateRoot],
+    roots: &[crate::source_guard::source_scan_tests::tree::CrateRoot],
 ) -> Result<Vec<String>, String> {
     let mut found: Vec<String> = Vec::new();
-    for file in source_scan_tests::classified_sources(root, roots)? {
+    for file in crate::source_guard::source_scan_tests::tree::classified_sources(root, roots)? {
         if !file.test_only {
             found.push(file.path);
         }

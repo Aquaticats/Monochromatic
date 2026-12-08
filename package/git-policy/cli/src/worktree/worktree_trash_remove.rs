@@ -50,10 +50,10 @@ use crate::subvolume::fs_beneath_identity::{
 use crate::subvolume::fs_beneath_names::handle_path;
 use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::subvolume::subvolume_remove_walk::{
-    refused_as_not_empty,
     refused_because_not_empty,
     verify_below,
 };
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::refused_as_not_empty;
 use crate::worktree::worktree_path_failure_message::path_failure;
 use std::ffi::{
     OsStr,

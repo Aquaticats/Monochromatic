@@ -19,10 +19,12 @@ use crate::testing::descriptor_limit_child_test_support::{
     child_directory,
     started_this_test_in_a_child,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    open_descriptors,
     remove,
+};
+use crate::testing::test_support::{
+    open_descriptors,
     restore_limit,
     set_soft_limit,
 };

@@ -8,7 +8,7 @@ use super::*;
 #[cfg(test)]
 use crate::subvolume::fs_beneath_identity::identity_of;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

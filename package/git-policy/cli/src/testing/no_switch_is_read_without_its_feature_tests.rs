@@ -32,7 +32,6 @@ use crate::account_companion::companion_test_switch::{
     TEST_SWITCH_VARIABLE as COMPANION_SWITCH_VARIABLE,
     from_environment as the_companion_switch_from_environment,
 };
-use crate::foundation::lazy_runtime::the_pause_a_control_asks_for;
 use crate::foundation::runtime_probe::is_requested;
 use crate::foundation::session_runtime_directory_and_bus_address::{
     BUS_ADDRESS_SWITCH,
@@ -41,6 +40,7 @@ use crate::foundation::session_runtime_directory_and_bus_address::{
     runtime_directory,
 };
 use crate::invocation::entry::RUNTIME_BUILD_PAUSE_VARIABLE;
+use crate::foundation::the_build_of_the_process_runtime::the_pause_a_control_asks_for;
 use crate::invocation::entry::RUNTIME_PROBE_VARIABLE;
 use crate::lock::lock_birth_times::{
     BIRTH_TIME_VARIABLE,
@@ -376,9 +376,10 @@ fn a_build_without_the_feature_reads_no_test_only_switch() {
     }
     // Two folders this run owns: the queue a control would watch, and the folder the parking point sits in. A build that
     // read either switch writes into them, which the child then finds.
-    let queue: PathBuf = crate::testing::test_support::fixture("release-ignores-switches-queue");
+    let queue: PathBuf =
+        crate::testing::disposable_test_folders::fixture("release-ignores-switches-queue");
     let park_folder: PathBuf =
-        crate::testing::test_support::fixture("release-ignores-switches-park");
+        crate::testing::disposable_test_folders::fixture("release-ignores-switches-park");
     // The release file a parking control would wait for, left at once so a build that parked its answer here returns
     // rather than holding the control open.
     let release: PathBuf =

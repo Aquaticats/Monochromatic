@@ -21,13 +21,15 @@
 //! expect(refused.code).toBe(1); expect(exists(`${root}/topic/tracked.txt`)).toBe(true);
 //! ```
 
-/// Import the shared fixtures and bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
+use crate::support_fixture_directories::{
     fixture,
-    git,
     remove,
+};
+/// Import the shared fixtures and bounded process helpers.
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     run_wrapped,
     stderr_of,

@@ -19,7 +19,7 @@
 /// and the place it is made.
 use super::Scratch;
 use crate::foundation::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

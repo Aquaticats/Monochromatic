@@ -32,7 +32,7 @@ use crate::subvolume::fs_beneath_owned_removal::link_open_file_at;
 use crate::subvolume::fs_beneath_owned_removal::remove_if_identical;
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

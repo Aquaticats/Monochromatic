@@ -38,13 +38,10 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 /// The repository location Git answers for an invocation.
 use crate::repo_read::repository_location::RepositoryLocation;
 /// Shared fixture directories and real Git.
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_context;
+use crate::testing::test_support::fixture_repository_makers::repository;
 /// The repository shape a location carries.
 use crate::worktree::worktree_identity::WorktreeIdentity;
 /// Unix permission bits.

@@ -10,7 +10,7 @@ use crate::subvolume::fs_btrfs_ioctl::{
     snapshot_create_at,
     subvolume_create_at,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

@@ -17,8 +17,8 @@
 //! ```
 
 use super::fault_run::spawn_watched_with;
-use super::supervisor::Reason;
-use super::support::fixture;
+use crate::supervisor_limits::Reason;
+use crate::support_fixture_directories::fixture;
 use std::process::Command;
 use std::time::{
     Duration,

@@ -22,14 +22,9 @@ use super::{
     MarksTheFormWritesOver,
     index_work_no_status_names,
 };
-/// A disposable repository,
-/// its real Git and its removal.
 use crate::command::command_test_support::{
-    REAL_GIT,
     fixture,
     git,
-    remove,
-    repository,
 };
 /// The provider,
 /// built on a fixture repository.
@@ -42,6 +37,11 @@ use crate::repo_read::the_facts_a_repository_reads::{
     HiddenChanges,
     WorkNoStatusNames,
 };
+use crate::testing::disposable_test_folders::remove;
+/// A disposable repository,
+/// its real Git and its removal.
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,

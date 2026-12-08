@@ -50,10 +50,6 @@ use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
 use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use crate::transaction::transaction_git_request_and_reply_types::command_text;
-/// The test of a run the system refused,
-/// re-exported under the path it had in this file,
-/// which the shadow's creation asks for.
-pub(crate) use crate::transaction::transaction_git_step_about_to_start::refused_by_the_system;
 /// The step both faces start,
 /// what it answers once it ended,
 /// and how one start's answer is read.
@@ -65,31 +61,11 @@ use crate::transaction::transaction_git_step_about_to_start::{
     step_finished,
     step_is_run_again,
 };
-/// The child command,
-/// its input file and the words a notice names it with,
-/// which only the controls of this module ask for,
-/// re-exported under the paths they had in this file.
-#[cfg(test)]
-pub(crate) use crate::transaction::transaction_git_step_about_to_start::{
-    build_command,
-    input_file,
-};
 /// The bound a step is given,
 /// which the step's own preparation reads and the controls of the bounds still ask.
 #[cfg(test)]
 use crate::transaction::transaction_git_step_bounds::step_bound;
-#[cfg(test)]
-pub(crate) use crate::transaction::transaction_git_step_bounds::{
-    EXTRA_WAIT_FOR_THIS_THREAD,
-    STEP_CEILING_FOR_THIS_THREAD,
-};
 use crate::transaction::transaction_git_step_rerun_and_end_rules::may_be_rerun;
-/// The rules for which steps may be run again or ended,
-/// re-exported under the path they had in this file.
-pub(crate) use crate::transaction::transaction_git_step_rerun_and_end_rules::{
-    NO_REFLOG_SETTING,
-    subcommand_of,
-};
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// A span of time,

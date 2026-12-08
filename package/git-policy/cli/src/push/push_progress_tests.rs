@@ -36,11 +36,11 @@ use crate::push::push_progress_meter::{
     system_measures,
 };
 use crate::push::push_progress_signs::Signs;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
-    spawn_owned,
 };
+use crate::testing::test_process_owner::spawn_owned;
 use std::process::{
     Child,
     Command,

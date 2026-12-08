@@ -29,18 +29,20 @@ use crate::push::push_failure_notice_record_text::notice_directory;
 use crate::push::push_failure_notice_words::PushOutcome;
 use crate::shadow::shadow_pool::pool_root_for;
 use crate::subvolume::fs_beneath_names::handle_path;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
-    REAL_GIT,
     age,
     an_empty_process_table,
     fixture,
-    git,
+    remove,
+    saying_its_program_is,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    REAL_GIT,
     git_context,
     git_text,
-    remove,
-    repository,
-    saying_its_program_is,
     shown_notices,
 };
 use crate::worktree::worktree_added_by_the_wrapper::record;
@@ -232,7 +234,7 @@ fn let_the_service_finish(
     let mut verdicts: Vec<Verdict> = Vec::new();
     for one in &sweep.handed_over {
         verdicts.push(
-            crate::worktree::worktree_remove_hand_over::delete_subvolume_of_with(
+            crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with(
                 Some(&git_context()),
                 &one.record,
                 table.as_path(),
@@ -1105,13 +1107,14 @@ fn a_landed_worktree_is_handed_to_the_commit_service_instead_of_being_removed_by
     );
     assert_eq!(
         item.branch_ref,
-        crate::worktree::worktree_remove_hand_over::WORKTREE_REMOVAL_REFERENCE,
+        crate::worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE,
         "the record says the removal is Git's own"
     );
-    let pending: PathBuf = crate::worktree::worktree_remove_hand_over::pending_record_path(
-        landed.common.as_path(),
-        item,
-    );
+    let pending: PathBuf =
+        crate::worktree::worktree_remove_hand_over_queue_and_wake::pending_record_path(
+            landed.common.as_path(),
+            item,
+        );
     assert!(
         pending.is_file(),
         "the record outlives the command: {}",
@@ -2699,7 +2702,7 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         panic!("the account is clean, so its removal waits for the service: not a handed record")
     };
     assert_eq!(
-        crate::worktree::worktree_remove_hand_over::delete_subvolume_of_with(
+        crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with(
             Some(&git_context()),
             &record,
             table.as_path()

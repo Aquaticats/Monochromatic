@@ -186,7 +186,7 @@ pub(crate) fn finish(
     intent: &Intent,
     lock: Option<crate::landing::service_index_hold::IndexLock>,
 ) -> bool {
-    crate::service::service_server_land_group::hold_the_pushes_of(intent);
+    crate::service::service_server_land_group_owed_pushes::hold_the_pushes_of(intent);
     crate::landing::service_index_reclaim::remove_stale(intent.index.as_path(), intent.seq);
     let waits: bool = match lock {
         Some(held_lock) => install_entries(git, held, intent, held_lock),

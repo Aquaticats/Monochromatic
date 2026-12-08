@@ -57,7 +57,7 @@ use crate::repo_read::repo_read_config_typed::{
     environment_is_accepted,
     outer_scopes_are_accepted,
 };
-pub(crate) use crate::repo_read::repo_read_layout_disk_and_directory_facts::start_directory;
+use crate::repo_read::repo_read_layout_disk_and_directory_facts::start_directory;
 use crate::repo_read::repo_read_layout_disk_and_directory_facts::{
     device_of,
     has_git_directory_entries,
@@ -65,10 +65,8 @@ use crate::repo_read::repo_read_layout_disk_and_directory_facts::{
     owned_by_current_user,
     small_file,
 };
-pub(crate) use crate::repo_read::repo_read_layout_environment_rules::{
-    effective_environment,
-    environment_is_plain,
-};
+use crate::repo_read::repo_read_layout_environment_rules::effective_environment;
+use crate::repo_read::repo_read_layout_environment_rules::environment_is_plain;
 use crate::repo_read::repo_read_layout_git_entry_and_head::dot_git_target;
 use crate::repo_read::repo_read_layout_git_entry_and_head::head_is_valid;
 use crate::repo_read::repo_read_layout_repository_format::{

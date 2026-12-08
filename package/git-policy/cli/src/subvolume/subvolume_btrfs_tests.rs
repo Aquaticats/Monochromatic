@@ -22,15 +22,13 @@ use crate::subvolume::subvolume_preflight_paths::{
     Layout,
     layout_of,
 };
-use crate::subvolume::subvolume_test_support::{
+use crate::subvolume::subvolume_test_support_fixtures::{
     checkout_with_worktree,
     migrate_arguments,
     run_command,
 };
-use crate::testing::test_support::{
-    git_text,
-    remove,
-};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::git_text;
 use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use std::os::unix::fs::MetadataExt;
 use std::path::{

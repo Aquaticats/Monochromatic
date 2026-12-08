@@ -13,11 +13,11 @@ use crate::repair::package_repair_relink_record::{
 };
 use crate::repair::package_repair_relink_work_item::item_of;
 use crate::repair::package_repair_request::RepairEnvironment;
-use crate::testing::test_support::{
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::fixture_executable::executable;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -655,9 +655,9 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
         search_path: None,
         ..scene.environment.clone()
     };
-    let needed: crate::repair::package_repair_toolchain::ToolchainNeed =
+    let needed: crate::repair::package_repair_toolchain::install::ToolchainNeed =
         crate::foundation::lazy_runtime::run_on_runtime(
-            crate::repair::package_repair_toolchain::need_within_the_budget(
+            crate::repair::package_repair_toolchain::install::need_within_the_budget(
                 scene.worktree.as_path(),
                 &add_environment,
             ),
@@ -667,7 +667,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
     assert!(
         matches!(
             needed,
-            crate::repair::package_repair_toolchain::ToolchainNeed::Needed
+            crate::repair::package_repair_toolchain::install::ToolchainNeed::Needed
         ),
         "the worktree's own link is the program the add resolved"
     );

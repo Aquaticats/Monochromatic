@@ -23,7 +23,7 @@ use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
 /// The stock the service keeps its drawn trees in,
 /// which a control asks exactly as the service's answer does.
 use crate::service::service_shadow_draw::DrawnShadows;
-use crate::shadow::shadow_create::may_be_handed_a_tree;
+use crate::shadow::shadow_create_for_one_commit::may_be_handed_a_tree;
 use crate::shadow::shadow_create_template::ShadowTemplate;
 use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
 use crate::shadow::shadow_pool::{
@@ -32,13 +32,13 @@ use crate::shadow::shadow_pool::{
     pool_root,
 };
 use crate::shadow::shadow_pool_member::refusal;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_context,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::io::{
     BufRead,
@@ -518,7 +518,9 @@ fn a_reading_of(
 #[test]
 fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
     // This thread's host, as the sweep's own reading sees it: a machine of its own, whatever the real host has.
-    crate::landing::claim_time::test_machine::inject(A_MACHINE_THIS_CONTROL_GIVES_THE_HOST);
+    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+        A_MACHINE_THIS_CONTROL_GIVES_THE_HOST,
+    );
     let root: PathBuf = fixture("shadow-drawn-reading-bound");
     let folder: PathBuf = root.join("drawn-folder");
     std::fs::create_dir(folder.as_path()).expect("the worktree's drawn folder");
@@ -551,7 +553,9 @@ fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
             Duration::ZERO,
             wall_reading_before(Duration::ZERO),
         )
-        .on_machine(crate::landing::claim_time::current_machine_id()),
+        .on_machine(
+            crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id(),
+        ),
     );
     let removed: Vec<PathBuf> = sweep_drawn_folder(folder.as_path(), SystemTime::now());
     assert!(
@@ -587,7 +591,7 @@ fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
 #[test]
 fn a_tree_of_another_boot_on_a_host_with_no_machine_identity_goes_by_its_renewal_alone() {
     // The machine identity this thread reads, which is the empty text a host with no machine identity file answers.
-    crate::landing::claim_time::test_machine::inject("");
+    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject("");
     let root: PathBuf = fixture("shadow-drawn-reading-no-machine");
     let folder: PathBuf = root.join("drawn-folder");
     std::fs::create_dir(folder.as_path()).expect("the worktree's drawn folder");
@@ -752,7 +756,7 @@ fn a_stand_in_a_drawn_tree(
         .join(format!("drawn{}", std::process::id()))
         .join(name);
     std::fs::create_dir_all(folder.as_path()).expect("the short folder");
-    crate::testing::test_support::track_for_this_thread(
+    crate::testing::disposable_test_folders::track_for_this_thread(
         folder
             .parent()
             .expect("the folder's parent")
@@ -843,10 +847,9 @@ fn a_tree_the_service_took_is_left_to_the_service_and_one_it_did_not_is_removed(
     std::fs::create_dir(removed.as_path()).expect("a tree the command releases");
     drop(HandedShadow::hold(removed.clone()));
     assert!(
-        crate::testing::test_support::wait_until(&|| return std::fs::symlink_metadata(
-            removed.as_path()
-        )
-        .is_err()),
+        crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+            return std::fs::symlink_metadata(removed.as_path()).is_err();
+        }),
         "a tree the service did not take is removed beside the command"
     );
     assert!(
@@ -949,10 +952,9 @@ fn a_drawn_tree_this_invocation_refuses_is_released_and_the_pool_serves_the_comm
     );
     assert!(!member.exists(), "and it is no longer a member");
     assert!(
-        crate::testing::test_support::wait_until(&|| return std::fs::symlink_metadata(
-            refused.as_path()
-        )
-        .is_err()),
+        crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+            return std::fs::symlink_metadata(refused.as_path()).is_err();
+        }),
         "the tree this invocation refused is released beside the command"
     );
     remove(root.as_path());

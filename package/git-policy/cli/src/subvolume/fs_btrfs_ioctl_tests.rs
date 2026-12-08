@@ -29,7 +29,7 @@ use crate::subvolume::fs_kind::{
     BTRFS_SUBVOLUME_ROOT_INODE,
     is_subvolume_root,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

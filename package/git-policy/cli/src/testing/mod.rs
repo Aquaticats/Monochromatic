@@ -401,20 +401,11 @@ pub(crate) mod standing_slot_mounts;
 /// never part of the release executable,
 /// which holds no test-only module to mark this one against.
 pub(crate) mod the_destruction_plans_writer {
-    pub(crate) use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-    pub(crate) use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
-    pub(crate) use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
     pub(crate) use crate::worktree_clone_removal_proof_and_plan::plan_record::{
-        DestructionPlan,
         PlanAttempt,
-        PlanFacts,
         PlanSnapshot,
     };
-    pub(crate) use crate::worktree_clone_removal_proof_and_plan::plan_words::{
-        HeadWord,
-        SnapshotOutcome,
-    };
-    pub(crate) use crate::worktree_clone_removal_proof_and_plan::started_moment::now_with_offset;
+    pub(crate) use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
 }
 
 /// The destruction plan a control plants,

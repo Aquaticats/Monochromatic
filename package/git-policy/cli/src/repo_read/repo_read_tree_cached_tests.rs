@@ -16,12 +16,14 @@ use crate::repo_read::repo_read_query::tests::{
     mine,
     text,
 };
-use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    remove,
 };
 use std::path::{
     Path,
@@ -171,7 +173,7 @@ fn without_cache_tree(repo: &Path) {
         .stdin(std::process::Stdio::piped());
     // Owned, so a control that fails while it writes the entries leaves no Git holding the fresh index.
     let mut update =
-        crate::testing::test_support::spawn_owned(&mut command).expect("update-index starts");
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("update-index starts");
     std::io::Write::write_all(
         &mut update.stdin.take().expect("stdin"),
         listing.stdout.as_slice(),

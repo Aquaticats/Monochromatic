@@ -21,25 +21,31 @@
 //! // expect(run(wrappedGit, ['commit', '-m', 'x']).status).toBe(2); expect(head()).toBe(before);
 //! ```
 
+use super::support::{
+    TRANSACTION_ID,
+    registered_transaction,
+    wrapped,
+};
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 /// Import the shared fixtures,
 ///  the bounded process helpers and the refusal texts.
-use super::support::{
-    Fixture,
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
     Observed,
-    TRANSACTION_ID,
-    fixture,
-    git,
     observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     porcelain,
-    registered_transaction,
-    remove,
     repository,
     run_direct,
     run_wrapped,
     silent_success,
     stderr_of,
     stopped_with,
-    wrapped,
 };
 use std::ffi::OsStr;
 use std::path::{

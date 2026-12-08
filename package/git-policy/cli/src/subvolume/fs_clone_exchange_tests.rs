@@ -1,7 +1,7 @@
 //! Controls for `FICLONE` and the atomic exchange.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

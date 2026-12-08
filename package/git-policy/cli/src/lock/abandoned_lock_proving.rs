@@ -155,10 +155,8 @@ use crate::lock::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON;
 use crate::lock::lock_holder_record_reads::RecordedHolders;
 /// How a lock's PID file is read and judged,
 /// and the file systems a lock of this machine sits on.
-use crate::lock::stale_ref_lock_judge::{
-    Judge,
-    LOCAL_FILE_SYSTEMS,
-};
+use crate::lock::stale_ref_lock_judge::Judge;
+use crate::lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
 /// The name a lock's PID file has,
 /// and the read of it this proof holds.
 use crate::lock::stale_ref_lock_names::{
