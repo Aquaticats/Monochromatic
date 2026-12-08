@@ -27,10 +27,7 @@ use crate::health::doctor_zfs_route::check_outcome::{
 /// The rows and the two names the checks read.
 use crate::health::doctor_zfs_route::mount_checks::MountCheckFacts;
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts::{
-    CHECKOUT_DATASET,
-    CONTAINER_DATASET,
-};
+use crate::health::doctor_zfs_route::route_test_facts_names::{CHECKOUT_DATASET, CONTAINER_DATASET};
 /// The three names a layout holds.
 use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
 /// The owned and borrowed paths these controls use.

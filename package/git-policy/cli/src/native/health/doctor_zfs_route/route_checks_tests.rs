@@ -20,11 +20,9 @@ use super::{
     route_checks,
 };
 use crate::health::doctor_zfs_route::check_outcome::CheckReport;
-use crate::health::doctor_zfs_route::route_test_facts::{
-    CHECKOUT_DATASET,
-    DatasetBuilder,
-    healthy_route_facts,
-};
+use crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT_DATASET;
+use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
+use crate::health::doctor_zfs_route::route_test_facts::healthy_route_facts;
 use crate::health::doctor_zfs_route::zfs_checks_reading::{
     Reading,
     reading_of,
@@ -122,10 +120,10 @@ fn one_broken_fact_moves_one_answer() {
         .into_iter()
         .map(|dataset| {
             if dataset.name == CHECKOUT_DATASET {
-                return crate::health::doctor_zfs_route::route_test_facts::dataset(
+                return crate::health::doctor_zfs_route::route_test_facts_datasets::dataset(
                     crate::health::doctor_zfs_route::zfs_checks_dataset_roles::DatasetRole::Checkout {
                         mount_point: std::path::PathBuf::from(
-                            crate::health::doctor_zfs_route::route_test_facts::CHECKOUT,
+                            crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT,
                         ),
                     },
                     DatasetBuilder::checkout().mountpoint("/elsewhere").build(),
@@ -201,8 +199,8 @@ fn a_container_that_can_show_its_snapshots_moves_one_answer() {
         .datasets
         .into_iter()
         .map(|dataset| {
-            if dataset.name == crate::health::doctor_zfs_route::route_test_facts::CONTAINER_DATASET {
-                return crate::health::doctor_zfs_route::route_test_facts::dataset(crate::health::doctor_zfs_route::zfs_checks_dataset_roles::DatasetRole::Container, DatasetBuilder::container().snapdir(Some(crate::health::doctor_zfs_route::snapshot_directory_checks::SNAPDIR_VISIBLE)).build());
+            if dataset.name == crate::health::doctor_zfs_route::route_test_facts_names::CONTAINER_DATASET {
+                return crate::health::doctor_zfs_route::route_test_facts_datasets::dataset(crate::health::doctor_zfs_route::zfs_checks_dataset_roles::DatasetRole::Container, DatasetBuilder::container().snapdir(Some(crate::health::doctor_zfs_route::snapshot_directory_checks::SNAPDIR_VISIBLE)).build());
             }
             return dataset;
         })
@@ -278,7 +276,7 @@ fn each_clone_adds_its_own_group() {
         .filter(|report| return report.check.name() == "clone-state")
         .count();
     assert_eq!(before, 1);
-    let mut second = crate::health::doctor_zfs_route::route_test_facts::healthy_clone();
+    let mut second = crate::health::doctor_zfs_route::route_test_facts_clone::healthy_clone();
     second.holders.clone =
         String::from("zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/two");
     facts.clones.push(second);
@@ -341,7 +339,7 @@ fn the_report_is_built_from_facts_alone() {
             role:
                 crate::health::doctor_zfs_route::zfs_checks_dataset_roles::DatasetRole::Checkout {
                     mount_point: std::path::PathBuf::from(
-                        crate::health::doctor_zfs_route::route_test_facts::CHECKOUT,
+                        crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT,
                     ),
                 },
             name: String::from(CHECKOUT_DATASET),

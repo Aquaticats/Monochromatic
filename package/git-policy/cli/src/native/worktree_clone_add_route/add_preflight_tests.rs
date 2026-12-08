@@ -64,11 +64,9 @@ use super::Preflight;
 use super::TheDeviceOpened;
 use super::preflight_the_add;
 use super::refuse_a_container_that_cannot_serve_clones;
-use crate::health::doctor_zfs_route::route_test_facts::{
-    self,
-    CONTAINER_DATASET,
-    DatasetBuilder,
-};
+use crate::health::doctor_zfs_route::route_test_facts;
+use crate::health::doctor_zfs_route::route_test_facts_names::CONTAINER_DATASET;
+use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
 use crate::health::doctor_zfs_route::{
     DatasetFacts,
     DatasetRole,
@@ -910,7 +908,7 @@ fn a_container_the_design_does_not_serve_is_refused_before_any_write() {
         ),
     ];
     for (facts, found, required) in cases {
-        let container: DatasetFacts = route_test_facts::dataset(DatasetRole::Container, facts);
+        let container: DatasetFacts = crate::health::doctor_zfs_route::route_test_facts_datasets::dataset(DatasetRole::Container, facts);
         let refusal: StepRefusal = refuse_a_container_that_cannot_serve_clones(&container)
             .expect_err("a container the design does not serve is refused");
         assert!(
@@ -974,7 +972,7 @@ fn a_container_that_inherits_legacy_is_refused_before_any_write() {
         DatasetBuilder::container()
             .inherits_mountpoint_from(THE_ANCESTOR_DATASET)
             .build();
-    let container: DatasetFacts = route_test_facts::dataset(DatasetRole::Container, facts);
+    let container: DatasetFacts = crate::health::doctor_zfs_route::route_test_facts_datasets::dataset(DatasetRole::Container, facts);
     let refusal: StepRefusal = refuse_a_container_that_cannot_serve_clones(&container).expect_err(
         "a container that inherits `legacy` gives each clone the ancestor's name as its source",
     );
@@ -1025,7 +1023,7 @@ fn a_container_that_inherits_legacy_is_refused_before_any_write() {
 #[test]
 fn a_container_the_design_serves_passes_the_check() {
     let container: DatasetFacts =
-        route_test_facts::dataset(DatasetRole::Container, DatasetBuilder::container().build());
+        crate::health::doctor_zfs_route::route_test_facts_datasets::dataset(DatasetRole::Container, DatasetBuilder::container().build());
     assert!(
         refuse_a_container_that_cannot_serve_clones(&container).is_ok(),
         "the design's own container passes"

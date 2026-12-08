@@ -29,15 +29,8 @@ use crate::health::doctor_zfs_route::delegation_reply::{
     Who,
     grants_of,
 };
-use crate::health::doctor_zfs_route::route_test_facts::{
-    ACCOUNT,
-    ACCOUNT_GROUP,
-    CHECKOUT_DATASET,
-    CONTAINER_DATASET,
-    grant,
-    healthy_delegation,
-    healthy_grants,
-};
+use crate::health::doctor_zfs_route::route_test_facts_names::{ACCOUNT, ACCOUNT_GROUP, CHECKOUT_DATASET, CONTAINER_DATASET};
+use crate::health::doctor_zfs_route::route_test_facts_delegation::{grant, healthy_delegation, healthy_grants};
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 
 /// The dataset above both the checkout and the clone container,

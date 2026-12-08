@@ -52,17 +52,9 @@ use crate::health::doctor_zfs_route::handler_checks_zed_wiring::{
     HandlerWiringFacts,
     check_zed_wiring,
 };
-use crate::health::doctor_zfs_route::route_test_facts::{
-    LIVE_BOOT,
-    healthy_configuration,
-    healthy_folders,
-    healthy_installation,
-    healthy_readiness,
-    healthy_request,
-    healthy_wiring,
-    path_facts,
-    root_file,
-};
+use crate::health::doctor_zfs_route::route_test_facts_names::LIVE_BOOT;
+use crate::health::doctor_zfs_route::route_test_facts_handler::{healthy_configuration, healthy_folders, healthy_installation, healthy_readiness, healthy_request, healthy_wiring};
+use crate::health::doctor_zfs_route::route_test_facts_paths::{path_facts, root_file};
 use crate::worktree_clone_mount_protocol::ReadyState;
 
 /// A file owned by another account.

@@ -29,84 +29,27 @@
 
 use super::mount_checks::MountCheckFacts;
 use super::route_checks::RouteFacts;
-/// The covered entry,
-/// the boot setup and the Sanoid comparison of a healthy machine.
-pub(crate) use super::route_test_facts_boot_and_sanoid::{
-    THE_RECORDED_GUID,
-    healthy_boot_protection,
-    healthy_boot_setup,
-    healthy_cancel_command,
-    healthy_checkout_record,
-    healthy_sanoid,
-};
-/// One managed clone at the design's healthy state.
-pub(crate) use super::route_test_facts_clone::healthy_clone;
-/// One healthy dataset of each role,
-/// with the fields a control changes.
-pub(crate) use super::route_test_facts_datasets::{
-    DatasetBuilder,
-    dataset,
-    healthy_datasets,
-};
-/// The nine decided grants and the delegation they make.
-pub(crate) use super::route_test_facts_delegation::{
-    grant,
-    healthy_delegation,
-    healthy_grants,
-};
-/// The handler's halves,
-/// configuration,
-/// folders,
-/// wiring,
-/// readiness and requests.
-pub(crate) use super::route_test_facts_handler::{
-    healthy_configuration,
-    healthy_folders,
-    healthy_installation,
-    healthy_readiness,
-    healthy_request,
-    healthy_wiring,
-};
-/// One mount table with the checkout on it,
-/// and the staging folder under the account's cache.
-pub(crate) use super::route_test_facts_mounts_and_staging_folder::{
-    healthy_mount_text,
-    healthy_mounts,
-    healthy_staging,
-    mount_row,
-};
-/// The checkout the design names,
-/// the pool it lives in,
-/// the checkout's and the clone container's datasets,
-/// one clone below the container,
-/// the managed account and its group,
-/// this boot,
-/// the staging folder's prefix,
-/// the add nonce the healthy clone's lock names,
-/// and the origin snapshot every fixture clone names.
-pub(crate) use super::route_test_facts_names::{
-    ACCOUNT,
-    ACCOUNT_GROUP,
-    CHECKOUT,
-    CHECKOUT_DATASET,
-    CLONE_DATASET,
-    CONTAINER_DATASET,
-    LIVE_BOOT,
-    POOL,
-    STAGING_PREFIX,
-};
-/// One path at the state a healthy route shows,
-/// and the helper that gives a root-owned file.
-pub(crate) use super::route_test_facts_paths::{
-    path_facts,
-    root_file,
-};
-/// The store's listing and the parent identities it records.
-pub(crate) use super::route_test_facts_store_and_identities::{
-    folder_identity,
-    healthy_parent_identity,
-    healthy_store,
-};
+use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::healthy_boot_protection;
+use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::healthy_boot_setup;
+use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::healthy_cancel_command;
+use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::healthy_checkout_record;
+use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::healthy_sanoid;
+use crate::health::doctor_zfs_route::route_test_facts_clone::healthy_clone;
+use crate::health::doctor_zfs_route::route_test_facts_datasets::healthy_datasets;
+use crate::health::doctor_zfs_route::route_test_facts_delegation::healthy_delegation;
+use crate::health::doctor_zfs_route::route_test_facts_handler::healthy_configuration;
+use crate::health::doctor_zfs_route::route_test_facts_handler::healthy_folders;
+use crate::health::doctor_zfs_route::route_test_facts_handler::healthy_installation;
+use crate::health::doctor_zfs_route::route_test_facts_handler::healthy_readiness;
+use crate::health::doctor_zfs_route::route_test_facts_handler::healthy_request;
+use crate::health::doctor_zfs_route::route_test_facts_handler::healthy_wiring;
+use crate::health::doctor_zfs_route::route_test_facts_mounts_and_staging_folder::healthy_mounts;
+use crate::health::doctor_zfs_route::route_test_facts_names::ACCOUNT;
+use crate::health::doctor_zfs_route::route_test_facts_names::LIVE_BOOT;
+use crate::health::doctor_zfs_route::route_test_facts_names::POOL;
+use crate::health::doctor_zfs_route::route_test_facts_paths::path_facts;
+use crate::health::doctor_zfs_route::route_test_facts_store_and_identities::healthy_parent_identity;
+use crate::health::doctor_zfs_route::route_test_facts_store_and_identities::healthy_store;
 use super::staging_folder_checks::{
     StagingBind,
     StagingFolderFacts,

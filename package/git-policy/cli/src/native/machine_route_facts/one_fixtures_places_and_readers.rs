@@ -51,15 +51,10 @@ use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
 use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
 /// One mount row in the kernel's grammar,
 /// which the route's own test facts already build.
-use crate::health::doctor_zfs_route::route_test_facts::mount_row;
+use crate::health::doctor_zfs_route::route_test_facts_mounts_and_staging_folder::mount_row;
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts::{
-    CHECKOUT_DATASET,
-    CONTAINER_DATASET,
-    LIVE_BOOT,
-    POOL,
-    THE_RECORDED_GUID,
-};
+use crate::health::doctor_zfs_route::route_test_facts_names::{CHECKOUT_DATASET, CONTAINER_DATASET, LIVE_BOOT, POOL};
+use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::THE_RECORDED_GUID;
 /// A mount table whose text a control writes,
 /// which is the reader a control hands a gather.
 use crate::testing::mounted_dataset_table::ScriptedMountTable;

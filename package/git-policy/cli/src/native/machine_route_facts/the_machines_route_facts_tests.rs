@@ -51,12 +51,7 @@ use crate::health::doctor_zfs_route::check_outcome::{
 /// The checks over the facts this gather reads.
 use crate::health::doctor_zfs_route::route_checks::route_checks;
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts::{
-    CHECKOUT_DATASET,
-    CLONE_DATASET,
-    CONTAINER_DATASET,
-    LIVE_BOOT,
-};
+use crate::health::doctor_zfs_route::route_test_facts_names::{CHECKOUT_DATASET, CLONE_DATASET, CONTAINER_DATASET, LIVE_BOOT};
 /// A mount table whose text a control writes,
 /// which is the reader a fixture writes its own table into.
 use crate::testing::mounted_dataset_table::ScriptedMountTable;

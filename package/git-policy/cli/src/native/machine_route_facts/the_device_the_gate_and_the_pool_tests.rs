@@ -26,7 +26,7 @@ use super::{
     the_pools_name,
 };
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts::CHECKOUT_DATASET;
+use crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT_DATASET;
 /// The device's state and the pool's facts.
 use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
     DeviceFacts,

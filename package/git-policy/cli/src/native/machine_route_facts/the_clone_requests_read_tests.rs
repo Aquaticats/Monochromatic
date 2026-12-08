@@ -25,10 +25,10 @@ use crate::health::doctor_zfs_route::check_outcome::{
 /// One clone's request and the receipt that answers it.
 use crate::health::doctor_zfs_route::handler_checks_unresolved_requests::RequestFacts;
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts::CLONE_DATASET;
+use crate::health::doctor_zfs_route::route_test_facts_names::CLONE_DATASET;
 /// One dataset's facts,
 /// with a control's own properties.
-use crate::health::doctor_zfs_route::route_test_facts::DatasetBuilder;
+use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
 /// One dataset's role and reading.
 use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
     DatasetFacts,

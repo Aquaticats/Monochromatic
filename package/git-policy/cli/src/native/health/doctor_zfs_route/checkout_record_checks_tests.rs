@@ -35,13 +35,8 @@ use crate::health::doctor_zfs_route::check_outcome::{
 };
 /// The names the design's layout fixes,
 /// which the healthy record names.
-use crate::health::doctor_zfs_route::route_test_facts::{
-    CHECKOUT,
-    CHECKOUT_DATASET,
-    CONTAINER_DATASET,
-    POOL,
-    THE_RECORDED_GUID,
-};
+use crate::health::doctor_zfs_route::route_test_facts_names::{CHECKOUT, CHECKOUT_DATASET, CONTAINER_DATASET, POOL};
+use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::THE_RECORDED_GUID;
 /// The run that asks a real shell what the printed command's words are,
 /// and ends it at a ceiling of this control's own.
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
