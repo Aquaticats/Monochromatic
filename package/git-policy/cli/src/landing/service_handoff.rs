@@ -201,7 +201,7 @@ pub fn promote_the_push(
     // A record an earlier release held is named by the kind and the commit alone, and it is this push's.
     for name in [item.id(), item.id_before_the_branch()] {
         // The pass is written into the record before it runs: a command killed in this gap leaves a record whose own words say the
-        //  checks passed, and a later command releases it from them (`held_push_holder_and_verdict.rs`). The record then names this
+        //  checks passed, and a later command releases it from them (`transaction_owner.rs`). The record then names this
         //  command, which is the retry's own when a retry is what finishes the commit.
         if crate::landing::work_item_holding_the_verdicts_and_the_promotion::record_pass(
             work_dir.as_path(),
@@ -255,7 +255,7 @@ pub fn forget_the_push(
     let item: WorkItem = push_item(handoff, landed, reference);
     // The refusal is written into the record before it is settled: a command killed in this gap leaves a record whose own words say
     //  the gate refused this commit, and a later command settles it into the same verdict instead of leaving it held
-    //  (`held_push_holder_and_verdict.rs`).
+    //  (`transaction_owner.rs`).
     for name in [item.id(), item.id_before_the_branch()] {
         if crate::landing::work_item_holding_the_verdicts_and_the_promotion::record_refusal(
             work_dir.as_path(),

@@ -337,7 +337,7 @@ use self::batch_text::{
 /// Why:
 ///   The intent of a batch is the only record a restart has of the command that will promote the landed commits'
 ///  held pushes,
-/// and a hold that names no command says a published commit may still be held (`held_push_holder_and_verdict.rs`).
+/// and a hold that names no command says a published commit may still be held (`transaction_owner.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
