@@ -19,7 +19,7 @@ use super::{
     open_checkout,
     walk_to_slot,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::path::PathBuf;
 
 /// The tree is made once,

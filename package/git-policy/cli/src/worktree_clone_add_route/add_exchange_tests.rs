@@ -6,7 +6,7 @@
 //!  and a `.git` the manifest does not name refuses.
 
 use super::exchange_the_git_entry;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

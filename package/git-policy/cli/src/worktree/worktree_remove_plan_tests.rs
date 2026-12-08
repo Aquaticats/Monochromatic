@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::command::command_test_support::os_arguments;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

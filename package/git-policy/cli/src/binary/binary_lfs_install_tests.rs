@@ -13,11 +13,11 @@
 //!  the real program against a real account's configuration is not needed for either,
 //!  and the gate's image has none.
 
-use super::support::{
-    Fixture,
-    Observed,
-    executable,
-    fixture,
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
     run_direct,

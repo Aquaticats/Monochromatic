@@ -7,28 +7,30 @@
 //! and the commit that follows a landing asks for no refresh for the paths
 //!  the previous commit landed.
 
-use super::support::{
-    Edit,
-    Plan,
-    Scene,
-    copy_of,
-    entry_of,
-    finish,
-    landing_reset,
-    named,
-    scene,
-    stat_of_file,
-};
 use super::*;
 use crate::commit::commit_index_stat_staleness::stale_stat_data;
 use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
 use crate::commit::commit_index_stat_staleness_walk::StaleStatData;
-use crate::index::index_stat::StatData;
-use crate::testing::test_support::{
-    age,
-    git_context,
-    git_output,
+use crate::index::index_reset_file::support::reads_after_a_reset::{
+    entry_of,
+    named,
+    stat_of_file,
 };
+use crate::index::index_reset_file::support::scene_and_copy::{
+    copy_of,
+    finish,
+    scene,
+};
+use crate::index::index_reset_file::support::scene_asked_for::{
+    Edit,
+    Plan,
+    Scene,
+};
+use crate::index::index_reset_file::support::the_landings_reset::landing_reset;
+use crate::index::index_stat::StatData;
+use crate::testing::disposable_test_folders::age;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
+use crate::testing::test_support::git_context;
 use std::path::{
     Path,
     PathBuf,
@@ -223,7 +225,10 @@ fn attributes_only_in_the_index(
     attribute: &str,
 ) {
     std::fs::write(repo.join(".gitattributes"), format!("a {attribute}\n")).expect("attributes");
-    crate::testing::test_support::git(repo, &["add", ".gitattributes"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo,
+        &["add", ".gitattributes"],
+    );
     std::fs::remove_file(repo.join(".gitattributes")).expect("the worktree copy is gone");
 }
 
@@ -249,21 +254,24 @@ fn a_landing_with_an_indexed_root_attributes_file_records_a_nested_path() {
         },
     );
     std::fs::write(scene.repo.join(".gitattributes"), b"d/x -text\n").expect("attributes");
-    crate::testing::test_support::git(scene.repo.as_path(), &["add", ".gitattributes"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        scene.repo.as_path(),
+        &["add", ".gitattributes"],
+    );
     // The proof trusts an attributes file only when its change time is a whole timestamp granularity older than the
     // clock, and this fixture writes it a moment before the landing: the control states the instant.
     let changed: std::fs::Metadata =
         std::fs::symlink_metadata(scene.repo.join(".gitattributes")).expect("metadata");
-    let settled: crate::worktree_copying::worktree_copy_stage_leaf_copying::ClockPin = {
+    let settled: crate::worktree_copying::worktree_copy_stage_file_copying::ClockPin = {
         use std::os::unix::fs::MetadataExt as _;
-        crate::worktree_copying::worktree_copy_stage_leaf_copying::clock_reads(
-            crate::worktree_copying::worktree_copy_stage_leaf_copying::stamp_nanos((
+        crate::worktree_copying::worktree_copy_stage_file_copying::clock_reads(
+            crate::worktree_copying::worktree_copy_stage_file_copying::stamp_nanos((
                 changed.ctime(),
                 changed.ctime_nsec(),
-            )) + crate::worktree_copying::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS,
+            )) + crate::worktree_copying::worktree_copy_stage_file_copying::RECENT_CHANGE_NANOS,
         )
     };
-    let _settled: crate::worktree_copying::worktree_copy_stage_leaf_copying::ClockPin = settled;
+    let _settled: crate::worktree_copying::worktree_copy_stage_file_copying::ClockPin = settled;
     std::fs::write(scene.repo.join("d/x"), b"x two\n").expect("d/x");
     age(scene.repo.join("d/x").as_path());
     assert!(

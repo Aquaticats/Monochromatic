@@ -66,7 +66,7 @@ pub const RECOVERY_QUERY_BOUND_SECONDS: &str = "10";
 ///  other sessions on a shared host stretch without limit.
 /// A mutant that loops or deadlocks still fails every affected
 ///  control within seconds.
-pub const TIME_BOUND_SECONDS: &str = super::supervisor::SHARED_BACKSTOP_SECONDS;
+pub const TIME_BOUND_SECONDS: &str = crate::supervisor_limits::SHARED_BACKSTOP_SECONDS;
 
 /// The bound of one native Git command this harness runs for its own oracle or its fixtures,
 /// as the text `timeout` takes:

@@ -72,10 +72,22 @@
 //! function liveness(owner: Owner): Liveness;
 //! ```
 
-/// Imports what this module uses from `std::path`.
-use std::path::{
-    Path,
-    PathBuf,
+/// Imports the owned path type this module answers with.
+use std::path::PathBuf;
+
+/// Imports the directory this run reads as this account's process table,
+/// and whether a build made for controls named one.
+/// Why:
+/// A start is one path below that table,
+/// so a run whose table is a control's own reads the record the control wrote rather than a number of this machine's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { aTableAControlNamed, theProcessTable } from '../the-process-table-this-run-reads.ts';
+/// ```
+use super::super::the_process_table_this_run_reads::{
+    a_table_a_control_named,
+    the_process_table,
 };
 
 /// Imports the call that asks the kernel whether a process number belongs to any process.
@@ -176,19 +188,20 @@ pub(crate) struct Owner {
 }
 
 /// What:
-/// The problem file the kernel reports one process's own record at,
+/// The path the table this run reads reports one process's own record at,
 /// from the process id alone.
 /// Why:
 /// The record outlives nothing:
-/// it is the kernel's answer for the number as it is now,
-/// which is why the moment it holds is the fact this module judges by.
+/// it is the table's answer for the number as it is now,
+/// which is why the moment it holds is the fact this module judges by,
+/// and the table is `/proc` unless a control of the built program named one for its run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const statPath = (pid: number) => `/proc/${pid}/stat`;
+/// const statPath = (pid: number) => `${theProcessTable()}/${pid}/stat`;
 /// ```
 fn stat_path(pid: u32) -> PathBuf {
-    return Path::new("/proc").join(pid.to_string()).join("stat");
+    return the_process_table().join(pid.to_string()).join("stat");
 }
 
 /// What:
@@ -479,6 +492,18 @@ pub(in crate::toolchain) fn start_time_of(pid: u32) -> StartTime {
     let record: Vec<u8> = match the_record_of(pid) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            // What: whether this run's table is one a control of the built program named rather than this machine's own.
+            // Why: a table a control wrote lists the entries it wants read, so an entry whose record is not there is a
+            //  record this run cannot read and not a number of this machine that was freed, and the two answers differ
+            //  in what they keep: a freed number holds nothing, and a record nobody wrote keeps every version.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (aTableAControlNamed() !== undefined) return 'unreadable';
+            // ```
+            if a_table_a_control_named().is_some() {
+                return StartTime::Unreadable;
+            }
             // What: the record is absent; the kernel's own answer for the number decides whether that means ended.
             // Why: a `hidepid` mount hides a live process's record, and reading that as ended would remove its work.
             return match existence_of(pid) {

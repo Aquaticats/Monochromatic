@@ -598,7 +598,7 @@ fn hold_the_clone(
         .env("PATH", fixture.search_path());
     // The guest has no service manager and this helper is the arm's own, so it
     // is started by the one shape every helper of this crate is started with.
-    return crate::testing::test_support::spawn_owned(&mut command)
+    return crate::testing::test_process_owner::spawn_owned(&mut command)
         .expect("the guest starts `unshare`");
 }
 

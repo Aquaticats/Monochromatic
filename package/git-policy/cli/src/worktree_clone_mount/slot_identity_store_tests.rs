@@ -7,15 +7,15 @@
 //! the parent record is replaced by one rename,
 //! and the folder and every record answer the root-control terms.
 
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::file_size_limit_child_test_support::{
     LIMITED_DIRECTORY_VARIABLE,
     run_child_under_file_size_limit,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount::slot_identity_store_publication::{
     publish_parent_identity,

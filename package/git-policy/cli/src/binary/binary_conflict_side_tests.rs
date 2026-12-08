@@ -24,12 +24,14 @@
 //! expect(out.stderr).toContain('--no-enforce-worktree'); expect(readFileSync('a.rs')).toEqual(handEdited);
 //! ```
 
-use super::support::{
-    Fixture,
-    Observed,
+use crate::support_fixture_directories::{
     fixture,
-    git,
     remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     run_direct,
     run_wrapped,
@@ -565,10 +567,10 @@ fn run_advice(
     super::support::hermetic(&mut shell, fixture, path.as_os_str());
     // `hermetic` starts every command in the fixture root; the person runs these in the worktree.
     shell.current_dir(directory);
-    if let Some(runtime) = super::support::service_runtime(fixture) {
+    if let Some(runtime) = crate::support_fixture_service_start::service_runtime(fixture) {
         shell.env("XDG_RUNTIME_DIR", runtime);
     }
-    return super::support::observe(&mut shell, b"");
+    return crate::support_observation::observe(&mut shell, b"");
 }
 
 /// What:

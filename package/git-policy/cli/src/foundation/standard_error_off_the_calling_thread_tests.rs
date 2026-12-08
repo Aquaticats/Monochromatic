@@ -274,7 +274,7 @@ fn a_line_the_thread_of_this_process_refused_is_an_error_of_the_stream() {
         "a_line_the_thread_of_this_process_refused_is_an_error_of_the_stream",
         || {
             crate::foundation::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
-                crate::testing::test_support::AStreamThatRefusesEveryByte,
+                crate::testing::test_support::fixture_notice_sinks::AStreamThatRefusesEveryByte,
             ));
             let mut stream = StandardErrorOffTheCallingThread::new();
             let refused: std::io::Result<()> = writeln!(stream, "a line nobody can read");

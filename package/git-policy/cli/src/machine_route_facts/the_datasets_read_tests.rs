@@ -28,7 +28,7 @@ use crate::health::doctor_zfs_route::check_outcome::{
     CheckReport,
 };
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts_names::{
     CHECKOUT_DATASET,
     CLONE_DATASET,
     CONTAINER_DATASET,

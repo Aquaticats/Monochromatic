@@ -23,7 +23,7 @@ use super::{
     WhereItStopped,
     the_removal_cancels_itself,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_removal_cancel::cancel_stand_ins::{

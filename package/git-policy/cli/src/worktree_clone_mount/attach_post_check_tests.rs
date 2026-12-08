@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

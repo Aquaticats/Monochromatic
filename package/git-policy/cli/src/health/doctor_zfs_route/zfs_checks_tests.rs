@@ -14,11 +14,13 @@
 //! expect(checkContainer(datasetWith({ canmount: 1 }))).toMatchObject({ kind: 'finding', field: 'canmount' });
 //! ```
 
-use crate::health::doctor_zfs_route::route_test_facts::{
-    CLONE_DATASET,
-    CONTAINER_DATASET,
+use crate::health::doctor_zfs_route::route_test_facts_datasets::{
     DatasetBuilder,
     dataset,
+};
+use crate::health::doctor_zfs_route::route_test_facts_names::{
+    CLONE_DATASET,
+    CONTAINER_DATASET,
 };
 use crate::health::doctor_zfs_route::zfs_checks_dataset_properties::check_dataset;
 use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
@@ -239,7 +241,9 @@ fn an_unreadable_pool_is_unknown() {
 fn the_designs_checkout_passes() {
     let facts: DatasetFacts = dataset(
         DatasetRole::Checkout {
-            mount_point: PathBuf::from(crate::health::doctor_zfs_route::route_test_facts::CHECKOUT),
+            mount_point: PathBuf::from(
+                crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT,
+            ),
         },
         DatasetBuilder::checkout().build(),
     );
@@ -254,7 +258,9 @@ fn the_designs_checkout_passes() {
 fn a_checkout_at_another_path_is_a_finding_naming_the_mountpoint() {
     let facts: DatasetFacts = dataset(
         DatasetRole::Checkout {
-            mount_point: PathBuf::from(crate::health::doctor_zfs_route::route_test_facts::CHECKOUT),
+            mount_point: PathBuf::from(
+                crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT,
+            ),
         },
         DatasetBuilder::checkout()
             .mountpoint("/home/user/elsewhere")
@@ -392,7 +398,9 @@ fn a_clone_carrying_devices_is_a_finding_naming_devices() {
 fn a_snapshot_where_a_filesystem_belongs_is_a_finding() {
     let facts: DatasetFacts = dataset(
         DatasetRole::Checkout {
-            mount_point: PathBuf::from(crate::health::doctor_zfs_route::route_test_facts::CHECKOUT),
+            mount_point: PathBuf::from(
+                crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT,
+            ),
         },
         DatasetBuilder::checkout()
             .object_type(
@@ -419,7 +427,7 @@ fn a_snapshot_where_a_filesystem_belongs_is_a_finding() {
 #[test]
 fn unencrypted_datasets_pass_the_key_check() {
     let datasets: Vec<DatasetFacts> =
-        crate::health::doctor_zfs_route::route_test_facts::healthy_datasets();
+        crate::health::doctor_zfs_route::route_test_facts_datasets::healthy_datasets();
     assert!(matches!(
         check_key(&datasets),
         super::CheckOutcome::Pass { .. }

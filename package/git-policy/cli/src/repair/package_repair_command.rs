@@ -87,8 +87,8 @@ use crate::repair::package_repair_command_words::{
 use crate::repair::package_repair_start::{
     ToolStart,
     start_within,
-    stop_group,
 };
+use crate::repair::package_repair_start_gate::stop_group;
 /// Import the bound after which a tool is announced.
 use crate::service::wait_ceilings::REPAIR_TOOL_NOTICE_AFTER;
 /// Import the borrowed filesystem path a run names.
@@ -441,20 +441,6 @@ pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> b
 use std::ffi::OsString;
 #[cfg(test)]
 use std::path::PathBuf;
-
-// The names this module's controls reach through `super::`,
-// re-exported so a control sees the whole module.
-#[cfg(test)]
-pub(super) use crate::repair::package_repair_command_the_childs_end::{
-    WAIT_FAILS_ONCE_THIS_FILE_EXISTS,
-    reap_within,
-};
-#[cfg(test)]
-pub(super) use crate::repair::package_repair_command_words::{
-    OUTPUT_TAIL_BYTES,
-    notices_said,
-    tail_of,
-};
 
 /// Command controls stay out of the release executable.
 #[cfg(test)]

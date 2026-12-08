@@ -11,10 +11,11 @@ use super::*;
 /// One bounded read of the branch turns that into a fact and waits for nothing.
 #[test]
 fn what_the_branch_shows_is_read_from_the_branch() {
-    let root: std::path::PathBuf = crate::testing::test_support::repository(
-        crate::testing::test_support::fixture_root().as_path(),
-        "service-commit-branch-shows",
-    );
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(
+            crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().as_path(),
+            "service-commit-branch-shows",
+        );
     let made: String =
         crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
@@ -44,7 +45,7 @@ fn what_the_branch_shows_is_read_from_the_branch() {
         &crate::foundation::ref_name::RefName::from_text("refs/heads/absent"),
         other.as_str(),
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         at_the_commit,
         WhatTheBranchShows::Made,
@@ -71,15 +72,16 @@ fn what_the_branch_shows_is_read_from_the_branch() {
 /// Tip inequality establishes only that the prepared commit is not the tip.
 #[test]
 fn a_commit_a_later_commit_sits_on_top_of_was_made() {
-    let root: std::path::PathBuf = crate::testing::test_support::repository(
-        crate::testing::test_support::fixture_root().as_path(),
-        "service-branch-shows-on-top",
-    );
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(
+            crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().as_path(),
+            "service-branch-shows-on-top",
+        );
     let earlier: String =
         crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &["commit", "--quiet", "--allow-empty", "--message=later"],
     );
@@ -89,11 +91,11 @@ fn a_commit_a_later_commit_sits_on_top_of_was_made() {
             .to_string();
     let off_the_branch: String = {
         // A commit that is not on the branch at all.
-        crate::testing::test_support::git(
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
             root.as_path(),
             &["checkout", "--quiet", "--detach", "HEAD~1"],
         );
-        crate::testing::test_support::git(
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
             root.as_path(),
             &["commit", "--quiet", "--allow-empty", "--message=elsewhere"],
         );
@@ -101,7 +103,10 @@ fn a_commit_a_later_commit_sits_on_top_of_was_made() {
             crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
                 .trim()
                 .to_string();
-        crate::testing::test_support::git(root.as_path(), &["checkout", "--quiet", "main"]);
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+            root.as_path(),
+            &["checkout", "--quiet", "main"],
+        );
         made
     };
     let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
@@ -124,7 +129,7 @@ fn a_commit_a_later_commit_sits_on_top_of_was_made() {
         &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         off_the_branch.as_str(),
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         on_top,
         WhatTheBranchShows::Made,
@@ -193,10 +198,11 @@ fn the_silence_message_states_what_the_branch_shows() {
 /// The owner's rule is that commits never fail.
 #[test]
 fn a_silence_the_branch_shows_as_made_is_not_a_failure() {
-    let root: std::path::PathBuf = crate::testing::test_support::repository(
-        crate::testing::test_support::fixture_root().as_path(),
-        "service-branch-shows-made",
-    );
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(
+            crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().as_path(),
+            "service-branch-shows-made",
+        );
     let made: String =
         crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
@@ -219,7 +225,7 @@ fn a_silence_the_branch_shows_as_made_is_not_a_failure() {
         &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         Some("0000000000000000000000000000000000000000"),
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert!(
         at_the_commit.is_none(),
         "the command has nothing to report when the branch holds its commit"

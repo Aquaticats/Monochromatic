@@ -699,8 +699,7 @@ the daily lock step of 2026-12-08T01:49:16-05:00 (`e9bd07060b`) resolved the who
 The `musl` guard is the `github:` resolver's own,
 and the coordinating session chose it on 2026-12-07T11:20:03-05:00 with the owner's veto open,
 so it is not an answer of the owner.
-A `github:` request resolves the four Linux platforms to the same files,
-except that a `musl` platform gets a row only where the release names a `musl` build,
+A `github:` request gives a `musl` platform a row only where the release names a `musl` build,
 so a release naming none leaves both `musl` keys out;
 the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file,
 so their `musl` rows are written by those resolvers and no `update` takes them out.
@@ -718,8 +717,8 @@ and neither the exception nor the floating rule is about them:
   `github:marcosnils/bin@0.29.4` (pinned;
   keep the `bootstrap` option).
 - `mpm`:
-  `pipx:meta-package-manager@8.2.0`
-  (pinned;
+  `pipx:meta-package-manager@latest`
+  (floating;
   keep `route: mpm-uvx` and the `bootstrap` option with `distribution: wheel`).
 - `bun`:
   `github:oven-sh/bun@bun-v1.3.14` (pinned tag;
@@ -5572,3 +5571,17 @@ and naming an answer there would take away this crate's only proof
 that the walk reads `/proc/<pid>/cwd`,
 `/proc/<pid>/fd`
 and a store the account reaches through a link.
+
+The controls that run the built binary read a table of their own rather than an answer:
+the prune runs as another program,
+so `read_the_table_as` cannot reach it,
+and `tests/toolchain.rs` names a directory in its fixture through `MPM_SHADOW_TEST_PROCESS_TABLE` instead
+(`src/toolchain/the_process_table_this_run_reads.rs`).
+That variable is compiled out of a release build behind the crate's `test-seams` feature,
+which the `test` tasks build with,
+the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
+`the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes` reads such a table for both of its runs,
+and `the_prune_keeps_every_copy_when_a_process_that_hides_what_it_runs_has_no_start_this_run_can_read` holds one
+entry of it in the state the pass keeps every copy for:
+it hides what it runs,
+and its start cannot be read.
