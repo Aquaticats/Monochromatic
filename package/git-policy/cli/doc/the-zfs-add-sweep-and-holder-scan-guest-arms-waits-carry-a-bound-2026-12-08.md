@@ -6,11 +6,32 @@ Only the owner declares completion.
 This page is one Pi run's report of 2026-12-08,
 in the worktree
 `/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-no-wait-in-the-binary-zfs-add-sweep-and-holder-scan-arms-is-given-no-bound`,
-on the branch `test/git-policy-cli-no-wait-in-the-binary-zfs-add-sweep-and-holder-scan-arms-is-given-no-bound`,
-made from `main`.
+on the branch `test/git-policy-cli-no-wait-in-the-binary-zfs-add-sweep-and-holder-scan-arms-is-given-no-bound`.
 The round is round 12 of the crate split,
-paying debt ledger item 7 for the six ZFS guest files it names,
-and every path below is relative to that worktree.
+paying debt ledger item 7 for the six ZFS guest files it names.
+The round was run twice:
+once before the ledger was cut into one file for each round that pays it,
+which the sections down to "The machine,
+and that nothing of this round is left" report,
+and once after the cut merged,
+which the section "The resume of 2026-12-08" at the end reports.
+
+The tip this page ends on is `15cc3c822e`,
+the merge of `origin/main` at `59ee32d372`,
+and `git merge-base --is-ancestor` holds for `b965895670`,
+the cut,
+and for `c1d16c93bf`,
+the re-export removal,
+so the tip carries both.
+The cut file this round deleted is
+`src/source_guard/test_waits_not_yet_bounded/binary_zfs_add_sweep_and_holder_scan_arms.txt`,
+which held 74 entries,
+and 74 is the number of minus entry lines
+`git diff 069fe760d839 19bcb6351a -- src/source_guard/test_waits_not_yet_bounded.txt` names.
+No line outside a test source is added or removed by this round:
+every file it changes is a test source,
+a ledger of test sites,
+or this page.
 
 ## The state at the base, and where it differs from the brief
 
@@ -756,3 +777,160 @@ unit,
 container or guest of this round's is left:
 the runs were each one `systemd-run --user --scope` that ended,
 and no command of this round's left a unit behind.
+
+## The resume of 2026-12-08: the ledger's cut, the merge, and the runs after it
+
+This section reports the second run,
+which the coordinating session asked for once `main` held the cut of the ledger
+(`b965895670`,
+2026-12-08T08:51:15-05:00).
+Its tip is `15cc3c822e`,
+and every run it quotes stands there.
+
+### The one conflict the cut makes, and how it is resolved
+
+`git merge origin/main` met exactly one conflict,
+`CONFLICT (modify/delete): package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt`,
+deleted in `main` and modified in this branch.
+It is resolved as the folder's `README.md` and the session's note say:
+that file is removed (`git rm`),
+and this round's own entry lines are deleted from the cut file that holds them.
+
+Which lines were this round's is a measurement,
+not a reading:
+`git diff 069fe760d839 19bcb6351a -- package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt`
+names 74 minus entry lines,
+all 74 naming the six test files this round paid:
+`binary/binary_zfs_add_guest_tests.rs` 22,
+`binary/binary_zfs_step_22_measurement_guest_tests.rs` 15,
+`binary/binary_zfs_add_grants_guest_tests.rs` 10,
+`binary/binary_zfs_holder_scan_guest_tests.rs` 10,
+`binary/binary_zfs_sweep_guest_tests.rs` 10
+and `binary/binary_zfs_step9_m_arms_tests.rs` 7.
+
+`src/source_guard/test_waits_not_yet_bounded/binary_zfs_add_sweep_and_holder_scan_arms.txt`
+on `main` held exactly those 74 entries:
+sorting that file's 74 entry lines and the 74 minus lines and diffing the two sorted files prints nothing,
+so the two multisets are equal and the file is emptied by this round's deletions.
+The folder's `README.md` says a round deletes the file it empties,
+so that file is deleted,
+and no other file of the folder is touched:
+`grep -l` over the folder for this round's six test files names that one file and no other.
+The folder now holds 43 ledger files and `README.md`,
+and its entries are 697,
+which is `main`'s 771 less these 74.
+
+### The one path the re-export removal broke, and the mend
+
+`main`'s removal of the re-exports outside index files (`c1d16c93bf`) turned
+`src/binary/binary_support_observation_bound.rs`'s `pub use` of `Answer`,
+`LineBound`,
+`Ending`,
+`PIPE_GRACE` and `UNSTATED_BOUND` into a private `use`,
+so the four files this round moved onto `wait_under_bound` no longer resolved,
+and the first `cargo check` after the merge was the run that said so:
+
+```text
+error[E0603]: struct import `Answer` is private
+   --> src/binary/binary_zfs_add_guest_tests.rs:48:5
+```
+
+That error is in a file this round changed and through a path this round wrote,
+so it is this round's to mend,
+and the mend names the defining module and puts no re-export back:
+`Answer` and `LineBound` come from `crate::support_observation_bound_what_the_wait_answers_with`,
+and `wait_under_bound` stays at `crate::support_observation_bound`,
+which is the file that holds it.
+`main` also rewrote two `super::support::spawn_owned` calls of
+`src/binary/binary_zfs_step9_m_arms_tests.rs` to `crate::test_process_owner::spawn_owned`,
+which merged with this round's bounds and needed no hand edit.
+Nothing else of `main`'s day reached a file this round changes:
+`git diff --stat` of the merge,
+over `src/`,
+prints nothing.
+
+### The six runs, each at `15cc3c822e`
+
+Each log names the commit as its first line and its exit status as its last,
+and each stands in the run's `keep/` folder under the name this page gives.
+
+- `cargo check` for every target,
+  log `resume-check-at-15cc3c822ef3a8037d05b774fd91724d02045d70.log`:
+  `EXIT=0`.
+- clippy for every target with warnings denied,
+  log `resume-clippy-at-15cc3c822e….log`:
+  `EXIT=0`.
+- `cargo fmt --check`,
+  log `resume-format-check-at-15cc3c822e….log`:
+  `EXIT=0`,
+  printing nothing.
+- the whole library target,
+  log `resume-whole-library-at-15cc3c822e….log`:
+  `Summary [ 278.427s] 12591 tests run: 12591 passed (1 slow), 61 skipped`,
+  `EXIT=0`.
+  None of the three library controls the session named as `main`'s own was red.
+- the whole `source_guard` module,
+  filter `source_guard::`,
+  log `resume-source-guard-at-15cc3c822e….log`:
+  `Summary [  25.833s] 293 tests run: 293 passed, 12359 skipped`,
+  `EXIT=0`,
+  and the guard is green there by name:
+
+  ```text
+  PASS [   5.417s] ( 84/293) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded
+  ```
+
+- the executable's test target,
+  log `resume-whole-executable-at-15cc3c822e….log`:
+  `Summary [ 340.528s] 1557 tests run: 1551 passed (4 slow), 6 failed, 4 skipped`,
+  `EXIT=100`,
+  and its six failures are the two families the session named as `main`'s own:
+  - `service_pruned::content_removed_before_landing_fails_plainly_beside_a_replace_ref`,
+    `service_pruned::content_removed_before_landing_fails_plainly_without_reading_the_worktree_again`
+    and `service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again`,
+    each with ``assertion `left == right` failed: left: Some(0), right: Some(1)``
+    at `src/binary/binary_service_pruned_tests.rs:277`;
+  - `fault_trace::a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository`,
+    `fault_trace::a_service_killed_at_each_openat_leaves_a_recoverable_repository`
+    and `fault_trace::a_service_killed_at_each_rename_leaves_a_recoverable_repository`,
+    each with a `garbage` count over files Git itself leaves in the pack folder
+    (`garbage: 3`,
+    `size-garbage: 1`,
+    and a `pack directory` holding `.tmp-…-pack-….pack`,
+    `.idx` and `.rev` files or a `multi-pack-index`).
+
+  `worktree_removal_held_commit::a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes`,
+  which the session named too,
+  failed in the first run at `19bcb6351a` and passed here.
+  This round's own arms all passed:
+  `zfs_add_guest::` 10,
+  `zfs_sweep_guest::` 2,
+  `zfs_holder_scan_guest::` 1,
+  `zfs_step9_m_arms::` 7 and `zfs_step_22_measurement::` 1.
+
+### The split's line for round 12 at this tip
+
+`mise run //package/git-policy/cli:split:left`
+(log `resume-split-left-at-15cc3c822e….log`,
+`EXIT=1`) reads,
+whole:
+
+```text
+round 12 split-test-waits-<folder>: not done (read 4825 files; 697 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded: …)
+```
+
+`main` at the cut read `771`,
+and this tip reads `697`:
+the fall is the 74 entries this round pays.
+The line names 43 ledger files and does not name this round's,
+which the round deleted.
+
+### What this resume did not verify
+
+No guest arm ran,
+as in the first run:
+each prints `SKIP` without its guest's variable,
+so the moved sites' behaviour inside a real guest is still unproven.
+The three `fault_trace` reds and the three `service_pruned` reds are read as `main`'s own
+from the classes the session named and the verdicts quoted above,
+not from a probing edit of `main`'s code.
