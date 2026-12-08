@@ -2,18 +2,25 @@
 //!  Publishing a record in the store folder:
 //!  a slot's first record,
 //!  the parent folder's first record,
-//!  and the replacement the administrator's adoption publishes.
+//!  the replacement the administrator's adoption publishes,
+//!  and the refusal a control forces in place of the adoption's rename.
 //! Why:
-//!  A publication compares `.parent` against the walked parent before it
-//!  creates anything,
-//!  so no record is taken for a folder reached through a parent no check
-//!  compared,
-//!  and the setup run's second publication compares the record it finds before
-//!  it makes any name.
-//!  Each of them fills a staging file and gives it the record's name in one
-//!  call that replaces nothing,
-//!  which `slot_identity_store_publication_staging_file.rs` and
-//!  `slot_identity_store_publication_one_winner.rs` hold
+//!  A publication compares `.parent` against the walked parent,
+//!  before it creates anything,
+//!  so no record is taken for a folder reached through a parent no check compared,
+//!  and the setup run's second publication compares the record it finds,
+//!  before it makes any name.
+//!  Each of them fills a staging file,
+//!  and gives it the record's name in one call that replaces nothing,
+//!  which `slot_identity_store_publication_staging_file.rs` holds,
+//!  beside the two hooks this file fires,
+//!  which `slot_identity_store_publication_hooks.rs` holds.
+//!  One file holds the call itself,
+//!  the loser's answer when two recorders meet on one name,
+//!  and the fallback publication of a folder that makes no hard links:
+//!  `slot_identity_store_publication_one_winner.rs`.
+//!  Each of the three reaches the others through a file that names neither,
+//!  so no two of them use each other
 //!  (`doc/planning/cli-git-zfs-slot-identity-store-per-slot-files-design.md`,
 //!  "Two writers with two intents").
 //!
@@ -28,6 +35,23 @@ use super::clone_folder_identity::{
     CloneFolderIdentity,
 };
 use super::slot_identity_store::SlotIdentityStore;
+// What:     the two hooks this file fires: the moment a control reads the old
+//           parent record at, and the refusal it forces over the adoption's
+//           rename. Both stand in the folder's hooks file, which only a test
+//           build compiles, so no release file here declares a hook.
+// Why:      a control reads the parent record while the replacing writer holds
+//           its new bytes, and a test host's folder makes the rename, so both
+//           must be injectable in a test build only.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { BETWEEN_THE_PARENT_BYTES_AND_THE_RENAME, THE_REPLACING_RENAME_IS_ANSWERED_WITH } from './hooks.js';
+// ```
+#[cfg(test)]
+use super::slot_identity_store_publication_hooks::{
+    BETWEEN_THE_PARENT_BYTES_AND_THE_RENAME,
+    THE_REPLACING_RENAME_IS_ANSWERED_WITH,
+};
 use super::slot_identity_store_publication_one_winner::{
     a_forced_answer,
     link_or_rename,
@@ -424,22 +448,4 @@ fn replace_parent_into(
         "replaced the recorded identity of the worktrees parent folder",
     );
     return Ok(());
-}
-
-#[cfg(test)]
-thread_local! {
-    /// A control may run a second publication while this one holds every byte of its staging file and no record name yet,
-    /// which is where two recorders of one slot meet.
-    pub(crate) static BETWEEN_THE_BYTES_AND_THE_LINK: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
-    /// A control may read the old parent record while the replacing writer holds its new bytes and has not renamed yet,
-    /// which is where a reader racing an adoption stands.
-    pub(crate) static BETWEEN_THE_PARENT_BYTES_AND_THE_RENAME: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
-    /// A control may answer the link with a refusal no folder on a test host gives,
-    /// which forces the fallback publication and the double refusal of its arms.
-    pub(crate) static THE_LINK_IS_ANSWERED_WITH: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
-    /// A control may answer the rename that never replaces with such a refusal too.
-    pub(crate) static THE_RENAME_IS_ANSWERED_WITH: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
-    /// A control may answer the adoption's replacing rename with a refusal,
-    /// which is the arm that leaves the old record and removes the staging name.
-    pub(crate) static THE_REPLACING_RENAME_IS_ANSWERED_WITH: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
 }

@@ -11,13 +11,13 @@
 use super::*;
 use crate::foundation::a_finished_command::Finished;
 use crate::health::doctor::doctor_action;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_context,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

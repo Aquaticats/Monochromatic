@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::foundation::path_bytes_in_records::hex_of_bytes;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

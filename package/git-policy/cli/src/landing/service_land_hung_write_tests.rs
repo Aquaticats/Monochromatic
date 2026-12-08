@@ -29,11 +29,9 @@ use crate::service::service_client_what_a_request_came_to::Submitted;
 use crate::service::service_server::serve;
 use crate::service::service_server_serve_settings::ServeSettings;
 use crate::service::service_server_socket_binding::Bind;
-use crate::testing::test_support::{
-    git_text,
-    remove,
-    while_test_lives,
-};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_alive::while_test_lives;
+use crate::testing::test_support::git_text;
 use std::io::Write;
 use std::os::unix::net::UnixListener;
 use std::sync::{
@@ -172,7 +170,7 @@ fn socket_folder(name: &str) -> PathBuf {
     // ```ts
     // return runtimeDirectoryParent(prefix, longest);
     // ```
-    return crate::testing::test_support::runtime_directory_parent(&prefix, longest);
+    return crate::testing::runtime_directory_folders::runtime_directory_parent(&prefix, longest);
 }
 
 /// A service on a socket of its own,
@@ -514,7 +512,7 @@ fn steps_of(
     // const steps = stepsOfTheScopes(scopes);
     // ```
     let steps: Vec<(Instant, String, String)> =
-        crate::service::service_step_instants::steps_of_the_scopes(&scopes[..]);
+        crate::service::service_step_instants::kept::steps_of_the_scopes(&scopes[..]);
     // What: The first step of the fixture, or nothing when no step of it was recorded at all.
     // Why:  A control that recorded no step says so rather than printing an empty timeline that reads like a fixture that
     //       did nothing.

@@ -28,7 +28,7 @@ use crate::subvolume::fs_beneath_entries::{
 };
 use crate::subvolume::fs_beneath_open::open_file_at;
 use crate::subvolume::fs_clone_exchange::clone_file;
-use crate::subvolume::subvolume_index_files::fields_of;
+use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::worktree::add_timing::{
     begin_work,

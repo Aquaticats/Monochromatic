@@ -34,34 +34,8 @@
 //! ```ts
 //! server.on('connection', (socket) => handleConnection(socket, shared));
 //! ```
-
-/// What one decoded line of a connection comes to.
-pub(crate) use crate::service::service_server_connection_handling_one_message::answer_request;
-/// The point at which a beat's note reads the journal,
-/// for a control that holds that read.
-#[cfg(test)]
-pub(crate) use crate::service::service_server_connection_handling_the_note_of_a_stuck_landing::note_read_point;
-/// The note a connection's beat sends about what the landing thread is stuck in,
-/// said again only when the words change,
-/// named here for the controls of this connection.
-#[cfg(test)]
-pub(crate) use crate::service::service_server_connection_handling_the_note_of_a_stuck_landing::{
-    StuckNotice,
-    stuck_notice,
-};
-/// A commit queued and answered with beats,
-/// named here for the controls of this connection.
-#[cfg(test)]
-pub(crate) use crate::service::service_server_connection_handling_the_wait_of_a_commit::queue_a_commit;
-/// What every connection of one service run shares:
-/// the queues to the landing and the work loop,
-/// the landing's board,
-/// and the release and instance the service announces and serves.
-pub(crate) use crate::service::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
-/// The point at which a connection reads an instance,
-/// for a control that holds that read.
-#[cfg(test)]
-pub(crate) use crate::service::service_server_connection_handling_whose_message_it_is::instance_read_point;
+use crate::service::service_server_connection_handling_one_message::answer_request;
+use crate::service::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
 
 use crate::service::service_protocol_messages_and_name_checks::{
     MAX_LINE_BYTES,

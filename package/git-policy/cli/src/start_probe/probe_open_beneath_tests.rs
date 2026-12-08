@@ -17,7 +17,7 @@ use super::{
     open_directory_beneath,
     open_path_handle,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::os::fd::AsRawFd;
 use std::path::PathBuf;
 

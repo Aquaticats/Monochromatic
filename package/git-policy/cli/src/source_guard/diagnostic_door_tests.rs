@@ -252,7 +252,7 @@ fn a_planted_tree(
     door: &str,
     writer: &str,
 ) -> (std::path::PathBuf, std::path::PathBuf) {
-    let root: std::path::PathBuf = crate::testing::test_support::fixture(name);
+    let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture(name);
     let door_path: std::path::PathBuf = root.join("diagnostic_log.rs");
     let writer_path: std::path::PathBuf = root.join("writer.rs");
     std::fs::write(door_path.as_path(), door).expect("the planted door");

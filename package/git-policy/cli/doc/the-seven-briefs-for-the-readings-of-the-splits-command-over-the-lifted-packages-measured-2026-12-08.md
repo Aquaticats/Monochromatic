@@ -374,6 +374,12 @@ and what it waits for.
   "the ledger names it as a test source,
   and no `mod` declaration makes it one,
   so its lines outlived the file".
+
+  A note of 2026-12-08 records that the ledger is a folder of files now,
+  `source_guard/test_waits_not_yet_bounded/`,
+  one `.txt` file for each source folder,
+  so the header line this page quotes stood where the folder stands.
+  See `doc/the-ledger-of-unbounded-test-waits-is-one-file-for-each-source-folder-2026-12-08.md`.
 - `package/git-policy/cli/src/native/source_guard/source_scan_tests.rs`,
   line 11,
   "`/`-separated path relative to `src/native`."

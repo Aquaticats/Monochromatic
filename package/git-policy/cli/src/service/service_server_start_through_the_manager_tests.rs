@@ -42,7 +42,7 @@ use std::os::unix::fs::PermissionsExt;
 /// const folder = fixture('manager-gate'); mkdirSync(folder, { recursive: true });
 /// ```
 fn folder(name: &str) -> PathBuf {
-    let root: PathBuf = crate::testing::test_support::fixture("manager-gate").join(name);
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("manager-gate").join(name);
     std::fs::create_dir_all(root.as_path()).expect("fixture folder");
     return root;
 }
@@ -317,7 +317,7 @@ fn a_probe_that_does_not_answer_in_time_is_no_manager() {
         !probe(refused.as_path()),
         "a manager that refuses the probe is not asked again"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -394,7 +394,7 @@ fn the_start_through_the_manager_wraps_the_bases_own_words() {
         words.contains("--instance 3f9a"),
         "the service is told which worktree it serves: {words}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -453,5 +453,5 @@ fn a_probe_whose_child_cannot_be_reaped_answers_within_its_bound() {
     heard
         .recv_timeout(Duration::from_secs(1))
         .expect("the child was ended, off this path");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }

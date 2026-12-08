@@ -21,16 +21,6 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::{
-    Fixture,
-    Observed,
-    fixture,
-    git,
-    observe,
-    repository,
-    run_direct,
-    stderr_of,
-};
 /// The full pipe nobody drains,
 /// the bytes it still holds and the bounded wait for a command given one.
 use super::support_a_full_standard_error::{
@@ -38,6 +28,18 @@ use super::support_a_full_standard_error::{
     pending_bytes,
     started_on_a_full_pipe,
     wait_bounded,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    run_direct,
+    stderr_of,
 };
 use git_policy_cli::service::service_address_of_a_worktree::{
     socket_address_of,

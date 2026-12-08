@@ -9,27 +9,53 @@ use std::collections::{
     BTreeSet,
 };
 use std::fs;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::time::Duration;
 
 use crate::cargo_run::{
     CargoOutcome,
     CargoRunner,
 };
-use crate::git_base::LockBaseRead;
+use crate::constants::{
+    CATALOG_MARKER,
+    WARNING_LEAD,
+};
+use crate::git_base::{
+    LockBaseRead,
+    crate_root_spelled_for_a_person,
+};
 use crate::http::RegistryError;
 use crate::install_step::{
     StepOutcome,
     StepRequest,
+    line_for_a_crate_at_the_catalog_root,
     run_install_step,
 };
 use crate::policy::VersionRecord;
 use crate::registry::Registry;
+use crate::shadow_step::preflight_of;
+use crate::test_scratch::probe_test_in_a_child::{
+    is_the_child,
+    the_same_test_in_a_child,
+};
 use crate::test_scratch::scratch;
 
 const REGISTRY: &str = "registry+https://github.com/rust-lang/crates.io-index";
 const SATISFIED: &str = "# satisfied\nversion = 4\n";
 const STALE: &str = "# stale\nversion = 4\n";
 const CRATE_DIR: &str = "package/x/y";
+/// The catalog every fixture repository states:
+/// the release-age and trust policy this step reads.
+const CATALOG: &str = "trustPolicy = \"no-downgrade\"\nminimumReleaseAge = 0\n\n[catalog]\n";
+/// The manifest of one crate that is its own workspace,
+/// named `y` in the fixtures that stand below the catalog root and `rooted` in the one at it.
+const MANIFEST: &str = "[package]\nname = \"y\"\nversion = \"0.1.0\"\n\n[workspace]\n";
+/// The manifest of the crate whose folder IS the catalog root.
+const MANIFEST_AT_THE_CATALOG_ROOT: &str =
+    "[package]\nname = \"rooted\"\nversion = \"0.1.0\"\n\n[workspace]\n";
 
 /// A fake cargo:
 /// `update --locked` passes on a lock starting `# satisfied`;
@@ -123,17 +149,9 @@ impl Registry for FakeRegistry {
 /// A catalog repository with one crate whose lock text is given.
 fn repository(lock: &str) -> tempfile::TempDir {
     let root = scratch();
-    fs::write(
-        root.path().join("rust-catalog.toml"),
-        "trustPolicy = \"no-downgrade\"\nminimumReleaseAge = 0\n\n[catalog]\n",
-    )
-    .expect("catalog");
+    fs::write(root.path().join("rust-catalog.toml"), CATALOG).expect("catalog");
     fs::create_dir_all(root.path().join(CRATE_DIR).join("src")).expect("crate dir");
-    fs::write(
-        root.path().join(CRATE_DIR).join("Cargo.toml"),
-        "[package]\nname = \"y\"\nversion = \"0.1.0\"\n\n[workspace]\n",
-    )
-    .expect("manifest");
+    fs::write(root.path().join(CRATE_DIR).join("Cargo.toml"), MANIFEST).expect("manifest");
     fs::write(root.path().join(CRATE_DIR).join("Cargo.lock"), lock).expect("lock");
     return root;
 }
@@ -338,6 +356,206 @@ fn a_refused_new_version_fails_the_step_and_restores_the_lock() {
     assert_eq!(
         fs::read_to_string(start.join("Cargo.lock")).expect("lock"),
         STALE
+    );
+}
+
+/// A catalog repository whose crate IS the catalog root:
+/// `rust-catalog.toml`,
+/// `Cargo.toml` and `Cargo.lock` in one folder.
+/// Why:
+/// `find_cargo_root` answers that folder itself for a crate there,
+/// so the relative crate dir is the empty text,
+/// and `relative_crate_dir` has no crate dir to answer:
+/// the layout the install step skips.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function repositoryAtTheCatalogRoot(lock: string): TempDir
+/// ```
+fn repository_at_the_catalog_root(lock: &str) -> tempfile::TempDir {
+    let root = scratch();
+    fs::write(root.path().join("rust-catalog.toml"), CATALOG).expect("catalog");
+    fs::write(root.path().join("Cargo.toml"), MANIFEST_AT_THE_CATALOG_ROOT).expect("manifest");
+    fs::write(root.path().join("Cargo.lock"), lock).expect("lock");
+    return root;
+}
+
+/// A directory outside every catalog repository:
+/// the session's runtime directory is the one writable place this account owns whose ancestors hold no
+/// `rust-catalog.toml`,
+/// and every directory under this build output has this repository's own above it,
+/// while this repository bans `/tmp`.
+/// Why:
+/// Two of the step's skips are about a working directory outside a catalog repository,
+/// and no directory inside one can stand for those.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function outsideEveryCatalogRepository(): TempDir
+/// ```
+fn outside_every_catalog_repository() -> tempfile::TempDir {
+    let runtime: PathBuf = match std::env::var_os("XDG_RUNTIME_DIR") {
+        Some(found) => PathBuf::from(found),
+        None => panic!(
+            "this host sets no XDG_RUNTIME_DIR, and every directory under the build output has this repository's rust-catalog.toml above it, so a directory outside every catalog repository cannot be made here without /tmp, which this repository bans"
+        ),
+    };
+    let made: tempfile::TempDir =
+        tempfile::tempdir_in(&runtime).expect("make a directory outside every catalog repository");
+    assert!(
+        !made
+            .path()
+            .ancestors()
+            .any(|directory| return directory.join(CATALOG_MARKER).is_file()),
+        "{} has a catalog repository above it, so it is not outside every catalog repository",
+        made.path().display()
+    );
+    return made;
+}
+
+/// Asserts that one skip is the silent kind:
+/// the step did nothing,
+/// and the shim neither stops nor changes the user's command for it.
+/// Why:
+/// A line belongs to the one state in which a crate is under this repository's policy and unchecked;
+/// every other skip is a state the policy is not about.
+fn assert_a_quiet_skip(
+    outcome: &StepOutcome,
+    what: &str,
+) {
+    assert!(
+        matches!(outcome, StepOutcome::Skipped(_)),
+        "{what}: the step did not skip, it answered {outcome:?}"
+    );
+    assert_eq!(
+        preflight_of(outcome.clone()),
+        None,
+        "{what}: the skip changed or stopped the user's command"
+    );
+}
+
+/// A skip that is not a crate at the catalog root carries no line:
+/// the step did nothing,
+/// the shim prints nothing about it,
+/// and the user's command runs as typed.
+/// Why:
+/// A workspace outside the catalog repository is not under its policy,
+/// and a working directory with no `Cargo.toml` above it has no lockfile to check,
+/// so a line on every such command would be noise.
+/// The child reads the process's own standard error,
+/// where such a line would be written.
+#[test]
+fn a_skip_that_is_not_a_crate_at_the_catalog_root_carries_no_line() {
+    if is_the_child() {
+        let runner: FakeCargo = cargo(SATISFIED);
+
+        // The workspace is outside the catalog repository altogether: no marker above it.
+        let outside: tempfile::TempDir = outside_every_catalog_repository();
+        fs::write(outside.path().join("Cargo.toml"), MANIFEST).expect("manifest");
+        let outcome: StepOutcome = step(outside.path(), false, &runner, &registry());
+        assert_a_quiet_skip(&outcome, "a workspace outside every catalog repository");
+
+        // A catalog repository with no `Cargo.toml` above the working directory.
+        let bare: tempfile::TempDir = outside_every_catalog_repository();
+        fs::write(bare.path().join(CATALOG_MARKER), CATALOG).expect("catalog");
+        fs::create_dir_all(bare.path().join("below")).expect("the folder below the catalog root");
+        let below_outcome: StepOutcome =
+            step(&bare.path().join("below"), false, &runner, &registry());
+        assert_a_quiet_skip(
+            &below_outcome,
+            "a working directory with no Cargo.toml above it",
+        );
+
+        // A catalog repository whose nearest workspace stands above it:
+        // the skip a crate at the catalog root took until this round, for the state that sentence is true of.
+        let above: tempfile::TempDir = scratch();
+        fs::create_dir_all(above.path().join("work/catalog"))
+            .expect("the workspace root and the catalog root below it");
+        fs::write(above.path().join("work/Cargo.toml"), MANIFEST).expect("manifest");
+        fs::write(
+            above.path().join("work/catalog").join(CATALOG_MARKER),
+            CATALOG,
+        )
+        .expect("catalog");
+        let above_outcome: StepOutcome = step(
+            &above.path().join("work/catalog"),
+            false,
+            &runner,
+            &registry(),
+        );
+        assert_a_quiet_skip(
+            &above_outcome,
+            "a catalog repository whose workspace is not below it",
+        );
+
+        assert!(
+            runner.commands.borrow().is_empty(),
+            "a skipped step started cargo: {:?}",
+            runner.commands.borrow()
+        );
+        return;
+    }
+    let heard: String = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    assert!(
+        heard.trim().is_empty(),
+        "a skip that is not a crate at the catalog root printed a line: {heard:?}"
+    );
+}
+
+/// A crate whose folder is the catalog root is skipped by the install step,
+/// and the shim says so before the user's command runs:
+/// this step checks no dependency of that crate.
+/// Why:
+/// The step reads a crate only when its folder stands below the catalog root,
+/// so it checked nothing here,
+/// and a command that resolves dependencies ran with no policy check and no line.
+/// The words of the line are taken from the function that builds it,
+/// never typed a second time,
+/// and the child reads them off the process's own standard error,
+/// which is the channel a person meets that line on.
+#[test]
+fn a_crate_at_the_catalog_root_is_not_skipped_without_a_line() {
+    if is_the_child() {
+        let root = repository_at_the_catalog_root(SATISFIED);
+        let runner: FakeCargo = cargo(SATISFIED);
+        let outcome: StepOutcome = step(root.path(), false, &runner, &registry());
+        assert_eq!(
+            outcome,
+            StepOutcome::SkippedWithALine(line_for_a_crate_at_the_catalog_root()),
+            "a crate at the catalog root is skipped with another outcome than the line that says so: {outcome:?}"
+        );
+        assert_eq!(
+            preflight_of(outcome),
+            None,
+            "the skip changed or stopped the user's command; it says a line and the command runs as typed"
+        );
+        assert!(
+            runner.commands.borrow().is_empty(),
+            "the step started cargo for a crate at the catalog root: {:?}",
+            runner.commands.borrow()
+        );
+        return;
+    }
+    let heard: String = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    let line: String = line_for_a_crate_at_the_catalog_root();
+    assert!(
+        heard
+            .lines()
+            .any(|said| return said == format!("{WARNING_LEAD}{line}")),
+        "the shim printed no line for a crate at the catalog root: {heard:?}"
+    );
+    // The words the state demands of that line, each of them a fact about this layout and not a copy of the sentence.
+    assert!(
+        !line.contains("not below the catalog repository"),
+        "the line says the workspace is not below the catalog repository, which is false of a crate whose folder IS the catalog root: {line}"
+    );
+    assert!(
+        line.contains(&format!("({})", crate_root_spelled_for_a_person(""))),
+        "the line does not name the crate root as a person would: {line}"
+    );
+    assert!(
+        line.contains("cargo update"),
+        "the line does not name the route that does check this layout: {line}"
     );
 }
 

@@ -1,14 +1,24 @@
 /**
- The scans of Rust text the round readings stand on: a type declaration, a field, a parameter, and a re-export outside an
- index file.
+ The scans of Rust text the round readings stand on: a type declaration, a field, a parameter, one file's text with its
+ comments and literals blanked, a re-export outside an index file, and the path such a line writes.
 
  Each is a scanner of its own and never a regular expression, because this repository asks for those to be rare and
  justified at each use instead of preferred for reading text.
 
- A function declared under one of the byte-test names is read in
- `the-crate-split-rounds-left-byte-test-declarations.ts`, which reads the declaration's own body as well as its name.
+ Two readings of the round's lines stand in files of their own, because each answers more than one line's question:
+ the inline module bodies a re-export is resolved against are read in
+ `the-crate-split-rounds-left-inline-modules-in-a-text.ts`, and a function declared under one of the byte-test names is
+ read in `the-crate-split-rounds-left-byte-test-declarations.ts`, which reads the declaration's own body as well as its
+ name.
  */
+import { nonCodePiecesIn, } from './the-crate-split-rounds-left-comments-of-a-text.ts';
 import { wordsOf, } from './the-crate-split-rounds-left-lines.ts';
+import { codeAt, } from './the-crate-split-loops-source-characters.ts';
+
+/**
+ The code point of a line feed, which a literal's or a comment's blanking keeps so every line keeps its own place.
+ */
+const LINE_FEED = 10;
 
 /**
  The words that may stand before `struct` or `enum` in a declaration, so a doc comment that mentions a type is not read as
@@ -150,6 +160,70 @@ export function writesParameter({
 }
 
 /**
+ The three visibilities a re-export is written with, each with the space before its keyword.
+
+ The plan's sentence is "no `pub use`, `pub(crate) use` or `pub(super) use` outside an index file", so those three
+ visibilities are read and `pub(in path) use` is not: a failure has to mean what the plan says.
+ */
+const RE_EXPORT_VISIBILITIES: readonly string[] = [
+  'pub ',
+  'pub(crate) ',
+  'pub(super) ',
+];
+
+/**
+ The path one line's re-export writes, with its visibility and its keyword taken off.
+
+ @param line - the line to read
+
+ @returns the path as the line writes it and the place in the line it begins at, and nothing when the line re-exports
+ no name
+
+ @example
+ ```ts
+ const written = reExportedPathOf('  pub use crate::one_module::thing;');
+ ```
+ */
+export function reExportedPathOf(line: string,): {
+  readonly path?: string;
+  readonly at?: number
+} {
+  /**
+   The line without the spaces before its first character.
+   */
+  const unindented = line.trimStart();
+  /**
+   How much of the line stands before its first character that is not a space.
+   */
+  const indent = line.length - unindented.length;
+  /**
+   The line without the spaces around it.
+   */
+  const trimmed = line.trim();
+  for (const visibility of RE_EXPORT_VISIBILITIES) {
+    /**
+     The visibility and the keyword, which the path follows.
+     */
+    const keyword = `${visibility}use `;
+    if (!trimmed.startsWith(keyword,))
+      continue;
+    /**
+     What the line writes after the keyword.
+     */
+    const rest = trimmed.slice(keyword.length,);
+    /**
+     The same without the spaces before it, which is where the path begins.
+     */
+    const pathStart = rest.trimStart();
+    return {
+      path: rest.trim(),
+      at: (indent + keyword.length) + (rest.length - pathStart.length),
+    };
+  }
+  return {};
+}
+
+/**
  Whether one line publishes a name from outside an index file, which round 6 deletes the last of.
 
  The plan's sentence is "no `pub use`, `pub(crate) use` or `pub(super) use` outside an index file", so those three
@@ -166,10 +240,68 @@ export function writesParameter({
  */
 export function reExportsAName(line: string,): boolean {
   /**
-   The line without its leading indentation.
+   The path the line re-exports, which a line that re-exports no name does not hold.
    */
-  const trimmed = line.trim();
-  return trimmed.startsWith('pub use ',)
-    || trimmed.startsWith('pub(crate) use ',)
-    || trimmed.startsWith('pub(super) use ',);
+  const written = reExportedPathOf(line,);
+  return written.path !== undefined;
+}
+
+/**
+ One file's text with every string, raw string, character literal and comment blanked, so a line that stands inside one
+ is read as the blank line it is and never as a statement.
+
+ Every character of such a piece but a line feed becomes a space, so no line of the file moves and the text holds as many
+ lines as the file does. The pieces are the ones `nonCodePiecesIn` finds, which takes the literal reader and the comment
+ reader in turns, so a quote inside a comment opens no literal and a comment marker inside a literal opens no comment.
+
+ The reading is one linear pass over the text (`AGENTS.md`, rule `RG2`): the place it stands at never moves backwards.
+
+ @param text - one source file's whole text
+
+ @returns that text with its literals and its comments blanked
+
+ @example
+ ```ts
+ const code = textOutsideItsCommentsAndLiterals({
+   text: '/* mod other { } *\/\nlet tree = "pub use crate::one::thing;";\npub use crate::two::other;',
+ });
+ ```
+ */
+export function textOutsideItsCommentsAndLiterals({ text, }: {
+  readonly text: string;
+},): string {
+  /**
+   The pieces of the text that are not code, each with the place it stands at and the place the text goes on after it.
+   */
+  const pieces = nonCodePiecesIn({ text, },);
+  /**
+   The text as it reads: the code as it stands, and a space for every character of a piece that is not code.
+   */
+  const read: string[] = [];
+  /**
+   Where the reading stands, which is the place the next piece of code begins.
+   */
+  const cursor = { at: 0, };
+  for (const piece of pieces) {
+    read.push(text.slice(
+      cursor.at,
+      piece.start,
+    ),);
+    /**
+     The blank that stands in the piece's place, one character wide but for the line feeds it keeps.
+     */
+    const blanks = { text: '', };
+    for (let at = piece.start; at < piece.after; at += 1) {
+      blanks.text += codeAt({
+        text,
+        at,
+      },) === LINE_FEED
+        ? '\n'
+        : ' ';
+    }
+    read.push(blanks.text,);
+    cursor.at = piece.after;
+  }
+  read.push(text.slice(cursor.at,),);
+  return read.join('',);
 }

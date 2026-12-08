@@ -24,14 +24,16 @@
 //! // for (const damage of states(recordBytes)) { const ran = run(wrappedGit, ['status']); expect(ran.status).toBe(0); expect(movedNameOf(damage)).toContain(recordName); }
 //! ```
 
-/// The shared fixtures and the bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
-    REAL_GIT,
-    dead_copy_owner,
+use super::support::dead_copy_owner;
+use crate::support_fixture_directories::{
     fixture,
     remove,
+};
+/// The shared fixtures and the bounded process helpers.
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     run_wrapped,
     stderr_of,

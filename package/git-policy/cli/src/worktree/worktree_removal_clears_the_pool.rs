@@ -160,7 +160,7 @@ pub(crate) fn clear_the_pool_of_a_removed_worktree_with(
     // The path is the wrapper's own or the removal takes nothing:
     // the tree this finds is renamed out of its name and deleted,
     // so a link there would delete whatever tree it names.
-    if !crate::shadow::shadow_pool::the_pool_path_is_the_wrappers_own(pool.as_path()) {
+    if !crate::shadow::shadow_pool_sweeps::the_pool_path_is_the_wrappers_own(pool.as_path()) {
         debug(
             TAG,
             format!(

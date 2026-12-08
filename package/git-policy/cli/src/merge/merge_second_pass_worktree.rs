@@ -68,14 +68,9 @@ use crate::merge::merge_second_pass_verdicts::{
     Merged,
     is_attributes_path,
 };
-/// What a second pass leaves for the caller that ends the operation,
-/// and the words a finish that failed adds.
-pub(crate) use crate::merge::merge_second_pass_worktree_resolution::{
-    Resolution,
-    UnfinishedOperation,
-    WhatAFailedFinishLeft,
-    the_words_of_a_failed_finish,
-};
+use crate::merge::merge_second_pass_worktree_resolution::Resolution;
+use crate::merge::merge_second_pass_worktree_resolution::UnfinishedOperation;
+use crate::merge::merge_second_pass_worktree_resolution::WhatAFailedFinishLeft;
 use crate::merge::merge_second_pass_worktree_unchanged::{
     Held,
     held_paths,
@@ -115,8 +110,7 @@ use crate::merge::merge_second_pass_worktree_watch::{
 
 /// Import the tag this module's diagnostics carry.
 use crate::merge::merge_second_pass_worktree_remerge::TAG;
-
-pub(super) use crate::merge::merge_second_pass_worktree_words::LINE_PREFIX;
+use crate::merge::merge_second_pass_worktree_words::LINE_PREFIX;
 
 /// What:
 ///  After a forwarded operation that exited with a non-zero status,

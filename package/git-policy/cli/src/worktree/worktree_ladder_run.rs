@@ -44,7 +44,7 @@ use crate::worktree::add_timing_steps::note as note_timing;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree::worktree_ladder_run_choose::choose_rung;
-pub(crate) use crate::worktree::worktree_ladder_run_rung_and_refusal::Rung;
+use crate::worktree::worktree_ladder_run_rung_and_refusal::Rung;
 use crate::worktree::worktree_slow_route_words::SlowRoute;
 use crate::worktree_copying::worktree_copy::{
     GitStatus,
