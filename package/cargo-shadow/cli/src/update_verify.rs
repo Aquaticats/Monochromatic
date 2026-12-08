@@ -71,7 +71,7 @@ pub(crate) fn verify_update(
             request.registry,
             request.now,
         )
-        .map_err(other);
+        .map_err(|failure| return other(failure.to_string()));
     }
     // `.map_err(...)`: converts the callee's error into this function's error type.
     return verify_locked_entries_outcome(

@@ -148,6 +148,16 @@ use crate::checks::{
 /// ```
 use crate::crates::LockSnapshot;
 /// What:
+/// `use crate::git_base::LockBaseRead;` imports what a read of the base's lockfile answered.
+/// Why:
+/// `verify_added_since_base_outcome` tells a lockfile the base does not hold apart from a read that did not answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LockBaseRead } from 'crate/git_base';
+/// ```
+use crate::git_base::LockBaseRead;
+/// What:
 /// `use crate::lockfile::{LockedVersion, added_versions, registry_versions};` imports `LockedVersion`,
 /// `added_versions`,
 /// `registry_versions` from another module of this crate so this file can name them unqualified.
@@ -459,9 +469,11 @@ pub fn verify_locked_entries_outcome(
 /// release
 /// age is a resolution-time rule,
 /// so a version that was locked has already passed it.
-/// A lockfile that did not exist at the base
-/// reads as the empty text,
-/// so every version in it counts as new.
+/// A lockfile that the base does not hold is the empty text there,
+/// so every version in it counts as new;
+/// a read that did not answer is not that case:
+/// it refuses the run with the failure that names it,
+/// rather than being checked as an absence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -469,28 +481,84 @@ pub fn verify_locked_entries_outcome(
 /// ```
 pub fn verify_added_since_base(
     snapshots: &[LockSnapshot],
-    read_base_lock: &dyn Fn(&str) -> String,
+    read_base_lock: &dyn Fn(&str) -> LockBaseRead,
     settings: &Settings,
     registry: &dyn Registry,
     now: i64,
 ) -> Result<Vec<String>, String> {
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-    return Ok(verify_added_since_base_outcome(
-        snapshots,
-        read_base_lock,
-        settings,
-        registry,
-        now,
-    )?
-    .problems);
+    return Ok(
+        verify_added_since_base_outcome(snapshots, read_base_lock, settings, registry, now)
+            // `.map_err(...)`: converts the callee's error into this function's error type.
+            .map_err(|failure| return failure.to_string())?
+            .problems,
+    );
 }
 
 /// What:
-/// `pub fn verify_added_since_base_outcome(...) -> Result<CheckOutcome, String>` is `verify_added_since_base` with the release-age warnings.
+/// `enum BaseComparisonFailure` says why the comparison with the base revision did not answer:
+/// a read of the base's lockfile that did not answer,
+/// or a lockfile and a registry answer that could not be read.
+/// Why:
+/// The two are reported differently:
+/// the first is an operational failure that names the read and adds `--locked`,
+/// and the second is the registry failure the install already words.
+/// One `String` could not tell them apart without a caller reading the words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BaseComparisonFailure = { kind: 'unreadable'; message: string } | { kind: 'versions'; message: string }
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum BaseComparisonFailure {
+    /// The base's lockfile for a crate root could not be read,
+    /// so the versions new since the base cannot be told there.
+    Unreadable(
+        /// The message,
+        /// naming the crate root and what happened to the read.
+        String,
+    ),
+    /// The versions could not be read out of a lockfile,
+    /// or the registry could not be asked about one of them.
+    Versions(
+        /// The message of the lockfile or the registry.
+        String,
+    ),
+}
+
+/// What:
+/// `impl Display for BaseComparisonFailure` writes the message of whichever kind the failure is.
+/// Why:
+/// A caller that only shows the failure needs its text and not the distinction.
+impl std::fmt::Display for BaseComparisonFailure {
+    /// What:
+    /// `fn fmt(&self, formatter)` writes the message of the kind this failure is.
+    /// Why:
+    /// The text is the one a reader gets,
+    /// whichever side failed.
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        // `match`: picks the arm whose pattern fits the value.
+        return match self {
+            // Borrow `&message`: lends the value without copying or giving it away.
+            BaseComparisonFailure::Unreadable(message)
+            | BaseComparisonFailure::Versions(message) => {
+                write!(formatter, "{message}")
+            }
+        };
+    }
+}
+
+/// What:
+/// `pub fn verify_added_since_base_outcome(...) -> Result<CheckOutcome, BaseComparisonFailure>` is `verify_added_since_base` with the
+/// release-age warnings.
 /// Why:
 /// The same as `verify_locked_entries_outcome`,
-/// for the versions new since the base.
+/// for the versions new since the base,
+/// and it says which of its two failures it met.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -513,7 +581,7 @@ pub fn verify_added_since_base_outcome(
     // ```ts
     // function f(registry: Registry) { ... }  // an interface type
     // ```
-    read_base_lock: &dyn Fn(&str) -> String,
+    read_base_lock: &dyn Fn(&str) -> LockBaseRead,
     settings: &Settings,
     // `dyn` trait object `dyn Registry`: any type that implements the trait.
     registry: &dyn Registry,
@@ -525,13 +593,33 @@ pub fn verify_added_since_base_outcome(
     // // TS has one type for this: number
     // ```
     now: i64,
-) -> Result<CheckOutcome, String> {
+) -> Result<CheckOutcome, BaseComparisonFailure> {
     let mut base_sources: Vec<String> = Vec::new();
+    // What: `unreadable` collects the crate roots whose read of the base's lockfile did not answer.
+    // Why: such a read must refuse the run with what happened, and it must never be checked as a lockfile the base does not hold.
+    let mut unreadable: Vec<String> = Vec::new();
     for snapshot in snapshots {
-        base_sources.push(read_base_lock(&snapshot.crate_dir));
+        // `match`: picks the arm whose pattern fits the value.
+        match read_base_lock(&snapshot.crate_dir) {
+            // `LockBaseRead::Text(...)`: the base holds that lockfile, and this is its text.
+            LockBaseRead::Text(text) => base_sources.push(text),
+            // `LockBaseRead::Absent`: the base holds no lockfile for that crate root, which reads as the empty text.
+            LockBaseRead::Absent => base_sources.push(String::new()),
+            // `LockBaseRead::Unreadable`: the read did not answer, and the line printed beside it says why.
+            LockBaseRead::Unreadable => unreadable.push(format!(
+                "the lockfile of the verification base could not be read for the crate root {}, so the versions new since the base cannot be told; nothing was checked there, and the warning above says what happened to that read",
+                snapshot.crate_dir
+            )),
+        }
+    }
+    if !unreadable.is_empty() {
+        // `Err(...)`: builds the success or the failure variant of a `Result`.
+        return Err(BaseComparisonFailure::Unreadable(unreadable.join("\n")));
     }
     let current: Vec<String> = snapshots.iter().map(LockSnapshot::source_text).collect();
-    let versions: Vec<LockedVersion> = added_versions(&base_sources, &current)?;
+    // `.map_err(...)`: converts the callee's error into this function's error type.
+    let versions: Vec<LockedVersion> =
+        added_versions(&base_sources, &current).map_err(BaseComparisonFailure::Versions)?;
     eprintln!(
         "cargo-shadow: verifying {} versions newly locked since the base from {} lockfiles",
         versions.len(),
@@ -543,7 +631,9 @@ pub fn verify_added_since_base_outcome(
     }
     // Borrow `&versions`: lends the value without copying or giving it away.
     // `.map_err(...)`: converts the callee's error into this function's error type.
-    return check_policy(&versions, settings, registry, now).map_err(message_of);
+    return check_policy(&versions, settings, registry, now)
+        .map_err(message_of)
+        .map_err(BaseComparisonFailure::Versions);
 }
 
 /// What:

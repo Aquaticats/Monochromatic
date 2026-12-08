@@ -2,6 +2,7 @@
 //! What a start this crate could not make prints,
 //! built in one place:
 //! the cause the start found,
+//! the line that says what to do about it,
 //! and the line that says what the exit status means.
 //! Why:
 //! Four places of the shadow mode report a start that did not happen,
@@ -9,7 +10,12 @@
 //! Each printed the cause alone,
 //! so a person who met `126` took it for an exit status of the cargo command's own,
 //! and a script that keys on a status decided on a run that never happened.
-//! The words about the status live here,
+//! Then the cause alone also left a person with nothing to do about it:
+//! for a script whose interpreter is gone and a program whose loader is gone,
+//! the kernel answers the same `No such file or directory`,
+//! and the cause names the program file,
+//! which exists in both.
+//! The words live here,
 //! once,
 //! so no site can print a part the others do not,
 //! and a unit test can read them for both shapes a refusal comes in:
@@ -17,26 +23,35 @@
 //! which no fixture reaches because the `PATH` lookup passes such a candidate over,
 //! and the system's own answer,
 //! which the kernel gives for a program it will not start.
+//! A person meets the same three parts whichever shadow of this repository refuses
+//! (`package/pnpm-shadow/cli/README.md`,
+//! section "The three parts of a refused start").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // refused-start.ts
 //! type RefusedStart =
-//!   | { kind: 'the check refused'; sentence: string }
+//!   | { kind: 'the check refused'; refusal: CheckRefusal }
 //!   | { kind: 'the system refused'; program: string; error: Error };
 //! export function printed(refused: RefusedStart): string
 //! ```
 
-/// Imports the error the kernel's own refusal arrives as.
+/// Imports the error the kernel's own refusal arrives as,
+/// and its family of failure,
+/// which the check's own open is read by.
 /// Why:
 /// The shape of a start the system refused carries exactly that answer,
-/// and its text is the part of the print the system wrote.
+/// and its text is the part of the print the system wrote;
+/// a file the check could not open is repaired by the sentence its family chooses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No import: `Error` is the standard error type.
+/// import { Error, ErrorKind } from 'node:fs';
 /// ```
-use std::io::Error;
+use std::io::{
+    Error,
+    ErrorKind,
+};
 
 /// Imports the borrowed path type.
 /// Why:
@@ -44,7 +59,7 @@ use std::io::Error;
 /// so the print names the one the lookup chose,
 /// lent by the caller for the moment the text is built.
 /// (`PathBuf` and `std::ffi::OsStr` are the siblings:
-/// the first owns a path the shadow only reads here,
+/// the first owns a path this module only reads,
 /// the second holds the path's own bytes and cannot print itself as a path.)
 ///
 /// In TS you'd write (pseudocode):
@@ -68,6 +83,19 @@ use crate::constants::{
     SHADOWED_NAME,
 };
 
+/// Imports what the start's check found,
+/// as the value the check hands a caller.
+/// Why:
+/// The sentence about what to do in the check's state is chosen by what the check found,
+/// and a bare sentence cannot tell a file that went from a file that is a shadow:
+/// reading the text back to guess would be a second rule that can disagree with the check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CheckRefusal } from './real_binary';
+/// ```
+use crate::real_binary::CheckRefusal;
+
 /// What:
 /// `pub enum RefusedStart<'a>` is one start that did not happen,
 /// in the two shapes a start fails in:
@@ -75,40 +103,41 @@ use crate::constants::{
 /// or the system refused to start it.
 /// Why:
 /// The two shapes do not carry the same evidence:
-/// the check answers a sentence that names the program and what it found,
+/// the check answers what it found,
 /// while the system answers an error that names no program at all.
 /// Keeping the shape a value rather than a text means no site can print one shape's words for the other,
-/// and the part about the exit status is the same for both,
+/// and the parts about what to do and about the exit status are each built for both,
 /// because both callers return that same status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type RefusedStart =
-///   | { kind: 'the check refused'; sentence: string }
+///   | { kind: 'the check refused'; refusal: CheckRefusal }
 ///   | { kind: 'the system refused'; program: string; error: Error };
 /// ```
 #[derive(Debug)]
 pub enum RefusedStart<'a> {
     /// What:
-    /// `RefusedByTheCheck { sentence }` is the shape of a start the check refused,
-    /// and `sentence` is the answer the check gave:
+    /// `RefusedByTheCheck { refusal }` is the shape of a start the check refused,
+    /// and `refusal` is what the check found:
     /// a file it could not open,
     /// a file that names this program itself,
     /// or a file that is,
     /// or leads to,
     /// a shadow.
     /// Why:
-    /// The check's sentence already names the program and says what it found there,
-    /// so this shape carries no path of its own and its print adds none.
+    /// The check's answer already names the program and says what it found there,
+    /// so this shape carries no path of its own and its print adds none;
+    /// what the check found is what chooses the sentence about what to do.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: 'the check refused'; sentence: string }
+    /// { kind: 'the check refused'; refusal: CheckRefusal }
     /// ```
     RefusedByTheCheck {
-        /// The check's own sentence,
+        /// What the check found,
         /// lent for the moment the print is built.
-        sentence: &'a str,
+        refusal: &'a CheckRefusal,
     },
     /// What:
     /// `RefusedByTheSystem { program, error }` is the shape of a start the kernel refused,
@@ -135,7 +164,7 @@ pub enum RefusedStart<'a> {
 /// What:
 /// `impl RefusedStart` holds the one place the text of a refused start is built.
 /// Why:
-/// The four sites and the unit test all read the same words from here,
+/// The four sites and the unit tests all read the same words from here,
 /// so a part added for one shape cannot go missing from another.
 ///
 /// In TS you'd write (pseudocode):
@@ -146,12 +175,13 @@ impl RefusedStart<'_> {
     /// What:
     /// `pub fn printed(&self) -> String` is the whole text the shadow prints for this start:
     /// the cause on one line,
-    /// and what the exit status means on the next.
+    /// what to do about it on the next,
+    /// and what the exit status means on the last.
     /// Why:
     /// This is the only text a person sees for a start that did not happen,
     /// so it is built once and printed by every site,
     /// and every site then returns `EXEC_FAILED_EXIT_CODE`,
-    /// which the second line explains.
+    /// which the last line explains.
     /// An arm that ends with another status keeps its own words and does not come through here:
     /// the install step's message ends `1`,
     /// so it is no refused start and is printed where it is built (`src/cargo_run.rs`).
@@ -159,59 +189,131 @@ impl RefusedStart<'_> {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function printed(refused: RefusedStart): string {
-    ///   return [theCause(refused), theStatusPart()].join('\n');
+    ///   return [theCause(refused), theWhatToDo(refused), theStatusPart()].join('\n');
     /// }
     /// ```
     pub fn printed(&self) -> String {
-        // What:     `the_cause(self)` is the line that says what happened, and `the_status_part()` is the line that
-        //           says what this program's exit status means; `format!` puts the two on their own lines.
-        // Why:      The cause differs by shape and the status part never does, so each is built by the call that owns
-        //           its words.
+        // What:     `self.the_start().the_two_parts()` answers the cause and the repair after the shape is resolved, and
+        //           `the_status_part()` answers the line that never differs; `format!` puts the three on their own lines.
+        // Why:      The cause and the repair differ by shape and the status part never does, so each is built by the call
+        //           that owns its words.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return `${theCause(refused)}\n${theStatusPart()}`;
+        // const [cause, whatToDo] = theTwoParts(theStart(self));
+        // return [cause, whatToDo, theStatusPart()].join('\n');
         // ```
-        return format!("{}\n{}", self.the_cause(), the_status_part());
+        let (cause, what_to_do): (String, String) = self.the_start().the_two_parts();
+        return format!("{cause}\n{what_to_do}\n{}", the_status_part());
+    }
+
+    /// What:
+    /// `fn the_start(&self) -> RefusedStart<'_>` is this start with the check's refusal resolved out of the error a
+    /// start handed back.
+    /// Why:
+    /// The spawn path hands its failure back as one `std::io::Error`,
+    /// and that error carries either the kernel's own answer or the check's refusal as its own value
+    /// (`crate::real_binary::CheckRefusal`).
+    /// Resolving it once means each sentence is chosen by the state that is really there,
+    /// and the check's refusal never prints as the kernel's,
+    /// which named the path twice and offered a repair the state does not have
+    /// (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.37-and-alpha.38-of-2026-12-07.md`,
+    /// L-1).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function theStart(refused: RefusedStart): RefusedStart {
+    ///   if (refused.kind === 'the system refused') { const refusal = theChecksRefusalInside(refused.error); if (refusal) return { kind: 'the check refused', refusal }; }
+    ///   return refused;
+    /// }
+    /// ```
+    fn the_start(&self) -> RefusedStart<'_> {
+        // What:     `match self` keeps the check's shape as it is and hands the system's to the function that looks
+        //           inside its error.
+        // Why:      A check's refusal carries no error to look inside, and a kernel answer carries no refusal.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return refused.kind === 'the check refused' ? refused : theStartASystemErrorCarries(refused.program, refused.error);
+        // ```
+        return match self {
+            RefusedStart::RefusedByTheCheck {
+                refusal,
+            } => RefusedStart::RefusedByTheCheck {
+                refusal,
+            },
+            RefusedStart::RefusedByTheSystem {
+                program,
+                error,
+            } => the_start_a_system_error_carries(program, error),
+        };
+    }
+
+    /// What:
+    /// `fn the_two_parts(&self) -> (String, String)` is the cause and the repair of one resolved shape,
+    /// which every printed part is built from.
+    /// Why:
+    /// The second part is a prefix and a sentence that differ by shape,
+    /// and building them together keeps the prefix from going missing on one arm.
+    /// The pair is a tuple of owned text
+    /// (the siblings a reader might expect are a small struct and two calls at each site;
+    /// a tuple is what two values of one answer are in this language,
+    /// and two calls would choose the shape twice).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function theTwoParts(refused: RefusedStart): [string, string] {
+    ///   return [theCause(refused), theWhatToDo(refused)];
+    /// }
+    /// ```
+    fn the_two_parts(&self) -> (String, String) {
+        // What:     The two sentences the shape's own arms build, as one answer.
+        // Why:      `printed` puts them on their own lines, and each is chosen by the state this value names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [theCause(self), theWhatToDo(self)];
+        // ```
+        return (self.the_cause(), self.the_what_to_do());
     }
 
     /// What:
     /// `fn the_cause(&self) -> String` is the first line of the print:
-    /// the check's own sentence,
+    /// the check's own answer,
     /// or the sentence `cargo-shadow` writes around the system's answer.
     /// Why:
     /// A person reading the line has to know which file was chosen and what refused it,
-    /// and only the check's sentence can say what the check found,
+    /// and only the check's answer can say what the check found,
     /// while only this program can name the program the system refused.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function theCause(refused: RefusedStart): string {
     ///   return refused.kind === 'the check refused'
-    ///     ? `cargo-shadow: ${refused.sentence}`
+    ///     ? `cargo-shadow: ${refused.refusal}`
     ///     : `cargo-shadow: could not start ${refused.program}: ${refused.error}`;
     /// }
     /// ```
     fn the_cause(&self) -> String {
         // What:     `match self` reads the shape this start carries; each arm answers the line for that shape, so no
         //           arm falls through to another.
-        // Why:      The check's words are already a whole sentence about the program, and the system's words are not.
+        // Why:      The check's answer is already a whole sentence about the program, and the system's answer is not.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // switch (refused.kind) { case 'the check refused': ...; case 'the system refused': ... }
         // ```
         return match self {
-            // What:     `RefusedByTheCheck { sentence }` is the check's sentence, printed behind this program's name.
-            // Why:      The sentence names the program itself, so printing the path again would say it twice.
+            // What:     `RefusedByTheCheck { refusal }` is the check's answer, printed behind this program's name.
+            // Why:      The answer names the program itself, so printing the path again would say it twice.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return `cargo-shadow: ${sentence}`;
+            // return `cargo-shadow: ${refusal}`;
             // ```
             RefusedStart::RefusedByTheCheck {
-                sentence,
-            } => format!("cargo-shadow: {sentence}"),
+                refusal,
+            } => format!("cargo-shadow: {refusal}"),
             // What:     `RefusedByTheSystem { program, error }` prints the program's path and the system's own words
             //           after the words that say no start happened.
             // Why:      The system names no program, and a reader needs the path to look at it.
@@ -229,6 +331,169 @@ impl RefusedStart<'_> {
             ),
         };
     }
+
+    /// What:
+    /// `fn the_what_to_do(&self) -> String` is the second line of the print:
+    /// the sentence that names the way out of the state the first line describes.
+    /// Why:
+    /// `AGENTS.md` rule `DGT` asks a diagnostic to explain every valid remediation path,
+    /// and the state is what decides which paths exist:
+    /// a shadow on `PATH` is repaired by a different command than a missing loader.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function theWhatToDo(refused: RefusedStart): string {
+    ///   const remedy = refused.kind === 'the check refused'
+    ///     ? theWhatToDoAfterTheCheckRefused(refused.refusal)
+    ///     : theWhatToDoAfterTheSystemRefused(refused.program, refused.error);
+    ///   return `cargo-shadow: what to do: ${remedy}`;
+    /// }
+    /// ```
+    fn the_what_to_do(&self) -> String {
+        // What:     `match self` hands each shape to the function that owns its sentences, and `what_to_do` is the
+        //           prefix both of them are printed behind.
+        // Why:      The prefix stands once, so no arm can print a repair without the words that mark it as one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const remedy = ...; return `cargo-shadow: what to do: ${remedy}`;
+        // ```
+        let what_to_do: String = match self {
+            RefusedStart::RefusedByTheCheck {
+                refusal,
+            } => the_what_to_do_after_the_check_refused(refusal),
+            RefusedStart::RefusedByTheSystem {
+                program,
+                error,
+            } => what_to_do::the_what_to_do_after_the_system_refused(program, error),
+        };
+        return format!("cargo-shadow: what to do: {what_to_do}");
+    }
+}
+
+/// What:
+/// `fn the_what_to_do_after_the_check_refused(refusal: &CheckRefusal) -> String` is the repair for a start this
+/// program's own check refused.
+/// Why:
+/// The check answers four states,
+/// and each has its own way out:
+/// a shadow on `PATH` is removed or passed over,
+/// while a file this account may not open is a mode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWhatToDoAfterTheCheckRefused(refusal: CheckRefusal): string {
+///   switch (refusal.kind) {
+///     case 'not-opened': return refusal.error.kind === 'not-found' ? gone() : refusal.error.kind === 'permission-denied' ? mode() : systemAnswer(refusal.error);
+///     default: return `put the real \`cargo\` before the shadows on PATH, ...`;
+///   }
+/// }
+/// ```
+fn the_what_to_do_after_the_check_refused(refusal: &CheckRefusal) -> String {
+    // What:     `match refusal` takes what the check found apart by its shape, and the `NotOpened` arm asks the open's
+    //           own family of failure for the rest.
+    // Why:      A file the check could not open and a file that is a shadow are repaired by different commands, and only
+    //           the shape says which state this is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (refusal.kind) { case 'not-opened': ...; case 'this-program-itself': ...; case 'leads-to-shadow': ...; }
+    // ```
+    return match refusal {
+        // What:     `CheckRefusal::NotOpened { error }` is the file the check could not open, and its family decides
+        //           whether the file has gone, is denied to this account, or answered something else.
+        // Why:      The three are repaired differently: a run again, a mode, or the fault the system named.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'not-opened': return error.kind === 'not-found' ? goneByTheCheck() : error.kind === 'permission-denied' ? notOpened() : systemAnswer(error);
+        // ```
+        CheckRefusal::NotOpened {
+            error,
+        } => match error.kind() {
+            // What:     `ErrorKind::NotFound` is a path nothing stands at any more: the lookup found it a moment ago.
+            // Why:      A file that went is put back or waited for, and the command runs again.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'not-found': return 'the check found this path a moment ago, ...';
+            // ```
+            ErrorKind::NotFound => format!(
+                "the check found this path a moment ago, so the file, or a folder on the way to it, is not there any more: run the command again, and if this line comes back, install the real `{SHADOWED_NAME}` again or put the folder that holds it before this one on PATH"
+            ),
+            // What:     `ErrorKind::PermissionDenied` is a file this account may neither read nor open by path alone.
+            // Why:      Only the modes of the folders above it and of the file itself can deny both, and each is named.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'permission-denied': return 'this account may not open the file, nor open it by path alone, ...';
+            // ```
+            ErrorKind::PermissionDenied => String::from(
+                "this account may not open the file, nor open it by path alone, so a folder on the way to it denies the search, or the file denies every read: let this account search every folder above it and read the file (`ls -ld` on each names the mode), then run the command again",
+            ),
+            // What:     Every other answer is a fault the check's own words name, such as too many open files.
+            // Why:      A made-up cause would be a guess, and the remedy is to repair what the answer names.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // default: return `read the system's answer in the line above: ...`;
+            // ```
+            _ => String::from(
+                "read the system's answer in the line above: it names what refused, such as too many open files or an input/output error on the file system, and freeing or repairing that is the way out; run the command again afterwards",
+            ),
+        },
+        // What:     `CheckRefusal::ThisProgramItself { .. }` is a path a swap made name this very program, which is a
+        //           shadow of the tool a person meant to run.
+        // Why:      The way out of every shadow on PATH is the same one, and the answer needs no words of its own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'this-program-itself': return shadowsOnPath();
+        // ```
+        CheckRefusal::ThisProgramItself {
+            ..
+        } => the_way_out_of_a_shadow_on_path(),
+        // What:     `CheckRefusal::LeadsToShadow { .. }` is a launcher whose record leads to a shadow of the tool.
+        // Why:      It is the same state as the arm above, so it prints the same way out.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'leads-to-shadow': return shadowsOnPath();
+        // ```
+        CheckRefusal::LeadsToShadow {
+            ..
+        } => the_way_out_of_a_shadow_on_path(),
+    };
+}
+
+/// What:
+/// `fn the_way_out_of_a_shadow_on_path() -> String` is the repair for a program on `PATH` that is,
+/// or leads to,
+/// a shadow of the tool.
+/// Why:
+/// Three states print it (the check found this program itself,
+/// another shadow,
+/// or a start that names one),
+/// so the words stand once and no arm can offer a different repair for the same state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWayOutOfAShadowOnPath(): string {
+///   return `put the real \`cargo\` before the shadows on PATH, or remove the program on PATH that is or leads to a shadow, then run the command again`;
+/// }
+/// ```
+fn the_way_out_of_a_shadow_on_path() -> String {
+    // What:     The two commands a person has are reordering the list and removing the shadow, and the sentence names
+    //           both before it says to run the command again.
+    // Why:      Either one repairs the state, and `DGT` asks for every valid path to be named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `put the real \`cargo\` before the shadows on PATH, ...`;
+    // ```
+    return format!(
+        "put the real `{SHADOWED_NAME}` before the shadows on PATH, or remove the program on PATH that is or leads to a shadow, then run the command again"
+    );
 }
 
 /// What:
@@ -265,8 +530,123 @@ fn the_status_part() -> String {
 }
 
 /// What:
-/// `pub fn refused_by_the_check(sentence: &str) -> i32` prints the whole text for a start the check refused and answers the
-/// status that text explains.
+/// `pub fn the_start_a_system_error_carries<'a>(program: &'a Path, error: &'a Error) -> RefusedStart<'a>` is the shape a
+/// start's failure is printed as:
+/// the check's refusal when the error carries one,
+/// and the kernel's own answer otherwise.
+/// Why:
+/// A start hands one `std::io::Error` back,
+/// and the two states it can carry need two different first lines and two different repairs;
+/// this is the one place the value behind that error is read,
+/// so a site and a control both print the state that is really there
+/// (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.37-and-alpha.38-of-2026-12-07.md`,
+/// L-1).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStartASystemErrorCarries(program: string, error: Error): RefusedStart {
+///   const refusal = theChecksRefusalInside(error);
+///   return refusal ? { kind: 'the check refused', refusal } : { kind: 'the system refused', program, error };
+/// }
+/// ```
+pub fn the_start_a_system_error_carries<'a>(
+    program: &'a Path,
+    error: &'a Error,
+) -> RefusedStart<'a> {
+    // What:     `the_checks_refusal_inside(error)` asks whether this error carries the check's refusal; `Some` is that
+    //           refusal and `if let` runs the arm only then.
+    // Why:      The check's refusal names the program itself, so printing it through the system's shape would name the
+    //           path twice and offer the wrong repair.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (refusal) return { kind: 'the check refused', refusal };
+    // ```
+    if let Some(refusal) = the_checks_refusal_inside(error) {
+        // What:     That refusal in the shape that prints the check's words, which is this call's answer.
+        // Why:      One builder for those words, whichever site reached them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'the check refused', refusal };
+        // ```
+        return RefusedStart::RefusedByTheCheck {
+            refusal,
+        };
+    }
+    // What:     The kernel's own answer in the shape that names the program the lookup chose.
+    // Why:      The system names no program, so the print adds the one a person's `PATH` led to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { kind: 'the system refused', program, error };
+    // ```
+    return RefusedStart::RefusedByTheSystem {
+        program,
+        error,
+    };
+}
+
+/// What:
+/// `fn the_checks_refusal_inside(error: &Error) -> Option<&CheckRefusal>` answers the check's refusal an error carries,
+/// or nothing when the error is the kernel's own answer.
+/// Why:
+/// A start hands its failure back as one `std::io::Error`,
+/// and the two shapes it can carry have to be told apart by the value behind the error rather than by its text:
+/// the check's refusal already names the program,
+/// so printing it through the kernel's shape would name the path twice
+/// (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.37-and-alpha.38-of-2026-12-07.md`,
+/// L-1).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theChecksRefusalInside(error: Error): CheckRefusal | undefined {
+///   const carried = error.cause;
+///   return carried instanceof CheckRefusal ? carried : undefined;
+/// }
+/// ```
+fn the_checks_refusal_inside(error: &Error) -> Option<&CheckRefusal> {
+    // What:     `error.get_ref()` answers the value the error was built around, or `None` for an error built from an
+    //           operating-system number; `if let` binds it and the `let` below states its type.
+    // Why:      The kernel's own answers carry a number and no value, and those are the other shape.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const carried = error.cause;
+    // ```
+    if let Some(carried) = error.get_ref() {
+        // What:     The annotation names `dyn std::error::Error`, the trait object a failed value is printed through,
+        //           and drops the `Send` and `Sync` promises, because `downcast_ref` is asked of that trait object.
+        // Why:      The type behind the trait object is what tells the two shapes apart.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const value: Error = carried;
+        // ```
+        let value: &(dyn std::error::Error + 'static) = carried;
+        // What:     `value.downcast_ref::<CheckRefusal>()` asks whether the value behind the trait object is the check's
+        //           refusal, and answers a loan to it in the present case.
+        // Why:      Nothing is read back out of a text to guess where it came from.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return value instanceof CheckRefusal ? value : undefined;
+        // ```
+        return value.downcast_ref::<CheckRefusal>();
+    }
+    // What:     `None` is this call's answer for an error with no value behind it, which is the kernel's own.
+    // Why:      That is the other shape, and its words are chosen from its family.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return undefined;
+    // ```
+    return None;
+}
+
+/// What:
+/// `pub fn refused_by_the_check(refusal: &CheckRefusal) -> i32` prints the whole text for a start the check refused and
+/// answers the status that text explains.
 /// Why:
 /// The print and the status are one decision:
 /// a site that printed this text and ended with another number would make the last line false,
@@ -276,22 +656,22 @@ fn the_status_part() -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function refusedByTheCheck(sentence: string): number { console.error(printed({ kind: 'the check refused', sentence })); return EXEC_FAILED_EXIT_CODE; }
+/// function refusedByTheCheck(refusal: CheckRefusal): number { console.error(printed({ kind: 'the check refused', refusal })); return EXEC_FAILED_EXIT_CODE; }
 /// ```
-pub fn refused_by_the_check(sentence: &str) -> i32 {
+pub fn refused_by_the_check(refusal: &CheckRefusal) -> i32 {
     // What:     `eprintln!` writes the whole text and its newline to standard error, and `RefusedStart::RefusedByTheCheck`
-    //           is the shape that carries the check's sentence.
+    //           is the shape that carries what the check found.
     // Why:      Cargo's standard output has already gone out, or never will, and the line about a start that did not
     //           happen belongs beside the command's own diagnostics.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // console.error(printed({ kind: 'the check refused', sentence }));
+    // console.error(printed({ kind: 'the check refused', refusal }));
     // ```
     eprintln!(
         "{}",
         RefusedStart::RefusedByTheCheck {
-            sentence,
+            refusal,
         }
         .printed()
     );
@@ -306,24 +686,40 @@ pub fn refused_by_the_check(sentence: &str) -> i32 {
 }
 
 /// What:
-/// `pub fn refused_by_the_system(program: &Path, error: &Error) -> i32` prints the whole text for a start the kernel
-/// refused and answers the status that text explains.
+/// `pub fn refused_by_the_system(program: &Path, error: &Error) -> i32` prints the whole text for a start that did not
+/// happen and answers the status that text explains,
+/// from the error a start handed back.
 /// Why:
-/// The same pair as the check's arm:
-/// the system's answer,
-/// the program the lookup chose,
-/// and the number both lines speak of are printed and returned together.
+/// A start hands back one error,
+/// and it carries one of two shapes:
+/// the kernel's own answer,
+/// or the check's refusal inside it as its own type
+/// (`CheckRefusal`),
+/// which a shell that prints the check's words as the kernel's would name the program twice
+/// (`package/cargo-shadow/cli/src/shim.rs`,
+/// the spawn path's `run_program`).
+/// Both are starts that did not happen,
+/// so both print the three parts,
+/// and the shape the error carries is what chooses the words:
+/// `RefusedStart::printed` resolves it,
+/// so this site names no shape at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function refusedByTheSystem(program: string, error: Error): number { console.error(printed({ kind: 'the system refused', program, error })); return EXEC_FAILED_EXIT_CODE; }
+/// function refusedByTheSystem(program: string, error: Error): number {
+///   const refusal = error.cause instanceof CheckRefusal ? error.cause : undefined;
+///   if (refusal) return refusedByTheCheck(refusal);
+///   console.error(printed({ kind: 'the system refused', program, error }));
+///   return EXEC_FAILED_EXIT_CODE;
+/// }
 /// ```
 pub fn refused_by_the_system(
     program: &Path,
     error: &Error,
 ) -> i32 {
     // What:     `eprintln!` writes the whole text, and `RefusedStart::RefusedByTheSystem` is the shape that carries the
-    //           path the lookup chose and the system's own answer.
+    //           path the lookup chose and the system's own answer,
+    //           which may hold the check's refusal as its own value.
     // Why:      The system names no program, so this is the only place the path is added to its words.
     //
     // In TS you'd write (pseudocode):
@@ -365,3 +761,18 @@ pub fn refused_by_the_system(
 #[cfg(test)]
 #[path = "refused_start_tests.rs"]
 mod refused_start_tests;
+
+/// What:
+/// `mod what_to_do;` declares the arms that repair each state the kernel answers,
+/// in `src/refused_start/what_to_do.rs`.
+/// Why:
+/// The reading of a program's first line and the sentences that use it belong together,
+/// and they are the half of this subject that keeps the file under the code-line limit.
+/// The parent module calls them,
+/// so the print a person reads is the one it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import ... from './refused_start/what_to_do.ts';
+/// ```
+mod what_to_do;
