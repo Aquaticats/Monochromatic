@@ -149,7 +149,8 @@ fn the_server_once_it_has_a_session_of_its_own(pid: i32) -> Option<TheProcessAsT
     let number: u32 = u32::try_from(pid).expect("a process number");
     // The wait's own answer is not read: the fields below are the claim, and they print what the wait ended on.
     let _waited: bool = crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
-        return the_process_as_the_kernel_gives_it(pid).is_some_and(|its| its.session == number);
+        return the_process_as_the_kernel_gives_it(pid)
+            .is_some_and(|its| return its.session == number);
     });
     return the_process_as_the_kernel_gives_it(pid);
 }
@@ -182,17 +183,17 @@ fn the_started_process_leaves_the_commands_session_and_writes_to_its_file() {
     let sentence: String = what_the_kernel_says_about(pid);
     let number: u32 = u32::try_from(pid).expect("a process number");
     assert_eq!(
-        server.map(|its| its.session),
+        server.map(|its| return its.session),
         Some(number),
         "the server leads its own session: {sentence}"
     );
     assert_eq!(
-        server.map(|its| its.group),
+        server.map(|its| return its.group),
         Some(number),
         "and its own process group: {sentence}"
     );
     assert_ne!(
-        server.map(|its| its.session),
+        server.map(|its| return its.session),
         Some(this_test_process().session),
         "the session of the control that started it is not the server's: {sentence}"
     );
