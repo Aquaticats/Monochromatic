@@ -78,7 +78,8 @@ const LOCK: &str = r#"{"schemaVersion":1,"tools":{"github:example/tool":{"reques
 /// A lock whose release names a `musl` build for each CPU and no glibc build,
 /// so the two glibc keys are absent and every other platform id is absent too.
 /// Why:
-/// The state the third control needs is a platform the lock records, whose id does not end in `-musl`,
+/// The state the third control needs is a platform the lock records,
+/// whose id does not end in `-musl`,
 /// and which holds no row:
 /// a lock of only `musl` rows has it for both `linux-arm64` and `linux-x64`.
 ///
@@ -98,7 +99,8 @@ fn message(error: &ToolchainError) -> String {
 /// The one tool of a lock text,
 /// parsed as a checkout's lock.
 /// Why:
-/// Each control below reads a different lock, and the tool is the only part of it they use,
+/// Each control below reads a different lock,
+/// and the tool is the only part of it they use,
 /// so one helper takes the text and answers the tool.
 ///
 /// In TS you'd write (pseudocode):
@@ -351,7 +353,8 @@ fn the_built_program_prints_the_refusal_and_its_step_from_a_real_install() {
 /// whose id does not end in `-musl` and which holds no row:
 /// its row "needs an asset whose name says this CPU".
 /// Why:
-/// That line is a sentence this round wrote, and no other control read its words:
+/// That line is a sentence this round wrote,
+/// and no other control read its words:
 /// the `musl` line and the line for a platform the lock never records are pinned,
 /// and a plant in this one would otherwise pass every control of the crate
 /// (`git grep 'says this CPU'` finds the source file alone).
