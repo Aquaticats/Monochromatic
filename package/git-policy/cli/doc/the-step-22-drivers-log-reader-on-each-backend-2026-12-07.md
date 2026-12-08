@@ -4,6 +4,11 @@ Round of 2026-12-07,
 branch `fix/git-policy-cli-issue-6733-the-step-22-driver-reads-a-guest-log-through-the-route-its-backend-allows`,
 resting on `main` at `6223d628f3538464b711b2c0726c072ee8db6f1a`,
 which is `2026-12-07T18:49:57-05:00`.
+The branch merged `main` six times,
+and its last merge is `e175fdfef8` (`2026-12-07T23:48:35-05:00`),
+which brought `doc/planning/cli-git-source-layout-target-tree.md` and no file this round changed.
+The page's own commit is the tip of the branch,
+so no hash of the tip stands in it.
 Unapproved and non-final:
 the owner declares completion.
 
@@ -16,6 +21,7 @@ the change,
 the driver's run on the rented backend,
 the package's checks,
 the lines the change adds and removes,
+what the round chose that its brief did not decide,
 and what the issue still waits for.
 It is a page of its own because `e2e/README.md` is a page several rounds write.
 
@@ -517,8 +523,8 @@ by `git diff --numstat origin/main...HEAD` at the tip:
   and `e2e/zfs-step-22-measurements-guest.ts` 0 and 9;
 
 - the two Markdown files,
-  632 added and 13 removed:
-  this page 616 and 0,
+  638 added and 13 removed:
+  this page 622 and 0,
   and `e2e/README.md` 16 and 13;
 
 - the one test file,
