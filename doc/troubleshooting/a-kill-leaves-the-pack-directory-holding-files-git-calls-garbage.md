@@ -152,9 +152,14 @@ and each was followed by a fresh `git count-objects -v`:
   exits 0 on the killed-repack state,
   leaves them,
   count unchanged.
-  On a state holding a `multi-pack-index.lock` it exits 1 with
+  A repository whose maintenance rewrites its multi-pack-index is the exception:
+  with a `multi-pack-index.lock` left by a kill it exits 1 with
   `fatal: Unable to create '.../multi-pack-index.lock': File exists.`,
   and the lock stays.
+  Measured 2026-12-08 on both states:
+  a repository holding a multi-pack-index and three packs exits 1,
+  and a repository of one pack and no multi-pack-index exits 0,
+  because its maintenance writes no multi-pack-index.
 - `git fsck --strict --no-dangling`:
   exits 0,
   leaves them,
@@ -169,7 +174,8 @@ A commit made after the state lands,
 and the count is still above zero afterwards.
 
 An empty planted `.tmp-<pid>-pack-<checksum>.idx` is not the shape a kill leaves:
-`git gc` and `git fsck --strict --no-dangling` both refuse it with `error: index file ... is too small`,
+`git gc` exits 128 and `git fsck --strict --no-dangling` exits 1 over it,
+both with `error: index file ... is too small`,
 while the same name holding what a killed repack had written is passed by both.
 So the content of these files matters to a later command,
 and only the files a writer really left can be measured this way.
