@@ -20,16 +20,14 @@ use super::commit::{
 };
 use super::service_commit::runtime_for;
 use super::service_landing_selection::base_repository;
-use super::support::{
-    Fixture,
-    direct_held,
-    executable,
-    fixture,
-    git,
-    observe,
-    spawn_owned,
-    while_test_lives,
-};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service::test_alive::while_test_lives;
+use crate::support_native_git_command::direct_held;
+use crate::support_observation::observe;
+use crate::support_running_a_command_and_reading_the_answer::git;
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::path::{
     Path,
@@ -135,7 +133,7 @@ pub(super) fn service_with_arguments(
         git_policy_cli::service::service_instance::socket_for(runtime.as_path(), git_dir.as_path());
     std::fs::create_dir_all(socket.parent().expect("parent")).expect("socket directory");
     let child: Child = spawn_owned(
-        super::support::service_command()
+        crate::support_fixture_service_start::service_command()
             .args(["--journal"])
             .arg(fixture.root.join("journal"))
             .arg("--path")
@@ -149,11 +147,11 @@ pub(super) fn service_with_arguments(
             .env("CLI_GIT_WAIT_NOTICE_SECONDS", notice_seconds)
             .env(
                 git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
-                super::support::journal_nobody_listens_at(),
+                crate::support_fixture_service_start::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+            .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to()),
     )
     .expect("the service starts");
     let began: Instant = Instant::now();

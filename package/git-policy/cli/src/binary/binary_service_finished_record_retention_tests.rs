@@ -24,15 +24,17 @@ use super::commit::{
     remove_settled,
     run_commit,
 };
-use super::support::{
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
     Fixture,
     FixtureService,
-    fixture,
+};
+use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
-    spawn_owned,
-    start_fixture_service,
 };
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::landing::claim_time::ClaimTime;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_client_send_and_wait::submit;
@@ -610,7 +612,7 @@ fn two_services_pruning_at_once_lose_no_record_that_should_stay() {
             .runtime
             .join(format!("pruning-service-{copy}.sock"));
         let child: Child = spawn_owned(
-            super::support::service_command()
+            crate::support_fixture_service_start::service_command()
                 .args(["--journal"])
                 .arg(scene.journal.as_path())
                 .arg("--path")
@@ -618,7 +620,9 @@ fn two_services_pruning_at_once_lose_no_record_that_should_stay() {
                 .args(["--instance", instance_of(git_dir.as_path()).as_str()])
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
-                .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+                .stderr(
+                    crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to(),
+                ),
         )
         .expect("a service starts");
         services.push(child);

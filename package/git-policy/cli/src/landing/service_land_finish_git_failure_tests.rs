@@ -26,11 +26,9 @@ use crate::service::service_journal_file_names::{
     batch_path,
 };
 use crate::service::service_journal_intent_text_and_parse::parse_intent;
-use crate::testing::test_support::{
-    git,
-    git_text,
-    remove,
-};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
 
 /// The context of the world's journal with a Git that fails every question with status 128.
 fn blind_land_context(world: &World) -> LandContext {

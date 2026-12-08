@@ -4,15 +4,15 @@
 //! and resumption.
 
 use super::*;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
-    dead_copy_owner,
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_context,
     remove,
-    repository,
 };
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
+use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
 use crate::worktree_copying::worktree_copy_install_entry::InstalledPath;
 use crate::worktree_copying::worktree_copy_journal::{
     adopt_journal,

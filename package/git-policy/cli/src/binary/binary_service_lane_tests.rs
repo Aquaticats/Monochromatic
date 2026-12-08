@@ -15,13 +15,13 @@
 //!  (`doc/planning/cli-git-resident-service.md`,
 //! "One service per worktree").
 
-use super::support::{
-    Fixture,
-    fixture,
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
-    spawn_owned,
 };
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_client_send_and_wait::submit;
@@ -164,7 +164,7 @@ fn start(
     for git_dir in [&worktrees.main_git_dir, &worktrees.linked_git_dir] {
         let socket: PathBuf = socket_for(services.runtime.as_path(), git_dir.as_path());
         let child: Child = spawn_owned(
-            super::support::service_command()
+            crate::support_fixture_service_start::service_command()
                 .args(["--journal"])
                 .arg(fixture.root.join("journal"))
                 .arg("--path")
@@ -172,7 +172,9 @@ fn start(
                 .args(["--instance", instance_of(git_dir.as_path()).as_str()])
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
-                .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+                .stderr(
+                    crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to(),
+                ),
         )
         .expect("the service starts");
         services.children.push(child);

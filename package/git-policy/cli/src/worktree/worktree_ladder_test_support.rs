@@ -17,13 +17,13 @@
 //! ```
 
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-use crate::subvolume::subvolume_index::walk_entries;
+use crate::subvolume::subvolume_index_bytes::walk_entries;
 use crate::subvolume::subvolume_sha::{
     sha1,
     sha256,
 };
-use crate::testing::test_support::{
-    age,
+use crate::testing::disposable_test_folders::age;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };

@@ -28,7 +28,7 @@ use super::{
     is_unknown_dot_entry,
     known_staging_entries,
 };
-use crate::health::doctor_zfs_route::route_test_facts::healthy_store;
+use crate::health::doctor_zfs_route::route_test_facts_store_and_identities::healthy_store;
 
 /// One entry with an age.
 fn entry(

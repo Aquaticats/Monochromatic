@@ -56,7 +56,7 @@ use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     read_the_leaving,
 };
 use crate::worktree::worktree_removal_takes_its_pending_deletions::is_a_leaving_name;
-use crate::worktree::worktree_remove_hand_over::recorded_subvolume;
+use crate::worktree::worktree_remove_hand_over_subvolume_delete::recorded_subvolume;
 use std::collections::HashSet;
 use std::fs::File;
 use std::path::{

@@ -25,11 +25,11 @@ use super::service_commit::{
     through_service,
     through_service_with,
 };
-use super::support::{
-    Fixture,
-    direct,
-    executable,
-    fixture,
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
@@ -1158,7 +1158,7 @@ fn an_abandoned_editor_lands_nothing_and_leaves_no_scratch_behind() {
             start_commit,
             "{label}: the branch did not move"
         );
-        let scratch: Vec<String> = super::support::left_behind(repo.as_path());
+        let scratch: Vec<String> = crate::support_scratch_left_behind::left_behind(repo.as_path());
         assert!(scratch.is_empty(), "{label}: left {scratch:?}");
     }
     let _killed = service.kill();
@@ -1241,7 +1241,7 @@ fn a_branch_that_moves_while_the_editor_is_open_is_built_again_from_the_typed_me
         query(&fixture, &repo, &["show", "HEAD:a.txt"]),
         "base\nedited"
     );
-    let leftover: Vec<String> = super::support::left_behind(repo.as_path());
+    let leftover: Vec<String> = crate::support_scratch_left_behind::left_behind(repo.as_path());
     assert!(leftover.is_empty(), "nothing is left behind: {leftover:?}");
     let _killed = service.kill();
     // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
@@ -1500,7 +1500,7 @@ fn a_switch_to_another_branch_while_the_editor_is_open_fails_the_commit_and_keep
         &["commit", "-e", "-m", "seed", "--", "a.txt"],
     );
     let _stderr: String = the_switch_stopped_the_commit(&fixture, &scenario, &output);
-    let scratch: Vec<String> = super::support::left_behind(repo);
+    let scratch: Vec<String> = crate::support_scratch_left_behind::left_behind(repo);
     assert!(scratch.is_empty(), "left {scratch:?}");
     let _killed = scenario.service.kill();
     drop(scenario);
@@ -1607,7 +1607,8 @@ fn a_switch_to_another_branch_releases_the_attempt_tree_where_no_runtime_worker_
         )],
     );
     let stderr: String = the_switch_stopped_the_commit(&fixture, &scenario, &output);
-    let scratch: Vec<String> = super::support::left_behind(scenario.repo.as_path());
+    let scratch: Vec<String> =
+        crate::support_scratch_left_behind::left_behind(scenario.repo.as_path());
     assert!(scratch.is_empty(), "left {scratch:?}: {stderr}");
     let _killed = scenario.service.kill();
     drop(scenario);

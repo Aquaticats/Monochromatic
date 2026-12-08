@@ -7,6 +7,10 @@
 use super::*;
 use crate::invocation::entry_zfs_slot_commands_the_unread_place::unplaced_refusal_of;
 use crate::invocation::forwarded_command::Route;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::fixture_zfs_binding_record::{
     RegisteredSlot,
     a_registered_slot,
@@ -14,11 +18,7 @@ use crate::testing::fixture_zfs_binding_record::{
     publish_under,
     record_naming,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    remove,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use std::ffi::OsString;
 

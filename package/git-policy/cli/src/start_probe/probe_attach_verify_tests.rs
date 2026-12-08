@@ -13,7 +13,7 @@
 //! ```
 
 use super::verify_after_move;
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::path::{
     Path,
     PathBuf,

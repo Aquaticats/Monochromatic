@@ -36,20 +36,18 @@ use super::service_landing_support::{
     compare,
     copy_beside,
     finish_a_landing,
-    finished,
     run_native,
     run_served,
-    text_of_within,
 };
-use super::support::in_a_fixture_root_taking_any_name_within;
-use super::support::{
-    Fixture,
-    NATIVE_GIT_BOUND_SECONDS,
-    executable,
-    fixture,
-    git,
-    native_git_output,
-};
+use crate::service_landing_support_the_record_a_landing_writes::finished;
+use crate::service_landing_support_what_a_repository_holds::text_of_within;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::in_a_fixture_root_taking_any_name_within;
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::native_git_output;
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+use crate::support_running_a_command_and_reading_the_answer::git;
 use std::path::{
     Path,
     PathBuf,
@@ -99,7 +97,7 @@ fn attempt(
     repo: &Path,
     arguments: &[&str],
 ) {
-    let mut command: Command = super::support::direct(fixture);
+    let mut command: Command = crate::support_native_git_command::direct(fixture);
     command.args(arguments).env("GIT_EDITOR", "true");
     let _output = native_git_output(fixture, &mut command, repo, NATIVE_GIT_BOUND_SECONDS);
 }
@@ -137,9 +135,11 @@ fn text(
     repo: &Path,
     arguments: &[&str],
 ) -> String {
-    return super::service_landing_support::text_of(fixture, repo, arguments)
-        .trim()
-        .to_string();
+    return crate::service_landing_support_what_a_repository_holds::text_of(
+        fixture, repo, arguments,
+    )
+    .trim()
+    .to_string();
 }
 
 fn resolve(

@@ -21,14 +21,16 @@ use super::pid_namespace_controls_that_ran_elsewhere::{
     THE_COMMIT_CONTROL,
     the_run_states_this_control_ran_elsewhere,
 };
-use super::support::in_a_fixture_root_taking_any_name;
-use super::support::{
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
+use crate::support_fixture_service::{
     Fixture,
     FixtureService,
-    fixture,
+};
+use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
-    start_fixture_service,
 };
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
@@ -199,7 +201,8 @@ pub(super) fn start_in_release(
     runtime: &Path,
     release: Option<&str>,
 ) -> Running {
-    let git_dirs: Vec<PathBuf> = super::support::worktree_git_dirs(root, 4);
+    let git_dirs: Vec<PathBuf> =
+        crate::support_fixture_services_of_the_worktrees::worktree_git_dirs(root, 4);
     let mut running: Running = Running {
         children: Vec::new(),
         runtime: runtime.to_path_buf(),
@@ -223,7 +226,7 @@ fn serve_into(
     let mut sockets: Vec<PathBuf> = Vec::new();
     for git_dir in git_dirs {
         let socket: PathBuf = socket_for(runtime, git_dir.as_path());
-        let child: Child = super::support::service_command()
+        let child: Child = crate::support_fixture_service_start::service_command()
             .args([
                 "--journal",
                 journal.to_str().expect("UTF-8"),
@@ -248,11 +251,11 @@ fn serve_into(
             //  along with everything else it takes: an address nothing listens at is where they go instead (issue 6385).
             .env(
                 git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
-                super::support::journal_nobody_listens_at(),
+                crate::support_fixture_service_start::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(super::support::the_stream_a_fixture_service_writes_to())
+            .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to())
             .spawn()
             .expect("the service starts");
         running.children.push(child);
@@ -729,7 +732,7 @@ fn the_fixture_service_takes_a_wrapped_commit_and_goes_with_its_owner() {
         &["config", "maintenance.autoDetach", "false"],
     );
     std::fs::write(repo.join("a.txt"), "base\nmore\n").expect("edit");
-    let service = super::support::start_fixture_service(&fixture);
+    let service = crate::support_fixture_service_start::start_fixture_service(&fixture);
     service.serve(&fixture, repo.join(".git").as_path());
     let runtime: PathBuf = service.runtime.clone();
     let mut command: Command = wrapped_commit(
@@ -1602,13 +1605,18 @@ fn git_holding(
     held: &[(&str, &str)],
     arguments: &[&str],
 ) -> Output {
-    let bound: &str = super::support::NATIVE_GIT_BOUND_SECONDS;
-    let mut command: Command = super::support::native_git_bound(fixture, bound);
+    let bound: &str = crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+    let mut command: Command = crate::support_native_git_command::native_git_bound(fixture, bound);
     for (name, value) in held {
         command.env(name, value);
     }
     command.args(arguments);
-    return super::support::native_git_output(fixture, &mut command, repo, bound);
+    return crate::support_native_git_command::native_git_output(
+        fixture,
+        &mut command,
+        repo,
+        bound,
+    );
 }
 
 /// What:

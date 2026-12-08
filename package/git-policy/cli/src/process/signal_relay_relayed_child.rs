@@ -19,8 +19,8 @@
 
 /// The guard whose handlers the child is published to,
 /// and the two doors onto the relay's descriptor.
-use crate::process::signal_relay::{
-    SignalGuard,
+use crate::process::signal_relay::SignalGuard;
+use crate::process::signal_relay_child_published_to_the_handler::{
     publish_child,
     retire_child,
 };

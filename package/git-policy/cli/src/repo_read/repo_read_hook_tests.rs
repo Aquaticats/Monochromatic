@@ -11,19 +11,21 @@ use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::repo_read::git_metadata::run_metadata_git;
 #[cfg(test)]
 use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::process_wide_state_child_test_support::{
     run_the_body_in_a_child_of_its_own,
     run_the_body_with_an_environment_of_its_own,
 };
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
-    fixture,
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    remove,
-    repository,
 };
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
@@ -284,12 +286,12 @@ fn a_caller_that_names_only_its_git_still_gets_in_process_answers() {
             // What:     the wrapper's own lines about this request; `take_lines_written` empties this thread's list.
             // Why:      a failure that says only "no answer came" leaves the reader without the start error or the
             //           ceiling that cost it (issue 6540).
-            let _ = crate::foundation::diagnostic_log::take_lines_written();
+            let _ = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
             // What:     the readers' answer, or a failure carrying every line the wrapper wrote while it declined.
             // Why:      `try_request` answers `None` for a start the system refused and for a wait the ceiling ended
             //           alike, and only those lines tell the two apart.
             let Some(found) = try_request(&context, &request) else {
-                let written: Vec<String> = crate::foundation::diagnostic_log::take_lines_written();
+                let written: Vec<String> = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
                 let said: String = if written.is_empty() {
                     String::from("the wrapper wrote no line saying why")
                 } else {

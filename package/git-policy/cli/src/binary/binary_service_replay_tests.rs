@@ -30,16 +30,18 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::in_a_fixture_root_taking_any_name;
-use super::support::{
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
+use crate::support_fixture_service::{
     Fixture,
     FixtureService,
-    fixture,
+};
+use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
-    spawn_owned,
-    start_fixture_service,
 };
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_fault::QUEUED_DIRECTORY_VARIABLE;

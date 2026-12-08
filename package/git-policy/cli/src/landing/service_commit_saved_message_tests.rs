@@ -14,7 +14,7 @@ use super::{
     SAVED_MESSAGE_PREFIX,
     keep_the_typed_message,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

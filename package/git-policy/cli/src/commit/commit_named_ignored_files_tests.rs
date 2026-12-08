@@ -6,14 +6,18 @@
 
 use super::*;
 use crate::commit::commit_index_selection::IndexSelection;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_context,
-    git_output,
-    git_text,
     remove,
-    repository,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
 };
 use crate::transaction::transaction_journal::TransactionMode;
 use std::path::{
@@ -104,7 +108,7 @@ fn recording_context_with_readers_on(root: &Path) -> (GitContext, PathBuf) {
     let (recorded, log): (GitContext, PathBuf) =
         crate::testing::recording_git::recording_context(root);
     let context: GitContext = GitContext {
-        overlay: crate::testing::test_support::isolated_overlay(),
+        overlay: crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay(),
         common_dir: Some(root.join("repo").join(".git")),
         ..recorded
     };

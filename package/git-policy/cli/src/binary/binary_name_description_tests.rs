@@ -15,13 +15,15 @@
 //! expect(run(wrappedGit, ['worktree', 'add', '-b', 'feat/ccc-push', '../ok']).status).toBe(1);
 //! ```
 
-/// Import the shared fixtures and the bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
+use crate::support_fixture_directories::{
     fixture,
-    git,
     remove,
+};
+/// Import the shared fixtures and the bounded process helpers.
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     run_direct,
     run_wrapped,

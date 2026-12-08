@@ -30,13 +30,13 @@ use crate::candidate::candidate_object::{
     parse_object_id,
 };
 use crate::candidate::candidate_version::CandidateSource;
-use crate::testing::test_support::{
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::{
     Path,
     PathBuf,
@@ -63,7 +63,10 @@ fn unmerged_index_is_refused() {
         &["commit", "--quiet", "--all", "--message=main"],
     );
     let merge: std::process::Output =
-        crate::testing::test_support::git_output(repo.as_path(), &["merge", "--quiet", "side"]);
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            repo.as_path(),
+            &["merge", "--quiet", "side"],
+        );
     assert!(!merge.status.success(), "the merge must conflict");
     let mut subject: CandidateStore = store(repo.as_path());
     let error: CandidateError = subject

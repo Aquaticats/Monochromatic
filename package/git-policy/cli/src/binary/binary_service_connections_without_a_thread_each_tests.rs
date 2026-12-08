@@ -14,11 +14,9 @@
 //! const before = threadsOf(service); const held = await connectMany(32); expect(threadsOf(service) - before).toBeLessThan(16);
 //! ```
 
-use super::support::{
-    Fixture,
-    fixture,
-    spawn_owned,
-};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_protocol_decode_service_answers::decode_service;
 use git_policy_cli::service::service_protocol_messages_and_name_checks::{
@@ -84,13 +82,13 @@ fn start(
     name: &str,
 ) -> Held {
     let child: Child = spawn_owned(
-        super::support::service_command()
+        crate::support_fixture_service_start::service_command()
             .args(["--journal"])
             .arg(fixture.root.join("journal"))
             .args(["--abstract", name])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+            .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to()),
     )
     .expect("the service starts");
     let began: Instant = Instant::now();

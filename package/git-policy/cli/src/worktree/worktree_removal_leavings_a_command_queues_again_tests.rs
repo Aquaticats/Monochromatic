@@ -27,7 +27,7 @@ use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_id,
 };
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::testing::test_support::remove;
+use crate::testing::disposable_test_folders::remove;
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item;
 use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     LEAVINGS_FOLDER,
@@ -35,7 +35,7 @@ use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     record_a_leaving,
     record_a_leaving_with_owner,
 };
-use crate::worktree::worktree_remove_hand_over::delete_subvolume_of;
+use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of;
 
 /// What:
 ///  A subvolume a removal renamed aside,
@@ -525,7 +525,7 @@ fn eight_commands_at_once_with_one_attempt_left_queue_the_delete_once() {
 /// ```
 #[test]
 fn a_repository_in_which_no_removal_left_anything_says_nothing() {
-    let root: PathBuf = crate::testing::test_support::fixture("leaving-none");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("leaving-none");
     let common: PathBuf = root.join("common");
     std::fs::create_dir(common.as_path()).expect("common");
     let answer: Leavings = queue_the_leavings_a_record_no_longer_names(common.as_path());

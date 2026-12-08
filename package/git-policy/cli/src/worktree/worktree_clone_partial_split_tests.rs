@@ -10,7 +10,7 @@ use crate::index::index_full::{
     SKIP_WORKTREE,
 };
 use crate::repo_read::repo_read_index::IndexEntry;
-use crate::subvolume::subvolume_index_files::fields_of;
+use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
 use crate::subvolume::subvolume_index_rewrite_contract::{
     StatFields,
     StoredStat,
@@ -100,7 +100,7 @@ fn world(
     name: &str,
     files: &[Filed],
 ) -> World {
-    let root: PathBuf = crate::testing::test_support::fixture(name);
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
     let mut sorted: Vec<&Filed> = files.iter().collect();
     sorted.sort_by_key(|filed| {
         return filed.path;
@@ -108,7 +108,7 @@ fn world(
     for filed in &sorted {
         if filed.mode == 0o120_000 {
             std::os::unix::fs::symlink("plain.txt", root.join(filed.path)).expect("link");
-            crate::testing::test_support::age(root.join(filed.path).as_path());
+            crate::testing::disposable_test_folders::age(root.join(filed.path).as_path());
             continue;
         }
         tracked(root.as_path(), filed.path, filed.path.as_bytes());
@@ -153,7 +153,7 @@ fn world(
 impl World {
     /// Remove the fixture at the end of a control.
     fn remove(&self) {
-        crate::testing::test_support::remove(self.root.as_path());
+        crate::testing::disposable_test_folders::remove(self.root.as_path());
     }
 
     /// The split of this world.

@@ -31,16 +31,14 @@ use super::commit::{
     git_text,
     wrapped_commit,
 };
-use super::support::{
-    Fixture,
-    git,
-    spawn_owned,
-};
 use super::the_unit_files_an_earlier_release_left::{
     THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN,
     THE_SHARED_SERVICE_UNIT_NAME,
     THE_SHARED_SOCKET_UNIT_NAME,
 };
+use crate::support_fixture_service::Fixture;
+use crate::support_running_a_command_and_reading_the_answer::git;
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_instance::{
     LEGACY_SOCKET_RELATIVE,
@@ -127,7 +125,7 @@ fn the_earlier_releases_running_service(
     std::fs::create_dir_all(socket.parent().expect("the socket's folder")).expect("socket folder");
     let journal: PathBuf = root.join("journal");
     return spawn_owned(
-        super::support::service_command()
+        crate::support_fixture_service_start::service_command()
             .args([
                 "--journal",
                 journal.to_str().expect("UTF-8"),
@@ -142,11 +140,11 @@ fn the_earlier_releases_running_service(
             .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
             .env(
                 git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
-                super::support::journal_nobody_listens_at(),
+                crate::support_fixture_service_start::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+            .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to()),
     )
     .expect("the earlier release's program starts");
 }
@@ -177,7 +175,10 @@ fn a_stand_in_for_the_managers_client(
         words.display(),
         service.id()
     );
-    super::support::executable(program.as_path(), text.as_bytes());
+    crate::support_fixture_directories::fixture_executable::executable(
+        program.as_path(),
+        text.as_bytes(),
+    );
     return program;
 }
 

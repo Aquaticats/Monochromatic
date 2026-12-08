@@ -24,7 +24,7 @@
 
 use super::ThePreflightTheForcedArmMakes;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_forced_removal::holder_scan_file::ScanFile;
 use crate::worktree_clone_forced_removal::process_session_record::STARTED_FIELD;
 use crate::worktree_clone_forced_removal::the_reads_inside_a_holder_namespace::{
