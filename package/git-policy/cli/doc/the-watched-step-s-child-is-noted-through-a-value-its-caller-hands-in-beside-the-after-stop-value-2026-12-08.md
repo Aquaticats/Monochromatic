@@ -564,3 +564,14 @@ in the second between the pipes' release and the stop's arm.
 - **The size was not measured with `tokei`**:
   the 204 added and 18 removed lines are `git diff --numstat` counts,
   and no `tokei` count of the package was taken before or after this round.
+
+## What the round left running
+
+Nothing.
+No process,
+no `systemd-run` unit,
+no container and no guest of this round is left:
+the machine was destroyed and a listing of the round's prefix read "no VM begins this round's prefix",
+`ps` names no process of the round but the driver that ran it,
+`systemctl --user list-units` holds no unit this round made,
+and no `podman` container of this round was ever made.
