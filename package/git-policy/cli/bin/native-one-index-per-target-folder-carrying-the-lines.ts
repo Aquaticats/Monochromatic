@@ -216,6 +216,11 @@ export function carriedItemsOf({
         continue;
       }
       /**
+       Whether the line declares a folder of the old index's own folder rather than a file beside it: a folder's target
+       folder is declared by the shelf's index or by the crate root, so this line is dropped.
+       */
+      if (placement.aFolderOfItsOwn === true) continue;
+      /**
        The `#[path]` value above the declaration, and empty when it names no file of its own.
        */
       const path = pathOfBlock({ block: item.block, },);

@@ -5,6 +5,12 @@
     "file": "applying_a_git_delta",
     "why": "It reads one delta of a pack into the bytes it stands for, which is reading the objects Git saved on disk."
   },
+  "native/repo_read/reader_fsmonitor_tests.rs": {
+    "crate": "cli",
+    "folder": "answering_questions_without_starting_git",
+    "file": "reader_fsmonitor_tests",
+    "why": "The test file controls the Git processes a commit's layout questions start for a user whose configuration sets `core.fsmonitor`, which is the answers this folder gives without starting Git."
+  },
   "native/repo_read/repo_read_config_key_kinds_table.rs": {
     "crate": "cli",
     "folder": "reading_git_settings_from_files",
