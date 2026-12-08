@@ -208,17 +208,20 @@ fn pack_entries(pack_directory: &Path) -> Vec<String> {
 /// Why:
 ///  `git count-objects -v` counts such a name as garbage,
 ///  so a read that judged it a leftover would report Git's own unfinished work as the wrapper's.
-///  Every name here comes from the source of the Git this crate tests against, 2.56.1,
+///  Every name here comes from the source of the Git this crate tests against,
+///  2.56.1,
 ///  and never from a pattern guessed in this file;
 ///  `doc/troubleshooting/a-kill-leaves-the-pack-directory-holding-files-git-calls-garbage.md` holds each shape,
-///  the commands measured against it, and what clears none of them.
+///  the commands measured against it,
+///  and what clears none of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type GitPackingFile = { what: string; writtenAt: string };
 /// ```
 struct GitPackingFile {
-    /// What the file is, in the line a red prints for it.
+    /// What the file is,
+    /// in the line a red prints for it.
     what: &'static str,
     /// Where Git's source writes that name.
     written_at: &'static str,
@@ -298,7 +301,9 @@ const MULTI_PACK_INDEX_LOCKS: &[(&str, &str, &str)] = &[
 ///  The extensions a repack's own pack carries before the repack installs it,
 ///  as `exts` in `repack.c` lists them.
 /// Why:
-///  `generated_pack_populate` adds `-%s%s`, the pack's checksum and one of these, to `packtmp`,
+///  `generated_pack_populate` adds `-%s%s`,
+///  the pack's checksum and one of these,
+///  to `packtmp`,
 ///  so a name of this shape is one Git's own packing wrote.
 ///
 /// In TS you'd write (pseudocode):
@@ -386,7 +391,8 @@ fn is_a_repacks_uninstalled_pack(name: &str) -> bool {
 /// What:
 ///  The number `git count-objects -v` prints for the files it counts as garbage.
 /// Why:
-///  Git's own answer is the count this read starts from, and every name it counted is judged against it.
+///  Git's own answer is the count this read starts from,
+///  and every name it counted is judged against it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -403,7 +409,8 @@ fn garbage_count(counts: &str) -> Option<usize> {
 }
 
 /// What:
-///  The paths of the files `git count-objects -v` counted, as the warnings on its standard error name them.
+///  The paths of the files `git count-objects -v` counted,
+///  as the warnings on its standard error name them.
 /// Why:
 ///  The count says how many there are and nothing about which,
 ///  and this read judges each name.
@@ -429,7 +436,8 @@ fn counted_files(said: &str) -> Vec<String> {
 /// What:
 ///  The last name of a path Git printed.
 /// Why:
-///  Git names a counted file by its path from the repository, and the classes above are decided by its name.
+///  Git names a counted file by its path from the repository,
+///  and the classes above are decided by its name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -441,7 +449,8 @@ fn name_of(path: &str) -> &str {
 
 /// What:
 ///  The words a red prints for one file the pack read found:
-///  its class, or which writer of the wrapper left it.
+///  its class,
+///  or which writer of the wrapper left it.
 /// Why:
 ///  A reader of a red must know which state it met without opening a log,
 ///  and this wrapper's own commit writer names a pack in a way no Git does.
@@ -519,9 +528,12 @@ fn what_the_pack_read_found(
 /// no shadow repository,
 /// no `.keep`,
 ///  and no file of the pack directory that Git's own packing does not write.
-///  Git's temporary pack, index, reverse index and mtimes files and the two locks of a multi-pack-index write
+///  Git's temporary pack,
+/// index,
+/// reverse index and mtimes files and the two locks of a multi-pack-index write
 ///  are what a repack or a midx write leaves when a kill or a failing write ends it,
-///  and they are Git's, not the wrapper's:
+///  and they are Git's,
+/// not the wrapper's:
 ///  `doc/troubleshooting/a-kill-leaves-the-pack-directory-holding-files-git-calls-garbage.md`.
 pub(super) fn assert_nothing_left(
     fixture: &Fixture,
@@ -634,12 +646,16 @@ const THE_PACK_FILE_GIT_IS_WRITING: &str = "tmp_pack_";
 const BLOB_BYTES: usize = 16 * 1024 * 1024;
 
 /// What:
-///  The multiplier, the addend and the first value of the generator the blob's bytes come from,
+///  The multiplier,
+///  the addend and the first value of the generator the blob's bytes come from,
 ///  a linear congruential generator whose step is written here so a reader can reproduce the file.
 /// Why:
-///  A blob of zeros compresses to a few kilobytes, and a pack of it is written before a look can catch it,
+///  A blob of zeros compresses to a few kilobytes,
+///  and a pack of it is written before a look can catch it,
 ///  while bytes that do not repeat keep the write this control kills in the middle of in flight.
-///  The constants are the ones `pcg32` publishes; its state is only a number, so any 64-bit mixture does.
+///  The constants are the ones `pcg32` publishes;
+///  its state is only a number,
+///  so any 64-bit mixture does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -650,7 +666,9 @@ const STREAM_ADDEND: u64 = 1_442_695_040_888_963_407;
 const STREAM_SEED: u64 = 0x2545_f491_4f6c_dd1d;
 
 /// What:
-///  How long the control waits, bounded, for the repack it started to write its temporary pack file.
+///  How long the control waits,
+///  bounded,
+///  for the repack it started to write its temporary pack file.
 /// Why:
 ///  The wait must end at the state the control needs or at a failure that says what it waited for,
 ///  and sixty seconds is far past that write even on a loaded host.
@@ -662,7 +680,9 @@ const STREAM_SEED: u64 = 0x2545_f491_4f6c_dd1d;
 const TEMPORARY_PACK_PATIENCE: Duration = Duration::from_secs(60);
 
 /// What:
-///  How long the control waits, bounded, for the group it killed to end.
+///  How long the control waits,
+///  bounded,
+///  for the group it killed to end.
 /// Why:
 ///  The pack directory is read after the writer is gone,
 ///  so a repack that outlives this window fails the control by name rather than colouring the read.
@@ -674,9 +694,11 @@ const TEMPORARY_PACK_PATIENCE: Duration = Duration::from_secs(60);
 const KILLED_GROUP_PATIENCE: Duration = Duration::from_secs(15);
 
 /// What:
-///  One big blob committed, so a repack's temporary pack file is there for a moment a look can catch.
+///  One big blob committed,
+///  so a repack's temporary pack file is there for a moment a look can catch.
 /// Why:
-///  The control kills the repack in the middle of that write, and a repository this small is packed before a look sees it.
+///  The control kills the repack in the middle of that write,
+///  and a repository this small is packed before a look sees it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -707,8 +729,11 @@ fn commit_one_big_blob(
 ///  That state is what `git count-objects -v` calls garbage,
 ///  and it is Git's own unfinished work rather than a leftover of the wrapper,
 ///  so the read must not report it while it still reports every leftover the wrapper owns (the control below).
-///  Measured 2026-12-07 against Git 2.56.1: the temporary pack file stays after `git repack -a -d`, `git gc`,
-///  `git maintenance run --task=gc`, `git maintenance run --auto --no-detach`,
+///  Measured 2026-12-07 against Git 2.56.1:
+///  the temporary pack file stays after `git repack -a -d`,
+///  `git gc`,
+///  `git maintenance run --task=gc`,
+///  `git maintenance run --auto --no-detach`,
 ///  `git fsck --strict --no-dangling` and `git status --porcelain`,
 ///  and every one of those commands exits 0 over it.
 ///
@@ -777,7 +802,8 @@ fn a_temporary_pack_file_a_killed_repack_left_is_not_a_leftover_of_the_wrapper()
 }
 
 /// What:
-///  The message a failed check left, whichever spelling its payload holds.
+///  The message a failed check left,
+///  whichever spelling its payload holds.
 /// Why:
 ///  The control below reads what the pack read said and not only that it failed,
 ///  so a read that failed for another reason does not pass as its green.
@@ -797,10 +823,13 @@ fn the_message_of(a_failure: &(dyn std::any::Any + Send)) -> String {
 }
 
 /// What:
-///  One file the wrapper left behind is planted in a repository, the read is asked,
+///  One file the wrapper left behind is planted in a repository,
+///  the read is asked,
 ///  and what the read said is held to the words that name that file's state.
 /// Why:
-///  A read that failed for another reason, or that stopped reporting this state, must not pass for a green.
+///  A read that failed for another reason,
+///  or that stopped reporting this state,
+///  must not pass for a green.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
