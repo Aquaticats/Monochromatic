@@ -29,9 +29,9 @@ use super::the_machines_pool_answers::TheMachinesPool;
 use crate::health::doctor_zfs_route::delegation_reply::Grant;
 /// The dataset facts builder every control of this crate reads,
 /// so a scripted pool answers the kernel's own shape.
-use crate::health::doctor_zfs_route::route_test_facts::DatasetBuilder;
+use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts_names::{
     CHECKOUT_DATASET,
     CLONE_DATASET,
     CONTAINER_DATASET,

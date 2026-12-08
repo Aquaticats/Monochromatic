@@ -23,7 +23,7 @@ use super::{
     scan_namespaces,
 };
 use crate::subvolume::fs_mount_options::parse_mount_table;
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::path::{
     Path,
     PathBuf,

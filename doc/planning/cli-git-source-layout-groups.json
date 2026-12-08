@@ -4521,7 +4521,7 @@
       "placed_by_the_group_map": 570,
       "placed_since_the_last_scan": 1011,
       "new_target_folders": 32,
-      "rows_whose_file_is_gone": 20,
+      "rows_whose_file_is_gone": 36,
       "crate_loops": 1,
       "folder_loops": 1,
       "file_loops": 66,
@@ -5199,11 +5199,6 @@
         "work_left_for_the_service_to_finish_later",
         "claim_time"
       ],
-      "claim_time_machine_id_test_support": [
-        "cli",
-        "work_left_for_the_service_to_finish_later",
-        "claim_time_machine_id_test_support"
-      ],
       "client_journal": [
         "cli",
         "sending_log_entries_to_the_system_journal",
@@ -5808,11 +5803,6 @@
         "cli",
         "what_each_git_command_accepts",
         "conflict_side_modes"
-      ],
-      "conflict_side_source": [
-        "cli",
-        "saving_copies_of_what_a_command_would_throw_away",
-        "conflict_side_source"
       ],
       "conflict_side_state": [
         "cli",
@@ -6894,11 +6884,6 @@
         "holding_the_index_lock_for_the_commit_service",
         "landing_state_carried_by_its_task"
       ],
-      "later_step_checks": [
-        "cli",
-        "the_doctor_report_of_the_zfs_route",
-        "later_step_checks"
-      ],
       "lazy_runtime": [
         "parallel-work-within-a-budget",
         "running_independent_jobs_side_by_side",
@@ -7583,11 +7568,6 @@
         "cli",
         "attaching_a_zfs_clone_folder",
         "misplaced_attach_rollback"
-      ],
-      "mode_awaiting_its_step": [
-        "cli",
-        "the_root_modes_that_attach_and_unmount_zfs_clones",
-        "mode_awaiting_its_step"
       ],
       "module_identity": [
         "cli",
@@ -9444,11 +9424,6 @@
         "landing_commits",
         "service_busy_answers_and_name_checks"
       ],
-      "service_busy_step_record_on_this_thread": [
-        "cli",
-        "landing_commits",
-        "service_busy_step_record_on_this_thread"
-      ],
       "service_captures": [
         "cli",
         "landing_commits",
@@ -9949,11 +9924,6 @@
         "messages_between_the_wrapper_and_the_commit_service",
         "service_messages_of_a_failure"
       ],
-      "service_messages_of_a_manager_that_did_not_answer": [
-        "cli",
-        "messages_between_the_wrapper_and_the_commit_service",
-        "service_messages_of_a_manager_that_did_not_answer"
-      ],
       "service_messages_of_a_platform": [
         "cli",
         "messages_between_the_wrapper_and_the_commit_service",
@@ -9968,11 +9938,6 @@
         "cli",
         "messages_between_the_wrapper_and_the_commit_service",
         "service_messages_of_a_start_that_cannot_come"
-      ],
-      "service_messages_of_a_start_that_was_asked_and_did_not_come": [
-        "cli",
-        "messages_between_the_wrapper_and_the_commit_service",
-        "service_messages_of_a_start_that_was_asked_and_did_not_come"
       ],
       "service_messages_of_a_start_the_manager_did_not_finish": [
         "cli",
@@ -10083,46 +10048,6 @@
         "cli",
         "messages_between_the_wrapper_and_the_commit_service",
         "service_protocol_programs_of_a_request"
-      ],
-      "service_provision": [
-        "cli",
-        "asking_the_commit_service_to_save_a_commit",
-        "service_provision"
-      ],
-      "service_provision_earlier_service_retirement": [
-        "cli",
-        "asking_the_commit_service_to_save_a_commit",
-        "service_provision_earlier_service_retirement"
-      ],
-      "service_provision_host_and_manager": [
-        "cli",
-        "asking_the_commit_service_to_save_a_commit",
-        "service_provision_host_and_manager"
-      ],
-      "service_provision_instance_unloaded": [
-        "cli",
-        "asking_the_commit_service_to_save_a_commit",
-        "service_provision_instance_unloaded"
-      ],
-      "service_provision_loaded_unit_texts": [
-        "cli",
-        "asking_the_commit_service_to_save_a_commit",
-        "service_provision_loaded_unit_texts"
-      ],
-      "service_provision_refusals_before_the_wait": [
-        "cli",
-        "asking_the_commit_service_to_save_a_commit",
-        "service_provision_refusals_before_the_wait"
-      ],
-      "service_provision_slow_manager_notice": [
-        "cli",
-        "asking_the_commit_service_to_save_a_commit",
-        "service_provision_slow_manager_notice"
-      ],
-      "service_provision_unit_file_ownership_and_writes": [
-        "cli",
-        "asking_the_commit_service_to_save_a_commit",
-        "service_provision_unit_file_ownership_and_writes"
       ],
       "service_pruned": [
         "cli",
@@ -10903,11 +10828,6 @@
         "cli",
         "finding_the_real_git_program",
         "marker_that_git_was_started_by_the_wrapper"
-      ],
-      "started_by_the_service_manager": [
-        "cli",
-        "removing_a_clone_the_kernel_will_not_release",
-        "started_by_the_service_manager"
       ],
       "started_moment": [
         "cli",
@@ -13437,21 +13357,37 @@
     "rows_whose_file_is_gone": [
       "blob_batch",
       "bounded_push_waiting",
+      "claim_time_machine_id_test_support",
       "command_commit",
       "command_options_types",
       "conflict_side_decision",
       "conflict_side_notice",
+      "conflict_side_source",
       "current_step_record",
       "discard_audit_generations",
       "how_a_child_program_ended",
+      "later_step_checks",
+      "mode_awaiting_its_step",
       "push_attempt_and_failure",
       "repo_read_layout_without",
+      "service_busy_step_record_on_this_thread",
       "service_index_lock_names_and_failures",
+      "service_messages_of_a_manager_that_did_not_answer",
+      "service_messages_of_a_start_that_was_asked_and_did_not_come",
+      "service_provision",
+      "service_provision_earlier_service_retirement",
+      "service_provision_host_and_manager",
+      "service_provision_instance_unloaded",
+      "service_provision_loaded_unit_texts",
+      "service_provision_refusals_before_the_wait",
+      "service_provision_slow_manager_notice",
+      "service_provision_unit_file_ownership_and_writes",
       "service_replay_path_and_line_text",
       "single_owner_claim",
       "stale_ref_lock_names",
       "stale_ref_lock_nested_numbers",
       "standards_review_append",
+      "started_by_the_service_manager",
       "what_a_command_hands_back",
       "worktree_command_facts",
       "worktree_copy_git_steps"

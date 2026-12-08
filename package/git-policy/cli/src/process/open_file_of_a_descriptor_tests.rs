@@ -5,11 +5,11 @@
 
 use super::*;
 use crate::process::the_file_a_descriptor_holds_open::OpenedFile;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
-    spawn_owned,
 };
+use crate::testing::test_process_owner::spawn_owned;
 /// `MetadataExt` gives the device and inode a file has.
 use std::os::unix::fs::MetadataExt as _;
 /// `PathBuf` is an owned filesystem path.

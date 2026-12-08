@@ -26,7 +26,7 @@ use crate::health::doctor_zfs_route::check_outcome::{
     CheckReport,
 };
 /// One fixture folder of this call's own.
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 /// The owned paths these controls use.
 use std::path::PathBuf;
 

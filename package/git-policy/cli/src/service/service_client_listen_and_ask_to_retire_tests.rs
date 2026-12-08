@@ -22,6 +22,8 @@
 //! so the comparison is held at both answers and the read is proven to give this account's own id for a live connection.
 
 use super::*;
+use crate::service::service_client_listen_and_ask_to_retire_write_within::Wrote;
+use crate::service::service_client_listen_and_ask_to_retire_write_within::write_within;
 use crate::service::service_protocol_encode_service_messages::encode_service;
 
 /// How long a control waits for anything a healthy step does in microseconds,
@@ -450,7 +452,7 @@ fn short_scratch(tag: &str) -> std::path::PathBuf {
             .join("temp/agent")
             .join(format!("cu{}-{tag}", std::process::id()));
     std::fs::create_dir_all(&directory).expect("the scratch directory");
-    crate::testing::test_support::track_for_this_thread(directory.as_path());
+    crate::testing::disposable_test_folders::track_for_this_thread(directory.as_path());
     return directory;
 }
 

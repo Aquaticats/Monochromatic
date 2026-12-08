@@ -21,13 +21,6 @@ use crate::repo_read::repo_read_config_key_kinds_table::{
     PATHNAME_KEYS,
     TEXT_KEYS,
 };
-pub(crate) use crate::repo_read::repo_read_config_value_words::{
-    ATTRIBUTE_WORDS,
-    BRIGHT_COLOR_WORDS,
-    FALSE_WORDS,
-    PLAIN_COLOR_WORDS,
-    TRUE_WORDS,
-};
 use crate::repo_read::repo_read_config_value_words::{
     DRIVER_BOOLEAN_NAMES,
     DRIVER_TEXT_NAMES,

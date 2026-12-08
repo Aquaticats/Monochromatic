@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::subvolume::fs_kind::may_clone;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -13,11 +13,11 @@ use crate::worktree::worktree_ladder_test_support::{
     main_identity,
     plan_to,
 };
-use crate::worktree::worktree_snapshot_source::{
+use crate::worktree::worktree_snapshot_source_cheap_refusals::clone_refusal;
+use crate::worktree::worktree_snapshot_source_cheap_refusals::{
     CloneRungQuestions,
     clone_refusal_asked,
 };
-use crate::worktree::worktree_snapshot_source_cheap_refusals::clone_refusal;
 
 /// The dataset the design gives the checkout:
 /// `doc/planning/cli-git-zfs-worktree-design-proposal.md`,

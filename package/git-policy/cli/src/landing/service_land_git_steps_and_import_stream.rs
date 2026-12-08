@@ -28,14 +28,14 @@
 //! await runAwaiting(git, repository, args, input); importStream(scratch, old, batch, amendedParents); commitsFromMarks(text, count)
 //! ```
 
-use crate::landing::service_land_follow::classify;
-use crate::landing::service_land_side_reference_write::{
+use crate::landing::service_land_follow_index_reset_git_questions::classify;
+use crate::landing::the_answer_of_one_git_step_of_a_side_reference::{
     StepAnswer,
     answering,
     answering_awaiting,
-    keep_an_unlanded_commit,
     take_ceiling_step,
 };
+use crate::landing::the_commit_a_side_reference_did_not_keep::keep_an_unlanded_commit;
 use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
@@ -325,21 +325,10 @@ fn checked_stdout(output: GitOutput) -> Result<Vec<u8>, FailureCode> {
 /// The `fast-import` stream of a batch and the tests of which requests touch the same paths,
 /// kept in a file of their own to stay under the file-size limit.
 #[path = "service_land_batch_import_stream_and_overlaps.rs"]
-mod batch_text;
-pub(crate) use self::batch_text::{
-    commits_from_marks,
-    ids_of,
-    import_stream,
-};
+pub(crate) mod batch_text;
 use self::batch_text::{
     ends_a_field,
     landing_of,
-};
-/// The forms a control of the batch's paths reads the stream and the comparisons by.
-#[cfg(test)]
-pub(crate) use self::batch_text::{
-    overlaps,
-    quoted,
 };
 
 /// What:
@@ -528,7 +517,7 @@ pub fn keep_what_an_ended_step_built(
         common_dir: Some(first.common_dir.clone()),
         ..context.git.clone()
     };
-    let scratch: String = crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(seq);
+    let scratch: String = crate::landing::service_scratch_ref_names_and_values::scratch_ref(seq);
     let Ok(tip) = checked(
         &git,
         first.repository.as_path(),

@@ -18,7 +18,7 @@
 //! ```
 
 use super::prove_the_slot_is_a_removals;
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_cancel::cancel_refusal::CancelRefusal;

@@ -43,15 +43,7 @@ use crate::lfs::lfs_bounded_push::run_push;
 /// from the settings alone.
 use crate::push::auto_push_destination::read_destination;
 use crate::push::auto_push_destination_settings::Destination;
-/// The one reconcile run that is the only body of these decisions,
-/// the step it answers with,
-/// the way into the runtime for one step,
-/// and the seam a task publishes its merge through.
-use crate::push::auto_push_reconcile_awaiting::{
-    ReconcileStep,
-    Reconciling,
-    enter_the_runtime,
-};
+use crate::push::auto_push_reconcile_awaiting::enter_the_runtime;
 use crate::push::auto_push_reconcile_plan::Integrated;
 use crate::push::auto_push_reconcile_plan::Reconcile;
 /// The plan an automatic push's reconcile is run with,
@@ -60,6 +52,14 @@ use crate::push::auto_push_reconcile_plan::Reconcile;
 use crate::push::auto_push_reconcile_plan::{
     attempt_of,
     auto_push_plan,
+};
+/// The one reconcile run that is the only body of these decisions,
+/// the step it answers with,
+/// the way into the runtime for one step,
+/// and the seam a task publishes its merge through.
+use crate::push::auto_push_reconcile_run::{
+    ReconcileStep,
+    Reconciling,
 };
 use crate::push::auto_push_single_flight::PushGit;
 /// The coordinator's Git,

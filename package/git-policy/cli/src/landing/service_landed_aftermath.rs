@@ -37,7 +37,7 @@ use crate::landing::held_commit_record::{
 /// The words a held commit ends with.
 use crate::landing::held_commit_words;
 /// The commit an amend makes when the branch moved under it.
-use crate::landing::service_amend_replayed::AmendedCommit;
+use crate::landing::service_amend_replayed_the_commit_made_again::AmendedCommit;
 /// What the branch shows once the service went silent.
 use crate::landing::service_branch_shows::the_silent_service_after_a_prepare;
 /// How to reach the service.

@@ -22,12 +22,12 @@ use super::{
     record_names_this_wrapper,
 };
 use crate::foundation::wrapper_names_old_and_new::PROGRAM;
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
 use std::path::{
     Path,
     PathBuf,

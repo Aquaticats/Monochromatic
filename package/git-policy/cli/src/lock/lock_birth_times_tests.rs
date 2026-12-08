@@ -26,7 +26,7 @@ use crate::lock::lock_birth_times::{
 };
 use crate::lock::stale_ref_lock_found::PidFile;
 use crate::lock::stale_ref_lock_judge::pid_file_standing;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
