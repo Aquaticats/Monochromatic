@@ -60,3 +60,5 @@ fn a_walk_queued_before_its_start_was_refused_never_deletes_data_written_after_t
         },
     );
 }
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;

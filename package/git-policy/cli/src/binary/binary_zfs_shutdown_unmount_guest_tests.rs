@@ -199,7 +199,7 @@ impl Holder {
         // The child is this test's to end, so it is started through the target's own owner and ended however the
         // assertions below go.
         let mut child: Child =
-            crate::test_process_owner::spawn_owned(&mut command).expect("the holding child starts");
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the holding child starts");
         // The child is ready once it has the file open, which it does before it
         // prints anything; a read of the pipe waits for the arm's own line so no
         // sleep guesses at it.

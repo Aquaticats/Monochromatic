@@ -449,3 +449,5 @@ fn the_durability_answer_decides_whether_a_file_is_flushed() {
 fn the_durability_switch_refuses_a_process_that_is_not_its_child() {
     crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
 }
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;

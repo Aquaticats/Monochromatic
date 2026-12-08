@@ -13,7 +13,7 @@ use super::commit::{
     wrapped_commit,
 };
 use crate::support_fixture_directories::fixture;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
 use crate::support_observation::{

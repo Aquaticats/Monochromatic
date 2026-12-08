@@ -51,7 +51,7 @@ use super::support_a_full_standard_error::{
     pending_bytes,
 };
 use crate::support_fixture_directories::fixture;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,

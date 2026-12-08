@@ -19,7 +19,7 @@ use crate::support_observation::{
     TIMED_OUT_SIGNAL,
     without_hint_fields,
 };
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use std::io::{
     BufRead,
     Read,

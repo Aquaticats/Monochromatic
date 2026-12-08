@@ -20,7 +20,6 @@ use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::{
     A_MOUNT_POINT,
     ANOTHER_FILESYSTEM,
 };
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_printed_command_and_its_words::{
     command_of,
     every_value,

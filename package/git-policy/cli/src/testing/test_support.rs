@@ -36,7 +36,7 @@ pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 /// ```ts
 /// export * from './disposable_test_folders';
 /// ```
-pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     QUIET_WINDOW,
     age,
@@ -51,7 +51,7 @@ pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_an
 
 /// The shared helpers,
 /// named here so every `crate::testing::test_support::name` path stays the same.
-pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::{
     FIXTURE_ROOT_VARIABLE,
     fixture_root,
     restore_owner_access,
@@ -72,7 +72,7 @@ pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_an
 /// export { whileTestLives } from './test_alive';
 /// ```
 #[cfg(unix)]
-pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
 
 /// What:
 ///  The owner of every helper process a control starts,
@@ -92,11 +92,10 @@ pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_an
 /// ```ts
 /// export { spawnOwned } from './test_process_owner';
 /// ```
-pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 
 /// The folder chooser and the runtime directory built to a length inside it,
 /// named here so every `crate::testing::test_support::name` path stays the same.
-pub(crate) use crate::testing::runtime_directory_folders::*;
+use crate::testing::runtime_directory_folders::*;
 
 /// What:
 ///  Shows each notice to a buffer and answers the words it wrote,
@@ -149,10 +148,10 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 
 #[cfg(unix)]
-pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 
 #[cfg(unix)]
-pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_inode::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_inode::{
     renew_inode,
     the_same_object,
 };
@@ -162,7 +161,7 @@ pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_an
 #[path = "fixture_notice_sinks.rs"]
 pub(crate) mod fixture_notice_sinks;
 
-pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::{
     STILL_WORKING_WINDOW,
     WAIT_LOOK_EVERY,
     WaitingFor,
@@ -174,7 +173,7 @@ pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_an
 
 /// The variables that isolate a fixture's Git children and name its cache place,
 /// re-exported here so every `crate::testing::test_support::isolated_overlay` path stays the same.
-pub(crate) use crate::testing::fixture_environment_naming_a_cache_place::*;
+use crate::testing::fixture_environment_naming_a_cache_place::*;
 
 /// What:
 ///  A transaction Git context running the real fixture Git with the isolating overlay.

@@ -258,11 +258,11 @@ fn public_interface_runs_a_policy_pass() {
         ("FORBIDDEN_STRINGS_CACHE_DIR", cache.as_os_str()),
     ];
     // The child's pass is this control's assertion, and its two cache variables must not come in from this process.
-    crate::child_test_process::passed(crate::child_test_process::ChildTest {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "public_interface_runs_a_policy_pass",
         environment: environment.as_slice(),
         cleared_environment: &["XDG_CACHE_HOME", "FORBIDDEN_STRINGS_RULES"],
-        ..crate::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
     std::fs::remove_dir_all(&root).expect("remove only the fixture");
 }

@@ -507,3 +507,7 @@ fn the_awaited_face_answers_what_the_synchronous_face_answers() {
     );
     remove(root.as_path());
 }
+use crate::testing::test_support::git_context;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;

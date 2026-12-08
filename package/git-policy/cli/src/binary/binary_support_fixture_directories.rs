@@ -23,11 +23,11 @@
 //! const fixture = await mkdtemp(...); await symlink(wrapper, join(fixture, "bin/git"));
 //! ```
 
-use crate::fixture_support_shared_by_both_test_targets::fixture_root;
-use crate::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
-use crate::fixture_support_shared_by_both_test_targets::made_fixture_folder;
-use crate::fixture_support_shared_by_both_test_targets::remove_the_fixture;
-use crate::fixture_support_shared_by_both_test_targets::run_fixture_root;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::made_fixture_folder;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::remove_the_fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::run_fixture_root;
 use crate::support_fixture_service::Fixture;
 use crate::support_program_names_and_time_bound::WRAPPER;
 use crate::support_resource_limits::ServiceLaunch;
@@ -49,18 +49,6 @@ use std::process::Command;
 /// ```ts
 /// export * from '../shared/fixture-support.ts';
 /// ```
-pub(crate) use crate::fixture_support_shared_by_both_test_targets::{
-    FIXTURE_ROOT_VARIABLE,
-    fixture_root,
-    forbid_core_dumps,
-    made_fixture_folder,
-    missing_fixture_root_report,
-    remove_patiently,
-    remove_the_fixture,
-    run_fixture_root,
-    settle_fixture,
-    system_temporary_directories,
-};
 
 /// What:
 ///  Read the fixture's wrapper once per test process,
@@ -165,7 +153,7 @@ pub fn fixture(name: &str) -> Fixture {
 /// if (!inAFixtureRootTakingAnyName('event_path::events_carry_the_exact_bytes_of_a_name_that_is_not_utf8')) return;
 /// ```
 pub fn in_a_fixture_root_taking_any_name(test: &str) -> bool {
-    return crate::fixture_root_taking_any_name::in_a_root_taking_any_name(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name::in_a_root_taking_any_name(
         fixture_root().as_path(),
         test,
     );
@@ -188,7 +176,7 @@ pub fn in_a_fixture_root_taking_any_name_within(
     test: &str,
     deadline: std::time::Duration,
 ) -> bool {
-    return crate::fixture_root_taking_any_name::in_a_root_taking_any_name_within(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name::in_a_root_taking_any_name_within(
         fixture_root().as_path(),
         test,
         deadline,
@@ -255,11 +243,11 @@ pub fn remove(fixture: &Fixture) {
 /// named here so the writer of a fixture's executable beside it owns the `tee` it starts,
 /// as every other helper this crate starts is owned,
 /// and the unit tests reach the same name through their `test_support`.
-pub(crate) use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 
-pub use fixture_executable::executable;
+use fixture_executable::executable;
 
-pub(crate) use text_without_the_paths_a_fixture_chose::without_the_paths;
+use text_without_the_paths_a_fixture_chose::without_the_paths;
 
 /// What:
 ///  The two files this crate names by their old place under `src/native/testing`,

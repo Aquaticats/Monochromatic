@@ -359,7 +359,7 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
         )
         .stderr(Stdio::from(open_stream));
     let carried: Held =
-        Held(crate::test_process_owner::spawn_owned(&mut open).expect("the service starts"));
+        Held(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut open).expect("the service starts"));
     // With the trigger set, the service's start reaches the socket as one datagram and never its own stream,
     //  so this arm reads what arrived there rather than a line.
     let began: Instant = Instant::now();
@@ -399,7 +399,7 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
         )
         .stderr(Stdio::from(closed_stream));
     let quiet: Held =
-        Held(crate::test_process_owner::spawn_owned(&mut closed).expect("the service starts"));
+        Held(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut closed).expect("the service starts"));
     let said: Vec<String> = until_the_log_says(closed_log.as_path(), STARTED);
     assert!(
         said.iter().any(|line| {
@@ -460,7 +460,7 @@ fn a_fixture_service_still_says_its_release_where_a_control_reads_it() {
         .arg(&name)
         .stderr(Stdio::from(stream));
     let started: Held =
-        Held(crate::test_process_owner::spawn_owned(&mut command).expect("the service starts"));
+        Held(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the service starts"));
     let lines: Vec<String> = until_the_log_says(log.as_path(), STARTED);
     assert!(
         lines.iter().any(|line| {

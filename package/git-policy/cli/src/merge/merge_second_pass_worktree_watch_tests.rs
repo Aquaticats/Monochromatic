@@ -902,3 +902,6 @@ fn the_answer_is_the_one_the_whole_file_parse_gives() {
     remove(parent.as_path());
     assert!(failures.is_empty(), "{failures:?}");
 }
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
