@@ -13,6 +13,16 @@ Design and decisions:
 [`doc/decision/rust-dependency-catalog.md`](../../../doc/decision/rust-dependency-catalog.md),
  [`doc/planning/cargo-shadow-update.md`](../../../doc/planning/cargo-shadow-update.md).
 
+## The C library the Linux archive needs
+
+The Linux archive of this tool is built on the Ubuntu 24.04 runner of its release job,
+so it is linked against glibc 2.39 and starts on a host with glibc 2.39 or newer,
+and no archive of it runs on a `musl` machine,
+because no build job of it names a `musl` target
+(`doc/decision/container-base-distro.md`,
+section "Shipped release binaries keep their glibc floor",
+which records `ldd --version` in `docker.io/library/ubuntu:24.04` printing glibc 2.39).
+
 ## Why it exists
 
 The catalog's `>=` ranges are raised by `catalog:tighten` and rendered into the manifests by `mise run sync:files`;
