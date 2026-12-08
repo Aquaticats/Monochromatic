@@ -449,6 +449,6 @@ export function braceListFrom({
   },);
   return {
     entries: read.entries,
-    end: comment.inAComment ? Math.max(read.end, limit,) : read.end,
+    end: read.end,
   };
 }
