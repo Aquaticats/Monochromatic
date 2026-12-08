@@ -364,18 +364,36 @@ async function makeFixture(): Promise<{
       + 'const B: &str = r#"\nmod a_raw_literal_tests;\n"#;\n'
       + 'const C: &str = "mod a_one_line_literal_tests;";\n',
   );
-  for (const name of ['a_multiline_literal_tests', 'a_raw_literal_tests', 'a_one_line_literal_tests',]) {
-    await writeFile(
-      join(
-        root.path,
-        'src',
-        'native',
-        'index_literal_folder',
-        `${name}.rs`,
-      ),
-      '// The sidecar a text literal of the index names.\n',
-    );
-  }
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_literal_folder',
+      'a_multiline_literal_tests.rs',
+    ),
+    '// The sidecar a text literal of the index names.\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_literal_folder',
+      'a_raw_literal_tests.rs',
+    ),
+    '// The sidecar a text literal of the index names.\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_literal_folder',
+      'a_one_line_literal_tests.rs',
+    ),
+    '// The sidecar a text literal of the index names.\n',
+  );
   await writeFile(
     join(
       root.path,
@@ -406,18 +424,26 @@ async function makeFixture(): Promise<{
     ),
     '//! The fixture\'s folder whose two modules each declare one sidecar.\n',
   );
-  for (const name of ['first_declaring_module', 'second_declaring_module',]) {
-    await writeFile(
-      join(
-        root.path,
-        'src',
-        'native',
-        'two_declarers_folder',
-        `${name}.rs`,
-      ),
-      '#[path = "declared_twice_tests.rs"]\nmod declared_twice_tests;\n',
-    );
-  }
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'two_declarers_folder',
+      'first_declaring_module.rs',
+    ),
+    '#[path = "declared_twice_tests.rs"]\nmod declared_twice_tests;\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'two_declarers_folder',
+      'second_declaring_module.rs',
+    ),
+    '#[path = "declared_twice_tests.rs"]\nmod declared_twice_tests;\n',
+  );
   await writeFile(
     join(
       root.path,

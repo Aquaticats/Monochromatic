@@ -615,30 +615,42 @@ function modLinesOfAnIndex({ text, }: {
   readonly insideABody: ReadonlySet<string>;
 } {
   /**
-   The names declared beside the index, and the names only a body of its text declares.
+   The names declared beside the index.
    */
   const declared = new Set<string>();
+  /**
+   The names only a body of the index's own text declares.
+   */
   const insideABody = new Set<string>();
   /**
-   How many braces the lines read so far have opened and not closed, which is 0 at the index's own level.
+   The index's code, one line at a time, which leaves every comment and every text literal out.
    */
-  let bracesOpen = 0;
-  for (const line of linesOf({ text: codeIn({ text, },), },)) {
-    /**
-     The line without its indentation, which is how a declaration is read here.
-     */
-    const trimmed: string = line.trim();
-    /**
-     The module's own name, when the line declares one.
-     */
-    const { name, } = moduleNameOf({ line: trimmed, },);
-    if (name !== undefined) {
-      if (bracesOpen === 0) declared.add(name,);
-      else insideABody.add(name,);
-    }
-    bracesOpen += bracesOpenedLessClosedBy({ line: trimmed, },);
-  }
-  return { declared, insideABody, };
+  const lines: readonly string[] = linesOf({ text: codeIn({ text, },), },);
+  lines.reduce(
+    function readAtItsLevel(
+      bracesOpen: number,
+      line: string,
+    ): number {
+      /**
+       The line without its indentation, which is how a declaration is read here.
+       */
+      const trimmed: string = line.trim();
+      /**
+       The module's own name, when the line declares one.
+       */
+      const { name, } = moduleNameOf({ line: trimmed, },);
+      if (name !== undefined) {
+        if (bracesOpen === 0) declared.add(name,);
+        else insideABody.add(name,);
+      }
+      return bracesOpen + bracesOpenedLessClosedBy({ line: trimmed, },);
+    },
+    0,
+  );
+  return {
+    declared,
+    insideABody,
+  };
 }
 
 /**
@@ -657,15 +669,14 @@ function bracesOpenedLessClosedBy({ line, }: {
   readonly line: string;
 },): number {
   /**
-   The braces the line opens and the braces it closes.
+   The runs the line's opening braces cut it into, one more than its opening braces.
    */
-  let opened = 0;
-  let closed = 0;
-  for (const character of line) {
-    if (character === '{') opened += 1;
-    if (character === '}') closed += 1;
-  }
-  return opened - closed;
+  const atOpeningBraces: readonly string[] = line.split('{',);
+  /**
+   The runs the line's closing braces cut it into, one more than its closing braces.
+   */
+  const atClosingBraces: readonly string[] = line.split('}',);
+  return atOpeningBraces.length - atClosingBraces.length;
 }
 
 /**
@@ -920,7 +931,12 @@ function declarationsOf({ declarers, }: {
    The declaring file of each name.
    */
   const declarations = new Map<string, string>();
-  for (const [name, declaring] of declarers) declarations.set(name, declaring.at(-1,) ?? '',);
+  for (const [name, declaring] of declarers) {
+    declarations.set(
+      name,
+      declaring.at(-1,) ?? '',
+    );
+  }
   return declarations;
 }
 
@@ -946,7 +962,7 @@ export async function readPathDeclarations({ crateRoot, }: {
   /**
    The declaring files' paths for each declared name, which every `#[path]` line of the tree gives.
    */
-  const declarers: Map<string, string[]> = new Map();
+  const declarers = new Map<string, string[]>();
   const allPaths: readonly string[] = await sourceTreeFiles({
     root: join(
       crateRoot,
@@ -978,7 +994,10 @@ export async function readPathDeclarations({ crateRoot, }: {
       const held: string[] = declarers.get(name,)
         ?? [];
       held.push(declaring,);
-      declarers.set(name, held,);
+      declarers.set(
+        name,
+        held,
+      );
     }
   }
   return declarers;
@@ -1030,24 +1049,13 @@ function subjectOf({ sidecar, files, declarations, }: {
     };
   }
   /**
-   The index of the sidecar's own folder, which is the one file whose `mod` line declares a file of that folder.
+   The sentence a `mod` line of the sidecar's folder index gives, when that index declares the sidecar beside it.
    */
-  const index = files.find(function isTheIndexOfThatFolder(candidate): boolean {
-    if (!isIndex({ module: candidate.module, },)) return false;
-    return dirname(candidate.path,) === dirname(sidecar.path,);
+  const byTheIndex = theIndexThatDeclaresIt({
+    files,
+    sidecar,
   },);
-  /**
-   The names that index declares beside it, and the names only a body of its text declares.
-   */
-  const declaredByTheIndex = index === undefined
-    ? { declared: new Set<string>(), insideABody: new Set<string>(), }
-    : modLinesOfAnIndex({ text: index.text, },);
-  if (index !== undefined && declaredByTheIndex.declared.has(sidecar.module,)) {
-    return {
-      module: index.module,
-      how: `its \`mod\` line in ${index.path}`,
-    };
-  }
+  if (byTheIndex !== undefined) return byTheIndex;
   /**
    The sidecar's own module name, which the name rule compares with the name of each module of its folder.
    */
@@ -1077,12 +1085,125 @@ function subjectOf({ sidecar, files, declarations, }: {
       how: `its name, which begins with ${named.module}`,
     };
   }
-  if (index !== undefined && declaredByTheIndex.insideABody.has(sidecar.module,)) {
-    return {
-      refusal: `'${sidecar.path}' is named by a \`mod\` line that stands inside a body of ${index.path}, which declares a file of that body and no file of the folder beside the index, so no line declares its subject`,
-    };
-  }
+  /**
+   The refusal for a sidecar whose only `mod` line stands inside a body of its folder's index, and nothing otherwise.
+   */
+  const fromABody = theBodyOfTheIndexThatNamesIt({
+    files,
+    sidecar,
+  },);
+  if (fromABody !== undefined) return fromABody;
   return undefined;
+}
+
+/**
+ The sentence that follows one sidecar's folder index, when a `mod` line at the index's own level declares the sidecar.
+
+ Only an index file's `mod` line names a file of its own folder, and only one that stands at the index's own level declares
+ a file beside it: one inside a body the index's own text opens names a file of that body, which
+ `theBodyOfTheIndexThatNamesIt` answers with its own refusal.
+
+ @param files - the files of the sidecar's folder
+
+ @param sidecar - the sidecar, whose folder's index is read
+
+ @returns the subject module and how the reading found it, and nothing when no index's own line declares the sidecar
+
+ @example
+ ```ts
+ const byTheIndex = theIndexThatDeclaresIt({ files, sidecar });
+ ```
+ */
+function theIndexThatDeclaresIt({
+  files,
+  sidecar,
+}: {
+  readonly files: readonly SourceFile[];
+  readonly sidecar: SourceFile;
+},): { readonly module: string; readonly how: string; } | undefined {
+  /**
+   The index of the sidecar's own folder, and none when the folder holds no index.
+   */
+  const index = theIndexOfTheFolder({
+    files,
+    sidecar,
+  },);
+  if (index === undefined) return undefined;
+  /**
+   The names that index declares beside it.
+   */
+  const { declared, } = modLinesOfAnIndex({ text: index.text, },);
+  if (!declared.has(sidecar.module,)) return undefined;
+  return {
+    module: index.module,
+    how: `its \`mod\` line in ${index.path}`,
+  };
+}
+
+/**
+ The refusal for one sidecar, when the only line of its folder's index that names it stands inside a body of that index.
+
+ @param files - the files of the sidecar's folder
+
+ @param sidecar - the sidecar, whose folder's index is read
+
+ @returns the refusal naming the sidecar, the index and the body, and nothing when no body of the index names it
+
+ @example
+ ```ts
+ const fromABody = theBodyOfTheIndexThatNamesIt({ files, sidecar });
+ ```
+ */
+function theBodyOfTheIndexThatNamesIt({
+  files,
+  sidecar,
+}: {
+  readonly files: readonly SourceFile[];
+  readonly sidecar: SourceFile;
+},): { readonly refusal: string; } | undefined {
+  /**
+   The index of the sidecar's own folder, and none when the folder holds no index.
+   */
+  const index = theIndexOfTheFolder({
+    files,
+    sidecar,
+  },);
+  if (index === undefined) return undefined;
+  /**
+   The names only a body of that index's text declares.
+   */
+  const { insideABody, } = modLinesOfAnIndex({ text: index.text, },);
+  if (!insideABody.has(sidecar.module,)) return undefined;
+  return {
+    refusal: `'${sidecar.path}' is named by a \`mod\` line that stands inside a body of ${index.path}, which declares a file of that body and no file of the folder beside the index, so no line declares its subject`,
+  };
+}
+
+/**
+ The index of one sidecar's own folder, and nothing when the folder holds none.
+
+ @param files - the files of the sidecar's folder
+
+ @param sidecar - the sidecar, whose folder's index is looked for
+
+ @returns the folder's index file, whose own name is `mod`
+
+ @example
+ ```ts
+ const index = theIndexOfTheFolder({ files, sidecar });
+ ```
+ */
+function theIndexOfTheFolder({
+  files,
+  sidecar,
+}: {
+  readonly files: readonly SourceFile[];
+  readonly sidecar: SourceFile;
+},): SourceFile | undefined {
+  return files.find(function isTheIndexOfThatFolder(candidate): boolean {
+    if (!isIndex({ module: candidate.module, },)) return false;
+    return dirname(candidate.path,) === dirname(sidecar.path,);
+  },);
 }
 
 /**
