@@ -3,6 +3,8 @@
 Unapproved and non-final.
 This page records what `mise run //package/git-policy/cli:split:loops` prints on `main`,
 and how its numbers differ from the approximate ones the coordinating session took by hand on 2026-12-07.
+The numbers are those of the tree `19a0da14b8`,
+which is the branch's tip after the last merge of `main` when this page was written.
 The owner declares completion.
 
 The command is the one the plan asks for
@@ -15,14 +17,13 @@ between the target folders the placement data gives those files,
 and between the groups of those folders,
 each use followed to the file that defines the item it names,
 and for every pair of target folders that use each other the uses of both directions and the word that ends it,
-`ROW` when moving the fewest files ends the pair and `CODE` when a loop between files does.
+`ROW` when moving the fewest files ends the pair and `CODE` when a change of code does.
 Its reading is `package/git-policy/cli/bin/the-crate-split-loops-from-the-tree.ts`,
 and its controls are `package/git-policy/cli/bin/the-crate-split-loops-from-the-tree.unit.test.ts`.
 
 ## What the command printed
 
-The whole output is kept as the run's log for the tree `ccc14929d0`,
-which is the branch's tip after the last merge of `main` when this page was written,
+The whole output is kept as the run's log for the tree `19a0da14b8`,
 and the numbers below are copied from it and from the `--json` file it wrote.
 
 - 4,565 source files read:
@@ -31,31 +32,37 @@ and the numbers below are copied from it and from the `--json` file it wrote.
 - 30,880 paths written by the release files,
   and 25,727 uses followed to the file that defines the item.
   Sixteen paths named only names of the file that writes them,
-  659 named a file no placement row covers,
+  1,255 named a file no placement row covers,
   and 42 named a file only tests compile.
-- 25,026 uses stand between two files the placement covers,
+- 24,430 uses stand between two files the placement covers,
   which is what the three graphs are built from.
+- 77 release files stand at a path no placement row covers,
+  and every one of them is a folder's old `mod.rs`,
+  which the plan replaces with an index file of the new folder rather than moving.
 - Loops between files:
   14 of two or more,
-  holding 70 of the 2,571 release files.
+  holding 116 of the 2,571 release files.
 - Loops between target folders:
   one,
-  holding 109 of the 125 folders the placement data gives the release files,
+  holding 110 of the 126 folders the placement data gives the release files,
   and that loop spans eight crates.
 - Loops between groups:
-  none printed,
-  because `package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`
-  does not stand on this tree yet,
-  and the command says so in a line of its own.
+  one,
+  holding 34 of the 40 groups the group data names,
+  read from `package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`.
+  One folder of the graph stands in no group of that data:
+  `cli`,
+  the crate's own root.
 - Pairs of target folders that use each other:
-  119,
-  of which `CODE` ends 53 and `ROW` ends 66.
-  All 53 of the `CODE` pairs end that way because a loop between files holds them,
+  123,
+  of which `CODE` ends 85 and `ROW` ends 38.
+  All 85 of the `CODE` pairs end that way because a loop between files holds them,
   and none because no set of files ends it without moving every file of one folder.
-- The 66 rows name 151 files in all,
-  of which 36 are a folder's single file to move.
+- The 38 rows name 104 files in all,
+  of which 20 are a folder's single file to move.
   The largest set moves 18 files,
-  and every one of the 66 leaves one of the pair's two directions with no use at all.
+  and every one of the 38 leaves one of the pair's two directions with no use at all,
+  the first direction for 15 of them.
 
 The command exits 1 on this tree,
 which is what it does while any loop of any kind stands.
@@ -85,11 +92,69 @@ which its lines and its data do not say:
 Each loop is named by its size and the uses that stand inside it,
 and then by its files.
 
-### Loop 1: 20 files and 102 uses
+### Loop 1: 53 files and 237 uses
+
+- `native/command/rule_linked_worktree_nested_repository_messages.rs`
+- `native/commit/commit_index_listings.rs`
+- `native/commit/commit_stop_reason.rs`
+- `native/commit/commit_timing.rs`
+- `native/commit/commit_transaction.rs`
+- `native/conflict/abort_recheck.rs`
+- `native/conflict/conflict_sides.rs`
+- `native/conflict/discarded_nested_repository.rs`
+- `native/conflict/discarded_prune.rs`
+- `native/conflict/discarded_report.rs`
+- `native/foundation/earlier_names_folded_into_current.rs`
+- `native/foundation/kept_names_in_the_git_directories.rs`
+- `native/landing/claim_time.rs`
+- `native/landing/earlier_service_journal_adopted.rs`
+- `native/landing/held_commit_replay.rs`
+- `native/landing/held_commit_settle.rs`
+- `native/landing/held_commit_settle_carrying_the_change.rs`
+- `native/landing/held_commit_settle_move.rs`
+- `native/landing/held_commit_settle_what_stands_in_the_way.rs`
+- `native/landing/held_commit_settle_what_the_move_owes.rs`
+- `native/landing/owed_index_update.rs`
+- `native/landing/push_record_waiting_for_its_programs.rs`
+- `native/landing/service_amend.rs`
+- `native/landing/service_amend_replayed.rs`
+- `native/landing/service_amend_replayed_the_commit_made_again.rs`
+- `native/landing/service_claim_renewal.rs`
+- `native/landing/service_commit_input_notes_and_embedded_commit.rs`
+- `native/landing/service_commit_stop_without_a_route.rs`
+- `native/landing/service_land_finish.rs`
+- `native/landing/service_land_finish_after_the_move.rs`
+- `native/landing/service_land_finish_branch_questions.rs`
+- `native/landing/service_land_finish_replay_gate.rs`
+- `native/landing/service_message.rs`
+- `native/landing/service_message_the_identity.rs`
+- `native/landing/service_message_what_a_commit_says.rs`
+- `native/landing/service_prepare_ready_shapes.rs`
+- `native/landing/service_replay_the_captured_change.rs`
+- `native/landing/service_work_acceptable_records_and_claims.rs`
+- `native/landing/work_item_claim_taking.rs`
+- `native/landing/work_item_holding.rs`
+- `native/landing/work_item_holding_the_verdicts_and_the_promotion.rs`
+- `native/landing/work_item_settling.rs`
+- `native/landing/work_item_state_directories_and_claim_names.rs`
+- `native/repo_read/repository_facts_git_provider.rs`
+- `native/running_every_check_in_order/the_built_in_policies/policy_linked_worktree.rs`
+- `native/running_every_check_in_order/the_built_in_policies/policy_linked_worktree_abort_carve_out.rs`
+- `native/running_every_check_in_order/the_built_in_policies/policy_linked_worktree_nested_repositories.rs`
+- `native/running_every_check_in_order/the_list_of_checks_every_commit_runs/the_list_of_shipped_checks.rs`
+- `native/service/service_journal.rs`
+- `native/service/service_journal_record_age.rs`
+- `native/service/service_journal_records_read_from_the_journal.rs`
+- `native/service/service_server_land_group_owed_pushes.rs`
+- `native/service/service_server_land_group_the_batches_left_open.rs`
+
+### Loop 2: 24 files and 116 uses
 
 - `native/config/config_snapshot.rs`
+- `native/config/invocation_config.rs`
 - `native/health/hooks_path_values.rs`
 - `native/health/traditional_hook_warning.rs`
+- `native/repo_read/git_metadata.rs`
 - `native/repo_read/repo_read_diff.rs`
 - `native/repo_read/repo_read_hook.rs`
 - `native/repo_read/repo_read_layout.rs`
@@ -105,22 +170,10 @@ and then by its files.
 - `native/repo_read/the_answers_about_the_index_and_the_working_tree.rs`
 - `native/repo_read/the_configuration_listing_and_a_remote_address.rs`
 - `native/repo_read/the_environment_and_config_a_content_answer_needs.rs`
+- `native/running_every_check_in_order/running_policies_and_settling_their_corrections/messages_as_json_lines.rs`
 - `native/transaction/transaction_git.rs`
 - `native/transaction/transaction_git_awaiting.rs`
-
-### Loop 2: 11 files and 28 uses
-
-- `native/foundation/earlier_names_folded_into_current.rs`
-- `native/foundation/kept_names_in_the_git_directories.rs`
-- `native/landing/earlier_service_journal_adopted.rs`
-- `native/landing/held_commit_settle.rs`
-- `native/landing/held_commit_settle_move.rs`
-- `native/landing/held_commit_settle_what_stands_in_the_way.rs`
-- `native/landing/held_commit_settle_what_the_move_owes.rs`
-- `native/landing/service_land_finish.rs`
-- `native/landing/service_work_acceptable_records_and_claims.rs`
-- `native/service/service_server_land_group_owed_pushes.rs`
-- `native/service/service_server_land_group_the_batches_left_open.rs`
+- `native/worktree/worktree_identity.rs`
 
 ### Loop 3: 7 files and 16 uses
 
@@ -186,6 +239,56 @@ The four loops after these hold two files each:
 - `native/worktree_clone_mount/slot_identity_store_publication.rs` with
   `native/worktree_clone_mount/slot_identity_store_publication_one_winner.rs`.
 
+## The loop between groups
+
+One loop holds 34 of the 40 groups the group data names:
+each of those 34 reaches every other through the uses between its folders,
+so no order of them puts the uses one way,
+which is what the owner's "One level of groups" meets when the folders move.
+
+- `a_hidden_copy_of_git_data_for_preparing_commits`
+- `asking_the_commit_service_to_save_a_commit`
+- `combining_two_versions_of_the_same_file`
+- `converting_the_main_checkout`
+- `extra_working_folders_for_one_project`
+- `fix_packages_after_copying_a_folder`
+- `linux_file_and_disk_calls`
+- `making_and_mounting_a_worktree_clone`
+- `merging_without_touching_your_files`
+- `names_kept_from_the_earlier_release`
+- `parallel_work_within_a_budget`
+- `pushing_after_a_commit_and_pushing_by_hand`
+- `reading_what_a_commit_would_save`
+- `reading_what_git_saved_on_disk`
+- `removing_a_worktree_clone_and_settling_what_it_leaves`
+- `reviewing_landed_commits_against_standards`
+- `rules_about_what_a_command_may_do`
+- `running_every_check_in_order`
+- `running_git_push_until_it_ends_or_stalls`
+- `running_the_real_git_program`
+- `saving_copies_of_what_a_command_would_throw_away`
+- `starting_and_watching_programs`
+- `the_background_commit_helper`
+- `the_commit_command`
+- `the_doctor_report_of_your_setup`
+- `the_link_between_a_worktree_and_its_git_registration`
+- `the_parts_that_run_as_root_and_the_scans_they_make`
+- `understanding_the_git_command_you_typed`
+- `uploading_large_files`
+- `waiting_your_turn_to_change_git_files`
+- `waits_logs_names_and_checksums_used_everywhere`
+- `what_happens_when_you_type_a_command`
+- `what_the_wrapper_and_the_commit_helper_say_to_each_other`
+- `your_settings_for_this_wrapper`
+
+The six groups the data names that the loop leaves out are these:
+`dependent_version_bump_check`,
+`disposable_test_folders`,
+`relaying_what_git_writes_while_a_typed_command_runs`,
+`the_fixtures_and_controls_a_test_of_the_built_program_uses`,
+`the_programs_a_machine_start_runs_and_the_dataset_it_reads`,
+and `the_real_git_and_the_stand_ins_a_control_starts`.
+
 ## How these numbers differ from the session's approximate ones, and why
 
 The session measured two numbers by hand on 2026-12-07:
@@ -201,27 +304,15 @@ and do not follow the entries of a brace list"
 (`package/git-policy/cli/doc/the-folder-loop-that-split-round-9-must-break-and-the-missing-group-level-measured-2026-12-07.md`,
 "What the coordinating session did with this report").
 
-The command reads 20 files for the largest loop,
-and 66 of 119 pairs a row can end.
-The session's own scripts were run again on the same tree,
-`759019b806`,
-to say which reading each number came from.
-Their output is kept as this run's log for those scripts,
-and it gives:
-
-- the largest loop between files:
-  852 files before the script's re-export step,
-  and 84 files after it.
-- the mutual pairs of target folders:
-  61 before that step,
-  of which 28 are ended by a row,
-  and 62 after it,
-  of which 52 are ended by a row.
-- 2,606 files outside tests and 89 target folders,
-  against the command's 2,571 release files and 125 folders.
-
-So the session's 281 sits between the two arms of its own script,
-and its "49 of 63" matches the arm that follows re-exports (52 of 62 today).
+The command reads 53 files for the largest loop,
+and 38 of 123 mutual pairs a row can end.
+The session's own scripts were run again on the tree `759019b806`,
+which was this branch's tip before `main` moved,
+and they gave the largest loop as 852 files before their re-export step and 84 after it,
+and the mutual pairs as 61 before that step and 62 after it,
+of which 28 and 52 are ended by a row.
+So the session's 281 sat between the two arms of its own script,
+and its "49 of 63" matched the arm that follows re-exports.
 Four differences explain the rest,
 and each is measured by a line of that output.
 
@@ -240,15 +331,14 @@ and each is measured by a line of that output.
 - A brace list is one use per entry in the command and one path in the session's scan,
   which is where most of those 21,850 uses came from.
 - What counts as a test file.
-  The session's scan keeps 2,606 files by a name heuristic,
+  The session's scan kept 2,606 files by a name heuristic,
   while the build compiles 2,571 in release:
   the command reads the crate's own `mod` tree and the `cfg` gates on it,
   so a test-only support file a release file names is counted apart rather than as a release file.
 - Where a file's placement comes from.
-  The session's scan reads the plan's file-by-file page and places 4,001 of 4,564 files,
+  The session's scan read the plan's file-by-file page and placed 4,001 of 4,564 files,
   while the command reads the placement data through the same reading the crate split's rounds use,
-  which places every release file except 65 old folder index files,
-  and those it names in a line of its own.
+  which places every release file except the old folder index files and the files the move's own renames leave behind.
 
 ## The uses the command could not follow, by kind
 
@@ -276,39 +366,36 @@ printed with their count rather than dropped:
 
 ## What a row and a code change cost, as the command divides them
 
-- `CODE` ends 53 pairs.
+- `CODE` ends 85 pairs.
   Each names the loop between files that holds two of the pair's files,
-  and the largest such loop is the 20-file one above,
-  which alone holds files of 5 pairs.
-- `ROW` ends 66 pairs,
-  and the files named for them are 151 in all:
-  36 pairs move a folder's single file,
-  13 move two,
-  8 move three,
-  2 move four,
+  and the largest such loop is the 53-file one above.
+- `ROW` ends 38 pairs,
+  and the files named for them are 104 in all:
+  20 pairs move a folder's single file,
+  7 move two,
+  3 move three,
+  one moves four,
   2 move five,
   3 move six,
   one moves 11 and one moves 18.
-  The five that move most are
+  The four that move most are
   `cli/copying_ignored_files_around_one_git_command` with `cli/copying_ignored_files_into_a_stage` (18 files),
   `cli/merging_without_touching_your_files` with `cli/recovering_a_merge_that_was_cut_short` (11),
-  `cli/converting_a_linked_worktree` with `cli/converting_the_main_checkout` (6),
   `cli/repairs_the_service_runs_for_a_new_worktree` with
   `fix-packages-after-copying-a-folder/repairing_installed_packages` (6),
   and the two folders of `starting-and-watching-programs` (6).
 - A row's own line ends with the uses of each direction once the named files have moved,
-  and one of those two counts is zero for every one of the 66.
-  For 26 of them the first direction is the one that empties.
+  and one of those two counts is zero for every one of the 38.
+  For 15 of them the first direction is the one that empties.
   A pair's set is the smaller of the two orientations the cut is run in,
   because which direction a cut empties depends on which folder it reads as the first.
 
 ## What this reading does not prove
 
-- The group level is untested on the real tree,
-  because the data it reads
-  (`package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`)
-  is written by the round beside this one and did not stand when this page was written.
-  What the command does with it is held by two cases of its unit file:
+- The group loop is read from the group data as it stands,
+  and that data is unapproved and non-final:
+  a shelf the session changes changes the loop.
+  What the command does with the data is held by two cases of its unit file,
   one where the file stands and its loops are read,
   and one where it does not and the command says so.
 - A use written inside a macro body is read as the path its text writes,

@@ -3,9 +3,14 @@
  each target folder the round beside this one writes as data.
 
  A folder is written `crate/folder`, which is how the placement data writes a target, and the crate's own root folder is
- the crate's name alone. The group data is read tolerantly, because the file did not stand when this reading was written:
- a member naming a folder takes a group as its text, or as the text of its own `group` member, and a member that holds only
- such members is read one level deeper.
+ the crate's name alone.
+
+ The group data names each target folder under `target_folders`, and the shelf that folder stands under is its `stands_under`
+ member. A folder of a lifted library stands under the library's own name, which is the library standing alone rather than a
+ shelf, and it is read as a group all the same: what the reading needs is which group each folder stands under, and a
+ library is one. A file written in another shape is read too, which the unit file's fixture is: a member naming a folder
+ takes a group as its text, or as the text of a member named `group`, `the group` or `in the group`, and a member holding
+ only such members is read one level deeper.
 
  @module
  */
@@ -20,6 +25,16 @@ const GROUP_MEMBER_NAMES: ReadonlySet<string> = new Set([
   'the group',
   'in the group',
 ]);
+
+/**
+ The member of the group data that holds each target folder.
+ */
+const TARGET_FOLDERS_MEMBER = 'target_folders';
+
+/**
+ The member of one target folder that names the shelf it stands under.
+ */
+const THE_SHELF_MEMBER = 'stands_under';
 
 /**
  The folder of one file after the move, written `crate/folder`, and just the crate's name for its root folder.
@@ -96,6 +111,30 @@ export function groupsIn({ written, }: {
      The groups found so far.
      */
     const groups = new Map<string, string>();
+    /**
+     The target folders the data names, when it names them under the member this reading knows.
+     */
+    const targetFolders = membersOf({ value: written, },)
+      .find(function isTheMap(entry) {
+        return entry[0] === TARGET_FOLDERS_MEMBER;
+      },);
+    if (targetFolders !== undefined) {
+      for (const [folder, row] of membersOf({ value: targetFolders[1], },)) {
+        /**
+         The shelf this folder stands under, when its row names one.
+         */
+        const shelf = membersOf({ value: row, },)
+          .find(function isTheShelf(entry) {
+            return entry[0] === THE_SHELF_MEMBER;
+          },);
+        if ((shelf !== undefined) && ((typeof shelf[1]) === 'string'))
+          groups.set(
+            folder,
+            shelf[1],
+          );
+      }
+      return groups;
+    }
     /**
      The values still to read, which grows as a nested member is met.
      */
