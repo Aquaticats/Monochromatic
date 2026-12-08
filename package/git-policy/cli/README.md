@@ -9192,11 +9192,14 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   and reads the listing again before it says nothing of the prefix is left.
   The call's last line is the one a round acts on,
   and every way out of a destroy prints one:
-  nothing of the prefix stands, after a listing that named none;
-  the machines that still stand, each with the command that ends it;
-  that the listing could not be read, so nothing is known and the same call is run again;
-  or, where a step failed on a machine the listing read after it no longer names,
-  that the machine is gone and its failure is no reason to run the call again.
+  nothing of the prefix stands,
+  and only a listing that named none may say so;
+  the machines that still stand,
+  each with the command that ends it;
+  that the listing could not be read,
+  so nothing is known and the same call is run again;
+  or that a step failed on a machine the listing no longer names,
+  in which case that machine is gone and its failure is no reason to run the call again.
   The guide's section on one round's rented machine,
   in `doc/how-to-write-this-packages-code-and-tests.md`,
   is the order a round types them in

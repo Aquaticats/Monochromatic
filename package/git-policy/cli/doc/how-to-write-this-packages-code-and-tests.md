@@ -2799,7 +2799,9 @@ so no round edits this package to name its machines,
 and two rounds never disagree about which prefix `main` holds.
 A call that gives no prefix is refused before any machine is made,
 with a sentence that says what to give,
-a word that is not those two letters, with the hyphen after them if the call gives one, is refused the same way,
+a word that is not those two letters,
+with the hyphen after them if the call gives one,
+is refused the same way,
 because a longer word bounds no machine while the destroy ends every machine of the two letters and the hyphen,
 and a name outside the prefix the call gave is refused too.
 The word is `mvm`'s own for a listing,
@@ -2813,7 +2815,8 @@ and reads the listing again before it says nothing of the prefix is left,
 so a gate round that typed two names leaves neither behind.
 Its last line is the one a round acts on,
 and a step that failed on a machine the listing read after it no longer names is said as what it is:
-the machine is gone, and its failure is no reason to run the call again.
+the machine is gone,
+and its failure is no reason to run the call again.
 
 `checks <machine>` is a round's first call on a fresh machine as well as a call on a machine a gate has run on:
 the checks' script lays the pushed tree down itself,

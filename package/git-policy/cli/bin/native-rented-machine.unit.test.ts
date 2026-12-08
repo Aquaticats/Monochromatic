@@ -145,12 +145,132 @@ const THE_ROUNDS_PREFIX = 'zh-';
 const SAMPLE_MACHINE = 'sample-r1';
 
 /**
- The shape of a machine's name as a page shows it: the part the round names, then the counter a call adds.
+ The characters a machine's name is written with in a page: the letters and digits of a name, the hyphen of the round's
+ prefix and of the counter before it, the underscore a word of a page may carry, and the angle brackets a page writes a
+ placeholder in.
 
- A page's prose, its fenced examples and its module doc stand in the same text, so this shape is the whole of the matching
- rule, and a word of another shape says nothing about a machine.
+ A page's prose, its fenced examples and its module doc stand in the same text, so a name is read as the run of these
+ characters around it, which ends at a space, a quote, a comma, a colon, a slash or an equals sign.
  */
-const A_MACHINE_NAME_IN_A_PAGE = /[A-Za-z0-9_<>]+-r[0-9]+/g;
+const A_MACHINE_NAME_CHARACTERS = new Set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_<>-',);
+
+/**
+ The two characters a machine's name carries before the counter a call adds: the hyphen and the `r` of `-r1`.
+
+ A word is a machine's name when it ends those two characters and a counter, which is what `mvm` writes for every machine
+ of a round (`package/mvm/cli/src/machines-of-round.ts`).
+ */
+const A_MACHINE_COUNTER_START = '-r';
+
+/**
+ The digit a machine's counter begins at.
+ */
+const COUNTER_FIRST_DIGIT = '0';
+
+/**
+ The digit a machine's counter ends at.
+ */
+const COUNTER_LAST_DIGIT = '9';
+
+/**
+ Whether one character is a decimal digit.
+
+ @param character - the character to judge, which is empty text where a word holds none at that place
+
+ @returns whether that character is a digit
+
+ @example
+ ```ts
+ isADigit({ character: '1' }); // true
+ isADigit({ character: 'r' }); // false
+ ```
+ */
+function isADigit({ character, }: { readonly character: string; },): boolean {
+  return (character >= COUNTER_FIRST_DIGIT) && (character <= COUNTER_LAST_DIGIT);
+}
+
+/**
+ The word a page shows a machine by, as the run of name characters around it.
+
+ @param word - one run of a page's name characters
+
+ @returns whether that run ends the hyphen, the `r` and the counter of a machine's name
+
+ @example
+ ```ts
+ carriesAMachineCounter({ word: 'sample-r1' }); // true
+ carriesAMachineCounter({ word: 'sample' }); // false
+ ```
+ */
+function carriesAMachineCounter({ word, }: { readonly word: string; },): boolean {
+  /**
+   The word's characters from its end back to its start, which is the order the counter is read in.
+   */
+  const fromTheEnd = Array.from(word,).toReversed();
+  /**
+   How many digits stand at the word's end, which is the counter's own length.
+   */
+  const counterLength = fromTheEnd.findIndex(function notADigit(character: string,): boolean {
+    return !isADigit({ character, },);
+  },);
+  /**
+   Whether every character of the word is a digit, where {@link counterLength} found no other character at all.
+   */
+  const allDigits = counterLength === (-1);
+  if (allDigits)
+    return false;
+  if (counterLength === 0)
+    return false;
+  /**
+   Where the counter starts, which is what the two characters before it are read from.
+   */
+  const counterStart = word.length - counterLength;
+  return word.slice(counterStart - A_MACHINE_COUNTER_START.length, counterStart,) === A_MACHINE_COUNTER_START;
+}
+
+/**
+ Every word of one page that is shaped as a machine's name.
+
+ The page is scanned once, from left to right, and each run of name characters is judged where it ends: no pattern is
+ matched against the whole text, so a page of any length costs one pass.
+
+ @param text - what one page holds
+
+ @returns the words shaped as machine names, in the order the page shows them
+
+ @example
+ ```ts
+ machineNamesInAPage({ text: "mise run ... -- --prefix sample destroy sample-r1" }); // ['sample-r1']
+ ```
+ */
+function machineNamesInAPage({ text, }: { readonly text: string; },): readonly string[] {
+  /**
+   The names the page shows.
+   */
+  const names: string[] = [];
+  // The scan stands at the character it reads next, and each iteration reads one run of name characters and moves past
+  // it: the loop's own binding keeps the position out of this function's root, where a `let` would reach every statement
+  // after it.
+  for (let index = 0; index < text.length;) {
+    if (!A_MACHINE_NAME_CHARACTERS.has(text.charAt(index,),)) {
+      index += 1;
+      continue;
+    }
+    /**
+     Where the run of name characters starts, which is where this iteration's word is read from.
+     */
+    const start = index;
+    while ((index < text.length) && A_MACHINE_NAME_CHARACTERS.has(text.charAt(index,),))
+      index += 1;
+    /**
+     The run of name characters itself.
+     */
+    const word = text.slice(start, index,);
+    if (carriesAMachineCounter({ word, },))
+      names.push(word,);
+  }
+  return names;
+}
 
 /**
  The pages that show a person a command line of a rented machine: this package's README, the guide to its code and its
@@ -1797,34 +1917,36 @@ await describe({
           name: 'are refused by the tool\'s own prefix check, so a pasted example reaches no provider',
           fn: async () => {
             /**
-             The names the pages of this package show, each of which a person could paste into a command line.
+             What each page of this package holds, read in one go so no page waits on the one before it.
              */
-            const shown = new Set<string>();
-            for (const page of PAGES_A_PERSON_TYPES_FROM) {
-              /**
-               What one page holds.
-               */
-              const text = await readFile(
+            const texts = await Promise.all(PAGES_A_PERSON_TYPES_FROM.map(function readOnePage(page: string,): Promise<string> {
+              return readFile(
                 join(
                   REPOSITORY_ROOT,
                   page,
                 ),
                 'utf8',
               );
-              /**
-               The machine names that page shows, which the extraction itself has to find for this case to say anything.
-               */
-              const namesOfPage = [...text.matchAll(A_MACHINE_NAME_IN_A_PAGE),].map(function nameOf(match: RegExpMatchArray,): string {
-                return match[0];
-              },);
+            },),);
+            /**
+             The names the pages of this package show, each of which a person could paste into a command line.
+             */
+            const shown = new Set<string>();
+            /**
+             What each page's own extraction found, which every page reads against its own text below.
+             */
+            const namesOfEachPage = texts.map(function namesOfPage(text: string,): readonly string[] {
+              return machineNamesInAPage({ text, },);
+            },);
+            namesOfEachPage.forEach(function collect(namesOfPage: readonly string[],): void {
               // A page whose extraction found nothing would pass the check below by saying nothing, so every page has to
               // show the sample its command lines use.
               expect(namesOfPage,).toContain(SAMPLE_MACHINE,);
               for (const name of namesOfPage)
                 shown.add(name);
-            }
+            },);
             // The one name the pages show is the sample, and no page keeps an older example beside it.
-            expect([...shown,].sort(),).toEqual([SAMPLE_MACHINE,],);
+            expect([...shown,].toSorted(),).toEqual([SAMPLE_MACHINE,],);
             /**
              The names the tool's own check would let reach a provider, which have to be none of them.
              */
@@ -1833,7 +1955,9 @@ await describe({
                 prefixOfTheMachinesName({ name, },);
                 return true;
               }
-              catch {
+              catch (error) {
+                // The refusal the check throws is the answer this case wants, and any other error is no refusal at all.
+                expect(error,).toBeInstanceOf(RentedMachineError,);
                 return false;
               }
             },);
