@@ -32,7 +32,6 @@ use super::support::{
     SERVICE_WORK_PATIENCE,
     bounded,
     link_real_git,
-    settle_service_work,
     wrapped,
 };
 use super::worktree_snapshot::{
@@ -52,6 +51,7 @@ use crate::support_observation::{
     observe,
     observe_without_waiting_for_the_after_commit_work,
 };
+use crate::support_observation_waiting_for_the_after_commit_work::settle_service_work;
 use crate::support_package_filling::{
     a_filling_that_did_not_run_to_its_end,
     end_the_fills_clean,

@@ -26,7 +26,6 @@ use super::commit::{
 };
 use super::support::{
     bounded_for,
-    start_fixture_service,
     wrapper_first_path,
 };
 /// The full pipe nobody drains,
@@ -47,6 +46,7 @@ use crate::support_fixture_service::{
     Fixture,
     FixtureService,
 };
+use crate::support_fixture_service_start::start_fixture_service;
 use crate::support_observation::{
     Observed,
     observe,

@@ -33,7 +33,6 @@ use super::supervisor_proc::{
 };
 use super::support::{
     hermetic,
-    service_runtime,
     wrapper_first_path,
 };
 use crate::supervisor_judge::Judge;
@@ -42,6 +41,7 @@ use crate::supervisor_limits::{
     Reason,
 };
 use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::service_runtime;
 use crate::support_native_git_command::read_from_start;
 use crate::support_resource_limits::ServiceLaunch;
 use crate::test_process_owner::spawn_owned;

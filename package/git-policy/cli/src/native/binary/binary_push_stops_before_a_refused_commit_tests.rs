@@ -23,12 +23,12 @@
 //! ```
 
 use super::commit::remove_settled;
-use super::support::start_fixture_service;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::{
     Fixture,
     FixtureService,
 };
+use crate::support_fixture_service_start::start_fixture_service;
 use crate::support_native_git_command::direct;
 use crate::support_observation::{
     Observed,

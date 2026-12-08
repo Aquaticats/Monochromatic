@@ -22,9 +22,6 @@
 
 use super::support::{
     hermetic,
-    service_command,
-    service_executable,
-    short_runtime_directory,
     wrapped,
 };
 use crate::support_fixture_directories::{
@@ -35,6 +32,11 @@ use crate::support_fixture_service::Fixture;
 use crate::support_fixture_service_log::{
     kept_stderr_pipe,
     service_log,
+};
+use crate::support_fixture_service_start::{
+    service_command,
+    service_executable,
+    short_runtime_directory,
 };
 use crate::support_running_a_command_and_reading_the_answer::repository;
 use crate::test_process_owner::spawn_owned;

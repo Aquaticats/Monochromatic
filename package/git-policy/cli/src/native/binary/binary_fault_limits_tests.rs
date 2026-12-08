@@ -595,7 +595,7 @@ fn start_service_under(
         START_COUNTER.fetch_add(1, Ordering::SeqCst)
     );
     let journal: PathBuf = directory.join(name.as_str());
-    let mut command: Command = super::support::service_command();
+    let mut command: Command = crate::support_fixture_service_start::service_command();
     command
         .args(["--journal"])
         .arg(&journal)
@@ -967,7 +967,7 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
     // The service starts first and meets the limit while it serves: a service that cannot start a thread at all has nothing to
     //  answer with, and the manager reports it as a failed unit. `service_runtime` starts it and hands it back only once it
     //  has answered a client's greeting, which is the order the limit is lowered after.
-    super::support::service_runtime(&fixture);
+    crate::support_fixture_service_start::service_runtime(&fixture);
     let services: Vec<u32> = fixture
         .service
         .lock()
@@ -1037,7 +1037,7 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
 fn a_failure_carries_what_the_fixture_service_logged() {
     let fixture: Fixture = fixture("service-log");
     let repo: PathBuf = staged_repository(&fixture, "repo");
-    let _runtime: Option<PathBuf> = super::support::service_runtime(&fixture);
+    let _runtime: Option<PathBuf> = crate::support_fixture_service_start::service_runtime(&fixture);
     end_the_pressure(&fixture);
     assert!(
         crate::support_fixture_service::settle_the_service_log(
@@ -1085,7 +1085,8 @@ const TWO_WAITS: usize = 2;
 #[test]
 fn a_wait_that_gives_up_leaves_the_copy_it_did_not_see_end_to_be_waited_for() {
     let fixture: Fixture = fixture("log-copies-held-open");
-    let service: FixtureService = super::support::start_fixture_service(&fixture);
+    let service: FixtureService =
+        crate::support_fixture_service_start::start_fixture_service(&fixture);
     // The test keeps the writing end: nothing but this test can close it.
     let (kept_open, when_the_copy_ends): (std::os::fd::OwnedFd, std::sync::mpsc::Receiver<()>) =
         crate::support_fixture_service_log::kept_stderr_pipe(fixture.root.as_path())
@@ -1142,7 +1143,8 @@ fn a_wait_that_gives_up_leaves_the_copy_it_did_not_see_end_to_be_waited_for() {
 #[test]
 fn two_waits_on_one_fixture_never_answer_that_a_running_copy_ended() {
     let fixture: Fixture = fixture("log-copies-two-waits");
-    let service: FixtureService = super::support::start_fixture_service(&fixture);
+    let service: FixtureService =
+        crate::support_fixture_service_start::start_fixture_service(&fixture);
     let (kept_open, when_the_copy_ends): (std::os::fd::OwnedFd, std::sync::mpsc::Receiver<()>) =
         crate::support_fixture_service_log::kept_stderr_pipe(fixture.root.as_path())
             .expect("a pipe whose copy the test holds open");
@@ -1351,7 +1353,7 @@ fn run_case_lowered(
     let repo: PathBuf = staged_repository(&fixture, "repo");
     // The service starts first and meets the limit while it serves: a limit set before it starts moves the instant it ends
     //  with the size of the build (it aborts before it listens when the limit falls within a signal stack of its mapped size).
-    super::support::service_runtime(&fixture);
+    crate::support_fixture_service_start::service_runtime(&fixture);
     let services: Vec<u32> = fixture
         .service
         .lock()

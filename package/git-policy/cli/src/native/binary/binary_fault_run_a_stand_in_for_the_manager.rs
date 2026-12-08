@@ -19,9 +19,9 @@
 //! withTheFixturesManager(commit, runtime); // the manager's program is the fixture's own
 //! ```
 
-use super::support::restart_ended_services;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::restart_ended_services;
 use std::ffi::{
     OsStr,
     OsString,

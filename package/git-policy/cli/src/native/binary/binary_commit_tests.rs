@@ -316,7 +316,9 @@ fn the_maintenance_a_landing_hands_to_the_service_runs_once_the_work_settled() {
         &["commit", "--message=second", "a.txt"],
     );
     assert_eq!(landed.code, Some(0), "{}", stderr_of(&landed));
-    super::support::settle_service_work(repo.as_path());
+    crate::support_observation_waiting_for_the_after_commit_work::settle_service_work(
+        repo.as_path(),
+    );
     let counts: String = git_text(&fixture, repo.as_path(), &["count-objects", "-v"]);
     assert!(
         counts.contains("count: 0\n"),

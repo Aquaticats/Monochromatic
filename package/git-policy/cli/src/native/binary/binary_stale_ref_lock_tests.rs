@@ -307,7 +307,7 @@ fn hold_transaction_through_the_wrapper(
         &stage.fixture,
         super::support::wrapper_first_path(&stage.fixture).as_os_str(),
     );
-    if let Some(runtime) = super::support::service_runtime(&stage.fixture) {
+    if let Some(runtime) = crate::support_fixture_service_start::service_runtime(&stage.fixture) {
         command.env("XDG_RUNTIME_DIR", runtime);
     }
     command

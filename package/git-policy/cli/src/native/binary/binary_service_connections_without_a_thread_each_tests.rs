@@ -65,13 +65,13 @@ fn start(
     name: &str,
 ) -> Held {
     let child: Child = spawn_owned(
-        super::support::service_command()
+        crate::support_fixture_service_start::service_command()
             .args(["--journal"])
             .arg(fixture.root.join("journal"))
             .args(["--abstract", name])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+            .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to()),
     )
     .expect("the service starts");
     let began: Instant = Instant::now();

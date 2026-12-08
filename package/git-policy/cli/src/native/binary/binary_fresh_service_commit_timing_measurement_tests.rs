@@ -26,7 +26,6 @@
 use super::service_landing_selection::base_repository;
 use super::support::{
     bounded_for,
-    restart_ended_services,
     wrapper_first_path,
 };
 use crate::support_fixture_directories::fixture;
@@ -37,6 +36,7 @@ use crate::support_fixture_service::{
     wait_for_the_service_to_end,
 };
 use crate::support_fixture_service_log::SERVICE_LOG_FILE;
+use crate::support_fixture_service_start::restart_ended_services;
 use crate::support_observation::observe;
 use git_policy_cli::commit::commit_timing::TIMING_FILE;
 use git_policy_cli::config::config_file::CONFIG_FILE_NAME;

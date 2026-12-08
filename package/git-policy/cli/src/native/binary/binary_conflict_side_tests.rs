@@ -567,7 +567,7 @@ fn run_advice(
     super::support::hermetic(&mut shell, fixture, path.as_os_str());
     // `hermetic` starts every command in the fixture root; the person runs these in the worktree.
     shell.current_dir(directory);
-    if let Some(runtime) = super::support::service_runtime(fixture) {
+    if let Some(runtime) = crate::support_fixture_service_start::service_runtime(fixture) {
         shell.env("XDG_RUNTIME_DIR", runtime);
     }
     return crate::support_observation::observe(&mut shell, b"");

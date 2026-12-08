@@ -517,7 +517,7 @@ fn a_merge_killed_while_its_checkout_stalled(
         fixture,
         wrapper_first_path(fixture).as_os_str(),
     );
-    if let Some(runtime) = super::support::service_runtime(fixture) {
+    if let Some(runtime) = crate::support_fixture_service_start::service_runtime(fixture) {
         command.env("XDG_RUNTIME_DIR", runtime);
     }
     command

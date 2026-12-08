@@ -1168,7 +1168,8 @@ fn wait_with_moves(
         *held.borrow_mut() = &[];
     });
     let seen: bool = A_READ_SAW_THE_RECORD.with(std::cell::Cell::get);
-    let listing: String = crate::support::work_listing(work.as_path());
+    let listing: String =
+        crate::support_observation_waiting_for_the_after_commit_work::work_listing(work.as_path());
     // The control's own sentence comes first, so a red says what the wait missed rather than only that it returned;
     // the settle check after it says the wait did end, which a wait that never returned would otherwise hide.
     assert!(

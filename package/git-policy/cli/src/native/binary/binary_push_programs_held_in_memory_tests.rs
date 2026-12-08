@@ -459,7 +459,9 @@ fn a_commit_and_a_typed_push_write_neither_command_line_anywhere() {
     let commit_oid: String = head_of(&world);
     wait_until("the service settles the commit's push record", &|| {
         let listing: String =
-            super::support::work_listing(work_directory(git_dir(&world).as_path()).as_path());
+            crate::support_observation_waiting_for_the_after_commit_work::work_listing(
+                work_directory(git_dir(&world).as_path()).as_path(),
+            );
         return listing.contains("push-")
             && listing.contains("pending=[]")
             && listing.contains("claimed=[]");

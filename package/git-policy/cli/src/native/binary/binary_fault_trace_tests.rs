@@ -64,7 +64,6 @@ use super::strace::{
 };
 use super::support::{
     hermetic,
-    service_runtime,
     wrapper_first_path,
 };
 use crate::fault_run_a_stand_in_for_the_manager::{
@@ -77,6 +76,7 @@ use crate::fixture_support_shared_by_both_test_targets::fixture_root;
 use crate::support_btrfs_controls::ABSENT_ACKNOWLEDGED_VARIABLE;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::service_runtime;
 use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
 use crate::support_resource_limits::ServiceLaunch;
 use crate::support_running_a_command_and_reading_the_answer::{

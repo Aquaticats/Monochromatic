@@ -79,7 +79,7 @@ pub(super) fn service_with_arguments(
         git_policy_cli::service::service_instance::socket_for(runtime.as_path(), git_dir.as_path());
     std::fs::create_dir_all(socket.parent().expect("parent")).expect("socket directory");
     let child: Child = spawn_owned(
-        super::support::service_command()
+        crate::support_fixture_service_start::service_command()
             .args(["--journal"])
             .arg(fixture.root.join("journal"))
             .arg("--path")
@@ -93,11 +93,11 @@ pub(super) fn service_with_arguments(
             .env("CLI_GIT_WAIT_NOTICE_SECONDS", notice_seconds)
             .env(
                 git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
-                super::support::journal_nobody_listens_at(),
+                crate::support_fixture_service_start::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+            .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to()),
     )
     .expect("the service starts");
     let began: Instant = Instant::now();

@@ -96,12 +96,6 @@ mod fixture_support_shared_by_both_test_targets;
 #[path = "../testing/fixture_repository_copy.rs"]
 mod fixture_repository_copy;
 
-/// The destruction plan's writer,
-/// named once here for the plan helper both test targets include by `#[path]`:
-/// that helper reaches these names through `super::`,
-/// and the library's unit tests declare the same module over their own paths to them.
-mod the_destruction_plans_writer {}
-
 /// The destruction plan a control plants,
 /// published by the removal's own writer;
 /// the same file the unit tests use,

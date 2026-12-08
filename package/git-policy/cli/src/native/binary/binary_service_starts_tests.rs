@@ -414,7 +414,7 @@ fn two_starts_at_once_leave_one_service() {
         git_dir: repo.join(".git"),
         journal: fixture.root.join("journal"),
         git: PathBuf::from("/usr/bin/git"),
-        program: PathBuf::from(super::support::service_executable()),
+        program: PathBuf::from(crate::support_fixture_service_start::service_executable()),
         manager: None,
     };
     let one = server.clone();

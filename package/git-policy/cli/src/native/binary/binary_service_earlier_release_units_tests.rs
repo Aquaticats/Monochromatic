@@ -115,7 +115,7 @@ fn the_earlier_releases_running_service(
     std::fs::create_dir_all(socket.parent().expect("the socket's folder")).expect("socket folder");
     let journal: PathBuf = root.join("journal");
     return spawn_owned(
-        super::support::service_command()
+        crate::support_fixture_service_start::service_command()
             .args([
                 "--journal",
                 journal.to_str().expect("UTF-8"),
@@ -130,11 +130,11 @@ fn the_earlier_releases_running_service(
             .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
             .env(
                 git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
-                super::support::journal_nobody_listens_at(),
+                crate::support_fixture_service_start::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+            .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to()),
     )
     .expect("the earlier release's program starts");
 }

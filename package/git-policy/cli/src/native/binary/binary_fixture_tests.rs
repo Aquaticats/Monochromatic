@@ -2,11 +2,7 @@
 //! where they live and that they go away however their test ends
 //! (issue 1809).
 
-use super::support::{
-    give_service_environment,
-    service_runtime,
-    start_fixture_service,
-};
+use super::support::give_service_environment;
 use crate::fixture_support_shared_by_both_test_targets::{
     FIXTURE_ROOT_VARIABLE,
     missing_fixture_root_report,
@@ -20,6 +16,10 @@ use crate::support_fixture_service::{
     FixtureService,
 };
 use crate::support_fixture_service_readiness::service_is_serving;
+use crate::support_fixture_service_start::{
+    service_runtime,
+    start_fixture_service,
+};
 use crate::support_resource_limits::ServiceLaunch;
 use crate::support_running_a_command_and_reading_the_answer::repository;
 use crate::test_process_owner::spawn_owned;
@@ -311,7 +311,7 @@ fn a_fixture_service_outlives_the_thread_that_started_it() {
     let created: Fixture = fixture("service-outlives-thread");
     let git_dir: PathBuf = created.root.join("repo/.git");
     std::fs::create_dir_all(&git_dir).expect("a Git directory to serve");
-    let service = super::support::start_fixture_service(&created);
+    let service = crate::support_fixture_service_start::start_fixture_service(&created);
     std::thread::scope(|scope| {
         return scope
             .spawn(|| {
@@ -732,7 +732,7 @@ while True:
 fn the_fixture_hands_back_a_service_only_after_it_has_greeted() {
     let held: Fixture = fixture("service-hand-back-order");
     let git_dir: PathBuf = held.root.join("repo").join(".git");
-    let runtime: PathBuf = super::support::short_runtime_directory(&held);
+    let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&held);
     let instance: String =
         git_policy_cli::service::service_instance::instance_of(git_dir.as_path());
     let address: Bind = git_policy_cli::service::service_address_of_a_worktree::socket_address_of(
@@ -769,7 +769,8 @@ fn the_fixture_hands_back_a_service_only_after_it_has_greeted() {
         prefix: words,
         ..ServiceLaunch::default()
     };
-    let services: FixtureService = super::support::start_fixture_service_in(runtime.clone());
+    let services: FixtureService =
+        crate::support_fixture_services_of_the_worktrees::start_fixture_service_in(runtime.clone());
     services.serve(&held, git_dir.as_path());
     assert!(
         greeted_token.exists(),
@@ -797,7 +798,7 @@ fn a_listener_that_accepts_a_connection_and_says_nothing_is_not_a_service_that_i
     let held: Fixture = fixture("silent-listener");
     // The socket's name must fit `SUN_LEN`, which a fixture root under a deep checkout does not; the short directory is the one
     //  the fixture's own services put their sockets in.
-    let runtime: PathBuf = super::support::short_runtime_directory(&held);
+    let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&held);
     let socket: PathBuf = runtime.join("socket");
     let listener = std::os::unix::net::UnixListener::bind(&socket).expect("a listening socket");
     assert!(

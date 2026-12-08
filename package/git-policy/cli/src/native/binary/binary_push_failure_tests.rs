@@ -23,10 +23,7 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::{
-    start_fixture_service,
-    wrapped,
-};
+use super::support::wrapped;
 /// The bounded wait for a command whose standard error goes nowhere,
 /// which the shared reading cannot make because it captures both streams.
 use super::support_a_full_standard_error::wait_bounded;
@@ -35,6 +32,7 @@ use crate::support_fixture_service::{
     Fixture,
     FixtureService,
 };
+use crate::support_fixture_service_start::start_fixture_service;
 use crate::support_observation::Observed;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,

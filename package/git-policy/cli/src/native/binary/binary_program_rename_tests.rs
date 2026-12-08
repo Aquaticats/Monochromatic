@@ -24,15 +24,13 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::{
-    start_fixture_service,
-    wrapped,
-};
+use super::support::wrapped;
 use crate::support_fixture_directories::{
     fixture,
     remove,
 };
 use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::start_fixture_service;
 use crate::support_observation::{
     Observed,
     observe,

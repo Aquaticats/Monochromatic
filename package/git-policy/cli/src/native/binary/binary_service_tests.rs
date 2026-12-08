@@ -201,7 +201,7 @@ fn start_service(
     fault: Option<&str>,
 ) -> Service {
     let journal: PathBuf = fixture.root.join("journal");
-    let mut command: Command = super::support::service_command();
+    let mut command: Command = crate::support_fixture_service_start::service_command();
     command
         .args([
             "--journal",
@@ -211,7 +211,7 @@ fn start_service(
         ])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(super::support::the_stream_a_fixture_service_writes_to());
+        .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to());
     if let Some(point) = fault {
         command.env(FAULT_VARIABLE, point);
     }
@@ -550,7 +550,7 @@ fn an_instance_removes_the_old_finished_batches_of_the_earlier_shared_journal() 
         age_past_a_client_s_life(record.as_path());
     }
     let name: String = address(&fixture, "prune-shared");
-    let mut command: Command = super::support::service_command();
+    let mut command: Command = crate::support_fixture_service_start::service_command();
     command
         .args([
             "--journal",
@@ -562,7 +562,7 @@ fn an_instance_removes_the_old_finished_batches_of_the_earlier_shared_journal() 
         ])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(super::support::the_stream_a_fixture_service_writes_to());
+        .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to());
     let service: Service = Service {
         child: spawn_owned(&mut command).expect("the service starts"),
     };
@@ -614,7 +614,7 @@ fn a_service_whose_worktree_is_gone_serves_nothing() {
     let journal: PathBuf = runtime
         .join("state/monochromatic-git-policy-cli/service")
         .join(instance.as_str());
-    let mut command: Command = super::support::service_command();
+    let mut command: Command = crate::support_fixture_service_start::service_command();
     command
         .args([
             "--journal",
@@ -627,7 +627,7 @@ fn a_service_whose_worktree_is_gone_serves_nothing() {
         .env("XDG_RUNTIME_DIR", runtime.as_path())
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(super::support::the_stream_a_fixture_service_writes_to());
+        .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to());
     let mut service: Service = Service {
         child: spawn_owned(&mut command).expect("the service starts"),
     };
@@ -730,7 +730,7 @@ fn a_service_a_control_starts_is_never_handed_the_manager_of_its_parent() {
     let journal: PathBuf = runtime
         .join("state/monochromatic-git-policy-cli/service")
         .join(instance.as_str());
-    let mut command: Command = super::support::service_command();
+    let mut command: Command = crate::support_fixture_service_start::service_command();
     command
         .args([
             "--journal",
@@ -767,7 +767,7 @@ fn start_instance_service(
     instance: &str,
     further: &[&str],
 ) -> Service {
-    let mut command: Command = super::support::service_command();
+    let mut command: Command = crate::support_fixture_service_start::service_command();
     command
         .args([
             "--journal",
@@ -780,7 +780,7 @@ fn start_instance_service(
         .args(further)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(super::support::the_stream_a_fixture_service_writes_to());
+        .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to());
     return Service {
         child: spawn_owned(&mut command).expect("the service starts"),
     };
@@ -1081,7 +1081,7 @@ fn the_settle_command_is_not_held_by_a_service_another_control_is_starting() {
     let other_journal: PathBuf = other.root.join("journal");
     std::thread::scope(|scope| {
         let starting = scope.spawn(|| {
-            return super::support::service_runtime(&other);
+            return crate::support_fixture_service_start::service_runtime(&other);
         });
         let begun: Instant = Instant::now();
         while !a_process_names(other_journal.as_path()) {
@@ -2413,7 +2413,7 @@ fn two_services_of_one_journal_never_number_their_batches_alike() {
     for label in ["numbers-a", "numbers-b"] {
         let name: String = address(&fixture, label);
         let journal: PathBuf = fixture.root.join("journal");
-        let mut command: Command = super::support::service_command();
+        let mut command: Command = crate::support_fixture_service_start::service_command();
         command
             .args([
                 "--journal",
@@ -2424,7 +2424,7 @@ fn two_services_of_one_journal_never_number_their_batches_alike() {
             .env(FIRST_BATCH_VARIABLE, pinned.as_str())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(super::support::the_stream_a_fixture_service_writes_to());
+            .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to());
         services.push(Service {
             child: spawn_owned(&mut command).expect("the service starts"),
         });

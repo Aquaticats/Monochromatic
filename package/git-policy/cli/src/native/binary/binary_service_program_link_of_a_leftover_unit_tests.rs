@@ -40,11 +40,11 @@ use super::binary_support_an_edited_repository_with_a_short_runtime_directory::{
     subject,
 };
 use super::commit::wrapped_commit;
-use super::support::{
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::{
     journal_nobody_listens_at,
     the_stream_a_fixture_service_writes_to,
 };
-use crate::support_fixture_service::Fixture;
 use crate::support_observation::{
     Observed,
     observe,

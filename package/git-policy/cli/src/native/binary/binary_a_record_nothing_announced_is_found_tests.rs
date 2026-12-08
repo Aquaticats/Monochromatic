@@ -27,15 +27,13 @@
 //! ```
 
 use super::commit::remove_settled;
-use super::support::{
-    give_service_environment,
-    start_fixture_service,
-};
+use super::support::give_service_environment;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::{
     Fixture,
     FixtureService,
 };
+use crate::support_fixture_service_start::start_fixture_service;
 use crate::support_process_cpu_counters::{
     cpu_ticks,
     ticks_per_second,

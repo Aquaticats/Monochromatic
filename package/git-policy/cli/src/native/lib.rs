@@ -17,6 +17,14 @@
 //!  and this root re-exports nothing.
 //!  `README.md` ("Source layout") says where a new file belongs.
 
+/// The crate's own name, so a file both this library and the executable's test target compile by
+/// `#[path]` can spell a library path once and have it resolve in both crates.
+/// Why not `crate::`:
+///  the executable's target reads `crate::` as its own crate, and `git_policy_cli::` names the
+///  library there; this alias makes the same word name the library here too.
+///  An alias is no re-export: it publishes nothing, and no `use` statement joins an index file.
+extern crate self as git_policy_cli;
+
 //region What one command and its policies do
 
 /// What one invocation does from arguments to Git:

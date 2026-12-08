@@ -24,15 +24,15 @@
 //! expect(linesOf(fixtureLog)).toContain('started release=');   // while the service still speaks
 //! ```
 
-use super::support::{
-    journal_nobody_listens_at,
-    service_command,
-};
 use crate::support_fixture_directories::{
     fixture,
     remove,
 };
 use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::{
+    journal_nobody_listens_at,
+    service_command,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,

@@ -429,7 +429,7 @@ fn service_with_git_and_variables_and_stderr(
     let socket: PathBuf =
         git_policy_cli::service::service_instance::socket_for(runtime.as_path(), git_dir);
     std::fs::create_dir_all(socket.parent().expect("parent")).expect("socket directory");
-    let mut command: Command = super::support::service_command();
+    let mut command: Command = crate::support_fixture_service_start::service_command();
     command
         .args(["--journal"])
         .arg(fixture.root.join("journal"))
@@ -481,7 +481,7 @@ pub(super) fn service_with_git_and_variables(
         git_dir,
         git_program,
         variables,
-        super::support::the_stream_a_fixture_service_writes_to(),
+        crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to(),
     );
 }
 

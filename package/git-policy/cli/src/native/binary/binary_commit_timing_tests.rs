@@ -176,7 +176,7 @@ fn spawn_service_with_stderr(
     stderr: Stdio,
 ) -> Held {
     std::fs::create_dir_all(places.socket.parent().expect("parent")).expect("socket directory");
-    let child: Child = super::support::service_command()
+    let child: Child = crate::support_fixture_service_start::service_command()
         .args(["--journal"])
         .arg(root.join("journal"))
         .arg("--path")
