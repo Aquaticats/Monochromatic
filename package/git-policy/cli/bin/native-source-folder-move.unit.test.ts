@@ -4237,6 +4237,50 @@ await describe({
     },),
 
     it({
+      name: 'keeps a link that already points where the move would write it, so the folder that needs it still moves',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The link an earlier move of another folder left, at the name this move would write and pointing where this move
+         would point it.
+         */
+        const stood: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'reader_folder',
+          'uses',
+          'target_one',
+        );
+        await symlink(
+          join(
+            '..',
+            '..',
+            'target_one',
+          ),
+          stood,
+          'dir',
+        );
+        /**
+         The refusal the move gave, which is the empty text when it moved.
+         */
+        let refusal = '';
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/split_folder',
+            message: 'refactor(cli): the fixture split folder moves onto a link that points where it would',
+          },),);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        expect(refusal,).toBe('',);
+        expect(await readlink(stood,),).toBe('../../target_one',);
+      },
+    },),
+
+    it({
       name: 'puts back the target a link had when the move stops after re-aiming it',
       fn: async () => {
         const fixture = await makeFixture();
