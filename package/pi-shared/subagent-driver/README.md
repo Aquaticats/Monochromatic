@@ -4389,12 +4389,15 @@ the basename a launcher is run as
 (this package's launcher and the scratch one it replaced by default);
 `--minimum-age-seconds`,
 one hour by default;
+`--runs-folder`,
+`~/temp/agent/pi-runs` by default;
 and `--stop`,
 which ends each launcher it names.
 
 ```text
 # --minimum-age-seconds=3600
 copy-route: unit inactive, launcher 12 started 120 min ago, children 20:systemd-run
+a-stay: its run ended 10 min ago (run folder a-stay-1, whose summary was written then), and no unit of it is active (unit inactive), launcher 13 started 45 min ago, children none
 ```
 
 A launcher that outlived its unit makes the pool gate answer `ALREADY RUNNING` for that run's name
@@ -4402,6 +4405,19 @@ and holds that run's slot,
 and it waits on a waiter that never heard the unit end.
 The age matters because a launcher makes a worktree before its unit exists,
 so one younger than the minimum may simply not have got there yet.
+Below that age the run's own record decides instead:
+the newest run folder of the launcher's name holds a summary,
+that summary was written after the launcher started,
+it is older than `RUN_ENDED_GRACE_SECONDS` (seven minutes of the launcher's own last steps),
+no unit of that run is active,
+and the launcher is one whose run is over while it holds the round's name,
+so the line says `its run ended` and `--stop` ends it beside the other case.
+On 2026-12-08 three runs of one round met that second case:
+a test of that round left a process in its worktree,
+and that process held each launcher for the run's whole wall clock,
+which was hours after the run's summary was written,
+and the command a coordinator acts on is this one:
+`mise run //package/pi-shared/subagent-driver:list-launchers-whose-unit-has-ended -- --stop`.
 
 `--stop` sends `SIGTERM` to each child before the launcher itself,
 because ending the launcher alone can leave its waiter holding the unit's name.
