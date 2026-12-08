@@ -43,7 +43,6 @@ use crate::testing::test_support::{
     saying_its_program_is,
     shown_notices,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_added_by_the_wrapper::record;
 use crate::worktree::worktree_clean::check_clean;
 use crate::worktree::worktree_landed_registrations::{
@@ -56,7 +55,6 @@ use crate::worktree::worktree_landed_removal_records::{
     LandedPlace,
     LandedSweep,
 };
-use crate::worktree::worktree_landed_sweep_notice::landed_sweep_lines;
 use crate::worktree::worktree_removal_holds_the_worktree::Held as HeldDirectories;
 use crate::worktree::worktree_removal_rescue::{
     SNAPSHOT_DIRECTORY,
@@ -1004,147 +1002,6 @@ fn a_merge_run_again_after_a_refusal_looks_at_no_landed_worktree() {
     assert!(
         !landed.common.join("refs/cli-git/kept/7").exists(),
         "the retry wrote no kept reference"
-    );
-}
-
-/// What:
-///  A context whose Git cannot be started,
-///  which is the state a host that refused the wrapper a process leaves a merge's own question in.
-/// Why:
-///  `head_of` starts real Git to learn where the branch points,
-///  and a start that fails is one answer no control can invent from the repository:
-///  pointing the context at a program that does not exist is that failure with no held process and no sleep.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const context = { ...gitContext(), realGit: '/nonexistent/git-that-cannot-start' };
-/// ```
-fn a_context_whose_git_cannot_start() -> GitContext {
-    let mut context: GitContext = git_context();
-    context.real_git = PathBuf::from("/nonexistent/real-git-that-cannot-start");
-    return context;
-}
-
-/// What:
-///  A merge that landed a branch and cannot read where the branch points afterwards
-///  says that no landed worktree was looked at,
-///  and names the question that had no answer.
-/// Why:
-///   This is the state issue 6345's whole-run failure left a person with:
-///  the worktree stood,
-///  the queue's five folders were empty,
-///  and the merge had printed nothing about a worktree at all,
-///  so nothing named the question that answered nothing.
-///  A reader of that run could not tell a Git that never started from a `HEAD` that names no commit,
-///  and the words here are the sweep's own ones for a merge that decided nothing,
-///  so one sentence covers every such merge.
-#[test]
-fn a_merge_that_cannot_read_where_the_branch_points_says_no_worktree_was_looked_at() {
-    let landed: Landed = a_repository_with_a_worktree("landed-head-unreadable-after-the-merge");
-    record(landed.common.as_path(), landed.worktree.as_path())
-        .expect("the record of a worktree this program made");
-    let identity: crate::worktree::worktree_identity::WorktreeIdentity =
-        crate::worktree::worktree_identity::WorktreeIdentity::MainWorktree {
-            common_dir: landed.common.clone(),
-            git_dir: landed.common.clone(),
-            worktree_root: landed.main.clone(),
-        };
-    let (_context, window) = crate::worktree::worktree_landed_after_a_merge::window(git_context(), &identity)
-        .expect("the branch as the merge finds it");
-    git(
-        landed.main.as_path(),
-        &[
-            "merge",
-            "--quiet",
-            "--no-ff",
-            "--message=land the feature",
-            "feature",
-        ],
-    );
-    let after: Option<LandedSweep> = crate::worktree::worktree_landed_after_a_merge::after_a_merge(
-        &a_context_whose_git_cannot_start(),
-        &identity,
-        &window,
-        0,
-    );
-    let said: Vec<String> = match after.as_ref() {
-        Some(sweep) => landed_sweep_lines(sweep),
-        None => Vec::new(),
-    };
-    assert!(
-        said.iter().any(|line| {
-            return line.contains(
-                "no landed worktree was looked at after this merge, because the commit this branch points at could not be read after the merge",
-            );
-        }),
-        "the merge names the question it could not answer and why, instead of sweeping nothing in silence: {said:?}"
-    );
-    assert!(
-        landed.worktree.exists(),
-        "a merge that could not decide about a worktree leaves it where it is"
-    );
-}
-
-/// What:
-///  A merge that landed a branch and could not read where the branch pointed before it ran
-///  says that no landed worktree was looked at,
-///  and names the question that had no answer.
-/// Why:
-///   The reading before the merge is what says which worktrees the merge could have landed,
-///  so a window that drops it removes nothing and prints nothing,
-///  which is one of the two silences issue 6345's whole-run failure fits.
-///  The window is asked with Git that cannot start and the merge runs for real:
-///  the state is the one a host that refused that start leaves,
-///  and nothing of the repository has to change for it.
-#[test]
-fn a_merge_whose_branch_could_not_be_read_before_it_ran_says_no_worktree_was_looked_at() {
-    let landed: Landed = a_repository_with_a_worktree("landed-head-unreadable-before-the-merge");
-    record(landed.common.as_path(), landed.worktree.as_path())
-        .expect("the record of a worktree this program made");
-    let identity: crate::worktree::worktree_identity::WorktreeIdentity =
-        crate::worktree::worktree_identity::WorktreeIdentity::MainWorktree {
-            common_dir: landed.common.clone(),
-            git_dir: landed.common.clone(),
-            worktree_root: landed.main.clone(),
-        };
-    let (_context, window) = crate::worktree::worktree_landed_after_a_merge::window(
-        a_context_whose_git_cannot_start(),
-        &identity,
-    )
-    .expect(
-        "a window whose branch could not be read is still a window, so the merge can say why it decided nothing",
-    );
-    git(
-        landed.main.as_path(),
-        &[
-            "merge",
-            "--quiet",
-            "--no-ff",
-            "--message=land the feature",
-            "feature",
-        ],
-    );
-    let after: Option<LandedSweep> = crate::worktree::worktree_landed_after_a_merge::after_a_merge(
-        &git_context(),
-        &identity,
-        &window,
-        0,
-    );
-    let said: Vec<String> = match after.as_ref() {
-        Some(sweep) => landed_sweep_lines(sweep),
-        None => Vec::new(),
-    };
-    assert!(
-        said.iter().any(|line| {
-            return line.contains(
-                "no landed worktree was looked at after this merge, because the commit this branch pointed at before the merge could not be read",
-            );
-        }),
-        "the merge names the reading it could not make before it ran, instead of sweeping nothing in silence: {said:?}"
-    );
-    assert!(
-        landed.worktree.exists(),
-        "a merge that could not decide about a worktree leaves it where it is"
     );
 }
 

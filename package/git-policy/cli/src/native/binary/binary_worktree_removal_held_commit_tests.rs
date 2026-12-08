@@ -49,6 +49,11 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     state_directory,
 };
 use git_policy_cli::worktree::worktree_added_by_the_wrapper::record;
+use git_policy_cli::worktree::worktree_landed_removal_records::{
+    KeptWorktree,
+    LandedSweep,
+};
+use git_policy_cli::worktree::worktree_landed_sweep_notice::landed_sweep_lines;
 use git_policy_cli::worktree::worktree_remove_hand_over_queue_and_wake::{
     WORKTREE_REMOVAL_REFERENCE,
     worktree_removal_item,
@@ -101,6 +106,16 @@ fn git_said(
         .trim()
         .to_string();
 }
+
+/// The part of every line the sweep prints about a worktree it left where it stood,
+/// which is the family that says no removal of it was handed over and none will be.
+/// Why:
+///   `landed_sweep_lines` writes that family for a removal that refused,
+///  for a worktree the wrapper cannot prove it made,
+///  and for one the sweep kept,
+///  so a wait that read only the hand-over's own line took a decision the merge had already made
+///  for a queue that never filled (issue 6345).
+const LEFT_IN_PLACE: &str = "left the worktree";
 
 /// What one fixture holds:
 ///  the repository the commands run in,
@@ -1511,6 +1526,75 @@ fn a_slow_hand_over_is_named_by_the_wait_that_reads_the_record() {
     assert!(
         failure.contains("[handed-over-removal] the hand-over did not finish"),
         "the failure carries the steps the hand-over took: {failure}"
+    );
+    remove(&scene.fixture);
+}
+
+/// The reason this control gives the worktree a stand-in sweep keeps.
+/// Why:
+///  The wait reads the merge's own line and never the wording of the reason on it,
+///  and the reason a real sweep gives names the process id of that moment,
+///  so this one says what it is where it is defined.
+const A_STAND_IN_REASON: &str =
+    "a stand-in reason, because this control reads the merge's line and not the words of a reason";
+
+/// What:
+///  A merge that kept the landed worktree hands nothing over,
+///  and the wait fails at its first reading with the line the merge printed,
+///  not with an empty queue after the bound.
+/// Why:
+///   The whole run of 2026-12-08 met exactly this:
+///  the merge printed that it left the worktree in place,
+///  the queue's five folders were empty and stayed empty,
+///  and the wait spent its looks saying no record of a removal was ever written,
+///  so the trace reported that the merge had printed no line about a worktree when it had (issue 6345).
+///  The line this control stages is built by the producer the merge's own line is built by
+///  (`landed_sweep_lines` over a sweep that kept one worktree),
+///  so what the wait reads here is the shape it reads from a real merge.
+#[test]
+fn a_merge_that_kept_the_landed_worktree_is_named_by_the_line_it_printed() {
+    let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-kept-by-the-merge");
+    let sweep: LandedSweep = LandedSweep {
+        landed_branch: String::from("main"),
+        kept: vec![KeptWorktree {
+            worktree: scene.linked.clone(),
+            branch: String::from("refs/heads/feature"),
+            why: String::from(A_STAND_IN_REASON),
+        }],
+        ..LandedSweep::default()
+    };
+    let said: String = landed_sweep_lines(&sweep).join("\n");
+    assert!(
+        said.contains(LEFT_IN_PLACE),
+        "the lines this control stages are the ones the sweep prints about a worktree it left: {said}"
+    );
+    let failure: String =
+        the_handed_over_removal_finishes(&scene, said.as_str(), 0, SLOW_HANDOVER_PATIENCE).expect_err(
+            "a merge that kept the worktree hands nothing over, so no record of a removal is ever written",
+        );
+    assert!(
+        failure.contains("the merge decided the worktree stays"),
+        "the failure says the merge itself kept the worktree: {failure}"
+    );
+    assert!(
+        failure.contains(LEFT_IN_PLACE),
+        "the failure carries the line the merge printed: {failure}"
+    );
+    assert!(
+        failure.contains("what the sweep said it did: ") && !failure.contains("(no line about a worktree)"),
+        "the trace names the line the merge printed instead of saying it printed none: {failure}"
+    );
+    assert!(
+        failure.contains("the queue says"),
+        "the failure still names the queue, the registration and the notices: {failure}"
+    );
+    assert!(
+        failure.contains("what this repository recorded about keeping it is"),
+        "the failure still names the kept-worktree notices: {failure}"
+    );
+    assert!(
+        scene.linked.exists(),
+        "a control of a failure removes nothing: the worktree the merge kept stands"
     );
     remove(&scene.fixture);
 }
