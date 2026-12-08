@@ -28,8 +28,8 @@ extends = "lint:types"
 # was last built rather than by the sources it is asked about: in this worktree, whose `dist` was the main checkout's build of
 # 2026-10-20 while the sources last moved on 2026-11-10, it failed with `src/backup-path.unit.test.ts(30,3): error TS2305: Module
 # '"../dist/final/node/index.mjs"' has no exported member 'backupFolderName'` (issue 6707). `build:js:node` is the task that writes
-# that folder, named as `package/mvm/cli` names it for its own type check.
-depends = ["build:js:node"]
+# that folder. A caller that needs it fresh runs `buildAndLint:types`, whose `build` reaches `build:js:node` through
+# `build:js`; this check builds nothing itself, so no `depends` here may name a build.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"

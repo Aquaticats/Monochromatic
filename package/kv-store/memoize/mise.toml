@@ -34,11 +34,16 @@ extends = "format:oxlint"
 [tasks."lint:types"]
 extends = "lint:types"
 # The suites import the built node artifact, whose declarations name the store
-# package, so both builds must exist before the type checker reads them.
-depends = ["build:js:node", "//package/kv-store/core:build:js:browser"]
+# package, so both builds must exist before the type checker reads them. This check builds neither: the combined task at the
+# end of this file runs this package's `build` and then the store package's browser bundle.
 
 [tasks."buildAndLint:types"]
+description = "Build this package and the store package's browser bundle, then type check this package"
 extends = "buildAndLint:types"
+# The store package's browser bundle is the one build this package's `build` cannot reach, and the declarations beside it are
+# what this package's own node bundle names, so it runs between the two the template runs. Ill-formed `run` order is caught by
+# `package-build-and-lint-types-declarations.unit.test.ts`, which reads a build first and the type check last.
+run = ["mise run build", "mise run //package/kv-store/core:build:js:browser", "mise run lint:types"]
 
 [tasks."test:unit"]
 extends = "test:unit"
