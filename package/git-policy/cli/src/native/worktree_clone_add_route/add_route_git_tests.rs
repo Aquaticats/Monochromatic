@@ -5,6 +5,8 @@
 
 use super::RouteGit;
 use crate::invocation::forwarding::NoChildRecorded;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::testing::fixture_git_query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::{
     REAL_GIT,
     fixture,
@@ -79,10 +81,20 @@ fn a_git_that_answers_a_status_keeps_it() {
         .expect("the run starts");
     // The same command started by this test, so the runner's answer is compared
     // with Git's own rather than with a status this test decided.
-    let own: std::process::ExitStatus = std::process::Command::new(REAL_GIT)
-        .args(arguments.iter())
-        .status()
-        .expect("the control's Git starts");
+    // What: the same command started by this test, through the captured run and the bound one real-Git query of a
+    //       control takes.
+    // Why:  the runner's answer is compared with Git's own status, and a Git that never answered would hold the
+    //       control with no verdict.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command(REAL_GIT, arguments); const own = outputOfWithinBound(command, FIXTURE_GIT_BOUND).status;
+    // ```
+    let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
+    command.args(arguments.iter());
+    let own: std::process::ExitStatus = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)
+        .expect("the control's Git starts")
+        .status;
     assert!(!own.success(), "the control's command fails");
     assert_eq!(
         status.code,

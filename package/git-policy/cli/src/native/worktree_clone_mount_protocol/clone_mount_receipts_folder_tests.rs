@@ -619,14 +619,40 @@ fn two_publishes_at_once_leave_one_whole_receipt() {
     second.failed_step = Some(String::from("read-intent"));
     first.time = String::from("2026-11-21T15:00:01Z");
     second.time = String::from("2026-11-21T15:00:02Z");
-    let gate: std::sync::Barrier = std::sync::Barrier::new(2);
+    // What: the count of writers that have reached the gate, raised by each one before it waits.
+    // Why:  the two writers must publish together, and a `std::sync::Barrier` answers only when the other
+    //       arrives, with no bound of its own, so the meeting is a count each waits for under the crate's own
+    //       bounded wait (`wait_until`, which gives up when the run stops moving).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ready = new AtomicCounter(0);
+    // ```
+    let ready: std::sync::Arc<std::sync::atomic::AtomicUsize> =
+        std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    // What: the receipts the two writers file, and how many writers that is.
+    // Why:  the count the gate waits for is the number of writers this control starts, never a typed 2.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const receipts = [first, second]; const writers = receipts.length;
+    // ```
+    let receipts: [&CloneMountReceipt; 2] = [&first, &second];
+    let writers: usize = receipts.len();
     std::thread::scope(|scope| {
-        for receipt in [&first, &second] {
+        for receipt in receipts {
             let writer: ReceiptsFolder = folder.clone();
             let filing: CloneMountReceipt = receipt.clone();
-            let barrier: &std::sync::Barrier = &gate;
+            let ready: std::sync::Arc<std::sync::atomic::AtomicUsize> =
+                std::sync::Arc::clone(&ready);
             scope.spawn(move || {
-                barrier.wait();
+                let _arrived: usize = ready.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                assert!(
+                    crate::testing::test_support::wait_until(&|| {
+                        return ready.load(std::sync::atomic::Ordering::SeqCst) == writers;
+                    }),
+                    "both writers reached the gate before filing"
+                );
                 writer.publish(&filing).expect("a writer files its receipt");
             });
         }

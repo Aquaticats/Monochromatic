@@ -11,6 +11,7 @@
 //! expect(rollBackToSlot(request).kind).toBe('reattached');
 //! ```
 
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::worktree_clone_unmount::reattach::{
     ReattachRequest,
     ReattachResult,
@@ -28,6 +29,22 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::time::Duration;
+
+/// What:
+///  How long a control waits for the holder of its own it has just killed,
+///  as a `Duration` (the sibling a reader might expect is a plain count of seconds,
+///  `u64`).
+/// Why:
+///  The holder is a `sleep` this control started and ended,
+///  so the wait presents no risk of its own,
+///  and the bound only keeps a holder the kernel holds from holding the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CHILD_ENDS_WITHIN = 30_000; // ms
+/// ```
+const A_CHILD_ENDS_WITHIN: Duration = Duration::from_secs(30);
 
 /// The walk a control drives.
 struct FakeWalk {
@@ -371,7 +388,7 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
         "a covered slot refuses before the move: {refused:?}"
     );
     let _ = holder.kill();
-    let _ = holder.wait();
+    let _ = wait_within(holder, A_CHILD_ENDS_WITHIN);
 }
 
 /// Mount a fresh tmpfs and answer a descriptor on it.

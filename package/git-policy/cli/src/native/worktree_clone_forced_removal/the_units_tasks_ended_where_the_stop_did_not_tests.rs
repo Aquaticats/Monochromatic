@@ -19,6 +19,7 @@ use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     TheUnitsStop,
     UnitNotStopped,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::the_units_state_after_the_last_signal::TheUnitsStateAfterTheLastSignal;
 use crate::testing::test_process_owner;
 use crate::testing::test_support::spawn_owned_quiet;
@@ -64,6 +65,23 @@ const NAMESPACE: &str = "mnt:[4026532001]";
 /// The bit `SIGTERM` (15) occupies in the kernel's ignored-signal mask,
 /// which a body that installs `trap '' TERM` sets and the kernel keeps across `exec`.
 const ASKS_BIT: u64 = 1 << (15 - 1);
+
+/// What:
+///  How long a control waits for a child the stage ended,
+///  as a `Duration` (the sibling a reader might expect is a plain count of seconds,
+///  `u64`).
+/// Why:
+///  A child the stage asked or killed ends at once on this machine,
+///  and the window the stage itself keeps is 120 ms to leave on the ask and 10 ms after the kill
+///  (`a_short_window`),
+///  so this bound is far past the work it waits for while a child the kernel holds still fails the control
+///  rather than holding the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TWO_SECONDS = 2_000; // ms
+/// ```
+const TWO_SECONDS: Duration = Duration::from_secs(2);
 
 /// A short window these controls run with,
 /// because a control must not spend the shipped wait.
@@ -257,7 +275,7 @@ fn the_three_states_the_design_names_are_three_words() {
 /// and the answer says which state it met.
 #[test]
 fn a_stop_that_was_refused_ends_the_units_task() {
-    let (blocker, mut child) = start_a_child("exec sleep 30");
+    let (blocker, child) = start_a_child("exec sleep 30");
     let (tasks_cgroup, namespace): (PathBuf, PathBuf) = child_paths(blocker.pid);
     let the: TheUnitsStop<'_> = the_units_stop(tasks_cgroup.as_path(), namespace.as_path());
     let answer: UnitNotStopped = UnitNotStopped::TheStopRefused {
@@ -282,14 +300,14 @@ fn a_stop_that_was_refused_ends_the_units_task() {
     assert_eq!(fallback.said, answer.said());
     assert_eq!(fallback.stage.endings.len(), 1);
     assert_eq!(fallback.stage.endings[0].1, EndResult::ExitedAfterTheAsk);
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// A unit whose task is still there past the stop ends that task,
 /// and the answer names the task that stayed.
 #[test]
 fn a_task_that_stayed_past_the_stop_is_ended_by_the_kill() {
-    let (blocker, mut child) = start_a_child("trap '' TERM; exec /bin/sleep 5");
+    let (blocker, child) = start_a_child("trap '' TERM; exec /bin/sleep 5");
     let (tasks_cgroup, namespace): (PathBuf, PathBuf) = child_paths(blocker.pid);
     let the: TheUnitsStop<'_> = the_units_stop(tasks_cgroup.as_path(), namespace.as_path());
     let answer: UnitNotStopped = UnitNotStopped::TheUnitStayed {
@@ -313,14 +331,14 @@ fn a_task_that_stayed_past_the_stop_is_ended_by_the_kill() {
     assert_eq!(fallback.met, WhyTheStopDidNotEndIt::TheUnitStayed);
     assert_eq!(fallback.stage.endings[0].1, EndResult::Killed);
     assert_eq!(fallback.stage.killed(), 1);
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// A unit that is active again has the task it came back with ended,
 /// and the answer names that state rather than a refusal.
 #[test]
 fn a_unit_that_came_back_has_the_task_it_holds_ended() {
-    let (blocker, mut child) = start_a_child("exec sleep 30");
+    let (blocker, child) = start_a_child("exec sleep 30");
     let (tasks_cgroup, namespace): (PathBuf, PathBuf) = child_paths(blocker.pid);
     let the: TheUnitsStop<'_> = the_units_stop(tasks_cgroup.as_path(), namespace.as_path());
     let answer: UnitNotStopped = UnitNotStopped::TheUnitCameBack {
@@ -351,7 +369,7 @@ fn a_unit_that_came_back_has_the_task_it_holds_ended() {
         }
     );
     assert_eq!(fallback.stage.endings[0].1, EndResult::ExitedAfterTheAsk);
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// The read of the unit is taken once,
@@ -359,7 +377,7 @@ fn a_unit_that_came_back_has_the_task_it_holds_ended() {
 /// and it is handed the stage the answer carries.
 #[test]
 fn the_units_read_is_taken_once_after_the_stage() {
-    let (blocker, mut child) = start_a_child("trap '' TERM; exec /bin/sleep 5");
+    let (blocker, child) = start_a_child("trap '' TERM; exec /bin/sleep 5");
     let (tasks_cgroup, namespace): (PathBuf, PathBuf) = child_paths(blocker.pid);
     let the: TheUnitsStop<'_> = the_units_stop(tasks_cgroup.as_path(), namespace.as_path());
     let answer: UnitNotStopped = UnitNotStopped::TheUnitStayed {
@@ -405,7 +423,7 @@ fn the_units_read_is_taken_once_after_the_stage() {
     .expect("the locked row's own ending runs");
     assert_eq!(reads.get(), 1, "the unit is read once");
     assert_eq!(fallback.stage.endings[0].1, EndResult::Killed);
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// An ending the table gives another kind is refused,
@@ -461,7 +479,7 @@ fn an_ending_of_another_kind_is_refused_and_nothing_is_signalled() {
         "the child was never signalled"
     );
     let _killed: std::io::Result<()> = child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// A list of tasks past one act's bound is refused whole,
@@ -569,7 +587,7 @@ fn a_request_still_refuses_a_locked_units_holders_task() {
         "the child was never signalled"
     );
     let _killed: std::io::Result<()> = child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// What:
@@ -642,7 +660,7 @@ fn the_tasks_the_unit_holds_are_the_numbers_the_kernel_lists() {
         refused.said
     );
     let _killed: std::io::Result<()> = child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// The tasks file of one unit sits below the unified hierarchy's root,

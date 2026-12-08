@@ -185,8 +185,15 @@ impl LivePoolFixture {
 
     /// This machine's own host name.
     fn hostname() -> String {
-        let output: Output = Command::new("hostname")
-            .output()
+        // What: the command that reads the guest's own host name, under the fixture's command wait.
+        // Why:  a command that never answered would hold the arm, and a control waits for its child with a bound.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command('hostname');
+        // ```
+        let mut command: Command = Command::new("hostname");
+        let output: Output = output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE)
             .expect("the guest has `hostname`");
         return String::from_utf8_lossy(output.stdout.as_slice())
             .trim()
@@ -209,10 +216,9 @@ impl LivePoolFixture {
         program: &str,
         arguments: &[&str],
     ) -> String {
-        let output: Output = Command::new(program)
-            .args(arguments)
-            .env("PATH", self.search_path())
-            .output()
+        let mut command: Command = Command::new(program);
+        command.args(arguments).env("PATH", self.search_path());
+        let output: Output = output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE)
             .unwrap_or_else(|error| {
                 panic!(
                     "`{program} {}` could not start in the guest: {error}",
@@ -239,10 +245,9 @@ impl LivePoolFixture {
         program: &str,
         arguments: &[&str],
     ) -> String {
-        let output: Output = Command::new(program)
-            .args(arguments)
-            .env("PATH", self.search_path())
-            .output()
+        let mut command: Command = Command::new(program);
+        command.args(arguments).env("PATH", self.search_path());
+        let output: Output = output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE)
             .unwrap_or_else(|error| {
                 panic!(
                     "`{program} {}` could not start in the guest: {error}",
@@ -267,10 +272,16 @@ impl LivePoolFixture {
             arguments.extend_from_slice(&["-t", "bookmark"]);
         }
         arguments.push(name);
-        let output: Output = Command::new("zfs")
-            .args(arguments)
-            .env("PATH", self.search_path())
-            .output()
+        // What: the command that asks whether the dataset, snapshot or bookmark exists.
+        // Why:  its status is the answer, and a program that never answered would hold the arm.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command('zfs', arguments); command.env.PATH = searchPath();
+        // ```
+        let mut command: Command = Command::new("zfs");
+        command.args(arguments).env("PATH", self.search_path());
+        let output: Output = output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE)
             .expect("the guest has `zfs`");
         return output.status.success();
     }
@@ -395,10 +406,20 @@ impl LivePoolFixture {
     ///  plan,
     ///  and a control that counted the plan folder would then count another clone's plan.
     pub(crate) fn teardown(&self) {
-        let _ = Command::new("zpool")
+        // What: the command that destroys the pool, run under the fixture's command wait.
+        // Why:  the teardown runs whatever the arm left, and a `zpool` that never answered must fail it rather than
+        //       hold the arm.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command('zpool', ['destroy', '-f', pool]); command.env.PATH = searchPath();
+        // ```
+        let mut command: Command = Command::new("zpool");
+        command
             .args(["destroy", "-f", self.pool.as_str()])
-            .env("PATH", self.search_path())
-            .output();
+            .env("PATH", self.search_path());
+        let _destroyed: std::io::Result<Output> =
+            output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE);
         let image: PathBuf = self.root.join("pool.img");
         let _ = std::fs::remove_file(image.as_path());
         let repository: PathBuf = self.root.join("repo");
