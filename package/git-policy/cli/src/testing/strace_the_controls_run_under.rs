@@ -40,9 +40,11 @@
 ///  and `START_CEILING` is the longest this crate waits for a program it starts to come up.
 /// Why:
 ///  A `strace` that never answers would otherwise hold the whole run;
-///  both paths are spelled through the crate's own alias `git_policy_cli`, because the executable's
+///  both paths are spelled through the crate's own alias `git_policy_cli`,
+///  because the executable's
 ///  test target and the candidate's compile this file too and `crate::` names their own crate there.
-///  The span is a release one for the same reason: the controls' own bound is `#[cfg(test)]` code
+///  The span is a release one for the same reason:
+///  the controls' own bound is `#[cfg(test)]` code
 ///  this file cannot reach in either of those two crates.
 ///
 /// In TS you'd write (pseudocode):
@@ -64,7 +66,9 @@ use std::time::Duration;
 ///  A `--version` answers in milliseconds,
 ///  and a `strace` that never answers would hold the whole run;
 ///  the value is the longest this crate waits for a program it starts to come up
-///  (`START_CEILING`, `service/wait_ceilings.rs`: 58 times the slowest of 52 measured cold starts at 1,041 ms),
+///  (`START_CEILING`,
+///  `service/wait_ceilings.rs`:
+///  58 times the slowest of 52 measured cold starts at 1,041 ms),
 ///  so a host that wakes a start slowly still sees its tracer.
 ///
 /// In TS you'd write (pseudocode):
