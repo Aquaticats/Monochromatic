@@ -33,6 +33,18 @@
 //! type WhatAReadShows = 'ended' | 'hidden' | { paths: string[] };
 //! ```
 
+/// Imports the directory this run reads as this account's process table,
+/// which is `/proc` in a release build and the table a control named in a build made for controls.
+/// Why:
+/// The one read of the table and the start read below it have to take the same directory,
+/// which the seam answers with one function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theProcessTable } from '../the-process-table-this-run-reads.ts';
+/// ```
+use super::super::super::the_process_table_this_run_reads::the_process_table;
+
 /// Imports the read of one process's start that this crate already makes,
 /// and its three answers.
 /// Why:
@@ -138,18 +150,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// What:
-/// The folder the kernel keeps one entry per process in.
-/// Why:
-/// It is the only place a process is found from,
-/// and the pass reads it once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const THE_PROCESS_TABLE = '/proc';
-/// ```
-const THE_PROCESS_TABLE: &str = "/proc";
 
 /// What:
 /// One process's record,
@@ -308,14 +308,23 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     if account.is_none() {
         starts.push(None);
     }
-    // What: the entries of the process table, or the refusal of the folder itself.
+    // What: the directory this run reads as the process table, which a control of the built program names for its run.
+    // Why: the start read of a process that hides what it runs opens a path below the same directory, so the two
+    //  cannot name different tables.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = theProcessTable();
+    // ```
+    let table: PathBuf = the_process_table();
+    // What: the entries of that table, or the refusal of the folder itself.
     // Why: a table this run cannot list says nothing about any process, so every version a process might hold stays.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const entries = readDirSync(THE_PROCESS_TABLE); // throws
+    // const entries = readDirSync(table); // throws
     // ```
-    let entries = match fs::read_dir(THE_PROCESS_TABLE) {
+    let entries = match fs::read_dir(&table) {
         Ok(found) => found,
         Err(_) => {
             starts.push(None);

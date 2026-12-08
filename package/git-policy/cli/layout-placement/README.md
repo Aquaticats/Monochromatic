@@ -31,11 +31,11 @@ A file neither the rows nor these rules place has a row in `decided/`.
 
 One JSON file for each source folder,
 named for the folder's path under `src/` with each slash written as two underscores:
-`native/lock` is `decided/native__lock.json`.
+`lock` is `decided/native__lock.json`.
 
 Each file is one JSON object.
 A key is a source file's path under `src/`,
-such as `native/lock/index_lock_evidence.rs`.
+such as `lock/index_lock_evidence.rs`.
 Its value is an object of four strings:
 
 - `crate`:
@@ -205,3 +205,11 @@ The tool that moves the files reads the planning data,
 the rules and these rows,
 refuses a file that none of them places,
 and writes each target folder's new index with that folder's `what_it_holds` as the first line of its top doc.
+It reads `the-group-of-each-target-folder.json` for the shelf a target folder stands under,
+and `the-libraries-the-split-lifts.json` for the crate names it may place a file under,
+and it writes the path each file takes from those two files:
+a folder of a group stands under its shelf,
+an entry of one folder stands in `src/` itself,
+a lifted library's folders stand under the folder its name is spelled as,
+and a folded library's folders stand under the shelf its own row gives,
+so a folded name has no interim folder and no folder is named for it.
