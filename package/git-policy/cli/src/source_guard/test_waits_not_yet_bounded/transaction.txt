@@ -12,3 +12,4 @@
 # `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `transaction/` pays this file, by one round that
 # deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
 transaction/transaction_owner_tests.rs | dead_owners_are_dead | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+transaction/the_repairs_a_new_worktree_gets_tests.rs | a_repository_at | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

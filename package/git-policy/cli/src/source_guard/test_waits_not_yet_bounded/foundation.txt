@@ -13,3 +13,4 @@
 # deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
 foundation/scratch_location_tests.rs | a_write_to_a_scratch_file_after_it_was_emptied_lands_at_the_start_and_leaves_no_hole | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 foundation/side_by_side_on_the_current_task_tests.rs | joins_the_wave | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+foundation/the_toolchain_repair_of_a_worktree_that_starts_there_tests.rs | dead_process_number | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

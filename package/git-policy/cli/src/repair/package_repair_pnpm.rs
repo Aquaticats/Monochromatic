@@ -332,8 +332,3 @@ pub async fn repair_pnpm_awaiting(
         }
     };
 }
-
-/// pnpm repair controls stay out of the release executable.
-#[cfg(test)]
-#[path = "package_repair_pnpm_tests.rs"]
-mod tests;

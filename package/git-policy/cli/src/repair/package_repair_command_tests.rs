@@ -13,7 +13,6 @@ use crate::repair::package_repair_command_answers::ToolCommand;
 use crate::repair::package_repair_command_answers::ToolEnd;
 use crate::repair::package_repair_command_answers::ToolLimits;
 use crate::repair::package_repair_command_answers::ToolRun;
-use crate::repair::package_repair_command_finding_the_program::find_program;
 #[cfg(test)]
 use crate::repair::package_repair_command_the_childs_end::WAIT_FAILS_ONCE_THIS_FILE_EXISTS;
 #[cfg(test)]
@@ -53,92 +52,6 @@ const FAILING_STATUS: i32 = 7;
 /// How long the slow fixture would sleep if nothing stopped it;
 /// far past any limit used here.
 const SLOW_SECONDS: u64 = 30;
-
-/// The first matching executable wins,
-/// in the order of the search path.
-#[test]
-fn finds_the_first_executable_in_search_order() {
-    let root: PathBuf = fixture("finds-first");
-    let first: PathBuf = root.join("first");
-    let second: PathBuf = root.join("second");
-    std::fs::create_dir_all(&first).expect("first");
-    std::fs::create_dir_all(&second).expect("second");
-    executable(first.join("tool").as_path(), b"#!/bin/sh\nexit 0\n");
-    executable(second.join("tool").as_path(), b"#!/bin/sh\nexit 0\n");
-    let search: OsString = std::env::join_paths([&first, &second]).expect("search path");
-    assert_eq!(
-        find_program(
-            "tool",
-            Some(search.as_os_str()),
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
-        ),
-        Some(first.join("tool"))
-    );
-    remove(&root);
-}
-
-/// What:
-///  A program a relative search path entry names is the absolute file the lookup found.
-/// Why:
-///   An entry without a leading slash means a directory of the working directory the lookup happens in,
-/// and every repair starts its tool in the worktree and never in that directory,
-/// so a relative program path names the worktree's own directory to the child:
-/// the tool the add resolved is then never started,
-/// and the worktree keeps the copied links the repair exists to rewrite.
-#[test]
-fn a_relative_search_entry_names_the_file_the_lookup_found() {
-    let root: PathBuf = fixture("finds-relative-entry");
-    let bin: PathBuf = root.join("bin");
-    std::fs::create_dir_all(bin.as_path()).expect("bin");
-    executable(bin.join("tool").as_path(), b"#!/bin/sh\nexit 0\n");
-    let found: Option<PathBuf> = find_program(
-        "tool",
-        Some(std::ffi::OsStr::new("bin")),
-        &crate::foundation::start_directory::StartDirectory::at(root.as_path()),
-    );
-    let named: PathBuf = found.expect("the program the relative entry names");
-    assert!(
-        named.is_absolute(),
-        "the child would read {} from its own directory",
-        named.display()
-    );
-    assert_eq!(named, root.join("bin/tool"));
-    remove(&root);
-}
-
-/// A name that is absent,
-/// a file that is not executable and an absent search path are all "not found".
-#[test]
-fn reports_missing_and_non_executable_programs_as_absent() {
-    let root: PathBuf = fixture("finds-absent");
-    std::fs::write(root.join("plain"), b"data").expect("plain file");
-    let search: OsString = root.clone().into_os_string();
-    assert_eq!(
-        find_program(
-            "absent",
-            Some(search.as_os_str()),
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
-        ),
-        None
-    );
-    assert_eq!(
-        find_program(
-            "plain",
-            Some(search.as_os_str()),
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
-        ),
-        None
-    );
-    assert_eq!(
-        find_program(
-            "plain",
-            None,
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
-        ),
-        None
-    );
-    remove(&root);
-}
 
 /// The program runs in the named directory with the added variable,
 /// and a zero status is a success.

@@ -289,3 +289,17 @@ fn path_of_the_answer(bytes: &[u8]) -> PathBuf {
     use std::os::unix::ffi::OsStrExt;
     return PathBuf::from(std::ffi::OsStr::from_bytes(bytes));
 }
+
+/// The repair of a new worktree's own controls,
+/// every one of whose scenes hands the repair the facts this file answers,
+/// so they stand with the program's read of them and not in the library:
+/// a file the placement data places in `fix-packages-after-copying-a-folder` may name no program file.
+#[cfg(test)]
+#[path = "the_repairs_a_new_worktree_gets_tests.rs"]
+mod the_repairs_a_new_worktree_gets_tests;
+
+/// The controls of the two listings below and the common directory above,
+/// which a package repair is given by the program and never reads itself.
+#[cfg(test)]
+#[path = "the_manifest_folders_a_repair_is_given_tests.rs"]
+mod the_manifest_folders_a_repair_is_given_tests;

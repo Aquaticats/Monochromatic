@@ -154,3 +154,24 @@ impl StartDirectory {
 #[cfg(test)]
 #[path = "start_directory_tests.rs"]
 mod tests;
+
+/// The controls of finding a program on the person's search path,
+/// every one of which hands the lookup a directory of this file's own read.
+#[cfg(test)]
+#[path = "a_program_is_found_where_the_start_directory_points_tests.rs"]
+mod a_program_is_found_where_the_start_directory_points_tests;
+
+/// The pnpm repair's controls,
+/// every one of whose scenes names the directory the repair was started in,
+/// so they stand with the program's own read of it and not in the library:
+/// a file the placement data places in `fix-packages-after-copying-a-folder` may name no program file.
+#[cfg(test)]
+#[path = "the_pnpm_repair_of_a_worktree_that_starts_there_tests.rs"]
+mod the_pnpm_repair_of_a_worktree_that_starts_there_tests;
+
+/// The toolchain repair's controls,
+/// every one of whose scenes names the directory the repair was started in,
+/// so they stand with the program's own read of it and not in the library.
+#[cfg(test)]
+#[path = "the_toolchain_repair_of_a_worktree_that_starts_there_tests.rs"]
+mod the_toolchain_repair_of_a_worktree_that_starts_there_tests;

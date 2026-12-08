@@ -397,8 +397,3 @@ pub fn repair_copied_folder(
         }
     };
 }
-
-/// Repair controls stay out of the release executable.
-#[cfg(test)]
-#[path = "package_repair_tests.rs"]
-mod tests;

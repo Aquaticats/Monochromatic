@@ -77,8 +77,3 @@ mod names_and_bounds;
 /// The objects a launcher record names.
 #[path = "package_repair_toolchain_object_identity.rs"]
 mod object_identity;
-
-/// Toolchain repair controls stay out of the release executable.
-#[cfg(test)]
-#[path = "package_repair_toolchain_tests.rs"]
-mod tests;

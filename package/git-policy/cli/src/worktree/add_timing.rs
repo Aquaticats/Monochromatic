@@ -171,3 +171,10 @@ pub fn finish(exit_code: i32) {
 #[cfg(test)]
 #[path = "add_timing_tests.rs"]
 mod tests;
+
+/// The control of the record an add's fancy work reaches,
+/// which drives this module's recorder and reads the name of its file,
+/// so it stands here and not in the library that reports the steps.
+#[cfg(test)]
+#[path = "a_repairs_steps_reach_the_adds_own_timing_record_tests.rs"]
+mod a_repairs_steps_reach_the_adds_own_timing_record_tests;

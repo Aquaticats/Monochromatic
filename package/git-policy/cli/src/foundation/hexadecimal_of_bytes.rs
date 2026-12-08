@@ -81,3 +81,10 @@ pub fn hexadecimal_of_bytes(bytes: &[u8]) -> String {
 #[cfg(test)]
 #[path = "hexadecimal_of_bytes_tests.rs"]
 mod tests;
+
+/// The control that asks every real shell for every kind of word,
+/// which writes each word it read into a log line with this encoder,
+/// so it stands here and not in the library the quoter goes into.
+#[cfg(test)]
+#[path = "every_real_shell_reads_every_kind_of_word_to_the_same_bytes_tests.rs"]
+mod every_real_shell_reads_every_kind_of_word_to_the_same_bytes_tests;
