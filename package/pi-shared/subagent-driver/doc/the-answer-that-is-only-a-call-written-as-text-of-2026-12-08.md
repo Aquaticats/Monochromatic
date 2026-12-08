@@ -1,0 +1,138 @@
+# The answer that is only a call written as text, 2026-12-08
+
+Recorded 2026-12-08T12:03:22-05:00,
+and extended 2026-12-08T12:09:12-05:00 with the second run that met the same state.
+This record holds two runs' last assistant messages whole,
+so a fixture can copy the shapes after the run folders expire.
+
+## What the state is
+
+A run whose last assistant message is nothing but a tool call written out as text has made no call:
+the model wrote the element that names a call and the elements that name its parameters as characters,
+so nothing ran,
+Pi settled,
+and the driver took the end of the turn for the end of the run.
+The run ends `idle`,
+which a coordinator reads as an agent whose work is done and readable,
+and the round's time and one resume by hand are what that costs.
+
+## The first run that met it
+
+Run `git-policy-cli-the-starting-and-watching-test-files-name-no-program-file-1`,
+run 1 of the round `git-policy-cli-the-starting-and-watching-test-files-name-no-program-file`,
+started on the `rate-limit-fallback` provider with the `writer` model.
+Its `summary.json` was written 2026-12-08T09:33:02-05:00 and reads `endReason` `idle`,
+`totalMilliseconds` 492902,
+101 turns,
+one settle,
+and 105 tool calls in `sessionStats.toolCalls`.
+The message it ended on made none of those calls:
+it wrote a `bash` call out as characters.
+
+Read with
+
+```sh
+# in the package folder of this repository
+mise run //package/pi-shared/subagent-driver:print-the-whole-final-message-of-a-run \
+  -- --run-folder=${HOME}/temp/agent/pi-runs/git-policy-cli-the-starting-and-watching-test-files-name-no-program-file-1
+```
+
+that task printed 344 characters,
+which it trims.
+The driver's own join of the same message is those characters with one newline in front of them,
+345 characters,
+because the message's first text part is empty and `textOfParts` joins a message's text parts with a newline
+(`src/previews-of-pi-messages.ts`).
+That longer text is what the run's `summary.json` keeps under `lastAssistantText`,
+and it is the text a fixture copies,
+because it is what the driver's own reading of the message sees.
+
+```text
+<｜DSML｜ invoke name="bash">
+<<｜place▁holder▁no▁572｜> parameter name="command" string="true">cd /home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-starting-and-watching-test-files-name-no-program-file && sed -n '1055,1120p' doc/planning/cli-git-source-layout-target-tree-files.md</｜DSML｜ parameter>
+</｜DSML｜ invoke>
+</｜DSML｜ calls>
+```
+
+The markup names `bash` and one parameter called `command`,
+whose value is a `cd` into that round's worktree and a `sed` over a planning file.
+It is written with the model's own marker before `invoke`,
+`｜DSML｜`,
+and it ends with a closing `calls` element that no opening one stands in front of.
+The parameter element's opening is itself broken:
+an extra `<` and a marker word stand before the word `parameter`,
+which is the shape the model wrote,
+and the reading of this state takes it as one element.
+
+## The second run that met it
+
+Run `pi-shared-subagent-driver-a-last-answer-that-is-only-call-markup-is-continued-instead-of-ending-the-run-1`,
+run 1 of the round this record was written in,
+started on the same `rate-limit-fallback` provider with the same `writer` model.
+That run was working on this very package,
+and its last message was an `edit` call written out as text,
+so the edit it had built was never made and the run ended `idle` after 68 turns.
+Its `summary.json` was written 2026-12-08T12:04:09-05:00 and reads `endReason` `idle`,
+`totalMilliseconds` 518581,
+68 turns,
+one settle,
+and 78 tool calls in `sessionStats.toolCalls`,
+while the message it ended on made none of them:
+it wrote one `edit` call out as characters.
+
+Read with the same task and its own run folder,
+it printed 2128 characters,
+and the driver's own copy in that run's `summary.json` is 2129,
+one newline in front for the same reason.
+
+```text
+<｜DSML｜ invoke name="edit">
+<｜DSML｜ parameter name="edits" string="false">[{"newText": "/**\n The reply a recovering turn produces here, whose settle is what a woken run waits for.\n */\nconst RECOVERED_REPLY_TEXT = 'recovered';\n\n/**\n The last answer of the run `git-policy-cli-the-starting-and-watching-test-files-name-no-program-file-1`.\n\n Copied from the driver's own copy of that message, `lastAssistantText` in that run's `summary.json`, which is the text the driver's\n reading of the message joins: the model wrote a `bash` call as the characters of its own call markup, so nothing ran. The record\n `doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md` keeps the message whole and says why this copy holds one\n newline more than the package's `print-the-whole-final-message-of-a-run` task prints.\n */\nconst A_CALL_WRITTEN_AS_TEXT = `__CAPTURE_OF_A_CALL_WRITTEN_AS_TEXT__`;\n\n/**\n A last answer that is a report quoting call markup inside its prose, which says something about the run and is no answer that is only\n a call written out as text: the control of the reading's scope, green before the state was read and after it.\n\n The markup in it is a stand-in, written here in the shape the capture above holds rather than copied from a run of its own.\n */\nconst A_REPORT_QUOTING_CALL_MARKUP = 'The call below was written out as text, so nothing ran:'\n  + '\\n\\n'\n  + '<｜DSML｜ invoke name=\"bash\">\\n'\n  + '<｜DSML｜ parameter name=\"command\" string=\"true\">git status --short</parameter>\\n'\n  + '</｜DSML｜ invoke>\\n'\n  + '\\n'\n  + 'Nothing about the tree changed, and the report is whole.';\n", "oldText": "/**\n The reply a recovering turn produces here, whose settle is what a woken run waits for.\n */\nconst RECOVERED_REPLY_TEXT = 'recovered';\n"}]</｜DSML｜ parameter>
+<｜DSML｜ parameter name="path" string="true">/home/user/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-a-last-answer-that-is-only-call-markup-is-continued-instead-of-ending-the-run/package/pi-shared/subagent-driver/src/watch-pi-run.unit.test.ts</｜DSML｜ parameter>
+</｜DSML｜ invoke>
+</｜DSML｜ calls>
+```
+
+This shape differs from the first:
+the marker stands before each element's name,
+both parameters are closed,
+and the call is an `edit` of two parameters rather than a `bash` of one.
+The value of the first parameter is a JSON payload,
+and the placeholders it holds are that round's own work in progress,
+copied here with the message because this record keeps the text whole.
+which shows that a parameter's value may hold anything at all.
+
+## What the runs' feeds record of them
+
+Each feed holds one `assistant` line per turn:
+101 in the first run and 68 in the second.
+The last of them holds `"toolCalls":0` and `"stop":"stop"` in both,
+and the line before it holds `"toolCalls":1` along with `"stop":"toolUse"`.
+So the driver already counts the calls a message's parts name,
+and the question it asked about these messages,
+whether they held any words,
+answered no while the message said nothing writable:
+`lastAnswerWasEmpty` is `(message.text === '')`,
+and both texts are longer than a thousand characters
+(`src/observe-pi-events.ts`).
+
+## The searches that found no issue
+
+Each was run against this repository on 2026-12-08,
+with `gh issue list --state all --search`,
+and none of their answers names this state:
+
+- `tool call written as text`:
+  23 issues,
+  about other subjects.
+- `call markup`:
+  14 issues,
+  about other subjects.
+- `DSML`:
+  no issue.
+
+So no issue was closed by the change this record was written for.
+
+This record is unapproved and non-final:
+it holds what was read,
+and the owner declares the work complete.
