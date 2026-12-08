@@ -89,8 +89,9 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 ///   ['transaction/mod.rs', 2],
 /// ];
 /// ```
-/// The runtime's build said the same thing until round 11 lifted its file out of this crate: that sentence is the
-/// library's now, and this list holds the places this crate builds.
+/// The runtime's build said the same thing until round 11 lifted its file out of this crate:
+/// the sentence is the library's now,
+/// and this list holds the places this crate builds.
 const THE_SOURCES_THAT_SAY_IT: &[(&str, usize)] = &[
     ("service/service_warm_request_control_window.rs", 1),
     ("transaction/transaction_phase.rs", 2),
