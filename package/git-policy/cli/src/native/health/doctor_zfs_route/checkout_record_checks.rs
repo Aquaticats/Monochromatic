@@ -23,6 +23,7 @@
 //!  reporting it as absent would send a person to the recording command with a file standing in the way.
 //!  The command a missing record carries is spelled from the install path and
 //!  the mode words this build's own grammar answers,
+//!  with the checkout quoted the way a shell reads a word back,
 //!  so the line a person copies is the command this build accepts.
 //!
 //! In TS you'd write (pseudocode):
@@ -36,18 +37,9 @@ use super::check_outcome::{
     pass,
     unknown,
 };
-/// The root-owned file every root mode is started as,
-/// and the words its own grammar answers.
-use crate::worktree_clone_mount_handler::handler_install_paths::{
-    ROOT_MODE_INSTALL_PATH,
-    root_modes_name,
-};
-/// The option that names the checkout a recording run records,
-/// and the mode word that run is started by.
-use crate::worktree_clone_mount_handler::handler_mode_words::{
-    CHECKOUT_OPTION,
-    RECORD_CHECKOUT_WORD,
-};
+/// The command a person types where no record stands,
+/// spelled by the folder that owns the root modes' own words.
+use crate::worktree_clone_mount_handler::handler_mode_words::the_words_to_record;
 /// The record's own five facts,
 /// as the reader of the record's file answers them.
 use crate::worktree_clone_mount_handler::record_checkout_mode::RecordedCheckout;
@@ -135,10 +127,12 @@ pub fn check_checkout_record(facts: &CheckoutRecordFacts) -> CheckOutcome {
     let path: String = facts.path.display().to_string();
     return match &facts.reading {
         TheRecordAtThePath::Recorded(record) => {
-            // What:         the pass, carrying every fact the record holds for this checkout.
-            // Why:          A person compares the record with the kernel and with the configuration before a boot relies on it.
+            // What:         the pass, carrying every fact the record holds and saying what a pass proves.
+            // Why:          this line reads a file and nothing else, so it must not read as a record that matches:
+            //               the boot's nested-dataset unit is where the record is compared with the kernel and with the
+            //               configuration, and it refuses by name when they disagree.
             pass(format!(
-                "{path} is there and names the checkout {}, whose dataset is `{}` with GUID {}, in pool `{}`, beside container `{}`; the boot's nested-dataset unit reads it before it mounts that dataset under this checkout",
+                "{path} is there and names the checkout {}, whose dataset is `{}` with GUID {}, in pool `{}`, beside container `{}`; nothing here compares the record with the kernel or with the configuration: the boot's nested-dataset unit does, refusing by name, and it mounts the datasets nested under the checkout, never the checkout's own dataset",
                 record.checkout.display(),
                 record.dataset,
                 record.guid,
@@ -153,7 +147,7 @@ pub fn check_checkout_record(facts: &CheckoutRecordFacts) -> CheckOutcome {
                 path.clone(),
                 format!(
                     "no record stands there, so the boot's nested-dataset unit refuses with `no-recorded-checkout` and no nested dataset is mounted at boot; record this checkout as root with `{}`",
-                    the_words_to_record(facts)
+                    the_words_to_record(facts.checkout.as_path())
                 ),
             )
         }
@@ -165,29 +159,6 @@ pub fn check_checkout_record(facts: &CheckoutRecordFacts) -> CheckOutcome {
             "{path} could not be read as the record this route writes ({why}), so the checkout the boot gate serves is unproved"
         )),
     };
-}
-
-/// What:
-///  The command a person types as root where no record stands,
-///  spelled from the root-owned file's install path,
-///  the mode words this build answers,
-///  and the checkout the route serves.
-/// Why:
-///  the owner's choice 6 keeps no short name on the account's `PATH`,
-///  so `doctor` prints the root-owned path and the words to type,
-///  and every part of the command comes from the build's own constants rather
-///  than from a second spelling of the grammar.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const command = `${ROOT_MODE_INSTALL_PATH} ${rootModesName()} record-checkout --checkout ${checkout}`;
-/// ```
-fn the_words_to_record(facts: &CheckoutRecordFacts) -> String {
-    return format!(
-        "{ROOT_MODE_INSTALL_PATH} {} {RECORD_CHECKOUT_WORD} {CHECKOUT_OPTION} {}",
-        root_modes_name(),
-        facts.checkout.display()
-    );
 }
 
 /// Controls stay out of the release executable.

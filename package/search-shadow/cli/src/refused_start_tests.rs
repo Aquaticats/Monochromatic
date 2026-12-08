@@ -1,10 +1,10 @@
 //! What:
-//! The unit tests of the line a refused start prints:
+//! The unit tests of the parts a refused start prints:
 //! the words for each cause this crate can tell apart,
 //! and the names every one of them carries.
 //! Why:
-//! A person sees only this line,
-//! so a test reads the whole of it,
+//! A person sees only these parts,
+//! so a test reads the whole of them,
 //! and one test per cause keeps a sentence from drifting into another cause's words.
 //! The test program itself links this crate,
 //! so it carries the identity and is the shadow-shaped fixture;
@@ -18,6 +18,9 @@ use std::ffi::OsStr;
 use std::path::Path;
 use std::path::PathBuf;
 
+/// Imports the status every refused start ends with,
+/// which the last part's own words are checked against.
+use crate::constants::EXEC_FAILED_EXIT_CODE;
 /// Imports the two shapes a refused start comes in,
 /// the parts they are described as,
 /// and the sentence the last part carries.
@@ -33,7 +36,7 @@ use crate::shadow_identity::start_name_directory::{
     use_root_for_test,
 };
 /// Imports the check of the chosen program,
-/// which is the shadow refusal the line has to read.
+/// which is the shadow refusal the parts have to read.
 use crate::shadow_identity::vet;
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
@@ -112,6 +115,48 @@ fn refused_start(
         program: program.to_path_buf(),
         fault,
     };
+}
+
+/// What:
+///     `fn the_status_part_holds_its_own_words(part, tool)` checks that one printed part is the sentence about the
+///     status,
+///     by what that part itself holds:
+///     the label `search-shadow: exit status:`,
+///     the status number,
+///     and the tool's name.
+/// Why:
+///     A control that only compares a part with `exit_status_part` says the print and the builder agree,
+///     and says nothing about the words:
+///     a builder that answered an empty string would keep such a control green,
+///     and a person would read a blank line where the status is explained.
+///     The label is typed here rather than read from the builder for that reason;
+///     the number comes from the constant the builder fills in,
+///     because the crate's own status is declared once and pinned against a literal status elsewhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStatusPartHoldsItsOwnWords(part: string, tool: string): void {
+///   assert(part.startsWith('search-shadow: exit status: '));
+///   assert(part.includes(`exits with ${EXEC_FAILED_EXIT_CODE}`));
+///   assert(part.includes(`\`${tool}\``));
+/// }
+/// ```
+fn the_status_part_holds_its_own_words(
+    part: &str,
+    tool: &str,
+) {
+    assert!(
+        part.starts_with("search-shadow: exit status: "),
+        "the status part must carry the label a person reads it by: {part}"
+    );
+    assert!(
+        part.contains(&format!("exits with {EXEC_FAILED_EXIT_CODE}")),
+        "the status part must name the status number {EXEC_FAILED_EXIT_CODE}: {part}"
+    );
+    assert!(
+        part.contains(&format!("`{tool}`")),
+        "the status part must name the tool whose status it is not: {part}"
+    );
 }
 
 /// What:
@@ -221,7 +266,7 @@ fn copy_with_a_missing_loader(
 }
 
 #[test]
-fn a_shadow_is_named_and_the_line_says_what_to_put_first_on_path() {
+fn a_shadow_is_named_and_the_first_part_says_what_to_put_first_on_path() {
     let shadow: PathBuf = test_program();
     let refusal = vet(&shadow, OsStr::new("rg"))
         .err()
@@ -264,6 +309,10 @@ fn a_shadow_is_named_and_the_line_says_what_to_put_first_on_path() {
         !printed.contains("chmod"),
         "a shadow is not a program fault: {printed}"
     );
+    // What:     `the_status_part_holds_its_own_words(&parts[2], "rg")` reads the third part's own words, which this
+    //           control used to leave unread.
+    // Why:      A shadow's refusal ends with the sentence about the status like every other refusal.
+    the_status_part_holds_its_own_words(&parts[2], "rg");
 }
 
 #[test]
@@ -287,6 +336,10 @@ fn a_refusal_of_a_shadow_says_what_the_status_means() {
         "the second part names the repair: {}",
         parts[1]
     );
+    // What:     `the_status_part_holds_its_own_words(&parts[2], "rg")` reads the printed part's own words: the label,
+    //           the number and the tool's name.
+    // Why:      The equality below says the print and the builder agree; this says what the part a person reads holds.
+    the_status_part_holds_its_own_words(&parts[2], "rg");
     assert_eq!(
         parts[2],
         exit_status_part("rg"),
@@ -301,7 +354,7 @@ fn a_gone_program_says_no_file_is_there_and_what_to_run() {
     let missing: PathBuf = folder.path().join("no-such-rg");
     // What:     the reason as this crate builds it for a program the system could not open, which is
     // what the check answers for a program that is no longer there.
-    // Why:      the test reads the line's words, and the refusal that produces them is covered where the
+    // Why:      the test reads the parts' words, and the refusal that produces them is covered where the
     // check itself is tested.
     let fault: StartFault = StartFault::System {
         error: std::io::Error::from_raw_os_error(NO_SUCH_FILE),
@@ -535,6 +588,10 @@ fn a_fault_no_arm_knows_keeps_the_systems_words_alone() {
         "a fault with no arm keeps the system's words and claims nothing: {}",
         parts[0]
     );
+    // What:     `the_status_part_holds_its_own_words(&parts[1], "rg")` reads the printed part's own words, which here
+    //           stands second because no repair sentence is known.
+    // Why:      A two-part refusal still ends with the part that says what the status means.
+    the_status_part_holds_its_own_words(&parts[1], "rg");
     assert_eq!(
         parts[1],
         exit_status_part("rg"),
@@ -577,6 +634,44 @@ fn a_program_path_that_holds_a_line_break_keeps_it_on_one_line() {
     assert!(
         !parts[1].contains('\n'),
         "the repair part names the same path, so it holds no line break either: {}",
+        parts[1]
+    );
+}
+
+#[test]
+fn a_program_path_that_holds_a_carriage_return_keeps_it_on_one_line() {
+    let folder: tempfile::TempDir = scratch();
+    // What:     `program` is a path holding a carriage return, which a terminal repaints the line with.
+    // Why:      That escape is the one arm of `shown_on_one_line` a path holding a line break never reaches, so
+    //           removing the arm left every other control green.
+    let program: PathBuf = folder.path().join("rg\rand a second line");
+    let fault: StartFault = StartFault::System {
+        error: std::io::Error::from_raw_os_error(NO_SUCH_FILE),
+    };
+
+    // What:     `parts` is the whole of what this start prints, one text per line.
+    // Why:      Each part must hold no carriage return at all, while its path's own stays shown as two characters.
+    let parts: Vec<String> = refused_start(&program, fault).parts();
+
+    assert_eq!(
+        parts.len(),
+        3,
+        "a path's carriage return must not add a part: {}",
+        parts.join("\n")
+    );
+    assert!(
+        !parts[0].contains('\r'),
+        "the first part must hold no carriage return of its own: {}",
+        parts[0]
+    );
+    assert!(
+        parts[0].contains("rg\\rand a second line"),
+        "the path's carriage return must stay shown as two characters: {}",
+        parts[0]
+    );
+    assert!(
+        !parts[1].contains('\r'),
+        "the repair part names the same path, so it holds no carriage return either: {}",
         parts[1]
     );
 }
