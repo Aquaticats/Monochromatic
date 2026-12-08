@@ -50,6 +50,12 @@ not recalled:
 `items_nameable_from_outside_release.txt` and `test_waits_not_yet_bounded.txt`,
 both bare lists of names,
 and in no test;
+
+A note of 2026-12-08 records that the ledger is a folder of files now,
+`source_guard/test_waits_not_yet_bounded/`,
+one `.txt` file for each source folder,
+so the reading this paragraph reports was made on the one file that stood then
+(see `doc/the-ledger-of-unbounded-test-waits-is-one-file-for-each-source-folder-2026-12-08.md`).
 `rg -l commands_a_line_prints src/native` names only `testing/a_printed_command_and_its_words.rs`,
 its own controls,
 and `worktree_copying/a_worktrees_cleanliness_sentence_tests.rs`.

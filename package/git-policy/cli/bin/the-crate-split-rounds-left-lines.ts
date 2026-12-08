@@ -274,7 +274,7 @@ export function oneLine({ text, }: {
 
  @example
  ```ts
- const name = lastSegmentOf('/repo/src/native/source_guard/test_waits_not_yet_bounded.txt');
+ const name = lastSegmentOf('/repo/src/native/source_guard/test_waits_not_yet_bounded/binary.txt');
  ```
  */
 export function lastSegmentOf(path: string,): string {
