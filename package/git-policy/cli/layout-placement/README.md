@@ -82,9 +82,9 @@ and who writes a group's files" decides.
 
 ## The group of each target folder
 
-`the-group-of-each-target-folder.json` names the folder that each target folder the planning data's rows give,
-and each target folder a row under `decided/` gives,
-stands under after the move,
+`the-group-of-each-target-folder.json` names the shelf each target folder stands under after the move:
+the folders the planning data's rows give,
+and the folders the rows under `decided/` give,
 so the mover puts a folder there in one step,
 rather than sweeping the crate flat and regrouping it later.
 The file is a decision of the coordinating session,
