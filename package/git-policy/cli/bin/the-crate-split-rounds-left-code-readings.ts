@@ -4,7 +4,10 @@
  */
 import { basename, } from 'node:path';
 
-import { reExportsAName, } from './the-crate-split-rounds-left-code-scans.ts';
+import {
+  reExportsAName,
+  textOutsideItsLiterals,
+} from './the-crate-split-rounds-left-code-scans.ts';
 import { linesOf, } from './the-crate-split-rounds-left-lines.ts';
 import {
   type CrateSources,
@@ -74,6 +77,9 @@ export function roundOne({
 /**
  Round 6, `refactor/git-policy-cli-split-flat-re-exports`: step 6's deletion of the flat re-exports.
 
+ A line inside a string, raw string or character literal is no statement, so it is no re-export this round counts: a
+ fixture's own tree, held as the text a control's program is given, is read as the text it is.
+
  @param sources - the crate's sources, read once for every predicate
 
  @returns the reading, done when no file but an index file re-exports a name
@@ -99,9 +105,13 @@ export function roundSix({
     if (INDEX_FILE_NAMES.includes(basename(path,),))
       continue;
     /**
-     How many re-export lines this file holds.
+     The file's text with its literals blanked, which is the code the round reads.
      */
-    const here = linesOf({ text, },)
+    const code = textOutsideItsLiterals({ text, },);
+    /**
+     How many re-export lines this file writes.
+     */
+    const here = linesOf({ text: code, },)
       .filter(function reExports(line) {
         return reExportsAName(line,);
       },)

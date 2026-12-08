@@ -30,6 +30,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { textOutsideItsLiterals, } from './the-crate-split-rounds-left-code-scans.ts';
 import { roundSix, } from './the-crate-split-rounds-left-code-readings.ts';
 import { readCrateSources, } from './the-crate-split-rounds-left-sources.ts';
 
@@ -390,5 +391,58 @@ await describe({
     },),
 
     //endregion The line the round is about
+
+    //region The reader the literal rule stands on
+
+    describe({
+      name: textOutsideItsLiterals.name,
+      timeout: CASE_TIMEOUT_MS,
+      children: [
+        it({
+          name: 'blanks a line inside a string, a raw string or a character literal, and keeps every line\'s place',
+          async fn() {
+            /**
+             One file's text whose three literals hold a re-export each, and whose last line writes a real one.
+             */
+            const text = 'let one = "pub use crate::one::thing;";\n'
+              + 'let two = r#"pub use crate::two::other;"#;\n'
+              + 'let three = \'a\';\n'
+              + 'pub use crate::three::third;\n';
+            /**
+             The same text with its literals blanked.
+             */
+            const code = textOutsideItsLiterals({ text, },);
+            expect(code.split('\n',),).toHaveLength(text.split('\n',).length,);
+            /**
+             The lines of the blanked text that still start a re-export.
+             */
+            const counted = code.split('\n',)
+              .filter(function reExports(line) {
+                return line.trim()
+                  .startsWith('pub use ',);
+              },);
+            expect(counted,).toEqual(['pub use crate::three::third;',],);
+          },
+        },),
+
+        it({
+          name: 'copies a comment as it stands, so a quote inside a note blanks no line below it',
+          async fn() {
+            /**
+             One file's text whose note holds an unbalanced quote.
+             */
+            const text = '/// The note a control leaves: "pub use crate::one::thing;\npub use crate::two::other;\n';
+            /**
+             The same text with its literals blanked.
+             */
+            const code = textOutsideItsLiterals({ text, },);
+            expect(code.split('\n',)[0],).toBe(text.split('\n',)[0],);
+            expect(code.split('\n',)[1],).toBe('pub use crate::two::other;',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The reader the literal rule stands on
   ],
 },);
