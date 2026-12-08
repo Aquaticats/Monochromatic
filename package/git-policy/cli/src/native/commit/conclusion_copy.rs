@@ -24,13 +24,13 @@ use crate::commit::conclusion_cleanup::{
     resolve_pseudoref,
     store_names_conclusions,
 };
-/// JSON object writer for the store-held record.
-use crate::foundation::json_record::ObjectWriter;
 /// Private file writes and directory creation.
 ///  A conclusion copy is written without a flush:
 /// nothing recovers it from this directory.
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
+/// JSON object writer for the store-held record.
+use crate::foundation::json_record::ObjectWriter;
 use crate::foundation::private_storage::{
-    create_private_directory,
     write_private_file,
     write_private_file_unsynced,
 };
@@ -44,11 +44,11 @@ use crate::transaction::recovery_files::{
     path_present,
     read_optional,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitRequest,
-    run_git_checked,
 };
 /// Ref storage backend.
 use crate::transaction::transaction_journal::RefFormat;

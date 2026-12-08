@@ -31,7 +31,6 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
-use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::CloneAbsence;
 use crate::worktree_clone_removal_proof_and_plan::removal_origin_step::attempt_the_origin_cleanup;
 use crate::worktree_clone_removal_proof_and_plan::removal_records_end::{
     RecordsGone,
@@ -50,6 +49,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatBecameOfTheClone,
 };
+use crate::worktree_clone_removal_proof_and_plan::the_clones_absence::CloneAbsence;
 use crate::worktree_clone_removal_proof_and_plan::the_snapshot_requests_of_the_head_present_path::publish_the_plan;
 use std::path::PathBuf;
 /// The head-gone path:
@@ -128,7 +128,7 @@ fn the_rest_of_the_head_gone_path(
     forced: ForcedActs,
 ) -> Result<TheRemovalDone, RemovalStop> {
     let mut plan: DestructionPlan = standing;
-    match crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::the_clone_absence(
+    match crate::worktree_clone_removal_proof_and_plan::the_clones_absence::the_clone_absence(
         input.probe,
         plan.facts.clone_dataset.as_str(),
         plan.facts.clone_guid,

@@ -22,10 +22,10 @@
 
 use crate::foundation::diagnostic_log::debug;
 use crate::invocation::child_environment::environment_value;
-use crate::merge::merge_second_pass::{
+use crate::merge::merge_second_pass_conflicts::Conflict;
+use crate::merge::merge_second_pass_git_runner::GitRunner;
+use crate::merge::merge_second_pass_verdicts::{
     AttributeSource,
-    Conflict,
-    GitRunner,
     is_attributes_path,
 };
 use crate::repo_read::repo_read_config_list::{

@@ -32,25 +32,25 @@ use crate::commit::private_index_request::indexed_request;
 use crate::landing::service_commit_input_notes_and_embedded_commit::switched_branch_name;
 /// What the branch shows,
 /// and the failure that prints it.
-use crate::landing::service_messages::{
+use crate::landing::service_messages_the_failures_a_person_can_meet::{
     ClientFailure,
     WhatTheBranchShows,
 };
 /// The prepared commit the service lands.
-use crate::landing::service_prepare::Ready;
-/// The context a Git read runs in.
-use crate::transaction::transaction_git::GitContext;
+use crate::landing::service_prepare_ready_shapes::Ready;
 /// Git,
 /// started once and answered without failing the command when Git says no.
 use crate::transaction::transaction_git::run_git;
-/// The output one bounded read of the branch gives.
-use crate::transaction::transaction_git::{
-    GitOutput,
-    GitRequest,
-};
 /// The same run awaited on the runtime,
 /// for a caller that is a task.
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+/// The context a Git read runs in.
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+/// The output one bounded read of the branch gives.
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitOutput,
+    GitRequest,
+};
 /// A path on the filesystem.
 use std::path::Path;
 

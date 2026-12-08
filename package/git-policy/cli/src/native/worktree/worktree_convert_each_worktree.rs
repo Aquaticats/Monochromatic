@@ -22,10 +22,10 @@ use crate::subvolume::subvolume_error::{
     MigrateError,
 };
 use crate::subvolume::subvolume_platform::Platform;
-use crate::worktree::worktree_convert::{
+use crate::worktree::worktree_convert::convert_worktree;
+use crate::worktree::worktree_convert_verdict_and_options::{
     ConvertOptions,
     Verdict,
-    convert_worktree,
 };
 use std::future::Future;
 use std::path::PathBuf;

@@ -15,7 +15,6 @@
 //! const outcomes = await landBatchBody(context, seq, requests, announce, timing, settings);
 //! ```
 
-use crate::landing::service_index_lock::Announcer;
 use crate::landing::service_land_attempt_after_the_move::finish_the_attempt;
 use crate::landing::service_land_attempt_batch_built::{
     WhatTheBatchBuilt,
@@ -40,12 +39,13 @@ use crate::landing::service_land_attempt_values::TheAttempt;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_outcomes::Outcome;
 use crate::landing::service_land_settings::Settings;
-use crate::service::service_protocol::{
+use crate::landing::the_names_of_the_index_lock::Announcer;
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
-use crate::service::service_timing::LandTiming;
-use crate::transaction::transaction_git::GitOutput;
+use crate::service::service_timing_records::LandTiming;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 
 /// The landing itself;
 /// `land_batch_timed` adds what is told when a step is ended at its ceiling.

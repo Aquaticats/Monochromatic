@@ -24,6 +24,8 @@ use crate::process::process_tree::{
     TreeMember,
     member_of,
 };
+use crate::push::push_progress_meter::Meter;
+use crate::push::push_progress_meter::SAMPLE_INTERVAL;
 /// What a look at a tree reads of `/proc`,
 /// and the identities it keeps,
 /// which live in `push_progress_meter.rs`.
@@ -828,7 +830,7 @@ fn a_silent_open_connection_is_ended_at_the_connected_window() {
     assert!(
         words.contains(&format!(
             "{} does not change this window",
-            crate::push::bounded_push::PUSH_DEADLINE_VARIABLE
+            crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE
         )),
         "the setting is named as one that does not move this window: {words}"
     );

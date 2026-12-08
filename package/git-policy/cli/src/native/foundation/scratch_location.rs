@@ -33,26 +33,21 @@
 //! await sweepOlderThan(scratch, 24 * 60 * 60 * 1000);
 //! ```
 
+use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
 /// The tag this module's diagnostic lines carry,
 /// which the sweep's file defines.
 use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::TAG;
 /// The check that a folder is this account's private directory,
 /// which every preparation of a folder it did not make makes.
 pub(crate) use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::assert_private_directory;
-/// What any scratch folder must be and what a sweep takes out of it:
-/// how old an entry must be,
-/// and the sweep that removes the stale ones.
-pub use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::{
-    SCRATCH_STALE_AFTER,
-    sweep_stale,
-};
-/// Debug lines for problems that never fail a command.
-use crate::foundation::diagnostic_log::debug;
+use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::sweep_stale;
 /// The private creation primitives shared by every durable record.
-use crate::foundation::private_storage::{
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
     create_private_directory,
     create_private_directory_all,
 };
+/// Debug lines for problems that never fail a command.
+use crate::foundation::diagnostic_log::debug;
 /// Removing one scratch entry within its ceiling,
 /// and which commit scratch trees a later command takes for abandoned.
 use crate::foundation::scratch_entry_removal::{

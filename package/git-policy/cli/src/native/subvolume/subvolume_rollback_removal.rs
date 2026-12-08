@@ -22,13 +22,11 @@
 //! await removeOldTree(run, { discardUnreadable });
 //! ```
 
-use crate::subvolume::fs_beneath::handle_path;
+use crate::subvolume::fs_beneath_names::handle_path;
 use crate::subvolume::subvolume_arguments::MIGRATE_RISK_NOTICE;
 use crate::subvolume::subvolume_error::MigrateError;
-use crate::subvolume::subvolume_preflight::{
-    Refusal,
-    remove_old_refusals,
-};
+use crate::subvolume::subvolume_preflight_refusal::Refusal;
+use crate::subvolume::subvolume_preflight_rollback_refusals::remove_old_refusals;
 use crate::subvolume::subvolume_remove::remove_tree;
 use crate::subvolume::subvolume_rollback_carry_back::carry_late_writes;
 use crate::subvolume::subvolume_rollback_identity::{

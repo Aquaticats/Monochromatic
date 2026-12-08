@@ -31,7 +31,7 @@ use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     scratch_ref,
     value_of,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_removal_held_commits_keeping::remember_the_commit_of_a_worktree;
 use crate::worktree::worktree_removal_held_commits_words::{
     words_of_a_commit_kept_from_an_unreadable_record,

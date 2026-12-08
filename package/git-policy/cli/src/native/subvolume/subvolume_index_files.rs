@@ -51,13 +51,10 @@
 //! and `subvolume_index_file_rewrite_and_install` rewrites one index and installs the result.
 
 use crate::foundation::plain_file::read_plain_file;
-pub use crate::subvolume::subvolume_index_file_options::{
-    IndexLock,
-    RefreshOptions,
-    RefreshReport,
-    RefreshStatus,
-    repository_hash_length,
-};
+use crate::subvolume::subvolume_index_file_options::IndexLock;
+use crate::subvolume::subvolume_index_file_options::RefreshOptions;
+use crate::subvolume::subvolume_index_file_options::RefreshReport;
+use crate::subvolume::subvolume_index_file_options::RefreshStatus;
 use crate::subvolume::subvolume_index_file_rewrite_and_install::{
     remove_if_same_file,
     rewrite_and_install,
@@ -67,38 +64,11 @@ pub(crate) use crate::subvolume::subvolume_index_file_stat_fields::{
     matches_stored,
     matches_stored_exactly,
 };
-pub use crate::subvolume::subvolume_index_file_zeroed_stat::with_zeroed_stat;
-pub use crate::subvolume::subvolume_index_install_into_new_worktree::{
-    InstallSeams,
-    discard_index_under_a_name,
-    install_index_in,
-    install_index_in_with,
-    publish_index_under_a_name,
-    write_index_under_a_name,
-};
 use crate::subvolume::subvolume_lock::is_ours;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
     PathBuf,
-};
-
-/// What:
-///  The linked worktrees of a main checkout and the registrations that are not one of them.
-/// Why:
-///   They are read together from `.git/worktrees`;
-/// see `subvolume_registered_worktrees.rs`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './subvolume_registered_worktrees';
-/// ```
-pub use crate::subvolume::subvolume_registered_worktrees::{
-    LeftOutWorktree,
-    LinkedWorktree,
-    LinkedWorktreeScan,
-    linked_worktrees_inside,
-    scan_linked_worktrees,
 };
 
 /// The call the refresh makes at its seam when no control wants one:

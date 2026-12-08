@@ -39,10 +39,8 @@
 /// ```ts
 /// import { Bus, CallError } from '../service/systemdDbus.js';
 /// ```
-use crate::service::systemd_dbus::{
-    Bus,
-    CallError,
-};
+use crate::service::systemd_dbus::Bus;
+use crate::service::systemd_dbus_wire_format::CallError;
 /// `use std::path::Path;` brings in a borrowed path,
 /// whose siblings are the owned `PathBuf` and the borrowed `&str`:
 /// the bus's socket is handed in and never kept.

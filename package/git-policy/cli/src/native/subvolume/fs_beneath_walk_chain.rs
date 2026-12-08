@@ -24,10 +24,10 @@ use super::fs_beneath::{
     RESOLVE_BENEATH,
     RESOLVE_NO_MAGICLINKS,
     RESOLVE_NO_SYMLINKS,
-    device_of,
     open_beneath_by,
-    open_directory_at,
 };
+use crate::subvolume::fs_beneath_identity::device_of;
+use crate::subvolume::fs_beneath_open::open_directory_at;
 use std::ffi::{
     OsStr,
     OsString,

@@ -9,11 +9,11 @@
 
 use super::*;
 use crate::repo_read::repo_read_layout::read_layout_with;
+use crate::repo_read::repo_read_query::answer_with;
 use crate::repo_read::repo_read_query::tests::scope;
-use crate::repo_read::repo_read_query::{
+use crate::repo_read::repo_read_query_request_answer_and_context::{
     Answer,
     Query,
-    answer_with,
 };
 use crate::testing::test_support::{
     FIXTURE_GIT_BOUND,

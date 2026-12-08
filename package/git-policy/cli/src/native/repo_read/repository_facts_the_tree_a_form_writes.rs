@@ -23,11 +23,11 @@ use crate::command::command_discard::previous_branch_expression;
 use crate::command::rule_worktree_dirty::nul_separated_paths;
 /// The opt-out every refusal of this guard prints.
 use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
-/// The captured-query runner's output type and its byte helpers.
-use crate::repo_read::git_metadata::MetadataOutput;
 /// The provider whose Git,
 ///  global options and environment answer the queries.
 use crate::repo_read::repository_facts_git_provider::GitFacts;
+/// The captured-query runner's output type and its byte helpers.
+use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,

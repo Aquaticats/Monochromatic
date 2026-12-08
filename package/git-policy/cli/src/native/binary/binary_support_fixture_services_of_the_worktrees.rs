@@ -36,7 +36,7 @@ use crate::support_resource_limits::{
     ServiceLaunch,
     restrict_to_one_cpu,
 };
-use git_policy_cli::service::service_server::Bind;
+use git_policy_cli::service::service_server_socket_binding::Bind;
 use std::path::{
     Path,
     PathBuf,
@@ -197,7 +197,7 @@ impl FixtureService {
             // The road of the service's own entries to the journal's native socket, which is this machine's path and
             //  not the fixture's: an address nothing listens at is where they go instead (issue 6385).
             .env(
-                git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
+                git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                 journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
@@ -256,7 +256,7 @@ impl FixtureService {
                 children.remove(&key);
                 panic!(
                     "the fixture's commit service ended ({status}) before it listened at {}; what it wrote to its log is in this test's output",
-                    git_policy_cli::service::service_server::address_text(&address)
+                    git_policy_cli::service::service_server_socket_binding::address_text(&address)
                 );
             }
             // A service that is starting on a loaded host is working: it reads its configuration, opens its log and binds
@@ -269,7 +269,7 @@ impl FixtureService {
             assert!(
                 last_change.elapsed() < SERVICE_QUIET_WINDOW,
                 "the fixture's commit service at {} showed no sign of work for {:?} while it was starting",
-                git_policy_cli::service::service_server::address_text(&address),
+                git_policy_cli::service::service_server_socket_binding::address_text(&address),
                 SERVICE_QUIET_WINDOW
             );
             std::thread::sleep(std::time::Duration::from_millis(5));

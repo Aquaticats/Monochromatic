@@ -32,12 +32,12 @@ use crate::command::rule_abort_operation::{
 };
 /// Import what one `git add` selects.
 use crate::command::rule_add_explicit::StagedSelection;
-/// Import the command a rule guards before it runs.
-use crate::command::rule_linked_worktree::GuardedCommand;
 /// Import the scope of uncommitted state a question asks about.
 use crate::command::rule_worktree_dirty::DirtyScope;
 /// Import which index marks one form writes over.
 use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+/// Import the command a rule guards before it runs.
+use crate::command::the_guarded_commands::GuardedCommand;
 /// Import whether the index differs from `HEAD`.
 use crate::commit::rule_commit_index::IndexVsHead;
 /// Import the state of a merge,
@@ -46,7 +46,7 @@ use crate::commit::rule_commit_sequencer::SequencerState;
 /// Import the location a policy asks for once.
 use crate::repo_read::repository_location::RepositoryLocation;
 /// Import the transaction Git context the interface hands to recovery work.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Import how a location's identity names its common and its own Git directory.
 use crate::worktree::worktree_identity::{
     common_directory,

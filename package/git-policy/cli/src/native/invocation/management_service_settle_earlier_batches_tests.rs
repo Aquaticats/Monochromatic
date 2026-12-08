@@ -16,12 +16,14 @@ use crate::landing::owed_index_update;
 use crate::landing::service_land_start::witness_of;
 use crate::service::service_instance::instance_of;
 use crate::service::service_journal::{
-    Intent,
-    OPEN_EXTENSION,
-    batch_path,
     write_intent,
     write_start,
 };
+use crate::service::service_journal_file_names::{
+    OPEN_EXTENSION,
+    batch_path,
+};
+use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::testing::test_support::{
     REAL_GIT,
     fixture,
@@ -163,7 +165,9 @@ fn held_batch_in(
     .expect("the witness");
     // The landing writes the record of the index update it will owe before it moves the branch, so it is here whether or not the
     //  branch write was refused.
-    owed_index_update::write(&owed_index_update::of_intent(&intent));
+    owed_index_update::write(
+        &crate::landing::the_record_of_an_owed_index_update::of_intent(&intent),
+    );
     return hold(Holding {
         journal,
         repository: repo,
@@ -464,7 +468,9 @@ fn a_program_whose_command_line_is_long_holds_nothing_back() {
     name_the_process(&world);
     let ((code, stdout, stderr), before) = run(&world.request());
     assert!(
-        !stderr.contains(crate::landing::earlier_service_process_look::Hold::CannotLook.words()),
+        !stderr.contains(
+            crate::landing::earlier_service_process_look_answers::Hold::CannotLook.words()
+        ),
         "the look proved the line whole: {stderr}"
     );
     assert!(
@@ -526,7 +532,9 @@ fn a_process_whose_command_line_cannot_be_read_is_named_with_the_answer_and_the_
         "the command refused and acted on nothing: {stderr}"
     );
     assert!(
-        stderr.contains(crate::landing::earlier_service_process_look::Hold::CannotLook.words()),
+        stderr.contains(
+            crate::landing::earlier_service_process_look_answers::Hold::CannotLook.words()
+        ),
         "the reason's words stay: {stderr}"
     );
     for wanted in [
@@ -721,7 +729,9 @@ fn a_program_with_an_unresolvable_journal_is_named_by_program_and_folder_and_sho
     let ((code, stdout, stderr), before) = run(&world.request());
     assert_eq!((code, stdout.as_str(), before.as_str()), (1, "", ""));
     assert!(
-        stderr.contains(crate::landing::earlier_service_process_look::Hold::HelperUnsure.words()),
+        stderr.contains(
+            crate::landing::earlier_service_process_look_answers::Hold::HelperUnsure.words()
+        ),
         "the reason's words stay: {stderr}"
     );
     for wanted in [
@@ -934,7 +944,7 @@ fn a_condition_that_cannot_be_delivered_stops_the_command_before_it_acts() {
     for fail_flush_only in [false, true] {
         let world: Setup = setup("settle-command-writer");
         world.leave_open_batches(1);
-        let entries = crate::service::service_timing::capture::entries_of(|| {
+        let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
             let action: Action = settle_earlier_batches_action(
                 &world.request(),
                 &mut FailingWriter {

@@ -150,6 +150,13 @@
 //!   the entries two index files hold at the paths a named selection spells,
 //!   read in process,
 //!   so the staged-deletion question and the staged-additions question start no Git over a long list of names.
+//! - `commit_index_checks.rs`:
+//!   the questions about the private index this process answers without a Git start:
+//!   whether it holds exactly the base revision's tree,
+//!   and which selected paths the real index stages as additions.
+//! - `commit_objects_pack.rs`:
+//!   the one pack file a commit's staged worktree bytes are written into, and its index,
+//!   so the entries naming them are ones `git write-tree` accepts.
 //! - `commit_index_named_worktree_entries.rs`:
 //!   the named worktree files an explicit-path commit writes into its private index in process,
 //!   each with the object name and the bytes the policies then read,
@@ -160,10 +167,6 @@
 //! - `commit_index_private_git.rs`:
 //!   the one Git start every private-index step makes,
 //!   and the empty index a repository with no index file starts from.
-//! - `commit_index_checks.rs`:
-//!   the questions about the private index this process answers without a Git start:
-//!   whether it holds exactly the base revision's tree,
-//!   and which selected paths the real index stages as additions.
 //! - `commit_index_staging.rs`:
 //!   the staging of one selection into the private commit index:
 //!   the copy of the index this preparation read,

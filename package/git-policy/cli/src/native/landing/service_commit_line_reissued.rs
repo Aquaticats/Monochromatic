@@ -42,10 +42,10 @@ use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_
     argument_bytes,
     os_from_path_bytes,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git_checked,
 };
 use std::ffi::{
     OsStr,
@@ -453,11 +453,13 @@ pub(crate) fn reissued_arguments(
     }
     let mut whole: Vec<OsString> = arguments.get(..=subcommand).unwrap_or(&[]).to_vec();
     whole.extend(rebuilt);
-    return Ok(crate::landing::service_commit_args::with_fixed_message(
-        whole.as_slice(),
-        subcommand,
-        file,
-    ));
+    return Ok(
+        crate::landing::service_commit_args_fixed_message::with_fixed_message(
+            whole.as_slice(),
+            subcommand,
+            file,
+        ),
+    );
 }
 
 /// Controls for the line a moved branch rebuilds stay out of the release executable.

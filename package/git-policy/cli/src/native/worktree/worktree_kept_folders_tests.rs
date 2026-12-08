@@ -4,7 +4,7 @@
 //! and that only the entry this command moved is taken out of the trash.
 
 use super::*;
-use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::testing::test_support::{
     fixture,
     remove,

@@ -27,7 +27,7 @@
 
 /// What one look at a path answered,
 /// and the path a finding names beside it.
-use crate::health::doctor_zfs_route::handler_checks::{
+use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
     PathFacts,
     PathState,
 };

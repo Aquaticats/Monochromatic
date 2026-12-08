@@ -22,7 +22,7 @@ use crate::invocation::hooks_off::StartOwner;
 /// which is started again instead of failing.
 use crate::push::start_retry::RetryStart;
 /// One failure of a Git step.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

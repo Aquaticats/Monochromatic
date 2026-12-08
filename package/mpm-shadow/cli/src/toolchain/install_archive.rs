@@ -413,7 +413,7 @@ fn install_archive_files(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<(), ToolchainError> {
-    let artifact = artifact_for_host(ctx.scope.kind, tool, &ctx.host.platform)?;
+    let artifact = artifact_for_host(ctx.scope, ctx.tools, tool, &ctx.host.platform)?;
     let file_name: String = safe_file_name(&artifact.url);
     let download_path: PathBuf = tool_downloads_dir(
         &ctx.scope.toolchain_root,

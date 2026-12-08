@@ -12,6 +12,10 @@ use crate::foundation::session_runtime_directory_and_bus_address::{
     BUS_ADDRESS_SWITCH,
     RUNTIME_DIRECTORY_SWITCH,
 };
+use crate::service::service_files_of_a_stopped_instance_note_beside_socket::{
+    note_path,
+    record_worktree,
+};
 use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     instance_of,
@@ -20,10 +24,6 @@ use crate::service::service_instance::{
 use crate::service::service_instance_fixture_test_support::{
     Machine,
     machine,
-};
-use crate::service::service_units_of_removed_worktrees::{
-    note_path,
-    record_worktree,
 };
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use crate::testing::test_support::{
@@ -274,7 +274,7 @@ fn nothing_to_stop_is_said_and_touches_nothing() {
     ))
     .expect("socket removed");
     std::fs::remove_file(
-        crate::service::service_units_of_removed_worktrees::note_path(
+        crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_path(
             world.runtime.as_path(),
             world.gone_instance.as_str(),
         ),
@@ -311,7 +311,7 @@ fn doctor_counts_the_units_of_removed_worktrees_and_names_the_command() {
     ))
     .expect("socket removed");
     std::fs::remove_file(
-        crate::service::service_units_of_removed_worktrees::note_path(
+        crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_path(
             world.runtime.as_path(),
             world.gone_instance.as_str(),
         ),

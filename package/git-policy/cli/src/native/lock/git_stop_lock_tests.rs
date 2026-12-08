@@ -28,12 +28,8 @@ use crate::process::stop_waits_while_a_member_cannot_be_interrupted::{
     STOP_CEILING,
     rules_for_this_thread,
 };
-use crate::push::bounded_push::{
-    Patience,
-    STOPPED_EXIT_CODE,
-    run_bounded_push,
-};
-use crate::push::child_watch::WatchTerms;
+use crate::push::bounded_push::run_bounded_push;
+use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
 use crate::push::push_limit_held_for_an_ordering::{
@@ -41,6 +37,8 @@ use crate::push::push_limit_held_for_an_ordering::{
     LimitHoldGuard,
     hold_limit_for_an_ordering,
 };
+use crate::push::push_progress::Patience;
+use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
 use crate::testing::strace_the_controls_run_under::{
     strace_available_or_acknowledged,
@@ -590,7 +588,7 @@ fn holder(
         }
         Holder::HeldPastTheStopGrace => held_before_the_pid_file_goes(
             the_tracer().as_path(),
-            2 * crate::push::bounded_push::STOP_GRACE,
+            2 * crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE,
         ),
         Holder::Responsive | Holder::Unresponsive => String::from("/usr/bin/git"),
     };

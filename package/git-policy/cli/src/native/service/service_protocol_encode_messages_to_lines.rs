@@ -30,18 +30,3 @@
 //! ```ts
 //! socket.write(JSON.stringify(encodeRequest(request)) + '\n');
 //! ```
-
-/// The line that asks a service to retire,
-/// and the line for every client message.
-pub use crate::service::service_protocol_encode_client_messages::{
-    encode_client,
-    encode_retire,
-};
-/// The line for one service message.
-pub use crate::service::service_protocol_encode_service_messages::encode_service;
-/// The line for one commit request,
-/// and whether that line is one the service accepts.
-pub use crate::service::service_protocol_encode_the_commit_line::{
-    commit_line,
-    commit_request_fits,
-};

@@ -79,13 +79,6 @@ use std::path::Path;
 /// How deep one finish may start the next,
 /// and the figures that bound it.
 use crate::merge::merge_second_pass_finish_nesting::FinishingDepth;
-/// The words a finish reads live in a file of their own;
-/// named here so `merge_second_pass_worktree.rs` and the pass's own words keep their import path.
-pub use crate::merge::merge_second_pass_finish_words::{
-    ending_command_of,
-    split_cmdline,
-    without_conflicts_hint,
-};
 
 /// What:
 ///  Whether Git's default is to open the editor for a merge that was not told:

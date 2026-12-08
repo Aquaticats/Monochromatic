@@ -24,7 +24,7 @@
 use crate::foundation::iso_time::now_iso;
 use crate::foundation::json_record::quote;
 use crate::process::quiet_ledger::object_json;
-use crate::service::service_protocol::RELEASE;
+use crate::service::service_protocol_messages_and_name_checks::RELEASE;
 use std::path::{
     Path,
     PathBuf,

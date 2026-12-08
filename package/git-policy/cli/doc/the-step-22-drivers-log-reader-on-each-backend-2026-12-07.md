@@ -1,5 +1,22 @@
 # The step 22 driver's log reader on each backend
 
+## Two figures corrected by the coordinating session (2026-12-08T00:38:19-05:00)
+
+Unapproved and non-final.
+The merge owner of this round's second run found two figures of this page that no kept log bears out,
+and the session mended them in place after the merge `af6b5b5ee3`.
+
+- The second `run` did not take 83 minutes.
+  No kept log holds a duration;
+  the times the kept logs were last written bound the first call at 91 minutes 29 seconds
+  (`prepare` ended at 19:46:23 and that call at 21:17:52) and the second at 72 minutes 41 seconds
+  (it ended at 22:30:33).
+  The session's own note for the second run of this round repeated the 83 minutes,
+  taken from a message and not from a log.
+- The kept arm log holds 47 `STEP22` lines and not 70:
+  it is the last 120 lines of the arm's own log,
+  and no kept log holds more.
+
 Round of 2026-12-07,
 branch `fix/git-policy-cli-issue-6733-the-step-22-driver-reads-a-guest-log-through-the-route-its-backend-allows`,
 resting on `main` at `6223d628f3538464b711b2c0726c072ee8db6f1a`,
@@ -353,12 +370,15 @@ and `destroy` was given last:
   The build's detached script was followed by `mvm --backend ovh exec fs-zfs-step-22 -- tail --lines=1 /mnt/shared/guest-crate-build.log` every 15 s,
   its log was pulled with `mvm --backend ovh pull`,
   and the pulled log's own last line is `DONE=0`.
-  The build took 83 minutes inside the guest at `CARGO_BUILD_JOBS=1`,
+  The build took about 83 minutes inside the guest at `CARGO_BUILD_JOBS=1` by the round's reading at the time,
+  which no kept log holds;
+  the kept logs bound this whole call at 91 minutes 29 seconds,
   and that call then refused at the pools step,
   which is the incident below.
 
 - A second `run` (`step-6-driver-run-2.txt`) repeated that build,
-  which took about 83 minutes again because a re-pushed snapshot makes cargo compile,
+  which took at most 72 minutes 41 seconds by the times the two calls' logs end,
+  because a re-pushed snapshot makes cargo compile,
   and ended on the same pools refusal.
   That was a retry of a step that had refused,
   and the brief asked for a refused step to be reported rather than retried,
@@ -375,7 +395,7 @@ and `destroy` was given last:
   `layThePools`,
   `measureStep22` and `measureTheHolderScan`.
   The reason for it is that `run`'s first act is `pushWorktreeSnapshot` followed by the guest build,
-  which is another 83 minutes on a machine whose build is identical,
+  which is another such build on a machine whose build is identical,
   and the round chose that cost against the evidence.
   The pools step ended 0,
   and its pulled log is the two `zpool list` lines followed by `DONE=0`.
@@ -385,7 +405,7 @@ and `destroy` was given last:
   and its own last line is `DONE=1`.
   The arm did not finish,
   because the test runner's 300-second slow-timeout ended the step 22 test on that guest's four processors,
-  and its 70 `STEP22` lines before that show the arm working.
+  and the 47 `STEP22` lines in the kept end of its log show the arm working.
   The third call,
   `measureTheHolderScan`,
   DID NOT RUN:
@@ -454,7 +474,9 @@ and the refusal that used to precede every step is gone from the first of them.
 
 - The mend is confirmed by the arms run above,
   whose pools log holds its two `zpool list` lines,
-  and whose arm log holds 70 `STEP22` lines and its nextest summary.
+  and whose arm log,
+  of which the last 120 lines are kept,
+  holds 47 `STEP22` lines and its nextest summary.
 
 - A shape no record covers is the one left:
   a detached start whose launcher exits 0 but whose step file never runs.
@@ -615,7 +637,7 @@ with the reason:
   all three for the reasons section 5's list gives;
 
 - a third call of `run`,
-  because the two calls each paid the 83-minute build and the second of them was already a retry of a refused step.
+  because the two calls each paid the guest's build and the second of them was already a retry of a refused step.
 
 What the issue still waits for:
 
@@ -655,9 +677,9 @@ the owner declares completion.
   What the round's choice costs is a name to carry between calls,
   which the driver prints in its own destroy line.
 
-- The arms ran through the driver's three modules after two `run` calls had each paid the guest's 83-minute build.
+- The arms ran through the driver's three modules after two `run` calls had each paid the guest's build.
   The way not taken is a third `run`,
-  which costs another 83 minutes to prove what two `run` calls had already proved about the reader.
+  which costs another such build to prove what two `run` calls had already proved about the reader.
   What the round's choice costs is that the arm's own invocation is the module's and not the driver's entry point.
 
 - The commands that reach the provider run under `mise exec`,
@@ -731,7 +753,7 @@ and no machine was rented or guest started:
   and one whole `run` from end to end with the final code were not run.
 
 - **The second `run` is reported as a retry of a refused step.**
-  Section 5 says plainly that it repeated the build of about 83 minutes after the first call ended on the same error,
+  Section 5 says plainly that it repeated the build after the first call ended on the same error,
   that this happened before the cause was found (the discard ran twice,
   so the pool script's log was unlinked),
   and that the brief asked for a refused step to be reported rather than retried.

@@ -76,16 +76,9 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The correction an install is given,
-///  the site it prepared,
-///  and what it leaves for the person,
-///  which the sibling file defines and every caller of this one names.
-pub use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::{
-    InstallChange,
-    InstallOutcome,
-    Prepared,
-};
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallOutcome;
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::Prepared;
 
 // What: A control's step between one site's swap and the next, so a control can act as another writer at
 //       exactly the moment the review's sequences name.

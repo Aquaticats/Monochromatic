@@ -40,19 +40,12 @@ use crate::lock::index_writer_forward::CoordinatedForward;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
-use crate::repo_read::repository_facts::{
-    GitFacts,
-    RepositoryFacts,
-};
+use crate::repo_read::repository_facts_git_provider::GitFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::repo_read::repository_location::RepositoryLocation;
-use crate::transaction::transaction_git::GitContext;
-use crate::worktree::worktree_add_plan::{
-    add_is_quiet,
-    copy_start_directory,
-    parse_add_plan,
-    parse_copy_destination,
-    start_directory,
-};
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::worktree::worktree_add_plan::{add_is_quiet, parse_add_plan, start_directory};
+use crate::worktree::worktree_add_plan_copy_destination::{copy_start_directory, parse_copy_destination};
 /// The facts a forward carries,
 /// and whether the copy applies to its words.
 use crate::worktree::worktree_command_facts::{

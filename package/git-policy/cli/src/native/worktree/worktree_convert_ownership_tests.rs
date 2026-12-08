@@ -16,7 +16,13 @@ use crate::testing::test_support::{
     git,
     remove,
 };
+use crate::worktree::worktree_convert_candidate::inspect;
+use crate::worktree::worktree_convert_inspection::converting_path;
 use crate::worktree::worktree_convert_journal::CLAIM_PREFIX;
+use crate::worktree::worktree_convert_journal_text::JOURNAL_NAME;
+use crate::worktree::worktree_convert_journal_text::Phase;
+use crate::worktree::worktree_convert_verdict_and_options::ConvertOptions;
+use crate::worktree::worktree_convert_verdict_and_options::Verdict;
 
 /// The options of a real run.
 const RUN: ConvertOptions = ConvertOptions {
@@ -465,7 +471,7 @@ fn a_resumed_conversion_takes_the_index_lock_before_the_rewrite() {
 fn a_conversion_is_refused_while_the_main_checkout_is_being_migrated() {
     use crate::lock::single_owner_claim::plant_claim_for_tests;
     use crate::process::process_identity::process_birth_identity;
-    use crate::subvolume::subvolume_preflight::layout_of;
+    use crate::subvolume::subvolume_preflight_paths::layout_of;
     let (parent, root, worktree) = quiet_worktree("ownership-migration-running");
     let platform: PlainPlatform = PlainPlatform::new();
     let layout = layout_of(root.as_path()).expect("layout");

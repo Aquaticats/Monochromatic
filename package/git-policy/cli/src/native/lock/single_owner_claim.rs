@@ -73,16 +73,11 @@ use crate::lock::single_owner_claim_liveness::{
     own_record,
     own_record_of_a_forced_acts_child,
 };
+use crate::lock::single_owner_claim_record::ClaimRecord;
 /// The text a claim this command plants is written as,
 ///  which only a control plants.
 #[cfg(test)]
 use crate::lock::single_owner_claim_record::encode;
-/// The record a claim file holds,
-///  and the decoder the words of one claim file give it back through.
-pub use crate::lock::single_owner_claim_record::{
-    ClaimRecord,
-    decode,
-};
 /// The PID namespace a planted claim names,
 ///  which is this process's own.
 #[cfg(test)]

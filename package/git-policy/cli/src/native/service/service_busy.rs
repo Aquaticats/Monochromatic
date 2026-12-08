@@ -109,6 +109,7 @@
 //! ```
 
 use crate::foundation::private_storage::write_private_file_unsynced;
+use crate::service::service_busy_answers_and_name_checks::GroupAdmission;
 use crate::service::service_busy_answers_and_name_checks::{
     CANCELLED_EXTENSION,
     Decision,
@@ -119,16 +120,12 @@ use crate::service::service_busy_answers_and_name_checks::{
     modified_and_path,
     withdrawal_token,
 };
-pub use crate::service::service_busy_answers_and_name_checks::{
-    EarlyAnswer,
-    GroupAdmission,
-};
-use crate::service::service_journal::{
+use crate::service::service_journal_file_names::{
     DONE_EXTENSION,
-    DONE_RETAINED,
     OPEN_EXTENSION,
-    parse_intent,
 };
+use crate::service::service_journal_intent_text_and_parse::parse_intent;
+use crate::service::service_journal_records_read_from_the_journal::DONE_RETAINED;
 #[cfg(test)]
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -197,7 +194,8 @@ pub struct LandingBoard {
 /// ```
 pub(crate) fn record_text(path: &std::path::Path) -> Option<String> {
     let mut file: std::fs::File =
-        crate::foundation::private_storage::open_regular_file(path).ok()?;
+        crate::foundation::a_record_read_with_the_reason_it_was_refused::open_regular_file(path)
+            .ok()?;
     let mut text: String = String::new();
     std::io::Read::read_to_string(&mut file, &mut text).ok()?;
     return Some(text);

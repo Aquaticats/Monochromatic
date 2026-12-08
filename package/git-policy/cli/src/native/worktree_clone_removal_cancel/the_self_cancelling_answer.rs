@@ -41,7 +41,7 @@ use crate::worktree_clone_removal_proof_and_plan::the_self_cancelling_seam::{
     TheStopPoint,
     TheStoppedRemoval,
 };
-use crate::worktree_clone_unmount::user_cache_pin::passwd_home_of;
+use crate::worktree_clone_unmount::user_cache_pin_home_and_cache::passwd_home_of;
 use std::path::PathBuf;
 
 /// What:

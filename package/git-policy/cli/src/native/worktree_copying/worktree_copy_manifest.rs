@@ -29,7 +29,7 @@ use crate::worktree_copying::worktree_copy_other_file_systems::{
     leaves_out_another_file_system,
 };
 use crate::worktree_copying::worktree_copy_prune::Prune;
-use crate::worktree_copying::worktree_copy_selection::{
+use crate::worktree_copying::worktree_copy_repository_path::{
     by_repository_path_order,
     filesystem_path,
     join_repository_path,

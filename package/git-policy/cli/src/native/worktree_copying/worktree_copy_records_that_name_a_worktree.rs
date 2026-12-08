@@ -20,7 +20,7 @@
 //! ```
 
 use crate::foundation::json_record::quote;
-use crate::worktree::worktree_add_binding::decode_record;
+use crate::worktree::worktree_add_binding_record::decode_record;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
@@ -31,10 +31,10 @@ use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::pars
 use crate::worktree_copying::worktree_copy_journal_removal::remove_file_if_present;
 use crate::worktree_copying::worktree_copy_stage_claim::DESTINATION_SUFFIX;
 use crate::worktree_copying::worktree_copy_unfilled_record::{
-    UnfilledFile,
     unfilled_file_reading,
     unfilled_names,
 };
+use crate::worktree_copying::worktree_copy_unfilled_record_reading::UnfilledFile;
 use crate::worktree_copying::worktree_copy_unreadable_record_aside::move_aside;
 use crate::worktree_copying::worktree_copy_unreadable_record_words::settled_notice;
 use std::ffi::OsStr;
@@ -57,8 +57,10 @@ pub(super) fn destination_record_of(record: &Path) -> Option<PathBuf> {
     let text: String =
         std::fs::read_to_string(record.with_extension(&DESTINATION_SUFFIX[1..])).ok()?;
     return match decode_record(text.as_str())? {
-        crate::worktree::worktree_add_binding::Recorded::Planned(destination) => Some(destination),
-        crate::worktree::worktree_add_binding::Recorded::Registered(binding) => {
+        crate::worktree::worktree_add_binding_record::Recorded::Planned(destination) => {
+            Some(destination)
+        }
+        crate::worktree::worktree_add_binding_record::Recorded::Registered(binding) => {
             Some(binding.destination)
         }
     };
@@ -162,7 +164,7 @@ fn destination_of_the_copy(
         }
     }
     journals.sort_by(|left, right| {
-        return crate::worktree_copying::worktree_copy_selection::js_order(
+        return crate::worktree_copying::worktree_copy_repository_path::js_order(
             &left.to_string_lossy(),
             &right.to_string_lossy(),
         );
@@ -237,13 +239,13 @@ pub fn settle_records_without_a_claim(root: &Path) -> Result<Vec<String>, Worktr
         }
     }
     markers.sort_by(|left, right| {
-        return crate::worktree_copying::worktree_copy_selection::js_order(
+        return crate::worktree_copying::worktree_copy_repository_path::js_order(
             &left.to_string_lossy(),
             &right.to_string_lossy(),
         );
     });
     records.sort_by(|left, right| {
-        return crate::worktree_copying::worktree_copy_selection::js_order(
+        return crate::worktree_copying::worktree_copy_repository_path::js_order(
             &left.to_string_lossy(),
             &right.to_string_lossy(),
         );

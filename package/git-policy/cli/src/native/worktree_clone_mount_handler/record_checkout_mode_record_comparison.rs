@@ -18,7 +18,7 @@
 //! ```
 
 use super::record_checkout_mode_places::RecordCheckoutPlaces;
-use crate::worktree_clone_mount_handler::handler_mode_arguments::RecordCheckoutRequest;
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::RecordCheckoutRequest;
 use crate::worktree_clone_mount_handler::record_checkout_mode_record::{
     DifferingField,
     RecordCheckoutFailure,

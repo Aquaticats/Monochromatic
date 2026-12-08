@@ -27,7 +27,7 @@ use crate::landing::the_write_of_a_side_reference::{
     write_until_the_reference_names,
     write_until_the_reference_names_awaiting,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// What:

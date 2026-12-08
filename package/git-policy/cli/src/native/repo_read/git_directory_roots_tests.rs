@@ -105,7 +105,7 @@ fn a_pointer_names_the_git_directory_git_reads_from_it() {
 #[test]
 fn a_git_file_that_is_a_named_pipe_answers_at_once() {
     let root: PathBuf = fixture("git-roots-named-pipe");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(root.join(".git").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(root.join(".git").as_path(), 0o600)
         .expect("a named pipe where a .git goes");
     let inside: PathBuf = root.clone();
     let walked = finished_within(move || return git_directory_of(inside.as_path()));
@@ -143,7 +143,7 @@ fn a_commondir_that_is_a_named_pipe_gives_one_root_at_once() {
         "a linked worktree has its own Git directory and the common one: {both:?}"
     );
     std::fs::remove_file(own.join("commondir")).expect("the plain `commondir`");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(own.join("commondir").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(own.join("commondir").as_path(), 0o600)
         .expect("a named pipe where a `commondir` goes");
     let inside: PathBuf = own.clone();
     let working: PathBuf = root.clone();

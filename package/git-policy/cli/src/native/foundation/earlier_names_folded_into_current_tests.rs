@@ -11,6 +11,11 @@
 
 use super::*;
 use crate::foundation::earlier_log_lines_added_to_current_log::NeverStopped;
+use crate::foundation::what_a_fold_is_given_and_what_it_answers::FoldReport;
+use crate::foundation::what_a_fold_is_given_and_what_it_answers::FoldSurroundings;
+use crate::foundation::what_a_fold_is_given_and_what_it_answers::KeptKind;
+use crate::foundation::what_a_fold_is_given_and_what_it_answers::KeptName;
+use crate::foundation::what_a_fold_is_given_and_what_it_answers::Outcome;
 use crate::foundation::wrapper_names_old_and_new::{
     COMMIT_TIMING_LOG,
     DATA_FOLDER,

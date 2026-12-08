@@ -33,24 +33,21 @@ use crate::commit::commit_index_stat_refresh::{
     StatRefresh,
     refresh_stat_data_when_stale,
 };
-use crate::commit::commit_index_stat_staleness::WorktreeStaging;
+use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
 use crate::commit::conclusion_cleanup::reproduce_conclusion_cleanup;
 use crate::conflict::autostash_carry::carry_stash;
 use crate::foundation::diagnostic_log::warn;
 use crate::landing::service_index_hold::IndexLock;
-pub use crate::landing::service_land_copy::PrivateCopy;
-pub use crate::landing::the_names_of_the_index_lock::storage_failure;
-use crate::lock::index_holder_wait::{
-    IndexWait,
-    wait_for_index_release_within,
-};
+use crate::landing::service_land_copy::PrivateCopy;
+use crate::lock::index_holder_wait::wait_for_index_release_within;
+use crate::lock::index_wait_outcome::IndexWait;
 use crate::push::wait_progress::Cadence;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     Cleanup,
     FailureCode,
 };
 use crate::service::wait_ceilings::RECONCILE_LOCK_CEILING;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::RefFormat;
 use std::ffi::OsString;
 use std::path::Path;
@@ -87,21 +84,17 @@ const INDEX_PAUSE: std::time::Duration = std::time::Duration::from_millis(100);
 /// The entries a landing installs in the index and the reset that installs them,
 /// kept in a file of their own to stay under the file-size limit.
 #[path = "service_land_follow_index_reset.rs"]
-mod index_reset;
+pub mod index_reset;
 /// The awaited derived names,
 /// read by the control that compares both faces of the reset.
 #[cfg(test)]
 use self::index_reset::derived_names_awaiting;
 use self::index_reset::reset_once;
-pub use self::index_reset::{
-    IndexPaths,
-    reset_entries,
-    reset_entries_awaiting,
-};
 pub(crate) use self::index_reset::{
     classify,
     derived_names,
 };
+use crate::landing::service_land_follow::index_reset::IndexPaths;
 
 /// What:
 ///  Updates the index entries of the commit's paths to the commit `new`,
@@ -439,7 +432,7 @@ fn reset_in_process(
 pub(crate) fn cleanup_done(
     git: &GitContext,
     repository: &Path,
-    intent: &crate::service::service_journal::Intent,
+    intent: &crate::service::service_journal_intent_text_and_parse::Intent,
     journal: &Path,
 ) -> bool {
     let Some(cleanup) = intent.cleanup.as_ref() else {

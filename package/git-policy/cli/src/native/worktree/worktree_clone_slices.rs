@@ -30,14 +30,14 @@ use crate::foundation::side_by_side_on_the_runtime::{
     AJob,
     run_all_side_by_side_on_the_runtime,
 };
-use crate::subvolume::fs_beneath::open_root;
-use crate::subvolume::subvolume_index::StatFields;
-use crate::worktree::add_timing::{
+use crate::subvolume::fs_beneath_open::open_root;
+use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
     note,
 };
-use crate::worktree::worktree_clean::StatEntry;
+use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_clone_entries::{
     ClonedEntries,
     EntriesToClone,
@@ -330,9 +330,9 @@ where
     // ```
     let started: Result<
         tokio::task::JoinHandle<Vec<Result<ClonedEntries, String>>>,
-        crate::foundation::lazy_runtime::RuntimeError,
+        crate::foundation::what_a_built_runtime_is::RuntimeError,
     > = match the_slices_are_refused_by_a_control() {
-        true => Err(crate::foundation::lazy_runtime::RuntimeError::Nested),
+        true => Err(crate::foundation::what_a_built_runtime_is::RuntimeError::Nested),
         false => crate::foundation::lazy_runtime::run_on_runtime(async move {
             return tokio::spawn(clone_the_slices(states));
         }),

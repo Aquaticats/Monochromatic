@@ -26,11 +26,11 @@ use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_
     os_from_path_bytes,
     path_message_text,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
-    run_git_checked,
 };
 use std::ffi::OsString;
 use std::path::Path;

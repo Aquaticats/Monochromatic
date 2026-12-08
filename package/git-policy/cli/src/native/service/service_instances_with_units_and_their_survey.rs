@@ -17,7 +17,7 @@
 //! ```
 
 use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
-use crate::service::service_files_of_a_stopped_instance::{
+use crate::service::service_files_of_a_stopped_instance_note_beside_socket::{
     NOTE_ENDING,
     NOTES_FOLDER,
     note_path,

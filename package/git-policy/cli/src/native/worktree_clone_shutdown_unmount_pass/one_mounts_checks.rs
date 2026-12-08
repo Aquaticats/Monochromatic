@@ -43,7 +43,7 @@ use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount::FreshSlotLookup;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_unmount::slot_walk_calls::SlotWalk;
-use crate::worktree_clone_unmount::staging_calls::StagingCalls;
+use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use crate::worktree_clone_unmount::unmount_checks::ZFS_FILE_SYSTEM_TYPE;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;

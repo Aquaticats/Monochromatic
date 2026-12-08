@@ -27,17 +27,17 @@
 //! ```
 
 use crate::foundation::json_record::quote;
-use crate::worktree::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::binding_still_holds;
+use crate::worktree::worktree_add_binding_record::{
     Binding,
     Recorded,
-    binding_still_holds,
     decode_record,
 };
+use crate::worktree_copying::worktree_copy_atomic_write::write_atomic_unsynced;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
 };
-use crate::worktree_copying::worktree_copy_journal::write_atomic_unsynced;
 use std::path::{
     Path,
     PathBuf,

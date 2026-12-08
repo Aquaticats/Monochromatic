@@ -6,12 +6,12 @@
 //! which no assertion over a string alone answers.
 
 use super::*;
-use crate::merge::merge_second_pass::{
+use crate::merge::merge_second_pass_conflicts::{
     Conflict,
-    INPUTS_HINT,
     Stage,
 };
-use crate::merge::merge_second_pass_finish::without_conflicts_hint;
+use crate::merge::merge_second_pass_finish_words::without_conflicts_hint;
+use crate::merge::merge_second_pass_report::INPUTS_HINT;
 use crate::merge::word_merge::{
     LineSpan,
     MergedPart,

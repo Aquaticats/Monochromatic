@@ -19,21 +19,13 @@
 use crate::candidate::candidate_object::CandidateMode;
 /// The byte bound one Git command line's pathspecs stay under.
 use crate::commit::commit_selection_staging::ITEMS_BYTES_LIMIT;
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::InstallChange;
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
-use crate::repo_read::repo_read_layout::ObjectFormat;
-use crate::transaction::transaction_git::{
-    GitContext,
-    GitFailure,
-    GitOutput,
-    GitRequest,
-    run_git_checked,
-};
+use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::transaction::transaction_git_request_and_reply_types::{GitContext, GitFailure, GitOutput, GitRequest};
+use crate::transaction::transaction_git::run_git_checked;
 use crate::transaction::transaction_journal::AddedPath;
-use crate::worktree::worktree_completion::{
-    WorktreeFileState,
-    inspect_worktree_file,
-};
+use crate::worktree::worktree_completion_file_inspection::{WorktreeFileState, inspect_worktree_file};
 use std::collections::BTreeMap;
 use std::path::Path;
 /// `Rc<T>` is a shared handle to bytes the pass made,

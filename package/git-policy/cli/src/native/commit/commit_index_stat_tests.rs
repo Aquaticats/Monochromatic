@@ -13,6 +13,10 @@ use crate::commit::commit_index_copying::{
     PrivateIndexSeed,
     seed_of_index_bytes,
 };
+use crate::commit::commit_index_listings::list_changed_index_paths;
+use crate::commit::commit_index_listings::write_private_tree;
+use crate::commit::commit_index_retry::initialize_retry_index;
+use crate::commit::commit_index_selection::IndexSelection;
 use crate::commit::commit_preparation::{
     PreparationError,
     PreparationRequest,
@@ -31,7 +35,7 @@ use crate::testing::test_support::{
     renew_inode,
     repository,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;

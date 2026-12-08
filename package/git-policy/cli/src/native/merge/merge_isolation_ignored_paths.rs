@@ -28,14 +28,14 @@ use crate::foundation::lazy_runtime::run_on_runtime;
 /// One path spelled for a Git argument.
 use crate::merge::merge_isolation_carry_reads::path_argument;
 use crate::push::auto_push_dirty_paths::diff_paths;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// Real Git,
 /// and the bytes of one of its starts waited for.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
 };
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// `OsString` spells a path Git reads as bytes that need not be text.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.

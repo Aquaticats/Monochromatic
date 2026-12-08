@@ -22,17 +22,19 @@
 //! ```
 
 use crate::landing::held_commit_record::Held;
-use crate::service::service_journal::{
+use crate::service::service_journal_file_names::{
     DONE_EXTENSION,
-    Intent,
     OPEN_EXTENSION,
     batch_path,
+};
+use crate::service::service_journal_intent_text_and_parse::{
+    Intent,
     parse_intent,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use std::path::PathBuf;
 

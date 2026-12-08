@@ -47,7 +47,7 @@ use std::path::Path;
 /// `MountpointUnusable` when the walk refuses,
 /// and `MountFailed` when the primitive does.
 pub(super) fn place_the_mount(plan: &MountPlan) -> Result<String, MountPathDescendantFailure> {
-    let root: std::fs::File = crate::subvolume::fs_beneath::open_root(plan.checkout.as_path())
+    let root: std::fs::File = crate::subvolume::fs_beneath_open::open_root(plan.checkout.as_path())
         .map_err(|error| {
             return MountPathDescendantFailure::MountpointUnusable {
                 dataset: plan.dataset.clone(),

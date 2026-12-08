@@ -39,11 +39,11 @@
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 // What:     `use std::borrow::Cow;` imports "a string that may own its bytes or lend them".
 // Why:      Git's answer is bytes, and `String::from_utf8_lossy` hands back either the text itself or

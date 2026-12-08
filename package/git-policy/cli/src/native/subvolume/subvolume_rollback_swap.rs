@@ -18,10 +18,8 @@
 //! ```
 
 use crate::subvolume::subvolume_error::MigrateError;
-use crate::subvolume::subvolume_preflight::{
-    INSTALLED_ROOT,
-    Refusal,
-};
+use crate::subvolume::subvolume_preflight_refusal::Refusal;
+use crate::subvolume::subvolume_preflight_rollback_refusals::INSTALLED_ROOT;
 use crate::subvolume::subvolume_rollback_carry_back::{
     carry_back_left_out,
     drop_the_loose_refs_the_checkout_packed,
@@ -39,7 +37,7 @@ use crate::subvolume::subvolume_rollback_refusals::{
 };
 use crate::subvolume::subvolume_rollback_removal::nothing_at_all;
 use crate::subvolume::subvolume_run::Run;
-use crate::subvolume::subvolume_sync::SyncStats;
+use crate::subvolume::subvolume_sync_pass_state_and_checks::SyncStats;
 use crate::subvolume::subvolume_what_a_deletion_keeps::{
     keep_what_the_deletion_does_not_prove,
     refusal_of_entries_that_could_not_be_kept,

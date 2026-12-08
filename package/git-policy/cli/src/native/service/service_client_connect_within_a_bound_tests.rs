@@ -255,7 +255,7 @@ fn the_connect_bound_is_the_silence_a_working_service_keeps() {
     assert_eq!(CONNECT_CEILING, Duration::from_secs(5));
     assert_eq!(
         CONNECT_CEILING,
-        crate::service::service_protocol::HEARTBEAT_SILENCE
+        crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE
     );
     assert!(
         connect_within_for(

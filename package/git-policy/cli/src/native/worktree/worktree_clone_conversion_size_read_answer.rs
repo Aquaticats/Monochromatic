@@ -18,10 +18,10 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::worktree::add_timing::{
+use crate::worktree::add_timing::note_work;
+use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
-    note_work,
 };
 use crate::worktree::worktree_clone_conversion_git_reads::{
     BlobSizes,
@@ -189,14 +189,14 @@ impl SizeReadBesideTheCheck {
                 }
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
-                crate::worktree::add_timing::note(WORK, "started and not joined");
+                crate::worktree::add_timing_steps::note(WORK, "started and not joined");
                 debug(
                     TAG,
                     "the size read started beside the check has not answered, so the add states it as started and not joined; this value's end settles its child",
                 );
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                crate::worktree::add_timing::note(WORK, "started and not joined");
+                crate::worktree::add_timing_steps::note(WORK, "started and not joined");
                 debug(
                     TAG,
                     "the size read started beside the check ended without answering, so the add states it as started and not joined",
@@ -251,7 +251,7 @@ impl SizeReadBesideTheCheck {
             Err(
                 std::sync::mpsc::TryRecvError::Empty | std::sync::mpsc::TryRecvError::Disconnected,
             ) => {
-                crate::worktree::add_timing::note(WORK, "started and not joined");
+                crate::worktree::add_timing_steps::note(WORK, "started and not joined");
                 None
             }
         };

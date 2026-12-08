@@ -42,24 +42,19 @@ use crate::foundation::earlier_folder_entries_moved_into_current_folder::{
 /// the steps it reports through and its numbered copies.
 use crate::foundation::earlier_log_lines_added_to_current_log::{
     FoldSteps,
-    LogFold,
     fold_log,
-    numbered_copies,
 };
 /// The rename that never replaces an existing name.
 use crate::foundation::private_storage::rename_noreplace;
-/// What a fold is given and what it answers:
-/// the names and their kinds,
-/// the surroundings it reads,
-/// how one name's fold ended,
-/// and one Git directory's report.
-pub use crate::foundation::what_a_fold_is_given_and_what_it_answers::{
-    FoldReport,
-    FoldSurroundings,
-    KeptKind,
-    KeptName,
-    Outcome,
+use crate::foundation::the_lines_of_a_log_compared_and_appended::{
+    LogFold,
+    numbered_copies,
 };
+use crate::foundation::what_a_fold_is_given_and_what_it_answers::FoldReport;
+use crate::foundation::what_a_fold_is_given_and_what_it_answers::FoldSurroundings;
+use crate::foundation::what_a_fold_is_given_and_what_it_answers::KeptKind;
+use crate::foundation::what_a_fold_is_given_and_what_it_answers::KeptName;
+use crate::foundation::what_a_fold_is_given_and_what_it_answers::Outcome;
 /// The two lines a fold says,
 /// and the switches that say each once in a process.
 use crate::foundation::what_a_fold_says_to_a_person::{
@@ -75,14 +70,16 @@ use crate::foundation::wrapper_names_old_and_new::RenamedName;
 /// The journals an earlier commit service kept in the state folder,
 /// and their names.
 use crate::landing::earlier_service_journal_adopted::earlier_journals_in_state;
+use crate::landing::earlier_service_process_look::{
+    earlier_service_process_hold,
+    effective_user,
+};
 /// The look at an earlier program of this Git directory,
 /// and the ceiling on that look.
-use crate::landing::earlier_service_process_look::{
+use crate::landing::earlier_service_process_look_answers::{
     Hold,
     Holding,
     ServiceLook,
-    earlier_service_process_hold,
-    effective_user,
 };
 /// The instance a Git directory belongs to.
 use crate::service::service_instance::instance_of;

@@ -70,8 +70,11 @@ fn a_commondir_that_is_a_named_pipe_is_not_a_worktree_of_the_repository() {
     let linked: std::path::PathBuf = root.join("linked");
     std::fs::create_dir_all(ours.as_path()).expect("the common Git directory");
     std::fs::create_dir_all(linked.as_path()).expect("the linked worktree's Git directory");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(linked.join("commondir").as_path(), 0o600)
-        .expect("a named pipe where a commondir goes");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
+        linked.join("commondir").as_path(),
+        0o600,
+    )
+    .expect("a named pipe where a commondir goes");
     let inside: std::path::PathBuf = linked.clone();
     let asked = crate::testing::test_support::finished_within(move || {
         return belongs_to(inside.as_path(), ours.as_path());
@@ -95,7 +98,7 @@ fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
     let root: std::path::PathBuf = crate::testing::test_support::fixture("head-named-pipe");
     let git_dir: std::path::PathBuf = root.join("git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(git_dir.join("HEAD").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(git_dir.join("HEAD").as_path(), 0o600)
         .expect("a named pipe where HEAD goes");
     let inside: std::path::PathBuf = git_dir.clone();
     let asked = crate::testing::test_support::finished_within(move || {

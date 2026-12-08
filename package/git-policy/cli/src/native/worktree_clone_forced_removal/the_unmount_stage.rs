@@ -42,12 +42,10 @@ use crate::worktree_clone_forced_removal::descriptor_calls::{
 };
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_preflight::Route;
-use crate::worktree_clone_forced_removal::mount_namespace_child::{
-    ActReport,
-    run_in,
-};
+use crate::worktree_clone_forced_removal::mount_namespace_child::run_in;
 use crate::worktree_clone_forced_removal::receiver_closure::MountRow;
 use crate::worktree_clone_forced_removal::recorded_handle::open_from_the_handle;
+use crate::worktree_clone_forced_removal::the_childs_report::ActReport;
 use std::ffi::CString;
 use std::os::fd::AsRawFd;
 
@@ -80,9 +78,7 @@ pub fn take_the_copy_out(
                 said: refusal.said,
             };
         })?;
-    if report.outcome
-        != crate::worktree_clone_forced_removal::mount_namespace_child::ActOutcome::Done
-    {
+    if report.outcome != crate::worktree_clone_forced_removal::the_childs_report::ActOutcome::Done {
         return Err(refused_from(&report));
     }
     let rows: Vec<MountRow> = rows_of(report.table.as_str());

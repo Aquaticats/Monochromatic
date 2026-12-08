@@ -2,6 +2,7 @@
 //!  the whole-pack comparison with real Git is in `repo_read_odb_tests.rs`.
 
 use super::*;
+use crate::repo_read::applying_a_git_delta::apply_delta;
 
 /// A delta that copies,
 /// inserts and copies again gives the bytes the encoding states.
@@ -119,7 +120,7 @@ fn packed_repository(root: &std::path::Path) -> (std::path::PathBuf, Vec<Vec<u8>
         .map(|line| {
             return crate::repo_read::repo_read_object::from_hex(
                 line.as_bytes(),
-                crate::repo_read::repo_read_layout::ObjectFormat::Sha1,
+                crate::repo_read::repo_read_object_format::ObjectFormat::Sha1,
             )
             .expect("name");
         })

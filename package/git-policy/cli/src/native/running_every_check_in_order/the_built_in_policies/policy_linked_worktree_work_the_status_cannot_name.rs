@@ -21,7 +21,7 @@
 
 /// The guarded rule core,
 ///  which names the form in the sentence.
-use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 /// The two sentences of this refusal.
 use crate::command::rule_linked_worktree_marks_messages::{
     changes_behind_a_mark_message,
@@ -47,7 +47,7 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_linked_wo
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives;
 /// The facts interface every check asks,
 ///  and the shapes the two questions answer with.
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::repo_read::repository_location::RepositoryLocation;
 /// The shape of one submodule's own changes.
 use crate::repo_read::the_facts_a_repository_reads::{

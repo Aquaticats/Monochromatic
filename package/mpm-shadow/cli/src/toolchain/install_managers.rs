@@ -193,7 +193,7 @@ pub fn install_mpm_uvx(
     let uv: PathBuf = prerequisite(ctx, "uv")?;
     let uv_text: String = uv.to_string_lossy().to_string();
     let what_to_install: String = if tool.declaration.options.is_wheel() {
-        let artifact = artifact_for_host(ctx.scope.kind, tool, &ctx.host.platform)?;
+        let artifact = artifact_for_host(ctx.scope, ctx.tools, tool, &ctx.host.platform)?;
         let file_name: String = super::install_archive::safe_file_name(&artifact.url);
         let wheel_path: PathBuf = ctx.scope.toolchain_root.join("downloads").join(file_name);
         download_verified(ctx, &artifact.url, &wheel_path, &artifact.sha256)?;

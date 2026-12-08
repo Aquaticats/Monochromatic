@@ -20,15 +20,15 @@
 //! ```
 #![cfg(unix)]
 
-use crate::push::bounded_push::{
-    Patience,
-    StopCause,
-    StopWindow,
-};
-use crate::push::push_progress::{
-    Clock,
+use crate::push::push_progress::Clock;
+use crate::push::push_progress::Patience;
+use crate::push::push_progress_meter::{
     Meter,
     SAMPLE_INTERVAL,
+};
+use crate::push::stop_cause_and_words::{
+    StopCause,
+    StopWindow,
 };
 use std::net::{
     TcpListener,

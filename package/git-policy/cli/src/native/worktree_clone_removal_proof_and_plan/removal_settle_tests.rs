@@ -20,11 +20,9 @@
 //! expect(answer.removedTheRegistration).toBe(true);
 //! ```
 
-use crate::foundation::private_storage::{
-    create_private_directory_all,
-    write_private_file,
-};
-use crate::subvolume::fs_beneath::identity_of;
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::foundation::private_storage::write_private_file;
+use crate::subvolume::fs_beneath_identity::identity_of;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_binding_record::binding_encoding::{
     FolderIdentity,

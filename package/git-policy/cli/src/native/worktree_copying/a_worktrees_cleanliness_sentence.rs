@@ -33,7 +33,7 @@
 //! const sentence = aWorktreesCleanlinessSentence('one', refusal);
 //! ```
 
-use crate::worktree::worktree_clean::{
+use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
 };

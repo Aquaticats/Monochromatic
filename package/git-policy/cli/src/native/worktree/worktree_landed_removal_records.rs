@@ -20,9 +20,9 @@
 //! type LandedSweep = { landedBranch: string; removed: RemovedWorktree[]; kept: KeptWorktree[] };
 //! ```
 
-use crate::landing::work_item::WorkItem;
-use crate::subvolume::subvolume_remove_walk::Boundary;
-use crate::transaction::transaction_git::GitContext;
+use crate::landing::work_item_record::WorkItem;
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_landed_registrations::RegisteredBefore;
 use std::path::{
     Path,

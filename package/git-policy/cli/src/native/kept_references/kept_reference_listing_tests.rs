@@ -25,13 +25,13 @@ use crate::kept_references::kept_reference_limits::{
     KEPT_REFERENCE_MAX_BYTES,
     KeptReferenceLimits,
 };
-use crate::kept_references::kept_reference_pass::{
+use crate::kept_references::kept_reference_pass_answers::ThePass;
+use crate::kept_references::kept_reference_pass_answers::{
     Kept,
     Pruned,
     WhyNotPruned,
     WhyPruned,
 };
-use crate::kept_references::kept_reference_pass_answers::ThePass;
 use std::path::Path;
 
 /// The limits of the release.

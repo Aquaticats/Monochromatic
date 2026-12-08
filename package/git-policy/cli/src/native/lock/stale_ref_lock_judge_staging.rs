@@ -44,7 +44,7 @@ use crate::lock::stale_ref_lock_judge::{
 /// The later of the two times a file carries.
 use crate::lock::stale_ref_lock_judge_environment::newest_time;
 /// The process table's report of one file's users.
-use crate::process::process_use::UseScan;
+use crate::process::process_use_targets_and_answers::UseScan;
 /// `Path` is a borrowed filesystem path,
 /// and not the owned `PathBuf`.
 use std::path::Path;

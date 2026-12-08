@@ -36,7 +36,7 @@ use crate::shadow::shadow_links::link_shadow_entries;
 /// The in-process entries of an empty bare repository.
 use crate::shadow::shadow_skeleton::create_shadow_skeleton;
 /// Process context and the failure of a step.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

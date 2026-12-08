@@ -28,14 +28,12 @@ use crate::landing::service_index_unheld_removal::{
     Unheld,
     remove_if_the_owner_is_gone,
 };
-/// Waiting for any program's hold on the index lock before the checkout changes,
-/// and what the wait proved.
-use crate::lock::index_holder_wait::{
-    IndexWait,
-    look_at_the_index_before_a_merge,
-};
 /// Scanning every readable process for a descriptor on that lock.
 use crate::lock::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::index_lock_looks::look_at_the_index_before_a_merge;
+/// Waiting for any program's hold on the index lock before the checkout changes,
+/// and what the wait proved.
+use crate::lock::index_wait_outcome::IndexWait;
 /// Why a merge is saved for a later command instead of applied now.
 use crate::merge::merge_isolation_apply_findings::WhyTheMergeIsSaved;
 /// The dropping of the ref that keeps the person's captured bytes.
@@ -55,7 +53,7 @@ use crate::merge::merge_isolation_run_types::{
     refused,
 };
 /// One Git command's output.
-use crate::transaction::transaction_git::GitOutput;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 /// The owner of the intent record,
 /// and its identifier.
 use crate::transaction::transaction_owner::current_transaction_owner;

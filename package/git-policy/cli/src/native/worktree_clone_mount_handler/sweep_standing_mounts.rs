@@ -41,7 +41,7 @@ use super::sweep_standing_mount_source::{
 use super::sweep_standing_mounts_kernel_table::TAG;
 use crate::foundation::diagnostic_log::debug;
 use crate::subvolume::fs_mount_options::MountFacts;
-use crate::worktree_clone_mount::attach_the_clone::ZFS_FILE_SYSTEM_TYPE;
+use crate::worktree_clone_mount::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
 use crate::worktree_clone_mount::{
     FreshSlotLookup,
     LookAgainAtSlotRequest,

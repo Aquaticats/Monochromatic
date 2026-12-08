@@ -23,13 +23,13 @@ use super::super::fixtures::{
     SLOT,
     fields,
 };
-use super::super::origin_refusal::OriginRefusal;
 use super::super::origin_refusals::{
     PlanField,
     RefusalForm,
     WhatARefusalLeaves,
 };
 use super::PlannedOrigin;
+use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
 use std::path::PathBuf;
 
 #[test]

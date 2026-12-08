@@ -21,16 +21,17 @@
 //! for (const entry of stale) await removeWithin(entry, ceiling);
 //! ```
 
-/// Debug lines for problems that never fail a command.
-use crate::foundation::diagnostic_log::debug;
 /// The mode a private directory ends with,
 /// and the call that sets it,
 /// which only Unix has.
 #[cfg(unix)]
-use crate::foundation::private_storage::{
+#[cfg(unix)]
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
     PRIVATE_DIRECTORY_MODE,
     protect_path,
 };
+/// Debug lines for problems that never fail a command.
+use crate::foundation::diagnostic_log::debug;
 /// What one removal answered,
 /// and the call that removes one entry within the ceiling the caller gives it.
 use crate::foundation::scratch_entry_removal::{

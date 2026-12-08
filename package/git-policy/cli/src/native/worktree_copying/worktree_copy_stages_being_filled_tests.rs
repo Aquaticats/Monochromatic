@@ -14,11 +14,9 @@ use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
 };
-use crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX;
-use crate::worktree_copying::worktree_copy_stage_claim::{
-    StageClaim,
-    claim_stage_for_add_as,
-};
+use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 
 /// A parent directory with a common directory beside the tree a claim's container stands in.
 fn parent_with_a_common_directory(name: &str) -> (PathBuf, PathBuf, PathBuf) {
