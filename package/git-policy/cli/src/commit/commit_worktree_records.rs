@@ -16,6 +16,16 @@
 //! const selected = await selectedWorktreeRecords({ gitPath, cwd, repositoryRoot, indexPath, objectFormat, changes });
 //! ```
 
+// What:
+//  Whether one byte is the NUL byte that ends each record of a `-z` listing.
+//  `&u8` borrows the byte,
+// as `split` hands it over.
+// Why:
+//   `split` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::candidate::candidate_object::CandidateMode;
 /// The byte bound one Git command line's pathspecs stay under.
 use crate::commit::commit_selection_staging_selection::ITEMS_BYTES_LIMIT;
@@ -91,21 +101,6 @@ fn blob_id(
     let digest: Vec<u8> = crate::index::index_reset_worktree_stat_proofs::blob_name(bytes, format);
     // The object name as Git spells it, in hexadecimal.
     return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
-}
-
-/// What:
-///  Whether one byte is the NUL byte that ends each record of a `-z` listing.
-///  `&u8` borrows the byte,
-/// as `split` hands it over.
-/// Why:
-///   `split` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNulByte = (byte: number) => byte === 0;
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// What:

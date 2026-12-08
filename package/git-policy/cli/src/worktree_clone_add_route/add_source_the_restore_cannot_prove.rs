@@ -31,6 +31,10 @@
 //! const reasons = reasonsTheRestoreCannotProve({ context, source }); // []: the fill can hold this source
 //! ```
 
+// Whether a byte is the NUL that ends each name in Git's `-z` output.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::command::command_clean_nested_repositories::repositories_beneath;
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
 use crate::subvolume::fs_beneath_entries::entry_metadata_at;
@@ -236,11 +240,6 @@ fn listed_names(
         .filter(is_nonempty)
         .map(<[u8]>::to_vec)
         .collect());
-}
-
-/// Whether a byte is the NUL that ends each name in Git's `-z` output.
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// Whether a name split out of `-z` output holds anything.
