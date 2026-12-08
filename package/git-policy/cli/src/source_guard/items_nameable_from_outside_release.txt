@@ -4565,7 +4565,7 @@ landing::service_replay_the_captured_change field MergeSite::object_directory
 landing::service_replay_the_captured_change field MergeSite::scratch
 landing::service_replay_the_captured_change field Retry::attempt
 landing::service_replay_the_captured_change field Retry::captured
-transaction::transaction_owner fn capture_stamp
+transaction::transaction_journal fn capture_stamp
 landing::service_replay_the_captured_change fn captured_tree
 landing::service_replay_the_captured_change fn retry_of
 landing::service_replay_the_captured_change fn retry_of_a_prepared_tree
