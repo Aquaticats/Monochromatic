@@ -580,12 +580,12 @@ async function makeFixture({
 },): Promise<string> {
   await Promise.all(fixtureFiles({ lifted, },)
     .map(async function written(file) {
-    await writeFixtureFile({
-      root: where,
-      path: file.path,
-      text: file.text,
-    },);
-  },),);
+      await writeFixtureFile({
+        root: where,
+        path: file.path,
+        text: file.text,
+      },);
+    },),);
   if (plant !== undefined)
     await plant(where,);
   return where;
@@ -914,8 +914,8 @@ await describe({
             + `${SECOND_LIBRARY}/${SECOND_TARGET_FOLDER}/${SECOND_MODULE}.rs)`,
         );
         expect(rounds.eleven.reason,).toContain(
-          `no file stands at 1 of the paths the placing names for ${TEST_FOLDERS_LIBRARY} inside its package, first `
-            + `${expected}`,
+          `no file stands at 1 of the paths the placing names for ${TEST_FOLDERS_LIBRARY} inside its `
+            + `package, first ${expected}`,
         );
         expect(rounds.eleven.reason,).not.toContain(
           `no file stands at 1 of the paths the placing names for ${SECOND_LIBRARY} `,
@@ -997,8 +997,8 @@ await describe({
         },), LIFTED,);
         expect(rounds.eleven.done,).toBe(false,);
         expect(rounds.eleven.reason,).toContain(
-          `no file stands at 1 of the paths the placing names for ${PLANNING_KEY_LIBRARY} inside its package, first `
-            + `${expected}`,
+          `no file stands at 1 of the paths the placing names for ${PLANNING_KEY_LIBRARY} inside its `
+            + `package, first ${expected}`,
         );
         expect(rounds.eleven.reason,).not.toContain(
           `no file stands at 1 of the paths the placing names for ${DECIDED_KEY_LIBRARY} `,

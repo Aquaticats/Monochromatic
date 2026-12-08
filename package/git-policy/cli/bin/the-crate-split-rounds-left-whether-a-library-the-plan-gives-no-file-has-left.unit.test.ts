@@ -246,6 +246,12 @@ function fixtureFiles({ named, }: {
       path: `package/${LIBRARY}/core-rust/src/lib.rs`,
       text: LIBRARY_SOURCE,
     },
+    ...(named
+      ? [{
+        path: `package/${LIBRARY}/core-rust/src/${LIBRARY_TARGET_FOLDER}/${LIBRARY_MODULE}.rs`,
+        text: LIBRARY_SOURCE,
+      }]
+      : []),
   ];
 }
 
@@ -438,6 +444,7 @@ await describe({
           throw new Error(`no reading of ${LIBRARY} was taken`,);
         expect(reading.namedPlaces,).toBe(1,);
         expect(reading.stillStanding,).toHaveLength(0,);
+        expect(reading.pathsNoFileStandsAt,).toHaveLength(0,);
         expect(reading.lifted,).toBe(true,);
         expect(reading.why,).toHaveLength(0,);
         /**

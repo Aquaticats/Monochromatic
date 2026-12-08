@@ -152,6 +152,30 @@ function libraryFilePathOf({ library, }: {
 }
 
 /**
+ The path a library's file stands at inside its own package once the lift has written it there, under the fixture's root.
+
+ A lift puts the file the move carried out of the crate at the path its placement names inside `package/<job>/core-rust`,
+ which is the state the fifth fact reads (`doc/planning/cli-git-source-layout-target-tree.md`,
+ "What the split's command reads once a library has left the crate").
+
+ @param library - the library whose file this is
+
+ @returns the file's path under the fixture's root
+
+ @example
+ ```ts
+ const path = libraryPlacedFilePathOf({ library: 'safe-file-saving' });
+ ```
+ */
+function libraryPlacedFilePathOf({ library, }: {
+  readonly library: string;
+},): string {
+  return `package/${library}/core-rust/src/${LIBRARY_TARGET_FOLDERS[library] ?? ''}/${
+    LIBRARY_MODULES[library] ?? ''
+  }.rs`;
+}
+
+/**
  The text of a fixture's program file, which names no library's crate until a case plants one that does.
  */
 const PROGRAM_FILE = `//! A program module of the fixture tree.
@@ -309,6 +333,10 @@ function fixtureFiles(): readonly FixtureFile[] {
         {
           path: `package/${library}/core-rust/src/lib.rs`,
           text: LIBRARY_SOURCE,
+        },
+        {
+          path: libraryPlacedFilePathOf({ library, },),
+          text: LIBRARY_FILE,
         },
       ];
     },),
