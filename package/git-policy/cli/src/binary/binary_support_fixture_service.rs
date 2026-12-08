@@ -168,37 +168,6 @@ pub fn kill_with_everything_it_started(child: &mut Child) {
     let _waited = child.wait();
 }
 
-/// What:
-///  The executable and the runtime directory a fixture's service starts with,
-///  the process-lifetime start,
-///  and the manager's restart,
-///  in a file of their own because the lifecycle file is over the per-file line budget.
-/// Why:
-///  A caller that named one of them through this module goes on working,
-///  and the file that holds them describes how a service is started rather than the fixture's lifecycle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './binary_support_fixture_service_start.rs';
-/// ```
-pub(crate) use crate::support_fixture_service_start::*;
-
-/// What:
-///  The services this fixture holds,
-///  one for each worktree under it,
-///  and the acts that start one,
-///  stop them all and forget the ones that ended,
-///  in a file of their own because the lifecycle file is over the per-file line budget.
-/// Why:
-///  A caller that named one of them through this module goes on working,
-///  and the file that holds them describes how a service is started rather than the fixture's lifecycle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './binary_support_fixture_services_of_the_worktrees.rs';
-/// ```
-pub(crate) use crate::support_fixture_services_of_the_worktrees::*;
-
 impl FixtureService {
     /// What:
     ///  Waits,

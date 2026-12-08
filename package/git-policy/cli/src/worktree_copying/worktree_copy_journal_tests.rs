@@ -4,19 +4,19 @@
 //! private storage and removal on disk.
 
 use super::*;
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{
+    take_directory_syncs,
+    take_file_syncs,
+};
 use crate::foundation::path_bytes_in_records::{
     hex_of_bytes,
     hex_of_path,
 };
-use crate::foundation::private_storage::{
-    take_directory_syncs,
-    take_file_syncs,
-};
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::worktree_copying::worktree_copy_atomic_write::temporary_path;
 use crate::worktree_copying::worktree_copy_atomic_write::temporary_writer_token;
 use crate::worktree_copying::worktree_copy_atomic_write::write_atomic;
@@ -827,7 +827,7 @@ fn a_split_removal_where_no_thread_can_start_removes_the_whole_tree() {
         "a_split_removal_where_no_thread_can_start_removes_the_whole_tree",
         || {
             let root: std::path::PathBuf =
-                crate::testing::test_support::fixture("journal-removal-no-threads");
+                crate::testing::disposable_test_folders::fixture("journal-removal-no-threads");
             let tree: std::path::PathBuf = root.join("stage");
             for branch in 0..4 {
                 let deep: std::path::PathBuf = tree.join(format!("a{branch}/b/c/d"));
@@ -836,7 +836,7 @@ fn a_split_removal_where_no_thread_can_start_removes_the_whole_tree() {
             }
             remove_tree_split(tree.as_path()).expect("every subtree is removed here");
             assert!(!tree.exists());
-            crate::testing::test_support::remove(root.as_path());
+            crate::testing::disposable_test_folders::remove(root.as_path());
         },
     );
 }
@@ -847,11 +847,9 @@ fn staged_for_destination(
     name: &str,
     parent_bytes: &[u8],
 ) -> (PathBuf, PathBuf, PathBuf, StagedSnapshot) {
-    use crate::testing::test_support::{
-        git,
-        git_context,
-        repository,
-    };
+    use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+    use crate::testing::test_support::fixture_repository_makers::repository;
+    use crate::testing::test_support::git_context;
     use crate::worktree_copying::worktree_copy_selection::CopySelection;
     use crate::worktree_copying::worktree_copy_stage::{
         new_stage_container,
@@ -916,7 +914,7 @@ fn earlier_release_roots(text: &str) -> Option<Vec<String>> {
 /// so a write under a directory that is not text renames onto the real name.
 #[test]
 fn a_temporary_beside_a_path_that_is_not_text_keeps_its_bytes() {
-    use crate::testing::test_support::dead_copy_owner;
+    use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
     let root: PathBuf = fixture("journal-temporary-bytes");
@@ -950,7 +948,7 @@ fn recovery_installs_into_a_destination_whose_path_is_not_text() {
     ) {
         return;
     }
-    use crate::testing::test_support::dead_copy_owner;
+    use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
     use crate::worktree_copying::worktree_copy_recovery::recover_worktree_copy_transactions;
     let (root, common, destination, snapshot) =
         staged_for_destination("journal-recovery-bytes", b"par\xffnt");
@@ -999,7 +997,7 @@ fn two_journals_whose_roots_differ_only_in_bytes_are_two_records() {
     ) {
         return;
     }
-    use crate::testing::test_support::dead_copy_owner;
+    use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
     use crate::worktree_copying::worktree_copy_recovery::recover_worktree_copy_transactions;
     use crate::worktree_copying::worktree_copy_selection::CopySelection;
     use crate::worktree_copying::worktree_copy_stage::{
@@ -1009,7 +1007,10 @@ fn two_journals_whose_roots_differ_only_in_bytes_are_two_records() {
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
     let root: PathBuf = fixture("journal-two-byte-names");
-    let main: PathBuf = crate::testing::test_support::repository(root.as_path(), "source");
+    let main: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+        root.as_path(),
+        "source",
+    );
     std::fs::write(main.join(".gitignore"), b"cache/\n").expect("gitignore");
     std::fs::create_dir_all(main.join("cache")).expect("cache");
     std::fs::write(main.join("cache/data"), b"payload").expect("data");
@@ -1028,7 +1029,10 @@ fn two_journals_whose_roots_differ_only_in_bytes_are_two_records() {
             .map(std::ffi::OsString::from)
             .chain([destination.clone().into_os_string()])
             .collect();
-        crate::testing::test_support::git(main.as_path(), arguments.as_slice());
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+            main.as_path(),
+            arguments.as_slice(),
+        );
         destinations.push(std::fs::canonicalize(destination).expect("canonical destination"));
     }
     let source: PathBuf = std::fs::canonicalize(main.as_path()).expect("canonical source");
@@ -1109,7 +1113,7 @@ fn an_earlier_release_reads_a_text_journal_and_refuses_one_that_names_other_byte
     ) {
         return;
     }
-    use crate::testing::test_support::dead_copy_owner;
+    use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
     let (text_root, text_common, text_destination, text_snapshot) =
         staged_for_destination("journal-earlier-text", b"parent");
     let text_journal: PendingJournal = create_journal_for(
@@ -1202,12 +1206,15 @@ fn recovery_installs_an_ignored_name_that_is_not_text_under_its_own_name() {
     ) {
         return;
     }
-    use crate::testing::test_support::dead_copy_owner;
+    use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
     use crate::worktree_copying::worktree_copy_recovery::recover_worktree_copy_transactions;
     use crate::worktree_copying::worktree_copy_selection::CopySelection;
     use std::os::unix::ffi::OsStrExt;
     let root: PathBuf = fixture("journal-ignored-name-bytes");
-    let source: PathBuf = crate::testing::test_support::repository(root.as_path(), "source");
+    let source: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+        root.as_path(),
+        "source",
+    );
     std::fs::write(source.join(".gitignore"), b"cache/\n").expect("gitignore");
     std::fs::create_dir_all(source.join("cache")).expect("cache");
     let mut awkward: PathBuf = source.join("cache");
@@ -1217,7 +1224,7 @@ fn recovery_installs_an_ignored_name_that_is_not_text_under_its_own_name() {
     let parent: PathBuf = root.join("destinations");
     std::fs::create_dir_all(parent.as_path()).expect("parent");
     let named: PathBuf = parent.join("topic");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         source.as_path(),
         &[
             "worktree",

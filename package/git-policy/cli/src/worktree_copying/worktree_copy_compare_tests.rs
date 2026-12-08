@@ -1,7 +1,7 @@
 //! Entry comparison and source-stability checks on real filesystem trees.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -12,7 +12,7 @@ use crate::worktree_copying::worktree_copy_manifest::{
     retained_mode,
     stamp_of,
 };
-use crate::worktree_copying::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS;
+use crate::worktree_copying::worktree_copy_stage_file_copying::RECENT_CHANGE_NANOS;
 
 /// A file length that spans two comparison chunks with a short last chunk.
 const LARGE_LENGTH: usize = 64 * 1_024 + 17;

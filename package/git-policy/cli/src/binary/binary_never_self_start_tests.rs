@@ -26,19 +26,23 @@
 //! // expect(run(wrapper, { PATH: launcherDirectory }).code).toBe(2); expect(starts).toBe(0);
 //! ```
 
+use super::support::bounded;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{
+    copy_executable,
+    fixture,
+    remove,
+};
 /// The shared fixtures,
 /// bounded runs and observation of what a run showed its caller.
-use super::support::{
-    Fixture,
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
     Observed,
-    REAL_GIT,
-    bounded,
-    copy_executable,
-    executable,
-    fixture,
-    git,
     observe,
-    remove,
+};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
 };
 /// The bound one chain of starts ends at,
@@ -701,7 +705,11 @@ fn a_finite_chain_of_aliases_reaches_the_command_the_person_asked_for() {
         );
     }
     let expected: std::process::Output = git(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
-    let observed: Observed = super::support::run_wrapped(&fixture, repo.as_path(), &["a"]);
+    let observed: Observed = crate::support_running_a_command_and_reading_the_answer::run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["a"],
+    );
     let text: String = words(&observed);
     assert_eq!(
         observed.code,

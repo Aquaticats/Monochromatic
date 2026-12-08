@@ -12,16 +12,16 @@
 use super::*;
 use crate::subvolume::fs_beneath_identity::identity_at;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
+use crate::subvolume::subvolume_test_support_fixtures::{
     backdate,
     checkout_with_worktree,
 };
-use crate::testing::test_support::{
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree::worktree_convert_candidate::inspect;
 use crate::worktree::worktree_convert_inspection::CONVERTING_SUFFIX;
 use crate::worktree::worktree_convert_inspection::converting_path;
@@ -405,31 +405,35 @@ fn a_same_size_edit_during_the_proving_pass_keeps_the_old_tree() {
     let platform: PlainPlatform = PlainPlatform::new();
     let target: PathBuf = worktree.join("script.sh");
     let mut visits: u32 = 0;
-    crate::subvolume::subvolume_sync::watch_entries(Some(Box::new(move |path: &Path| {
-        if path != target {
-            return;
-        }
-        visits += 1;
-        // The first pass copies the file; the proving pass examines it again, and this runs before that examination.
-        if visits != 2 {
-            return;
-        }
-        let before: std::fs::Metadata = std::fs::metadata(&target).expect("the file");
-        let mut bytes: Vec<u8> = std::fs::read(&target).expect("its bytes");
-        bytes[0] = b'A';
-        std::fs::write(&target, &bytes).expect("an edit of the same length");
-        std::fs::OpenOptions::new()
-            .write(true)
-            .open(&target)
-            .expect("open the edited file")
-            .set_times(std::fs::FileTimes::new().set_modified(before.modified().expect("modified")))
-            .expect("put the time back");
-        // The pass goes on for longer than the clock reading it records is worth, so the edit is unmistakably before the
-        // instant the removal compares against; a real pass over a whole tree takes far longer than this.
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    })));
+    crate::subvolume::subvolume_sync_directory_visit::watch_entries(Some(Box::new(
+        move |path: &Path| {
+            if path != target {
+                return;
+            }
+            visits += 1;
+            // The first pass copies the file; the proving pass examines it again, and this runs before that examination.
+            if visits != 2 {
+                return;
+            }
+            let before: std::fs::Metadata = std::fs::metadata(&target).expect("the file");
+            let mut bytes: Vec<u8> = std::fs::read(&target).expect("its bytes");
+            bytes[0] = b'A';
+            std::fs::write(&target, &bytes).expect("an edit of the same length");
+            std::fs::OpenOptions::new()
+                .write(true)
+                .open(&target)
+                .expect("open the edited file")
+                .set_times(
+                    std::fs::FileTimes::new().set_modified(before.modified().expect("modified")),
+                )
+                .expect("put the time back");
+            // The pass goes on for longer than the clock reading it records is worth, so the edit is unmistakably before the
+            // instant the removal compares against; a real pass over a whole tree takes far longer than this.
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        },
+    )));
     let outcome = run(&platform, worktree.as_path(), RUN, &Interrupt::never());
-    crate::subvolume::subvolume_sync::watch_entries(None);
+    crate::subvolume::subvolume_sync_directory_visit::watch_entries(None);
     let message: String = failure_of(outcome.0);
     assert!(
         message.contains("script.sh") && message.contains("contents") && message.contains("kept"),
@@ -577,7 +581,7 @@ fn a_process_holding_the_old_tree_keeps_it() {
         .0
         .is_err()
     );
-    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(
+    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sleep")
             .arg("30")
             .current_dir(&converting),
@@ -810,7 +814,9 @@ fn finishes<T: Send + 'static>(
     let _reading: Option<monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::Reading> =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::Reading::begin();
     loop {
-        match receiver.recv_timeout(crate::testing::test_support::WAIT_LOOK_EVERY) {
+        match receiver
+            .recv_timeout(crate::testing::test_support::test_support_wait_bounds::WAIT_LOOK_EVERY)
+        {
             Ok(answer) => return answer,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 if let Some(ending) =

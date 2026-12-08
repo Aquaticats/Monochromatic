@@ -439,7 +439,7 @@ pub(crate) mod route_test_facts;
 
 /// The names every healthy fact of this folder is built from.
 #[cfg(test)]
-mod route_test_facts_names;
+pub(crate) mod route_test_facts_names;
 
 /// One path at the state a healthy route shows.
 #[cfg(test)]
@@ -447,11 +447,11 @@ mod route_test_facts_paths;
 
 /// One healthy dataset of each role.
 #[cfg(test)]
-mod route_test_facts_datasets;
+pub(crate) mod route_test_facts_datasets;
 
 /// The mount table and the staging folder.
 #[cfg(test)]
-mod route_test_facts_mounts_and_staging_folder;
+pub(crate) mod route_test_facts_mounts_and_staging_folder;
 
 /// The store's listing and the identities it records.
 #[cfg(test)]
@@ -459,7 +459,7 @@ mod route_test_facts_store_and_identities;
 
 /// The decided grants and the delegation they make.
 #[cfg(test)]
-mod route_test_facts_delegation;
+pub(crate) mod route_test_facts_delegation;
 
 /// The handler's halves,
 /// folders,
@@ -470,12 +470,12 @@ mod route_test_facts_handler;
 
 /// One managed clone at the design's healthy state.
 #[cfg(test)]
-mod route_test_facts_clone;
+pub(crate) mod route_test_facts_clone;
 
 /// The covered entry,
 /// the boot setup and the Sanoid comparison of a healthy machine.
 #[cfg(test)]
-mod route_test_facts_boot_and_sanoid;
+pub(crate) mod route_test_facts_boot_and_sanoid;
 
 /// The removal-side lines' guest arm,
 /// compiled for tests only and run in the throwaway guest.

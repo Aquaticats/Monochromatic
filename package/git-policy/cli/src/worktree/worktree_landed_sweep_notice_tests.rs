@@ -140,7 +140,7 @@ fn a_handed_over_removal_is_named_with_the_record_its_outcome_stands_in() {
                 repository: PathBuf::from("/a worktree"),
                 git_dir: PathBuf::from("/the repository/.git"),
                 branch_ref: String::from(
-                    crate::worktree::worktree_remove_hand_over::WORKTREE_REMOVAL_REFERENCE,
+                    crate::worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE,
                 ),
                 oid: String::from("0".repeat(40)),
                 parent: String::from("/a worktree/with a space"),

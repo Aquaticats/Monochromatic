@@ -24,19 +24,23 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     started,
 };
 use super::support::{
-    Fixture,
-    Observed,
-    executable,
-    fixture,
-    git,
     hermetic,
-    own_group,
+    wrapper_first_path,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     porcelain,
     repository,
     run_wrapped,
-    spawn_owned,
     stderr_of,
-    wrapper_first_path,
+};
+use crate::test_process_owner::{
+    own_group,
+    spawn_owned,
 };
 use git_policy_cli::lock::lock_holder_records::{
     folder_of,
@@ -330,7 +334,7 @@ fn after_running_with(
         command.env(variable, value);
     }
     command.current_dir(repo).args(arguments);
-    let observed: Observed = super::support::observe(&mut command, b"");
+    let observed: Observed = crate::support_observation::observe(&mut command, b"");
     let elapsed: Duration = began.elapsed();
     return (
         After {
@@ -513,7 +517,7 @@ fn a_merge_killed_while_its_checkout_stalled(
         fixture,
         wrapper_first_path(fixture).as_os_str(),
     );
-    if let Some(runtime) = super::support::service_runtime(fixture) {
+    if let Some(runtime) = crate::support_fixture_service_start::service_runtime(fixture) {
         command.env("XDG_RUNTIME_DIR", runtime);
     }
     command
@@ -579,7 +583,10 @@ fn a_merge_killed_while_its_checkout_stalled(
 #[test]
 fn an_index_lock_a_killed_merge_left_is_cleared_when_its_births_are_one_stamp() {
     let fixture: Fixture = fixture("killed-merge-lock-one-stamp");
-    let repo: PathBuf = super::support::repository(&fixture, std::ffi::OsStr::new("repo"));
+    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
+        &fixture,
+        std::ffi::OsStr::new("repo"),
+    );
     let lock: PathBuf = a_merge_killed_while_its_checkout_stalled(&fixture, repo.as_path());
     let pid_file: PathBuf = pid_file_of(lock.as_path());
     assert!(
@@ -655,7 +662,10 @@ fn an_index_lock_a_killed_merge_left_is_cleared_when_its_births_are_one_stamp() 
 #[test]
 fn an_index_lock_a_killed_merge_left_is_cleared_and_the_next_commit_lands() {
     let fixture: Fixture = fixture("killed-merge-lock-proven");
-    let repo: PathBuf = super::support::repository(&fixture, std::ffi::OsStr::new("repo"));
+    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
+        &fixture,
+        std::ffi::OsStr::new("repo"),
+    );
     let lock: PathBuf = a_merge_killed_while_its_checkout_stalled(&fixture, repo.as_path());
     let pid_file: PathBuf = pid_file_of(lock.as_path());
     let named: String =
@@ -1207,7 +1217,7 @@ fn a_live_commit_in_its_editor(
     let lock: PathBuf = repo.join(".git/index.lock");
     let pid_file: PathBuf = pid_file_of(lock.as_path());
     let child: Child = spawn_owned(
-        super::support::direct_held(fixture)
+        crate::support_native_git_command::direct_held(fixture)
             .current_dir(repo)
             .args(["commit", "--all"])
             .env("GIT_EDITOR", editor.as_path())
@@ -1264,9 +1274,13 @@ fn the_live_commit_finishes_and_lands(
         "{label}: the live commit must finish with its index"
     );
     let subject: String = String::from_utf8_lossy(
-        super::support::git(fixture, repo, &["log", "-1", "--format=%s"])
-            .stdout
-            .as_slice(),
+        crate::support_running_a_command_and_reading_the_answer::git(
+            fixture,
+            repo,
+            &["log", "-1", "--format=%s"],
+        )
+        .stdout
+        .as_slice(),
     )
     .into_owned();
     assert_eq!(

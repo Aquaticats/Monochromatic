@@ -6,9 +6,10 @@
 
 use super::*;
 use crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED;
+use crate::landing::service_durable_the_background_sync_thread::Pending;
 use crate::landing::service_durable_the_background_sync_thread::drain;
 use crate::landing::service_durable_the_background_sync_thread::sync_batch;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

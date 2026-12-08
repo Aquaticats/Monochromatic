@@ -21,7 +21,7 @@ use super::{
     say_then_run_the_removal,
     the_opening_line,
 };
-use crate::testing::test_support::{
+use crate::testing::test_support::fixture_notice_sinks::{
     AStreamThatRefusesEveryByte,
     SharedSink,
 };

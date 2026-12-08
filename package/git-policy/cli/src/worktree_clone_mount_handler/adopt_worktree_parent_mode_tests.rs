@@ -35,7 +35,7 @@ use super::{
     adopt_at,
     recorded_slots,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_mount::clone_folder_identity::{
     CloneFolderField,
     CloneFolderIdentity,

@@ -2,6 +2,24 @@
 //! where they live and that they go away however their test ends (issue 1809).
 
 use super::*;
+use crate::testing::disposable_test_folders::QUIET_WINDOW;
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::fixture_support_shared_by_both_test_targets::FIXTURE_ROOT_VARIABLE;
+use crate::testing::fixture_support_shared_by_both_test_targets::fixture_root;
+use crate::testing::fixture_support_shared_by_both_test_targets::restore_owner_access;
+use crate::testing::fixture_support_shared_by_both_test_targets::settle_fixture;
+use crate::testing::fixture_support_shared_by_both_test_targets::system_temporary_directories;
+use crate::testing::fixture_support_shared_by_both_test_targets::this_test_binary;
+use crate::testing::runtime_directory_folders::room_a_runtime_name_needs;
+use crate::testing::runtime_directory_folders::runtime_directory_parent;
+use crate::testing::runtime_directory_folders::runtime_directory_under;
+use crate::testing::test_process_owner::spawn_owned;
+use crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW;
+use crate::testing::test_support::test_support_wait_bounds::WAIT_LOOK_EVERY;
+use crate::testing::test_support::test_support_wait_bounds::WaitingFor;
+use crate::testing::test_support::test_support_wait_bounds::wait_until;
+use crate::testing::test_support::test_support_wait_bounds::wait_until_for;
 use std::path::PathBuf;
 use std::process::Child;
 

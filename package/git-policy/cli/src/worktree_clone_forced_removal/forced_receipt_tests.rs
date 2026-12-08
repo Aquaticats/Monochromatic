@@ -33,7 +33,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     LIMITED_DIRECTORY_VARIABLE,
     run_child_under_file_size_limit,
 };
-use crate::testing::test_support::fixture;
 use crate::worktree_clone_forced_removal::forced_removal_words::{
     FAILED_STEP_MAXIMUM_BYTES,
     RefusalWord,

@@ -39,30 +39,16 @@
 /// which the synchronous face enters.
 use crate::foundation::lazy_runtime::run_on_runtime;
 use crate::repair::package_repair_tree_clone_entries_and_places::Cloned;
-/// Import what a walk of the source finds at one path,
-/// which of the process's places its steps take,
-/// the size below which it stays on one thread,
-/// and the runner of one step,
-/// all of which stay inside this folder.
-pub(super) use crate::repair::package_repair_tree_clone_entries_and_places::{
-    Entry,
-    Kind,
-    PARALLEL_MIN_ENTRIES,
-    PlacesOfAClone,
-    run_a_clone_step,
-};
-/// Import the slices one clone places side by side.
-pub(super) use crate::repair::package_repair_tree_clone_placing::{
-    ThePlacing,
-    place_slices_awaiting,
-};
-/// Import the walk every clone starts with,
-/// and the two steps that follow it.
-pub(super) use crate::repair::package_repair_tree_clone_walk::{
-    TheWalk,
-    set_the_modes_of,
-    walk_and_make_of,
-};
+use crate::repair::package_repair_tree_clone_entries_and_places::Entry;
+use crate::repair::package_repair_tree_clone_entries_and_places::Kind;
+use crate::repair::package_repair_tree_clone_entries_and_places::PARALLEL_MIN_ENTRIES;
+use crate::repair::package_repair_tree_clone_entries_and_places::PlacesOfAClone;
+use crate::repair::package_repair_tree_clone_entries_and_places::run_a_clone_step;
+use crate::repair::package_repair_tree_clone_placing::ThePlacing;
+use crate::repair::package_repair_tree_clone_placing::place_slices_awaiting;
+use crate::repair::package_repair_tree_clone_walk::TheWalk;
+use crate::repair::package_repair_tree_clone_walk::set_the_modes_of;
+use crate::repair::package_repair_tree_clone_walk::walk_and_make_of;
 /// Import the borrowed and owned filesystem paths a clone names.
 use std::path::{
     Path,

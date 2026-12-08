@@ -1,4 +1,16 @@
 {
+  "native/policy/direct_fix_install_preparing.rs": {
+    "crate": "cli",
+    "folder": "putting_corrected_files_into_the_private_index",
+    "file": "direct_fix_install_preparing",
+    "why": "It prepares every correction of one direct fix before any file of it is replaced, which is the first step of the install `putting_corrected_files_into_the_private_index` holds."
+  },
+  "native/policy/direct_fix_install_records.rs": {
+    "crate": "cli",
+    "folder": "putting_corrected_files_into_the_private_index",
+    "file": "direct_fix_install_records",
+    "why": "It holds the three records that install's steps hand between them, and `putting_corrected_files_into_the_private_index` is the install that reads every one of them."
+  },
   "native/policy/name_description_characters.rs": {
     "crate": "cli",
     "folder": "the_built_in_policies",
@@ -40,6 +52,18 @@
     "folder": "the_built_in_policies",
     "file": "name_description_words",
     "why": "It splits a name into its words, which is part of the name-description check this folder ships."
+  },
+  "native/policy/policy_content_the_corrections_of_a_pass.rs": {
+    "crate": "cli",
+    "folder": "running_policies_and_settling_their_corrections",
+    "file": "policy_content_the_corrections_of_a_pass",
+    "why": "It holds the corrections one policy pass proposes and the corrected bytes a later pass reads, which is the state `running_policies_and_settling_their_corrections` keeps."
+  },
+  "native/policy/policy_events_kinds.rs": {
+    "crate": "cli",
+    "folder": "running_policies_and_settling_their_corrections",
+    "file": "policy_events_kinds",
+    "why": "It is the closed set of events one policy pass produces, which every reader in `running_policies_and_settling_their_corrections` matches on."
   },
   "native/policy/policy_name_description.rs": {
     "crate": "cli",

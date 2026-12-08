@@ -20,10 +20,12 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     child_directory,
     started_this_test_in_a_child,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    open_descriptors,
     remove,
+};
+use crate::testing::test_support::{
+    open_descriptors,
     restore_limit,
     set_soft_limit,
 };

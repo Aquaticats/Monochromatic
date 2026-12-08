@@ -67,7 +67,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     ChildTest,
     started,
 };
-use super::support::{
+use crate::support_process_cpu_counters::{
     cpu_ticks,
     thread_numbers,
     thread_ticks,

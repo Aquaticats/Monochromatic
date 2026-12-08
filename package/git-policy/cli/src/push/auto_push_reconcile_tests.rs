@@ -36,12 +36,14 @@ use crate::push::auto_push_reconcile_merge_commit::{
 use crate::push::auto_push_reconcile_plan::Integrated;
 use crate::push::auto_push_reconcile_plan::Reconcile;
 use crate::push::auto_push_single_flight::PushGit;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    remove,
 };
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
@@ -73,7 +75,7 @@ struct SwitchThenMove {
     local: PathBuf,
 }
 
-impl crate::push::auto_push_reconcile_branch_advance::BranchMove for SwitchThenMove {
+impl crate::push::auto_push_reconcile_branch_move::BranchMove for SwitchThenMove {
     fn move_branch<'a>(
         &'a self,
         git_ref: &'a PushGit,
@@ -89,7 +91,7 @@ impl crate::push::auto_push_reconcile_branch_advance::BranchMove for SwitchThenM
     > {
         return Box::pin(async move {
             git(&self.local, &["switch", "--quiet", "topic"]);
-            return crate::push::auto_push_reconcile_branch_advance::move_the_named_branch(
+            return crate::push::auto_push_reconcile_branch_move::move_the_named_branch(
                 git_ref, branch_ref, local, merge_oid,
             )
             .await;
@@ -1439,7 +1441,7 @@ fn the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not
             "refs/heads/main",
             old.as_str(),
             target.as_str(),
-            &crate::push::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
+            &crate::push::auto_push_reconcile_branch_move::SHIPPED_MOVE,
         ),
     )
     .expect("git")
@@ -2876,8 +2878,10 @@ fn a_fast_forward_that_loses_the_race_inside_git_leaves_the_checkout_matching_th
 /// The starts are refused to this thread by the seam of `scoped_start`.
 #[test]
 fn a_second_pass_command_whose_input_thread_cannot_start_is_stopped_and_reported() {
-    let root: PathBuf = crate::testing::test_support::fixture("reconcile-no-input-thread");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("reconcile-no-input-thread");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git: PushGit = push_git(repo.as_path());
     let runner: PushRunner<'_> = PushRunner {
         git: &git,
@@ -2893,7 +2897,7 @@ fn a_second_pass_command_whose_input_thread_cannot_start_is_stopped_and_reported
         reported.contains("no thread could be started") && reported.contains("hash-object"),
         "{reported}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// How long the stand-in of the stalled second pass sleeps:
@@ -2912,8 +2916,10 @@ const STALLED_WINDOW: &str = "1";
 /// its claim and the drain of that repository for good.
 #[test]
 fn a_second_pass_command_that_stalls_is_stopped_and_named() {
-    let root: PathBuf = crate::testing::test_support::fixture("reconcile-stalled-second-pass");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("reconcile-stalled-second-pass");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let shim: PathBuf = root.join("stalled-git");
     std::fs::write(
         &shim,
@@ -2943,7 +2949,7 @@ fn a_second_pass_command_that_stalls_is_stopped_and_named() {
         waited < STALLED_STAND_IN_SLEEP,
         "the command was stopped at its window: {reported}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// A `git switch` that lands in the window between the checks and the move moves only the branch this command checked:
@@ -3016,19 +3022,18 @@ fn a_switch_in_the_window_to_a_branch_at_the_merge_is_not_put_back() {
     git(&s.local, &["branch", "topic", target.as_str()]);
     // The switch lands in the instant between the look at the checkout and the write of its files.
     let switching = std::path::PathBuf::from(&s.local);
-    let _played =
-        crate::push::auto_push_reconcile_branch_advance::between_look_and_write_in_a_control(
-            move || {
-                git(&switching, &["switch", "--quiet", "topic"]);
-            },
-        );
+    let _played = crate::push::auto_push_reconcile_branch_move::between_look_and_write_in_a_control(
+        move || {
+            git(&switching, &["switch", "--quiet", "topic"]);
+        },
+    );
     let moved: Result<bool, String> = await_it(
         crate::push::auto_push_reconcile_branch_advance::advance_local_branch_moving(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
             &target,
-            &crate::push::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
+            &crate::push::auto_push_reconcile_branch_move::SHIPPED_MOVE,
         ),
     )
     .expect("git");
@@ -3088,21 +3093,20 @@ fn a_switch_in_the_window_keeps_a_staged_edit_the_merge_does_not_touch() {
     git(&s.local, &["switch", "--quiet", "main"]);
     let switching = std::path::PathBuf::from(&s.local);
     // In the window: the switch, then an intentional reversal of b.txt that the person stages.
-    let _played =
-        crate::push::auto_push_reconcile_branch_advance::between_look_and_write_in_a_control(
-            move || {
-                git(&switching, &["switch", "--quiet", "topic"]);
-                std::fs::write(switching.join("b.txt"), "base\n").expect("the reversal of b.txt");
-                git(&switching, &["add", "--", "b.txt"]);
-            },
-        );
+    let _played = crate::push::auto_push_reconcile_branch_move::between_look_and_write_in_a_control(
+        move || {
+            git(&switching, &["switch", "--quiet", "topic"]);
+            std::fs::write(switching.join("b.txt"), "base\n").expect("the reversal of b.txt");
+            git(&switching, &["add", "--", "b.txt"]);
+        },
+    );
     let moved: Result<bool, String> = await_it(
         crate::push::auto_push_reconcile_branch_advance::advance_local_branch_moving(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
             &target,
-            &crate::push::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
+            &crate::push::auto_push_reconcile_branch_move::SHIPPED_MOVE,
         ),
     )
     .expect("git");
@@ -3146,19 +3150,18 @@ fn a_switch_in_the_window_to_another_commit_is_put_back_to_that_commit() {
     // The branch the person switches to is this repository's own tip, whose files are not the merge's.
     git(&s.local, &["branch", "topic", tip.as_str()]);
     let switching = std::path::PathBuf::from(&s.local);
-    let _played =
-        crate::push::auto_push_reconcile_branch_advance::between_look_and_write_in_a_control(
-            move || {
-                git(&switching, &["switch", "--quiet", "topic"]);
-            },
-        );
+    let _played = crate::push::auto_push_reconcile_branch_move::between_look_and_write_in_a_control(
+        move || {
+            git(&switching, &["switch", "--quiet", "topic"]);
+        },
+    );
     let moved: Result<bool, String> = await_it(
         crate::push::auto_push_reconcile_branch_advance::advance_local_branch_moving(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
             &target,
-            &crate::push::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
+            &crate::push::auto_push_reconcile_branch_move::SHIPPED_MOVE,
         ),
     )
     .expect("git");
@@ -3201,9 +3204,10 @@ fn a_leaked_private_fetch_ref_is_swept_and_a_live_ones_kept() {
         crate::push::auto_push_reconcile_basics_and_limits::PRIVATE_FETCH_PREFIX
     );
     git(&s.local, &["update-ref", leaked.as_str(), target.as_str()]);
-    let mut living: std::process::Child =
-        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
-            .expect("a live process to name");
+    let mut living: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+        std::process::Command::new("sleep").arg("30"),
+    )
+    .expect("a live process to name");
     let live_ref: String = format!(
         "{}{}",
         crate::push::auto_push_reconcile_basics_and_limits::PRIVATE_FETCH_PREFIX,

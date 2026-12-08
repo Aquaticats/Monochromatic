@@ -28,7 +28,7 @@ use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

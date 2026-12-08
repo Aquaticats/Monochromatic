@@ -8,16 +8,16 @@
 use super::*;
 use crate::foundation::line_sink::LineSink;
 use crate::foundation::parallel_runner::Event;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::parallel_test_support::{
     PATIENCE,
     Rendezvous,
 };
-use crate::testing::test_support::{
-    fixture,
-    git_context,
-    remove,
-    repository,
-};
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;

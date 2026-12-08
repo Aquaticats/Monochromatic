@@ -19,13 +19,13 @@ use super::service_commit::{
     runtime_for,
     start,
 };
-use super::support::{
-    Fixture,
-    fixture,
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
-    spawn_owned,
 };
+use crate::test_process_owner::spawn_owned;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -97,7 +97,7 @@ fn a_service_commit_warns_that_configured_hooks_never_run() {
     let repo: PathBuf = edited_repository(&fixture);
     let marker: PathBuf = fixture.root.join("marker");
     let script: PathBuf = fixture.root.join("hook-program");
-    super::support::executable(
+    crate::support_fixture_directories::fixture_executable::executable(
         script.as_path(),
         format!("#!/bin/sh\necho ran >> '{}'\nexit 9\n", marker.display()).as_bytes(),
     );
@@ -429,7 +429,7 @@ fn service_with_git_and_variables_and_stderr(
     let socket: PathBuf =
         git_policy_cli::service::service_instance::socket_for(runtime.as_path(), git_dir);
     std::fs::create_dir_all(socket.parent().expect("parent")).expect("socket directory");
-    let mut command: Command = super::support::service_command();
+    let mut command: Command = crate::support_fixture_service_start::service_command();
     command
         .args(["--journal"])
         .arg(fixture.root.join("journal"))
@@ -481,7 +481,7 @@ pub(super) fn service_with_git_and_variables(
         git_dir,
         git_program,
         variables,
-        super::support::the_stream_a_fixture_service_writes_to(),
+        crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to(),
     );
 }
 
@@ -508,13 +508,13 @@ fn stalling_git(fixture: &Fixture) -> (PathBuf, PathBuf, PathBuf) {
     let entered: PathBuf = fixture.root.join("landing-entered");
     let release: PathBuf = fixture.root.join("landing-release");
     let program: PathBuf = fixture.root.join("stalling-git");
-    super::support::executable(
+    crate::support_fixture_directories::fixture_executable::executable(
         program.as_path(),
         format!(
             "#!/bin/sh\nfor argument in \"$@\"; do\n  if [ \"$argument\" = update-ref ]; then\n    : > '{}'\n    while [ ! -e '{}' ] && {}; do sleep 0.02; done\n    break\n  fi\ndone\nexec /usr/bin/git \"$@\"\n",
             entered.display(),
             release.display(),
-            super::support::while_test_lives(fixture.root.as_path())
+            crate::support_fixture_service::test_alive::while_test_lives(fixture.root.as_path())
         )
         .as_bytes(),
     );

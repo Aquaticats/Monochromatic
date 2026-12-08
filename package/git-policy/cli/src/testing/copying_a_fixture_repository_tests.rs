@@ -103,9 +103,9 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// ```
 use crate::testing::test_support::{
     fixture,
-    git,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 
 /// What:
 ///  `metadata` in `std::fs` reads one entry's mode and times without opening it,

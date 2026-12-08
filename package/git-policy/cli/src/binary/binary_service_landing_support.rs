@@ -30,12 +30,12 @@ use super::service_commit::{
     runtime_for,
     start_worktree,
 };
-use super::support::{
-    Fixture,
-    NATIVE_GIT_BOUND_SECONDS,
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
     Observed,
     observe,
 };
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
 use std::path::{
     Path,
     PathBuf,
@@ -48,29 +48,10 @@ use std::time::{
 
 /// The date both runs give their commits.
 const PINNED_DATE: &str = "2026-02-03T04:05:06+0000";
-
-/// What:
-///  What a repository holds after a command,
-///  as labelled text,
-///  and the bounded Git reads it makes,
-///  in a file of their own because this one is over the per-file line budget.
-/// Why:
-///  A control that named one of them through this module goes on working,
-///  and the file that holds them describes the repository rather than the twin harness.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './binary_service_landing_support_what_a_repository_holds.rs';
-/// ```
-pub(super) use crate::service_landing_support_what_a_repository_holds::*;
-
-/// The finished record a landing writes,
-/// and the wait a control makes for it,
-/// in a file of its own because this one is over the per-file line budget.
-pub(super) use crate::service_landing_support_the_record_a_landing_writes::{
-    await_the_finished_record,
-    finished,
-};
+use crate::service_landing_support_the_record_a_landing_writes::await_the_finished_record;
+use crate::service_landing_support_the_record_a_landing_writes::finished;
+use crate::service_landing_support_what_a_repository_holds::left_behind;
+use crate::service_landing_support_what_a_repository_holds::native_git_command;
 
 /// One command line,
 /// the state it starts from,

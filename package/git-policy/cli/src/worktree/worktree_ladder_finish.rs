@@ -47,8 +47,8 @@ use crate::worktree::worktree_ladder_finish_snapshot::finish_snapshot;
 use crate::worktree::worktree_ladder_run::{
     Ladder,
     LadderResult,
-    Rung,
 };
+use crate::worktree::worktree_ladder_run_rung_and_refusal::Rung;
 use crate::worktree::worktree_slow_route::explain_clone_failure;
 use crate::worktree::worktree_slow_route_words::SlowRoute;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;

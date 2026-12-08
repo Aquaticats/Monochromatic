@@ -37,10 +37,8 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     WhereTheActWasMade,
 };
 use crate::lock::single_owner_claim::plant_claim_for_tests;
-use crate::testing::test_support::{
-    fixture,
-    spawn_owned,
-};
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::caller_property::{
     parse_caller_property,
     parse_force_property,
@@ -755,7 +753,7 @@ impl AFixtureWhere {
     /// function under(name: string): AFixtureWhere { hold(table, process.pid, THE_PARENT, THE_CALLERS_STARTED); }
     /// ```
     fn under(name: &str) -> AFixtureWhere {
-        let root: PathBuf = crate::testing::test_support::fixture(name);
+        let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
         let table: PathBuf = root.join("proc");
         std::fs::create_dir_all(table.as_path()).expect("the fixture's process table");
         hold(
@@ -778,7 +776,7 @@ impl AFixtureWhere {
     /// A fixture whose table holds the parent alone,
     /// so the record of the process that would write the value has gone.
     fn without_the_caller(name: &str) -> AFixtureWhere {
-        let root: PathBuf = crate::testing::test_support::fixture(name);
+        let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
         let table: PathBuf = root.join("proc");
         std::fs::create_dir_all(table.as_path()).expect("the fixture's process table");
         hold(table.as_path(), THE_PARENT, 1, THE_PARENTS_STARTED);

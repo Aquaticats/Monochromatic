@@ -20,62 +20,24 @@
 /// What one control asks a scene to hold,
 /// and the repository it becomes.
 #[path = "index_reset_support_types.rs"]
-mod scene_asked_for;
+pub(crate) mod scene_asked_for;
 
 /// Real Git in the fixture,
 /// and the `git reset --no-refresh` the controls compare against.
 #[path = "index_reset_support_git.rs"]
-mod git_starts;
+pub(crate) mod git_starts;
 
 /// The scene built from one plan,
 /// and the copy of it a control compares over.
 #[path = "index_reset_support_scene.rs"]
-mod scene_and_copy;
+pub(crate) mod scene_and_copy;
 
 /// The index file,
 /// its entries and the stat data a control reads after a reset.
 #[path = "index_reset_support_index_reads.rs"]
-mod reads_after_a_reset;
+pub(crate) mod reads_after_a_reset;
 
 /// The update run as the landing runs it,
 /// and one commit holding a raw tree entry.
 #[path = "index_reset_support_landing.rs"]
-mod the_landings_reset;
-
-/// Real Git in the fixture,
-/// and the `git reset --no-refresh` the controls compare against.
-pub(crate) use self::git_starts::{
-    git_reset,
-    git_reset_status,
-    git_with,
-};
-/// The index file,
-/// its entries and the stat data a control reads after a reset.
-pub(crate) use self::reads_after_a_reset::{
-    entry_of,
-    index_bytes,
-    listing,
-    named,
-    stat_of_file,
-};
-/// The scene built from one plan,
-/// and the copy of it a control compares over.
-pub(crate) use self::scene_and_copy::{
-    copy_of,
-    finish,
-    scene,
-};
-/// What one control asks a scene to hold,
-/// and the repository it becomes.
-pub(crate) use self::scene_asked_for::{
-    Edit,
-    Plan,
-    Scene,
-};
-/// The update run as the landing runs it.
-pub(crate) use self::the_landings_reset::{
-    commit_with_raw_entry,
-    landing_reset,
-    landing_reset_carrying,
-    landing_reset_copy,
-};
+pub(crate) mod the_landings_reset;

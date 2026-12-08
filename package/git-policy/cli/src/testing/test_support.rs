@@ -135,31 +135,18 @@ pub(crate) fn shown_notices(
 ///  (`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`),
 ///  and a control whose subject is what such a run does asks for it itself.
 #[path = "fixture_repository_makers.rs"]
-mod fixture_repository_makers;
-
-/// The fixture every control takes,
-/// and the fixture whose commit starts no automatic maintenance.
-pub(crate) use self::fixture_repository_makers::{
-    repository,
-    repository_without_automatic_maintenance,
-};
+pub(crate) mod fixture_repository_makers;
 
 /// The one writer of executable fixture files,
 /// shared with the binary-level controls.
 #[cfg(unix)]
 #[path = "fixture_git_commands.rs"]
 pub(crate) mod fixture_git_commands;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 
-/// Run real Git in a fixture with no system or global configuration and a fixed identity.
-pub(crate) use fixture_git_commands::{
-    FIXTURE_GIT_BOUND,
-    PIPE_GRACE,
-    QueryAnswer,
-    QueryEnding,
-    git,
-    git_output,
-    real_git_within,
-};
+/// The owner helper the shared writer starts its child through: a private `use`, not a re-export,
+/// so the file both crates compile reaches it as `super::spawn_owned`.
+use crate::testing::test_process_owner::spawn_owned;
 
 #[cfg(unix)]
 pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
@@ -173,14 +160,7 @@ pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_an
 /// The sinks a control reads a notice from,
 /// in a file of their own.
 #[path = "fixture_notice_sinks.rs"]
-mod fixture_notice_sinks;
-
-pub(crate) use self::fixture_notice_sinks::{
-    AStreamThatRefusesEveryByte,
-    ActionSink,
-    SharedSink,
-    standard_error_whose_writer_refuses_every_line,
-};
+pub(crate) mod fixture_notice_sinks;
 
 pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::{
     STILL_WORKING_WINDOW,
@@ -380,7 +360,3 @@ pub(crate) fn leave_free(free: usize) -> Vec<std::fs::File> {
 /// Controls for the fixture helpers above.
 #[path = "test_support_tests.rs"]
 mod tests;
-
-/// The owner of a process that really started and was then killed,
-/// a fixture a control builds instead of waiting for a real crash.
-pub(crate) use crate::testing::test_support_dead_copy_owner::dead_copy_owner;

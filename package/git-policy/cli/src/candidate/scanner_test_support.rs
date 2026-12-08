@@ -14,7 +14,7 @@
 //! ```
 
 /// Shared disposable-directory fixtures and native path and process types.
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

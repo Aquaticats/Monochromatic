@@ -12,10 +12,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     run_child_under_file_size_limit,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount::slot_identity_store_publication::{
     BETWEEN_THE_BYTES_AND_THE_LINK,

@@ -35,6 +35,8 @@ use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::landing::the_names_of_the_index_lock::Announcer;
 use crate::landing::the_names_of_the_index_lock::NOTICE_EVERY;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
+#[cfg(test)]
+use crate::landing::the_names_of_the_index_lock::notice_interval;
 
 /// A function-like value with the right shape is an announcer in these controls:
 /// the shipped callers write a small struct that holds the state.
@@ -65,11 +67,11 @@ use crate::process::process_identity::{
     ProcessIdentityError,
     process_birth_identity,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
-    wait_until,
 };
+use crate::testing::test_support::test_support_wait_bounds::wait_until;
 use std::cell::Cell;
 use std::sync::{
     Arc,
@@ -112,7 +114,7 @@ impl Drop for LetsGoOnEveryPath<'_> {
 /// so nothing runs under it.
 fn dead_pid() -> i64 {
     let mut child =
-        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+        crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
             .expect("a short process");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reaped");
@@ -654,8 +656,10 @@ impl Drop for Holder {
 fn a_live_service_holders_lock_is_never_taken_over() {
     let (root, index) = index_in("index-lock-live-holder");
     let holder: Holder = Holder(
-        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
-            .expect("a live holder"),
+        crate::testing::test_process_owner::spawn_owned(
+            std::process::Command::new("sleep").arg("30"),
+        )
+        .expect("a live holder"),
     );
     let pid: i64 = i64::from(holder.0.id());
     let birth: String = process_birth_identity(pid)
@@ -1250,7 +1254,7 @@ fn the_scan_for_open_holders_stops_at_its_deadline_and_says_so() {
     let lock_path: PathBuf = lock_path_of(&index);
     std::fs::write(&lock_path, "").expect("a lock");
     let holder: Holder = Holder(
-        crate::testing::test_support::spawn_owned(
+        crate::testing::test_process_owner::spawn_owned(
             std::process::Command::new("sh")
                 .arg("-c")
                 .arg("exec 3<\"$0\"; exec sleep 30")
@@ -1950,7 +1954,8 @@ fn the_identity_in_a_marker_names_the_boot_and_the_namespace() {
     let identity: String = own_identity().expect("identity");
     let parts: Vec<&str> = identity.split('#').collect();
     // The machine ID of the host comes fourth when the host has a valid one.
-    let machine: &str = crate::landing::claim_time::current_machine_id();
+    let machine: &str =
+        crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id();
     assert_eq!(
         parts.len(),
         if machine.is_empty() { 3 } else { 4 },
@@ -2403,7 +2408,7 @@ fn a_foreign_lock_is_described_with_the_process_that_has_it_open() {
     std::fs::write(&lock_path, "").expect("foreign lock");
     // A process that has the lock open, as a Git that writes the index has.
     let holder: Holder = Holder(
-        crate::testing::test_support::spawn_owned(
+        crate::testing::test_process_owner::spawn_owned(
             std::process::Command::new("sh")
                 .arg("-c")
                 .arg("exec 3<\"$0\"; exec sleep 30")
@@ -3169,7 +3174,7 @@ fn a_lock_that_is_a_named_pipe_names_no_marker_at_once() {
         .expect("named pipe");
     let named_pipe: PathBuf = lock_path.clone();
     let read: Option<Option<crate::landing::service_index_marker::Marked>> =
-        crate::testing::test_support::finished_within(move || {
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
             return marker_of(named_pipe.as_path());
         });
     let Some(marker) = read else {
@@ -3177,9 +3182,10 @@ fn a_lock_that_is_a_named_pipe_names_no_marker_at_once() {
     };
     assert_eq!(marker, None);
     let described_path: PathBuf = lock_path.clone();
-    let described: Option<String> = crate::testing::test_support::finished_within(move || {
-        return describe_lock(described_path.as_path());
-    });
+    let described: Option<String> =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return describe_lock(described_path.as_path());
+        });
     let Some(description) = described else {
         panic!("describing a named pipe lock did not finish within five seconds")
     };

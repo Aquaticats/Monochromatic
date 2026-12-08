@@ -20,20 +20,22 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     child_directory,
     started_this_test_in_a_child,
 };
+use crate::testing::disposable_test_folders::{
+    age,
+    fixture,
+    remove,
+};
 use crate::testing::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,
     hold_the_only_place,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
-    age,
-    fixture,
-    git,
     git_context,
     git_text,
     open_descriptors,
-    remove,
-    repository,
     restore_limit,
     set_soft_limit,
 };

@@ -98,9 +98,10 @@ struct Fixture {
 impl Fixture {
     /// Build the fixture under this run's own temporary root.
     fn build(name: &str) -> Self {
-        let root: PathBuf =
-            crate::testing::test_support::fixture(format!("sweep-attach-standing-{name}").as_str())
-                .join("checkout");
+        let root: PathBuf = crate::testing::disposable_test_folders::fixture(
+            format!("sweep-attach-standing-{name}").as_str(),
+        )
+        .join("checkout");
         let parent: PathBuf = root.join(".claude").join("worktrees");
         let slot: PathBuf = parent.join("one");
         std::fs::create_dir_all(slot.as_path()).expect("the fixture chain is made");

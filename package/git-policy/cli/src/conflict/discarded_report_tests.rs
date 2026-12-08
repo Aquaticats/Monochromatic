@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::conflict::discarded_prune_limits::Limits;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

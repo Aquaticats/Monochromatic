@@ -9,6 +9,8 @@
 use super::*;
 use crate::commit::native_commit_waiting_notice_signing::signs_commit;
 use crate::commit::native_commit_waiting_notice_watch::LOOK_INTERVAL;
+#[cfg(all(test, target_os = "linux"))]
+use crate::commit::native_commit_waiting_notice_watch::the_controls_window;
 use crate::commit::scratch_step_ceiling_stop::{
     CeilingCame,
     ceiling_came,
@@ -145,7 +147,7 @@ fn a_commit_that_opens_an_editor_prints_nothing() {
 /// which stands for the `git commit` of the step,
 /// started by `test_support::spawn_owned` so the test thread's fixtures end it however the test ends.
 fn sleeping_step() -> std::process::Child {
-    return crate::testing::test_support::spawn_owned(
+    return crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sleep").arg("120"),
     )
     .expect("a long-running child");
@@ -735,7 +737,7 @@ const STILL_RUNNING_BOUND: Duration = Duration::from_millis(500);
 /// A child of this process that is nobody's step,
 /// started by `test_support::spawn_owned` so the test thread's fixtures end it however the test ends.
 fn a_process_beside_the_step() -> std::process::Child {
-    return crate::testing::test_support::spawn_owned(
+    return crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sleep")
             .arg("600")
             .stdin(std::process::Stdio::null()),

@@ -51,9 +51,9 @@ use crate::testing::a_journal_socket_of_a_control::{
     the_one_entry,
     the_socket_of_the_entry,
 };
+use crate::testing::disposable_test_folders::spawn_owned_quiet;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::own_group;
-use crate::testing::test_support::spawn_owned_quiet;
 use crate::worktree_clone_forced_removal::blocker_end::Blocker;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
@@ -1481,7 +1481,7 @@ fn the_act<'a>(common: &'a Path) -> TheActTheArmMakes<'a> {
 /// The folder one control's act is asked over,
 /// which the act names and never writes.
 fn a_fixture_folder(name: &str) -> PathBuf {
-    let root: PathBuf = crate::testing::test_support::fixture(name);
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
     return root;
 }
 

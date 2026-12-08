@@ -10,10 +10,12 @@
 
 use std::path::Path;
 
-use crate::source_guard::source_scan_tests::{
+use crate::source_guard::source_scan_tests::tree::{
     CrateRoot,
     SourceFile,
     classified_sources,
+};
+use crate::source_guard::source_scan_tests::{
     real_roots,
     source_root,
     write_tree,
@@ -132,7 +134,7 @@ fn every_exempt_file_is_a_source_of_this_crate() {
 #[test]
 fn the_scan_finds_a_planted_call() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-process-directory");
+        crate::testing::disposable_test_folders::fixture("source-guard-process-directory");
     write_tree(
         root.as_path(),
         &[
@@ -160,5 +162,5 @@ fn the_scan_finds_a_planted_call() {
         ],
         "the planted calls were not found"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }

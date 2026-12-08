@@ -5,7 +5,7 @@
 //! with no sentence about a service manager anywhere.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

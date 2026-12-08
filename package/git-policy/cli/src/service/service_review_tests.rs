@@ -33,13 +33,15 @@ use crate::standards_review::standards_review_mock::{
     SILENT_AT_MOST,
     http_reply,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
     git_context,
     git_text,
-    remove,
-    repository,
 };
 use std::os::unix::fs::OpenOptionsExt;
 

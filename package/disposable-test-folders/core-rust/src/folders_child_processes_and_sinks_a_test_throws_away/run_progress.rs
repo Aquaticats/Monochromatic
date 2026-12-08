@@ -111,7 +111,7 @@ mod ending;
 /// // import { Judge } from './run_progress_judge'
 /// ```
 #[path = "run_progress_judge.rs"]
-mod judge;
+pub(crate) mod judge;
 
 /// What:
 ///  The watchdog thread,

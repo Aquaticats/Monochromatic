@@ -14,10 +14,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     LIMITED_DIRECTORY_VARIABLE,
     run_child_under_file_size_limit,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
 use std::path::PathBuf;
 
 /// The permission bits of a path,
@@ -421,7 +417,7 @@ fn the_durability_answer_decides_whether_a_file_is_flushed() {
                 refused.is_err(),
                 "a pipe holds no data to flush: {refused:?}"
             );
-            crate::foundation::private_storage::skip_the_durability_syncs_here();
+            crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
             let kept: std::io::Result<()> =
                 flush_file_when_faithful(&write_end, Path::new("a pipe"));
             assert!(
@@ -451,5 +447,5 @@ fn the_durability_answer_decides_whether_a_file_is_flushed() {
     expected = "the switch that skips this process's durability syncs belongs to the whole process"
 )]
 fn the_durability_switch_refuses_a_process_that_is_not_its_child() {
-    crate::foundation::private_storage::skip_the_durability_syncs_here();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
 }

@@ -27,7 +27,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     THE_SIGNAL_CONTROL,
     the_run_states_this_control_ran_elsewhere,
 };
-use crate::testing::test_support::spawn_owned;
+use crate::testing::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::blocker_end::*;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
@@ -91,7 +91,8 @@ fn start_child(body: &str) -> (Blocker, std::process::Child) {
     command.arg("-c").arg(body);
     // Quiet, because nothing reads this child's output: the sleep it starts gives the run's output pipe back by holding none.
     let child: std::process::Child =
-        crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a child starts");
+        crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+            .expect("a child starts");
     let pid: i32 = i32::try_from(child.id()).expect("a child's number fits");
     let blocker: Blocker = Blocker::read(pid).expect("the new child has a record");
     if body.contains("trap") {
@@ -417,8 +418,8 @@ fn start_a_child_in_a_user_namespace_of_its_own() -> (Blocker, Child) {
         .arg("--")
         .arg(PROGRAM_A_LOCKED_HOLDERS_TASK_RUNS)
         .arg(THE_HOLD_A_LOCKED_HOLDERS_TASK_KEEPS);
-    let child: Child =
-        crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a child starts");
+    let child: Child = crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+        .expect("a child starts");
     let pid: i32 = i32::try_from(child.id()).expect("a child's number fits");
     // What: the number and the start time of the task that holds the numbers, read from the one record that has both.
     // Why: the stage names a task by the pair, and a number alone is one another process can take.
@@ -551,8 +552,8 @@ fn a_request_kills_a_locked_namespaces_task_that_ignores_the_ask() {
         .arg("sh")
         .arg("-c")
         .arg("trap '' TERM; /bin/sleep 30; :");
-    let mut child: Child =
-        crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a child starts");
+    let mut child: Child = crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+        .expect("a child starts");
     let pid: i32 = i32::try_from(child.id()).expect("a child's number fits");
     wait_for_the_holders_own_user_namespace(pid);
     let holder: Blocker = Blocker::read(pid).expect("the holder's record is read");

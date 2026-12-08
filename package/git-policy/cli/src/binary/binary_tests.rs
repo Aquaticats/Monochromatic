@@ -129,7 +129,7 @@ mod support_resource_limits;
 
 /// The fixture of a control and the resident service process it may start.
 #[path = "binary_support_fixture_service.rs"]
-mod support_fixture_service;
+pub(crate) mod support_fixture_service;
 
 /// The services that fixture holds,
 /// one for each worktree under it,
@@ -155,7 +155,7 @@ mod support_fixture_service_log;
 
 /// Making and removing the disposable directory of a fixture and the wrapper link inside it.
 #[path = "binary_support_fixture_directories.rs"]
-mod support_fixture_directories;
+pub(crate) mod support_fixture_directories;
 
 /// The wait for the after-commit work a landed commit leaves to the commit service:
 /// the folders a record of its queue is in flight in,

@@ -10,11 +10,11 @@ use crate::subvolume::fs_beneath_identity::{
 };
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::testing::standing_slot_mounts::MountedSlot;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::standing_slot_mounts::MountedSlot;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
