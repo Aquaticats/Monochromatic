@@ -233,11 +233,9 @@ which is why that tree's count fell from 53 to 49 when the subject of a sidecar 
 
 ## A library's manifest is read too
 
-The round
-`git-policy-cli-the-splits-round-5-reads-every-dependency-a-lifted-librarys-manifest-declares-under-any-name`
+The round `git-policy-cli-the-splits-round-5-reads-every-dependency-a-lifted-librarys-manifest-declares-under-any-name`
 adds a second reading beside the paths,
-which the page
-`package/git-policy/cli/doc/round-five-counts-a-library-s-files-where-they-stand-2026-12-08.md`
+which the page `package/git-policy/cli/doc/round-five-counts-a-library-s-files-where-they-stand-2026-12-08.md`
 holds in its section "A lifted library's manifest is read":
 a lifted library's manifest is read,
 and a dependency entry whose package is the program's,
@@ -246,7 +244,8 @@ is one use.
 It is counted under a fifth beginning the line prints,
 `a manifest entry::`,
 whose count stands only when the reading counted one,
-and it is named by the manifest's path, the table and the entry's key.
+and it is named by the manifest's path,
+the table and the entry's key.
 
 The reason is the one this page's account of a path cannot reach:
 `extern crate monochromatic_git_policy_cli as program;` with `use program::a::B;`,
@@ -378,10 +377,9 @@ in the merged round's file.
 
 The manifest reading's twelve cases stand in
 `bin/the-crate-split-rounds-left-round-five-reads-a-lifted-librarys-manifest.unit.test.ts`,
-and nine of them read red by name against the reading `main` holds at
-`fa5b401da725a17227e5e58876188c5d6949b11d`,
+and nine of them read red by name against the reading `main` holds at `fa5b401da725a17227e5e58876188c5d6949b11d`,
 each from a failed assertion on `reading.done`;
 the three that read green there are the two positive controls
-(a library the order puts above the library's own, and a crate whose name only begins with the program's)
-and the package folder with sources and no manifest,
+(a library the order puts above the library's own,
+and a crate whose name only begins with the program's) and the package folder with sources and no manifest,
 which reads as it did before.

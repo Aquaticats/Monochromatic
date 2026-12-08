@@ -11,7 +11,8 @@ Read again on the round
 `git-policy-cli-the-splits-round-5-reads-every-dependency-a-lifted-librarys-manifest-declares-under-any-name`,
 from the tree at `46373c32de`,
 whose `main` side is `404c8f5d42`,
-which added the reading of a lifted library's manifest, in the section "A lifted library's manifest is read".
+which added the reading of a lifted library's manifest,
+in the section "A lifted library's manifest is read".
 
 The round-5 line of `mise run //package/git-policy/cli:split:left` said whether a library file of the program crate uses
 a program file,
@@ -63,7 +64,8 @@ or a library the plan's order puts below the library's own,
 is one use,
 whatever key the entry is written under and whatever alias a file hides the crate behind.
 
-The manifest is read, and not the file's `extern crate` or `use` lines,
+The manifest is read,
+and not the file's `extern crate` or `use` lines,
 because every one of those forms needs the manifest to name the package first:
 `extern crate monochromatic_git_policy_cli as program;` with `use program::a::B;`,
 a bare `use monochromatic_git_policy_cli;`,
@@ -83,16 +85,19 @@ An entry written `workspace = true` takes its package from the entry of the same
 `[workspace.dependencies]` table,
 so `program = { workspace = true }` beside `program = { package = "monochromatic-git-policy-cli" }` there is a use of
 the program.
-The tables read are `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]` and each of their
-`[target.<target>.…]` forms,
+The tables read are `[dependencies]`,
+`[dev-dependencies]`,
+`[build-dependencies]` and each of their `[target.<target>.…]` forms,
 and a crate's own table under any of them.
 A dependency on a library the order puts above the library's own,
 on the library's own package,
-or on a crate no library of the split is, counts nothing.
+or on a crate no library of the split is,
+counts nothing.
 
 A manifest entry is counted under a fifth beginning the line prints,
 `a manifest entry::`,
-and each one is named by the manifest's path, the table and the entry's key,
+and each one is named by the manifest's path,
+the table and the entry's key,
 as `package/<job>/core-rust/Cargo.toml: [dependencies] program`.
 The count of that beginning is printed only when the reading counted one,
 so a tree whose lifted packages hold no manifest prints the four beginnings a path may carry and its line reads as it
@@ -103,10 +108,13 @@ which asks the entries of `bin/the-crate-split-rounds-left-manifest-dependency-l
 and answers each entry's use with the plan's order.
 That file's two siblings hold what it is made of:
 `bin/the-crate-split-rounds-left-manifest-names.ts` reads the names and the fields a manifest writes
-(`package`, and the inline table's other fields),
+(`package`,
+and the inline table's other fields),
 and `bin/the-crate-split-rounds-left-manifest-tables.ts` reads which table a header opens.
-Three files rather than one, because one file of this package stays under its code-line budget,
-and one reading of a manifest, because no other file of this package reads a manifest's dependency tables.
+Three files rather than one,
+because one file of this package stays under its code-line budget,
+and one reading of a manifest,
+because no other file of this package reads a manifest's dependency tables.
 `crateOfPackage` in `bin/the-crate-split-rounds-left-library-uses.ts` answers the crate name the plan's data gives a
 package,
 the inverse of `writtenNameOf`.
