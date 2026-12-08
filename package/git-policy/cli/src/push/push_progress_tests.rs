@@ -130,6 +130,64 @@ fn settle(
 }
 
 /// What:
+///  The bytes an idle look at a tree of these controls is taken to have moved:
+///  the baseline the write controls measure a write against in the unit control of the decision below.
+/// Why:
+///   The decision reads only whether a byte count rose above a baseline,
+///   so its control gives it one of its own rather than a figure a fixture measured.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BYTES_AN_IDLE_LOOK_MOVED = 4_096;
+/// ```
+const BYTES_AN_IDLE_LOOK_MOVED: u64 = 4_096;
+
+/// What:
+///  Whether one look at the meter shows the write these two controls are about,
+///  read from the meter's own two answers and the bytes an idle look had moved.
+/// Why:
+///   Both controls wait in a loop for the fact they then assert,
+///   so that decision is one function here.
+///   Its own control feeds it the readings a real run met without starting a process.
+/// Gotcha:
+///   The meter answers twice in one look.
+///   Those two answers are not one fact:
+///   `Meter::moved` adds bytes,
+///   and `Meter::other_work_last_sample` says a task of the tree was able to run or waiting for the disk.
+///   A subshell is able to run before its `echo` writes,
+///   with no byte moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aWriteMovedSinceTheIdleLook(moved: number, otherWorkLastSample: boolean, idle: number): boolean
+/// ```
+fn a_write_moved_since_the_idle_look(
+    moved: u64,
+    other_work_last_sample: bool,
+    idle: u64,
+) -> bool {
+    // What: whether the tree's byte count rose above the baseline of its idle look.
+    // Why: a byte the tree moved is the write these controls are about.
+    // Gotcha: `rchar` is counted as well as `wchar`, so a byte read also raises this count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (moved > idle) { return true; }
+    // ```
+    if moved > idle {
+        return true;
+    }
+    // What: the meter's other answer for this look, a task of the tree able to run or waiting for the disk.
+    // Why: the decision today takes that answer for the fact too, which is what its control is red on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return otherWorkLastSample;
+    // ```
+    return other_work_last_sample;
+}
+
+/// What:
 ///  An idle tree moves nothing between looks,
 ///  and a write of the root shows at the next look.
 /// Why the child says it has started before the tree is settled:
@@ -178,7 +236,10 @@ fn a_write_of_the_root_is_progress_and_an_idle_tree_is_not() {
     let mut seen: bool = false;
     while !seen && began.elapsed() < PATIENCE {
         std::thread::sleep(LOOK);
-        seen = meter.sample(pid);
+        // The look is taken for the two readings the decision below reads, and never for its own answer.
+        meter.sample(pid);
+        seen =
+            a_write_moved_since_the_idle_look(meter.moved(), meter.other_work_last_sample(), idle);
     }
     assert!(seen, "the write of the root was seen");
     assert!(meter.moved() > idle);
@@ -203,7 +264,10 @@ fn a_write_of_a_process_the_root_started_is_progress() {
     let mut seen: bool = false;
     while !seen && began.elapsed() < PATIENCE {
         std::thread::sleep(LOOK);
-        seen = meter.sample(pid);
+        // The look is taken for the two readings the decision below reads, and never for its own answer.
+        meter.sample(pid);
+        seen =
+            a_write_moved_since_the_idle_look(meter.moved(), meter.other_work_last_sample(), idle);
     }
     assert!(seen, "the write of the descendant was seen");
     assert!(meter.moved() > idle);
@@ -214,6 +278,79 @@ fn a_write_of_a_process_the_root_started_is_progress() {
     assert!(root.join("log").exists(), "the descendant wrote its line");
     end(child);
     remove(root.as_path());
+}
+
+/// What:
+///  The decision both write controls wait on,
+///  fed four readings of one look:
+///  the look a real whole run met (no byte beyond the idle look and a task able to run),
+///  a byte moved,
+///  a byte moved beside such a task,
+///  and nothing at all.
+/// Why:
+///   The look a whole run met is the one the controls failed on,
+///   and it must not pass for a write in any run,
+///   so the decision is pinned on the readings themselves and not on a process's timing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(aWriteMovedSinceTheIdleLook(idle, true, idle)).toBe(false);
+/// ```
+#[test]
+fn a_write_is_the_byte_moved_and_a_task_able_to_run_is_not_it() {
+    // What: the bytes an idle look moved, from which the two cases that moved a byte are read.
+    // Why: the decision asks only whether the count rose above the baseline, so its value is the control's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const idle = BYTES_AN_IDLE_LOOK_MOVED;
+    // ```
+    let idle: u64 = BYTES_AN_IDLE_LOOK_MOVED;
+    // What: the look two whole library runs met on 2026-12-08:
+    // no byte beyond the baseline, and a task of the tree able to run before its `echo` wrote.
+    // Why: a look that shows only that is no write, and this is the reading a whole run met it on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(aWriteMovedSinceTheIdleLook(idle, true, idle)).toBe(false);
+    // ```
+    assert!(
+        !a_write_moved_since_the_idle_look(idle, true, idle),
+        "a task of the tree able to run moved no byte, so it is not the write"
+    );
+    // What: a byte beyond the baseline, with no task of the tree at work.
+    // Why: the byte is the write these controls are about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(aWriteMovedSinceTheIdleLook(idle + 1, false, idle)).toBe(true);
+    // ```
+    assert!(
+        a_write_moved_since_the_idle_look(idle.saturating_add(1), false, idle),
+        "a byte beyond the idle look is the write"
+    );
+    // What: a byte beyond the baseline beside a task able to run.
+    // Why: a task of the tree takes nothing from a byte that really moved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(aWriteMovedSinceTheIdleLook(idle + 1, true, idle)).toBe(true);
+    // ```
+    assert!(
+        a_write_moved_since_the_idle_look(idle.saturating_add(1), true, idle),
+        "a byte moved is the write even beside a task able to run"
+    );
+    // What: neither answer: no byte beyond the baseline and no task of the tree at work.
+    // Why: nothing moved, so there is no write to see.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(aWriteMovedSinceTheIdleLook(idle, false, idle)).toBe(false);
+    // ```
+    assert!(
+        !a_write_moved_since_the_idle_look(idle, false, idle),
+        "nothing moved, so there is no write"
+    );
 }
 
 /// Ending a control's child ends what the child started too,
