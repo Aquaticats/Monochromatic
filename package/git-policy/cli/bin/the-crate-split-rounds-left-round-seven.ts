@@ -208,6 +208,16 @@ export async function roundSeven({
     missingTargetFolders: new Set<string>(),
     missingTargetFiles: 0,
   };
+  /**
+   What the line says about the files that stand both under the level the plan's data spells a path with and one level up,
+   which no row can be read against.
+   */
+  const twice = standingTwice.length === 0
+    ? ''
+    : `; ${String(standingTwice.length,)} source files stand both under the level the plan's data spells a path with and `
+      + `one level up, so a row keyed by that path names two files and the placing cannot say which it places: ${
+        firstFew(standingTwice,)
+      }`;
   if (stands === undefined) {
     return {
       number: 7,
@@ -219,7 +229,7 @@ export async function roundSeven({
       },
       reason: `no target folder's shelf could be read, so no file's whole path after the move is known: ${
         String(data.standsProblem,)
-      }`,
+      }${twice}`,
     };
   }
   /**
@@ -348,16 +358,6 @@ export async function roundSeven({
       ? `no release file stands under the level ${level}/ the plan's data spells its paths with`
       : `${String(underTheLevel.length,)} of them stand under the level ${level}/ the plan's data spells its paths `
         + 'with, and were compared with the path one level up';
-  /**
-   What the line says about the files that stand both under the level the plan's data spells a path with and one level up,
-   which no row can be read against.
-   */
-  const twice = standingTwice.length === 0
-    ? ''
-    : `; ${String(standingTwice.length,)} source files stand both under the level the plan's data spells a path with and `
-      + `one level up, so a row keyed by that path names two files and the placing cannot say which it places: ${
-        firstFew(standingTwice,)
-      }`;
   /**
    What the reason says about the release files, which is the sentence the rounds before this one printed.
    */
