@@ -14,7 +14,7 @@ import {
   type RoundReading,
 } from './the-crate-split-rounds-left-reading.ts';
 import { nameInTree, } from './the-crate-split-rounds-left-lines.ts';
-import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
+import { liftedLibrariesReadingOf, } from './the-crate-split-rounds-left-lifted-libraries.ts';
 import { manifestStands, } from './the-crate-split-rounds-left-sources.ts';
 
 /**
@@ -34,9 +34,25 @@ import { manifestStands, } from './the-crate-split-rounds-left-sources.ts';
  */
 export async function roundEleven(context: ReadingContext,): Promise<RoundReading> {
   /**
+   The decision about the libraries the plan lifts, and the refusal when it holds no list this round can read.
+   */
+  const decision = await liftedLibrariesReadingOf(context,);
+  if (decision.problem !== undefined) {
+    return {
+      number: 11,
+      round: 'split-lift-<library>',
+      done: false,
+      read: {
+        count: 1,
+        noun: 'entry',
+      },
+      reason: `no lift is known: ${decision.problem}`,
+    };
+  }
+  /**
    The libraries the plan lifts, in the order it lifts them, which is the decision this round stands on.
    */
-  const { lifted: libraries, } = await placementDataOf(context,);
+  const libraries = decision.lifted;
   /**
    Which libraries hold a manifest of their own, asked together.
    */
