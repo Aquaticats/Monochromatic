@@ -35,6 +35,16 @@ const LINES_PER_ENTRY: usize = 200;
 ///  it is far above the microseconds a barrier wait takes, and it is the control's own window and never the code's.
 const A_BARRIER_IS_MET_WITHIN: Duration = Duration::from_secs(30);
 
+/// Wait for this control's other appenders at `barrier`, within the window they are given.
+/// Why a helper:
+///  a barrier's wait has no ending of its own,
+///  and `finished_within_at` is where that ending is written as one argument list the source guard reads.
+fn met_at_the_barrier(
+    barrier: std::sync::Arc<std::sync::Barrier>
+) -> Option<std::sync::BarrierWaitResult> {
+    return finished_within_at(A_BARRIER_IS_MET_WITHIN, move || return barrier.wait());
+}
+
 /// A commit name whose first characters are `tag`.
 fn sha(tag: &str) -> String {
     return format!("{tag:0<40}");
@@ -260,13 +270,8 @@ fn concurrent_appends_land_whole() {
         for thread in 0..APPENDERS {
             let (shared, barrier) = (log.as_path(), std::sync::Arc::clone(&start));
             scope.spawn(move || {
-                // What: every appender meets the others behind the barrier, under a bound of its own.
-                // Why:  a barrier wait has no ending of its own, so one appender that never arrived would hold the rest.
-                let met = finished_within_at(A_BARRIER_IS_MET_WITHIN, move || {
-                    return barrier.wait();
-                });
                 assert!(
-                    met.is_some(),
+                    met_at_the_barrier(barrier).is_some(),
                     "the appenders met at the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
                 );
                 for index in 0..ENTRIES_PER_APPENDER {

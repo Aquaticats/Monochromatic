@@ -3,16 +3,7 @@
 //! and the block boundaries.
 
 use super::*;
-use crate::testing::test_support::finished_within_at;
-use std::time::Duration;
-
-/// How long the system's `sha1sum` is given to answer one reference digest.
-/// Why 30 s:
-///  measured on the rented machine on 2026-12-08, five runs fed 127 bytes on standard input and three fed nothing took
-///  2 to 3 ms each (`sha1sum-bounds-measured-on-the-rented-machine-2026-12-08.log`),
-///  so this is more than 10,000 times the longest of them;
-///  it is the control's own window and never the code's promise, and the work it bounds is the read of the child's pipes.
-const A_DIGEST_IS_GIVEN_UP_AT: Duration = Duration::from_secs(30);
+use crate::testing::test_support::finished_within;
 
 /// Lowercase hexadecimal text of a digest.
 fn hex(bytes: &[u8]) -> String {
@@ -116,6 +107,11 @@ fn pseudo_random(
 
 /// What the system's `sha1sum` prints for `bytes`,
 /// the reference these controls compare with.
+/// What its bound rests on, beside the wait it bounds:
+///  measured on the rented machine on 2026-12-08,
+///  five runs fed 127 bytes on standard input and three fed nothing took 2 to 3 ms each
+///  (`sha1sum-bounds-measured-on-the-rented-machine-2026-12-08.log`),
+///  so `finished_within`'s own five seconds is more than 1,600 times the longest of them.
 fn reference_sha1(bytes: Vec<u8>) -> String {
     use std::io::Write as _;
     let mut command: std::process::Command = std::process::Command::new("sha1sum");
@@ -129,15 +125,13 @@ fn reference_sha1(bytes: Vec<u8>) -> String {
     let writer = std::thread::spawn(move || {
         input.write_all(bytes.as_slice()).expect("write");
     });
-    // What: the child's two pipes are read within `A_DIGEST_IS_GIVEN_UP_AT`, and the wait the control has with no end is
-    //       that read: a `sha1sum` that never answers stops reading, and a plain `wait_with_output` above would hold it.
+    // What: the child's two pipes are read within `finished_within`'s five seconds, and the wait this control has with
+    //       no end is that read: a `sha1sum` that never answers stops reading.
     // Why not `output_of_within_bound`: it writes no standard input of its own, and the digest is the answer to bytes fed
     //       in, so this control rebuilds no command it could hand it.
-    let output = finished_within_at(A_DIGEST_IS_GIVEN_UP_AT, move || {
-        return child.wait_with_output();
-    })
-    .expect("sha1sum answers within the bound this control gives it")
-    .expect("sha1sum output");
+    let output = finished_within(move || return child.wait_with_output())
+        .expect("sha1sum answers within the helper's bound")
+        .expect("sha1sum output");
     writer.join().expect("writer");
     return String::from_utf8(output.stdout)
         .expect("UTF-8")

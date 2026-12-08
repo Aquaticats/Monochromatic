@@ -36,7 +36,10 @@
 //! expect(verify(new LiveEntryReader().read(underlayCheckout), uid).isProtected()).toBe(true);
 //! ```
 
-use crate::testing::test_support::spawn_owned;
+use crate::testing::test_support::{
+    finished_within_at,
+    spawn_owned,
+};
 use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReader,
@@ -114,12 +117,8 @@ fn run_bounded(
             .unwrap_or_else(|error| panic!("{program} answers whether it ended: {error}"))
         {
             Some(_) => {
-                return crate::testing::test_support::finished_within_at(
-                    COMMAND_DEADLINE,
-                    move || return child.wait_with_output(),
-                )
-                .unwrap_or_else(|| panic!("{program}'s output is read within {COMMAND_DEADLINE:?}"))
-                .unwrap_or_else(|error| panic!("{program}'s output reads: {error}"));
+                return output_of_a_child_that_ended(child)
+                    .unwrap_or_else(|error| panic!("{program}'s output reads: {error}"));
             }
             None if began.elapsed() >= COMMAND_DEADLINE => {
                 crate::testing::child_ended_with_its_whole_group::end_with_its_group(child);
@@ -131,6 +130,17 @@ fn run_bounded(
             None => std::thread::sleep(Duration::from_millis(10)),
         }
     }
+}
+
+/// The two pipes of a child that has already ended, read within `COMMAND_DEADLINE`.
+/// Why a helper:
+///  `try_wait` has reaped the child, so this waits for no child,
+///  but it reads the pipes to their end,
+///  and a descendant of the mount or the `chattr` that keeps one of them open holds that read;
+///  the deadline is one argument list a reader and the source guard can both see.
+fn output_of_a_child_that_ended(child: std::process::Child) -> std::io::Result<Output> {
+    return finished_within_at(COMMAND_DEADLINE, move || return child.wait_with_output())
+        .unwrap_or_else(|| panic!("the child's pipes are read within {COMMAND_DEADLINE:?}"));
 }
 
 /// Run one command that must succeed,

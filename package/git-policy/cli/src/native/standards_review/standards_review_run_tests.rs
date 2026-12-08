@@ -17,6 +17,16 @@ use crate::standards_review::standards_review_run_options::options_from_environm
 use crate::testing::test_support::finished_within_at;
 use std::time::Duration;
 
+/// Wait for this control's other caller at `barrier`, within the window both are given.
+/// Why a helper:
+///  a barrier's wait has no ending of its own,
+///  and `finished_within_at` is where that ending is written as one argument list the source guard reads.
+fn met_at_the_barrier(
+    barrier: std::sync::Arc<std::sync::Barrier>
+) -> Option<std::sync::BarrierWaitResult> {
+    return finished_within_at(A_BARRIER_IS_MET_WITHIN, move || return barrier.wait());
+}
+
 /// A function-like value with the right shape is a lookup in these controls:
 /// the shipped caller writes a small struct that holds the key.
 impl<Lookup: Fn(&str) -> Option<String>> EnvironmentVariables for Lookup {
@@ -642,11 +652,8 @@ fn two_callers_that_arrive_together_are_never_admitted_at_once() {
                     // What: the two callers arrive together behind the barrier, under a bound of their own.
                     // Why:  a barrier wait has no ending of its own, so one caller that never arrived would hold the other
                     //       for ever.
-                    let met = finished_within_at(A_BARRIER_IS_MET_WITHIN, move || {
-                        return shared.wait();
-                    });
                     assert!(
-                        met.is_some(),
+                        met_at_the_barrier(shared).is_some(),
                         "the two callers met at the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
                     );
                     return run_contained_in(

@@ -64,7 +64,10 @@ use crate::checkout_boot_units::boot_unit_names::{
     nested_unit_name,
 };
 use crate::checkout_boot_units::unit_text_sections::unit_files_of;
-use crate::testing::test_support::spawn_owned;
+use crate::testing::test_support::{
+    finished_within_at,
+    spawn_owned,
+};
 use std::path::PathBuf;
 use std::process::{
     Command,
@@ -150,13 +153,7 @@ pub(crate) fn run_bounded(
             .unwrap_or_else(|error| panic!("{program} answers whether it ended: {error}"))
         {
             Some(status) => {
-                let output: Output =
-                    crate::testing::test_support::finished_within_at(COMMAND_DEADLINE, move || {
-                        return child.wait_with_output();
-                    })
-                    .unwrap_or_else(|| {
-                        panic!("{program}'s output is read within {COMMAND_DEADLINE:?}")
-                    })
+                let output: Output = output_of_a_child_that_ended(child)
                     .unwrap_or_else(|error| panic!("{program}'s output reads: {error}"));
                 let mut said: String =
                     String::from_utf8_lossy(output.stdout.as_slice()).to_string();
@@ -176,6 +173,17 @@ pub(crate) fn run_bounded(
             None => std::thread::sleep(Duration::from_millis(10)),
         }
     }
+}
+
+/// The two pipes of a child that has already ended, read within `COMMAND_DEADLINE`.
+/// Why a helper:
+///  `try_wait` has reaped the child, so this waits for no child,
+///  but it reads the pipes to their end,
+///  and a descendant of the manager that keeps one of them open holds that read;
+///  the deadline is one argument list a reader and the source guard can both see.
+fn output_of_a_child_that_ended(child: std::process::Child) -> std::io::Result<Output> {
+    return finished_within_at(COMMAND_DEADLINE, move || return child.wait_with_output())
+        .unwrap_or_else(|| panic!("the child's pipes are read within {COMMAND_DEADLINE:?}"));
 }
 
 /// The facts the guest's plan is built from.

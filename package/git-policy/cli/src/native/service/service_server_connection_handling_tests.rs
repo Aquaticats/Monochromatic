@@ -30,6 +30,7 @@ use crate::service::service_scratch_trees_of_queued_requests::{
 };
 use crate::service::service_server_queue_types_and_send::Job;
 use crate::service::service_timing_records::Arrival;
+use crate::testing::test_support::finished_within_at;
 use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
 use std::path::{
     Path,
@@ -920,6 +921,14 @@ fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_ba
     crate::testing::test_support::remove(root.as_path());
 }
 
+/// Wait for this control's other threads at `barrier`, within the window a client's silence is measured in.
+/// Why a helper:
+///  a barrier's wait has no ending of its own,
+///  and `finished_within_at` is where that ending is written as one argument list the source guard reads.
+fn met_at_the_barrier(barrier: Arc<std::sync::Barrier>) -> Option<std::sync::BarrierWaitResult> {
+    return finished_within_at(HEARTBEAT_SILENCE, move || return barrier.wait());
+}
+
 /// The next message a client reads on either half of a connection.
 async fn a_line<Reader: AsyncBufRead + Unpin>(reader: &mut Reader) -> ServiceMessage {
     let mut line: String = String::new();
@@ -950,15 +959,10 @@ async fn hold_every_place(places: usize) -> Arc<std::sync::Barrier> {
             let _held = crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                 move || {
                     let _said = said.send(());
-                    // What: the job holds its place until the caller lets every place go, under the file's own window.
+                    // What: the job holds its place until the caller lets every place go, under the file's window.
                     // Why:  a barrier wait has no ending of its own, so a caller that never released it would hold this
                     //       job — and the pool it occupies — for ever.
-                    let _met = crate::testing::test_support::finished_within_at(
-                        HEARTBEAT_SILENCE,
-                        move || {
-                            return held_by_this_job.wait();
-                        },
-                    );
+                    let _met = met_at_the_barrier(held_by_this_job);
                 },
             )
             .await;
@@ -1047,11 +1051,8 @@ fn a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held() {
         .expect("the answer arrives");
         // What: every place is let go, under the file's own window.
         // Why:  the barrier has no ending of its own, so a job that never arrived would hold this control for ever.
-        let let_go = crate::testing::test_support::finished_within_at(HEARTBEAT_SILENCE, move || {
-            return gate.wait();
-        });
         assert!(
-            let_go.is_some(),
+            met_at_the_barrier(gate).is_some(),
             "every place is let go within {HEARTBEAT_SILENCE:?}"
         );
         let _joined = tokio::time::timeout(HEARTBEAT_SILENCE, serving).await;

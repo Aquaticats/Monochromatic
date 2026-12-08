@@ -35,6 +35,14 @@ const A_MOMENT: Duration = Duration::from_millis(20);
 ///  it is the same patience this file gives a decision that is certain to come (`TIME_FOR_A_DECISION_TO_COME`).
 const A_BARRIER_IS_MET_WITHIN: Duration = Duration::from_secs(30);
 
+/// Wait for this control's other thread at `barrier`, within the window a race here is given.
+/// Why a helper:
+///  a barrier's wait has no ending of its own,
+///  and `finished_within_at` is where that ending is written as one argument list the source guard reads.
+fn met_at_the_barrier(barrier: Arc<std::sync::Barrier>) -> Option<std::sync::BarrierWaitResult> {
+    return finished_within_at(A_BARRIER_IS_MET_WITHIN, move || return barrier.wait());
+}
+
 /// What:
 ///  The record of a step that writes into this board's own folder,
 ///  as a landing's run does.
@@ -572,23 +580,15 @@ fn admission_and_early_withdrawal_never_both_succeed() {
             let (shared_record, shared_barrier, shared_id) =
                 (Arc::clone(&record), Arc::clone(&barrier), id.clone());
             std::thread::spawn(move || {
-                // What: the withdrawer meets the landing behind the barrier, under a bound of its own.
-                // Why:  a barrier wait has no ending of its own, so a thread that never arrived would hold this one for ever.
-                let met = finished_within_at(A_BARRIER_IS_MET_WITHIN, move || {
-                    return shared_barrier.wait();
-                });
                 assert!(
-                    met.is_some(),
+                    met_at_the_barrier(shared_barrier).is_some(),
                     "the withdrawer met the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
                 );
                 return shared_record.withdraw_early(shared_id.as_str());
             })
         };
-        let met = finished_within_at(A_BARRIER_IS_MET_WITHIN, move || {
-            return barrier.wait();
-        });
         assert!(
-            met.is_some(),
+            met_at_the_barrier(barrier).is_some(),
             "the landing side met the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
         );
         let dropped: Vec<String> = record.begin_group(std::slice::from_ref(&id)).dropped;
