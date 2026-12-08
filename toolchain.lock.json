@@ -777,7 +777,7 @@
     },
     "cargo:monochromatic-search-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.2.3-alpha.7",
+      "version": "0.2.3-alpha.8",
       "route": "archive",
       "bins": [
         "search-shadow"
@@ -801,20 +801,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.7/monochromatic-search-shadow-0.2.3-alpha.7-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "96455553f5f2eb00b05beca4c92fd8db6b1bb3ba68c0d2d1711607906d24ca52"
-        },
-        "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.7/monochromatic-search-shadow-0.2.3-alpha.7-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "96455553f5f2eb00b05beca4c92fd8db6b1bb3ba68c0d2d1711607906d24ca52"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.8/monochromatic-search-shadow-0.2.3-alpha.8-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "42c2dcdacae4be18cab794cbddb3bd989166e7b274b6e38cc1c364465b6c67cb"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.7/monochromatic-search-shadow-0.2.3-alpha.7-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "e4bd506191dbeed0707c4c8bfe15ed08f063b26bc2dcf6d60c5a3487a196eff6"
-        },
-        "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.7/monochromatic-search-shadow-0.2.3-alpha.7-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "e4bd506191dbeed0707c4c8bfe15ed08f063b26bc2dcf6d60c5a3487a196eff6"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-search-shadow-v0.2.3-alpha.8/monochromatic-search-shadow-0.2.3-alpha.8-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "2507f0d174d46ac84b4de14f37ee238a63bbbeebc76cefa4a93c14809eb8d38e"
         }
       }
     },
@@ -1706,5 +1698,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:1a04d091fe6f0e4d0d65041a61d7a25938855f6e44c9795f998750cf64c9a5a6"
+  "digest": "sha256:81c9892ea907d2ff18c79472965e279f5a8a178e69db9839bae58f78e958f77c"
 }
