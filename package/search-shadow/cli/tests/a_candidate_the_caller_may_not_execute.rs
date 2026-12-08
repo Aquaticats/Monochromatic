@@ -502,7 +502,7 @@ fn ends_at_a_candidate_whose_interpreter_is_missing() {
 ///     a missing loader is `NotFound` too,
 ///     where `bash` gives 127 and `env` runs the next program,
 ///     and the shadow ends at the candidate with 126 either way,
-///     with the refused-start line naming the program it chose.
+///     with the refused-start parts naming the program it chose.
 ///     Measured 2026-11-30 in this round's fixture with bash 5.3.20 and coreutils 9.12's `env`.
 ///
 /// In TS you'd write (pseudocode):
@@ -545,15 +545,15 @@ fn ends_at_a_candidate_whose_loader_is_missing() {
         "the shadow ran something: {}",
         String::from_utf8_lossy(&through_shadow.stdout)
     );
-    // The refused-start line is what a person reads, and this is the mode a search runs in:
+    // The refused-start parts are what a person reads, and this is the mode a search runs in:
     // the announcement's child start is the other one.
     assert!(
         stderr.contains("could not start"),
-        "the shadow printed no refused-start line: {stderr}"
+        "the shadow printed no refused-start part: {stderr}"
     );
     assert!(
         stderr.contains(&world.cannot_run_folder.join("grep").display().to_string()),
-        "the refused-start line names no program: {stderr}"
+        "the refused-start parts name no program: {stderr}"
     );
     assert_eq!(
         directly.status.code(),

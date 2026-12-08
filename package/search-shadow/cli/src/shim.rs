@@ -115,8 +115,8 @@ use crate::shadow_identity::{
 /// Imports the function that lowers the disk priority.
 use crate::priority::lower_disk_priority;
 
-/// Imports the line a refused start prints,
-/// and the reason it describes.
+/// Imports the parts a refused start prints,
+/// and the reason they describe.
 use crate::refused_start::RefusedStart;
 
 /// Imports the PATH lookup that finds the real tool.

@@ -170,12 +170,12 @@ pub mod exec_directly;
 /// or a compiled program's dynamic linker.
 pub mod named_interpreter;
 
-/// Writing a path so that a byte which is not valid text still appears in the line.
+/// Writing a path so that a byte which is not valid text still appears in the parts.
 pub mod readable_path;
 
 /// What a refused start gives its callers:
-/// the one line the shadow prints,
-/// and the reason it describes.
+/// the parts the shadow prints,
+/// and the reason they describe.
 pub mod refused_start;
 
 /// The rule that a shadow never starts a shadow:
