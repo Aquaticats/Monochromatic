@@ -994,6 +994,30 @@ under the section named.
   One round raised such a pair from 41 uses to 45 by reading four values through their owner;
   the pair is still ended by its row,
   and no pair or loop is new.
+- Recorded at 2026-12-08T10:51:49-05:00,
+  on the owner's standing question whether the work runs side by side well enough:
+  32 rounds ran of a ceiling of 40 and five of ten reader seats were free,
+  so room was not the limit;
+  25 written briefs were held behind running rounds.
+  Two briefs that only write placement rows were held because other briefs write rows of the same two data files.
+  Such a wait is no wait any more:
+  rounds of rows run beside each other,
+  and a round that meets another's rows at its merge of `main` keeps both sides' rows and runs its control again.
+  The sixteen rows that end twelve pairs started on that.
+- A held brief of the mover's tool starts on the pushed branch of the tool round before it,
+  once that round has ended and stands at its merge read,
+  and is never merged before it.
+  The brief on the allow list's other kinds of line started that way.
+- A round whose tip no longer merges into `main` gets no merge read:
+  the session resumes it with the conflicted paths named.
+  One merge of 164 files put two rounds of round 12 in that state,
+  one of them only after a whole read.
+- `main`'s tip is built and tested whole a second time today,
+  because eight merges of the wrapper's Rust landed after the last commit a whole build measured,
+  and every merge read since says that nobody built the merged tree.
+- The held brief that would have made a kill test's verdict wait for Git's own upkeep never starts.
+  The round that merged as `7d359cdad2` ended the same reds another way,
+  and its whole run shows none of them.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
