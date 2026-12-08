@@ -40,6 +40,11 @@
 //!  never a comment line:
 //!  the text is cut at a leading `//`,
 //!  as `source_scan_tests::code_lines` cuts it.
+//!  The reading of one file's lines is shared:
+//!  `findings_in` takes the module names a guard bans,
+//!  so the guard beside this one
+//!  (`no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests`)
+//!  reads the same lines for the same placement and counts them for one library.
 //! Excuses:
 //!  none.
 //!  A file of a lifted library that names a text helper is a use the lift cannot carry,
@@ -392,7 +397,7 @@ impl ThePlan {
 
 /// What:
 ///  `pub(crate) struct TheCount { ... }` is what one run of the check read:
-///  how many code lines name a text helper,
+///  how many code lines name one of the modules the guard bans,
 ///  how many release files the plan placed in a lifted library,
 ///  and how many release files it placed nowhere.
 ///  The siblings a reader might expect are three separate numbers;
@@ -401,6 +406,8 @@ impl ThePlan {
 /// Why:
 ///  A count of findings says nothing when the reading reached nothing,
 ///  so a count of zero passes as "none" over a reading that never looked.
+///  Both guards of this folder read one `TheCount`,
+///  because they ask one question of the tree and differ only in the modules they ban.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -462,8 +469,9 @@ pub(crate) fn count(
 ///  `pub(crate) fn findings_in(relative, text, names) -> Vec<String>` is each code line of one file that names one of
 ///  `names`.
 /// Why:
-///  A guard over a whole tree needs the line number a reader can open,
-///  and a comment line that names a helper is a file's own words about it and never a use.
+///  The line number a reader can open is the same finding whichever module a guard bans,
+///  and a comment line that names one is a file's own words about it and never a use,
+///  so both guards cut them the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -490,7 +498,7 @@ pub(crate) fn findings_in(
 }
 
 /// What:
-///  `fn read_text(path: &Path) -> Result<String, String>` is one file's whole text,
+///  `pub(crate) fn read_text(path: &Path) -> Result<String, String>` is one file's whole text,
 ///  or a sentence naming the file that could not be read.
 ///  The owned `String` is the text,
 ///  whose sibling `&str` cannot outlive this read.
@@ -502,7 +510,7 @@ pub(crate) fn findings_in(
 /// ```ts
 /// const readText = (path: string): string => { const text = readFileSync(path, 'utf8'); if (!text) throw new Error(`${path} cannot be read`); return text; }
 /// ```
-fn read_text(path: &Path) -> Result<String, String> {
+pub(crate) fn read_text(path: &Path) -> Result<String, String> {
     return std::fs::read_to_string(path)
         .map_err(|error| return format!("{} cannot be read: {error}", path.display()));
 }

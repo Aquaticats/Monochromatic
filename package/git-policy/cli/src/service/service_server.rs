@@ -34,9 +34,9 @@ use crate::landing::service_index_prestage::PrestageGuard;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_work_git_handlers::GitHandlers;
 use crate::landing::service_work_kinds_and_a_wake::Wake;
+use crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
 use crate::process::stop_of_the_service_noticed_by_its_children::is_stopping;
 use crate::push::push_retry::PushRetries;
-use crate::push::push_retry_pauses::PLAN_DIRECTORY;
 use crate::service::service_busy::LandingBoard;
 use crate::service::service_journal_records_read_from_the_journal::{
     DONE_RETAINED,
