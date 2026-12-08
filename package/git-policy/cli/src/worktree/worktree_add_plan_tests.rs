@@ -5,7 +5,7 @@
 //!  accepted form that registers the destination the plan names.
 
 use super::*;
-use crate::command::command_test_support::os_arguments;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
 use crate::invocation::git_version::parse_git_version;
 use crate::testing::disposable_test_folders::{
     fixture,

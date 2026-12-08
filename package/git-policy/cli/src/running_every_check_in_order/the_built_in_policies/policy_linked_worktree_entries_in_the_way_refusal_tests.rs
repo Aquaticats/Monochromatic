@@ -11,8 +11,8 @@ use super::{
     EntriesInTheWay,
     refuse_entries_a_form_would_write_over,
 };
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::command::rule_linked_worktree_target_tree::TargetTree;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TargetTree;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
     ScriptedFacts,

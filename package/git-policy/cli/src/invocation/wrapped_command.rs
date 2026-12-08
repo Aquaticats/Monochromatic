@@ -22,12 +22,12 @@
 
 /// `git add` asks for what it would stage.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
-use crate::command::command_commit::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::{
     CommitRegion,
     parse_commit_region,
 };
-use crate::command::command_options_types::OptionError;
-use crate::command::command_push::{
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionError;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::{
     PushRegion,
     parse_push_region,
 };

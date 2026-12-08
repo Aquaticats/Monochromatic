@@ -42,7 +42,7 @@
 // The answer is the shared one: `is_nul_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
-use crate::command::rule_worktree_dirty::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::{
     IGNORED_PATHS_QUERY_BYTES,
     TOP_LITERAL_PATHSPEC,
 };

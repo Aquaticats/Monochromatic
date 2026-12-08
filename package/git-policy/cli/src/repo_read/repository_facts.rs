@@ -26,22 +26,22 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     PreparedCandidates,
     prepare_candidates,
 };
-use crate::command::command_clean::clean_deleted_paths_from_answer;
-use crate::command::rule_add_explicit::StagedSelection;
-use crate::command::rule_branch_worktree::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_clean::clean_deleted_paths_from_answer;
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::StagedSelection;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_branch_worktree_only::{
     remote_guess_creates_branch,
     remote_guess_query_arguments,
 };
-use crate::command::rule_repository_stash::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_repository_stash::{
     stash_from_output,
     stash_query_arguments,
 };
-use crate::command::rule_worktree_dirty::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::{
     DirtyScope,
     dirty_from_output,
     dirty_query_arguments,
 };
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 use crate::commit::rule_commit_index::{
     IndexVsHead,
     index_query_arguments,
@@ -254,7 +254,7 @@ impl RepositoryFacts for GitFacts {
 
     fn index_work_no_status_names(
         &mut self,
-        marks: crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver,
+        marks: crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver,
     ) -> Result<crate::repo_read::the_facts_a_repository_reads::WorkNoStatusNames, String> {
         // The reading lives beside this provider, as the entries-in-the-way question does.
         return crate::repo_read::repository_facts_the_marks_the_index_hides::index_work_no_status_names(

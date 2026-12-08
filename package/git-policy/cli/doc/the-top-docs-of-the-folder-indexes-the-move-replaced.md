@@ -53,3 +53,18 @@ The commit `refactor(cli): the source folder foundation moves into the folders t
 //! Why:
 //!  Subsystems depend on these and they depend on no subsystem.
 ````
+
+### `command/mod.rs`
+
+The commit `refactor(cli): the source folder command moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Per-command handling:
+//!  the option grammar of each Git command the wrapper understands,
+//!  and the rules that rewrite,
+//!  refuse or hint at a command.
+//! Why:
+//!  The wrapper judges commands one by one,
+//!  so everything that is about a single Git command lives together.
+````

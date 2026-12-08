@@ -23,7 +23,7 @@
 
 /// The add-explicit rule core,
 ///  its question and the measurement it reads.
-use crate::command::rule_add_explicit::{
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::{
     BULK_ADD_CODE,
     StagedSelection,
     add_explicit_question,
@@ -31,7 +31,7 @@ use crate::command::rule_add_explicit::{
     pathspec_spellings,
 };
 /// The require-root rule core.
-use crate::command::rule_require_root::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_require_root::{
     NOT_AT_ROOT_CODE,
     RequireRootDecision,
     RequireRootFacts,

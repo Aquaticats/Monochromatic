@@ -21,7 +21,7 @@ use super::{
     record_decision,
     trigger_line,
 };
-use crate::command::command_test_support::fixture;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
 use crate::service::service_instance::instance_of;
 use crate::testing::disposable_test_folders::remove;
 use std::path::{

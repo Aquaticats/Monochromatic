@@ -18,7 +18,7 @@ use super::{
     index_query_arguments,
     index_state_from_exit,
 };
-use crate::command::command_test_support::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::{
     git,
     git_output,
     os_arguments,

@@ -34,7 +34,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 
 /// The bound on one query's arguments and the exact bytes of a path in a text.
-use crate::command::rule_worktree_dirty::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::{
     IGNORED_PATHS_QUERY_BYTES,
     nul_separated_paths,
 };
@@ -42,7 +42,7 @@ use crate::command::rule_worktree_dirty::{
 ///  a tab,
 ///  a space and a newline.
 /// The marks one form writes over.
-use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 /// The top of the worktree,
 ///  which is where the entries' paths are read from.
 use crate::repo_read::repository_facts_abort_discard_worktree_entries::worktree_top;

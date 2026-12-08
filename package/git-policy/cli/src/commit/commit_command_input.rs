@@ -14,8 +14,6 @@
 //! type CommitEnding = { code: number; signal?: number };
 //! ```
 
-/// The `git commit` options Git's own table read.
-use crate::command::command_commit::CommitRegion;
 /// The loaded configuration.
 use crate::config::config_schema::CliGitConfig;
 /// The wrapper controls given on the command line.
@@ -23,6 +21,8 @@ use crate::invocation::wrapper_controls::Controls;
 /// The transaction Git wrapper,
 ///  whose context a commit runs in.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+/// The `git commit` options Git's own table read.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::CommitRegion;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 

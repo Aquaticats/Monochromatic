@@ -20,15 +20,15 @@
 
 /// The builder of the clean's own dry run,
 ///  and the comparison of what each answer names.
-use crate::command::command_clean::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_clean::{
     clean_dry_run_arguments,
     clean_dry_run_arguments_without_exclusions,
     paths_only_the_exclusions_add,
 };
 /// What a guarded form does to the operation it finds waiting.
-use crate::command::rule_abort_operation::ended_operation;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_abort_operation::ended_operation;
 /// The linked-worktree rule core.
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 /// The facts interface every check asks.
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).

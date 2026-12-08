@@ -846,7 +846,7 @@ fn the_scan_reads_the_release_sources_and_their_functions() {
 fn a_file_with_braces_in_its_literals_still_splits_into_functions() {
     let root = source_root();
     let files: [&str; 4] = [
-        "command/branch_delete_audit.rs",
+        "understanding_the_git_command_you_typed/what_each_git_command_accepts/branch_delete_audit.rs",
         "running_every_check_in_order/running_policies_and_settling_their_corrections/messages_as_json_lines.rs",
         "running_every_check_in_order/running_policies_and_settling_their_corrections/events_of_a_policy_pass.rs",
         "repo_read/repo_read_refs.rs",

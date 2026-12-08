@@ -21,10 +21,4 @@
 //! // running_every_check_in_order/index.ts: one `export * from './child'` per child folder below.
 //! ```
 
-pub mod running_policies_and_settling_their_corrections;
-
-pub mod checking_version_bumps_in_a_commit;
-
 pub mod the_built_in_policies;
-
-pub mod the_list_of_checks_every_commit_runs;

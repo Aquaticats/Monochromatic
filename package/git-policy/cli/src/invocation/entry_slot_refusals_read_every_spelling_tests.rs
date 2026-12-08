@@ -31,7 +31,7 @@
 /// Import the decision under test and the fixtures the controls share.
 use super::plan_invocation;
 /// The root rule's own decision and the code its finding carries.
-use crate::command::rule_require_root::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_require_root::{
     NOT_AT_ROOT_CODE,
     RequireRootFacts,
     RequireRootVerdict,

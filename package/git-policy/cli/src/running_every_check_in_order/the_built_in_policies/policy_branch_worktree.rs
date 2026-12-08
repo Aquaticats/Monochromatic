@@ -15,7 +15,7 @@
 //! ```
 
 /// The rule core and its text.
-use crate::command::rule_branch_worktree::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_branch_worktree_only::{
     BRANCH_CREATION_CODE,
     BranchWorktreeDecision,
     branch_creation_message,

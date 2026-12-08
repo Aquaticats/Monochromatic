@@ -26,7 +26,7 @@
 //! // discard.kind === 'waiting' && discard.paths // ['a.rs', 'notes.md']
 //! ```
 
-use crate::command::rule_abort_operation::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
     OperationState,
@@ -37,7 +37,7 @@ use crate::command::rule_abort_operation::{
     in_progress_operation,
     restored_revision,
 };
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::StateAnswer;
 use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::both_listings;
 use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::listed_paths;

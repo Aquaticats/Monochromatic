@@ -660,7 +660,7 @@ Management dispatch occurs only when the parsed subcommand is exactly `monochrom
 A pathspec named `monochromatic-git-policy-cli` does not dispatch management.
 
 `decide_guarded_word` passes a region to Git unguarded when its tables cannot read it
-(`src/command/rule_linked_worktree.rs`),
+(`src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/rule_linked_worktree_only.rs`),
 so a region a Git newer than those tables accepts,
 or one a table with a mistake in it does not describe,
 is a hole in the guard until the comparison controls that hold each table to Git's own list run.
@@ -20329,7 +20329,7 @@ The owner's answer chose `error` for this repository,
 
 What it judges,
  from the arguments alone
- (`src/command/rule_name_description.rs` and the files beside it):
+ (`src/running_every_check_in_order/the_built_in_policies/rule_name_description.rs` and the files beside it):
 
 - `git worktree add`:
  the branch `-b`,
@@ -29518,8 +29518,8 @@ itself runs it.
 A `--file` write from the Git a `!` alias's shell runs is refused from the top of the working tree that Git
 changed to,
 with the same real-Git control writing the shared file through the same relative spelling.
-The decision is `src/command/rule_shared_remote.rs`,
-the path a `--file` region names is read by `src/command/command_config.rs`,
+The decision is `src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/rule_shared_remote.rs`,
+the path a `--file` region names is read by `src/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_config.rs`,
 and the comparison with `$GIT_COMMON_DIR/config` is `src/running_every_check_in_order/the_built_in_policies/policy_linked_worktree.rs`.
 
 ### Dependent version bump

@@ -22,7 +22,7 @@ use super::{
     TIMING_SCHEMA_VERSION,
     whole_milliseconds,
 };
-use crate::command::command_test_support::fixture;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
 /// The record and its writer.
 use crate::commit::commit_accounting::Accounting;
 use crate::commit::commit_prepare_part_durations::PreparePart;

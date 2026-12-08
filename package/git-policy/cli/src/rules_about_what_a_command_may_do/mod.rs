@@ -1,0 +1,4 @@
+//! The rules that refuse a command, add words to it, or say where it may run, including whether the repository's own path is a usable link right now.
+
+pub mod rules_about_where_a_command_may_run;
+pub mod rules_that_add_flags_to_a_command;

@@ -16,12 +16,12 @@
 //! ```
 
 /// Whether a `git remote` or `git config` command writes the settings every worktree shares.
-use crate::command::rule_shared_remote::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_shared_remote::{
     SHARED_REMOTE_SETTINGS_CODE,
     SharedRemoteChange,
 };
 /// The text that refusal prints.
-use crate::command::rule_shared_remote_messages::shared_remote_settings_message;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_shared_remote_messages::shared_remote_settings_message;
 /// Which worktree a command targets,
 ///  and the tool caches the environment exempts,
 ///  for the rule that keeps a main checkout and a linked one apart.

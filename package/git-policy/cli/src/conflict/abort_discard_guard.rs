@@ -34,19 +34,19 @@
 //! // 'left-to-git' | 'allowed' | { kind: 'refused', text }
 //! ```
 
-use crate::command::rule_abort_messages::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_abort_messages::{
     discard_refusal_text,
     ignored_file_refusal_text,
     unreadable_refusal_text,
     untracked_file_text,
 };
-use crate::command::rule_abort_operation::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
     ended_operation,
 };
-use crate::command::rule_linked_worktree_messages::ignored_file_message;
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::ignored_file_message;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 use crate::repo_read::the_facts_a_repository_reads::AbortDiscard;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 

@@ -22,13 +22,13 @@
 //! // recordAudited({ facts, arguments: ['worktree', 'remove', '--force', '../topic'] })
 //! ```
 
-use crate::command::branch_delete_audit::deletion_facts;
-use crate::command::command_branch_delete::branch_deletion;
-use crate::command::command_worktree::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::branch_delete_audit::deletion_facts;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_branch_delete::branch_deletion;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_worktree::{
     WorktreeRemoval,
     worktree_removal,
 };
-use crate::command::rule_linked_worktree::AuditedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::AuditedCommand;
 use crate::conflict::discard_audit::record_audit_with_facts;
 use crate::conflict::discard_audit_facts::AuditFact;
 use crate::conflict::discard_audit_record::AuditOutcome;

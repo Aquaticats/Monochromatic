@@ -32,7 +32,7 @@
 //! await appendFile(join(commonDir, 'monochromatic-git-policy-cli-audit.jsonl'), JSON.stringify(entry) + '\n');
 //! ```
 
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 use crate::conflict::discard_audit_facts::AuditFact;
 use crate::conflict::discard_audit_pins::names_a_copy_on_disk;
 use crate::conflict::discard_audit_record::AuditOutcome;

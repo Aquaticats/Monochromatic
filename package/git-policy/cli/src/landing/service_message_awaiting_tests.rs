@@ -5,8 +5,8 @@
 //! and a file read nobody answered is the answer an unreadable file gives.
 
 use super::*;
-use crate::command::command_commit::CommitRegion;
-use crate::command::command_options_query::WrapperFlags;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::CommitRegion;
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::questions_about_typed_options::WrapperFlags;
 use crate::config::config_schema::CliGitConfig;
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::a_controls_answer::{
     AStatesAnswer,

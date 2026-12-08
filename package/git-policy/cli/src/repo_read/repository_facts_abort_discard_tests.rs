@@ -20,12 +20,12 @@
 //! ```
 
 use super::recorded_commit;
-use crate::command::rule_abort_operation::OPERATION_STATE_NAMES;
-use crate::command::rule_abort_operation::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_abort_operation::OPERATION_STATE_NAMES;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_abort_operation::{
     RESTORED_REVISION_NAMES,
     SEQUENCER_DIRECTORY,
 };
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 /// What:
 ///  `output_of_within_bound` runs a command this control built and answers its output,
 ///  waiting on this thread for no longer than the ceiling it is given;

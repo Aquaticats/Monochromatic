@@ -27,7 +27,7 @@
 //! const updates = await probeManualPushUpdates({ gitPath, cwd, args });
 //! ```
 
-use crate::command::command_push::push_shape;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::push_shape;
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     BudgetRequest,
     HostResources,

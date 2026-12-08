@@ -14,12 +14,12 @@
 //! // const stagedSelection = async (facts, spellings) => ({ selected: (await listed(facts, spellings)).length, /* ... */ });
 //! ```
 
-use crate::command::rule_add_explicit::{
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::{
     StagedSelection,
     selection_query_arguments,
     whole_worktree_query_arguments,
 };
-use crate::command::rule_worktree_dirty::nul_separated_paths;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::nul_separated_paths;
 use crate::repo_read::repository_facts_git_provider::GitFacts;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// What:

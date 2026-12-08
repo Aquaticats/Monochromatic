@@ -2,7 +2,7 @@
  The line a check prints to say which checkout and commit it ran on, and the line that says why it could not read one.
 
  This repository's `git` is a wrapper, and it refuses every command whose effective working directory is not the checkout's
- root (`require-root/not-at-root`, `src/command/rule_require_root.rs`), while `mise` gives a package's own task the
+ root (`require-root/not-at-root`, `src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/rule_require_root.rs`), while `mise` gives a package's own task the
  package's folder as its working directory. So `git -C <that folder> rev-parse` is refused, and a run started there printed
  the path it checked in and no commit at all (issue 6617). The commit is read from the checkout's root instead, which the
  folder tree names without asking git, because asking git is the command that is refused.

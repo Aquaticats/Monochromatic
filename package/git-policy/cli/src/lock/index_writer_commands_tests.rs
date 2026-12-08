@@ -7,7 +7,7 @@
 //!  separators and non-built-in routes.
 
 use super::*;
-use crate::command::command_test_support::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::{
     git,
     git_status,
     repository_with_tracked_file,
