@@ -71,7 +71,7 @@ const THE_THREE_WORDS: &[&str] = &["monochromatic-git-policy-cli", "cli-git", "C
 /// type Excused = { file: string; number: number; word: string; why: string };
 /// ```
 struct Excused {
-    /// The file's `/`-separated identity under `src/native`.
+    /// The file's `/`-separated identity under `src`.
     file: &'static str,
     /// The line's number,
     /// counting from one.
@@ -115,7 +115,7 @@ const EXCUSED: &[Excused] = &[];
 /// type Finding = { file: string; number: number; word: string; line: string };
 /// ```
 struct Finding {
-    /// The file's `/`-separated identity under `src/native`.
+    /// The file's `/`-separated identity under `src`.
     file: &'static str,
     /// The line's number,
     /// counting from one.

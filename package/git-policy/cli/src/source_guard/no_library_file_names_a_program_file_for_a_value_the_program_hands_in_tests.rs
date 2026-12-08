@@ -47,7 +47,7 @@ use super::source_scan_tests::source_text;
 /// What:
 ///  `THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES` is the eighteen release files of the five libraries
 ///  the plan's table places there which write one of this program's names or name a program file today,
-///  named by its identity under this crate's `src/native`
+///  named by its identity under this crate's `src`
 ///  and copied from that file's own row of the plan's table
 ///  (`doc/planning/cli-git-source-layout-target-tree-files.md`).
 /// Why:
@@ -129,7 +129,7 @@ const THE_NINE_PROGRAM_FILES: &[&str] = &[
 /// type Excused = { file: string; number: number; word: string; why: string };
 /// ```
 struct Excused {
-    /// The file's `/`-separated identity under `src/native`.
+    /// The file's `/`-separated identity under `src`.
     file: &'static str,
     /// The line's number,
     /// counting from one.
@@ -251,7 +251,7 @@ const EXCUSED: &[Excused] = &[
 /// type Finding = { file: string; number: number; line: string };
 /// ```
 struct Finding {
-    /// The file's `/`-separated identity under `src/native`.
+    /// The file's `/`-separated identity under `src`.
     file: &'static str,
     /// The line's number,
     /// counting from one.
@@ -376,7 +376,7 @@ fn findings_in(file: &'static str) -> Vec<Finding> {
 
 /// What:
 ///  `THE_NINE_PROGRAM_FILE_PATHS` is the release file each of `THE_NINE_PROGRAM_FILES` is written in,
-///  by its identity under `src/native`.
+///  by its identity under `src`.
 /// Why:
 ///   The anchor reads each one,
 ///  so a name whose file moved or was deleted stops the control instead of leaving the ban over nothing.
