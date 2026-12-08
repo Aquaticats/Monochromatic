@@ -11,22 +11,3 @@
 # deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
 # `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `push/` pays this file, by one round that
 # deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
-push/child_watch_drop_time_measurement_tests.rs | measure_how_long_dropping_a_watch_takes | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | a_wait_past_the_bound_is_announced_then_the_child_is_stopped | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | a_wait_that_ends_inside_the_grace_prints_nothing | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | a_wait_that_has_ended_is_announced_no_more | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | each_wait_is_announced_from_its_own_start | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | a_killed_process_that_is_not_yet_reaped_is_not_running | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | a_root_that_could_not_be_pinned_is_not_signalled | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | a_root_pinned_at_its_start_never_follows_the_number | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | a_silent_child_is_ended_after_the_quiet_window_and_a_sibling_is_left_alone | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | a_step_left_running_survives_the_exit_of_the_command_that_left_it | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | the_output_of_a_step_is_released_once_it_is_read | .status( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | the_wait_after_the_kill_is_bounded | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | each_stream_is_found_by_its_own_pipe | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | the_tree_of_a_root_that_has_ended_is_not_read | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | the_tree_of_a_root_that_has_ended_is_not_read | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/child_watch_tests.rs | a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceiling_again | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/start_retry_tests.rs | real_commands_start_through_the_retrying_calls | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-push/start_retry_tests.rs | a_real_command_starts_through_the_awaiting_call | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

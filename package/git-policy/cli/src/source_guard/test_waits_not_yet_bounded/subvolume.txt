@@ -11,4 +11,3 @@
 # deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
 # `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `subvolume/` pays this file, by one round that
 # deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
-subvolume/fs_beneath_walk_chain_tests.rs | the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
