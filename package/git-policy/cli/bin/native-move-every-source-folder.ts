@@ -409,11 +409,13 @@ if (import.meta.main) await main();
 
 /**
  Whether every file the data places for one folder already stands at its target, which is what a second sweep of a folder
- an earlier sweep moved meets.
+ an earlier sweep moved meets, and what a nested folder met after the move of the folder above it took its files away.
 
  A folder is at its target when each placement's own target path is its source path, or when the source path is gone and
  the target path holds a file: the first is the data placing a folder at the name it already has, the second a move that
- renamed its files.
+ renamed its files. A folder whose sources are all gone is at its target too, and the sweep says so instead of moving it or
+ refusing it: a walk of the folder above it reads every file under it, so the nested folder's own entry finds nothing left
+ to place, and its targets stand where the folder above moved them.
 
  @param options - the crate's root and what the data placed for the folder
 
@@ -428,7 +430,14 @@ export function alreadyAtItsTarget({ crateRoot, answer, }: {
   readonly crateRoot: string;
   readonly answer: PlacementAnswer;
 },): boolean {
-  if (answer.placements.length === 0 || answer.refused.length > 0) return false;
+  // A folder whose sources are all gone: nothing of it is placed, nothing of it is refused, and its own index was neither
+  // split nor removed, because no file of it stands to place.
+  if (answer.placements.length === 0) {
+    return answer.refused.length === 0
+      && answer.splitIndexes.length === 0
+      && answer.removedIndexes.length === 0;
+  }
+  if (answer.refused.length > 0) return false;
   return answer.placements.every(function atTarget(placement): boolean {
     if (placement.source === placement.target) return true;
     return !existsSync(join(
@@ -483,6 +492,9 @@ function printSweep({
     console.log(`${dryRun ? 'would move' : 'moved'} ${attempt.folder}: ${String(report.placements.length,)} placed, ${String(report.refused.length,)} refused`);
     for (const placement of report.placements) console.log(`  ${placement.target} <- ${placement.source} (${placement.rule})`,);
     for (const refused of report.refused) console.log(`  REFUSED ${refused.message}`,);
+    for (const wide of report.widened) console.log(`  widened ${wide.file}:${String(wide.line,)} ${wide.item} to pub(crate): used by ${wide.usedBy} in ${wide.folder}`,);
+    console.log(`  widened ${String(report.widening.lines,)} lines, ${String(report.widening.outsideTests,)} of them outside tests`,);
+    console.log(`  widened fields: ${String(report.widening.fields,)} (an upper bound: a field's users are reached through the value of its type, not by a path)`,);
     if (report.levelTake !== undefined) console.log(`  level take: the source root's own level goes, and ${String(report.levelTake.entries,)} entries move up with it`,);
     if (report.commit !== undefined) console.log(`  committed ${report.commit.hash}: ${String(report.commit.paths.length,)} paths`,);
   }

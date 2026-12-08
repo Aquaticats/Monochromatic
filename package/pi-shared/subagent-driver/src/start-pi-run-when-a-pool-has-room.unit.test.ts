@@ -1078,6 +1078,336 @@ await describe({
       },
     },),
     it({
+      name: 'continues the run a killed run folder names, from the record of its session file, when no summary stands',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         A finished run of the new run's own name, which is what a launch sizes the run's turn cap from.
+         */
+        await mkdir(join(folder.runs, 'new-run-1',), { recursive: true, },);
+        await writeFile(join(folder.runs, 'new-run-1', 'summary.json',), JSON.stringify({
+          endReason: 'idle',
+          turns: 40,
+        },),);
+        /**
+         The run folder of the run whose unit the out-of-memory daemon killed: what that run left as it went, and no summary.
+         */
+        const killedRun = join(folder.runs, 'earlier-run-1',);
+        await mkdir(join(killedRun, 'inbox',), { recursive: true, },);
+        await writeFile(join(killedRun, 'feed.jsonl',), `${JSON.stringify({ t: 0, kind: 'state', },)}\n`,);
+        await writeFile(join(killedRun, 'stderr.log',), '',);
+        /**
+         The session file that run's Pi kept, which is still there.
+         */
+        const sessionFile = join(folder.path, 'the-killed-runs-session.jsonl',);
+        await writeFile(sessionFile, `${JSON.stringify({ type: 'session', version: 3, id: 'a-stand-in', cwd: folder.path, },)}\n`,);
+        // The record a run writes as soon as Pi names its session file, which is what this start reads because no summary stands
+        // (`the-record-of-a-runs-session-file.ts` holds its name and its shape).
+        await writeFile(
+          join(killedRun, 'session.json',),
+          `${JSON.stringify({ sessionFile, },)}\n`,
+        );
+        /**
+         What the gate answered.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=new-run',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/new-run',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            '--turn-cap=10',
+            `--checkout-folder=${folder.path}`,
+            '--session-of=earlier-run-1',
+          ],
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('slot free:',);
+        /**
+         The words the launcher's unit was started with, which is where the run it continues shows.
+         */
+        const units = (await programsAsked(folder,)).filter(function isAUnit(line,) {
+          return line.startsWith('systemd-run --user --slice=agent-work.slice --wait',);
+        },);
+        expect(units,).toHaveLength(1,);
+        expect(units[0],).toContain(`--session=${sessionFile}`,);
+      },
+    },),
+    it({
+      name: 'refuses a run it cannot continue in one sentence naming the run and the files it looked at, with no trace and a failing status',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         A run folder holding what a killed run leaves and neither a summary nor a record of its session file.
+         */
+        const killedRun = join(folder.runs, 'earlier-run-1',);
+        await mkdir(join(killedRun, 'inbox',), { recursive: true, },);
+        await writeFile(join(killedRun, 'feed.jsonl',), `${JSON.stringify({ t: 0, kind: 'state', },)}\n`,);
+        await writeFile(join(killedRun, 'stderr.log',), '',);
+        /**
+         What the gate answered.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=new-run',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/new-run',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            '--turn-cap=10',
+            `--checkout-folder=${folder.path}`,
+            '--session-of=earlier-run-1',
+          ],
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toBe('',);
+        // One line, which names the run and both paths the start looked at.
+        const said = ran.stderr.trimEnd();
+        expect(said.split('\n',),).toHaveLength(1,);
+        expect(said,).toContain('earlier-run-1',);
+        expect(said,).toContain(join(killedRun, 'summary.json',),);
+        expect(said,).toContain(join(killedRun, 'session.json',),);
+        // And it says what the person reading it can do, which the one line of a start has room for.
+        expect(said,).toContain('start the round again without --session-of',);
+        expect(said,).toContain('in a new conversation',);
+        // No stack: the state the session met on 2026-12-08 at 13:43 and 13:44 was this error's trace, not a sentence.
+        expect(said,).not.toContain('    at ',);
+        expect(said,).not.toContain('SessionFileUnreadableError',);
+        expect(said,).not.toContain('ENOENT',);
+        // Nothing was started: no unit of this run's name, and no launcher either.
+        expect((await programsAsked(folder,)).some(function ranTheLauncher(line,) {
+          return line.startsWith('systemd-run',);
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'refuses to continue a run whose unit still runs, naming the unit, so no second process writes one session file',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: 'pi-earlier-run.service x\n',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The run folder a start would continue if the unit still running were no reason to refuse.
+         */
+        const runningRun = join(folder.runs, 'earlier-run-1',);
+        await mkdir(runningRun, { recursive: true, },);
+        /**
+         The session file that run's Pi keeps, which a second process would write beside it.
+         */
+        const sessionFile = join(folder.path, 'the-running-runs-session.jsonl',);
+        await writeFile(sessionFile, `${JSON.stringify({ type: 'session', version: 3, id: 'a-stand-in', cwd: folder.path, },)}\n`,);
+        await writeFile(
+          join(runningRun, 'session.json',),
+          `${JSON.stringify({ sessionFile, },)}\n`,
+        );
+        /**
+         What the gate answered.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=new-run',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/new-run',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            '--turn-cap=10',
+            `--checkout-folder=${folder.path}`,
+            '--session-of=earlier-run-1',
+          ],
+        },);
+        expect(ran.status,).toBe(ALREADY_RUNNING_EXIT_STATUS,);
+        expect(ran.stdout.trim(),).toBe(
+          'ALREADY RUNNING: pi-earlier-run.service, the unit of earlier-run-1, is still going, so that run is not continued while it runs: two processes never write one session file.',
+        );
+        // Nothing was started: the run whose session this one would continue is still writing that session.
+        expect((await programsAsked(folder,)).some(function ranTheLauncher(line,) {
+          return line.startsWith('systemd-run',);
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'refuses to continue a run whose unit still runs when the round\'s name begins pi- and its launcher has gone',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        // A round named `pi-earlier-run` runs as `pi-earlier-run.service`, so the listed unit is that name and the gate's own
+        // reading of the unit list gives `earlier-run` for it: the name a launcher would have given is `pi-earlier-run`, and only
+        // the unit's own name says which round it is.
+        await writeStandIns({
+          folder: folder.bins,
+          units: 'pi-earlier-run.service x\n',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The run folder of a round whose name begins `pi-`, which is every round of this package and of the Pi plugins.
+         */
+        const runningRun = join(folder.runs, 'pi-earlier-run-1',);
+        await mkdir(runningRun, { recursive: true, },);
+        /**
+         The session file that round's Pi keeps, which a second process would write beside it.
+         */
+        const sessionFile = join(folder.path, 'the-running-runs-session.jsonl',);
+        await writeFile(sessionFile, `${JSON.stringify({ type: 'session', version: 3, id: 'a-stand-in', cwd: folder.path, },)}\n`,);
+        await writeFile(
+          join(runningRun, 'session.json',),
+          `${JSON.stringify({ sessionFile, },)}\n`,
+        );
+        /**
+         What the gate answered.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=new-run',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/new-run',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            '--turn-cap=10',
+            `--checkout-folder=${folder.path}`,
+            '--session-of=pi-earlier-run-1',
+          ],
+        },);
+        expect(ran.status,).toBe(ALREADY_RUNNING_EXIT_STATUS,);
+        expect(ran.stdout.trim(),).toBe(
+          'ALREADY RUNNING: pi-earlier-run.service, the unit of pi-earlier-run-1, is still going, so that run is not continued while it runs: two processes never write one session file.',
+        );
+        // Nothing was started: the round whose session this one would continue is still writing that session.
+        expect((await programsAsked(folder,)).some(function ranTheLauncher(line,) {
+          return line.startsWith('systemd-run',);
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'refuses to continue a pi- round whose launcher still lives, which the launcher\'s own name already says',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The launcher of a round whose name begins `pi-`, which is counted by its own `--name=` until its unit exists.
+         */
+        await writeProcess({
+          folder: folder.processes,
+          pid: '101',
+          words: [
+            '/usr/bin/node',
+            join(folder.path, LAUNCHER_ENTRY_NAMES[0] ?? '',),
+            '--name=pi-earlier-run',
+          ],
+        },);
+        /**
+         The run folder a start would continue if the launcher still running were no reason to refuse.
+         */
+        const runningRun = join(folder.runs, 'pi-earlier-run-1',);
+        await mkdir(runningRun, { recursive: true, },);
+        /**
+         The session file that round's Pi keeps.
+         */
+        const sessionFile = join(folder.path, 'the-running-runs-session.jsonl',);
+        await writeFile(sessionFile, `${JSON.stringify({ type: 'session', version: 3, id: 'a-stand-in', cwd: folder.path, },)}\n`,);
+        await writeFile(
+          join(runningRun, 'session.json',),
+          `${JSON.stringify({ sessionFile, },)}\n`,
+        );
+        /**
+         What the gate answered.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=new-run',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/new-run',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            '--turn-cap=10',
+            `--checkout-folder=${folder.path}`,
+            '--session-of=pi-earlier-run-1',
+          ],
+        },);
+        expect(ran.status,).toBe(ALREADY_RUNNING_EXIT_STATUS,);
+        expect(ran.stdout.trim(),).toBe(
+          'ALREADY RUNNING: pi-earlier-run.service, the unit of pi-earlier-run-1, is still going, so that run is not continued while it runs: two processes never write one session file.',
+        );
+      },
+    },),
+    it({
+      name: 'refuses a second run of a pi- name whose unit still runs and whose launcher has gone',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: 'pi-new-run.service x\n',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         What the gate answered about a name that is already going, counted from the unit list alone.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=pi-new-run',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/new-run',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            '--turn-cap=10',
+            `--checkout-folder=${folder.path}`,
+          ],
+        },);
+        expect(ran.status,).toBe(ALREADY_RUNNING_EXIT_STATUS,);
+        expect(ran.stdout.trim(),).toBe('ALREADY RUNNING: pi-new-run',);
+        // Nothing was started: a run of that name already holds the unit.
+        expect((await programsAsked(folder,)).some(function ranTheLauncher(line,) {
+          return line.startsWith('systemd-run',);
+        },),).toBe(false,);
+      },
+    },),
+    it({
       name: 'closes and reopens a pool from the environment alone, which is how a spent weekly quota is set aside',
       fn: async () => {
         await using folder = await makeBareFolder();
