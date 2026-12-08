@@ -35,6 +35,7 @@ import {
 } from './the-crate-split-rounds-left-library-uses.ts';
 import {
   type Placements,
+  placementTreeOf,
   placementsIn,
 } from './the-crate-split-rounds-left-placements.ts';
 import {
@@ -79,9 +80,21 @@ export async function roundFive({
    */
   const data = await placementDataOf({ root, },);
   /**
-   The placing of one file, in the order the placement README gives.
+   The folder the crate's sources sit in, which is where every path starts.
    */
-  const placements: Placements = placementsIn(data,);
+  const sourceRoot = sourceRootOf({ root, },);
+  /**
+   The placing of one file, in the order the placement README gives, told what stands in each source folder and what each
+   sidecar follows: the plan's data keys a row by a module's own name, so the folder a module stands in is the tree's fact
+   (`AGENTS.md` rule `PLK`; `layout-placement/README.md`, "Where a file's placement comes from").
+   */
+  const placements: Placements = placementsIn(
+    data,
+    placementTreeOf({
+      sources,
+      sourceRoot,
+    },),
+  );
   /**
    The order the crates stand in for a use of one by another, which the plan's own lift order fixes.
    */
@@ -89,10 +102,6 @@ export async function roundFive({
     lifted: data.lifted,
     folded: data.folded,
   },);
-  /**
-   The folder the crate's sources sit in, which is where every path starts.
-   */
-  const sourceRoot = sourceRootOf({ root, },);
   /**
    Each file of the crate, by the crate the plan places it in, and each module the plan places, by its crate.
    */
