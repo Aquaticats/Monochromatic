@@ -24,6 +24,59 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## On the split's own path, not asked: whether twelve oversized files may be split before the move (recorded 2026-12-08T10:54:03-05:00)
+
+Not asked,
+because the owner's own answer covers it;
+written here because it is the one part of the split where no round runs.
+
+What was measured.
+Round 2 of the split reads 19 files over the code-line budget on `main`.
+Twelve of them stand in `invocation/` and `health/`,
+folders that hold child folders,
+where every file directly in the folder is a `group-file` finding that only a line of the allow list tolerates.
+A split into a new sibling there adds a line:
+nineteen lines for the twelve files,
+beside 62 such lines today.
+The move of every folder deletes those lines again,
+because a file that moves into a child folder stops being such a finding.
+
+What decides it today.
+The owner's answer of 2026-11-26:
+"Keep 300,
+split everything",
+with "a file whose split would add an allow-list line waits for the loop break that frees it".
+The owner's rule of 2026-11-25:
+the list "may only shrink".
+So the twelve wait for the move,
+and no round of round 2 can start before it.
+
+The options,
+as the round that read this wrote them,
+with how each works and what each costs:
+`package/git-policy/cli/doc/why-no-file-of-split-round-2-can-be-split-before-the-move-and-the-measured-seams-of-twelve-2026-12-08.md`,
+section `The question that is owed, with its options, how each works, and what each costs`.
+
+- A:
+  wait for the move (the state today).
+- B:
+  the owner grants the exception,
+  and each split adds one `group-file` line for each sibling it makes,
+  which the move deletes.
+  The twelve briefs can be written from that page at once,
+  one branch a file.
+- C:
+  split into a sibling that already stands
+  (that round's suggestion,
+  not a record of the project).
+- D:
+  split a file into a child folder of its own group folder.
+
+That round ranks B first,
+for clearing the budget soonest.
+The session keeps A,
+because it is the owner's answer.
+
 ## Waits until the wrapper's split is finished: a rule on work held for a goal (recorded 2026-12-07T19:20:04-05:00)
 
 The owner said on 2026-12-07:
