@@ -172,7 +172,12 @@ a task cap,
 - `native:rented:clippy` at `75afc2a2c3`,
   exit 0,
   whose cargo line ended `Finished` `dev` in 1m 33s,
-  with 6308 MiB at its highest;
+  with 6308 MiB at its highest.
+  Both of these read the tree of `75afc2a2c3`.
+  `main`'s later merges brought 19 `.rs` paths of other rounds,
+  which this round's check and clippy never compiled.
+  The tip's whole library run compiled and passed them instead,
+  and no clippy ran on the tip;
 - `native:rented:test` with the filter `invocation::real_git::`,
   at `ae865cbce3`,
   exit 0,
