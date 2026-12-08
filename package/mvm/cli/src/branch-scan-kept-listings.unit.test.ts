@@ -359,7 +359,7 @@ await describe({
         for (const line of [
           're-export in the tree in the plan',
           'co-author error in the plan\'s prose',
-          'pre-build running in the same folder',
+          're-export running in the same folder',
           're-create active in the second pass',
         ]) {
           expect(isAListingLine(line,),)
