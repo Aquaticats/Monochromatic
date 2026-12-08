@@ -1435,6 +1435,196 @@ under the section named.
   whose message said two allow-list lines could go;
   they could not,
   and a later commit of that round put them back.
+- Recorded at 2026-12-08T16:00:42-05:00:
+  the last round of round 12 (18 test waits) is held and was sent back.
+  Its bounds made seven files of the test-folders library call the program's own helpers,
+  and three counts of round 5 rose.
+  The plan's sentence that a lift rewrites the path of every caller covers callers of a lifted item;
+  it does not cover a library file that calls the program,
+  so the rise is not accepted.
+  The lift of the test-folders library goes first,
+  because nine rounds wait for it,
+  and the held round's second run is started on top of the lift's branch.
+  Round 12 therefore reads done only after round 10's lift has merged.
+- The session wrote that the held-commit control passes in every whole run on a commit that holds its mend.
+  That was wrong:
+  a reader found it red in four such runs,
+  at the assertion of the mend's own accept arm.
+  Until its cause is mended,
+  that red in a round that changed nothing on the control's path is `main`'s own and holds no merge.
+- The round that bounds 47 test waits merged as `7cb5f75659`.
+  At 18 cleanup sites a wait's error no longer fails the test,
+  which its brief forbade and its report denied;
+  each is the reap of a child the test itself killed.
+  That is stated here and gets no round.
+- The round briefed to move twenty-five items and end five folder pairs merged as `644f3ac218`.
+  Sixteen items moved,
+  nine could not,
+  and no pair ended:
+  73 before and after.
+- Of the 73 pairs,
+  35 are named in no brief of a round that has not merged:
+  14 with one hub folder that only code ends,
+  and 21 that a row can end.
+  One read-only round decides the cut of each and writes the briefs.
+- A held brief started when the twenty-five items merged,
+  though its premise had not come true.
+  The session told it to measure first,
+  to do what stands on its own,
+  and to report what blocks the rest.
+- The first tool round of the move ended with a dry run of every folder that refuses nothing.
+  It is at its read,
+  and the second tool round starts when it merges.
+- The rented machine tool's destroy,
+  and the release gate's,
+  now end every machine of a two-letter prefix.
+  The pages' sample prefixes are never handed to a round,
+  and a round was queued that gives the pages samples the tool itself refuses.
+- The plugin rebuild's install no longer leaves the watch stopped (`1c3cfb16e1`).
+  The session ran its check from the main checkout:
+  the watch runs with the older settings,
+  and the newer ones are read at a boot or after a reload the owner runs.
+  Its sentence says "login",
+  which is wrong on an account that lingers;
+  a round mends the sentence.
+- Two briefs of the session named a batch log where a reader's message stands.
+  A queued prompt is not edited by hand,
+  so each of the two rounds gets the right path in a note at its start.
+- Recorded at 2026-12-08T16:26:10-05:00:
+  the first tool round of the move was read and held.
+  Its closing dry run of every folder refuses nothing,
+  but its own new rows turn one unit test of the placement readers red,
+  and one row sends a test file that names program files into the test-folders library.
+  It runs again for those two.
+- Three of that round's rows are dropped.
+  The lift of the test-folders library keeps those three test files in the program,
+  so they still need a program folder after the lift merges;
+  the session writes those rows then.
+- The session asked that round to narrow the tool's widening to real users,
+  and called that a rule of the project.
+  No record says it;
+  the package's guide asks only for `pub(crate)`,
+  `pub(super)` or `pub(in path)`,
+  never bare `pub`.
+  The ask was withdrawn the same hour.
+  The tool keeps its upper bound,
+  which cannot break a build,
+  and restricted fields of a widened type are widened the same way.
+  Narrowing waits until after the move,
+  when a build can judge it.
+- The branch scan ended 1 on a merge for one line of the message of commit `0705491897`.
+  The line is a wrapped quotation of the plan and names no machine.
+  The session read it and accepted the finding as false.
+  A round was queued that takes the shape of a listing line from the code that prints one.
+- The round on the split's command merged as `ad5822378f`.
+  Round 6 now reads a `pub use` in a `lib.rs`.
+  Round 4's fifth shape keeps its reading,
+  because the plan's words name no spelling;
+  the merge owner reads the plan the same way.
+  A record behind the plan spells the trait `AfterTheStop`,
+  so a stricter reading with a record behind it is that the trait is declared.
+  No line of the command turned.
+- The survey of tests red only in whole runs found no test where the program is wrong.
+  Its six briefs are queued.
+  The session queued two more:
+  eight controls say in their own failure what explains them,
+  and the detached start of the service.
+- The brief on the detached start was sized on a link nobody proved.
+  The installed page of `setsid` says the call fails only for a process group leader,
+  which a process that a fork just made is not.
+  The round's first step decides:
+  if the call always follows a fork,
+  the program is not changed and only the control's message is.
+- The round on the LFS upload's child merged as `c9ea5f6d92`,
+  and the pair of folders it was credited with stands.
+- Of the 73 pairs,
+  rounds that have not merged end 30,
+  three briefs queued today end 19,
+  and 24 have no brief.
+  The rows brief among the three starts beside the tool round of the move,
+  not behind it,
+  because rows are data and merge by line.
+  A second read-only round makes each remaining cut on an export and measures it.
+- The split's command also prints one loop of 111 target folders.
+  Nobody has shown that ending every pair ends that loop;
+  the second read-only round looks into it.
+- The session told the owner that the count of done rounds moves to six once the lift merges.
+  That was a forecast:
+  round 10 read done on the lift's own branch,
+  which did not merge with `main` when last tried.
+  It is withdrawn.
+- The round on the queued-push controls changed one test file and made no whole library run.
+  The session's ruling for its merge owner:
+  if the library target does not compile that file,
+  the whole library run is not owed.
+- The session's own queue tool copied a scope paragraph with no swap cap into prompts.
+  It was mended at 16:21,
+  and the two rounds queued before that get the swap cap in a note at their start.
+- A proposal waits for the owner:
+  the rule of `AGENTS.md` on a command's own scope names four properties and no swap cap.
+  The driver round that merged as `1086f2c2f5` wrote a rule of 21 words for it
+  and changed neither file.
+- Recorded at 2026-12-08T17:00:21-05:00:
+  a ruling for every merge owner of a round of Rust.
+  `main` moves every few minutes,
+  and a round that merged it after its whole test run was sent back to run again.
+  For a round that changed test files of one test target only,
+  a whole run on an older commit of its own branch is now read and not made again,
+  under four conditions the merge owner shows:
+  the diff is those test files alone;
+  the round's own files differ from the run's commit in comments only;
+  check and clippy stand on the tip;
+  and the filtered run of the changed tests stands on the tip.
+  The first use merged the queued-push controls as `5792a15c72`.
+  What no run covers is said in that merge message.
+- The round that continues a run whose unit was killed was read and held.
+  Its refusal of a run that still runs does not fire for a round named `pi-` once the launcher is gone.
+  Nobody has met it;
+  met,
+  a second agent starts in the same worktree.
+  So it gets the cheapest safe change and one control,
+  and the round runs again for that.
+- The second tool round of the move was started on top of the first,
+  which was at its merge read,
+  and not after it.
+- Nobody has built a tree the mover made.
+  A round was queued that makes the whole move once on a clone,
+  builds it once on a rented machine,
+  and sorts the compiler's errors by their cause in the tool.
+  It commits nothing.
+- The round that built `main`'s tip ended.
+  By its logs `main` as of `644f3ac218` builds for every target
+  and passes both test targets whole;
+  a merge owner is reading it.
+- Three rounds that moved items to end pairs of folders have ended,
+  and none ended a pair:
+  eight pairs briefed,
+  none gone.
+  The count of 30 pairs that rounds in flight end rests on the same unmeasured reasoning
+  and is withdrawn.
+  The second read-only round measures every move on an export before it briefs one.
+- The round of two placement rows reports the command reading two pairs fewer.
+  Its merge owner measures that on two exports before the session says so.
+- The rented machine tool's last round merged as `0ea7c09efc`.
+  Two states its merge owner named get a stated sentence and no round.
+  When a step fails and the listing cannot be read,
+  the tool says to run the same call again and names no destroy command;
+  that call ends every machine of the prefix.
+  On a call that ends 1 the closing sentence is followed by stack frames;
+  a round reads the whole error output.
+- The driver round on the plugin rebuild's sentences was held for an account name in a code example.
+  The value is the generic placeholder word,
+  so the session ruled it no private name and the round merges.
+- A question waits for the owner,
+  because it needs `sudo`:
+  one line in the local file of the `git` AppArmor profile,
+  `owner @{PROC}/@{pid}/cmdline r,`,
+  and a reload.
+  A Git hook under that profile cannot read another process's command line today.
+  The merged control reads `stat` and does not need the line.
+- One unit test of the wrapper's tools has been red on `main` since the first lift.
+  It looks for the lifted library's files inside the crate.
+  A round was queued that makes it read them where the lift put them.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

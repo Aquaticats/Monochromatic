@@ -31,8 +31,6 @@ use crate::foundation::call_catching_panics_awaiting::{
     call_catching_panics_awaiting,
     panic_words,
 };
-/// The line an unexpected stop is recorded on.
-use crate::foundation::diagnostic_log::debug;
 /// The future an item's job hands back.
 use std::future::Future;
 /// The boxed form a job takes it in.
@@ -291,9 +289,9 @@ pub async fn map_concurrent_awaiting<T: Send + Sync + 'static, R: Send + 'static
                 true => panic_words(panicked.into_panic().as_ref()),
                 false => String::from("the task was cancelled"),
             };
-            debug(
-                TAG,
-                format!("a worker of one job per item stopped: {said}").as_str(),
+            tracing::debug!(
+                tag = TAG,
+                message = format!("a worker of one job per item stopped: {said}").as_str(),
             );
         }
     }
