@@ -15,12 +15,12 @@ the output of
 mise run //package/git-policy/cli:split:left
 ```
 
-at **2026-12-07T23:00:59-05:00**,
+at **2026-12-07T23:08:52-05:00**,
 on the branch
 `fix/git-policy-cli-the-split-s-command-reads-a-sidecar-or-an-old-index-file-left-behind-and-a-list-with-no-lifted-library-as-not-done`
-at `7aabcbb08d`,
+at `9b8119be58`,
 which is the round that closes five places a line could read done while its round was not finished,
-with `main` at `b8bb7d1324` merged in.
+with `main` at `d451a78a36` merged in.
 
 This page replaces the hand-written status of `doc/planning/cli-git-source-layout-target-tree.md`,
 section "Where each step stands today (2026-11-26)",
@@ -38,18 +38,18 @@ with the run's own first and last lines:
 
 ```text
 [//package/git-policy/cli:split:left] $ node bin/the-crate-split-rounds-left-read-from-the-tree.ts
-round 1 split-single-item-moves: done (read 4552 source files; every one of the 5 named changes of step 2 is in the code)
-round 2 split-oversized-files: not done (read 4552 source files; 15 files are over the code-line budget, and the linter exited 2 with 1 processing failure: src/native/commit/commit_index_named_worktree_entries.rs, src/native/health/doctor.rs, src/native/health/doctor_filesystem.rs, ...)
+round 1 split-single-item-moves: done (read 4564 source files; every one of the 5 named changes of step 2 is in the code)
+round 2 split-oversized-files: not done (read 4564 source files; 15 files are over the code-line budget, and the linter exited 2 with 1 processing failure: src/native/commit/commit_index_named_worktree_entries.rs, src/native/health/doctor.rs, src/native/health/doctor_filesystem.rs, ...)
 round 3 split-loop-breaks: done (read 1 file; package/git-policy/cli/layout-allow-list/file-rule.txt was read and holds 15 entries, none of them a file loop)
-round 4 split-call-changes: done (read 4552 source files; 4 call shapes are declared; the after-stop action is a parameter shape this reading cannot name)
-round 5 split-libraries-stand-alone: not done (read 267 library files; 321 paths in library files name the program, 0 name a library the order puts below their own, and 3 cannot be placed; 201 name a library the order puts above their own, which the plan lets a library use; first: native/dependent_version/dependent_version_fixture_cases.rs: crate::dependent_version::dependent_version_policy, native/dependent_version/dependent_version_fixture_cases.rs: crate::policy::policy_trigger::Trigger, native/dependent_version/dependent_version_fixture_json.rs: crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes, ...)
-round 6 split-flat-re-exports: not done (read 4552 source files; 846 re-export lines in 287 files stand outside an index file)
-round 7 split-group-into-folders: not done (read 2698 files; 2698 of 2698 release files stand at another path than the whole path their placement names: native/account_companion/companion_buffers.rs, native/account_companion/companion_calls.rs, native/account_companion/companion_child.rs, ...; 1785 sidecars were read: 0 name no subject a file of their folder names, 0 follow a subject whose own place the reading cannot follow, 1588 stand at another folder than their subject's placement, and 2 stand where the program manifest names them; 69 of the 69 old index files stand in a folder the move has emptied: native/account_companion/mod.rs, native/candidate/mod.rs, native/checkout_boot_units/mod.rs, ...; the placement data gives a group to 78 target folders of the program and names none for 37, so a program file in one of those 37 was compared with its folder below its crate and with no group above it)
-round 8 split-byte-tests: not done (read 4552 source files; 104 declarations of a byte test stand in 81 files, package/git-policy/cli/src/native/candidate/blob_batch.rs, package/git-policy/cli/src/native/candidate/candidate_attribute.rs, package/git-policy/cli/src/native/candidate/candidate_batch.rs, ...)
-round 9 split-folder-lists-and-links: not done (read 1 file; 945 findings are still tolerated in package/git-policy/cli/layout-allow-list/folder-rule.txt)
+round 4 split-call-changes: done (read 4564 source files; 4 call shapes are declared; the after-stop action is a parameter shape this reading cannot name)
+round 5 split-libraries-stand-alone: not done (read 267 library files; 320 paths in library files name the program, 0 name a library the order puts below their own, and 4 cannot be placed; 201 name a library the order puts above their own, which the plan lets a library use; first: native/dependent_version/dependent_version_fixture_cases.rs: crate::dependent_version::dependent_version_policy, native/dependent_version/dependent_version_fixture_json.rs: crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes, native/dependent_version/dependent_version_fixture_output.rs: crate::dependent_version::dependent_version_policy::DependentFinding, ...)
+round 6 split-flat-re-exports: not done (read 4564 source files; 846 re-export lines in 287 files stand outside an index file)
+round 7 split-group-into-folders: not done (read 2698 files; 28 of 2698 release files have no placement: native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/putting_corrections_into_the_private_index.rs, native/running_every_check_in_order/running_policies_and_settling_their_corrections/content_offered_to_policies.rs, native/running_every_check_in_order/running_policies_and_settling_their_corrections/events_of_a_policy_pass.rs, ...; 2670 stand at another path than the one they do have; 1787 sidecars were read: 0 name no subject a file of their folder names, 26 follow a subject whose own place the reading cannot follow, 1564 stand at another folder than their subject's placement, and 2 stand where the program manifest names them; 79 of the 79 old index files stand in a folder the move has emptied: native/account_companion/mod.rs, native/candidate/mod.rs, native/checkout_boot_units/mod.rs, ...; the placement data gives a group to 77 target folders of the program and names none for 37, so a program file in one of those 37 was compared with its folder below its crate and with no group above it)
+round 8 split-byte-tests: not done (read 4564 source files; 104 declarations of a byte test stand in 81 files, package/git-policy/cli/src/native/candidate/blob_batch.rs, package/git-policy/cli/src/native/candidate/candidate_attribute.rs, package/git-policy/cli/src/native/candidate/candidate_batch.rs, ...)
+round 9 split-folder-lists-and-links: not done (read 1 file; 968 findings are still tolerated in package/git-policy/cli/layout-allow-list/folder-rule.txt)
 round 10 split-test-folders-library: not done (read 1 entry; no manifest stands at package/disposable-test-folders/core-rust/Cargo.toml)
 round 11 split-lift-<library>: not done (read 5 entries; 5 of 5 libraries hold no manifest: disposable-test-folders, parallel-work-within-a-budget, dependent-version-bump-check, starting-and-watching-programs, fix-packages-after-copying-a-folder)
-round 12 split-test-waits-<folder>: not done (read 4758 files; 771 waits are given no bound in package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt)
+round 12 split-test-waits-<folder>: not done (read 4771 files; 771 waits are given no bound in package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt)
 round 13 split-program-leftovers: not done (read 6 entries; only 0 of 5 libraries stand, so an empty dependency list proves nothing)
 thirteen rounds: 3 read done, 10 not done
 [//package/git-policy/cli:split:left] ERROR task failed
@@ -118,7 +118,8 @@ and no row of it says whether a file has moved.
   every release file stands at the whole path its placement names,
   which is the path the plan's step 7 writes
   (`doc/planning/cli-git-source-layout-target-tree.md`,
-  "Move order"): the crate,
+  "Move order"):
+  the crate,
   the group above its folder where the placement data gives the folder one,
   the folder,
   and the file name the move gives it.
@@ -155,7 +156,7 @@ and no row of it says whether a file has moved.
   every library the list of lifted libraries names holds a manifest of its own under `package/<job>/core-rust`,
   so the line does not go stale as a library is added to the order.
   The list is `layout-placement/the-libraries-the-split-lifts.json`,
-  read once for rounds 10, 11 and 13,
+  read once by the three rounds that ask it,
   and a list that is missing,
   is not JSON,
   or names no lifted library makes all three read not done with that reason.
@@ -254,7 +255,8 @@ which enables `rust/max-lines` alone so a case moves one reading and not every r
   a `#[path]` line or an index file's `mod` line,
   and never from the name a sidecar carries:
   a sidecar whose subject the plan's data cannot place is counted apart,
-  and the line says how many it counted, so a reader sees what the count does not cover.
+  and the line says how many it counted,
+  so a reader sees what the count does not cover.
   A test target root is read where the program's manifest names it,
   which is the tree's own statement of where that target stands rather than a goal the plan sets.
   A folder the placement data gives no group is compared with its folder below its crate,
