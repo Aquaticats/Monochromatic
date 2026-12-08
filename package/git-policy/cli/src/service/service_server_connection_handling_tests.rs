@@ -1084,11 +1084,11 @@ fn a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held() {
 /// and that a refusal is not a forget.
 #[test]
 fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
-    use crate::service::service_push_programs_held_in_memory::{
-        PushPrograms,
+    use crate::landing::push_record_waiting_for_its_programs::{
         held,
         remember,
     };
+    use crate::service::service_protocol_programs_of_a_request::PushPrograms;
     let own: PathBuf = PathBuf::from("/srv/repo/gitdir");
     let elsewhere: PathBuf = PathBuf::from("/srv/other-repo/gitdir");
     let (shared, _jobs) = shared_serving("connection-forget-programs", own.clone());
@@ -1168,8 +1168,8 @@ fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
         "a refused message forgets nothing"
     );
     // Leave the process's memory as it was found for the controls that run beside this one.
-    crate::service::service_push_programs_held_in_memory::forget_every(own.as_path());
-    crate::service::service_push_programs_held_in_memory::forget_every(elsewhere.as_path());
+    crate::landing::push_record_waiting_for_its_programs::forget_every(own.as_path());
+    crate::landing::push_record_waiting_for_its_programs::forget_every(elsewhere.as_path());
 }
 
 /// What:

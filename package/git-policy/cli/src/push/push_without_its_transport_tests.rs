@@ -256,7 +256,7 @@ fn the_words_name_a_value_that_could_not_travel_apart_from_a_restart() {
 ///  a wrong answer would blame a restart that never happened or let the manager's transport speak.
 #[test]
 fn the_reason_a_push_stops_is_read_from_the_record_and_the_list_it_holds() {
-    use crate::service::service_push_programs_held_in_memory::{
+    use crate::service::service_protocol_programs_of_a_request::{
         PushPrograms,
         of,
     };

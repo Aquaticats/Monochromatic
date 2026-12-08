@@ -10,7 +10,7 @@
 //! `GIT_SSH_COMMAND` and `GIT_PROXY_COMMAND` copied into it,
 //! and the last two of those are whole command lines that can hold a password.
 //! The values are now carried in the memory of the commit service and written nowhere
-//! (`service_push_programs_held_in_memory`),
+//! (`push_record_waiting_for_its_programs`),
 //! so nothing writes such a file again,
 //! and one left in a worktree is a credential of the person's on a disk for as long as nobody removes it.
 //! The branch was never released,

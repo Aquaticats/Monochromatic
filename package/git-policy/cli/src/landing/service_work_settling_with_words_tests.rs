@@ -545,7 +545,7 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
 /// Why:
 ///   This is the one ending no handler performs:
 ///   the recovery moves a record to `failed` once its tries run out,
-///   and the values live only in the service's memory (`service_push_programs_held_in_memory`),
+///   and the values live only in the service's memory (`push_record_waiting_for_its_programs`),
 ///   so a value that can hold a password would outlive every push the service ever ran.
 ///   The positive control reads the values before the ending,
 ///   so the instrument is shown able to see one that is there.
@@ -578,16 +578,16 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
         crate::landing::work_item_claim_taking::claim_next(work.as_path(), &ClaimTime::read())
             .expect("a claim")
             .expect("the record");
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         last_try.git_dir.as_path(),
         last_try.id().as_str(),
-        crate::service::service_push_programs_held_in_memory::of(&[(
+        crate::service::service_protocol_programs_of_a_request::of(&[(
             std::ffi::OsString::from("PATH"),
             std::ffi::OsString::from("/opt/git-lfs/bin:/usr/bin"),
         )]),
     );
     assert!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             last_try.git_dir.as_path(),
             last_try.id().as_str()
         )
@@ -612,14 +612,14 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
         "the recovery gave the record up"
     );
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             last_try.git_dir.as_path(),
             last_try.id().as_str()
         ),
         None,
         "a record nothing will run again keeps no value of the command that asked for its push"
     );
-    crate::service::service_push_programs_held_in_memory::forget_every(common.as_path());
+    crate::landing::push_record_waiting_for_its_programs::forget_every(common.as_path());
     remove(root.as_path());
 }
 

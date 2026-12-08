@@ -132,9 +132,9 @@ pub(crate) async fn answer_request(
                 //  records it named.
                 // Why:  Nothing of them is written (the two command lines can hold a password), and the round that runs a push
                 //  looks them up by its record's id, so each push speaks and searches with the values of the command that asked
-                //  for it (`service_push_programs_held_in_memory`).
+                //  for it (`push_record_waiting_for_its_programs`).
                 for (id, programs) in push_programs {
-                    crate::service::service_push_programs_held_in_memory::remember(
+                    crate::landing::push_record_waiting_for_its_programs::remember(
                         git_dir.as_path(),
                         id.as_str(),
                         programs,
@@ -148,7 +148,7 @@ pub(crate) async fn answer_request(
         // What: The push records this command settled or removed can no longer run, so the values held against them are given
         //  up here.
         // Why:  A record the committing wrapper removed leaves nothing the service could learn it from, and one of the values
-        //  can hold a password (`service_push_programs_held_in_memory`). Nothing is queued: no push is left to run.
+        //  can hold a password (`push_record_waiting_for_its_programs`). Nothing is queued: no push is left to run.
         Ok(ClientMessage::ForgetPrograms {
             git_dir,
             records,
@@ -156,7 +156,7 @@ pub(crate) async fn answer_request(
             Some(true) => refuse_a_message_for(git_dir.as_path(), write_half).await,
             Some(false) => {
                 for id in records {
-                    crate::service::service_push_programs_held_in_memory::forget(
+                    crate::landing::push_record_waiting_for_its_programs::forget(
                         git_dir.as_path(),
                         id.as_str(),
                     );

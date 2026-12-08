@@ -3982,7 +3982,7 @@ fn a_push_the_retry_plan_lands_keeps_what_the_server_said() {
 /// One of the values can hold a password,
 /// so a push that landed,
 /// failed for good or was skipped keeps nothing
-///  (`service_push_programs_held_in_memory`).
+///  (`push_record_waiting_for_its_programs`).
 /// The plan's next try looks the values up by the same record id,
 /// so a kept plan is the one ending that keeps them.
 ///
@@ -4014,15 +4014,15 @@ fn a_due_push_ending_with(
         tries: 0,
         transport: true,
     };
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         git_dir.as_path(),
         item.id().as_str(),
-        crate::service::service_push_programs_held_in_memory::of(&[(
+        crate::service::service_protocol_programs_of_a_request::of(&[(
             std::ffi::OsString::from("GIT_SSH_COMMAND"),
             std::ffi::OsString::from("ssh -i /nowhere/control-fake"),
         )]),
     );
-    let held_before: bool = crate::service::service_push_programs_held_in_memory::held(
+    let held_before: bool = crate::landing::push_record_waiting_for_its_programs::held(
         git_dir.as_path(),
         item.id().as_str(),
     )
@@ -4045,12 +4045,12 @@ fn a_due_push_ending_with(
         Renewal::Timed,
         &round,
     );
-    let still_held: bool = crate::service::service_push_programs_held_in_memory::held(
+    let still_held: bool = crate::landing::push_record_waiting_for_its_programs::held(
         git_dir.as_path(),
         item.id().as_str(),
     )
     .is_some();
-    crate::service::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
+    crate::landing::push_record_waiting_for_its_programs::forget_every(git_dir.as_path());
     remove(root.as_path());
     return (held_before, still_held);
 }
@@ -4168,10 +4168,10 @@ fn a_due_push_whose_repository_is_gone_gives_up_the_values_it_carried() {
         tries: 0,
         transport: false,
     };
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         git_dir.as_path(),
         item.id().as_str(),
-        crate::service::service_push_programs_held_in_memory::of(&[(
+        crate::service::service_protocol_programs_of_a_request::of(&[(
             std::ffi::OsString::from("PATH"),
             std::ffi::OsString::from("/gone/bin:/usr/bin"),
         )]),
@@ -4200,14 +4200,14 @@ fn a_due_push_whose_repository_is_gone_gives_up_the_values_it_carried() {
         "a push of a repository that is gone is not started"
     );
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             git_dir.as_path(),
             item.id().as_str()
         ),
         None,
         "the record can never run again, so it keeps no value of the command that asked for it"
     );
-    crate::service::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
+    crate::landing::push_record_waiting_for_its_programs::forget_every(git_dir.as_path());
     remove(root.as_path());
 }
 
