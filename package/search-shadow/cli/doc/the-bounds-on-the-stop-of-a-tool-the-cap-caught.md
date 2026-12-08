@@ -277,7 +277,10 @@ The ways not taken:
   it is four times roomier and costs a person whose tool the kernel is holding a fifth of a second more of nothing happening,
   after the five seconds the grace has already spent.
 - 2 s,
-  which is the line this crate and `mpm-shadow` print when a program is slow:
+  which is the figure `mpm-shadow` holds for a wait longer than ordinary
+  (`A_WAIT_LONGER_THAN_ORDINARY` in its runner;
+  this crate holds no such figure and waits for a slow program in silence,
+  as the second-pass read of `0.2.3-alpha.9` found on 2026-12-08):
   that figure is about a program that is expected to answer,
   and a killed program is not.
 
