@@ -1444,6 +1444,50 @@ await describe({
     },),
 
     it({
+      name: 'the command prints all thirteen lines and exits nonzero when the list of lifted libraries is not JSON',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The case that breaks the list, whose plant this case runs the whole command through.
+         */
+        const broken = CLOSED_GAPS.find(function isTheBrokenList(planted) {
+          return planted.breaks === 'the list of lifted libraries is not JSON';
+        },);
+        expect(broken,).toBeDefined();
+        if (broken === undefined)
+          throw new Error('the case that breaks the list of lifted libraries is not in the list',);
+        /**
+         What the command answered for a copy whose list of lifted libraries is not JSON.
+         */
+        const outcome = await withPlantedTree({
+          name: 'split-left-command-broken-list-',
+          plant: broken.plant,
+          read: runTheCommand,
+        },);
+        /**
+         The command's output's lines, blank ones left out.
+         */
+        const lines = outcome.stdout.split('\n',)
+          .map(function trimmed(line) {
+            return line.trim();
+          },)
+          .filter(function isLine(line) {
+            return line !== '';
+          },);
+        expect(outcome.status,).not.toBe(0,);
+        expect(lines,).toHaveLength(14,);
+        for (let round = 1; round <= 13; round += 1)
+          expect(lines[round - 1],).toContain(`round ${String(round,)} `,);
+        /**
+         Round 11's line, which says the list's refusal rather than that a predicate threw.
+         */
+        const eleventh = lines[10] ?? '';
+        expect(eleventh,).toContain('round 11 split-lift-<library>: not done',);
+        expect(eleventh,).toContain('is not valid JSON',);
+      },
+    },),
+
+    it({
       name: 'round 2 says the count is unknown when the linter itself failed, and never that no file is over the budget',
       timeout: CASE_TIMEOUT_MS,
       async fn() {

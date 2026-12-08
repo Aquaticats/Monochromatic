@@ -14,6 +14,7 @@ import {
   isAnObject,
   memberOf,
 } from './the-crate-split-rounds-left-data-shapes.ts';
+import { oneLine, } from './the-crate-split-rounds-left-lines.ts';
 import type { ReadingContext, } from './the-crate-split-rounds-left-reading.ts';
 import {
   exists,
@@ -34,6 +35,7 @@ const LIFTED = 'lifted, in the order of the lifts';
  The member the crate names that fold into the program are listed under.
  */
 const FOLDED = 'folded into the program';
+
 
 /**
  What the decision answers: the two lists, and why no list could be read when none could.
@@ -159,7 +161,9 @@ export async function liftedLibrariesReadingOf(context: ReadingContext,): Promis
     return {
       lifted: [],
       folded: [],
-      problem: `${LIFTED_LIBRARIES} is not valid JSON: ${caughtValueText(caught,)}`,
+      problem: `${LIFTED_LIBRARIES} is not valid JSON: ${
+        oneLine({ text: caughtValueText(caught,), },)
+      }`,
     };
   }
 }
