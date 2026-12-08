@@ -625,6 +625,28 @@ and the graphical session ended with every application in it
 ([the record](plasma-session-ended-after-service-manager-timeouts.md)).
 No step of the task runs it.
 
+### A lingering account reads no unit file at a login
+
+`loginctl(1)`,
+`enable-linger`:
+
+> If enabled for a specific user,
+> a user manager is spawned for the user at boot and kept around after logouts.
+
+A manager kept around after a logout is the manager the next login meets again,
+and a manager reads a unit file only when it first loads that unit,
+or at a reload,
+so on such an account a logout and a login reads nothing,
+and only a boot or a reload a person runs makes it read the files again.
+This workstation's account is that shape:
+`loginctl show-user <account> --no-ask-password --property=Linger` answered `Linger=yes` on 2026-12-08,
+and the answer's page is the one the passages above come from
+(`systemd 262 (262.2-1-arch)`).
+An account that does not linger gets a manager at its first login and loses it when its last session ends,
+so there the next login after every session has ended reads the files as well.
+The install and the check ask that question of the login manager and print the words their answer gives,
+which is why no sentence of either says "a login or a boot" without the account's own answer beside it.
+
 ### What a person can do
 
 Nothing a command may run makes this manager read a unit file it already holds,
