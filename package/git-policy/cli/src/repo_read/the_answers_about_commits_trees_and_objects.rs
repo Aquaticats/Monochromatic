@@ -19,6 +19,10 @@
 
 #![cfg(unix)]
 
+// Whether `byte` is a newline.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 use crate::repo_read::repo_read_diff::{
     diff_sorted,
     name_lines,
@@ -46,11 +50,6 @@ use crate::repo_read::the_fields_and_subject_of_a_commit::{
     subject_of,
 };
 use std::rc::Rc;
-
-/// Whether `byte` is a newline.
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
 
 /// `diff-tree --root --no-commit-id -r -z -m --no-renames --no-abbrev <commit>` for a commit with at most one parent.
 pub(crate) fn diff_tree(
@@ -231,7 +230,7 @@ pub(crate) fn batch_objects(
     let database: ObjectDatabase = context.database()?;
     let mut stdout: Vec<u8> = Vec::new();
     let text: &[u8] = input?.strip_suffix(b"\n")?;
-    for line in text.split(is_newline) {
+    for line in text.split(is_line_feed_byte) {
         let name: Vec<u8> = from_hex(line, context.layout.object_format)?;
         // A name the store lacks is Git's `missing` line, which the reader leaves to it.
         let object = database.read(name.as_slice())?;

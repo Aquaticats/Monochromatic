@@ -33,7 +33,7 @@ use crate::foundation::rename_that_never_replaces::{
 };
 /// Scanning every readable process for a descriptor on the file about to lose its name.
 use crate::lock::holder_scan_evidence::HolderEvidence;
-use crate::lock::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::index_lock_evidence::the_bounded_holder_scan;
 /// The identity of a file the take read after the rename.
 use crate::merge::merge_isolation_changes::FileIdentity;
 /// Where a command's recovery runs Git,
@@ -267,7 +267,7 @@ pub(crate) async fn may_remove_the_aside_awaiting(
     //  and then the proof is taken: a writer that still holds the file keeps the kernel from granting a lease to it, a writer
     //  that let go has already written so the bytes then show it, and the identity is read because a clean filter can hide
     //  changed bytes: an appended line that the filter drops leaves the object as it was and the size changed.
-    let scanned: HolderEvidence = scan_platform_holders_bounded(aside, taken.device, taken.inode);
+    let scanned: HolderEvidence = the_bounded_holder_scan(aside, taken.device, taken.inode);
     if !scanned.holders.is_empty() {
         return None;
     }

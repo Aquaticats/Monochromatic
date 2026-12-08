@@ -26,6 +26,17 @@
 //! if (await scratchStash(cleanup) === copiedAutostash(cleanup)) { await storeStash(repository, oid); stages = await unmergedStages(cleanup); }
 //! ```
 
+// Whether one byte is the NUL byte that ends each entry of a `-z` listing.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
+// Whether one byte is the space that separates the mode from the object name in an entry.
+// `&u8` borrows the byte.
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
 /// Diagnostics for the log.
 use crate::foundation::diagnostic_log::{
     debug,
@@ -119,19 +130,6 @@ fn lists_stash(
         }
     }
     return false;
-}
-
-/// Whether one byte is the NUL byte that ends each entry of a `-z` listing.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
-
-/// Whether one byte is the space that separates the mode from the object name in an entry.
-/// `&u8` borrows the byte.
-fn is_space_byte(byte: &u8) -> bool {
-    return *byte == b' ';
 }
 
 /// Whether one byte is the tab that separates the stage columns from the path in an entry.

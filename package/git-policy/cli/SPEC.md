@@ -9130,7 +9130,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   That comparison is a moment of its own,
   so the write that puts the checked-out bytes back is one step that hands back the file it replaced
   (`renameat2(RENAME_EXCHANGE)`,
-  `rename_that_never_replaces.rs`):
+  `rustix::fs::renameat_with` in `package_repair_cargo_lock_never_replacing.rs`):
   a write that lands after the comparison is put back where the person wrote it,
   and the checked-out bytes stay in the displaced directory where the line names them.
   A lock the clean created where the checkout has none is taken away by a move and put back if it was written since,
@@ -20587,7 +20587,7 @@ the commit starts no process and makes no file system call for this warning,
 so a repository without the setting pays nothing,
 and the hooks directory is not scanned on the commit path.
 The line is delivered on a thread of its own and awaited for at most the `WARNING_WRITE_CEILING` of
-`foundation/diagnostic_lines_off_the_calling_thread.rs`,
+`service/wait_ceilings.rs`,
 so a standard error whose reader has stopped draining cannot hold the commit:
 a line still waiting at that ceiling is abandoned and logged.
 A process whose process limit refuses that thread says which limit refused it,
@@ -23409,7 +23409,7 @@ is handed to the thread that writes standard error
 (`foundation/standard_error_off_the_calling_thread.rs`)
 and is never written by the commit's own thread:
 a reader that stopped draining costs the first such note the `WARNING_WRITE_CEILING` of
-`foundation/diagnostic_lines_off_the_calling_thread.rs` (250 ms) and every later note nothing,
+`service/wait_ceilings.rs` (250 ms) and every later note nothing,
 the lines wait in a bounded queue and reach the reader when it reads again,
 and a queue that is full drops its lines and counts them rather than growing.
 They are lines a person can live without:

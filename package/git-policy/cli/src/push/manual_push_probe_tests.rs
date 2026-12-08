@@ -97,19 +97,53 @@ fn head_of(repo: &Path) -> String {
         .to_owned();
 }
 
+/// The longest one real-Git query of these controls runs before the bound ends it.
+/// Why:
+///  Every query here is one fixture Git command against a disposable repository.
+///  The crate's own bound for one such query is `FIXTURE_GIT_BOUND`:
+///  sixty seconds,
+///  more than ten times the longest disk stall one `fsync` of a trivial command showed on this host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROBE_FIXTURE_GIT_BOUND = FIXTURE_GIT_BOUND;
+/// ```
+const PROBE_FIXTURE_GIT_BOUND: std::time::Duration =
+    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+
 /// The object a ref names in a bare remote,
 /// or nothing.
 fn remote_value(
     origin: &Path,
     reference: &str,
 ) -> Option<String> {
-    let output = std::process::Command::new("/usr/bin/git")
+    // What: a `Command` is the description of a program to start: the program, its directory, its environment and its
+    //       arguments, all put in before it runs.
+    // Why: the bounded helper below starts a command it is handed, so the query is built first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('/usr/bin/git', { cwd: origin, args: ['rev-parse', '--verify', '--quiet', reference] });
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("/usr/bin/git");
+    command
         .current_dir(origin)
         .env_clear()
         .envs(fixture_environment())
-        .args(["rev-parse", "--verify", "--quiet", reference])
-        .output()
-        .expect("rev-parse");
+        .args(["rev-parse", "--verify", "--quiet", reference]);
+    // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it ends
+    //       the child and names the program and the bound it waited for.
+    // Why: `Command::output` waits with no end, and a fixture Git that hung would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, PROBE_FIXTURE_GIT_BOUND);
+    // ```
+    let output = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        PROBE_FIXTURE_GIT_BOUND,
+    )
+    .expect("rev-parse");
     if !output.status.success() {
         return None;
     }
@@ -234,15 +268,35 @@ fn a_push_git_refuses_carries_gits_status_and_words() {
         vec!["no-such-remote", "main"],
         vec!["--no-such-option", "origin"],
     ] {
-        let plain = std::process::Command::new("/usr/bin/git")
+        // What: a `Command` is the description of a program to start: the program, its directory, its environment and
+        //       its arguments, all put in before it runs.
+        // Why: the bounded helper below starts a command it is handed, so the plain push is built first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command('/usr/bin/git', { cwd: repo, args: ['push', ...arguments] });
+        // ```
+        let mut command: std::process::Command = std::process::Command::new("/usr/bin/git");
+        command
             .current_dir(&repo)
             .env_clear()
             .envs(fixture_environment())
             .env("HOME", home_beside(&repo))
             .arg("push")
-            .args(&arguments)
-            .output()
-            .expect("plain push");
+            .args(&arguments);
+        // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it
+        //       ends the child and names the program and the bound it waited for.
+        // Why: `Command::output` waits with no end, and a fixture Git that hung would hold the whole run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const plain = outputOfWithinBound(command, PROBE_FIXTURE_GIT_BOUND);
+        // ```
+        let plain = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+            &mut command,
+            PROBE_FIXTURE_GIT_BOUND,
+        )
+        .expect("plain push");
         let error = probe_manual_push_updates(&git_for(&repo), &[], &post(&arguments))
             .expect_err("Git refuses this push");
         let refusal = error.refusal.expect("Git's refusal is carried");

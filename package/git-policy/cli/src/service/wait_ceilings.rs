@@ -24,7 +24,6 @@
 //! export const ANSWER_CEILING_MS = 20 * 60 * 1000;
 //! ```
 
-use crate::foundation::diagnostic_lines_off_the_calling_thread::WARNING_WRITE_CEILING;
 use std::time::Duration;
 
 /// The longest a client waits for the commit service's answer to a request,
@@ -1228,6 +1227,29 @@ pub fn notice_after_from(
         _ => shipped,
     };
 }
+/// The longest the optional configuration warning of a commit may take to reach the stream it is written to.
+///  The warning is written on the commit's preparation path before the request is submitted,
+/// and a stream whose reader
+///  has stopped draining waits in the kernel until it resumes.
+/// Owner,
+/// 2026-11-03:
+/// "nothing should ever wait forever or indefinitely",
+/// with the commit delta the
+///  owner allows at 5,000 ms (`native:perf`,
+/// "commits vs native git should not take 5s longer"),
+/// so this value leaves
+///  4,750 ms of that slack untouched.
+///  Measured on this host,
+/// 2026-11-09:
+/// writing one line of 1 KiB to a pipe whose reader drains it took
+///  0.006 ms at the median and 3.6 ms at the slowest of 200 writes,
+/// so 250 ms is about 39,000 times the median and 69 times
+///  the slowest of them.
+/// A write that is still waiting at this value is abandoned and logged;
+/// the commit goes on,
+///  because the line
+///  is optional beside the command's own result.
+pub const WARNING_WRITE_CEILING: Duration = Duration::from_millis(250);
 
 /// The longest a read of the health report's own file system facts may take:
 /// the hook directories it scans,
