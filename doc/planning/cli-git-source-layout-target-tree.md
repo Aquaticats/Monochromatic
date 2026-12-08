@@ -7252,6 +7252,35 @@ it is created at its placement path.
 The round's brief was written by a read-only round that followed the plan's order and waited for the move;
 the session changed its waits to this decision before queueing it.
 
+A fifth decision,
+taken by the coordinating session at 2026-12-08T04:34:11-05:00 under the same words of the owner,
+with the owner's veto open,
+after the first read of the round that rewrote the sites:
+
+- The tree holds three published names among the eight,
+  not two:
+  `is_nul_byte` of `merge/merge_second_pass_conflicts.rs` is in the list of published names beside the two `is_slash`.
+  It stays published the same way,
+  as one line that calls the shared test,
+  for the same reason.
+- One site stands in a file the placement gives a library the plan lifts,
+  `process/holder_identity_parts_and_the_readers_own_facts.rs`.
+  The round had made it call the shared file,
+  and the split command's round 5 then read one more path that names the program.
+  It keeps its own line,
+  as the second decision of this section says,
+  and the round was resumed to put it back.
+- The split command's line for round 8 read done only when exactly one file declared any of the eight names.
+  At the end state this section decides,
+  that can never hold:
+  on the round's tip the command read seven declarations in four files.
+  The line now reads done when every declaration is in the one shared file,
+  or is a published name's one line that calls the shared test,
+  or stands in a file the placement gives a lifted library;
+  any other copy still counts,
+  and the line names each one it excuses.
+  The brief `git-policy-cli-the-splits-round-8-reads-done-with-a-published-names-one-line-and-a-lifted-librarys-own-copy` builds that.
+
 ### Round 5's rest: the uses no change of the plan names, decided
 
 Decided by the coordinating session at 2026-12-07T21:21:56-05:00,
@@ -7837,6 +7866,111 @@ Every round that changes the crate's Rust and is running when the level goes mer
 Git carries its changes to the renamed files,
 and a file it added under `src/native/` is moved by hand.
 
+### Until the level has left: which merges wait, what the landing is not held for, and what the gate's rounds are held to
+
+Decided by the coordinating session between 2026-12-08T02:24:16-05:00 and 2026-12-08T04:08:04-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+Nothing here is approved or final.
+
+#### No round that changes the crate's Rust merges before the level's commit
+
+Until the commit that takes the `native` level out of the tree has merged,
+no round that changes a Rust file of the crate
+or one of its two layout allow lists is merged.
+This is a hold,
+and the failure it prevents was measured by the first reader of that commit:
+a trial merge of one loop round's branch with it conflicts in `layout-allow-list/folder-rule.txt`,
+in one hunk that spans the whole file,
+because the commit rewrites every line of that list.
+Each Rust merge before the landing would put that conflict on the commit of about five thousand renames,
+which is then built and read again.
+After the landing the same conflict falls on a small round,
+which takes `main`'s list whole and deletes its own lines again.
+
+What merges as before:
+rounds of placement data,
+rounds of the TypeScript of the split's two commands,
+documents,
+and every other package.
+The session first wrote the hold to cover placement data as well,
+measured that the round of placement rows shares no file with the level's commit,
+and narrowed it.
+
+A Rust round that ends before the landing is not left unread.
+While merge lanes stand idle it gets a first read by scripts,
+with no merge,
+whose message opens with what the round's next run must mend.
+After the landing the round is resumed with that paragraph and merges `main`,
+and a reader then reads only what that run changed.
+
+#### What the landing is not held for
+
+- The findings of the package's TypeScript linter in the files of the tool that moves folders.
+  The first read counted 341 on lines the round added,
+  each a finding of style or of a missing doc.
+  A round that changes only TypeScript clears them after the landing.
+- A file the commit pushes over the budget of code lines,
+  by the section "A tree-wide rewrite of paths is not held for a file it pushes over the line budget".
+
+#### Three briefs of round 5 started ahead of the brief they waited for
+
+Each waited for one brief only because both change files of one library.
+The session measured the files each pair shares:
+none,
+one,
+and two.
+They run side by side,
+each with a note that names the shared files and asks for a merge of `main` before its last checks.
+
+#### A round of the split's command is sent back when its own rule lets a real defect go uncounted
+
+The command is the gate that releases the work held for the split,
+and the failure this whole plan answers is a split read as finished before it was.
+So the reader of each round of the command probes that direction with small texts of its own.
+Three readers each found a shape that would be read as no defect:
+
+- an inline module written inside a block comment excuses a real re-export
+  (the round that takes seven lines out of round 6's count);
+- a comment marker inside a text literal opens a comment,
+  and a glob entry after it is not read
+  (the round on a list that a block comment opens);
+- a lifted library that names the program's crate under another name is not counted
+  (the round that has round 5 read a library's files where they stand).
+
+No file of the tree holds any of the three.
+The first two came with the round's own new rule,
+so each round was sent back with the shape as a control to commit red first.
+The third stood on `main` before its round,
+which merged as `5bb2503b2f`;
+a brief of its own closes it by reading each lifted library's manifest,
+since every such alias needs the manifest to list the program's package.
+That is the cheapest change that makes the state safe,
+which is what the project's sizing rule asks for a state nobody has met that could lose work.
+
+The same merge changed the wording of round 5's line and no number in it:
+each count gained a fourth part,
+`a crate name::0`,
+for a path that begins with a crate's name,
+and the line says where the reading looked.
+The session accepted both.
+
+#### Two unit test files of the package were red on `main`
+
+The session ran the package's whole unit test task on `main` at `76f7e7f956`.
+It failed in two files:
+the split command's own test of its reading of a tree,
+in 23 cases,
+since the merge `85dda6b7f4` made a library with no row read as not lifted
+while that test's fixture gives its lifted library no row;
+and the test that holds the table of planted controls to the tree,
+in one case,
+for one entry that no longer matches the code.
+A red control on `main` is a defect and not a feature,
+so a brief mends each.
+Every reader of a round of this package now runs that task once on its merged tree
+and compares the failing files with `main`'s.
+
 ### Round 12 runs now: the test waits do not wait for the move of every folder nor for the lifts
 
 Decided by the coordinating session at 2026-12-08T03:01:59-05:00,
@@ -7965,6 +8099,14 @@ and the session decides:
 - Round 11 also reads that each lifted file stands at the path its placement names inside its package,
   as round 7 reads it for the program.
   A lift that wrote its files elsewhere would otherwise leave the tree short of the plan with the command at exit 0.
+
+The second command,
+`mise run //package/git-policy/cli:split:loops`,
+keeps the program crate as its subject and is not widened to the lifted packages
+(decided 2026-12-08,
+after the second read-only round on these readings asked):
+inside a lifted package the two layout rules with the package's own allow lists report a loop,
+and between crates the build refuses one.
 
 What this costs,
 stated:
