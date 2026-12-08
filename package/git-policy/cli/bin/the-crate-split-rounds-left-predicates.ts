@@ -129,7 +129,10 @@ export async function readEveryRound(context: ReadingContext,): Promise<readonly
       number: 10,
       round: 'split-test-folders-library',
       read: async function ten() {
-        return await roundTen(context,);
+        return await roundTen({
+          root: context.root,
+          sources,
+        },);
       },
     },),
     guarded({
@@ -166,7 +169,10 @@ export async function readEveryRound(context: ReadingContext,): Promise<readonly
       number: 11,
       round: 'split-lift-<library>',
       read: async function eleven() {
-        return await roundEleven(context,);
+        return await roundEleven({
+          root: context.root,
+          sources,
+        },);
       },
     },),
     guarded({
