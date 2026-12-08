@@ -7121,11 +7121,9 @@ on the questions the measuring round left:
   as a round of its own after the mover has run.
 - The group rule step 8 writes to is the checker's reading,
   as the linter reports it today.
-- Which libraries are lifted is decided when round 10 is next.
-  The owner's answers of 2026-11-15 stand:
-  the test helpers become a separate library,
-  the libraries live under `package/<job>/core-rust`,
-  and their names are kept and exempted.
+- Which libraries are lifted was left for the round that needs it,
+  and is decided in the section "Which libraries are lifted",
+  from the owner's answers of 2026-11-07 and 2026-11-15.
 
 ### What the layout allow-list takes when a folder is split
 
@@ -7199,11 +7197,12 @@ The round is work only because it is one of the thirteen of the section "Next".
   one placement table and one mover" does not allow.
   After the sweep the file is made in its target folder and needs no row.
 - Where the shared tests live:
-  in a file of their own in the library `text-time-and-log-line-formats`,
-  in the folder that holds its text operations.
-  That library uses no other crate,
-  so every crate that may depend on it can call them.
-  A site in a library that does not depend on it keeps its own line.
+  in a file of their own in the folder that holds the text operations,
+  which the placement data names under `text-time-and-log-line-formats`.
+  That name folds into the program
+  (section "Which libraries are lifted"),
+  so the program's files call the shared tests,
+  and a site in a lifted library keeps its own line.
 - The two published names `is_slash` stay published,
   each as one line that calls the shared test,
   because taking a name out of the published list is a change of the release's surface that this item does not ask for.
@@ -7247,10 +7246,11 @@ and it takes no closure.
   and the wait takes two durations.
 - The message shape for a failed step on a path,
   `path_failure`,
-  moves into `linux-file-and-disk-calls`,
-  whose subject it is,
-  and the program's commands call it there.
-  Its doc names no Git word once it stands in a library.
+  stays in the program.
+  Its one user outside the program is a file of `linux-file-and-disk-calls`,
+  which folds into the program
+  (section "Which libraries are lifted",
+  which replaced this bullet's first wording on the day it was written).
 - `text-time-and-log-line-formats` and `safe-file-saving` named each other.
   `log_lines_appended_without_a_lock` is the only file of the first that names the second,
   it appends to a private file,
@@ -7265,8 +7265,67 @@ and it takes no closure.
 - `parallel-work-within-a-budget` stands at the bottom and uses no crate.
   `text-time-and-log-line-formats` stands on it,
   since its queue starts a thread through it.
-  So `work_awaited_within_a_ceiling` writes no diagnostic line:
-  it hands back what happened and its caller writes the line.
+  So `work_awaited_within_a_ceiling` names no file of the text library:
+  it writes its line through `tracing`,
+  as the owner answered for every library
+  (section "Which libraries are lifted",
+  which replaced this bullet's first wording on the day it was written).
+
+### Which libraries are lifted
+
+Decided by the coordinating session at 2026-12-07T21:26:45-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+What the records hold,
+all in this page's list of the owner's answers:
+
+- On 2026-11-07T11:05:21-05:00 the owner picked "Four libraries (Recommended)":
+  `starting-and-watching-programs`,
+  `parallel-work-within-a-budget`,
+  `fix-packages-after-copying-a-folder` and `dependent-version-bump-check`,
+  with the other four folding into the program.
+  In the same dialog the owner picked "tracing (Recommended)" for how a library writes log lines.
+- Later that day,
+  asked again after the study of published crates,
+  the owner said of how many library crates remain:
+  "I'm not ready to answer this specific question yet."
+  No later answer names a count.
+- On 2026-11-15 the owner answered that the test helpers become "A separate library (Recommended)",
+  that the libraries live under "package/<job>/core-rust (Recommended)",
+  and "Keep the names,
+  exempt them (Recommended)".
+
+The session wrote three sections of this page that evening before it had read the answers of 11:05,
+and it corrects them here and in place.
+
+What the session decided:
+
+- Round 10 lifts the test-folders library,
+  as the owner answered.
+- Round 11 lifts the four libraries of the owner's own pick,
+  in this order:
+  `parallel-work-within-a-budget` and `dependent-version-bump-check`,
+  which use no crate of ours,
+  then `starting-and-watching-programs`,
+  then `fix-packages-after-copying-a-folder`.
+  It is the owner's last answer that names libraries,
+  and a library left in the program can be lifted later with nothing undone.
+- `safe-file-saving`,
+  `linux-file-and-disk-calls`,
+  `text-time-and-log-line-formats` and `talking-to-the-systemd-user-manager` fold into the program.
+  Round 7 still moves their files to the folders the placement data names;
+  those four names are then folders of the program and no round lifts them.
+- A lifted library writes its log lines through `tracing`,
+  and the program installs the output,
+  as the owner answered.
+  That closes a library's uses of `diagnostic_log` without a sink handed in.
+- So the uses that keep a library from standing alone are counted for the four lifted libraries and the test-folders library only.
+- The lifted libraries are listed,
+  in lift order,
+  in `package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json`,
+  which the command that says whether the split is finished reads for its rounds 10,
+  11 and 13.
 
 ### Where each step stands today (2026-11-26)
 
