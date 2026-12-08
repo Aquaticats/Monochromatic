@@ -888,7 +888,7 @@
       "folder": "state_shared_by_preparing_and_landing_a_commit",
       "stands_under": "reading_what_git_saved_on_disk",
       "why": "Holds transaction_journal, the journal a commit's preparation and landing share, as the map of 2026-11-07 had it.",
-      "what_it_holds": "The repository state that preparing and landing a commit both name."
+      "what_it_holds": "The repository state that preparing and landing a commit both name, and the moment each piece of it was captured."
     },
     "cli/stopping_the_program_at_a_named_step_for_tests": {
       "crate": "cli",
@@ -1126,7 +1126,7 @@
       "folder": "who_owns_a_transaction_folder",
       "stands_under": "waits_logs_names_and_checksums_used_everywhere",
       "why": "Holds pid_namespace and transaction_owner, the small record of who owns a folder other entries use, as the map of 2026-11-07 had it.",
-      "what_it_holds": "The record of which process owns a commit-transaction folder, and the rule for owners in other containers."
+      "what_it_holds": "The record of which process owns a commit-transaction folder or a waiting push record, the rule for owners in other containers, and the verdict an owner left when it decided."
     },
     "cli/work_left_for_the_service_to_finish_later": {
       "crate": "cli",

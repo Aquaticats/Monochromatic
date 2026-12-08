@@ -20,6 +20,8 @@
 //! fails when a removal of this file writes into the places its child was given or into that account place.
 
 use super::*;
+#[cfg(test)]
+use crate::landing::service_work_worktree_upkeep::delete_subvolume_of;
 use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
@@ -64,8 +66,6 @@ use crate::worktree::worktree_remove_hand_over_queue_and_wake::pending_record_pa
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::requeue_removals_an_earlier_release_refused;
 #[cfg(test)]
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item;
-#[cfg(test)]
-use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of;
 #[cfg(test)]
 use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with;
 use crate::worktree::worktree_remove_operations::RemoveOperations;

@@ -183,115 +183,37 @@
   "items": {
     "forwarding::ChildOutcome": "child_class",
     "forwarding::outcome_of": "child_class",
-    "transaction_git::subcommand_of": "child_class",
     "stale_ref_lock_message::shell_quote": "pid_namespace",
-    "claim_time::current_boot_id": "process_identity",
-    "claim_time::current_machine_id": "process_identity",
-    "claim_time::is_machine_id": "process_identity",
-    "service_provision::SERVICE_UNIT_NAME": "real_git_record",
-    "service_provision::runtime_unit_dir": "real_git_record",
     "service_route::remember_own_executable": "real_git",
-    "discarded_prune::Limits": "config_discarded",
-    "discard_audit::append_line": "diagnostic_log",
-    "commit_command::effective_directory": "effective_target",
     "rule_commit_sequencer::SequencerFacts": "repo_read_adapter",
     "rule_commit_sequencer::SequencerState": "repo_read_adapter",
     "rule_commit_sequencer::sequencer_state": "repo_read_adapter",
-    "service_replay::capture_stamp": "claim_time",
-    "service_land::LANDING_ATTEMPTS": "service_protocol",
-    "service_server::Bind": "service_protocol",
-    "service_work::work_directory": "work_item",
-    "worktree_clean_content::ConversionEnvironment": "subvolume_platform",
-    "worktree_clean_content::SystemAttributes": "subvolume_platform",
     "worktree_convert_journal::CLAIM_PREFIX": "subvolume_preflight",
-    "repo_read_hook::enabled": "repo_read_layout",
     "git_system_config::system_config_for": "(removed)",
     "entry::plan_invocation": "(removed)",
     "entry::run_process": "(removed)",
     "stopped_git_locks::LockLedger": "(removed)",
-    "bounded_push::STOP_GRACE": "wait_ceilings",
-    "bounded_push::positive_seconds": "child_watch",
-    "bounded_push::Patience": "push_deadline_and_patience_settings",
-    "bounded_push::StopCause": "push_progress",
-    "service_messages::RESTART_COMMAND": "push_deadline_advice",
-    "service_protocol::RELEASE": "add_timing",
     "shadow_git::SHADOW_NO_HOOKS_NAME": "traditional_hook_warning",
     "shadow_git::SHADOW_ROOT_NAME": "traditional_hook_warning",
-    "discarded_prune::parse_size": "config_discarded",
-    "action::ENGINE_FAILURE_EXIT_CODE": "child_class",
     "worktree_identity::WorktreeIdentity": "effective_target",
-    "bounded_push::StopReport": "push_progress",
-    "diagnostics::EngineFailureCode": "invocation_config",
-    "diagnostics::LEGACY_CONFIG_IGNORED_CODE": "invocation_config",
-    "diagnostics::render_configuration_warning": "invocation_config",
-    "diagnostics::render_engine_failure": "invocation_config",
     "worktree_add_plan::start_directory": "forwarded_lock_notice",
-    "worktree_convert_journal::read_plain_file": "private_storage",
-    "worktree_copy_stage::copy_file_exclusive": "private_storage",
-    "service_work::Verdict": "work_item",
     "action::Action": "(removed)",
     "action::PushForward": "push_stacking",
-    "index_writer_forward::CoordinatedForward": "index_holder_wait",
-    "index_writer_forward::CoordinatedRun": "index_holder_wait",
-    "worktree_copy_forward::ForwardedRun": "forwarded_command",
     "worktree_copy_forward::run_forwarded_git": "forwarded_command",
-    "policy_checks::ShippedChecks": "policy_pass",
     "merge_isolation_git_reads::editor_would_open": "merge_second_pass_git_runner",
     "merge_isolation_git_reads::stdin_and_stdout_are_one_terminal": "merge_second_pass_git_runner",
-    "service_busy_step_record_on_this_thread::enter_step": "(removed)",
-    "service_busy_step_record_on_this_thread::on_landing_thread": "(removed)",
-    "command_options::Occurrence": "command_options_types",
-    "command_options::OptionError": "command_options_types",
-    "command_options::OptionErrorKind": "command_options_types",
-    "command_options::OptionSpec": "command_options_types",
-    "command_options::OptionValue": "command_options_types",
-    "command_options::ParseMode": "command_options_types",
-    "command_options::ParsedOptions": "command_options_types",
-    "command_options::Arity": "command_options_types",
-    "rule_linked_worktree::GuardedCommand": "rule_linked_worktree_messages",
     "conflict_sides::SavedCopy": "conflict_side_notice",
-    "service_land_follow::IndexPaths": "index_reset_file",
-    "service_land_follow::PrivateCopy": "service_land_copy",
     "real_git::RealGitNotFound": "real_git_candidate",
     "real_git::ResolutionInputs": "real_git_candidate",
     "real_git::SearchedCandidate": "real_git_candidate",
     "real_git::search_path_for_real_git": "real_git_candidate",
-    "git_metadata::MetadataOutput": "repo_read_query_request_answer_and_context",
     "landing_location::LandingLocation": "repo_read_adapter",
-    "service_index_marker::marker_of": "service_index_identity",
     "service_index_marker::Marked": "service_index_identity",
-    "service_index_lock::Announce": "service_index_lock_names_and_failures",
-    "service_index_lock::LockFailure": "service_index_lock_names_and_failures",
-    "service_index_lock::lock_path_of": "service_index_lock_names_and_failures",
-    "service_index_lock::notice_every": "service_index_lock_names_and_failures",
-    "service_land_follow::storage_failure": "service_index_lock_names_and_failures",
-    "service_index_placement::reclaim": "service_index_reclaim",
-    "stopped_git_locks::LOCK_SUFFIX": "stale_ref_lock_names",
-    "stopped_git_locks::PID_LOCK_SUFFIX": "stale_ref_lock_names",
-    "stopped_git_locks::pid_named_by": "stale_ref_lock_names",
-    "stale_ref_lock_walk::pid_file_beside": "stale_ref_lock_names",
-    "stale_ref_lock_judge::Verdict": "stale_ref_lock_found",
-    "index_lock_holders::Holder": "index_lock_holder_parsers",
-    "auto_push_single_flight::PushAttempt": "push_attempt_and_failure",
-    "auto_push_single_flight::SingleFlightError": "push_attempt_and_failure",
-    "bounded_push::MAX_PUSH_OUTPUT": "bounded_push_waiting",
-    "bounded_push::stop_push": "bounded_push_waiting",
-    "bounded_push::wait_until_done": "bounded_push_waiting",
     "bounded_push::run_bounded_push_once": "bounded_push_waiting",
-    "push_failure_notice::fnv_hex": "auto_push_branch_key",
     "auto_push::PUSH_FAILED_NOTE": "push_failure_notice",
-    "push_retry::CONFLICT_PHRASE": "auto_push_reconcile_basics_and_limits",
-    "worktree_trash::trash_location_is_ignored": "worktree_snapshot_source",
-    "worktree_trash::TRASH_PARENT": "worktree_trash_manifest",
     "worktree_copy::GitRunner": "worktree_copy_git_steps",
     "worktree_copy::GitStatus": "worktree_copy_git_steps",
     "worktree_copy::GitStep": "worktree_copy_git_steps",
-    "service_index_placement::rename_noreplace": "private_storage",
-    "worktree_copy_forward::CopyFacts": "worktree_command_facts",
-    "worktree_add_plan::AddPlan": "worktree_command_facts",
-    "worktree_remove_plan::RemovePlan": "worktree_command_facts",
-    "event_hints::engine_failure_hint": "invocation_config",
-    "event_hints::push_hint_field": "invocation_config",
     "service_index_found::WaitNotes": "service_timing"
   },
   "order": [
@@ -4746,7 +4668,7 @@
       ],
       "alias_value": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "running_git_for_a_transaction",
         "alias_value"
       ],
       "announced_query": [
@@ -5106,7 +5028,7 @@
       ],
       "chain_starts_record": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "finding_the_real_git_program",
         "chain_starts_record"
       ],
       "check_outcome": [
@@ -6446,7 +6368,7 @@
       ],
       "guarded_forwarded_command": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "rules_about_where_a_command_may_run",
         "guarded_forwarded_command"
       ],
       "handler_checks": [
@@ -7141,7 +7063,7 @@
       ],
       "management_arguments": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "the_words_meant_for_this_wrapper",
         "management_arguments"
       ],
       "management_direct_commands": [
@@ -8034,11 +7956,11 @@
         "who_owns_a_transaction_folder",
         "process_numbers_in_other_containers"
       ],
-    "pid_namespace_controls_that_ran_elsewhere": [
-      "disposable-test-folders",
-      "folders_child_processes_and_sinks_a_test_throws_away",
-      "pid_namespace_controls_that_ran_elsewhere"
-    ],
+      "pid_namespace_controls_that_ran_elsewhere": [
+        "disposable-test-folders",
+        "folders_child_processes_and_sinks_a_test_throws_away",
+        "pid_namespace_controls_that_ran_elsewhere"
+      ],
       "plain_file": [
         "safe-file-saving",
         "saving_files_so_a_crash_leaves_no_half_file",
@@ -8639,11 +8561,11 @@
         "finding_the_real_git_program",
         "deciding_if_a_path_is_real_git"
       ],
-    "real_git_lfs_the_run_requires": [
-      "cli",
-      "the_real_git_and_the_stand_ins_a_control_starts",
-      "real_git_lfs_the_run_requires"
-    ],
+      "real_git_lfs_the_run_requires": [
+        "cli",
+        "the_real_git_and_the_stand_ins_a_control_starts",
+        "real_git_lfs_the_run_requires"
+      ],
       "real_git_record": [
         "cli",
         "finding_the_real_git_program",
@@ -9131,7 +9053,7 @@
       ],
       "repository_selection": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "the_words_meant_for_this_wrapper",
         "repository_selection"
       ],
       "request_budget": [
@@ -9609,11 +9531,11 @@
         "the_commit_command",
         "service_commit_saved_message"
       ],
-    "service_commit_starts_the_server": [
-      "cli",
-      "the_commit_command",
-      "service_commit_starts_the_server"
-    ],
+      "service_commit_starts_the_server": [
+        "cli",
+        "the_commit_command",
+        "service_commit_starts_the_server"
+      ],
       "service_commit_tree_ownership": [
         "cli",
         "the_commit_command",
@@ -10785,8 +10707,8 @@
         "clearing_all_stale_reference_locks"
       ],
       "standard_error_descriptor": [
-        "fix-packages-after-copying-a-folder",
-        "repairing_installed_packages",
+        "text-time-and-log-line-formats",
+        "lines_printed_for_the_person",
         "standard_error_descriptor"
       ],
       "standard_error_off_the_calling_thread": [
@@ -10851,7 +10773,7 @@
       ],
       "start_marker": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "finding_the_real_git_program",
         "start_marker"
       ],
       "start_retry": [
@@ -10886,7 +10808,7 @@
       ],
       "stop_of_a_push_and_sweep_of_its_locks": [
         "cli",
-        "pushing_what_the_commit_service_saved",
+        "running_git_push_until_it_ends_or_stalls",
         "stop_of_a_push_and_sweep_of_its_locks"
       ],
       "stop_of_the_service_noticed_by_its_children": [
@@ -11763,6 +11685,11 @@
         "cli",
         "converting_a_linked_worktree",
         "worktree_convert_arguments"
+      ],
+      "worktree_convert_candidate": [
+        "cli",
+        "converting_the_main_checkout",
+        "worktree_convert_candidate"
       ],
       "worktree_convert_command": [
         "cli",
@@ -13053,6 +12980,12 @@
         {
           "target": "cli/checking_the_repository_link",
           "files": 8
+        }
+      ],
+      "native/safe_file_saving": [
+        {
+          "target": "safe-file-saving/saving_files_so_a_crash_leaves_no_half_file",
+          "files": 1
         }
       ],
       "native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file": [

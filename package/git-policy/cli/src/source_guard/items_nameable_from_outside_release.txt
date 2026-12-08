@@ -34,6 +34,15 @@
 #       other, so it left `repo_read::repo_read_adapter` for `landing::landing_location`, which is the file that
 #       asks the question and the only writer of the name. Nothing outside this crate reads it and it was published
 #       before, so it keeps its reach and moves its line; the commit that moved the code is `5f6825f4b1`.
+# What changed on 2026-12-08, in the round that moves three items into the files of the folders that read them: three
+#       lines moved between modules and none joined or left the list. `LANDING_ATTEMPTS` left
+#       `landing::service_land_settings` for `service::service_client_the_failure_a_person_reads`, whose sentence for
+#       a branch that keeps changing names the count (`3e75f080f9`); `delete_subvolume_of` left
+#       `worktree::worktree_remove_hand_over_service_removal` for `landing::service_work_worktree_upkeep`, the one
+#       file that calls it (`e52265d3b7`); and `DELETE_REFERENCE` left
+#       `worktree::worktree_removal_leaves_a_subvolume_for_the_service` for `worktree::worktree_snapshot_ahead_asks`,
+#       which keeps the references the snapshot ahead asks with (`fa8b3bc1c0`). Each name was published before the
+#       move and is published after it, so each keeps its reach and moves its line, and this round published nothing.
 # What changed on 2026-11-27: this list keys every entry by its module path and member, and covers the shapes the
 #       first version of the reading could not see: a qualified function, a field, a method or an associated
 #       constant of a published type, a member whose declaration opens its body on a later line, and a re-export
@@ -1397,7 +1406,6 @@ command::rule_linked_worktree_nested_repository_messages field NotSaved::failure
 command::rule_linked_worktree_nested_repository_messages field NotSaved::repositories
 command::rule_linked_worktree_nested_repository_messages field NotSaved::saved_root
 command::rule_linked_worktree_nested_repository_messages field NotSaved::still_moved
-command::rule_linked_worktree_nested_repository_messages fn kept_out_of_an_interactive_menu_notice
 command::rule_linked_worktree_nested_repository_messages fn nested_repository_not_saved_message
 command::rule_linked_worktree_nested_repository_messages fn saved_nested_repository_notice
 command::rule_linked_worktree_nested_repository_messages struct NotSaved
@@ -4337,7 +4345,6 @@ landing::service_land_reflog fn Committed::action
 landing::service_land_reflog fn conclusion_copy
 landing::service_land_reflog fn kind
 landing::service_land_reflog fn message
-landing::service_land_settings const LANDING_ATTEMPTS
 landing::service_land_start enum IndexWitness
 landing::service_land_start fn decode
 landing::service_land_start fn encode
@@ -4581,6 +4588,7 @@ landing::service_work_run_round fn run_round_on
 landing::service_work_slow_lane fn SlowLane::ask
 landing::service_work_slow_lane fn SlowLane::start
 landing::service_work_slow_lane struct SlowLane
+landing::service_work_worktree_upkeep fn delete_subvolume_of
 landing::the_memory_one_round_keeps const MEASURED_REPOSITORY_PEAK
 landing::the_memory_one_round_keeps const REPOSITORY_MEMORY
 landing::the_names_of_the_index_lock const NOTICE_EVERY
@@ -5229,12 +5237,9 @@ merge::merge_isolation_git_reads field Session::context
 merge::merge_isolation_git_reads fn Session::run
 merge::merge_isolation_git_reads fn Session::run_with_input
 merge::merge_isolation_git_reads fn Session::text
-merge::merge_isolation_git_reads fn editor_would_open
 merge::merge_isolation_git_reads fn lines_of
-merge::merge_isolation_git_reads fn parse_maybe_bool
 merge::merge_isolation_git_reads fn read_config
 merge::merge_isolation_git_reads fn read_fetch_head
-merge::merge_isolation_git_reads fn stdin_and_stdout_are_one_terminal
 merge::merge_isolation_git_reads fn unsaved_paths
 merge::merge_isolation_git_reads struct Session
 merge::merge_isolation_index_reading fn entries_by_path
@@ -5411,6 +5416,9 @@ merge::merge_second_pass_conflicts fn is_nul_byte
 merge::merge_second_pass_conflicts fn split_once
 merge::merge_second_pass_conflicts struct Conflict
 merge::merge_second_pass_conflicts struct Stage
+merge::merge_second_pass_finish fn editor_would_open
+merge::merge_second_pass_finish fn parse_maybe_bool
+merge::merge_second_pass_finish fn stdin_and_stdout_are_one_terminal
 merge::merge_second_pass_finish struct Finish
 merge::merge_second_pass_finish_stops const HARMLESS_MERGE_OPTIONS
 merge::merge_second_pass_finish_stops const HARMLESS_PICK_OPTIONS
@@ -5792,6 +5800,7 @@ running_every_check_in_order::running_policies_and_settling_their_corrections::f
 running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command field TransformResult::events
 running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command field TransformResult::notices
 running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command fn apply_fixed_transforms
+running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command fn kept_out_of_an_interactive_menu_notice
 running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command struct TransformResult
 running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run fn policy_runs_on
 running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run fn policy_triggers
@@ -7146,6 +7155,7 @@ service::service_client_settings_and_watches struct FreshScratch
 service::service_client_settings_and_watches struct ManagerWatch
 service::service_client_shadow_hand_out const DRAWN_ANSWER_DEADLINE
 service::service_client_shadow_hand_out fn ask_for_a_drawn_shadow
+service::service_client_the_failure_a_person_reads const LANDING_ATTEMPTS
 service::service_client_the_failure_a_person_reads fn failure_for
 service::service_client_the_failure_a_person_reads fn read_only_failure
 service::service_client_wake fn forget_programs
@@ -9355,7 +9365,6 @@ worktree::worktree_removal_interrupted_destroy fn record_destroy
 worktree::worktree_removal_interrupted_destroy fn record_destroy_with_owner
 worktree::worktree_removal_interrupted_destroy fn record_destroyed
 worktree::worktree_removal_interrupted_destroy fn record_leaving
-worktree::worktree_removal_leaves_a_subvolume_for_the_service const DELETE_REFERENCE
 worktree::worktree_removal_leaves_a_subvolume_for_the_service const DELETING_PREFIX
 worktree::worktree_removal_leaves_a_subvolume_for_the_service fn deleting_name
 worktree::worktree_removal_leaves_a_subvolume_for_the_service fn removal_item
@@ -9400,7 +9409,6 @@ worktree::worktree_remove_hand_over_records_beside_the_registration const COMPAR
 worktree::worktree_remove_hand_over_records_beside_the_registration const IDENTITY_RECORD_NAME
 worktree::worktree_remove_hand_over_records_beside_the_registration fn path_bytes
 worktree::worktree_remove_hand_over_records_beside_the_registration fn removal_named_by
-worktree::worktree_remove_hand_over_service_removal fn delete_subvolume_of
 worktree::worktree_remove_notices const DESTROY_FORCED_HERE_NOTICE
 worktree::worktree_remove_notices const DESTROY_FORCED_NOTICE
 worktree::worktree_remove_notices const DESTROY_HERE_NOTICE
@@ -9457,6 +9465,7 @@ worktree::worktree_snapshot_ahead fn hand_over_to_the_service
 worktree::worktree_snapshot_ahead fn hand_over_with
 worktree::worktree_snapshot_ahead fn pool_folder
 worktree::worktree_snapshot_ahead_asks const AHEAD_REFERENCE
+worktree::worktree_snapshot_ahead_asks const DELETE_REFERENCE
 worktree::worktree_snapshot_ahead_asks field AheadService::ask
 worktree::worktree_snapshot_ahead_asks field AheadService::ceiling
 worktree::worktree_snapshot_ahead_asks field AheadService::hand_over
