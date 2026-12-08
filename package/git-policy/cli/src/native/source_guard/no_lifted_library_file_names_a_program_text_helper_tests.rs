@@ -460,19 +460,18 @@ fn read_decided_rows(crate_folder: &Path) -> Result<BTreeMap<String, String>, St
         }
         // The row file's text, or the reason it could not be read.
         let text: String = read_text(path.as_path())?;
+        // The row file's own name, as the sentence a refused row names it by.
+        let at: String = path.display().to_string();
         let document: Value = serde_json::from_str(text.as_str())
-            .map_err(|error| return format!("{} is not JSON: {error}", path.display()))?;
+            .map_err(|error| return format!("{at} is not JSON: {error}"))?;
         let Value::Object(rows_of_one_folder) = document else {
-            return Err(format!("{} is not a JSON object", path.display()));
+            return Err(format!("{at} is not a JSON object"));
         };
         for (relative, row) in rows_of_one_folder {
-            let row_map: &Map<String, Value> = row.as_object().ok_or_else(|| {
-                return format!("{}: the row of {relative} is not an object", path.display());
-            })?;
-            rows.insert(
-                relative,
-                text_of(row_map, "crate", path.as_path())?.to_owned(),
-            );
+            let row_map: &Map<String, Value> = row
+                .as_object()
+                .ok_or_else(|| return format!("{at}: the row of {relative} is not an object"))?;
+            rows.insert(relative, text_of(row_map, "crate", at.as_str())?.to_owned());
         }
     }
     return Ok(rows);
