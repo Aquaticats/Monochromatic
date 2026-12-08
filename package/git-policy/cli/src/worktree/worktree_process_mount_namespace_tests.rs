@@ -25,7 +25,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     started,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
-use crate::testing::test_support::test_support_wait_bounds::wait_until;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
 use std::path::{
     Path,
     PathBuf,
