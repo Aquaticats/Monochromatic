@@ -34,11 +34,13 @@ use crate::transaction::transaction_owner::{
     Verdict,
     holding_in,
     proven_gone,
-    with_holding,
 };
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BLOCKED;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::forget_held;
+/// The same record with the holding written into it,
+/// which now stands beside the promotion that publishes it.
+use crate::landing::work_item_holding_the_verdicts_and_the_promotion::with_holding;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
 use crate::landing::work_item_state_directories_and_claim_names::{

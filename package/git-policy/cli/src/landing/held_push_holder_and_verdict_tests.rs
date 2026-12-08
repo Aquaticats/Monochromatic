@@ -22,8 +22,10 @@ use super::{
     pid_of,
     proven_gone,
     this_command,
-    with_holding,
 };
+/// The record's writer,
+/// which stands beside the promotion that publishes it now.
+use crate::landing::work_item_holding_the_verdicts_and_the_promotion::with_holding;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
 use crate::process::child_waited_for_within_a_ceiling::wait_within;

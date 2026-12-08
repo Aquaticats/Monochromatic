@@ -468,40 +468,6 @@ pub fn holding_in(text: &str) -> Holding {
 }
 
 /// What:
-///  The same record with the holding written into it,
-/// or nothing when the text is not one JSON object.
-/// Why:
-///   The holding is published by replacing the record whole,
-/// so a reader sees the item it already knew and the new words together,
-/// never one
-///  without the other.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// withHolding(text, 'boot/pid/linux:42', 'passed', '') // one JSON line
-/// ```
-pub fn with_holding(
-    text: &str,
-    holding: &Holding,
-) -> Option<String> {
-    let value: Value = serde_json::from_str(text).ok()?;
-    let mut fields: Map<String, Value> = value.as_object()?.clone();
-    fields.insert(
-        String::from(HOLDER_FIELD),
-        Value::from(holding.holder.as_str()),
-    );
-    fields.insert(
-        String::from(VERDICT_FIELD),
-        Value::from(holding.verdict.name()),
-    );
-    fields.insert(
-        String::from(REASON_FIELD),
-        Value::from(holding.reason.as_str()),
-    );
-    return Some(format!("{}\n", Value::Object(fields)));
-}
-
-/// What:
 ///  The process number a holder text names,
 /// for words that ask the person to look at that command.
 /// Why:
@@ -578,3 +544,8 @@ pub fn proven_gone(holder: &str) -> bool {
 #[cfg(test)]
 #[path = "transaction_owner_tests.rs"]
 mod tests;
+
+/// The held record's controls, which moved beside the record they read.
+#[cfg(test)]
+#[path = "../landing/held_push_holder_and_verdict_tests.rs"]
+mod held_record_tests;

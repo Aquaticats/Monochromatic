@@ -894,7 +894,7 @@ fn held_with_verdict(
     .join(item.id());
     std::fs::create_dir_all(path.parent().expect("the held directory")).expect("a state directory");
     let record: String =
-        crate::transaction::transaction_owner::with_holding(item.encode().as_str(), holding)
+        crate::landing::work_item_holding_the_verdicts_and_the_promotion::with_holding(item.encode().as_str(), holding)
             .expect("one record");
     std::fs::write(path.as_path(), record.as_bytes()).expect("a record a killed command left");
     return (item, path);
