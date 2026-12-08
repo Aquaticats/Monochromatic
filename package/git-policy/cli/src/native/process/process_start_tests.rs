@@ -57,6 +57,51 @@ fn the_start_tick_follows_the_last_parenthesis() {
     );
 }
 
+/// Where the two whitespace sets disagree,
+///  and that neither reader of this module can meet either character.
+///
+/// What:
+///  JavaScript's `String.prototype.trim` cuts `U+FEFF` and keeps `U+0085`,
+///  and Rust's own trim keeps the first and cuts the second.
+///  This control passes both readers the shape of the text their producer writes,
+///  and a record whose far end carries one of the two characters.
+/// Why:
+///  The same input has to read the same way before and after this round moved these readers onto the standard library.
+///  `/proc/<pid>/stat` and `/proc/uptime` are the kernel's,
+///  and the kernel writes them as ASCII
+///  (`proc(5)`,
+///  `/proc/pid/stat` and `/proc/uptime`),
+///  so the only reach a trim has on a disagreeing character is the far end of the record,
+///  past the fields this reader takes.
+///  `/proc/uptime` separates its two fields with one space and ends them with a newline,
+///  and the kernel writes both as decimal digits,
+///  so no field this reader takes can carry either character.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(parseUptime('12345.67 98765.43\n')).toBe(12345.67);
+/// expect(parseLinuxStat(statEndingIn('\u0085'))).toEqual({ state: 'S', ticks: 4200 });
+/// ```
+#[test]
+fn the_producers_padding_and_a_record_ending_in_either_character_read_the_same() {
+    assert_eq!(parse_uptime("12345.67 98765.43\n"), Some(12345.67));
+    assert_eq!(parse_uptime("12345.67 98765.43"), Some(12345.67));
+    // The reader takes the first field and nothing else, so a text whose first character is a space reads the empty
+    // first field as `Number('')` did, zero: that is what the reader did before this round and does after it.
+    assert_eq!(parse_uptime("  12345.67 98765.43"), Some(0.0));
+    // A stat line whose last field carries each character the sets disagree about: the tick read is past the trim.
+    for tail in ["\u{feff}", "\u{85}"] {
+        let stat: String = format!(
+            "4242 (git) S 1 4242 4242 0 -1 4194560 100 0 0 0 1 2 0 0 20 0 1 0 4200 1000 100{tail}"
+        );
+        assert_eq!(
+            parse_linux_stat(stat.as_str()),
+            Some((String::from("S"), 4200)),
+            "the tick is read past the trim of the record's end, so neither set reaches it"
+        );
+    }
+}
+
 /// A stat line without a `)`,
 ///  with too few fields,
 ///  or with a non-digit start tick is refused.

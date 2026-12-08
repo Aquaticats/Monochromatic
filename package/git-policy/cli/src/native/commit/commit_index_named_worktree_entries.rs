@@ -57,6 +57,17 @@ use crate::commit::commit_index_entries_at_named_paths::{
     layout_and_base,
     spelled_named_paths,
 };
+/// The named paths Git itself would store as other bytes than the worktree holds.
+use crate::commit::commit_index_named_worktree_entries_paths_git_would_rewrite::{
+    Rewrite,
+    paths_git_would_rewrite,
+};
+/// The plain files this route takes,
+/// and the index entry each is written as.
+use crate::commit::commit_index_named_worktree_entries_plain_files::{
+    entry_for,
+    plain_file_at,
+};
 /// The layout read a pathspec mode cannot move,
 /// the directory the elements are spelled from,
 /// and the patterns the selection's pathspec mode makes literal.
@@ -65,8 +76,6 @@ use crate::commit::commit_selection_staging_element_words::pattern_characters_ar
 use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// The encoder of object-name bytes as hexadecimal digits.
 use crate::foundation::path_bytes_in_records::hex_of_bytes;
-/// The one read of a plain file, bounded, and never of a named pipe.
-use crate::foundation::plain_file::read_plain_file;
 /// The whole index file this rewrites:
 /// every entry with its stat data,
 /// and the extensions Git keeps.
@@ -89,8 +98,6 @@ use crate::index::index_full_write::{
 use crate::index::index_reset_publish::publish_unsynced;
 /// The object name of bytes read as a blob, computed here and not by Git.
 use crate::index::index_reset_worktree_stat_proofs::blob_name;
-/// The nine stat fields one index entry records.
-use crate::index::index_stat::StatData;
 /// The index reader whose refusals are this write's:
 /// a split index,
 /// a sparse index,
@@ -101,19 +108,12 @@ use crate::repo_read::repo_read_object::name_length;
 /// The repository's object format,
 /// which decides the object-name length.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::transaction::transaction_git::run_git;
 /// The transaction Git wrapper:
-/// the context a step runs in, the request it is asked with, and the start that answers it.
-use crate::transaction::transaction_git_request_and_reply_types::{
-    GitContext,
-    GitOutput,
-    GitRequest,
-};
+/// the context a step runs in.
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `OsString` owns one whole selection element.
 use std::ffi::OsString;
-/// The permissions and times of a file, read from the metadata the read used.
-use std::os::unix::fs::MetadataExt as _;
-/// `Path` is a borrowed filesystem path.
+/// `Path` and `PathBuf` are a borrowed and an owned filesystem path.
 use std::path::{
     Path,
     PathBuf,
@@ -129,35 +129,6 @@ use std::rc::Rc;
 /// const INDEX_LIMIT_BYTES = 1 << 30;
 /// ```
 const INDEX_LIMIT_BYTES: u64 = 1 << 30;
-
-/// The largest worktree file this reads to hash:
-/// a file past it is left to `git add`,
-/// which streams it,
-/// so nothing is lost and only the saving is.
-///  The bound is the crate's own for a file it reads into memory whole
-/// (`plain_file::SMALL_FILE_LIMIT`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FILE_LIMIT_BYTES = SMALL_FILE_LIMIT;
-/// ```
-const FILE_LIMIT_BYTES: u64 = crate::foundation::plain_file::SMALL_FILE_LIMIT;
-
-/// The mode of a plain, non-executable file, which is the only one this stages.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PLAIN_FILE_MODE = 0o100644;
-/// ```
-const PLAIN_FILE_MODE: u32 = 0o100644;
-
-/// The bits of a file's permissions that make Git call it executable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const EXECUTABLE_BITS = 0o111;
-/// ```
-const EXECUTABLE_BITS: u32 = 0o111;
 
 /// What:
 ///  What one preparation staged before the policies read it:
@@ -241,210 +212,6 @@ impl StagedNamedFiles {
         }
         return rest;
     }
-}
-
-/// What:
-///  One named file's bytes and the stat data the index records for it,
-///  or nothing when this route leaves the file to `git add`.
-/// Why:
-///   A link, a directory, an executable file, an absent one and a file past the bound are each a mode or a read only
-///  Git answers,
-///  so each answers with nothing here and costs the start that answered before.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const found = symlinkMetadata(file); if (!found.isFile() || (found.mode & 0o111) !== 0) return undefined;
-/// const bytes = readPlainFile(file, FILE_LIMIT_BYTES); return { bytes, stat: statDataOf(found) };
-/// ```
-fn plain_file_at(file: &Path) -> Option<(Vec<u8>, StatData)> {
-    let found: std::fs::Metadata = std::fs::symlink_metadata(file).ok()?;
-    if !found.is_file() {
-        return None;
-    }
-    // The permission bits and the times are read from the metadata the read used rather than from a second look,
-    // so a file that moves between the two cannot be recorded as it was not.
-    if found.mode() & EXECUTABLE_BITS != 0 {
-        return None;
-    }
-    let stat: StatData = stat_data_of(&found);
-    let bytes: Vec<u8> = read_plain_file(file, FILE_LIMIT_BYTES).ok()?;
-    return Some((bytes, stat));
-}
-
-/// What:
-///  The nine stat fields an index entry records,
-///  each cut to the 32 bits an entry stores.
-/// Why:
-///   The entry written here must describe the file Git would have hashed,
-///  so the refresh of the private index finds it current and hashes nothing
-///  (`commit_index_stat_staleness.rs`),
-///  and the fields are the ones `StatData` names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const stat = { ctimeSec, ctimeNsec, mtimeSec, mtimeNsec, dev, ino, uid, gid, size };
-/// ```
-fn stat_data_of(metadata: &std::fs::Metadata) -> StatData {
-    return StatData {
-        ctime_sec: metadata.ctime() as u32,
-        ctime_nsec: metadata.ctime_nsec() as u32,
-        mtime_sec: metadata.mtime() as u32,
-        mtime_nsec: metadata.mtime_nsec() as u32,
-        dev: metadata.dev() as u32,
-        ino: metadata.ino() as u32,
-        uid: metadata.uid(),
-        gid: metadata.gid(),
-        size: metadata.size() as u32,
-    };
-}
-
-/// What:
-///  The entry one index path's file is staged as,
-///  or nothing when this route leaves that path to `git add`.
-/// Why:
-///   An entry the index does not hold may be a path an ignore rule covers,
-///  and Git's refusal of it is the command line's answer;
-///  an entry whose mode is not the plain-file one is a link, an executable file or a submodule,
-///  which Git decides,
-///  and an entry carrying a mark of its own (assume-valid, skip-worktree or a merge stage) is one a commit takes
-///  another way.
-///  The mode and the marks are the entry's own, so what this writes changes the object and the stat data and nothing
-///  else, and a repository whose `core.fileMode` is off keeps the mode its index recorded.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const held = entries.find((entry) => entry.path === path); if (!held || held.mode !== PLAIN_FILE_MODE || held.flags !== 0 || held.extended !== 0) return undefined;
-/// ```
-fn entry_for(
-    held: &[FullEntry],
-    path: &[u8],
-    object: &[u8],
-    stat: StatData,
-) -> Option<FullEntry> {
-    let at: usize = held
-        .binary_search_by_key(&path, |entry| {
-            return entry.path.as_slice();
-        })
-        .ok()?;
-    let found: &FullEntry = held.get(at)?;
-    if found.mode != PLAIN_FILE_MODE
-        || found.flags != 0
-        || found.extended != 0
-        || found.stage() != 0
-    {
-        return None;
-    }
-    return Some(FullEntry {
-        stat,
-        mode: found.mode,
-        id: object.to_vec(),
-        flags: 0,
-        extended: 0,
-        path: found.path.clone(),
-        monitor_valid: false,
-    });
-}
-
-/// What:
-///  What Git itself would do to a named file's bytes before storing them.
-/// Why:
-///  A clean filter rewrites them, a line-ending attribute may, and a path either way is left to `git add`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Rewrite = 'asItStands' | 'filtered' | 'maybeLineEndings';
-/// ```
-#[derive(Clone, Copy, Eq, PartialEq)]
-enum Rewrite {
-    /// Git would store the worktree's bytes.
-    AsItStands,
-    /// A clean filter rewrites them, whatever they hold.
-    Filtered,
-    /// A line-ending attribute applies, so Git may rewrite them when they hold a carriage return.
-    MaybeLineEndings,
-}
-
-/// What:
-///  The paths among `spelled` that Git itself would store as other bytes than the worktree holds:
-///  a path a clean filter rewrites, and a path whose `text` or `eol` attribute lets Git change its line endings and
-///  whose bytes hold a carriage return.
-/// Why:
-///  This staging writes the bytes it reads, and Git's own `git add` would run the filter first,
-///  so a path whose stored bytes differ from the worktree's is left to `git add` and keeps today's answer.
-///  One `git check-attr` start answers the whole selection,
-///  which is the same question Git asks for itself.
-///  A start that fails, and an attribute this reader does not understand, decline the whole route:
-///  the commit then takes the path it took before this staging existed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const rows = await git(['check-attr', '-z', '--stdin', 'filter', 'text', 'eol'], { input: spelled });
-/// return rows.filter(([path, attr, value]) => attr === 'filter' ? named(value) : (attr !== 'filter' && set(value)));
-/// ```
-fn paths_git_would_rewrite(
-    context: &GitContext,
-    cwd: &Path,
-    real_index: &Path,
-    spelled: &[Vec<u8>],
-) -> Option<std::collections::BTreeMap<Vec<u8>, Rewrite>> {
-    if spelled.is_empty() {
-        return Some(std::collections::BTreeMap::new());
-    }
-    // What: the attribute names stand before no `--`, because `--stdin` reads the paths and Git refuses the form that
-    //  names attributes after one (`error: No attribute specified`).
-    // Why:  this is the one spelling that answers for a list of paths in one start.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // git(['check-attr', '-z', '--stdin', 'filter', 'text', 'eol'], { input: paths })
-    // ```
-    let arguments: Vec<OsString> = ["check-attr", "-z", "--stdin", "filter", "text", "eol"]
-        .iter()
-        .map(OsString::from)
-        .collect();
-    let mut request: GitRequest = crate::commit::private_index_request::indexed_request(
-        context,
-        cwd,
-        arguments.as_slice(),
-        Some(real_index),
-        None,
-    );
-    let mut input: Vec<u8> = Vec::new();
-    for path in spelled {
-        input.extend_from_slice(path.as_slice());
-        input.push(0);
-    }
-    request.input = Some(input);
-    let output: GitOutput = run_git(context, &request).ok()?;
-    if !output.succeeded() {
-        return None;
-    }
-    let mut fields: Vec<&[u8]> = Vec::new();
-    for field in output.stdout.split(|byte| return *byte == 0) {
-        if field.is_empty() && fields.is_empty() {
-            continue;
-        }
-        fields.push(field);
-    }
-    let mut verdicts: std::collections::BTreeMap<Vec<u8>, Rewrite> =
-        std::collections::BTreeMap::new();
-    let mut at: usize = 0;
-    while at + 2 < fields.len() {
-        let path: Vec<u8> = fields[at].to_vec();
-        let attribute: &[u8] = fields[at + 1];
-        let value: &[u8] = fields[at + 2];
-        at += 3;
-        let entry: &mut Rewrite = verdicts.entry(path).or_insert(Rewrite::AsItStands);
-        let asked: bool = value != b"unspecified";
-        if attribute == b"filter" && asked && value != b"unset" {
-            *entry = Rewrite::Filtered;
-            continue;
-        }
-        if (attribute == b"text" || attribute == b"eol") && asked && *entry == Rewrite::AsItStands {
-            *entry = Rewrite::MaybeLineEndings;
-        }
-    }
-    return Some(verdicts);
 }
 
 /// What:

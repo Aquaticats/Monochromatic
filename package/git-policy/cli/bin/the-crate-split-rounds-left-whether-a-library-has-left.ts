@@ -43,6 +43,7 @@ import {
   type CrateSources,
   PACKAGE_FOLDER,
   PACKAGE_NAME_PREFIX,
+  PLACEMENT_DATA,
   PROGRAM_MANIFEST,
   type ReadingContext,
 } from './the-crate-split-rounds-left-reading.ts';
@@ -190,7 +191,8 @@ export type LiftedLibraryReading = {
    */
   readonly packageSources: number;
   /**
-   How many places the plan's data names the library at, which is how many files the placing gives it in all.
+   How many rows of the plan's data name the library, which is how many moves the plan gives it; a library no row names
+   has no file the placing gives it.
    */
   readonly namedPlaces: number;
   /**
@@ -220,8 +222,8 @@ export type LiftedLibraryReading = {
  Read whether each library the plan lifts has left the program crate.
 
  The plan's placement data is read here, so the calling round holds no copy of the lists that say which files are the
- program's. A library the caller names and the placing gives no file to is read with no file behind it, and the line says
- so rather than counting it lifted on an empty list.
+ program's. A library the caller names that no row of the plan's data names is refused: the line says so, and no empty list
+ of files counts it lifted.
 
  @param root - repository root the data, the manifest and the package folders are read from
 
@@ -321,11 +323,13 @@ export async function liftedLibraryReadingsOf({
       .values(),
   ];
   /**
-   How many rows of that data name each library, which is how many files the plan gives it in all.
+   How many rows of that data name each library, which is how many moves the plan gives it and never how many files the
+   placing gives it in all.
 
-   A row is the record of one move and is never rewritten after it, so this count says how many files the plan gives a
-   library whether or not any of them still stands in the program crate. That is what shows how far a lift has come: the
-   places stay and the files standing under them go.
+   A row is the record of one move and is never rewritten after it, so this count says how many moves the plan gives a
+   library whether or not any of them still stands in the program crate, and a rule that places a file with no row of its
+   own gives it files this count does not hold. That is what shows how far a lift has come: the places stay and the files
+   standing under them go.
    */
   const namedPlaces = new Map<string, number>();
   for (const row of rows) {
@@ -429,6 +433,9 @@ export async function liftedLibraryReadingsOf({
         },),
       },);
       why.push(`its package at ${folder} holds no Rust source of its own`,);
+    }
+    if (!namedPlaces.has(library,)) {
+      why.push(`no row of ${PLACEMENT_DATA} names it, so the plan gives it no file`,);
     }
     if (stillStanding.length > 0) {
       why.push(`files the placing gives it that still stand in ${PACKAGE_FOLDER}/src: ${
