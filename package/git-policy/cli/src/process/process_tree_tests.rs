@@ -11,7 +11,7 @@ use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thr
 use crate::process::process_tree_thread_child_lists::read_proc_text_at;
 use crate::testing::disposable_test_folders::fixture;
 use crate::testing::disposable_test_folders::remove;
-use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use std::io::{
     BufRead,
     BufReader,
@@ -269,7 +269,7 @@ fn the_cheap_walk_finds_the_descendants_the_pass_finds() {
 ///  and the mount table's reader is that same body,
 ///  so the arms are asked where a fixture can hold them.
 ///  A pipe must answer at once because a wait there would hold whichever command owns the worktree
-///  (`crate::foundation::plain_file`'s own reason,
+///  (`foundation/plain_file.rs`'s own reason,
 ///  held here for this read since it names no program file).
 ///
 /// In TS you'd write (pseudocode):
