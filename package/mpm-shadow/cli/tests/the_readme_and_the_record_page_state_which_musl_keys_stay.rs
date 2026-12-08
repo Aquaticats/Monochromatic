@@ -39,8 +39,7 @@
 /// ```ts
 /// const THE_EXCEPTION = 'an exact request the lock already holds keeps every row it holds'
 /// ```
-const THE_EXCEPTION: &str =
-    "an exact request the lock already holds keeps every row it holds";
+const THE_EXCEPTION: &str = "an exact request the lock already holds keeps every row it holds";
 
 /// What:
 /// The clause both documents carry for the rows a floating request still holds.
@@ -170,9 +169,8 @@ fn the_readme_and_the_record_page_state_the_exception_for_a_pin() {
     // const readme = readFileSync('../README.md', 'utf8'); const record = readFileSync('../doc/what-a-platform-with-no-artifact-row-is-told-2026-12-07.md', 'utf8');
     // ```
     let readme: &str = include_str!("../README.md");
-    let record: &str = include_str!(
-        "../doc/what-a-platform-with-no-artifact-row-is-told-2026-12-07.md"
-    );
+    let record: &str =
+        include_str!("../doc/what-a-platform-with-no-artifact-row-is-told-2026-12-07.md");
     // What: each document with the name a failure prints, so both are read by one loop.
     // Why: The exception is the same fact in both texts, and a loop is what keeps the two checks identical.
     //
@@ -217,11 +215,7 @@ fn the_readme_and_the_record_page_state_the_exception_for_a_pin() {
     // ```ts
     // expect(readme).toContain(THE_LIVE_UPDATE_CLAIM_IN_THE_README); expect(readme).not.toContain(THE_OLD_LIVE_UPDATE_CLAIM)
     // ```
-    if let Some(finding) = missing(
-        "README.md",
-        readme,
-        THE_LIVE_UPDATE_CLAIM_IN_THE_README,
-    ) {
+    if let Some(finding) = missing("README.md", readme, THE_LIVE_UPDATE_CLAIM_IN_THE_README) {
         findings.push(finding);
     }
     if readme.contains(THE_OLD_LIVE_UPDATE_CLAIM) {

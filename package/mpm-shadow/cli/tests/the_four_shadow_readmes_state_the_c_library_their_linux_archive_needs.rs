@@ -219,10 +219,7 @@ fn the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs() {
             .unwrap_or_else(|error| panic!("`{}` is read: {error}", path.display()));
         for clause in [THE_FLOOR, THE_CLAUSES[0], THE_CLAUSES[1], THE_RECORD] {
             if !text.contains(clause) {
-                findings.push(format!(
-                    "`{}` states `{clause}`",
-                    path.display()
-                ));
+                findings.push(format!("`{}` states `{clause}`", path.display()));
             }
         }
     }
@@ -236,9 +233,8 @@ fn the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs() {
     let root: PathBuf = crate_folder().join("../../..");
     let workflow_file: PathBuf = root.join(".github/workflows/cargo-publish.yml");
     if workflow_file.exists() {
-        let workflow: String = fs::read_to_string(&workflow_file).unwrap_or_else(|error| {
-            panic!("`{}` is read: {error}", workflow_file.display())
-        });
+        let workflow: String = fs::read_to_string(&workflow_file)
+            .unwrap_or_else(|error| panic!("`{}` is read: {error}", workflow_file.display()));
         for job in THE_FOUR_BUILD_JOBS {
             let Some(block) = matrix_block(&workflow, job) else {
                 findings.push(format!(
@@ -269,9 +265,8 @@ fn the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs() {
     // ```
     let decision_file: PathBuf = root.join(THE_RECORD);
     if decision_file.exists() {
-        let decision: String = fs::read_to_string(&decision_file).unwrap_or_else(|error| {
-            panic!("`{}` is read: {error}", decision_file.display())
-        });
+        let decision: String = fs::read_to_string(&decision_file)
+            .unwrap_or_else(|error| panic!("`{}` is read: {error}", decision_file.display()));
         if !decision.contains(THE_MEASUREMENT) {
             findings.push(format!(
                 "`{}` records `{THE_MEASUREMENT}`",
