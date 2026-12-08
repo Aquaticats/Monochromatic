@@ -233,13 +233,14 @@ and for the 21 minutes the three trapped calls ran.
   07:59:33 and 08:00:56.
   So the instant took most of the slice and not all of it,
   and the sender is not a stop of the whole slice.
-- The manager's line for a unit that reached its runtime limit appears seven times in the journal of that morning,
-  and none of them names one of the killed calls' units.
-  `agent-work.slice` is named nowhere in the journal of the day,
-  so no request to stop the slice stands there.
-  `Stopping` appears nowhere in the twenty seconds around the instant.
-  The kernel's cgroup out-of-memory lines are absent in that minute,
-  and an out-of-memory end would be `SIGKILL`,
+- The counts of the morning of 2026-12-08 read by the survey round that gathered these logs are these:
+  seven lines for a unit that reached its runtime limit,
+  and none of them names one of the killed calls' units;
+  `agent-work.slice` named nowhere in the journal of the day,
+  so no request to stop the slice stands there;
+  `Stopping` nowhere in the half minute around the instant;
+  and no kernel cgroup out-of-memory line in that minute.
+  An out-of-memory end would be `SIGKILL` anyway,
   which prints no notice at all.
 - In the 21 minutes of the three trapped calls,
   348 scopes of the run's slice ended,
