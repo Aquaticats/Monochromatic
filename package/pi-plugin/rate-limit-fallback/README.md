@@ -1484,6 +1484,11 @@ a member's own non-size error still ends the turn at that member either way.
   and a file already there is never overwritten.
 - `mise run //package/pi-plugin/rate-limit-fallback:lint:types` and
   `mise run //package/pi-plugin/rate-limit-fallback:lint:oxlint` check the package.
+  The type check reads `src/pi-fallback-limits.generated.ts`,
+  which no checkout carries and `mise run //package/pi-plugin/rate-limit-fallback:build` writes,
+  so on a checkout with no generated module,
+  the first fails to resolve that import,
+  and the linter's `depends` writes the module.
 - `doc/captures.md` records every fixture text the suites replay,
   with its
   capture,
