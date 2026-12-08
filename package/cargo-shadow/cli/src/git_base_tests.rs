@@ -307,7 +307,11 @@ fn repository_whose_catalog_is_below_the_top() -> (tempfile::TempDir, PathBuf, S
     // Borrow `&work`: lends the value without copying or giving it away.
     git(&work, &["init", "--quiet"]);
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-    std::fs::write(work.join("catalog/package/a/one/Cargo.lock"), "catalog lock\n").expect("lock");
+    std::fs::write(
+        work.join("catalog/package/a/one/Cargo.lock"),
+        "catalog lock\n",
+    )
+    .expect("lock");
     // Borrow `&work`: lends the value without copying or giving it away.
     git(&work, &["add", "--", "catalog/package/a/one/Cargo.lock"]);
     // Borrow `&work`: lends the value without copying or giving it away.
@@ -329,7 +333,8 @@ fn a_catalog_root_below_the_top_of_the_worktree_reads_the_lockfile_the_base_hold
     if is_the_child() {
         // What: `std::env::var(name)` reads one variable of this process as text.
         // Why: the outer half made the fixture and resolved its commit, and the child reads both from these two variables.
-        let work: PathBuf = PathBuf::from(std::env::var(FIXTURE_FOLDER_VARIABLE).expect("the fixture folder"));
+        let work: PathBuf =
+            PathBuf::from(std::env::var(FIXTURE_FOLDER_VARIABLE).expect("the fixture folder"));
         let commit: String = std::env::var(BASE_COMMIT_VARIABLE).expect("the base commit");
         // Typed binding: `catalog: PathBuf`.
         let catalog: PathBuf = work.join("catalog");
