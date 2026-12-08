@@ -196,15 +196,7 @@ fn a_child_whose_record_stops_answering_is_still_asked_to_end() {
     // ```ts
     // const step = sh('-c', 'exec sleep 600');
     // ```
-    let step: Child = match Command::new("sh")
-        .arg("-c")
-        .arg("exec sleep 600")
-        .stdin(Stdio::null())
-        .spawn()
-    {
-        Ok(started) => started,
-        Err(error) => panic!("a child that ends on the polite signal: {error}"),
-    };
+    let step: Child = spawn_for_this_control(&["sh", "-c", "exec sleep 600"]);
     let number: i32 = i32::try_from(step.id()).expect("a process number");
     let owned: OwnedChild = adopt(step);
     // What: The system's refusal of this child's record, armed for every read after the first.
