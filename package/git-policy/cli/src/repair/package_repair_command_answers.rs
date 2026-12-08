@@ -70,6 +70,9 @@ pub struct ToolCommand {
 pub struct ToolLimits {
     /// How long the program may show no sign of work.
     pub window: Duration,
+    /// How long the program may show no sign of work while its connection to a remote is open,
+    ///  which is the program's own figure and travels with the other two.
+    pub connected_window: Duration,
     /// The longest the program runs,
     /// whatever it shows.
     pub ceiling: Duration,

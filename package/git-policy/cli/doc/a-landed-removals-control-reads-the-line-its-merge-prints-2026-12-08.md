@@ -164,11 +164,12 @@ Each was red by name from an assertion and green by name:
 ## What this page does not show
 
 - That every whole run meets the phrase the wait used to search for:
-  the state needs a process that hides its working folder and starts while a worktree is being removed,
+  the state needs a process of this account whose working folder cannot be read,
+  and which started after the worktree was made,
   which the whole run of 2026-12-08 met,
   and which no whole run of this round on a rented machine has met:
-  seven whole runs of the executable's target are kept,
-  five from the round's first run and two from its resume.
+  nine whole runs of the executable's target are kept,
+  five from the round's first run and four from its resume.
 - Whose process 1438965 was.
 - Whether a rented machine's driver opens a login for each page its follower asks for.
 - Which reason a sweep keeps a landed worktree with is reachable in every state of the product:

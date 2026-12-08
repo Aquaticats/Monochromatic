@@ -27,33 +27,30 @@ use crate::foundation::what_a_built_runtime_is::{
 };
 use std::ffi::OsString;
 
-/// Whether `environment` asks for the probe.
-/// The variable's own name is the program's,
-/// so the caller passes it in
+/// Whether the caller's read of its own switch asks for the probe.
+/// The variable's name and its read are both the program's:
+/// the caller reads the switch from the environment the command was started with
 /// (`invocation/entry.rs`,
 /// `RUNTIME_PROBE_VARIABLE`),
-/// and this file names no switch.
+/// hands the value here,
+/// and this file names no switch and reads no environment.
 /// Why:
-///  The variable is read from the environment the command was started with,
-///  which a release build never reads,
-///  so only a build made for a control answers yes here.
+///  A release build never reads such a variable,
+///  so only a build made for a control hands a value here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const probe = switchValueIn(environment, variable) !== undefined
+/// const probe = switch !== undefined
 /// ```
-pub fn is_requested(
-    environment: &[(OsString, OsString)],
-    variable: &str,
-) -> bool {
-    // What:     `.is_some()` answers whether the `Option` holds a value at all, dropping the value itself.
+pub fn is_requested(switch: Option<OsString>) -> bool {
+    // What:     `.is_some()` answers whether the `Option` the caller read holds a value at all, dropping the value itself.
     // Why:      The probe is asked for by the variable being present, whatever it says.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return switchValueIn(environment, variable) !== undefined;
+    // return switch !== undefined;
     // ```
-    return crate::foundation::test_only_switches::value_in(environment, variable).is_some();
+    return switch.is_some();
 }
 
 /// The text of a flavor,

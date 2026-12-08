@@ -72,7 +72,7 @@ impl std::fmt::Display for RuntimeError {
             RuntimeError::Nested => write!(
                 formatter,
                 "the runtime that runs this command's waits was asked for from inside itself, where waiting for it would never end; \
-                 nothing was run. This is a defect of monochromatic-git-policy-cli: report it with the command that was run"
+                 nothing was run. This is a defect of the wrapper: report it with the command that was run"
             ),
             RuntimeError::CouldNotStart(reason) => write!(
                 formatter,
