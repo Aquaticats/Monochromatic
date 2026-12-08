@@ -221,6 +221,20 @@ and the owner is told that turn."
 It binds every session and is off the split's path,
 so it waits in `doc/handover/questions-for-the-owner.md` until the split is finished.
 
+## Corrections after the measuring round ended (2026-12-07T19:51:43-05:00)
+
+- Round 3,
+  the loop breaks,
+  reads done for files:
+  the file rule's allow-list holds no `file-uses` line.
+- The count of 51 uses in 23 files is older than the merge `26bdf9994e`,
+  whose round left 74 code lines in 27 files.
+- The 4479 files of the `pub use` count leave out the index files,
+  and the measuring round's 4549 holds them.
+- Round 7 is one source folder of 67 into its hand move,
+  and how it runs from here is in `doc/planning/cli-git-source-layout-target-tree.md`,
+  section "How round 7 runs: one placement table and one mover".
+
 ## State on 2026-12-07T19:20-05:00
 
 - The measuring round runs.
