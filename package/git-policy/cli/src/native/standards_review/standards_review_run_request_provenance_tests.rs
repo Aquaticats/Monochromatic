@@ -23,10 +23,10 @@ use crate::standards_review::standards_review_mock::{
     http_reply,
 };
 use crate::standards_review::standards_review_run::{
-    ReviewOptions,
     ReviewOutcome,
     review_landed,
 };
+use crate::standards_review::standards_review_run_options::ReviewOptions;
 use crate::standards_review::standards_review_source::{
     read_landed_commit,
     read_message,
@@ -42,7 +42,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,

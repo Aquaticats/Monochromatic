@@ -210,7 +210,7 @@ fn a_note_of_another_boot_replaces_nothing_and_says_so() {
     // let replaced; const entries = captureEntries(() => { replaced = replaceTheStoppedService(server); });
     // ```
     let mut replaced: Option<bool> = None;
-    let entries = crate::service::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
         replaced = Some(replace_the_stopped_service(&server));
     });
     assert_eq!(

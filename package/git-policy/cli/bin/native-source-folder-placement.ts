@@ -15,7 +15,9 @@
  `#[path]` line declares, and whose name does not begin with the name of a module of its folder, is refused.
 
  This module reads and decides; it writes nothing. `bin/native-source-folder-move.ts` is what moves the files and rewrites
- the paths that name them.
+ the paths that name them. The program crate's name and the crate's source root are handed in by the caller
+ (`bin/native-source-layout.ts` reads them from the data, the libraries file and `Cargo.toml`), so no row is placed
+ against a literal the data might stop spelling.
 
  Unapproved and non-final: the owner declares completion.
 
@@ -482,13 +484,14 @@ export async function readSourceFiles({ crateRoot, folder, }: {
     throw new PlacementDataError(`the source folder '${folder}' is not in this crate: '${folderPath}' holds nothing`,);
   }
   /**
-   The folder's own Rust files, in the walk's order.
+   The folder's own Rust files, in the walk's order, each by its path under the folder it stands in, so a folder that
+   holds folders of its own places each file by the name it stands under and not by a flattened one.
    */
   const files: SourceFile[] = [];
   for (const path of paths) {
     if (!path.endsWith('.rs',)) continue;
     files.push({
-      path: `${folder}/${basename(path,)}`,
+      path: `${folder}/${relative(folderPath, path,)}`,
       module: moduleOfFile({ file: path, },),
       text: await readFile(
         path,
@@ -626,21 +629,24 @@ function refusalSentence({ source, }: {
  folder, then a row of `layout-placement/decided/`. A sidecar follows its subject, found from its `#[path]` line or from
  its name, and the folder's own index goes to the folder's one target.
 
- @param options - the data, the decided rows, the folder's files, the declarations and the folder's path under `src/`
+ @param options - the data, the decided rows, the folder's files, the declarations, the folder's path under `src/`,
+ the program crate's name and the crate's source root
 
  @returns each placed file with its target path and its rule, and each file nothing places with its refusal
 
  @example
  ```ts
- const answer = placeSourceFiles({ data, decided, folder: 'native/lock', files, declarations });
+ const answer = placeSourceFiles({ data, decided, folder: 'native/lock', files, declarations, programCrate: 'cli', sourceFolder: 'native' });
  ```
  */
-export function placeSourceFiles({ data, decided, folder, files, declarations, }: {
+export function placeSourceFiles({ data, decided, folder, files, declarations, programCrate, sourceFolder, }: {
   readonly data: PlacementData;
   readonly decided: ReadonlyMap<string, PlacementRow>;
   readonly folder: string;
   readonly files: readonly SourceFile[];
   readonly declarations: ReadonlyMap<string, string>;
+  readonly programCrate: string;
+  readonly sourceFolder: string;
 },): PlacementAnswer {
   /**
    The one target the data gives this folder, or nothing when it gives it none or several.
@@ -661,6 +667,8 @@ export function placeSourceFiles({ data, decided, folder, files, declarations, }
       declarations,
       file,
       oneTarget,
+      programCrate,
+      sourceFolder,
     },);
     if (typeof placed === 'string') {
       refused.push({
@@ -688,16 +696,17 @@ export function placeSourceFiles({ data, decided, folder, files, declarations, }
 /**
  One file's placement, or the sentence that refuses it.
 
- @param options - the data, the decided rows, the folder, its files, its declarations, the file and its one target
+ @param options - the data, the decided rows, the folder, its files, its declarations, the file, its one target, the
+ program crate's name and the source root
 
  @returns the file's placement, or the refusal sentence
 
  @example
  ```ts
- placeOne({ data, decided, folder, files, declarations, file, oneTarget });
+ placeOne({ data, decided, folder, files, declarations, file, oneTarget, programCrate: 'cli', sourceFolder: 'native' });
  ```
  */
-function placeOne({ data, decided, folder, files, declarations, file, oneTarget, }: {
+function placeOne({ data, decided, folder, files, declarations, file, oneTarget, programCrate, sourceFolder, }: {
   readonly data: PlacementData;
   readonly decided: ReadonlyMap<string, PlacementRow>;
   readonly folder: string;
@@ -705,6 +714,8 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
   readonly declarations: ReadonlyMap<string, string>;
   readonly file: SourceFile;
   readonly oneTarget: FolderTarget | undefined;
+  readonly programCrate: string;
+  readonly sourceFolder: string;
 },): FilePlacement | string {
   /**
    The folder's own index, which goes to the folder's one target and keeps its name.
@@ -733,6 +744,8 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
         file: file.module,
       },
       rule: `its source folder's one target ${folder}`,
+      programCrate,
+      sourceFolder,
     },);
   }
   /**
@@ -747,6 +760,8 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
       declarations,
       file,
       oneTarget,
+      programCrate,
+      sourceFolder,
     },);
   }
   /**
@@ -758,6 +773,8 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
       file,
       row,
       rule: 'the planning data\'s row for this module',
+      programCrate,
+      sourceFolder,
     },);
   }
   /**
@@ -787,6 +804,8 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
           file: file.module,
         },
         rule: `the split rule, which joins ${split}'s row`,
+        programCrate,
+        sourceFolder,
       },);
     }
   }
@@ -800,6 +819,8 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
         file: file.module,
       },
       rule: `the one target of its source folder ${folder}`,
+      programCrate,
+      sourceFolder,
     },);
   }
   /**
@@ -811,6 +832,8 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
       file,
       row: decidedRow,
       rule: `the decided row in layout-placement/decided/${folder.split('/').join('__',)}.json`,
+      programCrate,
+      sourceFolder,
     },);
   }
   return refusalSentence({ source: file.path, },);
@@ -840,16 +863,17 @@ function folderTargetsSentence({ folderTargets, }: {
 /**
  A placed sidecar, which goes wherever its subject goes and takes the subject's new name with `_tests` on it.
 
- @param options - the data, the decided rows, the folder, its files, its declarations, the sidecar and its one target
+ @param options - the data, the decided rows, the folder, its files, its declarations, the sidecar, its one target,
+ the program crate's name and the source root
 
  @returns the sidecar's placement, or the refusal sentence
 
  @example
  ```ts
- placeSidecar({ data, decided, folder, files, declarations, file, oneTarget });
+ placeSidecar({ data, decided, folder, files, declarations, file, oneTarget, programCrate: 'cli', sourceFolder: 'native' });
  ```
  */
-function placeSidecar({ data, decided, folder, files, declarations, file, oneTarget, }: {
+function placeSidecar({ data, decided, folder, files, declarations, file, oneTarget, programCrate, sourceFolder, }: {
   readonly data: PlacementData;
   readonly decided: ReadonlyMap<string, PlacementRow>;
   readonly folder: string;
@@ -857,6 +881,8 @@ function placeSidecar({ data, decided, folder, files, declarations, file, oneTar
   readonly declarations: ReadonlyMap<string, string>;
   readonly file: SourceFile;
   readonly oneTarget: FolderTarget | undefined;
+  readonly programCrate: string;
+  readonly sourceFolder: string;
 },): FilePlacement | string {
   /**
    The sidecar's subject and how the reading found it.
@@ -889,6 +915,8 @@ function placeSidecar({ data, decided, folder, files, declarations, file, oneTar
       sidecar: false,
     },
     oneTarget,
+    programCrate,
+    sourceFolder,
   },);
   if (typeof placed === 'string') return placed;
   /**
@@ -902,6 +930,7 @@ function placeSidecar({ data, decided, folder, files, declarations, file, oneTar
     source: file.path,
     module: file.module,
     target: targetPath({
+      sourceFolder,
       folder: placed.targetFolder,
       file: targetModule,
     },),
@@ -915,26 +944,27 @@ function placeSidecar({ data, decided, folder, files, declarations, file, oneTar
 /**
  The path a placed file takes, under `src/`.
 
- @param options - the target folder's name and the new file name
+ @param options - the source root's path under `src/`, the target folder's name and the new file name
 
  @returns the path under `src/`
 
  @example
  ```ts
- targetPath({ folder: 'the_lock', file: 'index_lock' }); // 'native/the_lock/index_lock.rs'
+ targetPath({ sourceFolder: 'native', folder: 'the_lock', file: 'index_lock' }); // 'native/the_lock/index_lock.rs'
  ```
  */
-export function targetPath({ folder, file, }: {
+export function targetPath({ sourceFolder, folder, file, }: {
+  readonly sourceFolder: string;
   readonly folder: string;
   readonly file: string;
 },): string {
-  return `native/${folder}/${file}.rs`;
+  return `${sourceFolder}/${folder}/${file}.rs`;
 }
 
 /**
- One file's placement, built from the row that places it and one crate this tool moves.
+ One file's placement, built from the row that places it and the program crate's own name.
 
- @param options - the file, the row, the rule sentence and the new module name
+ @param options - the file, the row, the rule sentence, the program crate's name and the source root
 
  @returns the file's placement
 
@@ -942,15 +972,17 @@ export function targetPath({ folder, file, }: {
 
  @example
  ```ts
- targetOf({ file, row, rule });
+ targetOf({ file, row, rule, programCrate: 'cli', sourceFolder: 'native' });
  ```
  */
-function targetOf({ file, row, rule, }: {
+function targetOf({ file, row, rule, programCrate, sourceFolder, }: {
   readonly file: SourceFile;
   readonly row: PlacementRow;
   readonly rule: string;
+  readonly programCrate: string;
+  readonly sourceFolder: string;
 },): FilePlacement {
-  if (row.crate !== 'cli') {
+  if (row.crate !== programCrate) {
     throw new PlacementDataError(
       `'${file.path}' places into crate '${row.crate}', and this tool moves the program crate's folder only: the crate split has not lifted '${row.crate}' yet.`,
     );
@@ -959,6 +991,7 @@ function targetOf({ file, row, rule, }: {
     source: file.path,
     module: file.module,
     target: targetPath({
+      sourceFolder,
       folder: row.folder,
       file: row.file,
     },),

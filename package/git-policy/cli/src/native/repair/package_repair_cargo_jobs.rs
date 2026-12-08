@@ -26,7 +26,7 @@ use crate::repair::package_repair_cargo_one_workspace::{
     timed_read_workspace_awaiting,
 };
 use crate::repair::package_repair_cargo_workspaces::Workspace;
-use crate::repair::package_repair_command::find_program;
+use crate::repair::package_repair_command_finding_the_program::find_program;
 /// Import the steps one repair measures,
 /// so each job writes its own step's time into the repair's one list.
 use crate::repair::package_repair_step_times::StepTimesMeasured;

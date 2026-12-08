@@ -1398,7 +1398,11 @@ the 29 package task files whose `lint:types` declared a build through `depends` 
 so no type check builds,
 and a caller that needs the build runs the package's `buildAndLint:types`.
 The guard at `package/monorepo-task/core-exec/src/package-build-and-lint-types-declarations.unit.test.ts`
-fails a `lint:types` whose `depends` names a build task.
+fails a `lint:types` whose `depends` names a build task,
+or a generating one whose name begins `generate`.
+A generating step writes a source file the package's sources import,
+so it builds what the check reads,
+and a checkout with no generated module fails the check on the import it cannot resolve.
 
 ## Images built
 

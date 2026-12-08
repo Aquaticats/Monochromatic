@@ -1698,7 +1698,8 @@ fn the_cost_of_both_arms_is_printed_over_a_store_of_the_repository_s_size() {
     std::fs::write(repo.join(".git").join("packed-refs"), packed.as_bytes())
         .expect("a packed store");
     let sources: SnapshotSources = sources_of(repo.as_path(), RefFormat::Files);
-    let context: crate::transaction::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     let mut reader_spans: Vec<std::time::Duration> = Vec::with_capacity(COST_ROUNDS);
     let mut child_spans: Vec<std::time::Duration> = Vec::with_capacity(COST_ROUNDS);
     for _round in 0..COST_ROUNDS {

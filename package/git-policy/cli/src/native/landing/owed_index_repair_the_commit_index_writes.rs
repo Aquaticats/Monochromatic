@@ -18,11 +18,11 @@ use crate::landing::owed_index_entries::{
     head_entries,
     specs_of,
 };
-use crate::service::service_protocol::FailureCode;
-use crate::transaction::transaction_git::{
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use std::collections::BTreeMap;
 use std::ffi::{
@@ -93,7 +93,7 @@ pub(super) fn set_to_head_unchecked(
         Ok(output) if output.succeeded() => {}
         _ => return Err(FailureCode::Unavailable),
     }
-    if crate::landing::service_land_follow::reset_entries(
+    if crate::landing::service_land_follow::index_reset::reset_entries(
         git,
         repository,
         Some(index),

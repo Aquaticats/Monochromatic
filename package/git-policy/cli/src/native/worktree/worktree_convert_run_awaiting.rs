@@ -28,7 +28,6 @@ use crate::foundation::parallel_runner_on_the_runtime_awaiting::{
 };
 use crate::subvolume::subvolume_error::Interrupt;
 use crate::subvolume::subvolume_platform::Platform;
-use crate::worktree::worktree_convert::ConvertOptions;
 use crate::worktree::worktree_convert_arguments::{
     ConvertArguments,
     RISK_NOTICE,
@@ -41,6 +40,7 @@ use crate::worktree::worktree_convert_targets::{
     Targets,
     find_the_targets_and_lanes,
 };
+use crate::worktree::worktree_convert_verdict_and_options::ConvertOptions;
 use std::path::{
     Path,
     PathBuf,

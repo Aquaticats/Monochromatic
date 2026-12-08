@@ -28,7 +28,7 @@ use crate::merge::merge_isolation_carry_parts::{
     Capture,
     slots,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };

@@ -20,10 +20,12 @@ use crate::worktree_clone_mount::clone_slot_walk::{
     HeldCloneSlot,
     HoldCloneSlotRequest,
     LookAgainAtSlotRequest,
-    hold_clone_slot,
+};
+use crate::worktree_clone_mount::clone_slot_walk_after_the_attach::{
     look_again_at_the_slot,
     mount_id_at_the_held_target,
 };
+use crate::worktree_clone_mount::clone_slot_walk_to_the_slot::hold_clone_slot;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 

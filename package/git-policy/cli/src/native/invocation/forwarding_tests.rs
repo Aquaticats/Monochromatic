@@ -108,7 +108,7 @@ fn command_preserves_program_arguments_and_overlay() {
     for (name, found) in command.get_envs() {
         let text: OsString = found.expect("overlay sets, never removes").to_os_string();
         // Every real-Git start carries the marker that says which wrapper started it as Git.
-        if name == crate::invocation::started_as_git::STARTED_AS_GIT_VARIABLE {
+        if name == crate::invocation::start_marker::STARTED_AS_GIT_VARIABLE {
             start_marker = Some(text);
             continue;
         }
@@ -116,7 +116,7 @@ fn command_preserves_program_arguments_and_overlay() {
     }
     seen_environment.sort();
     assert_eq!(seen_environment, overlay);
-    let marker = crate::invocation::started_as_git::parse_marker(
+    let marker = crate::invocation::start_marker::parse_marker(
         start_marker
             .expect("the start carries the marker")
             .as_os_str(),
@@ -125,7 +125,7 @@ fn command_preserves_program_arguments_and_overlay() {
     assert_eq!(marker.starter_pid, std::process::id());
     assert_eq!(
         marker.mode,
-        crate::invocation::started_as_git::StartMode::Child
+        crate::invocation::start_marker::StartMode::Child
     );
     // No overlay means the child environment is exactly the inherited one plus the marker.
     let bare: Command = git_command(Path::new("git"), &[], &[], StartOwner::Wrapper);
@@ -135,7 +135,7 @@ fn command_preserves_program_arguments_and_overlay() {
             return name.to_os_string();
         }),
         Some(OsString::from(
-            crate::invocation::started_as_git::STARTED_AS_GIT_VARIABLE
+            crate::invocation::start_marker::STARTED_AS_GIT_VARIABLE
         ))
     );
 }

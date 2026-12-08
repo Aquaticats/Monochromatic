@@ -23,14 +23,14 @@
 //! ```
 
 use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 use crate::repo_read::repo_read_tree::{
     FlatEntry,
     flatten_tree,
 };
-use crate::subvolume::subvolume_index::StatFields;
-use crate::worktree::worktree_clean::stored_stats;
+use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_clone_conversion_fence::Fence;
 use crate::worktree::worktree_clone_partial_index::fields_the_source_recorded;
 use crate::worktree::worktree_clone_partial_split::Split;
@@ -61,7 +61,7 @@ const MODE_TYPE: u32 = 0o170_000;
 /// ```
 pub(crate) struct Tracked {
     /// The index's entries with their recorded stat data.
-    pub entries: Vec<crate::worktree::worktree_clean::StatEntry>,
+    pub entries: Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry>,
     /// The same entries as the plain index reader gives them,
     /// with their stage and extended flags.
     pub indexed: Vec<crate::repo_read::repo_read_index::IndexEntry>,
@@ -94,7 +94,7 @@ pub(crate) struct Tracked {
 /// ```
 pub(crate) fn read_tracked(
     source: &SnapshotSource,
-    known: Option<Vec<crate::worktree::worktree_clean::StatEntry>>,
+    known: Option<Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry>>,
 ) -> Result<Tracked, String> {
     let hash_length: usize = source.clean.hash_length;
     let format: ObjectFormat = if hash_length == 32 {
@@ -190,7 +190,7 @@ pub(crate) fn the_written_paths(
 pub(crate) fn the_recorded_stats(
     made: HashMap<Vec<u8>, StatFields>,
     split: &Split,
-    entries: &[crate::worktree::worktree_clean::StatEntry],
+    entries: &[crate::worktree::worktree_clean_stat_verdicts::StatEntry],
     written: &HashSet<Vec<u8>>,
 ) -> HashMap<Vec<u8>, StatFields> {
     let mut stats: HashMap<Vec<u8>, StatFields> = made;

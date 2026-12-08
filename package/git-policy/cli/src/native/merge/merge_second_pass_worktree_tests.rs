@@ -8,6 +8,7 @@
 //!  `binary_word_merge_tests.rs`.
 
 use super::*;
+use crate::merge::merge_second_pass::second_pass;
 use crate::merge::merge_second_pass::tests::{
     Change,
     World,
@@ -16,15 +17,16 @@ use crate::merge::merge_second_pass::tests::{
     runner,
     world,
 };
-use crate::merge::merge_second_pass::{
+use crate::merge::merge_second_pass_conflicts::Stage;
+use crate::merge::merge_second_pass_git_runner::{
     GitReply,
     GitRunner,
-    Stage,
-    Verdict,
+};
+use crate::merge::merge_second_pass_objects::{
     resolved_record,
-    second_pass,
     write_blob,
 };
+use crate::merge::merge_second_pass_verdicts::Verdict;
 use crate::merge::merge_second_pass_worktree_install::{
     install,
     restore_records,
@@ -35,6 +37,7 @@ use crate::merge::merge_second_pass_worktree_unchanged::{
     Kept,
     still_the_same,
 };
+use crate::merge::merge_second_pass_worktree_watch::conflicts_of_index;
 use crate::repo_read::repo_read_index::{
     IndexEntry,
     parse_index,
@@ -394,7 +397,7 @@ fn entries_of(repo: &Path) -> Vec<IndexEntry> {
     let bytes: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the index");
     return parse_index(
         bytes.as_slice(),
-        crate::repo_read::repo_read_layout::ObjectFormat::Sha1,
+        crate::repo_read::repo_read_object_format::ObjectFormat::Sha1,
     )
     .expect("an index the in-process reader takes");
 }

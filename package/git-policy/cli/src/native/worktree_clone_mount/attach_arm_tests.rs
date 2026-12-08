@@ -57,9 +57,6 @@ use super::clone_slot_walk::{
     HeldCloneSlot,
     HoldCloneSlotRequest,
     LookAgainAtSlotRequest,
-    hold_clone_slot_under_root_control,
-    look_again_at_the_slot,
-    mount_id_at_the_held_target,
 };
 use super::clone_slot_walk_refusals::{
     CloneSlotRefusal,
@@ -76,6 +73,11 @@ use super::slot_identity_store_publication::{
 };
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
 use crate::subvolume::fs_mount_options::MountFacts;
+use crate::worktree_clone_mount::clone_slot_walk_after_the_attach::{
+    look_again_at_the_slot,
+    mount_id_at_the_held_target,
+};
+use crate::worktree_clone_mount::clone_slot_walk_to_the_slot::hold_clone_slot_under_root_control;
 use std::ffi::CString;
 use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt as _;

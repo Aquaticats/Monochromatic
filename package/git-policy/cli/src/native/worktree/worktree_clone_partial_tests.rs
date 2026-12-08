@@ -6,7 +6,7 @@
 //! and it takes the worktree's name only after that write.
 
 use super::*;
-use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_clone_exchange::clone_file;
 use crate::testing::test_support::{
     git,
@@ -15,7 +15,7 @@ use crate::testing::test_support::{
     git_text,
     repository,
 };
-use crate::worktree::worktree_clean::head_commit;
+use crate::worktree::worktree_clean_state::head_commit;
 use crate::worktree::worktree_clone_partial_staged::a_staged_path_among_the_clones;
 use crate::worktree::worktree_clone_slices::{
     A_HOST_THAT_BOUNDS_NO_WORKER,
@@ -249,9 +249,9 @@ fn dirty_repository(root: &Path) -> Dirty {
 fn target_of(dirty: &Dirty) -> Target {
     let hash_length: usize = dirty.source.clean.hash_length;
     let format = if hash_length == 32 {
-        crate::repo_read::repo_read_layout::ObjectFormat::Sha256
+        crate::repo_read::repo_read_object_format::ObjectFormat::Sha256
     } else {
-        crate::repo_read::repo_read_layout::ObjectFormat::Sha1
+        crate::repo_read::repo_read_object_format::ObjectFormat::Sha1
     };
     let commit: String = head_commit(
         dirty.admin.as_path(),
@@ -332,10 +332,11 @@ fn a_real_runner(
 /// const part = cloneThroughTheFence(dirty); // the worktree is proven before this returns
 /// ```
 fn clone_through_the_fence(dirty: &Dirty) -> PartCloned {
-    let context: crate::transaction::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     let target: Target = target_of(dirty);
     let held_fence: AttributeFence =
-        crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(
+        crate::worktree::worktree_clone_conversion_fence_attributes::fence_the_attributes(
             &dirty.source,
             &context,
         )
@@ -376,7 +377,7 @@ fn clone_through_the_fence(dirty: &Dirty) -> PartCloned {
         Some(pending.path_in()),
     )
     .expect("the tree difference applied");
-    crate::worktree::worktree_clone_conversion_fence::checkout_index_through_the_index_at(
+    crate::worktree::worktree_clone_conversion_fence_write::checkout_index_through_the_index_at(
         (dirty.admin.as_path(), dirty.destination.as_path(), &context),
         pending.path_in(),
         decided.git_writes.as_slice(),
@@ -463,7 +464,7 @@ fn the_index_records_the_files_the_clones_made() {
     let dirty: Dirty = dirty_repository(root.as_path());
     let _part: PartCloned = clone_through_the_fence(&dirty);
     let index: Vec<u8> = std::fs::read(dirty.admin.join("index")).expect("the new index");
-    let entries = crate::worktree::worktree_clean::stored_stats(
+    let entries = crate::worktree::worktree_clean_state::stored_stats(
         index.as_slice(),
         dirty.source.clean.hash_length,
     )
@@ -493,7 +494,7 @@ fn the_index_records_the_files_the_clones_made() {
             return entry.path.as_slice() == b"link";
         })
         .expect("the link's entry");
-    let source_entries = crate::worktree::worktree_clean::stored_stats(
+    let source_entries = crate::worktree::worktree_clean_state::stored_stats(
         dirty.source.clean.index_bytes.as_slice(),
         dirty.source.clean.hash_length,
     )
@@ -752,26 +753,27 @@ fn later_commit(
 /// and a listing that names nothing refuses nothing.
 #[test]
 fn a_staged_path_among_the_clones_is_refused() {
-    let entries: Vec<crate::worktree::worktree_clean::StatEntry> = ["kept.txt", "staged.txt"]
-        .iter()
-        .map(|path: &&str| {
-            return crate::worktree::worktree_clean::StatEntry {
-                path: path.as_bytes().to_vec(),
-                flags: 0,
-                mode: 0o100_644,
-                stored: crate::subvolume::subvolume_index::StoredStat {
-                    ctime_seconds: 0,
-                    ctime_nanos: 0,
-                    mtime_seconds: 0,
-                    mtime_nanos: 0,
-                    ino: 0,
-                    uid: 0,
-                    gid: 0,
-                    size: 0,
-                },
-            };
-        })
-        .collect();
+    let entries: Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry> =
+        ["kept.txt", "staged.txt"]
+            .iter()
+            .map(|path: &&str| {
+                return crate::worktree::worktree_clean_stat_verdicts::StatEntry {
+                    path: path.as_bytes().to_vec(),
+                    flags: 0,
+                    mode: 0o100_644,
+                    stored: crate::subvolume::subvolume_index_rewrite_contract::StoredStat {
+                        ctime_seconds: 0,
+                        ctime_nanos: 0,
+                        mtime_seconds: 0,
+                        mtime_nanos: 0,
+                        ino: 0,
+                        uid: 0,
+                        gid: 0,
+                        size: 0,
+                    },
+                };
+            })
+            .collect();
     let staged: Vec<Vec<u8>> = vec![b"staged.txt".to_vec()];
     let refusal: String =
         a_staged_path_among_the_clones(staged.as_slice(), entries.as_slice(), &[0, 1])
@@ -844,7 +846,8 @@ fn a_path_staged_after_the_source_check_is_refused() {
     settle_the_index(repo.as_path());
     let destination: PathBuf = std::fs::canonicalize(root.join("topic")).expect("destination");
     let admin: PathBuf = repo.join(".git/worktrees/topic");
-    let context: crate::transaction::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     let source: SnapshotSource =
         source_or_dirty(&context, &main_identity(repo.as_path())).expect("a source with changes");
     assert!(
@@ -866,8 +869,10 @@ fn a_path_staged_after_the_source_check_is_refused() {
         &["update-index", "--add", "--cacheinfo", cacheinfo.as_str()],
     );
     let held_fence: AttributeFence =
-        crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(&source, &context)
-            .expect("the attributes");
+        crate::worktree::worktree_clone_conversion_fence_attributes::fence_the_attributes(
+            &source, &context,
+        )
+        .expect("the attributes");
     let destination_file: std::fs::File =
         open_root(destination.as_path()).expect("the destination");
     let admin_file: std::fs::File =
@@ -960,7 +965,8 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
     );
     let destination: PathBuf = std::fs::canonicalize(root.join("topic")).expect("destination");
     let admin: PathBuf = repo.join(".git/worktrees/topic");
-    let context: crate::transaction::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     let source: SnapshotSource =
         source_or_dirty(&context, &main_identity(repo.as_path())).expect("a source with changes");
     assert!(
@@ -977,8 +983,10 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
         "the stale paths are more than the cut: {stale} of {files}, cut {cut}"
     );
     let held_fence: AttributeFence =
-        crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(&source, &context)
-            .expect("the attributes");
+        crate::worktree::worktree_clone_conversion_fence_attributes::fence_the_attributes(
+            &source, &context,
+        )
+        .expect("the attributes");
     let destination_file: std::fs::File =
         open_root(destination.as_path()).expect("the destination");
     let admin_file: std::fs::File =
@@ -1048,12 +1056,13 @@ fn a_new_head_that_differs_is_brought_in_after_the_clones() {
         dirty.repo.as_path(),
         &["update-ref", "refs/heads/topic", commit.as_str()],
     );
-    let context: crate::transaction::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     let mut target: Target = target_of(&dirty);
     target.commit = commit;
     target.differs = true;
     let held_fence: AttributeFence =
-        crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(
+        crate::worktree::worktree_clone_conversion_fence_attributes::fence_the_attributes(
             &dirty.source,
             &context,
         )
@@ -1091,7 +1100,7 @@ fn a_new_head_that_differs_is_brought_in_after_the_clones() {
         Some(pending.path_in()),
     )
     .expect("the tree difference applied");
-    crate::worktree::worktree_clone_conversion_fence::checkout_index_through_the_index_at(
+    crate::worktree::worktree_clone_conversion_fence_write::checkout_index_through_the_index_at(
         (dirty.admin.as_path(), dirty.destination.as_path(), &context),
         pending.path_in(),
         decided.git_writes.as_slice(),
@@ -1161,11 +1170,12 @@ fn a_staged_addition_reaches_no_destination_in_the_one_turn_arm_the_runtime_refu
             return;
         };
         let dirty: Dirty = repository_for_the_one_turn_arm(root.as_path());
-        let context: crate::transaction::transaction_git::GitContext = git_context();
+        let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+            git_context();
         let source: SnapshotSource =
             source_or_dirty(&context, &main_identity(dirty.repo.as_path()))
                 .expect("a source with changes");
-        let entries: Vec<crate::worktree::worktree_clean::StatEntry> =
+        let entries: Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry> =
             crate::worktree::worktree_clone_rung_limits::tracked_entries(&source)
                 .expect("the entries");
         let changed: usize = source.dirty.as_ref().expect("the changes").tracked;
@@ -1176,7 +1186,7 @@ fn a_staged_addition_reaches_no_destination_in_the_one_turn_arm_the_runtime_refu
             entries.len()
         );
         let held_fence: AttributeFence =
-            crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(
+            crate::worktree::worktree_clone_conversion_fence_attributes::fence_the_attributes(
                 &source, &context,
             )
             .expect("the attributes");

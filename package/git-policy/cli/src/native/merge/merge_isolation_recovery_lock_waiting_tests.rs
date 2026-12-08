@@ -27,11 +27,13 @@ use super::readings::{
     snapshot,
     the_action_for,
 };
-use crate::lock::index_holder_wait::IndexWait;
+use crate::lock::index_wait_outcome::IndexWait;
 use crate::merge::merge_isolation_journal::parse_merge_intent;
 use crate::merge::merge_isolation_recovery_index_lock::may_install;
 /// The three facts that decide what a command says about an index it cannot write.
 use crate::merge::merge_isolation_recovery_record::IndexHeldAt;
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
+use crate::merge::merge_isolation_recovery_record::MergeRefusal;
 use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 use crate::testing::test_support::{
     git,

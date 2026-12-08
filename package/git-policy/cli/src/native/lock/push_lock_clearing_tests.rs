@@ -14,11 +14,9 @@
 
 use super::*;
 use crate::lock::stale_ref_lock_killed_git as killed;
-use crate::lock::stale_ref_lock_killed_git::{
-    Held,
-    Stage,
-};
-use crate::push::bounded_push::STOP_GRACE;
+use crate::lock::stale_ref_lock_killed_git::Held;
+use crate::lock::stale_ref_lock_stage::Stage;
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::testing::test_support::scratch_environment;
 use std::time::Duration;
 
@@ -51,7 +49,7 @@ fn run(
 /// because a number in its pid file proves nothing about its writer.
 #[test]
 fn a_push_names_the_lock_of_a_killed_push_it_will_not_clear() {
-    let stage: Stage = killed::stage("push-clearing-killed-push", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("push-clearing-killed-push", true);
     let mut held: Held = killed::hold_push(&stage);
     assert!(
         stage.lock_of(TRACKING).exists(),
@@ -83,7 +81,7 @@ fn a_push_names_the_lock_of_a_killed_push_it_will_not_clear() {
 /// push having delivered) and says what was found.
 #[test]
 fn a_failed_push_carries_the_notice_of_the_lock_it_could_not_clear() {
-    let stage: Stage = killed::stage("push-clearing-unproven", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("push-clearing-unproven", true);
     let mut held: Held = killed::hold_push(&stage);
     held.kill();
     let _removed = std::fs::remove_file(stage.git_dir.join("hooks").join("reference-transaction"));
@@ -118,7 +116,7 @@ fn a_failed_push_carries_the_notice_of_the_lock_it_could_not_clear() {
 /// the notice is for a lock that stands in the way.
 #[test]
 fn a_run_with_no_lock_adds_no_words() {
-    let stage: Stage = killed::stage("push-clearing-silent", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("push-clearing-silent", true);
     let attempt: PushAttempt = run(
         &stage,
         &["fetch", "--prune", "--quiet", "origin"],

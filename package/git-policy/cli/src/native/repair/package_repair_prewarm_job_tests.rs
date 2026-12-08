@@ -4,16 +4,17 @@
 //! and what it never replaces.
 
 use super::*;
+use crate::repair::package_repair_prewarm_job::names::staging_of;
 use crate::testing::test_support::{
     fixture,
     remove,
 };
 use std::path::PathBuf;
 
-use crate::repair::package_repair_cargo::manual_command;
+use crate::repair::package_repair_cargo_clean_arguments::manual_command;
 /// Import the program a filling runs and its bounds.
 /// Import the command a person runs instead of a clean Cargo refuses.
-use crate::repair::package_repair_command::ToolLimits;
+use crate::repair::package_repair_command_answers::ToolLimits;
 /// Import the two variables a clean is given and the staging suffix the add and this job share.
 use crate::repair::package_repair_prewarm::{
     BUILD_DIRECTORY_VARIABLE,

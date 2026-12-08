@@ -265,7 +265,7 @@ fn a_same_size_edit_before_the_proving_pass_is_still_a_difference() {
         .set_times(std::fs::FileTimes::new().set_modified(before.modified().expect("modified")))
         .expect("put the time back");
     let proved_at: i64 =
-        crate::worktree::worktree_convert_journal::now_milliseconds() + PROOF_MARGIN_MS;
+        crate::worktree::worktree_convert_journal_text::now_milliseconds() + PROOF_MARGIN_MS;
     let difference: String =
         first_difference_after(old.as_path(), installed.as_path(), Some(proved_at))
             .expect("compared")
@@ -282,7 +282,7 @@ fn a_same_size_edit_before_the_proving_pass_is_still_a_difference() {
     // An edit made after the instant the proof finished is named as one made after the proof, which is what tells a person
     // reading the report whether the copy or the edit came first.
     let proved_before_it: i64 =
-        crate::worktree::worktree_convert_journal::now_milliseconds() - PROOF_MARGIN_MS;
+        crate::worktree::worktree_convert_journal_text::now_milliseconds() - PROOF_MARGIN_MS;
     edited[0] = b'E';
     std::fs::write(&file, &edited).expect("a later edit of the same length");
     std::fs::OpenOptions::new()
@@ -411,10 +411,13 @@ fn a_mode_change_of_the_old_root_is_a_difference() {
 #[test]
 fn a_mode_change_of_a_named_pipe_is_a_difference() {
     let (root, old, installed) = twin_trees("compare-fifo-mode");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(old.join("queue").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(old.join("queue").as_path(), 0o600)
         .expect("the old queue");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(installed.join("queue").as_path(), 0o644)
-        .expect("the installed queue");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
+        installed.join("queue").as_path(),
+        0o644,
+    )
+    .expect("the installed queue");
     let difference: String = first_difference(old.as_path(), installed.as_path())
         .expect("compared")
         .expect("a difference");
@@ -450,7 +453,7 @@ fn a_named_pipe_planted_before_the_contents_are_read_does_not_block_the_comparis
                 return;
             }
             std::fs::remove_file(planted.as_path()).expect("replace the file");
-            crate::subvolume::subvolume_sync_attrs::make_fifo(planted.as_path(), 0o600)
+            crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(planted.as_path(), 0o600)
                 .expect("a named pipe");
         })));
         let decided = first_difference_after(old_tree.as_path(), installed_tree.as_path(), Some(0));

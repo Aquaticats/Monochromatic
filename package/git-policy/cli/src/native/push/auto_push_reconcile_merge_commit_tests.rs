@@ -3,7 +3,7 @@
 //! and every command the pass runs has a ceiling.
 
 /// The largest stage one command of the pass takes.
-use crate::merge::merge_second_pass::LARGEST_STAGE_BYTES;
+use crate::merge::merge_second_pass_verdicts::LARGEST_STAGE_BYTES;
 /// The ceilings of the pass's answers,
 ///  one stage per object name and a whole `merge-file` answer,
 ///  which the commands that print them are bounded by.
@@ -14,7 +14,7 @@ use crate::push::auto_push_reconcile_merge_commit_answer_ceilings::{
 };
 /// The push report's own cap,
 ///  which the ceiling this control was written against adds to four stages.
-use crate::push::bounded_push::MAX_PUSH_OUTPUT;
+use crate::push::push_wait_until_done::MAX_PUSH_OUTPUT;
 
 /// The bytes of the answer Git 2.56.0 printed for the round-198 fixture,
 /// whose three stages are 7,605,777 bytes each and hold 103,000 regions:

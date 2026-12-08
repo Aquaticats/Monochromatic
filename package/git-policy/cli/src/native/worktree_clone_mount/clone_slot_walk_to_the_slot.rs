@@ -44,11 +44,13 @@ use super::clone_slot_walk_refusals::{
 use super::clone_slot_walk_to_the_parent::walk_to_the_parent;
 use super::slot_identity_store::SlotIdentityStore;
 use crate::foundation::diagnostic_log::debug;
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_identity::{
     ObjectId,
     device_of,
-    handle_directory_at,
     identity_of,
+};
+use crate::subvolume::fs_beneath_open::{
+    handle_directory_at,
     open_directory_at,
 };
 use std::ffi::OsStr;

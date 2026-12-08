@@ -119,7 +119,7 @@ fn real_git_exit_statuses_map_to_the_three_states() {
 /// index equal to `HEAD` and 1 for a staged change.
 #[test]
 fn the_index_check_starts_no_git() {
-    use crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
+    use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
     use crate::testing::recording_git::{
         recorded_starts,
         recording_context,
@@ -129,10 +129,8 @@ fn the_index_check_starts_no_git() {
         git_text,
         repository,
     };
-    use crate::transaction::transaction_git::{
-        GitRequest,
-        run_git,
-    };
+    use crate::transaction::transaction_git::run_git;
+    use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
     let root: PathBuf = fixture("rule-commit-index-no-start");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let (mut context, log) = recording_context(root.as_path());

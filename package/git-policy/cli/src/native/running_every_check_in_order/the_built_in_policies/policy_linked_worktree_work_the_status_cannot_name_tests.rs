@@ -22,10 +22,8 @@ use super::{
 };
 /// The guarded forms,
 ///  and the code every refusal of this policy carries.
-use crate::command::rule_linked_worktree::{
-    GuardedCommand,
-    LINKED_WORKTREE_REQUIRED_CODE,
-};
+use crate::command::the_guarded_commands::GuardedCommand;
+use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
 /// The engine's outcome,
 ///  its finding,
 ///  and the failure a question Git did not answer becomes.

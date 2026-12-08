@@ -18,6 +18,9 @@ use crate::testing::test_support::{
     git,
     remove,
 };
+use crate::worktree::worktree_convert_candidate::inspect;
+use crate::worktree::worktree_convert_verdict_and_options::ConvertOptions;
+use crate::worktree::worktree_convert_verdict_and_options::Verdict;
 use std::path::{
     Path,
     PathBuf,

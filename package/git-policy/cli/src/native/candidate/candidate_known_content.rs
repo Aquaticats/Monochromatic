@@ -42,7 +42,7 @@ use crate::candidate::candidate_version::{
 use crate::candidate::scanner_selection::is_scannable;
 /// Import the change a converged fix installs,
 ///  which marks a candidate whose bytes are no longer its object's.
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::InstallChange;
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
 /// What:
 ///  `BTreeMap<K, V>` is a map kept sorted by key (sibling `HashMap` is unordered);
 ///  `HashSet<T>` is an

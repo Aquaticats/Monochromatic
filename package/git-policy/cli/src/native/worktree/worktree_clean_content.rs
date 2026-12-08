@@ -34,25 +34,20 @@
 //! judge.agrees({ directory, parents, name, entry, id, indexSeconds }); // throws the reason the file cannot be proven equal
 //! ```
 
-use crate::repo_read::repo_read_layout::ObjectFormat;
-use crate::subvolume::fs_beneath::{
+use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::subvolume::fs_beneath_entries::{
     entry_metadata_at,
-    open_file_at,
     read_link_at,
 };
+use crate::subvolume::fs_beneath_open::open_file_at;
 use crate::subvolume::subvolume_sha::{
     sha1,
     sha256,
 };
+use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::worktree::worktree_clean_content_attribute_sources::{
     AttributeFile,
     FixedSources,
-};
-pub use crate::worktree::worktree_clean_content_attribute_sources::{
-    ConversionEnvironment,
-    SystemAttributes,
-    for_context,
-    system_attributes_from,
 };
 use crate::worktree::worktree_clean_stat_verdicts::{
     StatEntry,

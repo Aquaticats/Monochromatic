@@ -139,7 +139,7 @@ pub(crate) fn status_git_dir(
     //  reading: nothing of the person's runs under it.
     crate::invocation::started_as_git::mark_real_git_start(
         &mut asking,
-        crate::invocation::started_as_git::StartMode::Query,
+        crate::invocation::start_marker::StartMode::Query,
     );
     let asked = crate::process::captured_child_run_to_its_end::output_of_within_bound(
         &mut asking,

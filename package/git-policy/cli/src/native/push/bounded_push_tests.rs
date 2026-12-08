@@ -10,7 +10,20 @@ use crate::process::process_tree::{
     TreeMember,
     member_of,
 };
+use crate::push::push_deadline_and_patience_settings::DEFAULT_PUSH_DEADLINE;
+use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
+use crate::push::push_deadline_and_patience_settings::push_deadline;
+use crate::push::push_deadline_and_patience_settings::strip_one_line_break;
+use crate::push::push_progress::Patience;
+use crate::push::push_wait_until_done::MAX_PUSH_OUTPUT;
+use crate::push::push_wait_until_done::WAIT_NOTE_PHRASE;
+use crate::push::stop_cause_and_words::PUSH_QUEUED_LINE;
+use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
+use crate::push::stop_cause_and_words::StopReport;
+use crate::push::stop_cause_and_words::StopWindow;
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::grace_remains;
+use crate::push::stop_of_a_push_and_sweep_of_its_locks::settle_locks;
+use crate::push::stop_of_a_push_and_sweep_of_its_locks::sweep_after_exit;
 use std::time::Instant;
 // The flood look's own test reads the size rule, which the wait's module owns.
 use crate::push::push_wait_until_done::is_flood;
@@ -887,7 +900,7 @@ fn the_words_of_a_wait_name_the_program_once() {
         "the line names the program once: {line}"
     );
     // The diagnostic names this program once in its own prefix and tags the wait itself, so no name is printed twice in a row.
-    let diagnostic: String = crate::foundation::diagnostic_log::diagnostic_line(
+    let diagnostic: String = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::diagnostic_line(
         "warn",
         "2026-11-19T00:00:00.000Z",
         "wait_with_clock",

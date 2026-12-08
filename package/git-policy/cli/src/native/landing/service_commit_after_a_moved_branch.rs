@@ -29,16 +29,16 @@ use crate::landing::service_amend_replayed::{
 use crate::landing::service_branch_shows::branch_moved;
 use crate::landing::service_commit_input_notes_and_embedded_commit::Embedded;
 use crate::landing::service_commit_rebuild_ceiling::may_rebuild;
-use crate::landing::service_messages::ClientFailure;
-use crate::landing::service_prepare::{
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_prepare_ready_shapes::{
     NativeInputs,
     Ready,
 };
-use crate::landing::service_replay::{
+use crate::landing::service_replay_the_captured_change::{
     Captured,
     retry_of,
 };
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::transaction::transaction_journal::Base;
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -166,18 +166,20 @@ pub(crate) fn after_a_moved_branch(input: MovedBranch<'_>) -> Result<Captured, T
             ));
         }
         // The change this commit stands for is the tree Git wrote into it, not the private index Git ignored.
-        let captured: String = crate::landing::service_replay::tree_of_commit(
+        let captured: String = crate::landing::service_replay_the_captured_change::tree_of_commit(
             invocation.context,
             invocation.cwd,
             commit,
         )?;
         *amended = Some(amended_fields(invocation, sent, embedded)?);
         unlanded.extend(sent.commit.clone());
-        return Ok(crate::landing::service_replay::retry_of_a_prepared_tree(
-            ready,
-            Vec::new(),
-            captured,
-        ));
+        return Ok(
+            crate::landing::service_replay_the_captured_change::retry_of_a_prepared_tree(
+                ready,
+                Vec::new(),
+                captured,
+            ),
+        );
     }
     // Nobody typed or chose anything, and the commit does not depend on the tip it was made on: Git builds it
     //  again on the new tip (and signs it again), up to the bound.

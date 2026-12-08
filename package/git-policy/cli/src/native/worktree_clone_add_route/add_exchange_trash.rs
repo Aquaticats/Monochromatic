@@ -31,16 +31,20 @@
 //! const bytes = readSmallFile(trash, entry); // one entry's own bytes
 //! ```
 
-use crate::subvolume::fs_beneath::{
-    ObjectId,
+use crate::subvolume::fs_beneath_entries::{
     create_file_at,
-    identity_at,
     make_directory_at,
-    open_directory_at,
-    open_file_at,
     remove_at,
 };
-use crate::worktree::worktree_trash::TrashManifest;
+use crate::subvolume::fs_beneath_identity::{
+    ObjectId,
+    identity_at,
+};
+use crate::subvolume::fs_beneath_open::{
+    open_directory_at,
+    open_file_at,
+};
+use crate::worktree::worktree_trash_manifest::TrashManifest;
 use std::ffi::OsStr;
 use std::io::Write as _;
 use std::path::Path;
@@ -171,7 +175,7 @@ pub(super) fn write_the_manifest_atomically(
     file.sync_all()
         .map_err(|error| return format!("the trash's manifest cannot be flushed ({error})"))?;
     drop(file);
-    crate::subvolume::fs_beneath::rename_at(
+    crate::subvolume::fs_beneath_entries::rename_at(
         trash,
         OsStr::new(MANIFEST_STAGING_NAME),
         trash,

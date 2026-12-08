@@ -27,8 +27,8 @@
 /// which names the tree each valid directory of the index hashes to.
 use crate::index::index_byte_search::first_index_of_byte;
 use crate::index::index_cache_tree::CacheTree;
-use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repo_read_object::name_length;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 
 /// The bytes of the index header:
 /// signature,

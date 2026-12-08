@@ -1,15 +1,20 @@
 //! Controls for added-path worktree completion on disposable worktrees.
 
 use super::*;
+use crate::worktree::worktree_completion_file_inspection::InstallResult;
+use crate::worktree::worktree_completion_file_inspection::WorktreeFileIdentity;
+use crate::worktree::worktree_completion_file_inspection::WorktreeFileState;
+use crate::worktree::worktree_completion_file_inspection::inspect_worktree_file;
+use crate::worktree::worktree_completion_file_inspection::is_conflict_error;
 /// The mode a correction carries,
 ///  which decides whether its copy is recorded at all.
 use crate::candidate::candidate_object::CandidateMode;
 /// The reading that makes the completion records of a pass.
 use crate::commit::commit_worktree_records::selected_worktree_records;
 /// The correction a fix hands its install.
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::InstallChange;
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
 /// The object format a repository names its blobs under.
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// The child that runs a control's body in a process of its own,
 ///  and the program that runs it.
 use crate::testing::child_test_process::{
@@ -32,7 +37,7 @@ use crate::testing::test_support::{
     repository,
 };
 /// The Git context the production runners take.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_completion_file_inspection::{
     identity_of,
     open_nonblocking,
@@ -685,7 +690,7 @@ mod a_commit_reads_each_corrected_copy_once {
             real_git: shim,
             overlay: crate::testing::test_support::isolated_overlay()
                 .into_iter()
-                .chain(crate::repo_read::repo_read_hook::switch_off())
+                .chain(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off())
                 .collect(),
             global_prefix: Vec::new(),
             // What: the folder beside the repository where a Git command's own input file is made.

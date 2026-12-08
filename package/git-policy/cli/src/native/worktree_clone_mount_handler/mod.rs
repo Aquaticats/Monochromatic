@@ -497,6 +497,17 @@ mod root_mode_names_tests;
 #[path = "the_propagation_step_a_control_answers_tests.rs"]
 pub(crate) mod the_propagation_step_a_control_answers_tests;
 
+pub use crate::worktree_clone_mount_handler::handler_mode_argument_refusals::ArgumentRefusal;
+/// The mode grammar,
+/// its refusal and the requests the modes take.
+pub use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::{
+    AdoptRequest,
+    HandlerMode,
+    HolderScanInvocation,
+    MountPathDescendantRequest,
+    RecordCheckoutRequest,
+    WriteBootUnitsRequest,
+};
 /// The administrator's adoption and why it recorded nothing.
 pub use adopt_worktree_parent_mode::AdoptFailure;
 /// The paths one root-owned build serves,
@@ -509,17 +520,6 @@ pub use handler_install_paths::{
     ZEDLET_INSTALL_PATH,
     root_modes_name,
     version_line,
-};
-/// The mode grammar,
-/// its refusal and the requests the modes take.
-pub use handler_mode_arguments::{
-    AdoptRequest,
-    ArgumentRefusal,
-    HandlerMode,
-    HolderScanInvocation,
-    MountPathDescendantRequest,
-    RecordCheckoutRequest,
-    WriteBootUnitsRequest,
 };
 /// The command line,
 /// the two statuses and the refusal a root-mode misuse answers.

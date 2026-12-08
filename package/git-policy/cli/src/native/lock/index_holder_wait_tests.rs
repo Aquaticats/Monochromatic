@@ -23,6 +23,8 @@
 
 use super::*;
 use crate::lock::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::index_lock_looks::look_at_the_index_before_a_merge;
+use crate::lock::index_wait_outcome::IndexWait;
 use crate::lock::stale_ref_lock_killed_git::Helper;
 use crate::testing::test_support::{
     SharedSink,

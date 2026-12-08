@@ -20,11 +20,7 @@ use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-/// The captured output of a Git run,
-/// the run itself,
-/// and the helpers that read a printed path.
 use crate::repo_read::git_metadata::{
-    MetadataOutput,
     path_from_git_bytes,
     read_stopped_text,
     run_metadata_git_without,
@@ -38,6 +34,10 @@ use crate::repo_read::repo_read_layout::{
     git_path,
     read_layout,
 };
+/// The captured output of a Git run,
+/// the run itself,
+/// and the helpers that read a printed path.
+use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.

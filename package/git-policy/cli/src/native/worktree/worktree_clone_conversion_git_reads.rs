@@ -16,11 +16,11 @@
 //! const sizes = parseSizes(output.stdout);
 //! ```
 
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 use std::collections::HashMap;
 use std::ffi::OsString;

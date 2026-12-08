@@ -207,9 +207,10 @@ fn only_a_service_that_greets_answers() {
     );
     let line: String = format!(
         "{}\n",
-        crate::service::service_protocol_encode_messages_to_lines::encode_service(
-            &crate::service::service_protocol::ServiceMessage::Welcome {
-                version: crate::service::service_protocol::PROTOCOL_VERSION,
+        crate::service::service_protocol_encode_service_messages::encode_service(
+            &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                version:
+                    crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                 release: Some(String::from("test"))
             }
         )
@@ -452,9 +453,9 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
         };
         let line: String = format!(
             "{}\n",
-            crate::service::service_protocol_encode_messages_to_lines::encode_service(
-                &crate::service::service_protocol::ServiceMessage::Welcome {
-                    version: crate::service::service_protocol::PROTOCOL_VERSION,
+            crate::service::service_protocol_encode_service_messages::encode_service(
+                &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                     release: Some(String::from("test")),
                 }
             )
@@ -468,7 +469,7 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
         }
     });
     let server: ServerToStart = ServerToStart {
-        address: crate::service::service_server::Bind::Path(socket.clone()),
+        address: crate::service::service_server_socket_binding::Bind::Path(socket.clone()),
         directory: root.clone(),
         runtime_dir: root.clone(),
         instance: String::from("3f9a"),
@@ -556,7 +557,7 @@ fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
     )
     .expect("the stand-in runs");
     let server: ServerToStart = ServerToStart {
-        address: crate::service::service_server::Bind::Path(socket.clone()),
+        address: crate::service::service_server_socket_binding::Bind::Path(socket.clone()),
         directory: root.clone(),
         runtime_dir: root.clone(),
         instance: String::from("3f9a"),
@@ -574,8 +575,8 @@ fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
     // const asked = () => { thread(() => { sleep(300); listen(socket); }); return undefined; };
     // ```
     let late_socket: PathBuf = socket.clone();
-    let mut asked: Box<dyn FnMut(&Path, &ServerToStart) -> std::io::Result<Option<i32>>> =
-        Box::new(move |_program, _server| {
+    let mut asked: Box<dyn FnMut(&Path, &ServerToStart) -> std::io::Result<Option<i32>>> = Box::new(
+        move |_program, _server| {
             let scope_socket: PathBuf = late_socket.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(Duration::from_millis(300));
@@ -585,9 +586,9 @@ fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
                 };
                 let line: String = format!(
                     "{}\n",
-                    crate::service::service_protocol_encode_messages_to_lines::encode_service(
-                        &crate::service::service_protocol::ServiceMessage::Welcome {
-                            version: crate::service::service_protocol::PROTOCOL_VERSION,
+                    crate::service::service_protocol_encode_service_messages::encode_service(
+                        &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                            version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                             release: Some(String::from("test")),
                         }
                     )
@@ -601,7 +602,8 @@ fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
                 }
             });
             return Ok(None);
-        });
+        },
+    );
     let attempt: StartAttempt = start_seamed(&server, A_CONTROLS_OWN_WAIT, asked.as_mut());
     assert_eq!(
         attempt,

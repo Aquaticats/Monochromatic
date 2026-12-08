@@ -32,7 +32,7 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_trash_set_aside::Trash;
 use std::path::{

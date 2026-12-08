@@ -44,11 +44,7 @@ use super::add_capture_store::{
     marker_is_ours,
     publish_marker,
 };
-use super::add_exchange::{
-    PreparedExchange,
-    exchange_the_git_entry,
-    prepare_the_exchange,
-};
+use super::add_exchange::exchange_the_git_entry;
 use super::add_fill_check::check_the_result;
 use super::add_fill_leave_outs::{
     leave_out_the_clone,
@@ -66,36 +62,18 @@ use super::add_index::{
     published_stands,
     write_the_private_index,
 };
-use crate::foundation::private_storage::read_regular_file;
-use crate::subvolume::fs_beneath::{
-    entry_metadata_at,
-    open_root,
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::subvolume::fs_beneath_entries::entry_metadata_at;
+use crate::subvolume::fs_beneath_open::open_root;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
+use crate::worktree::worktree_trash_manifest::TrashManifest;
+use crate::worktree_clone_add_route::add_exchange_preparation::{
+    PreparedExchange,
+    prepare_the_exchange,
 };
-use crate::worktree::worktree_trash::{
-    PendingTrash,
-    TrashManifest,
-};
+use crate::worktree_clone_add_route::add_fill_input_and_result::FillInput;
+use crate::worktree_clone_add_route::add_fill_input_and_result::Filled;
 use std::ffi::OsStr;
-
-/// What:
-///  Everything one fill reads.
-/// Why:
-///  The steps behind this file read the same value,
-///  so the fill's caller names
-///  each fact once.
-pub use super::add_fill_input_and_result::FillInput;
-
-/// What:
-///  What a filled clone hands back.
-/// Why:
-///  The trash the leave-out made is the disposal's work,
-///  and the add hands it
-///  over after the fill.
-pub use super::add_fill_input_and_result::Filled;
-
-/// The trash a filled clone holds,
-/// for the resume that finds the exchange already done.
-pub use super::add_fill_leave_outs::the_trash_of_a_filled_clone;
 
 /// What:
 ///  Prove the mounted clone,
@@ -132,7 +110,7 @@ pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
             prove_the_clone(input.capture, input.clone_root)?;
             input.stops.after("proof");
             publish_marker(
-                &crate::subvolume::fs_beneath::open_root(input.home).map_err(|error| {
+                &crate::subvolume::fs_beneath_open::open_root(input.home).map_err(|error| {
                     return format!(
                         "the record home {} cannot be opened ({error})",
                         input.home.display()

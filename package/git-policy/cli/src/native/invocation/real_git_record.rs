@@ -370,7 +370,7 @@ fn git_dir_at(worktree: &Path) -> Option<PathBuf> {
     // A pointer file is read as a plain one, never past the bound a `.git` file is read with.
     let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
         name.as_path(),
-        crate::worktree::worktree_convert_inspection::GIT_FILE_LIMIT,
+        crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT,
     )
     .ok()?;
     return crate::foundation::git_directory_of_a_pointer_file::directory_named_by(

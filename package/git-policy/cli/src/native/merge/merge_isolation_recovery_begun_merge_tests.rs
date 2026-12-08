@@ -33,10 +33,13 @@ use super::readings::{
     snapshot,
     the_action_for,
 };
-use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The install of a merge's index entries and files,
 /// which a placement of the merge's own bytes makes.
-use crate::merge::merge_isolation_recovery_steps::install_entries;
+use crate::merge::merge_isolation_recovery_install::install_entries;
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
+use crate::merge::merge_isolation_the_merges_paths_judged::Standing;
 use crate::testing::test_support::{
     git,
     git_text,

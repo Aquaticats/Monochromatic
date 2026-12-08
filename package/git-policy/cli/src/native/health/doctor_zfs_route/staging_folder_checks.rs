@@ -29,7 +29,7 @@ use super::check_outcome::{
     pass,
     unknown,
 };
-use super::handler_checks::{
+use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
     PathFacts,
     PathState,
 };

@@ -13,12 +13,12 @@
 //! const blobs = await loadBlobBatch({ gitPath, cwd, oids, objectDirectory, createError });
 //! ```
 
+use crate::transaction::transaction_git::run_git;
 /// Running real Git.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 /// `HashMap` maps object IDs to bytes,
 /// and `HashSet` answers whether a name was requested already.

@@ -72,13 +72,8 @@ pub(crate) use crate::command::rule_linked_worktree_entry_messages::{
     entry_in_the_way_message,
     untracked_file_message,
 };
-pub use crate::command::rule_linked_worktree_messages::{
-    exemption_notice,
-    ignored_file_message,
-    main_worktree_message,
-    outside_worktree_message,
-    repository_stash_message,
-};
+use crate::command::rule_linked_worktree_messages::main_worktree_message;
+use crate::command::rule_linked_worktree_messages::outside_worktree_message;
 use crate::command::rule_shared_remote::{
     SharedRemoteChange,
     shared_remote_write,
@@ -113,19 +108,7 @@ use std::ffi::OsString;
 /// const LINKED_WORKTREE_REQUIRED_CODE = 'linked-worktree-required';
 /// ```
 pub const LINKED_WORKTREE_REQUIRED_CODE: &str = "linked-worktree-required";
-
-/// What:
-///  The forms the policy guards,
-///  re-exported so a caller keeps naming them from the module that decides.
-/// Why:
-///   Every caller outside this folder spells `crate::command::rule_linked_worktree::GuardedCommand`,
-///  and the set moved into `the_guarded_commands.rs` so the rejection texts could stop using this file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type { GuardedCommand } from './the_guarded_commands.ts';
-/// ```
-pub use crate::command::the_guarded_commands::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 
 /// What:
 ///  The forms the wrapper records and never refuses.
@@ -264,11 +247,6 @@ pub fn dirty_question(
         _ => return Some(DirtyQuestion::Worktree(DirtyScope::Tracked)),
     }
 }
-
-pub use crate::command::rule_linked_worktree_target_tree::{
-    TargetTree,
-    target_tree,
-};
 
 /// What:
 ///  Turn one classifier reading into a decision.

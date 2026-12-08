@@ -10,13 +10,13 @@ use crate::index::index_full::{
     SKIP_WORKTREE,
 };
 use crate::repo_read::repo_read_index::IndexEntry;
-use crate::subvolume::subvolume_index::{
+use crate::subvolume::subvolume_index_files::fields_of;
+use crate::subvolume::subvolume_index_rewrite_contract::{
     StatFields,
     StoredStat,
 };
-use crate::subvolume::subvolume_index_files::fields_of;
-use crate::worktree::worktree_clean::StatEntry;
 use crate::worktree::worktree_clean_stat_verdicts::ASSUME_VALID;
+use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_ladder_test_support::tracked;
 use std::path::PathBuf;
 
@@ -72,7 +72,12 @@ struct World {
 }
 
 /// The recorded stat data of `path` below `root`.
-fn recorded(path: &std::path::Path) -> (crate::subvolume::subvolume_index::StoredStat, StatFields) {
+fn recorded(
+    path: &std::path::Path
+) -> (
+    crate::subvolume::subvolume_index_rewrite_contract::StoredStat,
+    StatFields,
+) {
     let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).expect("the fixture's file");
     let fields: StatFields = fields_of(&metadata);
     let stored: StoredStat = StoredStat {

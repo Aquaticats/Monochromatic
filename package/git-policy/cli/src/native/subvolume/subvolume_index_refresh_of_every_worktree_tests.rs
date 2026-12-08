@@ -98,7 +98,7 @@ fn an_index_rewrite_reported_as_never_started_does_not_run_afterwards() {
             let_threads_start_again().expect("the process limit rises again");
             let after_the_queue: Result<
                 Result<(), BlockingJobError>,
-                crate::foundation::lazy_runtime::RuntimeError,
+                crate::foundation::what_a_built_runtime_is::RuntimeError,
             > = crate::foundation::lazy_runtime::run_on_runtime(async {
                 return crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                     || (),

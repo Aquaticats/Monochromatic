@@ -94,11 +94,6 @@ pub(super) fn read_at(
     return Some(buffer);
 }
 
-pub use crate::repo_read::applying_a_git_delta::{
-    BaseByName,
-    apply_delta,
-};
-
 impl Pack {
     /// Open the pack whose index is at `index_path` (the pack is the same name ending `.pack`);
     /// `None` unless the index

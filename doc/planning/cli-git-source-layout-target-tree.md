@@ -7609,6 +7609,150 @@ which no module can carry.
 A round makes it read the new file once that file has merged;
 until then its line for round 7 cannot read a moved tree as done.
 
+### Round 7: what the index of a target folder opens with, and what becomes of an old index's top doc
+
+Decided by the coordinating session at 2026-12-08T00:33:28-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A dry run of the tool that moves folders over every source folder of `main` showed that it refuses the index of a folder
+whose files go to several target folders,
+which the files of 24 of the 79 old index files do.
+A module of the tool splits such an index into one index for each target folder,
+and a read-only round that measured the 79 left two questions.
+
+The first line of a new index's top doc is one plain sentence that says what the target folder holds.
+The tool reads it from the file that names each folder's group,
+`package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`,
+so the content is data before anything moves.
+A round adds that sentence for every target folder:
+it copies the sentence the section "Inside each crate" of this page or `new_target_folders` of the planning data gives,
+and writes one for each folder neither gives,
+13 of the 125 that round counted.
+The sentences a round writes are listed for the owner's veto.
+The round ranked this first of four;
+an index with no sentence,
+the old folder's paragraph copied into every target,
+and a refusal for each such folder were the others.
+
+An old index's `What:` and `Why:` paragraph is carried into no new index,
+because it speaks of a folder that no longer stands,
+and copied into each target it would be false in each.
+The pseudocode fence every index ends its top doc with is carried,
+with the folder's name rewritten.
+No sentence of an old index is lost:
+the tool appends each paragraph it replaces,
+under the old folder's path and the commit of the move,
+to one page of the package's documents,
+`package/git-policy/cli/doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md`.
+
+Left as it is,
+and stated:
+`native/invocation/typed_network_command_relay/mod.rs` is the one old index that holds release code,
+with fourteen lines of the file allow-list for it;
+its folder's files go to one target folder,
+so it moves whole,
+and whether its code leaves the index is a change of its own.
+
+### Round 7: two placements of test files the records named no place for
+
+Decided by the coordinating session at 2026-12-08T00:45:21-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A dry run of the tool that moves folders over every source folder of `main`,
+taken again by a read-only round on 2026-12-08,
+sorted what the tool refuses for want of a placement.
+Three briefs take it:
+the tool finds a subject for every test module the way the tree names it
+(the files of the built program's two test targets,
+and the test modules a folder's index declares);
+five files the move of the `policy/` folder left with no row get theirs,
+and sixteen planning rows whose file is gone leave the placements for a list of their own,
+each with the commit that shows why;
+and the source guards get one target folder.
+The round left two choices to the session.
+
+- The source guards' folder,
+  `native/source_guard`,
+  goes whole to one target folder of the program named `checking_the_source_tree_against_the_rules`.
+  The round ranked that name first of three:
+  it says what the folder's files do in the words the plan's own names use,
+  where the other two named a kind of file or needed the word "ledger" explained.
+- `native/candidate/candidate_consumer_tests.rs` goes to `scanning_those_bytes_for_forbidden_strings`,
+  beside the findings it checks.
+  Its folder's other files go to two target folders,
+  and no record named one for it;
+  the round ranked a folder of its own last,
+  as a name and two rows for one file.
+
+### The lifts do not wait for the move of every folder
+
+Decided by the coordinating session at 2026-12-08T00:58:22-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open,
+after the owner asked again whether the work can run more in parallel.
+
+The section "Next" puts the lifts,
+its items 10 and 11,
+after the move of every folder and after the folder lists and links,
+its items 7 and 9.
+The briefs written for the lifts on 2026-12-07 wait for both.
+No recorded failure stands behind that order.
+Its reason was that a library's folders stand together under one folder after the move,
+so that a lift moves one folder.
+A file that is lifted leaves the crate for its package,
+so moving it inside the crate first writes it twice,
+against this section's own rule that a file is written once,
+on its final path.
+
+Measured on `main` at `b5cac9d983`,
+through the placing of the command that says whether the split is finished and the data of `split:loops`:
+
+- no loop between files holds a file of any of the five lifted libraries;
+- `disposable-test-folders` is 37 files,
+  names the program from no file outside a test,
+  and names it in 8 paths of two sidecars;
+- `dependent-version-bump-check` is 31 files,
+  names the program from no file outside a test,
+  and in 4 paths of three test files;
+  5 files outside it use it;
+- `parallel-work-within-a-budget` is 54 files with 7 such paths outside tests and 14 in test files,
+  used from 176 files;
+- `fix-packages-after-copying-a-folder` is 49 files with 38 and 59,
+  used from 78 files;
+- `starting-and-watching-programs` is 108 files with 56 and 141,
+  used from 136 files.
+
+So what a lift waits for is its own library's count of paths that name the program,
+which the rounds on round 5's rest close,
+and the test-folders library,
+which every other library takes for its tests.
+It waits for nothing of the move.
+The test-folders library is lifted first,
+from the files where they stand,
+by their rows;
+then each of the four in the owner's order as its count reaches nothing.
+A lift rewrites paths in the files that use the library,
+so each merges alone among the rounds that change the crate's Rust,
+and the move of every folder,
+which a tool makes,
+is run over whatever stands when its turn comes.
+
+What this does not change:
+the thirteen rounds stay the definition of the split;
+round 9's folder lists and links still follow the move;
+and the round on the test waits,
+whose bounded helpers the lifts carry,
+still waits for the lifts that carry them.
+
+Found while measuring,
+and mended:
+the command read a library as lifted as soon as a manifest stood,
+which a round now changes to the library's files having left the crate;
+and 32 written briefs waited for two round names that no written brief carried,
+so they could never have started.
+
 ### Round 9's real size: the folder loop, and the group level the move must create
 
 Decided by the coordinating session at 2026-12-07T22:39:43-05:00,

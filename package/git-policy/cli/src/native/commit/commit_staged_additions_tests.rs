@@ -6,19 +6,19 @@
 //! and what the ignored-path refusal says.
 
 use super::*;
-use crate::commit::commit_index::{
-    IndexSelection,
-    initialize_commit_index,
+use crate::commit::commit_index::initialize_commit_index;
+use crate::commit::commit_index_listings::{
     list_changed_index_paths,
     write_private_tree,
 };
+use crate::commit::commit_index_selection::IndexSelection;
 use crate::commit::commit_named_ignored_files::{
     NAMED_IGNORED_CODE,
     NAMED_IGNORED_CORE_ID,
     named_ignored_files,
     named_ignored_message,
 };
-use crate::commit::commit_selection_staging::SelectionStagingFailure;
+use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
 use crate::commit::private_index_request::CaptureIndexes;
 use crate::testing::test_support::{
     REAL_GIT,

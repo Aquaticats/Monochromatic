@@ -6,15 +6,15 @@
 
 use super::*;
 use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_layout::ObjectFormat;
-use crate::subvolume::subvolume_index::{
+use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::subvolume::subvolume_index::rewrite_index_stat_with;
+use crate::subvolume::subvolume_index_rewrite_contract::{
     AcceptEveryStat,
     IndexOutcome,
     RewriteContext,
     StatLookup,
-    rewrite_index_stat_with,
 };
-use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clean_state::stored_stats;
 
 /// A tree of three paths:
 /// a file,

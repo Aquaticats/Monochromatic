@@ -41,12 +41,7 @@ use crate::invocation::wrapper_controls::{
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
-    FindingEvent,
-    FindingLocation,
-    PolicyEvent,
-    event_blocks,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, FindingLocation, PolicyEvent, event_blocks};
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
@@ -488,8 +483,8 @@ pub fn run_policy_stage(
             } => {
                 events.push(PolicyEvent::EngineFailure {
                     code: EngineFailureCode::ContentUnavailable,
-                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::Chosen(Some(
-                        crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::STOPPED_READ_HINT,
+                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::Chosen(Some(
+                        crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::STOPPED_READ_HINT,
                     )),
                     message,
                     trigger: Some(request.trigger),
@@ -507,7 +502,7 @@ pub fn run_policy_stage(
             } => {
                 events.push(PolicyEvent::EngineFailure {
                     code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                     message,
                     trigger: Some(request.trigger),
                     policy: Some(*policy),
@@ -522,7 +517,7 @@ pub fn run_policy_stage(
             } => {
                 events.push(PolicyEvent::EngineFailure {
                     code,
-                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                     message,
                     // `Some(x)` is the "present" case of `Option`.
                     trigger: Some(request.trigger),
@@ -541,7 +536,7 @@ pub fn run_policy_stage(
         for note in notes {
             events.push(PolicyEvent::EngineFailure {
                 code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::Chosen(note.hint),
+                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::Chosen(note.hint),
                 message: note.message,
                 trigger: Some(request.trigger),
                 policy: Some(*policy),

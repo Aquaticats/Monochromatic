@@ -1925,6 +1925,6 @@ pub mod worktree_process_mount_namespace;
 /// which keeps a landed worktree.
 /// The answers one read of a process gives,
 /// and the words a person reads about the process that keeps a worktree.
-pub(crate) mod worktree_process_inside_answers;
+pub mod worktree_process_inside_answers;
 
 pub mod worktree_process_inside;

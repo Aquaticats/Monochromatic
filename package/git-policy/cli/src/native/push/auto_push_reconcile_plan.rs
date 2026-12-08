@@ -29,11 +29,11 @@
 
 /// Where the plain push goes,
 /// as `auto_push_destination` decides it.
-use crate::push::auto_push_destination::Destination;
+use crate::push::auto_push_destination_settings::Destination;
 /// The push's own status and text,
 /// which a reconcile run answers with,
 /// and the failures a run can stop on.
-use crate::push::auto_push_single_flight::{
+use crate::push::one_push_attempt_and_its_failure::{
     PushAttempt,
     SingleFlightError,
 };

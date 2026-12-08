@@ -52,9 +52,7 @@ use crate::foundation::parallel_runner::{
     OrderedWork,
     refuse_lanes_that_do_not_cover_every_item,
 };
-/// Why a run did not finish every item,
-/// and the words a person reads for each reason.
-pub use crate::foundation::what_a_failed_run_says_to_a_person::OrderedRunError;
+use crate::foundation::what_a_failed_run_says_to_a_person::OrderedRunError;
 use std::sync::Arc;
 use std::sync::atomic::{
     AtomicUsize,

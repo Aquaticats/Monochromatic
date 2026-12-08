@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::lfs::lfs_pre_push::failed_message;
-use crate::push::bounded_push::{
+use crate::push::stop_cause_and_words::{
     StopReport,
     StopWindow,
 };
@@ -605,7 +605,7 @@ fn helper_entry() {
     let mut variables: Vec<(&str, &str)> = vec![("XDG_STATE_HOME", state.as_str())];
     if mode.to_string_lossy() == "stall" {
         variables.push((
-            crate::push::bounded_push::PUSH_DEADLINE_VARIABLE,
+            crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE,
             STALL_SECONDS,
         ));
     }
@@ -1715,9 +1715,9 @@ fn an_upload_that_keeps_printing_past_the_cap_is_stopped_by_the_flood_look() {
 fn connected_report(carried: u64) -> StopReport {
     return StopReport {
         window: StopWindow::Connected,
-        limit: crate::push::bounded_push::connected_window(&[]),
+        limit: crate::push::push_deadline_and_patience_settings::connected_window(&[]),
         moved: 0,
-        elapsed: crate::push::bounded_push::connected_window(&[]),
+        elapsed: crate::push::push_deadline_and_patience_settings::connected_window(&[]),
         carried,
         minimum: crate::push::push_minimum_rate::DEFAULT_PUSH_MINIMUM_RATE_BYTES,
     };

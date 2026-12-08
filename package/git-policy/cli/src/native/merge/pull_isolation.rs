@@ -63,27 +63,23 @@ use crate::merge::pull_isolation_options::{
     PullPlan,
     plan_pull,
 };
+use crate::merge::pull_untracked_paths_in_the_way::keep_the_untracked_paths_in_the_way;
 /// The untracked files the fetch's branch move would overwrite,
 /// kept before the failure is worded,
 /// and the words that name every copy.
-use crate::merge::pull_untracked_paths_in_the_way::{
-    UntrackedInTheWay,
-    keep_the_untracked_paths_in_the_way,
-    recovery_words,
-};
+use crate::merge::pull_untracked_paths_in_the_way_kept::UntrackedInTheWay;
+use crate::merge::pull_untracked_paths_in_the_way_words::recovery_words;
 /// Running real Git for the queries.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };
 /// The repository shape of the invocation.
 use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree_copying::worktree_copy_forward::run_wrapper_own_git;
 /// Running real Git as a child that owns the terminal,
 /// for the fetch.
-use crate::worktree_copying::worktree_copy_forward::{
-    ForwardedRun,
-    run_wrapper_own_git,
-};
+use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// Standard error for the pull's own warning.

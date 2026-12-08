@@ -40,10 +40,8 @@ use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wra
     PolicyId,
     Severity,
 };
-use crate::repo_read::repository_facts::{
-    RepositoryFacts,
-    git_facts,
-};
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::repo_read::repository_location::RepositoryLocation;
 use crate::testing::test_support::{
     REAL_GIT,

@@ -27,20 +27,11 @@ use super::staging_folder_name::{
     staging_temporary_name,
 };
 use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::staged_folder_error::StagedFolderRefusal;
+use crate::worktree_clone_unmount::staged_folder_record_text::MAXIMUM_RECORD_BYTES;
+use crate::worktree_clone_unmount::staged_folder_record_text::StagedFolderRecord;
 use std::ffi::OsString;
 use std::io::Write;
-
-pub use super::staged_folder_error::StagedFolderRefusal;
-
-/// The record's fields and the one JSON object it is written as.
-pub use super::staged_folder_record_text::{
-    MAXIMUM_HANDLE_BYTES,
-    MAXIMUM_RECORD_BYTES,
-    RECORD_KIND,
-    RECORD_VERSION,
-    StagedFolderRecord,
-    record_from_text,
-};
 
 /// The names a record is written under.
 fn names(guid: DatasetGuid) -> (OsString, OsString) {
@@ -74,16 +65,16 @@ pub fn write_record(
     record: &StagedFolderRecord,
 ) -> Result<(), StagedFolderRefusal> {
     let (temporary, final_name): (OsString, OsString) = names(record.guid);
-    let _stale = crate::subvolume::fs_beneath::remove_at(cache, temporary.as_os_str(), false);
+    let _stale =
+        crate::subvolume::fs_beneath_entries::remove_at(cache, temporary.as_os_str(), false);
     let mut file: std::fs::File =
-        crate::subvolume::fs_beneath::create_file_at(cache, temporary.as_os_str(), 0o644).map_err(
-            |error| {
-                return StagedFolderRefusal::Unreadable {
-                    path: temporary.to_string_lossy().to_string(),
-                    reason: error.to_string(),
-                };
-            },
-        )?;
+        crate::subvolume::fs_beneath_entries::create_file_at(cache, temporary.as_os_str(), 0o644)
+            .map_err(|error| {
+            return StagedFolderRefusal::Unreadable {
+                path: temporary.to_string_lossy().to_string(),
+                reason: error.to_string(),
+            };
+        })?;
     file.write_all(record.encode().as_bytes())
         .map_err(|error| {
             return StagedFolderRefusal::Unreadable {
@@ -98,7 +89,7 @@ pub fn write_record(
         };
     })?;
     drop(file);
-    crate::subvolume::fs_beneath::rename_at(
+    crate::subvolume::fs_beneath_entries::rename_at(
         cache,
         temporary.as_os_str(),
         cache,
@@ -137,7 +128,7 @@ pub fn read_record_text(
 ) -> Result<Option<String>, StagedFolderRefusal> {
     let name: OsString = OsString::from(staging_record_name(guid));
     let file: std::fs::File =
-        match crate::subvolume::fs_beneath::open_file_at(cache, name.as_os_str()) {
+        match crate::subvolume::fs_beneath_open::open_file_at(cache, name.as_os_str()) {
             Ok(file) => file,
             Err(error) if error.raw_os_error() == Some(libc::ENOENT) => return Ok(None),
             Err(error) => {

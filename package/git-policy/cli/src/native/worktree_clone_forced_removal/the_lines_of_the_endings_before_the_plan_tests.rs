@@ -29,10 +29,8 @@
 use super::AnEndingBeforeThePlan;
 use super::the_lines_of_the_endings_before_the_plan;
 use crate::foundation::the_holders_a_forced_removal_hands_over::AHeldMount;
-use crate::service::journald_native::{
-    CLIENT_IDENTIFIER,
-    TEST_SOCKET_VARIABLE,
-};
+use crate::service::journald_native::CLIENT_IDENTIFIER;
+use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
 use crate::testing::a_journal_socket_of_a_control::{
     THE_PROTOCOLS_OWN_FIELDS,
     a_socket_name,

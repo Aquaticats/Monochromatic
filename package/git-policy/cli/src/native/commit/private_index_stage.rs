@@ -23,12 +23,8 @@
 
 use crate::candidate::candidate_object::CandidateMode;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::Correction;
-use crate::transaction::transaction_git::{
-    GitContext,
-    GitOutput,
-    GitRequest,
-    run_git,
-};
+use crate::transaction::transaction_git_request_and_reply_types::{GitContext, GitOutput, GitRequest};
+use crate::transaction::transaction_git::run_git;
 use std::path::{
     Path,
     PathBuf,

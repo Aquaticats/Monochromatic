@@ -23,10 +23,6 @@
 //! const receipt = receiptOf(context, verified, request, 'done', mount, undefined, undefined);
 //! ```
 
-use super::sweep_attach_step::{
-    AttachStepOutcome,
-    VERIFY_STEP,
-};
 use super::sweep_clone_check::VerifiedClone;
 use super::sweep_turn_context_and_outcome::{
     CloneOutcome,
@@ -34,14 +30,18 @@ use super::sweep_turn_context_and_outcome::{
     SweepContext,
 };
 use crate::foundation::diagnostic_log::debug;
-use crate::start_probe::first_attach_record::{
-    FirstAttachClaim,
+use crate::start_probe::first_attach_record::FirstAttachClaim;
+use crate::start_probe::first_attach_record_text::{
     FirstAttachOutcome,
     NONE as FIRST_ATTACH_NONE,
 };
 use crate::worktree_clone_mount::{
     MountIdentity,
     mount_facts_of,
+};
+use crate::worktree_clone_mount_handler::sweep_attach_step_answers::{
+    AttachStepOutcome,
+    VERIFY_STEP,
 };
 use crate::worktree_clone_mount_protocol::{
     CloneMountReceipt,

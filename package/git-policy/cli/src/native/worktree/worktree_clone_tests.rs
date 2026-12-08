@@ -10,9 +10,9 @@
 
 use super::*;
 use crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
-use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::subvolume::subvolume_index::StatFields;
+use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::testing::test_support::{
     git,
     git_context,
@@ -20,10 +20,8 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::worktree::worktree_clean::{
-    StatEntry,
-    stored_stats,
-};
+use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
+use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_clone_entries::clone_with;
 use crate::worktree::worktree_clone_entry::{
     Seams,
@@ -466,7 +464,7 @@ fn the_wait_for_the_slices_is_a_step_of_the_record() {
         sliced_handles(&source, destination.as_path(), admin.as_path());
     let mut created: Vec<Created> = Vec::new();
     let common: PathBuf = repo.join(".git");
-    crate::worktree::add_timing::begin(common.clone(), true);
+    crate::worktree::add_timing_steps::begin(common.clone(), true);
     clone_in_slices::<(), ()>(
         &source,
         entries,
@@ -510,7 +508,7 @@ fn the_record_names_the_slices_the_run_was_split_into() {
         sliced_handles(&source, destination.as_path(), admin.as_path());
     let mut created: Vec<Created> = Vec::new();
     let common: PathBuf = repo.join(".git");
-    crate::worktree::add_timing::begin(common.clone(), true);
+    crate::worktree::add_timing_steps::begin(common.clone(), true);
     clone_in_slices::<(), ()>(
         &source,
         entries,

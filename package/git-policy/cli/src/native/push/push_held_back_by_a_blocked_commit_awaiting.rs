@@ -17,7 +17,7 @@
 //! ```
 
 /// The verdicts the post-commit gates kept.
-use crate::landing::work_item_holding::BlockedVerdict;
+use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 /// The unchanged ancestry question a reconcile asks the same Git,
 /// awaited here.
 use crate::push::auto_push_reconcile_basics_and_limits::{
@@ -31,7 +31,7 @@ use crate::push::auto_push_single_flight::{
     run_query_awaiting,
 };
 /// What a finished query of the queue's Git answered.
-use crate::push::bounded_query::QueryOutput;
+use crate::push::bounded_query_run_of_one_command::QueryOutput;
 /// The decision both faces read,
 /// its parts and the questions that fill them.
 use crate::push::push_held_back_by_a_blocked_commit::{

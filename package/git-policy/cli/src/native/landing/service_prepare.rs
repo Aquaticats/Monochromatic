@@ -35,14 +35,9 @@
 //! ```
 
 use crate::commit::commit_conclusion::events_with_changed_summary;
-use crate::commit::commit_index::{
-    IndexSelection,
-    list_changed_index_paths,
-    list_unmerged_index_paths,
-    prepare_interactive_selection,
-    the_private_index_or_refuse,
-    write_private_tree,
-};
+use crate::commit::commit_index_selection::{IndexSelection, prepare_interactive_selection};
+use crate::commit::commit_index_listings::{list_changed_index_paths, list_unmerged_index_paths, write_private_tree};
+use crate::commit::commit_index::the_private_index_or_refuse;
 use crate::commit::commit_index_named_worktree_entries::StagedNamedFiles;
 use crate::commit::commit_prepare_part_durations::PreparePartClock;
 use crate::commit::commit_transaction::{
@@ -55,22 +50,13 @@ use crate::landing::service_prepare_changes_config_and_pathspec_steps::{
     changes_of,
     normalized,
 };
-pub use crate::landing::service_prepare_changes_config_and_pathspec_steps::{
-    config_needs_native,
-    config_signs,
-};
 use crate::landing::service_prepare_own_git_steps::{
     base_tree_of,
     stage_the_unmerged_files,
 };
 use crate::landing::service_prepare_ready_shapes::ReadyShape;
-pub use crate::landing::service_prepare_ready_shapes::{
-    HandedBackTree,
-    NativeInputs,
-    Prepared,
-    Ready,
-    Scratch,
-};
+use crate::landing::service_prepare_ready_shapes::Prepared;
+use crate::landing::service_prepare_ready_shapes::Ready;
 use crate::landing::service_prepare_selection_refusals::staged_deletion_ending;
 use crate::landing::service_prepare_the_commit_index::{
     IndexBuilt,
@@ -83,22 +69,19 @@ use crate::landing::service_prepare_what_it_reads::{
     read_the_setup,
 };
 use crate::landing::service_pruned::reach_service_phase;
-use crate::landing::service_replay::{
-    Retry,
-    already_committed_result,
-    capture_stamp,
-};
+use crate::landing::service_replay_the_captured_change::{Retry, capture_stamp};
+use crate::landing::service_replay::already_committed_result;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     StageRequest,
     pass_exit_code,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 /// The object format a repository hashes its blobs under.
-use crate::repo_read::repo_read_layout::ObjectFormat;
-use crate::repo_read::repository_facts::RepositoryFacts;
-use crate::service::service_protocol::Change;
-use crate::transaction::transaction_git::GitContext;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::service::service_protocol_messages_and_name_checks::Change;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::{
     AddedPath,
     Conclusion,

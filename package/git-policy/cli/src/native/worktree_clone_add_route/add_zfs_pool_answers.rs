@@ -24,7 +24,7 @@
 //! const failure = theClonesMountpointFailure(facts, container); // string | undefined
 //! ```
 
-use crate::health::doctor_zfs_route::zfs_checks::LEGACY_MOUNTPOINT;
+use crate::health::doctor_zfs_route::zfs_checks_limits::LEGACY_MOUNTPOINT;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
     CloneObjectFacts,
     MOUNTPOINT_PROPERTY,

@@ -22,13 +22,11 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::service::journald_native::{
-    CLIENT_IDENTIFIER,
-    Priority,
-    TEST_SOCKET_VARIABLE,
-    Target,
-    datagram_as,
-};
+use crate::service::journald_native::CLIENT_IDENTIFIER;
+use crate::service::journald_native_socket_target::Target;
+use crate::service::journald_native_the_fields_of_one_entry::datagram_as;
+use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+use crate::service::journald_native_the_words_of_one_entry::Priority;
 use std::os::unix::net::UnixDatagram;
 
 /// Tag used for diagnostics from this module.

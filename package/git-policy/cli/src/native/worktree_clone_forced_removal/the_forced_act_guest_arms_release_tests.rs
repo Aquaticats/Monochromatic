@@ -53,7 +53,7 @@ use crate::worktree_clone_forced_removal::forced_arm_numbers::{
     the_release_wait,
 };
 use crate::worktree_clone_forced_removal::receiver_closure::MountRow;
-use crate::worktree_clone_forced_removal::the_copy_taken_out_of_a_namespace::topmost_at;
+use crate::worktree_clone_forced_removal::the_mount_table_the_act_reads::topmost_at;
 use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
     DatasetDestroyDevice,
     TheDestroyAwaited,

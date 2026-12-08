@@ -23,7 +23,7 @@ use crate::foundation::json_record::{
     quote,
     string_array,
 };
-use crate::service::service_protocol::RELEASE;
+use crate::service::service_protocol_messages_and_name_checks::RELEASE;
 use std::path::PathBuf;
 
 /// How many copy names one audit line lists;

@@ -33,7 +33,7 @@ use crate::foundation::current_step_record::CurrentStepRecord;
 // ```ts
 // import type { GitContext } from '../transaction/transaction_git';
 // ```
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::worktree::worktree_removal_hidden_edits::hidden_edits_beneath;` imports the reading of the tracked files a
 //           mark hides from Git.
 // Why:      An edit no command of Git sees is Git work, and the destroy would delete its bytes.

@@ -1,6 +1,8 @@
 //! Controls for the blob names the content decision compares with.
 
 use super::*;
+use crate::worktree::worktree_clean_content_attribute_sources::SystemAttributes;
+use crate::worktree::worktree_clean_content_attribute_sources::system_attributes_from;
 
 /// A blob is named by its framed bytes:
 /// the empty blob and a short one have the names Git gives them.

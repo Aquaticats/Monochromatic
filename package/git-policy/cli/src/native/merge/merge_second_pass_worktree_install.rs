@@ -14,13 +14,13 @@
 //! await install(runner, merged, oids); // update-index, then checkout-index, or the stages back
 //! ```
 
-use crate::merge::merge_second_pass::{
-    Conflict,
+use crate::merge::merge_second_pass_conflicts::Conflict;
+use crate::merge::merge_second_pass_git_runner::{
     GitReply,
     GitRunner,
-    Merged,
-    resolved_record,
 };
+use crate::merge::merge_second_pass_objects::resolved_record;
+use crate::merge::merge_second_pass_verdicts::Merged;
 
 /// The stages in the order `update-index --index-info` takes them back.
 const STAGE_NUMBERS: &[u8] = &[1, 2, 3];

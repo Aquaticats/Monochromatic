@@ -91,12 +91,6 @@ use super::delegation_checks_grant_commands::{
     satisfaction,
     unallow_command,
 };
-/// How one permission was met,
-/// and the commands that grant or remove one.
-pub use super::delegation_checks_grant_commands::{
-    allow_command,
-    place_dataset,
-};
 /// The wider grants a person narrows,
 /// and the line that names them.
 use super::delegation_checks_narrowing::{
@@ -104,14 +98,6 @@ use super::delegation_checks_narrowing::{
     each_line_once,
     narrowings,
     scope_detail,
-};
-/// The permissions the design requires,
-/// forbids and names the place of.
-pub use super::delegation_checks_permissions::{
-    FORBIDDEN_PERMISSIONS,
-    GrantPlace,
-    REQUIRED_GRANTS,
-    RequiredGrant,
 };
 /// The grants the kernel's reply became,
 /// and the tests that read one.
@@ -121,6 +107,11 @@ use super::delegation_reply::{
     grants_the_account,
     names_a_set,
 };
+use crate::health::doctor_zfs_route::delegation_checks_grant_commands::allow_command;
+use crate::health::doctor_zfs_route::delegation_checks_grant_commands::place_dataset;
+use crate::health::doctor_zfs_route::delegation_checks_permissions::FORBIDDEN_PERMISSIONS;
+use crate::health::doctor_zfs_route::delegation_checks_permissions::REQUIRED_GRANTS;
+use crate::health::doctor_zfs_route::delegation_checks_permissions::RequiredGrant;
 /// What:
 ///  Whether the account's effective delegation is the decided one:
 ///  every required permission where and as widely as the design says,

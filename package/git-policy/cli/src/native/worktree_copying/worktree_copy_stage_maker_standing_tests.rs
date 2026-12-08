@@ -12,10 +12,8 @@ use crate::testing::test_support::{
     remove,
 };
 use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
-use crate::worktree_copying::worktree_copy_stage_claim::{
-    StageClaim,
-    claim_stage_for_add_as,
-};
+use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::worktree_copying::worktree_copy_stage_maker_record::maker_record_beside_claim;
 use std::path::{
     Path,

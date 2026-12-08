@@ -20,13 +20,15 @@
 //! ```
 
 use super::{
-    CHECKOUT_KEY,
-    DATASET_KEY,
     ProbeCheckout,
-    START_PROBE_KEY,
     checkout_path,
     read_configuration,
     source_name,
+};
+use crate::start_probe::probe_configuration_refusal::{
+    CHECKOUT_KEY,
+    DATASET_KEY,
+    START_PROBE_KEY,
 };
 use crate::start_probe::probe_configuration_refusal::{
     CheckoutRefusal,

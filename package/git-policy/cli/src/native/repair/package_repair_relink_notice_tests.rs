@@ -16,13 +16,13 @@
 //! ```
 
 use super::*;
-use crate::landing::work_item::{
-    WorkItem,
-    WorkKind,
-};
-use crate::repair::package_repair_relink::{
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
+use crate::repair::package_repair_relink_record::{
     RELINK_REFERENCE,
     SearchPathOfTheAdd,
+};
+use crate::repair::package_repair_relink_work_item::{
     item_of,
     object_name_of,
 };
@@ -577,8 +577,11 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("relink-notice-named-pipe");
     let directory: PathBuf = root.join(NOTICE_DIRECTORY);
     std::fs::create_dir_all(directory.as_path()).expect("the notice folder");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(directory.join("notice").as_path(), 0o600)
-        .expect("a named pipe where a notice goes");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
+        directory.join("notice").as_path(),
+        0o600,
+    )
+    .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
     let answered = crate::testing::test_support::finished_within(move || {
         return take_notices(inside.as_path()).len();

@@ -53,10 +53,10 @@ fn the_private_copy_has_a_directory_of_its_own_beside_the_live_index() {
     let root: PathBuf = fixture("index-reset-publish-copy-directory");
     let live: PathBuf = root.join("index");
     std::fs::write(&live, b"live").expect("live");
-    let lock = crate::landing::service_index_lock::try_acquire(live.as_path(), 7)
+    let lock = crate::landing::service_index_lock_without_a_wait::try_acquire(live.as_path(), 7)
         .expect("the lock is free");
-    let first = crate::landing::service_land_follow::PrivateCopy::make(&lock, 7).expect("a copy");
-    let second = crate::landing::service_land_follow::PrivateCopy::make(&lock, 7)
+    let first = crate::landing::service_land_copy::PrivateCopy::make(&lock, 7).expect("a copy");
+    let second = crate::landing::service_land_copy::PrivateCopy::make(&lock, 7)
         .expect("another copy of the same batch");
     assert_eq!(first.directory().parent(), Some(root.as_path()));
     assert_ne!(first.directory(), second.directory());

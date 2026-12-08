@@ -20,11 +20,9 @@
 //! const seams: FoldSeams = { beforeTake: () => {}, beforePutBack: () => {} };
 //! ```
 
-use crate::subvolume::fs_beneath::{
-    entry_metadata_at,
-    handle_path,
-    open_directory_at,
-};
+use crate::subvolume::fs_beneath_entries::entry_metadata_at;
+use crate::subvolume::fs_beneath_names::handle_path;
+use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::worktree::worktree_trash_manifest::TrashManifest;
 use std::ffi::{
     OsStr,

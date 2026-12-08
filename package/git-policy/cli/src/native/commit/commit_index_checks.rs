@@ -41,7 +41,7 @@ use crate::commit::private_index_request::{
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  and the failure a carried addition reports.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

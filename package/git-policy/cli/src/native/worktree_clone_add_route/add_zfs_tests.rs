@@ -11,10 +11,8 @@
 //! so a reader checks each of those in a file that adds one.
 
 use super::{
-    ObjectIdentity,
     guid_of,
     refuse_any_element,
-    the_clones_mountpoint_failure,
 };
 use crate::source_guard::{
     HoldingLine,
@@ -24,6 +22,10 @@ use crate::source_guard::{
     lines_holding_one_of,
     lines_no_entry_excuses,
     release_sources_under,
+};
+use crate::worktree_clone_add_route::add_zfs_pool_answers::{
+    ObjectIdentity,
+    the_clones_mountpoint_failure,
 };
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
     CloneObjectFacts,

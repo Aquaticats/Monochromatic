@@ -22,7 +22,7 @@ use crate::config::config_schema::CliGitConfig;
 use crate::invocation::wrapper_controls::Controls;
 /// The transaction Git wrapper,
 ///  whose context a commit runs in.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 

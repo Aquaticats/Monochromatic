@@ -26,7 +26,7 @@
 //! const report = aroundRemovalReport('/repo/wt', left); // and the refusal, the sweep's line, the add's line
 //! ```
 
-use crate::subvolume::subvolume_remove_walk::Boundary;
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::worktree::shell_quote::shell_quote;
 use crate::worktree::worktree_removal_only_deletions::Reported;
 use std::path::Path;

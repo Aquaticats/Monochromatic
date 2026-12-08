@@ -27,7 +27,7 @@ use super::sweep_configuration::{
 };
 use super::sweep_configuration_refusal::ConfigurationRefusal;
 use crate::zfs_mounted_dataset::mounted_dataset_refusal::MountedDatasetRefusal;
-use crate::zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::{
+use crate::zfs_mounted_dataset::the_dataset_names_the_design_fixes::{
     DESIGN_CHECKOUT_DATASET_NAME,
     DESIGN_CONTAINER_DATASET_NAME,
 };

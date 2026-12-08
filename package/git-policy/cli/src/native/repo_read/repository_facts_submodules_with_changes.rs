@@ -143,7 +143,7 @@ fn tracked_changes_in(
     ] {
         arguments.push(OsString::from(token));
     }
-    let answer: crate::repo_read::git_metadata::MetadataOutput =
+    let answer: crate::repo_read::the_output_a_captured_query_gives::MetadataOutput =
         facts.query(arguments, "a submodule's own status")?;
     if !answer.success {
         return Err(format!(
@@ -190,7 +190,7 @@ pub(super) fn submodule_recursion_is_on(facts: &mut GitFacts) -> Result<bool, St
     ] {
         arguments.push(OsString::from(token));
     }
-    let answer: crate::repo_read::git_metadata::MetadataOutput =
+    let answer: crate::repo_read::the_output_a_captured_query_gives::MetadataOutput =
         facts.query(arguments, "the submodule recursion of the configuration")?;
     if answer.code == Some(1) {
         return Ok(false);

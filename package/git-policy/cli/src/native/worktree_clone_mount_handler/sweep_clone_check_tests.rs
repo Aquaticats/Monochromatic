@@ -11,12 +11,12 @@
 //! ```
 
 use super::{
-    CloneRefusal,
-    LEGACY_MOUNTPOINT,
     VerifiedClone,
     slot_of,
     verify,
 };
+use crate::worktree_clone_mount_handler::sweep_clone_property_values::LEGACY_MOUNTPOINT;
+use crate::worktree_clone_mount_handler::sweep_clone_refusals::CloneRefusal;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
     CloneObjectFacts,
     DEVICES_PROPERTY,

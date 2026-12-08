@@ -12,7 +12,7 @@
 //! ```
 
 /// The reader under test.
-use git_policy_cli::service::systemd_dbus::{
+use git_policy_cli::service::systemd_dbus_wire_format::{
     Reply,
     decode_reply,
 };

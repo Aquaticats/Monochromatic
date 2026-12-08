@@ -24,12 +24,10 @@
 //! const { stream, version } = await reach(config, notices, announced, trace, serviceSeen);
 //! ```
 
-use crate::commit::commit_timing::ReachTrace;
-use crate::landing::service_messages::{
-    ClientFailure,
-    starting_notice,
-};
-use crate::landing::service_messages_of_a_start_the_manager_did_not_finish::{
+use crate::commit::commit_reach_trace::ReachTrace;
+use crate::landing::service_messages_of_a_wait_for_the_service::starting_notice;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::{
     ManagerLastWords,
     RequestedStart,
 };
@@ -45,7 +43,7 @@ use crate::service::service_client_settings_and_watches::{
     ManagerAnswer,
     START_NOTICE_GRACE,
 };
-use crate::service::service_protocol::ServiceMessage;
+use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
 use std::io::{
     BufReader,
     Write,
@@ -296,7 +294,8 @@ pub(crate) fn reach(
         // ```
         if !*announced && started.elapsed() >= START_NOTICE_GRACE {
             *announced = true;
-            let address: String = crate::service::service_server::address_text(&config.address);
+            let address: String =
+                crate::service::service_server_socket_binding::address_text(&config.address);
             let who: String = match (&config.start_watch, last_answer.as_ref()) {
                 (None, _) => String::from("and no service manager can be asked to start it"),
                 (Some(watch), Some(ManagerAnswer::State(state))) => {
@@ -410,7 +409,7 @@ fn nothing_answered(
         };
     }
     return ClientFailure::NothingAnswered {
-        address: crate::service::service_server::address_text(&config.address),
+        address: crate::service::service_server_socket_binding::address_text(&config.address),
         waited,
     };
 }

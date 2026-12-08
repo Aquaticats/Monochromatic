@@ -18,7 +18,7 @@
 //! const answer = theGitdirARegistrationNames(path); // { kind: 'named', path } | { kind: 'no-file' } | { kind: 'unreadable', why }
 //! ```
 
-use crate::foundation::private_storage::ReadRefusal;
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
     Path,
@@ -75,18 +75,19 @@ pub(crate) enum ARegistrationsGitdir {
 /// ```
 pub(crate) fn the_gitdir_a_registration_names(registration: &Path) -> ARegistrationsGitdir {
     let file: PathBuf = registration.join("gitdir");
-    let bytes: Vec<u8> = match crate::foundation::private_storage::read_regular_file(
-        file.as_path(),
-        GITDIR_RECORD_LIMIT,
-    ) {
-        Ok(found) => found,
-        Err(ReadRefusal::Missing) => return ARegistrationsGitdir::NoFile,
-        Err(refusal) => {
-            return ARegistrationsGitdir::Unreadable {
-                why: format!("{} cannot be read ({refusal:?})", file.display()),
-            };
-        }
-    };
+    let bytes: Vec<u8> =
+        match crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+            file.as_path(),
+            GITDIR_RECORD_LIMIT,
+        ) {
+            Ok(found) => found,
+            Err(ReadRefusal::Missing) => return ARegistrationsGitdir::NoFile,
+            Err(refusal) => {
+                return ARegistrationsGitdir::Unreadable {
+                    why: format!("{} cannot be read ({refusal:?})", file.display()),
+                };
+            }
+        };
     let line: &[u8] = bytes.strip_suffix(b"\n").unwrap_or(bytes.as_slice());
     let named: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(line));
     return ARegistrationsGitdir::Named(if named.is_absolute() {

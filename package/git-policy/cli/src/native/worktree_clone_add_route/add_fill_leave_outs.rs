@@ -27,17 +27,19 @@
 //! ```
 
 use super::add_fill_input_and_result::FillInput;
-use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_beneath_open::open_root;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_snapshot_placeholders::{
     HandOver,
     remove_snapshot_placeholders,
 };
 use crate::worktree::worktree_trash::{
     Pruned,
-    TRASH_PARENT,
+    prune_snapshot,
+};
+use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     is_trash_name,
-    prune_snapshot,
 };
 use crate::worktree::worktree_trash_own_manifest;
 use std::path::{

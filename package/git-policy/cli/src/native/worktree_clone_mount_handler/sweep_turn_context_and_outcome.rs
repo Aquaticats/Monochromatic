@@ -25,10 +25,10 @@
 //! ```
 
 use super::per_slot_root_claim::SlotClaimDirectory;
-use super::sweep_attach_step::CloneAttachStep;
 use super::sweep_dataset_reader::DatasetReader;
 use super::sweep_first_attach::FirstAttachRecorder;
 use super::sweep_standing_mounts::StandingMounts;
+use crate::worktree_clone_mount_handler::sweep_attach_step_calls::CloneAttachStep;
 use crate::worktree_clone_mount_protocol::ReceiptsFolder;
 use std::path::{
     Path,

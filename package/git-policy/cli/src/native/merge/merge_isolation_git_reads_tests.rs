@@ -61,8 +61,11 @@ fn several_merge_heads_are_left_to_native_git() {
 #[test]
 fn a_fetched_head_that_is_a_named_pipe_goes_to_native_git_at_once() {
     let root: PathBuf = fixture("isolation-fetch-head-named-pipe");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(root.join("FETCH_HEAD").as_path(), 0o600)
-        .expect("a named pipe where a fetched head goes");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
+        root.join("FETCH_HEAD").as_path(),
+        0o600,
+    )
+    .expect("a named pipe where a fetched head goes");
     let inside: PathBuf = root.clone();
     let read = finished_within(move || return read_fetch_head(inside.as_path()));
     let Some(answer) = read else {

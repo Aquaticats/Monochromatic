@@ -31,12 +31,10 @@ use super::support::{
     repository,
     start_fixture_service,
 };
-use git_policy_cli::landing::service_work::work_directory;
-use git_policy_cli::landing::work_item::{
-    WorkItem,
-    WorkKind,
-    enqueue,
-};
+use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
+use git_policy_cli::landing::work_item_enqueue::enqueue;
+use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
+use git_policy_cli::landing::work_item_record::WorkItem;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::Output;
