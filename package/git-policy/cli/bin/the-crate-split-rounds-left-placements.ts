@@ -405,35 +405,39 @@ export function placementsIn(data: PlacementData, tree?: PlacementTree,): Placem
           tree,
           pathUnderSource,
         },);
-      if (subject === undefined)
-        return {};
       /**
-       Where the subject goes.
+       Where the subject goes, and nothing when the sidecar stands on no subject.
        */
-      const placed = placementIn({
-        data,
-        index,
-        pathUnderSource: subject,
-        standing: tree?.standing
-          .get(folderOf({ pathUnderSource: subject, },),),
-      },);
-      if ((placed.row === undefined) || (placed.rule === undefined))
-        return {};
+      const placed = subject === undefined
+        ? {}
+        : placementIn({
+          data,
+          index,
+          pathUnderSource: subject,
+          standing: tree?.standing
+            .get(folderOf({ pathUnderSource: subject, },),),
+        },);
+      if ((subject !== undefined) && (placed.row !== undefined) && (placed.rule !== undefined)) {
+        /**
+         The sidecar's own module and its subject's, which decide the file name the sidecar takes: a sidecar named after
+         its subject carries the subject's new name with `_tests` on it, and one whose name its own `#[path]` line gives
+         keeps that name.
+         */
+        const own = moduleOf({ pathUnderSource, },);
+        const follows = own === `${moduleOf({ pathUnderSource: subject, },)}_tests`;
+        return {
+          row: {
+            crate: placed.row.crate,
+            folder: placed.row.folder,
+            file: follows ? `${placed.row.file}_tests` : own,
+          },
+          rule: 'the sidecar rule, following its subject',
+        };
+      }
       /**
-       The sidecar's own module and its subject's, which decide the file name the sidecar takes: a sidecar named after
-       its subject carries the subject's new name with `_tests` on it, and one whose name its own `#[path]` line gives
-       keeps that name.
+       A sidecar no subject places is placed by the row its own path names, as the mover places it, and a sidecar nothing
+       names has no placement.
        */
-      const own = moduleOf({ pathUnderSource, },);
-      const follows = own === `${moduleOf({ pathUnderSource: subject, },)}_tests`;
-      return {
-        row: {
-          crate: placed.row.crate,
-          folder: placed.row.folder,
-          file: follows ? `${placed.row.file}_tests` : own,
-        },
-        rule: 'the sidecar rule, following its subject',
-      };
     }
     return placementIn({
       data,
