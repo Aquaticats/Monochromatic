@@ -7816,6 +7816,46 @@ so whichever merges second merges `main` first.
 The item of "Next" that has each library shown to stand alone before the next is lifted still holds for a library that uses another;
 this one uses none.
 
+### The repair is handed the program's copy of one file, so the clone is kept
+
+Decided by the coordinating session at 2026-12-08T05:01:25-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The library `fix-packages-after-copying-a-folder` places a cloned tree file by file,
+and for each file it calls the program's `copy_file_exclusive`
+(`worktree_copying/worktree_copy_stage_file_copying.rs`),
+which makes the destination exclusively and clones the file where the file system allows.
+A lifted library cannot call a function of the program.
+This plan's record of that function's move says it stopped,
+names the library's own form of the copy,
+a create-new open,
+a copy and a sync,
+and leaves open which file owns the clone-and-settle path.
+A read-only round wrote the lift's brief by that record and said what it gives up:
+the clone.
+
+The session decided otherwise.
+The program hands the repair the copy of one file on its request,
+as it already hands the start directory and the three ceilings:
+a function that takes the source and the destination and answers the operating system's own error.
+The program passes its own `copy_file_exclusive`,
+and the tree placing calls what it was handed.
+
+Why:
+
+- a lift is a move of code and should change nothing the program does;
+- the clone is what lets a copied tree share its bytes on a file system that can,
+  and nobody has measured what the repair costs without it;
+- the library then names no function of the program,
+  which is what the lift needs;
+- the clone-and-settle path stays the program's,
+  which answers the open point without moving that code.
+
+The library's own controls hand in a plain copy of their own,
+and one control shows that the tree placing calls the function it was handed and no other.
+The lift's brief (`git-policy-cli-split-lift-fix-packages-after-copying-a-folder`) carries this in place of the older step.
+
 ### The `native` level leaves the tree with the tool's third round, and its merge waits for the commands to read that
 
 Decided by the coordinating session at 2026-12-08T02:24:16-05:00,
