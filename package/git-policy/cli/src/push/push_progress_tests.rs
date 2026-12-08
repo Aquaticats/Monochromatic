@@ -834,8 +834,8 @@ fn a_silent_open_connection_is_ended_at_the_connected_window() {
     };
     assert!(
         report.limit == window && began.elapsed() >= window,
-        "ended at the connected window: {:?}; the clock answered the window {:?} with the limit {:?}, where this control\
-         stated the connected window {window:?} and the stall window {stall:?}, so a stop this early is the limit the\
+        "ended at the connected window: {:?}; the clock answered the window {:?} with the limit {:?}, where this control \
+         stated the connected window {window:?} and the stall window {stall:?}, so a stop this early is the limit the \
          clock held and not a window that truly passed",
         began.elapsed(),
         report.window,
