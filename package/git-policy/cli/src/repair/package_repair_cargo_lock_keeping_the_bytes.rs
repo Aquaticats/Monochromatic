@@ -19,12 +19,15 @@
 //!  and a library the placement data lifts may name no file of the program
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
 //!  section "Verdict for each library").
-//! The folder the copies stand in, and the flush that makes its entries durable,
+//! The folder the copies stand in,
+//!  and the flush that makes its entries durable,
 //!  are made here from the published calls the verdict for file saving names:
 //!  the standard library's own directory builder takes the wrapper's private mode for the folder tree,
 //!  and `rustix`'s flush makes the folder's entries durable
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
-//!  section "Round 5's rest: what the split's command counts, and what closes each part"),
+//!  section "Round 5's rest:
+//!  what the split's command counts,
+//!  and what closes each part"),
 //!  so this file names no file of the program for either job.
 //!
 //! In TS you'd write (pseudocode):
@@ -70,18 +73,21 @@ const PRIVATE_DIRECTORY_MODE: u32 = 0o700;
 /// with mode `0700`,
 /// and accept a folder that is already there.
 ///  `&Path` lends the name,
-/// and `std::io::Result<()>` is "and nothing else, or the system's own refusal".
+/// and `std::io::Result<()>` answers "and nothing else" or the system's own refusal.
 /// Why:
 ///  A copy's folder stands more than one name below the worktree's Git directory
-///  (the repair's own folder name, and then one name for each 200 bytes of the lock's path in hexadecimal),
+///  (the repair's own folder name,
+///  and then one name for each 200 bytes of the lock's path in hexadecimal),
 ///  and a fresh worktree's Git directory holds none of them.
 ///  Only the folders this call creates get the mode;
 ///  a parent that was already there keeps its own,
 ///  because the mode is handed to the creation rather than applied afterwards.
 ///  The standard library's directory builder is the one call here that takes a mode for a whole folder tree;
 ///  no crate the verdict for file saving names publishes that tree
-///  (`rustix` publishes one folder with a mode, and the walk over the parents would be this file's own),
-///  so the standard library's call stands, and the program's own private-folder call is the same one.
+///  (`rustix` publishes one folder with a mode,
+///  and the walk over the parents would be this file's own),
+///  so the standard library's call stands,
+///  and the program's own private-folder call is the same one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,11 +123,13 @@ fn create_a_private_folder(path: &Path) -> std::io::Result<()> {
 ///  Make the folder `path` names durable:
 /// open it and ask the kernel to flush its entries,
 /// and count a file system that has no such request as done.
-///  `&Path` lends the name, and `std::io::Result<()>` is "and nothing else, or the system's refusal".
+///  `&Path` lends the name,
+/// and `std::io::Result<()>` answers "and nothing else" or the system's refusal.
 /// Why:
 ///  A file's name survives a power cut only once the folder holding it reached the disk,
 ///  so this runs after the copy's bytes are written and before the caller is told the copy is there.
-///  A file system with no folder flush at all (`procfs`, and some network and user space ones)
+///  A file system with no folder flush at all,
+///  such as `procfs` and some network and user space ones,
 ///  answers one of three numbers meaning that it has no such request,
 ///  which is counted as done rather than failing every repair of a repository kept on one.
 ///  The program's own file for a record made durable with a sync holds the same two steps;
@@ -155,10 +163,12 @@ fn make_the_folder_durable(path: &Path) -> std::io::Result<()> {
 ///  What asking the kernel to flush a folder came to:
 /// a file system without the request counts as flushed,
 /// and every other refusal stays one.
-///  `std::io::Result<()>` is "done, or the system's refusal".
+///  `std::io::Result<()>` answers "done" or the system's refusal.
 /// Why:
-///  `EINVAL`, `ENOTSUP` and `ENOSYS` are what a file system with no folder flush answers,
-///  and `EIO`, `ENOSPC` and `EDQUOT` mean the flush itself failed,
+///  `EINVAL`,
+///  `ENOTSUP` and `ENOSYS` are what a file system with no folder flush answers;
+///  `EIO`,
+///  `ENOSPC` and `EDQUOT` mean the flush itself failed,
 ///  which the caller's line has to carry.
 ///
 /// In TS you'd write (pseudocode):

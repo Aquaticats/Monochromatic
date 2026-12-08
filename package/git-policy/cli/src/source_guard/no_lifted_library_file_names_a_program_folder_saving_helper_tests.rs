@@ -25,7 +25,9 @@
 //!  a folder's mode from the standard library's own directory builder
 //!  and the folder's flush from `rustix`
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
-//!  section "Round 5's rest: what the split's command counts, and what closes each part").
+//!  section "Round 5's rest:
+//!  what the split's command counts,
+//!  and what closes each part").
 //! Scope:
 //!  every release source of this crate (`release_sources_in`),
 //!  placed by the one order `layout-placement/README.md` writes:

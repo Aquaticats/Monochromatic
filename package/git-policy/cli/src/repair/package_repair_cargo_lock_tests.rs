@@ -19,7 +19,8 @@ use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
-/// The extension trait that adds a mode to a path's permissions, which the two controls below set.
+/// The extension trait that adds a mode to a path's permissions,
+/// which the two controls below set.
 #[cfg(test)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -844,9 +845,11 @@ fn a_kept_copy_makes_its_folder_private_and_leaves_a_folder_it_did_not_make_alon
 ///  caller is told the copy is there,
 ///  so a refusal of that step is answered with the folder's name and the file it wrote is already on the disk;
 ///  a copy that answered without that step would leave the bytes in a file whose name a power cut may lose.
-///  A folder no read permission stands on cannot be opened for a handle, which is the flush's own first step,
+///  A folder no read permission stands on cannot be opened for a handle,
+///  which is the flush's own first step,
 ///  while a file can still be written into it;
-///  that reaches the step under test on a host of one filesystem, where no fault of the disk reaches it at will.
+///  that reaches the step under test on a host of one filesystem,
+///  where no fault of the disk reaches it at will.
 ///  A copy whose bytes were written and whose folder flush failed keeps its file,
 ///  because the bytes are what no other place holds.
 #[test]
