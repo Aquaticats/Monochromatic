@@ -1112,7 +1112,21 @@ fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_th
         format!("deleted {}", go.display()),
         format!("deleted {}", archive.display()),
     ];
-    let dry_run = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    // What: this account's process table, as this control wrote it: one process of the account that shows nothing
+    //  under this store.
+    // Why: the prune keeps every copy a process that hides what it runs may hold, and that process comes and goes on a
+    //  machine where many agents work, so a run against the machine's own table can keep every copy this case expects
+    //  to be deleted (tests/toolchain.rs, the control of the unnamed tool folders, which met that on 2026-12-08).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = aProcessTableTheControlOwns(fixture);
+    // aProcessThatShowsNothing(table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
+    // ```
+    let table: PathBuf = a_process_table_the_control_owns(&fixture);
+    a_process_that_shows_nothing(&table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
+    let dry_run =
+        fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global", "--dry-run"]);
     assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
     let mut would_delete: Vec<String> = Vec::new();
     for line in expected.iter() {
@@ -1127,7 +1141,7 @@ fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_th
     assert!(go.is_dir(), "a dry run deletes nothing");
     assert!(android.is_dir(), "a dry run deletes nothing");
 
-    let real = fixture.run(&["prune", "--toolchain", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert_eq!(
         text(&real.stdout),
@@ -1582,7 +1596,20 @@ fn the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept()
     fs::write(marked.join(COMPLETE_MARKER), "android-sdk 24.0\n")
         .expect("write the marked copy's completion marker");
 
-    let dry_run = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    // What: this account's process table, as this control wrote it: one process of the account that shows nothing
+    //  under this store.
+    // Why: a process that hides what it runs keeps every copy it may hold, so a run against the machine's own table
+    //  can keep the marked copy this case is about (tests/toolchain.rs, the control of the unnamed tool folders).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = aProcessTableTheControlOwns(fixture);
+    // aProcessThatShowsNothing(table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
+    // ```
+    let table: PathBuf = a_process_table_the_control_owns(&fixture);
+    a_process_that_shows_nothing(&table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
+    let dry_run =
+        fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global", "--dry-run"]);
     assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
     assert!(
         text(&dry_run.stderr).contains(&the_line_about_a_kept_copy(&unmarked)),
@@ -1600,7 +1627,7 @@ fn the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept()
         "the marked copy is the only one this run would take"
     );
 
-    let real = fixture.run(&["prune", "--toolchain", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert_eq!(
         text(&real.stdout),
@@ -2601,7 +2628,8 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
 /// Nothing about that reason reaches the report,
 /// and this case holds the two lines exactly as printed so a reader can see it.
 #[test]
-fn the_prune_keeps_every_copy_when_a_process_that_hides_what_it_runs_has_no_start_this_run_can_read() {
+fn the_prune_keeps_every_copy_when_a_process_that_hides_what_it_runs_has_no_start_this_run_can_read()
+ {
     let fixture = Fixture::new();
     let root = global_toolchain_root(&fixture);
     a_global_lock_naming_nothing(&fixture);
@@ -2716,7 +2744,20 @@ fn the_prune_says_the_lines_before_it_deletes_so_a_run_that_cannot_delete_still_
     fs::set_permissions(&folder, read_only)
         .expect("make the folder one this account may not write in");
     a_global_lock_naming_nothing(&fixture);
-    let output = fixture.run(&["prune", "--toolchain", "--global"]);
+    // What: this account's process table, as this control wrote it: one process of the account that shows nothing
+    //  under this store.
+    // Why: this case is about a removal that cannot be finished, and a run that keeps every copy instead never reaches
+    //  the removal at all, so a process of the machine that hides what it runs would answer this control's question
+    //  for it (tests/toolchain.rs, the control of the unnamed tool folders).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = aProcessTableTheControlOwns(fixture);
+    // aProcessThatShowsNothing(table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
+    // ```
+    let table: PathBuf = a_process_table_the_control_owns(&fixture);
+    a_process_that_shows_nothing(&table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
+    let output = fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global"]);
     // What: the mode put back, so the fixture's own removal can clean up after the test.
     // Why: a folder without the write bit cannot be emptied when the fixture drops.
     //
