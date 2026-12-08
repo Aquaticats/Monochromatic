@@ -6,6 +6,12 @@ unapproved and non-final.
 Investigated and fixed on 2026-12-08 by a Claude Code session;
 the owner reported at 2026-12-08T10:19-05:00 that Dolphin works again,
 and nobody else has checked the diagnosis.
+The local rule was removed at 2026-12-08T12:18:06-05:00,
+after the 860 drive moved to `/mnt/encrypted`,
+which the profile's own `owner @{MOUNTS}/** r,` covers;
+the probe in the section "Harness" then kept its connection for `/mnt/encrypted/Archive.sqfs`
+(section "Two `/var/mnt` rules leave and two follow the 860 drive to `/mnt/encrypted`" of
+[`cachyos-apparmor-enforcement-workload-tuning.md`](cachyos-apparmor-enforcement-workload-tuning.md)).
 
 ## Symptom
 

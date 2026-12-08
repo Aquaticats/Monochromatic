@@ -4630,3 +4630,59 @@ The rule is on disk and in the loaded profile's source:
 `apparmor_parser --preprocess /etc/apparmor.d/gvfs-udisks2-volume-monitor` shows `/var/mnt/*/ r,`
 through the profile's `include if exists <local/gvfs-udisks2-volume-monitor>`.
 A boot has not been watched with it.
+
+## Two `/var/mnt` rules leave and two follow the 860 drive to `/mnt/encrypted` (2026-12-08T12:18:06-05:00)
+
+Applied by a Claude Code session after the owner chose to move the 860 drive from `/var/mnt/encrypted` to `/mnt/encrypted`.
+Unapproved and non-final.
+Why it moved:
+the section "Moved to `/mnt` on 2026-12-08" of
+[`strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md`](strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md).
+
+### What was changed
+
+- `/etc/apparmor.d/local/dbus-session` (`owner /var/mnt/*/** r,`,
+  section "The session bus may receive descriptors for the user's files under `/var/mnt`") was deleted:
+  the profile's own `owner @{MOUNTS}/** r,` covers `/mnt/encrypted`.
+- `/etc/apparmor.d/local/gvfs-udisks2-volume-monitor` (`/var/mnt/*/ r,`,
+  section "The GVfs volume monitor may read the root folder of mounts under `/var/mnt`") was deleted:
+  the profile's own `@{MOUNTS}/ r,` and `@{MOUNTS}/**/ r,` cover it.
+- The swap-file rules of `/etc/apparmor.d/local/btrfs` and `/etc/apparmor.d/local/swapon`
+  (nineteenth batch) now read `/mnt/encrypted/swap-file-* rw,`,
+  under a comment naming the move.
+
+The four profiles were reloaded with `apparmor_parser --replace`.
+For the two whose local file was deleted,
+that first reload printed no "Wrote cache" line,
+so it may have loaded the cached policy that still held the rule;
+both were reloaded again with `--skip-read-cache`,
+which printed "Cache miss" and "Wrote cache".
+`apparmor_parser --preprocess` of `dbus-session` and `gvfs-udisks2-volume-monitor` then names `/var/mnt` nowhere.
+
+### Proof
+
+From 2026-12-08T12:19:24-05:00:
+
+- The probe of the Dolphin page's section "Harness",
+  run as `aa-exec --profile=dolphin`,
+  kept its bus connection for `/mnt/encrypted/Archive.sqfs`
+  (`reply error: ... ServiceUnknown` and `connection closed afterwards: False`) with no denial.
+  The control,
+  a file the user owns in `/var/tmp`,
+  closed the connection and logged
+  `operation="file_receive" profile="dbus-session" name="/var/tmp/fd-probe-control-file-2026-12-08"`.
+- A `tmpfs` mounted with `x-gvfs-show` at `/mnt/gvfs-probe` was listed by GIO with no denial;
+  the same at `/var/mnt/gvfs-probe` was listed and logged 26 lines of
+  `operation="open" profile="gvfs-udisks2-volume-monitor" name="/var/mnt/gvfs-probe/"`.
+- The swap-file rules were not exercised:
+  no swap file is on the drive (`swapon --show` lists `/dev/zram0` and `/dev/dm-0` only),
+  and only `--preprocess` shows the new lines.
+
+### What it leaves
+
+Files under `/var/mnt` now get only what each profile grants outside `@{MOUNTS}`;
+the drive itself is reached through `/mnt/encrypted`,
+and AppArmor judges the resolved path,
+so the link at `/var/mnt/encrypted` does not bring the old refusals back.
+A drive mounted under `/var/mnt` again would meet both refusals again,
+as the controls show.
