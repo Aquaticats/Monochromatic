@@ -76,6 +76,23 @@ use std::time::{
 /// before the connected window ends it.
 const CONNECTED_WINDOW: Duration = Duration::from_secs(2);
 
+/// The longest the holder this control started is waited for once it is killed.
+/// Why:
+///  The holder is this control's own,
+///  so its ending is the control's wait and not a promise of the code:
+///  six times `STOP_GRACE`,
+///  the grace a stopped child is given before it is killed (`push/child_watch_clock_marks_and_stopping.rs`),
+///  because a child the kernel holds is reaped inside that grace,
+///  and a control's wait is a multiple of the bound the code owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HOLDER_DEADLINE = STOP_GRACE.multipliedBy(6);
+/// ```
+const HOLDER_DEADLINE: Duration = Duration::from_secs(
+    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+);
+
 /// The window a run with no connection may show nothing for,
 /// which must be at least one sampling interval (`SAMPLE_INTERVAL`,
 /// 500 ms) or the stall rule fires between two looks and never sees the connection at all.
@@ -202,24 +219,59 @@ fn slice_of_a_window() -> Duration {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Held { child; [Symbol.dispose]() { kill(-this.child.pid, 'SIGKILL'); this.child.wait(); } }
+/// class Held { child; [Symbol.dispose]() { kill(-this.child.pid, 'SIGKILL'); waitWithin(this.child, HOLDER_DEADLINE); } }
 /// ```
-struct Held(Child);
+struct Held(Option<Child>);
+
+impl Held {
+    /// The holder's process number,
+    /// which the clock watches.
+    fn id(&self) -> u32 {
+        // What: `as_ref` borrows the child out of the `Option` without taking it.
+        // Why: the number is read while the holder runs, and the bounded wait in `drop` is what owns the handle.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.child.id;
+        // ```
+        let child: &Child = self.0.as_ref().expect("the holder runs");
+        return child.id();
+    }
+}
 
 impl Drop for Held {
     /// End the holder and everything it started.
     fn drop(&mut self) {
+        // What: `Option` is a value that is either the child (`Some`) or nothing (`None`); `take` moves the child out of
+        //       the field and leaves `None` behind, which a value being dropped needs because its fields may not be moved.
+        // Why: the bounded helper below takes the child by value, so the handle leaves the field before it is waited for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; this.child = undefined;
+        // ```
+        let Some(child) = self.0.take() else {
+            return;
+        };
         // The holder is its own process group (`spawn_owned`), so the signal reaches the shell's children as well; one left
         //  running would write into the fixture after the control ended. The group is named by the negative of its first
         //  number, and the call is the kernel's, so no program on `PATH` can change what it means.
-        let group: i32 = -i32::try_from(self.0.id()).unwrap_or(i32::MAX);
+        let group: i32 = -i32::try_from(child.id()).unwrap_or(i32::MAX);
         // `spawn_owned` set the parent-death signal, so the child is gone already where a control panicked past this; the
         //  signal tells a group that had not noticed yet, and its failure is nothing to report.
         //
         // SAFETY: `kill` with a signal number only sends that signal; it reads and writes no memory of this process.
         let _ended = unsafe { libc::kill(group, libc::SIGKILL) };
-        // `wait` collects the child this handle started, so no finished child stays for this process to reap later.
-        let _reaped = self.0.wait();
+        // What: `wait_within` reaps the child on this thread, and at its bound it kills the child and names the program it
+        //       left running.
+        // Why: `Child::wait` waits with no end, and a holder the kernel held would hold the whole run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reaped = waitWithin(child, HOLDER_DEADLINE);
+        // ```
+        let _reaped =
+            crate::process::child_waited_for_within_a_ceiling::wait_within(child, HOLDER_DEADLINE);
     }
 }
 
@@ -257,7 +309,7 @@ fn hold(script: &str) -> Held {
     // `spawn_owned` starts the child in a group of its own and hands that group to the test thread's fixtures; the
     //  `expect` fails the control, with the operating system's own words, where the child cannot start.
     let child: Child = spawn_owned(&mut command).expect("start the holder");
-    return Held(child);
+    return Held(Some(child));
 }
 
 /// The connection the holder made,
@@ -458,7 +510,7 @@ fn a_trickle_below_the_floor_is_ended_at_the_connected_window() {
     );
     let holder: Held = hold(hold_script.as_str());
     let mut stream: TcpStream = accepted(&listener);
-    let mut watched: Clock = clock(holder.0.id(), FLOOR);
+    let mut watched: Clock = clock(holder.id(), FLOOR);
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = drive(&mut watched, &mut stream, PATIENCE);
     let Some(StopCause::Stalled(report)) = cause else {
@@ -505,7 +557,7 @@ fn the_same_trickle_without_a_floor_is_progress() {
     );
     let holder: Held = hold(hold_script.as_str());
     let mut stream: TcpStream = accepted(&listener);
-    let mut watched: Clock = clock(holder.0.id(), 0);
+    let mut watched: Clock = clock(holder.id(), 0);
     let cause: Option<StopCause> = drive_the_clock_the_transfer_states(
         &mut watched,
         &mut stream,
@@ -560,7 +612,7 @@ fn a_transfer_that_meets_the_floor_is_work_however_slow() {
         "exec 3<>/dev/tcp/127.0.0.1/{port}; sleep 1; while :; do head -c 1024 /dev/zero >&3; sleep 0.2; done"
     ));
     let mut stream: TcpStream = accepted(&listener);
-    let mut watched: Clock = clock(holder.0.id(), FLOOR);
+    let mut watched: Clock = clock(holder.id(), FLOOR);
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = drive_the_clock_the_transfer_states(
         &mut watched,
@@ -594,7 +646,7 @@ fn a_window_with_no_bytes_is_bounded_by_the_connected_window_and_no_sooner() {
     ));
     let mut stream: TcpStream = accepted(&listener);
     let floor: u64 = 1;
-    let mut watched: Clock = clock(holder.0.id(), floor);
+    let mut watched: Clock = clock(holder.id(), floor);
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = drive(&mut watched, &mut stream, PATIENCE);
     let Some(StopCause::Stalled(report)) = cause else {
