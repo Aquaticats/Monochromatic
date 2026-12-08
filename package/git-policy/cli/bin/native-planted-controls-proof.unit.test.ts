@@ -80,14 +80,14 @@ const campaignLimits = {
 const controls: readonly PlantedControl[] = [
   {
     name: 'first guard',
-    file: 'src/a.rs',
+    file: 'src/native/a.rs',
     from: 'if guard {',
     to: 'if false {',
     failing: 'a::tests::first',
   },
   {
     name: 'second guard',
-    file: 'src/b.rs',
+    file: 'src/native/b.rs',
     from: 'if other {',
     to: 'if false {',
     failing: 'b::tests::second',
@@ -367,7 +367,7 @@ await describe({
             const base = plantedControlsDigest(controls);
             const variants = [
               { ...first, name: 'renamed' },
-              { ...first, file: 'src/other.rs' },
+              { ...first, file: 'src/native/other.rs' },
               { ...first, from: 'if changed {' },
               { ...first, to: 'if true {' },
               { ...first, failing: 'a::tests::other' },

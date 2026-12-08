@@ -1119,8 +1119,8 @@ function placeSidecar({ data, decided, folder, files, declarations, file, oneTar
 
  @example
  ```ts
- targetPath({ sourceFolder: 'native', shelf: undefined, folder: 'the_lock', file: 'index_lock' }); // 'the_lock/index_lock.rs'
- targetPath({ sourceFolder: 'native', shelf: 'a_group', folder: 'the_lock', file: 'index_lock' }); // 'a_group/the_lock/index_lock.rs'
+ targetPath({ sourceFolder: 'native', shelf: undefined, folder: 'the_lock', file: 'index_lock' }); // 'native/the_lock/index_lock.rs'
+ targetPath({ sourceFolder: 'native', shelf: 'a_group', folder: 'the_lock', file: 'index_lock' }); // 'native/a_group/the_lock/index_lock.rs'
  ```
  */
 export function targetPath({ sourceFolder, shelf, folder, file, }: {

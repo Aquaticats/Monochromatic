@@ -78,7 +78,7 @@ const MOVED_BY_A_PLANNING_ROW_FOLDER = 'running_policies';
  The decided row of a module the move renamed: the row is keyed by the path the file came from and sends it to the folder
  the tree holds it in.
  */
-const MOVED_BY_A_DECIDED_ROW_KEY = 'policy/old_name.rs';
+const MOVED_BY_A_DECIDED_ROW_KEY = 'native/policy/old_name.rs';
 
 /**
  The folder the decided row above sends the file to, which is where the tree holds it.
@@ -94,15 +94,15 @@ const MOVED_BY_A_DECIDED_ROW_FILE = 'new_name';
  The placed module the fixture keeps in a folder of its own, whose row a file split from it in another folder must not
  join.
 
- The plan places a ZFS module called `holder_scan` in `clone_holder_scan`, and the file the tree holds in
- `lock` whose name begins with that module's stood at that module's target for that reason.
+ The plan places a ZFS module called `holder_scan` in `native/clone_holder_scan`, and the file the tree holds in
+ `native/lock` whose name begins with that module's stood at that module's target for that reason.
  */
 const PLACED_MODULE_IN_ANOTHER_FOLDER = 'holder_scan';
 
 /**
  The file split from that module's name, which stands in a folder the module does not stand in.
  */
-const SPLIT_ACROSS_FOLDERS = 'lock/holder_scan_evidence.rs';
+const SPLIT_ACROSS_FOLDERS = 'native/lock/holder_scan_evidence.rs';
 
 /**
  The decided row of the file above, which is the last source the placement guide names and the one the reading must reach
@@ -132,7 +132,7 @@ const SPLIT_IN_ITS_OWN_FOLDER = `${OWN_FOLDER}/${PLACED_MODULE_IN_ITS_OWN_FOLDER
 /**
  The subject a decided row places and no planning row does, which is the shape the two sidecars of 2026-12-07 followed.
  */
-const SUBJECT_PLACED_BY_A_DECIDED_ROW = 'testing/run_progress.rs';
+const SUBJECT_PLACED_BY_A_DECIDED_ROW = 'native/testing/run_progress.rs';
 
 /**
  The row the fixture's decided data holds for that subject.
@@ -146,12 +146,12 @@ const SUBJECT_PLACED_BY_A_DECIDED_ROW_ROW = {
 /**
  The sidecar that follows that subject.
  */
-const SIDECAR_OF_A_PLACED_SUBJECT = 'testing/run_progress_tests.rs';
+const SIDECAR_OF_A_PLACED_SUBJECT = 'native/testing/run_progress_tests.rs';
 
 /**
  The subject the move renamed, whose own row is keyed by the path it came from.
  */
-const MOVED_SUBJECT = 'testing/moved_subject.rs';
+const MOVED_SUBJECT = 'native/testing/moved_subject.rs';
 
 /**
  The row the fixture's decided data holds for that subject.
@@ -165,12 +165,12 @@ const MOVED_SUBJECT_ROW = {
 /**
  The sidecar that follows the moved subject.
  */
-const SIDECAR_OF_A_MOVED_SUBJECT = 'testing/moved_subject_tests.rs';
+const SIDECAR_OF_A_MOVED_SUBJECT = 'native/testing/moved_subject_tests.rs';
 
 /**
  The sidecar no file of its folder names, which has no subject to follow.
  */
-const SIDECAR_WITHOUT_A_SUBJECT = 'testing/no_subject_here_tests.rs';
+const SIDECAR_WITHOUT_A_SUBJECT = 'native/testing/no_subject_here_tests.rs';
 
 /**
  The planning row whose module the tree does not hold and whose destination no file stands at.
@@ -180,7 +180,7 @@ const ROW_AT_NEITHER_END = 'a_module_no_file_holds';
 /**
  The decided row whose path the tree does not hold and whose destination no file stands at.
  */
-const DECIDED_ROW_AT_NEITHER_END_KEY = 'gone/a_file.rs';
+const DECIDED_ROW_AT_NEITHER_END_KEY = 'native/gone/a_file.rs';
 
 /**
  The place two of the fixture's planning rows send a file to.
@@ -190,12 +190,12 @@ const PLACE_TWO_ROWS_NAME = 'the_shared_place/the_file_both_names';
 /**
  The file that stands at that place, which no single row can be said to place.
  */
-const FILE_AT_THE_SHARED_PLACE = 'the_shared_place/the_file_both_names.rs';
+const FILE_AT_THE_SHARED_PLACE = 'native/the_shared_place/the_file_both_names.rs';
 
 /**
  The file a planning row of the fixture places by its own module's name, which every case reads beside the one it plants.
  */
-const PLACED_BY_ITS_OWN_MODULE = 'watching_a_program/a_module_of_a_library.rs';
+const PLACED_BY_ITS_OWN_MODULE = 'native/watching_a_program/a_module_of_a_library.rs';
 
 /**
  The plan's placement data as the fixture holds it: the rows each case is about, and the two rows that name one place.

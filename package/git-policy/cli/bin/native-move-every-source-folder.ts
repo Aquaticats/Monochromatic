@@ -169,7 +169,7 @@ async function main(): Promise<void> {
     /**
      The group file, which names the shelf each target folder stands under.
      */
-    const group: TheGroupOfEachTargetFolder = await readGroupRecord({
+    const group: TheGroupOfEachTargetFolder | undefined = await groupRecordOrNothing({
       path: options.values['group'] ?? join(
         options.values['crate-root'],
         'layout-placement',
@@ -184,6 +184,13 @@ async function main(): Promise<void> {
       group,
       sourceRoot: layout.sourceFolder,
     },);
+    if (group === undefined) {
+      console.error(`native-move-every-source-folder: no group file stands at '${options.values['group'] ?? join(
+        options.values['crate-root'],
+        'layout-placement',
+        'the-group-of-each-target-folder.json',
+      )}', so this walk names each target as a folder of the source root and no shelf`,);
+    }
     /**
      The folders the data places, in the order the plan's "Move order" gives: every folder of the source root that holds
      Rust files, and every folder the data's folder table names.
@@ -248,6 +255,7 @@ async function main(): Promise<void> {
       decidedPath: options.values.decided,
       targetTreeFilesPath: options.values['target-tree-files'],
       liftsPath: options.values.lifts,
+      groupPath: options.values['group'],
       besideTheCrate: options.values['beside-the-crate'],
       dryRun: options.values['dry-run'],
       checkCommand: options.values['check-command'],
@@ -564,7 +572,7 @@ export async function folderUses({ crateRoot, sourceRoot, folders, }: {
 
  @example
  ```ts
- resolvedSourceFolders({ keys: ['native/lock'], standing: ['lock'] }); // { folders: ['lock'], missing: [] }
+ resolvedSourceFolders({ keys: ['lock'], standing: ['lock'] }); // { folders: ['lock'], missing: [] }
  ```
  */
 export function resolvedSourceFolders({ keys, standing, }: {
@@ -601,6 +609,34 @@ export function resolvedSourceFolders({ keys, standing, }: {
 }
 
 /**
+ The group file's record, or nothing when the tree holds no such file.
+
+ The walk over every folder works without it: a tree that has no group file names each target as a folder of the source
+ root, and every other reading of the sweep is the same.
+
+ @param options - the record's path
+
+ @returns the record, or nothing when no file stands there
+
+ @example
+ ```ts
+ await groupRecordOrNothing({ path: 'layout-placement/the-group-of-each-target-folder.json' });
+ ```
+ */
+async function groupRecordOrNothing({ path, }: {
+  readonly path: string;
+},): Promise<TheGroupOfEachTargetFolder | undefined> {
+  try {
+    return await readGroupRecord({ path, },);
+  }
+  catch (error) {
+    if ((error as { readonly code?: unknown; }).code === 'ENOENT') return undefined;
+    if ((error as Error).message.includes('ENOENT',)) return undefined;
+    throw error;
+  }
+}
+
+/**
  Every folder a move may put a file in, as the whole path each stands at after the move.
 
  A target the data names stands under the shelf the group file gives it, a shelf is a folder of its own, and a lifted
@@ -618,9 +654,14 @@ export function resolvedSourceFolders({ keys, standing, }: {
  */
 export function namedFolders({ data, group, sourceRoot, }: {
   readonly data: { readonly placements: ReadonlyMap<string, { readonly crate: string; readonly folder: string; }>; readonly folderPlacement: ReadonlyMap<string, readonly { readonly target: string; }[]>; };
-  readonly group: TheGroupOfEachTargetFolder;
+  readonly group: TheGroupOfEachTargetFolder | undefined;
   readonly sourceRoot: string;
 },): readonly string[] {
+  /**
+   The record, or an empty one when the tree holds no group file: a walk with none names each target as a folder of the
+   source root, which is the naming the rounds before the shelf level used.
+   */
+  const theGroup: TheGroupOfEachTargetFolder = group ?? { shelves: new Map(), libraries: new Map(), rows: new Map(), };
   /**
    Each `crate/folder` the data names, which the group file gives a path.
    */
@@ -638,7 +679,7 @@ export function namedFolders({ data, group, sourceRoot, }: {
     const slash: number = key.indexOf('/',);
     if (slash <= 0) continue;
     const path: { readonly path: string; readonly missing: string | undefined; } = targetFolderPath({
-      group,
+      group: theGroup,
       crate: key.slice(
         0,
         slash,
@@ -646,14 +687,19 @@ export function namedFolders({ data, group, sourceRoot, }: {
       folder: key.slice(slash + 1,),
       sourceFolder: sourceRoot,
     },);
-    if (path.missing === undefined) folders.add(path.path,);
+    folders.add(path.missing === undefined
+      ? path.path
+      : underSourceRoot({
+        sourceFolder: sourceRoot,
+        path: key.slice(slash + 1,),
+      },),);
   }
-  for (const [name, shelf] of group.shelves)
+  for (const [name, shelf] of theGroup.shelves)
     if (shelf.kind === 'group') folders.add(underSourceRoot({
       sourceFolder: sourceRoot,
       path: name,
     },),);
-  for (const library of group.libraries.values())
+  for (const library of theGroup.libraries.values())
     if (library.stands === 'lifted') folders.add(underSourceRoot({
       sourceFolder: sourceRoot,
       path: library.spelled_as,

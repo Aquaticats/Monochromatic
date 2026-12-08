@@ -257,7 +257,7 @@ function unreadableShape({
 
  @example
  ```ts
- usePair({ words: ['uses', 'src/a', '->', 'src/b'], place: { path: 'f.txt', line: 1, text: 'uses a -> b' } });
+ usePair({ words: ['uses', 'src/native/a', '->', 'src/native/b'], place: { path: 'f.txt', line: 1, text: 'uses a -> b' } });
  ```
  */
 function usePair({
@@ -315,7 +315,7 @@ function usePair({
 
  @example
  ```ts
- owedPair({ words: ['missing-link', 'src/a', '->', 'src/b'], place, word: 'missing-link' });
+ owedPair({ words: ['missing-link', 'src/native/a', '->', 'src/native/b'], place, word: 'missing-link' });
  ```
  */
 function owedPair({
@@ -510,7 +510,7 @@ export async function readTheListFile(path: string,): Promise<string> {
 
  @example
  ```ts
- const found = useOfThePair({ uses, from: 'src/a', to: 'src/b' });
+ const found = useOfThePair({ uses, from: 'src/native/a', to: 'src/native/b' });
  ```
  */
 export function useOfThePair({
@@ -544,7 +544,7 @@ export function useOfThePair({
 
  @example
  ```ts
- const found = useNamingTheFolder({ uses, folder: 'src/group' });
+ const found = useNamingTheFolder({ uses, folder: 'src/native/group' });
  ```
  */
 export function useNamingTheFolder({

@@ -14,7 +14,7 @@
    image (`native-test-base.Containerfile`: the same CachyOS image the end-to-end base starts from, plus Rust),
    so the executable runs there without a glibc mismatch.
    The second starts from the end-to-end base image (built first when it does not exist) and links the executable as
-   `/opt/bin/git`.
+   `/opt/native/bin/git`.
    The scenario's `PATH` puts the wrapper's directory before `/usr/bin`, so the wrapper finds the packaged Git behind
    itself.
  - `run` starts the suite in that image with `E2E_WRAPPER=native` (the container limits, no network, `e2e/` mounted
@@ -204,14 +204,14 @@ async function buildImage(): Promise<void> {
       'RUN ["cargo", "build", "--offline", "--locked", "--release", "--features", "test-only-switches", "--bin", "monochromatic-git-policy-cli"]',
       '',
       `FROM ${endToEndBase.id}`,
-      'RUN ["mkdir", "--parents", "/opt/bin"]',
+      'RUN ["mkdir", "--parents", "/opt/native/bin"]',
       // The artifact is named `monochromatic-git-policy-cli` so it never shadows Git by accident; inside this disposable image it
       // becomes the `git` the scenarios find first on PATH.
-      'COPY --from=compile /work/package/git-policy/cli/target/release/monochromatic-git-policy-cli /opt/monochromatic-git-policy-cli',
-      'RUN ["ln", "--symbolic", "/opt/monochromatic-git-policy-cli", "/opt/bin/git"]',
+      'COPY --from=compile /work/package/git-policy/cli/target/release/monochromatic-git-policy-cli /opt/native/monochromatic-git-policy-cli',
+      'RUN ["ln", "--symbolic", "/opt/native/monochromatic-git-policy-cli", "/opt/native/bin/git"]',
       // The executable was linked in another stage; `ldd` exits zero even for a missing library or symbol version, so the step
       // looks for its `not found` lines: a C library older than the one the executable was linked against fails the build here.
-      'RUN ["sh", "-c", "! ldd /opt/monochromatic-git-policy-cli 2>&1 | grep --quiet \'not found\'"]',
+      'RUN ["sh", "-c", "! ldd /opt/native/monochromatic-git-policy-cli 2>&1 | grep --quiet \'not found\'"]',
       '',
     ].join('\n'),
   );

@@ -65,7 +65,7 @@ const FIXTURE_DATA = {
       folded_module: ['a_folded_crate', 'a_folded_folder', 'folded_module',],
     },
     folder_placement: {
-      'source_folder': [{ target: 'cli/target_folder', files: 2, },],
+      'native/source_folder': [{ target: 'cli/target_folder', files: 2, },],
     },
     new_target_folders: {
       'cli/target_folder': 'The fixture folder\'s job sentence.',
@@ -84,9 +84,9 @@ package/fixture/src/
   target_folder/
     mod.rs  (index: top doc lists the files below in this order, then one \`mod\` line each)
     (new folder of this round: The fixture folder's job sentence.)
-    first_module.rs  <- src/source_folder/first_module.rs
+    first_module.rs  <- src/native/source_folder/first_module.rs
       The first module of the fixture.
-    second_module.rs  <- src/source_folder/second_module.rs
+    second_module.rs  <- src/native/source_folder/second_module.rs
       The second module of the fixture.
 \`\`\`
 `;
@@ -185,11 +185,11 @@ version = "0.0.0"
 edition = "2024"
 
 [lib]
-path = "src/lib.rs"
+path = "src/native/lib.rs"
 
 [[bin]]
 name = "fixture"
-path = "src/main.rs"
+path = "src/native/main.rs"
 `,
   );
   const liftsPath: string = join(
@@ -223,8 +223,8 @@ path = "src/main.rs"
       'native.json',
     ),
     `${JSON.stringify({
-      'lib.rs': { crate: 'cli', folder: '', file: 'lib', why: 'The plan keeps the crate root module at the top of src/.', },
-      'main.rs': { crate: 'cli', folder: '', file: 'main', why: 'The plan keeps the entry file at the top of src/.', },
+      'native/lib.rs': { crate: 'cli', folder: '', file: 'lib', why: 'The plan keeps the crate root module at the top of src/.', },
+      'native/main.rs': { crate: 'cli', folder: '', file: 'main', why: 'The plan keeps the entry file at the top of src/.', },
     }, null, 2,)}\n`,
   );
   /**
@@ -622,9 +622,9 @@ path = "src/main.rs"
     ),
     [
       '# The fixture\'s allow list.',
-      'link src/source_folder/uses/testing not-a-source-folder',
-      'uses src/reader_folder -> src/split_folder',
-      'uses src/split_folder -> src/reader_folder',
+      'link src/native/source_folder/uses/testing not-a-source-folder',
+      'uses src/native/reader_folder -> src/native/split_folder',
+      'uses src/native/split_folder -> src/native/reader_folder',
       '',
     ].join('\n',),
   );
@@ -643,7 +643,7 @@ path = "src/main.rs"
     ),
     [
       'export const filter: string = \'source_folder::first_module::a_control\';',
-      'export const path: string = \'src/source_folder/first_module.rs\';',
+      'export const path: string = \'src/native/source_folder/first_module.rs\';',
       '',
     ].join('\n',),
   );
@@ -652,14 +652,14 @@ path = "src/main.rs"
       root,
       'README.md',
     ),
-    'The fixture lists the folder in `src/source_folder/` for a reader.\n',
+    'The fixture lists the folder in `src/native/source_folder/` for a reader.\n',
   );
   await writeFile(
     join(
       root,
       'SPEC.md',
     ),
-    '  in `src/source_folder/`,\n',
+    '  in `src/native/source_folder/`,\n',
   );
   const gitLog: string = join(
     root,
@@ -784,7 +784,7 @@ async function treeOf({ root, }: {
 
  @example
  ```ts
- const options = moveOptions({ fixture, sourceFolder: 'source_folder' });
+ const options = moveOptions({ fixture, sourceFolder: 'native/source_folder' });
  ```
  */
 function moveOptions({ fixture, sourceFolder, dryRun = false, message, checkCommand, }: {
@@ -830,18 +830,18 @@ await describe({
         );
         const report: MoveReport = await moveSourceFolder(moveOptions({
           fixture,
-          sourceFolder: 'source_folder',
+          sourceFolder: 'native/source_folder',
           dryRun: true,
           message: 'refactor(cli): a dry run, which owes its commit no message and is given one anyway',
         },),);
         expect(report.placements.map(function line(placement): string {
           return `${placement.source} -> ${placement.target}`;
         },),).toEqual([
-          'source_folder/first_module.rs -> target_folder/first_module.rs',
-          'source_folder/first_module_tests.rs -> target_folder/first_module_tests.rs',
-          'source_folder/mod.rs -> target_folder/mod.rs',
-          'source_folder/odd_guest_tests.rs -> target_folder/odd_guest_tests.rs',
-          'source_folder/second_module.rs -> target_folder/second_module.rs',
+          'native/source_folder/first_module.rs -> native/target_folder/first_module.rs',
+          'native/source_folder/first_module_tests.rs -> native/target_folder/first_module_tests.rs',
+          'native/source_folder/mod.rs -> native/target_folder/mod.rs',
+          'native/source_folder/odd_guest_tests.rs -> native/target_folder/odd_guest_tests.rs',
+          'native/source_folder/second_module.rs -> native/target_folder/second_module.rs',
         ],);
         expect(report.placements.every(function hasRule(placement): boolean {
           return placement.rule !== '';
@@ -870,14 +870,14 @@ await describe({
         const fixture = await makeFixture();
         const report: MoveReport = await moveSourceFolder(moveOptions({
           fixture,
-          sourceFolder: 'source_folder',
+          sourceFolder: 'native/source_folder',
           message: 'refactor(cli): the fixture folder moves',
         },),);
         /**
          The index's own report, which is the one target folder's.
          */
         const index = report.index[0];
-        expect(index?.path,).toBe('src/target_folder/mod.rs',);
+        expect(index?.path,).toBe('src/native/target_folder/mod.rs',);
         expect(index?.blockOrder,).toEqual(['first_module.rs', 'second_module.rs',],);
         expect(index?.writtenOrder,).toEqual(['second_module.rs', 'first_module.rs',],);
         expect(index?.wroteList,).toBe(true,);
@@ -969,21 +969,21 @@ await describe({
             'fixture_paths.ts',
           ),
           'utf8',
-        ),).toContain('\'src/target_folder/first_module.rs\'',);
+        ),).toContain('\'src/native/target_folder/first_module.rs\'',);
         expect(await readFile(
           join(
             fixture.root,
             'README.md',
           ),
           'utf8',
-        ),).toContain('`src/target_folder/`',);
+        ),).toContain('`src/native/target_folder/`',);
         expect(await readFile(
           join(
             fixture.root,
             'SPEC.md',
           ),
           'utf8',
-        ),).toContain('`src/target_folder/`',);
+        ),).toContain('`src/native/target_folder/`',);
         /**
          The crate root, which declares the target folder where it declared the moved one, and keeps its other line.
          */
@@ -1005,10 +1005,10 @@ await describe({
          */
         expect(report.moved.map(function ends(moved): string {
           return `${moved.from} -> ${moved.to}`;
-        },),).toContain('src/reader_folder/uses/source_folder -> src/reader_folder/uses/target_folder',);
+        },),).toContain('src/native/reader_folder/uses/source_folder -> src/native/reader_folder/uses/target_folder',);
         expect(report.moved.map(function ends(moved): string {
           return `${moved.from} -> ${moved.to}`;
-        },),).toContain('src/source_folder/uses/testing -> src/target_folder/uses/testing',);
+        },),).toContain('src/native/source_folder/uses/testing -> src/native/target_folder/uses/testing',);
         /**
          The renamed link's own target, which names the folder it stands for now: a link moved under a new name but
          pointing at the old one dangles, and every source scan of the crate refuses a link it cannot resolve.
@@ -1036,7 +1036,7 @@ await describe({
         expect(report.allowList?.afterLines,).toBe(3,);
         expect(report.allowList?.renamed.map(function renamed(line): string {
           return line.to.join(' | ',);
-        },),).toEqual(['link src/target_folder/uses/testing not-a-source-folder',],);
+        },),).toEqual(['link src/native/target_folder/uses/testing not-a-source-folder',],);
         expect(report.allowList?.added,).toEqual([],);
         expect(report.itemList?.renamed,).toBe(1,);
         expect(report.itemList?.lines,).toBe(2,);
@@ -1050,9 +1050,9 @@ await describe({
         expect(commit?.[1],).toBe('--message',);
         expect(commit?.[2],).toBe('refactor(cli): the fixture folder moves',);
         expect(commit?.[3],).toBe('--',);
-        expect(commit,).toContain('src/target_folder/mod.rs',);
-        expect(commit,).toContain('src/source_folder/mod.rs',);
-        expect(commit,).toContain('src/lib.rs',);
+        expect(commit,).toContain('src/native/target_folder/mod.rs',);
+        expect(commit,).toContain('src/native/source_folder/mod.rs',);
+        expect(commit,).toContain('src/native/lib.rs',);
         expect(commit,).toContain('layout-allow-list/folder-rule.txt',);
         expect(report.commit?.hash,).toBe(STAND_IN_HASH,);
       },
@@ -1093,7 +1093,7 @@ await describe({
         );
         const report: MoveReport = await moveSourceFolder(moveOptions({
           fixture,
-          sourceFolder: 'source_folder',
+          sourceFolder: 'native/source_folder',
           message: 'refactor(cli): the fixture folder moves',
         },),);
         expect(report.index[0]?.wroteList,).toBe(false,);
@@ -1122,7 +1122,7 @@ await describe({
         const fixture = await makeFixture();
         const report: MoveReport = await moveSourceFolder(moveOptions({
           fixture,
-          sourceFolder: 'split_folder',
+          sourceFolder: 'native/split_folder',
           message: 'refactor(cli): the fixture split folder moves',
         },),);
         expect(report.targetFolders,).toEqual(['target_one', 'target_two',],);
@@ -1172,8 +1172,8 @@ await describe({
         const linkTargets: readonly string[] = report.moved.map(function ends(moved): string {
           return moved.to;
         },);
-        expect(linkTargets,).toContain('src/reader_folder/uses/target_one',);
-        expect(linkTargets,).toContain('src/reader_folder/uses/target_two',);
+        expect(linkTargets,).toContain('src/native/reader_folder/uses/target_one',);
+        expect(linkTargets,).toContain('src/native/reader_folder/uses/target_two',);
         /**
          The allow list: one line per target the use reaches, and every added line carries the file pair that made the
          use before.
@@ -1181,8 +1181,8 @@ await describe({
         expect(report.allowList?.afterLines,).toBe(4,);
         expect(report.allowList?.added.map(function proof(line): readonly string[] {
           return line.usedBy;
-        },),).toEqual([['src/reader_folder/reader_two.rs',],],);
-        expect(report.allowList?.added[0]?.stoodBefore,).toEqual(['src/split_folder/beta.rs',],);
+        },),).toEqual([['src/native/reader_folder/reader_two.rs',],],);
+        expect(report.allowList?.added[0]?.stoodBefore,).toEqual(['src/native/split_folder/beta.rs',],);
         const allowText: string = await readFile(
           join(
             fixture.root,
@@ -1191,10 +1191,10 @@ await describe({
           ),
           'utf8',
         );
-        expect(allowText,).toContain('uses src/reader_folder -> src/target_one',);
-        expect(allowText,).toContain('uses src/reader_folder -> src/target_two',);
-        expect(allowText,).toContain('uses src/target_one -> src/reader_folder',);
-        expect(allowText,).not.toContain('src/split_folder',);
+        expect(allowText,).toContain('uses src/native/reader_folder -> src/native/target_one',);
+        expect(allowText,).toContain('uses src/native/reader_folder -> src/native/target_two',);
+        expect(allowText,).toContain('uses src/native/target_one -> src/native/reader_folder',);
+        expect(allowText,).not.toContain('src/native/split_folder',);
       },
     },),
 
@@ -1223,7 +1223,7 @@ await describe({
         try {
           await moveSourceFolder(moveOptions({
             fixture,
-            sourceFolder: 'split_folder',
+            sourceFolder: 'native/split_folder',
             message: 'refactor(cli): a move that is refused',
           },),);
         }
@@ -1231,7 +1231,7 @@ await describe({
           refused = error;
         }
         expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
-        expect((refused as Error).message,).toContain('\'split_folder/lonely_module.rs\' has no placement',);
+        expect((refused as Error).message,).toContain('\'native/split_folder/lonely_module.rs\' has no placement',);
         expect(await readFile(
           join(
             fixture.root,
@@ -1273,7 +1273,7 @@ await describe({
         try {
           await moveSourceFolder(moveOptions({
             fixture,
-            sourceFolder: 'source_folder',
+            sourceFolder: 'native/source_folder',
             message: 'refactor(cli): a move that is refused',
           },),);
         }
@@ -1281,7 +1281,7 @@ await describe({
           refused = error;
         }
         expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
-        expect((refused as Error).message,).toBe('\'target_folder/first_module.rs\' already holds a file: the target of \'source_folder/first_module.rs\' is not empty',);
+        expect((refused as Error).message,).toBe('\'native/target_folder/first_module.rs\' already holds a file: the target of \'native/source_folder/first_module.rs\' is not empty',);
         expect(await gitCalls({ log: fixture.gitLog, },),).toEqual([],);
       },
     },),
@@ -1311,7 +1311,7 @@ await describe({
         try {
           await moveSourceFolder(moveOptions({
             fixture,
-            sourceFolder: 'split_folder',
+            sourceFolder: 'native/split_folder',
             message: 'refactor(cli): a move that is refused',
           },),);
         }
@@ -1319,7 +1319,7 @@ await describe({
           refused = error;
         }
         expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
-        expect((refused as Error).message,).toContain('would both end at \'target_one/alpha.rs\'',);
+        expect((refused as Error).message,).toContain('would both end at \'native/target_one/alpha.rs\'',);
         expect(await gitCalls({ log: fixture.gitLog, },),).toEqual([],);
       },
     },),
@@ -1338,13 +1338,13 @@ await describe({
          */
         const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
         const moved: readonly string[] = [
-          'src/source_folder/mod.rs',
-          'src/source_folder/first_module.rs',
-          'src/source_folder/first_module_tests.rs',
-          'src/source_folder/second_module.rs',
-          'src/source_folder/odd_guest_tests.rs',
-          'src/lib.rs',
-          'src/source_guard/items_nameable_from_outside_release.txt',
+          'src/native/source_folder/mod.rs',
+          'src/native/source_folder/first_module.rs',
+          'src/native/source_folder/first_module_tests.rs',
+          'src/native/source_folder/second_module.rs',
+          'src/native/source_folder/odd_guest_tests.rs',
+          'src/native/lib.rs',
+          'src/native/source_guard/items_nameable_from_outside_release.txt',
           'layout-allow-list/folder-rule.txt',
         ];
         /**
@@ -1366,7 +1366,7 @@ await describe({
         try {
           await moveSourceFolder(moveOptions({
             fixture,
-            sourceFolder: 'source_folder',
+            sourceFolder: 'native/source_folder',
             message: 'refactor(cli): a move whose check fails',
             checkCommand: 'printf "the fixture check failed\\n" >&2; exit 7',
           },),);
@@ -1381,7 +1381,7 @@ await describe({
          What the stop says it put back, which names the paths it wrote and the commit it put them back to.
          */
         expect((refused as Error).message,).toContain('put back',);
-        expect((refused as Error).message,).toContain('src/lib.rs',);
+        expect((refused as Error).message,).toContain('src/native/lib.rs',);
         /**
          The tree, which holds the bytes it held before the move and no target path at all.
          */
@@ -1418,14 +1418,14 @@ await describe({
         /**
          The stand-in's answer to `git status`, which reports one path the move would write.
          */
-        const status: string = ' M src/lib.rs\n';
+        const status: string = ' M src/native/lib.rs\n';
         const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
         let refused: unknown;
         try {
           await moveSourceFolder({
             ...moveOptions({
               fixture,
-              sourceFolder: 'source_folder',
+              sourceFolder: 'native/source_folder',
               message: 'refactor(cli): a move whose paths hold a change',
             },),
             gitEnvironment: {
@@ -1439,7 +1439,7 @@ await describe({
         }
         expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
         expect((refused as Error).message,).toContain('hold an uncommitted change',);
-        expect((refused as Error).message,).toContain('src/lib.rs',);
+        expect((refused as Error).message,).toContain('src/native/lib.rs',);
         /**
          The tree, which no move was started on.
          */
@@ -1471,7 +1471,7 @@ await describe({
         );
         const report: MoveReport = await moveSourceFolder(moveOptions({
           fixture,
-          sourceFolder: 'source_folder',
+          sourceFolder: 'native/source_folder',
           message: 'refactor(cli): the fixture folder moves',
         },),);
         expect(report.commit?.hash,).toBe(STAND_IN_HASH,);
@@ -1490,8 +1490,8 @@ await describe({
         },);
         expect(status.length,).toBe(1,);
         const words: readonly string[] = status[0] ?? [];
-        expect(words,).toContain('src/lib.rs',);
-        expect(words,).not.toContain('src/reader_folder/a_persons_own_file.rs',);
+        expect(words,).toContain('src/native/lib.rs',);
+        expect(words,).not.toContain('src/native/reader_folder/a_persons_own_file.rs',);
       },
     },),
 
@@ -1501,7 +1501,7 @@ await describe({
         const fixture = await makeFixture();
         const report: MoveReport = await moveSourceFolder(moveOptions({
           fixture,
-          sourceFolder: 'notes_folder',
+          sourceFolder: 'native/notes_folder',
           message: 'refactor(cli): the fixture notes folder moves',
         },),);
         /**
@@ -1525,7 +1525,7 @@ await describe({
           'use crate::testing::test_support::fixture;',
           'use crate::the_notes::other::Other;',
         ],);
-        expect(report.formatted,).toContain('src/the_notes/sorts_after.rs',);
+        expect(report.formatted,).toContain('src/native/the_notes/sorts_after.rs',);
       },
     },),
 
@@ -1549,7 +1549,7 @@ await describe({
         try {
           await moveSourceFolder(moveOptions({
             fixture,
-            sourceFolder: 'split_folder',
+            sourceFolder: 'native/split_folder',
             message: 'refactor(cli): a move that is refused',
           },),);
         }
@@ -1563,7 +1563,7 @@ await describe({
          */
         const answer = await readPlacement({
           crateRoot: fixture.root,
-          sourceFolder: 'split_folder',
+          sourceFolder: 'native/split_folder',
           dataPath: fixture.dataPath,
           decidedPath: fixture.decidedPath,
           liftsPath: fixture.liftsPath,
@@ -1583,7 +1583,7 @@ await describe({
         const fixture = await makeFixture();
         const report: MoveReport = await moveSourceFolder(moveOptions({
           fixture,
-          sourceFolder: 'grouped_source',
+          sourceFolder: 'native/grouped_source',
           message: 'refactor(cli): the fixture\'s grouped folder moves into the group the data gives it',
         },),);
         /**
@@ -1592,15 +1592,15 @@ await describe({
         const moved: ReadonlyMap<string, string> = new Map(report.moved.map(function pair(path): [string, string] {
           return [path.from, path.to,];
         },),);
-        expect(moved.get('src/grouped_source/grouped_module.rs',),).toBe('src/a_group_of_two_folders/a_group_folder/grouped_module.rs',);
-        expect(moved.get('src/grouped_source/lifted_module.rs',),).toBe('src/a_lifted_crate/a_lifted_folder/lifted_module.rs',);
-        expect(moved.get('src/grouped_source/folded_module.rs',),).toBe('src/a_folded_shelf/a_folded_folder/folded_module.rs',);
+        expect(moved.get('src/native/grouped_source/grouped_module.rs',),).toBe('src/a_group_of_two_folders/a_group_folder/grouped_module.rs',);
+        expect(moved.get('src/native/grouped_source/lifted_module.rs',),).toBe('src/a_lifted_crate/a_lifted_folder/lifted_module.rs',);
+        expect(moved.get('src/native/grouped_source/folded_module.rs',),).toBe('src/a_folded_shelf/a_folded_folder/folded_module.rs',);
         /**
          The level the move takes: the crate root's two files and every other entry of the source root move up with it.
          */
-        expect(moved.get('src/lib.rs',),).toBe('src/lib.rs',);
-        expect(moved.get('src/main.rs',),).toBe('src/main.rs',);
-        expect(moved.get('src/source_folder/first_module.rs',),).toBe('src/source_folder/first_module.rs',);
+        expect(moved.get('src/native/lib.rs',),).toBe('src/lib.rs',);
+        expect(moved.get('src/native/main.rs',),).toBe('src/main.rs',);
+        expect(moved.get('src/native/source_folder/first_module.rs',),).toBe('src/source_folder/first_module.rs',);
         expect(report.levelTake?.entries,).toBeGreaterThan(0,);
         /**
          The manifest's two paths, which follow the files they name.
@@ -1614,7 +1614,7 @@ await describe({
         );
         expect(manifest,).toContain('path = "src/lib.rs"',);
         expect(manifest,).toContain('path = "src/main.rs"',);
-        expect(manifest,).not.toContain('src/',);
+        expect(manifest,).not.toContain('src/native/',);
         /**
          The crate root, which gives the moved folder's declaration to its shelf and declares the other two levels.
          */
@@ -1680,7 +1680,7 @@ await describe({
           return words[0] === 'commit';
         },);
         expect(commit,).toContain('src/lib.rs',);
-        expect(commit,).toContain('src/lib.rs',);
+        expect(commit,).toContain('src/native/lib.rs',);
         expect(commit,).toContain('Cargo.toml',);
         expect(commit,).toContain('src/a_group_of_two_folders/mod.rs',);
       },
@@ -1721,14 +1721,14 @@ await describe({
         );
         const report: MoveReport = await moveSourceFolder(moveOptions({
           fixture,
-          sourceFolder: 'a_folded_crate/a_folded_folder',
+          sourceFolder: 'native/a_folded_crate/a_folded_folder',
           message: 'refactor(cli): the fixture folder an older reading left under a folded name is regrouped',
         },),);
         const moved: ReadonlyMap<string, string> = new Map(report.moved.map(function pair(path): [string, string] {
           return [path.from, path.to,];
         },),);
-        expect(moved.get('src/a_folded_crate/a_folded_folder/folded_module.rs',),).toBe('src/a_folded_shelf/a_folded_folder/folded_module.rs',);
-        expect(moved.get('src/a_folded_crate/a_folded_folder/uses/testing',),).toBe('src/a_folded_shelf/a_folded_folder/uses/testing',);
+        expect(moved.get('src/native/a_folded_crate/a_folded_folder/folded_module.rs',),).toBe('src/a_folded_shelf/a_folded_folder/folded_module.rs',);
+        expect(moved.get('src/native/a_folded_crate/a_folded_folder/uses/testing',),).toBe('src/a_folded_shelf/a_folded_folder/uses/testing',);
         /**
          The one commit the move made, with both ends of the moved file on its pathspecs.
          */
@@ -1737,7 +1737,7 @@ await describe({
           return words[0] === 'commit';
         },);
         expect(commits.length,).toBe(1,);
-        expect(commits[0],).toContain('src/a_folded_crate/a_folded_folder/folded_module.rs',);
+        expect(commits[0],).toContain('src/native/a_folded_crate/a_folded_folder/folded_module.rs',);
         expect(commits[0],).toContain('src/a_folded_shelf/a_folded_folder/folded_module.rs',);
       },
     },),
@@ -1778,7 +1778,7 @@ await describe({
         }
         const report: MoveReport = await moveSourceFolder(moveOptions({
           fixture,
-          sourceFolder: 'target_folder',
+          sourceFolder: 'native/target_folder',
           message: 'refactor(cli): a folder that already stands at its target',
         },),);
         expect(report.nothingToMove,).toBe(true,);

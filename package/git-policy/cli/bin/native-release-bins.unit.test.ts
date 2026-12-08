@@ -203,7 +203,7 @@ await describe({
       name: 'a second [[bin]] in the manifest is named by every list that lacks it',
       fn: async () => {
         const sources = realSources();
-        const planted = `${sources.manifest}\n[[bin]]\nname = "cli-git-planted-second"\npath = "src/planted.rs"\n`;
+        const planted = `${sources.manifest}\n[[bin]]\nname = "cli-git-planted-second"\npath = "src/native/planted.rs"\n`;
         const found = disagreements({
           ...sources,
           manifest: planted,

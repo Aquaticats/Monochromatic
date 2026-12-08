@@ -161,7 +161,7 @@ await describe({
             expect(destinations).toContain(join(context, 'package', crate, name));
           }
           expect(destinations.has(join(context, 'package', crate, 'src'))
-            || destinations.has(join(context, 'package', crate, 'src'))).toBe(true);
+            || destinations.has(join(context, 'package', crate, 'src/native'))).toBe(true);
         }
       },
     }),

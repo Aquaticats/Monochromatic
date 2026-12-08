@@ -39,7 +39,7 @@ const scratchParent = join(
 
 /**
  The bytes a socket address carries in its path name: `sun_path` holds 108 bytes, with the zero that ends the name
- (`src/service/service_instance.rs`, `SOCKET_ADDRESS_BYTES`, whose control binds both sides of the boundary).
+ (`src/native/service/service_instance.rs`, `SOCKET_ADDRESS_BYTES`, whose control binds both sides of the boundary).
  */
 const SOCKET_ADDRESS_BYTES = 108;
 
@@ -75,7 +75,7 @@ const MKDTEMP_RANDOM_BYTES = 6;
  The places this account offers for the folder a service's runtime directory stands in, the longest first: the folder
  this package's fixtures keep their sockets in, the same place without the two segments the package adds, and the
  directory the wrapper itself serves a session's sockets in, which is the shortest place an account has
- (`src/testing/runtime_directory_folders.rs`, `places_this_account_offers`).
+ (`src/native/testing/runtime_directory_folders.rs`, `places_this_account_offers`).
 
  @returns the places, as spelled for this account
  */
@@ -118,7 +118,7 @@ function socketFolderBytesIn(place: string): number {
  A socket path holds a number of bytes the kernel fixes, and the account's scratch folder under the home folder leaves
  room for it only while the home folder's name is short, which a system lets a person make any length. The places are
  tried from the package's own folder to the shortest this account has, and a place that leaves too little is named
- rather than assumed away (`src/testing/runtime_directory_folders.rs`, `runtime_directory_parent`).
+ rather than assumed away (`src/native/testing/runtime_directory_folders.rs`, `runtime_directory_parent`).
 
  @returns the folder, which removes itself when the caller's scope ends, so a failing assertion leaves none behind
 

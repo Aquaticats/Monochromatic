@@ -47,7 +47,7 @@ const FIXTURE_DATA = {
       a_module_of_a_crate_no_file_names: ['a_crate_no_file_names', 'some_folder', 'a_module_of_a_crate_no_file_names',],
     },
     folder_placement: {
-      'one_target_folder': [{ target: 'cli/other_target', files: 1, },],
+      'native/one_target_folder': [{ target: 'cli/other_target', files: 1, },],
     },
     new_target_folders: {
       'cli/target_folder': 'The fixture folder\'s job sentence.',
@@ -60,7 +60,7 @@ const FIXTURE_DATA = {
  The decided row of the module no rule places, which a round of the decided rows writes.
  */
 const FIXTURE_DECIDED = {
-  'decided_folder/decided_module.rs': {
+  'native/decided_folder/decided_module.rs': {
     crate: 'cli',
     folder: 'decided_target',
     file: 'decided_module',
@@ -109,7 +109,7 @@ const FIXTURE_GROUP = {
 /**
  The crate's own manifest, which gives the source root and the edition.
 
- A manifest the reading can place sources by: `[lib]` and `[[bin]]` share `src`, the root the fixture's folders
+ A manifest the reading can place sources by: `[lib]` and `[[bin]]` share `src/native`, the root the fixture's folders
  stand under.
  */
 const FIXTURE_MANIFEST = `[package]
@@ -118,11 +118,11 @@ version = "0.0.0"
 edition = "2024"
 
 [lib]
-path = "src/lib.rs"
+path = "src/native/lib.rs"
 
 [[bin]]
 name = "fixture"
-path = "src/main.rs"
+path = "src/native/main.rs"
 `;
 
 /**
@@ -197,9 +197,9 @@ async function makeFixture(): Promise<{
    The source folders the cases read.
    */
   for (const folder of [
-    'one_target_folder',
-    'decided_folder',
-    'split_folder',
+    'native/one_target_folder',
+    'native/decided_folder',
+    'native/split_folder',
   ]) {
     await mkdir(
       join(
@@ -305,7 +305,7 @@ async function makeFixture(): Promise<{
    The folder a row sends into a group, one into a lifted library and one into a folded one, and the folder whose rows
    name a target the group file leaves out and a crate neither file names.
    */
-  for (const folder of ['grouped_folder', 'refused_folder',]) {
+  for (const folder of ['native/grouped_folder', 'native/refused_folder',]) {
     await mkdir(
       join(
         root.path,
@@ -387,14 +387,14 @@ await describe({
         const data: PlacementData = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'one_target_folder',
+          folder: 'native/one_target_folder',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
           sourceFolder: 'native',
           data,
           decided: new Map(),
-          folder: 'one_target_folder',
+          folder: 'native/one_target_folder',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
@@ -405,7 +405,7 @@ await describe({
         const placed = answer.placements.find(function isPlaced(placement): boolean {
           return placement.module === 'placed_module';
         },);
-        expect(placed?.target,).toBe('target_folder/placed_module.rs',);
+        expect(placed?.target,).toBe('native/target_folder/placed_module.rs',);
         expect(placed?.rule,).toBe('the planning data\'s row for this module',);
       },
     },),
@@ -440,14 +440,14 @@ await describe({
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'split_folder',
+          folder: 'native/split_folder',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
           sourceFolder: 'native',
           data,
           decided: new Map(),
-          folder: 'split_folder',
+          folder: 'native/split_folder',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
@@ -458,7 +458,7 @@ await describe({
         const child = answer.placements.find(function isChild(placement): boolean {
           return placement.module === 'placed_module_child';
         },);
-        expect(child?.target,).toBe('target_folder/placed_module_child.rs',);
+        expect(child?.target,).toBe('native/target_folder/placed_module_child.rs',);
         expect(child?.rule,).toBe('the split rule, which joins placed_module\'s row',);
       },
     },),
@@ -470,14 +470,14 @@ await describe({
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'one_target_folder',
+          folder: 'native/one_target_folder',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
           sourceFolder: 'native',
           data,
           decided: new Map(),
-          folder: 'one_target_folder',
+          folder: 'native/one_target_folder',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
@@ -488,8 +488,8 @@ await describe({
         const plain = answer.placements.find(function isPlain(placement): boolean {
           return placement.module === 'plain_module';
         },);
-        expect(plain?.target,).toBe('other_target/plain_module.rs',);
-        expect(plain?.rule,).toBe('the one target of its source folder one_target_folder',);
+        expect(plain?.target,).toBe('native/other_target/plain_module.rs',);
+        expect(plain?.rule,).toBe('the one target of its source folder native/one_target_folder',);
       },
     },),
 
@@ -500,23 +500,23 @@ await describe({
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const decided = await readDecidedRows({
           path: fixture.decidedPath,
-          folder: 'decided_folder',
+          folder: 'native/decided_folder',
         },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'decided_folder',
+          folder: 'native/decided_folder',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
           sourceFolder: 'native',
           data,
           decided,
-          folder: 'decided_folder',
+          folder: 'native/decided_folder',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
         },);
-        expect(answer.placements[0]?.target,).toBe('decided_target/decided_module.rs',);
+        expect(answer.placements[0]?.target,).toBe('native/decided_target/decided_module.rs',);
         expect(answer.placements[0]?.rule,).toBe('the decided row in layout-placement/decided/native__decided_folder.json',);
       },
     },),
@@ -532,14 +532,14 @@ await describe({
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'one_target_folder',
+          folder: 'native/one_target_folder',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
           sourceFolder: 'native',
           data,
           decided: new Map(),
-          folder: 'one_target_folder',
+          folder: 'native/one_target_folder',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
@@ -550,7 +550,7 @@ await describe({
         const sidecar = answer.placements.find(function isSidecar(placement): boolean {
           return placement.module === 'renamed_module_tests';
         },);
-        expect(sidecar?.target,).toBe('target_folder/the_new_name_tests.rs',);
+        expect(sidecar?.target,).toBe('native/target_folder/the_new_name_tests.rs',);
         expect(sidecar?.rule,).toBe('the sidecar rule, which follows renamed_module (its name, which begins with renamed_module)',);
       },
     },),
@@ -562,14 +562,14 @@ await describe({
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'one_target_folder',
+          folder: 'native/one_target_folder',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
           sourceFolder: 'native',
           data,
           decided: new Map(),
-          folder: 'one_target_folder',
+          folder: 'native/one_target_folder',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
@@ -580,7 +580,7 @@ await describe({
         const odd = answer.placements.find(function isOdd(placement): boolean {
           return placement.module === 'odd_guest_tests';
         },);
-        expect(odd?.target,).toBe('other_target/odd_guest_tests.rs',);
+        expect(odd?.target,).toBe('native/other_target/odd_guest_tests.rs',);
         expect(odd?.rule,).toContain('its `#[path]` line in',);
       },
     },),
@@ -612,7 +612,7 @@ await describe({
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'decided_folder',
+          folder: 'native/decided_folder',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
@@ -620,16 +620,16 @@ await describe({
           data,
           decided: await readDecidedRows({
             path: fixture.decidedPath,
-            folder: 'decided_folder',
+            folder: 'native/decided_folder',
           },),
-          folder: 'decided_folder',
+          folder: 'native/decided_folder',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
         },);
         expect(answer.refused.map(function source(refused): string {
           return refused.source;
-        },),).toEqual(['decided_folder/mystery_module.rs',],);
+        },),).toEqual(['native/decided_folder/mystery_module.rs',],);
         expect(answer.refused[0]?.message,).toContain('has no placement',);
       },
     },),
@@ -654,14 +654,14 @@ await describe({
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'decided_folder',
+          folder: 'native/decided_folder',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
           sourceFolder: 'native',
           data,
           decided: new Map(),
-          folder: 'decided_folder',
+          folder: 'native/decided_folder',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
@@ -687,14 +687,14 @@ await describe({
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'grouped_folder',
+          folder: 'native/grouped_folder',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
           sourceFolder: 'native',
           data,
           decided: new Map(),
-          folder: 'grouped_folder',
+          folder: 'native/grouped_folder',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
@@ -705,9 +705,9 @@ await describe({
         const targets: ReadonlyMap<string, string> = new Map(answer.placements.map(function pair(placement): [string, string] {
           return [placement.module, placement.target,];
         },),);
-        expect(targets.get('grouped_module',),).toBe('a_group_of_two_folders/a_group_folder/grouped_module.rs',);
-        expect(targets.get('lifted_module',),).toBe('a_lifted_crate/a_lifted_folder/lifted_module.rs',);
-        expect(targets.get('a_module_of_a_folded_crate',),).toBe('a_folded_shelf/a_folded_folder/a_module_of_a_folded_crate.rs',);
+        expect(targets.get('grouped_module',),).toBe('native/a_group_of_two_folders/a_group_folder/grouped_module.rs',);
+        expect(targets.get('lifted_module',),).toBe('native/a_lifted_crate/a_lifted_folder/lifted_module.rs',);
+        expect(targets.get('a_module_of_a_folded_crate',),).toBe('native/a_folded_shelf/a_folded_folder/a_module_of_a_folded_crate.rs',);
         /**
          The shelf each of them takes, which the module path adds a segment for.
          */
@@ -727,14 +727,14 @@ await describe({
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'one_target_folder',
+          folder: 'native/one_target_folder',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
           sourceFolder: 'native',
           data,
           decided: new Map(),
-          folder: 'one_target_folder',
+          folder: 'native/one_target_folder',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
@@ -745,7 +745,7 @@ await describe({
         const placed = answer.placements.find(function isPlaced(placement): boolean {
           return placement.module === 'placed_module';
         },);
-        expect(placed?.target,).toBe('target_folder/placed_module.rs',);
+        expect(placed?.target,).toBe('native/target_folder/placed_module.rs',);
         expect(placed?.shelf,).toBeUndefined();
       },
     },),
@@ -757,14 +757,14 @@ await describe({
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'refused_folder',
+          folder: 'native/refused_folder',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
           sourceFolder: 'native',
           data,
           decided: new Map(),
-          folder: 'refused_folder',
+          folder: 'native/refused_folder',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
@@ -777,7 +777,7 @@ await describe({
         },);
         expect(refused?.message,).toContain('cli/a_folder_the_group_file_leaves_out',);
         expect(refused?.message,).toContain('does not hold as a target folder',);
-        expect(refused?.message,).toContain('refused_folder/a_module_of_the_folder_that_has_no_row.rs',);
+        expect(refused?.message,).toContain('native/refused_folder/a_module_of_the_folder_that_has_no_row.rs',);
       },
     },),
 
@@ -788,14 +788,14 @@ await describe({
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'refused_folder',
+          folder: 'native/refused_folder',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
           sourceFolder: 'native',
           data,
           decided: new Map(),
-          folder: 'refused_folder',
+          folder: 'native/refused_folder',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
@@ -836,7 +836,7 @@ await describe({
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const read = await readSourceFiles({
           crateRoot: fixture.root,
-          folder: 'no_folder_placement',
+          folder: 'native/no_folder_placement',
         },);
         const answer = placeSourceFiles({
           programCrate: 'cli',
@@ -849,7 +849,7 @@ await describe({
             ],),
           },
           decided: new Map(),
-          folder: 'no_folder_placement',
+          folder: 'native/no_folder_placement',
           files: read.files,
           declarations: read.declarations,
           group: fixture.theGroup,
@@ -860,7 +860,7 @@ await describe({
         const index = answer.placements.find(function isIndex(placement): boolean {
           return placement.module === 'mod';
         },);
-        expect(index?.target,).toBe('target_folder/mod.rs',);
+        expect(index?.target,).toBe('native/target_folder/mod.rs',);
         expect(index?.rule,).toBe('the one target folder its own rows name',);
       },
     },),
@@ -875,14 +875,14 @@ await describe({
         try {
           await readSourceFiles({
             crateRoot: fixture.root,
-            folder: 'a_folder_no_round_made',
+            folder: 'native/a_folder_no_round_made',
           },);
         }
         catch (error) {
           refused = error;
         }
         expect(refused,).toBeInstanceOf(PlacementDataError,);
-        expect((refused as Error).message,).toContain('the source folder \'a_folder_no_round_made\' is not in this crate',);
+        expect((refused as Error).message,).toContain('the source folder \'native/a_folder_no_round_made\' is not in this crate',);
       },
     },),
   ],

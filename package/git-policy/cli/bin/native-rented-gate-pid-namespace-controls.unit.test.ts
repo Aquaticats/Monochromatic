@@ -54,7 +54,6 @@ const packageDirectory = join(
 const RUST_STATEMENT_FILE = join(
   packageDirectory,
   'src',
-  'native',
   'testing',
   'pid_namespace_controls_that_ran_elsewhere.rs',
 );
@@ -417,7 +416,7 @@ await describe({
               '  stderr ───',
               '    socket directory: Os { code: 13, kind: PermissionDenied, message: "Permission denied" }',
               '',
-              "    thread 'service_commit::a_control' (32797) panicked at src/binary/binary_service_commit_tests.rs:225:10:",
+              "    thread 'service_commit::a_control' (32797) panicked at src/native/binary/binary_service_commit_tests.rs:225:10:",
               '    socket directory: Os { code: 13, kind: PermissionDenied, message: "Permission denied" }',
               '    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace',
               '  Cancelling due to test failure',

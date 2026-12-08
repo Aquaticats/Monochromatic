@@ -8,7 +8,7 @@
  one moves the files, rewrites every path that names the folder, writes the target folders' indexes, rewrites the two
  lists the layout rules and the published surface read, and makes the folder's one commit.
 
- The ten kinds of change a move makes are the ten the hand move of `src/zfs_compatibility_gate/` into
+ The ten kinds of change a move makes are the ten the hand move of `src/native/zfs_compatibility_gate/` into
  `src/the_zfs_kernel_gate/` measured (`1a3fe5a33e` against `0ee04cbb5a`): the moved files and their sidecars, the
  folder's index, `src/lib.rs`, every `crate::<folder>::<module>` path in `use` trees and bodies, the `super::`
  paths between files that end in different folders, the `uses/` links, the two lists under `layout-allow-list/`, the
@@ -1042,7 +1042,7 @@ export async function readTargetBlocks({ path, }: {
 
  @example
  ```ts
- blockOf({ rows: ['    mod.rs  (index: ...)', '    a.rs  <- src/x/a.rs'] });
+ blockOf({ rows: ['    mod.rs  (index: ...)', '    a.rs  <- src/a_group/x/a.rs'] });
  ```
  */
 function blockOf({ rows, }: {
@@ -1457,7 +1457,7 @@ function manifestText({ text, sourceRoot, }: {
 
  @example
  ```ts
- dropOneParent({ text: 'include_str!("../../../README.md")', path: 'src/native/foundation/x_tests.rs' }); // 'include_str!("../../README.md")'
+ dropOneParent({ text: 'include_str!("../../../README.md")', path: 'src/foundation/x_tests.rs' }); // 'include_str!("../../README.md")'
  ```
  */
 function dropOneParent({ text, path, }: {
@@ -1490,7 +1490,7 @@ function dropOneParent({ text, path, }: {
 
  @example
  ```ts
- withoutLevel({ path: 'a_group/a_folder/x.rs', sourceRoot: 'native' }); // 'a_group/a_folder/x.rs'
+ withoutLevel({ path: 'native/a_group/a_folder/x.rs', sourceRoot: 'native' }); // 'a_group/a_folder/x.rs'
  ```
  */
 function withoutLevel({ path, sourceRoot, }: {
@@ -1878,7 +1878,7 @@ function escapeForRegExp({ text, }: {
 /**
  The source paths a moved file's old path stands under, longest old path first.
 
- A line may name a file with the package's `src/` in front of it, with the source root's `` in front of it, or
+ A line may name a file with the package's `src/` in front of it, with the source root's `native/` in front of it, or
  with neither, as a ledger under `source_guard/` writes it, so each placement's old path is written with both prefixes.
  The folder's own path is rewritten whole when its files go to one target folder, and the source root's own level is
  rewritten whole when this move takes it.
@@ -1942,20 +1942,13 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
     );
   }
   if (levelTake) {
-    paths.push(
-      {
-        from: `src/${sourceRoot}/`,
-        to: 'src/',
-      },
-      {
-        from: `${sourceRoot}/`,
-        to: '',
-      },
-      {
-        from: `src/${sourceRoot}`,
-        to: 'src',
-      },
-    );
+    /**
+     The source root's path as a line writes it, with the crate's `src/` in front and without it.
+     */
+    paths.push({
+      from: `src/${sourceRoot}`,
+      to: 'src',
+    },);
   }
   return paths.toSorted(function longestFirst(left, right): number {
     return right.from.length - left.from.length;
@@ -1975,7 +1968,7 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
 
  @example
  ```ts
- const rewrites = superRewritesOf({ source: 'src/split_folder/alpha.rs', answer });
+ const rewrites = superRewritesOf({ source: 'src/native/split_folder/alpha.rs', answer });
  ```
  */
 function superRewritesOf({ source, placements, }: {
@@ -3780,7 +3773,7 @@ async function textOrNothing({ path, }: {
 
  @example
  ```ts
- await foldersToMake({ crateRoot, path: 'src/the_lock/uses/testing' });
+ await foldersToMake({ crateRoot, path: 'src/native/the_lock/uses/testing' });
  ```
  */
 async function foldersToMake({ crateRoot, path }: {
@@ -4016,7 +4009,7 @@ async function stageEveryPath({ options, plan, }: {
 
  @example
  ```ts
- repositoryPath({ crateRoot: '/repo/package/git-policy/cli', repositoryRoot: '/repo', path: 'src/mod.rs' });
+ repositoryPath({ crateRoot: '/repo/package/git-policy/cli', repositoryRoot: '/repo', path: 'src/native/mod.rs' });
  ```
  */
 function repositoryPath({ crateRoot, repositoryRoot, path, }: {

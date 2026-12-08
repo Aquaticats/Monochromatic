@@ -170,7 +170,7 @@ function refused({
 
  @example
  ```ts
- fault({ owed, reason: 'src/a/uses/b already stands as a link to ../../c' });
+ fault({ owed, reason: 'src/native/a/uses/b already stands as a link to ../../c' });
  ```
  */
 function fault({
@@ -199,7 +199,7 @@ function fault({
 
  @example
  ```ts
- allowed({ owed, plan: { entryPath: 'src/a/uses/b', linkTarget: '../../b' } });
+ allowed({ owed, plan: { entryPath: 'src/native/a/uses/b', linkTarget: '../../b' } });
  ```
  */
 function allowed({

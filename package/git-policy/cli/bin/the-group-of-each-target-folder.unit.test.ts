@@ -172,7 +172,7 @@ const FIXTURE_DATA = {
  The one decided row a fixture writes, which sends a file to a folder no rule of the fixture's placement data places.
  */
 const FIXTURE_DECIDED = {
-  'a_folder_of_decided_rows/the_decided_module.rs': {
+  'native/a_folder_of_decided_rows/the_decided_module.rs': {
     crate: 'cli',
     folder: 'the_decided_folder',
     file: 'the_decided_module',

@@ -31,11 +31,11 @@ A file neither the rows nor these rules place has a row in `decided/`.
 
 One JSON file for each source folder,
 named for the folder's path under `src/` with each slash written as two underscores:
-`native/lock` is `decided/native__lock.json`.
+`lock` is `decided/native__lock.json`.
 
 Each file is one JSON object.
 A key is a source file's path under `src/`,
-such as `native/lock/index_lock_evidence.rs`.
+such as `lock/index_lock_evidence.rs`.
 Its value is an object of four strings:
 
 - `crate`:

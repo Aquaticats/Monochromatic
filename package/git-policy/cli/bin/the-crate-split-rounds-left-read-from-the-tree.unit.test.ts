@@ -204,7 +204,7 @@ const FIXTURE_PLACEMENTS = `${JSON.stringify(
     after_the_reformat: {
       placements: FIXTURE_PLACEMENT_ROWS,
       folder_placement: {
-        'already_moved': [{ target: 'cli/later', files: 1, },],
+        'native/already_moved': [{ target: 'cli/later', files: 1, },],
       },
     },
     after_adopted_crates: {
@@ -437,7 +437,7 @@ opt-level = 3
  The real list holds `index-item` lines today, so a fixture with no entry at all would not be the shape round 3 reads.
  */
 const FIXTURE_FILE_RULE = `# The file loops the allow list tolerates.
-index-item src/invocation/relay/mod.rs private-use-std::ffi::OsString
+index-item src/native/invocation/relay/mod.rs private-use-std::ffi::OsString
 `;
 
 /**
@@ -452,7 +452,7 @@ const FIXTURE_FOLDER_RULE = `# The folder, link and file-list findings the allow
  */
 const FIXTURE_WAIT_LEDGER = `# The child waits of this crate's test sources that are given no bound yet.
 #
-# One line per site.  src/source_guard/every_test_wait_is_bounded_tests.rs reads this file.
+# One line per site.  src/native/source_guard/every_test_wait_is_bounded_tests.rs reads this file.
 `;
 
 /**
@@ -804,7 +804,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
       await writeFixtureFile({
         root,
         path: 'package/git-policy/cli/layout-allow-list/file-rule.txt',
-        text: `${FIXTURE_FILE_RULE}file-uses src/foundation shared -> one_module\n`,
+        text: `${FIXTURE_FILE_RULE}file-uses src/native/foundation shared -> one_module\n`,
       },);
     },
   },
@@ -888,7 +888,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
       await writeFixtureFile({
         root,
         path: 'package/git-policy/cli/layout-allow-list/folder-rule.txt',
-        text: `${FIXTURE_FOLDER_RULE}missing-link src/foundation -> src/one_module\n`,
+        text: `${FIXTURE_FOLDER_RULE}missing-link src/native/foundation -> src/native/one_module\n`,
       },);
     },
   },
