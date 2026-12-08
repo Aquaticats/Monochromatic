@@ -2050,4 +2050,107 @@ fn the_arm_no_lock_records_says_a_glob_cannot_give_the_platform_a_row_and_names_
     );
 }
 
+#[test]
+fn the_arm_no_lock_records_on_a_linux_cpu_says_the_plan_cannot_leave_out_one_cpu_and_names_the_two_ends_the_state_has()
+ {
+    let plan: String = plan_with(&format!("{TOOL_ID}@latest"), "{\"asset\": \"tool-*\"}");
+    let lock: String = a_lock_of(&[a_lock_row_with_options(
+        TOOL_ID,
+        &format!("{TOOL_ID}@latest"),
+        "1.2.0",
+        "archive",
+        &[TOOL_BIN],
+        &[(
+            "linux-x64",
+            "https://example.invalid/tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz",
+        )],
+        "{\"asset\": \"tool-*\"}",
+    )]);
+    let fixture: Fixture = Fixture::repo(&plan, &lock, "linux-riscv64");
+    // What: the release the `os` edit would ask for on the other arm, staged here so a red is never a 404.
+    // Why: this control reads the sentence and then carries out the end that writes the lock, so the only network the run
+    //  reaches is a table this fixture fills.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noGithubToken(fixture); serveRelease(fixture, 'v1.2.0', NEWEST_RELEASE, true);
+    // ```
+    no_github_token(&fixture);
+    serve_release(&fixture, "v1.2.0", &NEWEST_RELEASE, true);
+    let printed: String = fixture.refusal("linux-riscv64");
+    // What: the line of this arm, found by the clause that says the plan cannot leave out one CPU.
+    // Why: the arm prints one line among eleven, and no `os` value may be read as its way out, so the assertions below read
+    //  that line and not the whole block, whose other lines name `options.asset` and the manager rows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = printed.split('\n').find((one) => one.includes('no field that leaves out one CPU'));
+    // ```
+    let Some(the_line): Option<&str> = printed
+        .lines()
+        .find(|line| return line.contains("no field that leaves out one CPU"))
+    else {
+        panic!("no line says the plan cannot leave out one CPU: {printed}");
+    };
+    assert!(
+        !the_line.contains("\"os\":"),
+        "the line offers no os value as a way out of a state os cannot express: {the_line}"
+    );
+    assert!(
+        !the_line.contains("set its `os`"),
+        "the line offers no os edit at all on this host: {the_line}"
+    );
+    // What: the two ends the state has, in the line's own words.
+    // Why: one is the only edit that ends the refusal here, and the other is the only way this machine gets the program; a
+    //  line naming one of them leaves a person in the state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain(`delete the entry from ${shownInASentence(fixture.scope.planFile)}`);
+    // expect(line).toContain('build the program for this CPU');
+    // ```
+    assert!(
+        the_line.contains(&format!(
+            "delete the entry from {}",
+            shown_in_a_sentence(&fixture.scope.plan_file)
+        )),
+        "the line names deleting the entry, by the plan file's own path: {the_line}"
+    );
+    assert!(
+        the_line.contains("build the program for this CPU"),
+        "the line names the build that gives this machine the program: {the_line}"
+    );
+    // What: the clause about the install after the edit, attached to the deletion and not to a field edit.
+    // Why: `os` is read when an entry is resolved, so an install after a field edit writes the lock with the entry in it,
+    //  and only a deleted entry is one the next install writes the lock without (the read's L-5).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('the next install writes the lock without it');
+    // ```
+    assert!(
+        the_line.contains("the next install writes the lock without it"),
+        "the line says the install after the deletion writes the lock without the entry: {the_line}"
+    );
+    // What: the only end that ends the refusal, carried out, so the clause is not only words.
+    // Why: a line whose deletion did not settle the state would be a second refusal on the platform no lock records.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fixture.writePlan(EMPTY_PLAN); expect(fixture.install().failed).toEqual([]); expect(fixture.lock().tools).toEqual([]);
+    // ```
+    fixture.write_plan(EMPTY_PLAN);
+    let after_the_deletion: SyncReport = fixture.install();
+    assert!(
+        after_the_deletion.failed.is_empty(),
+        "the install after the entry was deleted does not refuse on this host: {:?}",
+        after_the_deletion.failed
+    );
+    assert!(
+        fixture.lock().tools.is_empty(),
+        "the install after the deletion writes the lock without the entry: {:?}",
+        fixture.lock().tools
+    );
+}
+
 //endregion
