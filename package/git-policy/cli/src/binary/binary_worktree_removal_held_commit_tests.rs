@@ -56,9 +56,15 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     RECOVERING,
     state_directory,
 };
-/// The crate's own wait for a command, under a ceiling the control names, rather than `.output()`, whose wait has none.
+/// The crate's own wait for a command,
+/// under a ceiling the control names,
+/// rather than `.output()`,
+/// whose wait has none.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
-/// The crate's own wait for a child that has been asked to end, under a ceiling, rather than `.wait()`, whose wait has none.
+/// The crate's own wait for a child that has been asked to end,
+/// under a ceiling,
+/// rather than `.wait()`,
+/// whose wait has none.
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree::worktree_added_by_the_wrapper::record;
 use git_policy_cli::worktree::worktree_landed_removal_records::{
@@ -173,7 +179,8 @@ fn the_line_the_merge_kept_it_with(said: &str) -> Option<String> {
 ///  and a reader of a whole run compares that with the run's own children when the control fails;
 ///  the record's parent and start are what such a comparison reads,
 ///  and neither the merge's line nor this record says whose process it is.
-///  `ps` names a process that has ended by answering nonzero, which is why an empty answer is not a failure here.
+///  `ps` names a process that has ended by answering nonzero,
+///  which is why an empty answer is not a failure here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,8 +227,10 @@ const KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE: &[&str] = &[
 /// What:
 ///  Whether the merge kept the landed worktree because a process it could not see into may be working in it.
 /// Why:
-///   That decision is the product's own, and the whole run of 2026-12-08 met it:
-///  the merge named process 1438965 (`sshd`) of this account, whose working folder the kernel refused,
+///   That decision is the product's own,
+///  and the whole run of 2026-12-08 met it:
+///  the merge named process 1438965 (`sshd`) of this account,
+///  whose working folder the kernel refused,
 ///  and the log names the process and never whose it is,
 ///  so a control that read it as its own failure was red for a state nobody in that run caused (issue 6345).
 ///  Any other line that keeps a worktree is still a failure:
@@ -1845,19 +1854,23 @@ fn a_merge_that_kept_the_landed_worktree_is_named_by_the_line_it_printed() {
 
 /// How long `ps` may take to answer for the process a merge named.
 /// Why:
-///  A read of one program's own record is milliseconds, and a ceiling keeps a host that holds it from holding the control:
-///  the crate's wait kills the command at the ceiling, and a record that could not be read then means nothing here.
+///  A read of one program's own record is milliseconds,
+/// and a ceiling keeps a host that holds it from holding the control:
+///  the crate's wait kills the command at the ceiling,
+/// and a record that could not be read then means nothing here.
 const PROCESS_RECORD_CEILING: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// How long a child this control killed may take to be reaped.
 /// Why:
-///  A killed child is reaped in milliseconds, and the crate's wait kills and reaps it at the ceiling,
+///  A killed child is reaped in milliseconds,
+/// and the crate's wait kills and reaps it at the ceiling,
 ///  so a host that holds the reap fails this control by name instead of holding the suite.
 const A_CHILD_END_CEILING: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// The variable that turns this test binary into a child that hides its working folder from this account.
 /// Why:
-///  The child must be a process this binary ran, because `PR_SET_DUMPABLE` is reset by `execve`,
+///  The child must be a process this binary ran,
+/// because `PR_SET_DUMPABLE` is reset by `execve`,
 ///  and `binary_killed_holder_lock_tests.rs` starts the same shape for a lock.
 ///  Inert unless a control sets it.
 const A_CHILD_THAT_HIDES_ITSELF: &str = "CLI_GIT_TEST_A_CHILD_THAT_HIDES_ITSELF";
@@ -1870,7 +1883,8 @@ const A_CHILD_THAT_HIDES_ITSELF: &str = "CLI_GIT_TEST_A_CHILD_THAT_HIDES_ITSELF"
 /// Why:
 ///   The kernel then refuses this account every answer about its working folder,
 ///  which is the state a landed removal keeps a worktree for
-///  (`worktree_process_inside.rs`), and the control that needs that state cannot make it any other way:
+///  (`worktree_process_inside.rs`),
+///  and the control that needs that state cannot make it any other way:
 ///  a shell made non-dumpable before its own start is dumpable again after it.
 #[test]
 fn a_child_that_hides_its_working_folder_stays_alive() {
@@ -1884,9 +1898,11 @@ fn a_child_that_hides_its_working_folder_stays_alive() {
     std::thread::park();
 }
 
-/// This test binary running the child body, owned by this test thread.
+/// This test binary running the child body,
+/// owned by this test thread.
 /// Why:
-///  The child answers nothing this control reads but itself: it records that it is alive in its ready file.
+///  The child answers nothing this control reads but itself:
+/// it records that it is alive in its ready file.
 fn start_a_child_that_hides_itself(ready: &Path) -> Child {
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(A_CHILD_THAT_HIDES_ITSELF, ready.as_os_str())];
@@ -1922,15 +1938,19 @@ fn the_child_hides_itself(
 ///  is the state the control accepts,
 ///  and its own line names that process.
 /// Why:
-///   This is the state the whole run of 2026-12-08 met, made here on purpose:
-///  a child of this test thread, started after the fixture's worktree was made,
+///   This is the state the whole run of 2026-12-08 met,
+///  made here on purpose:
+///  a child of this test thread,
+///  started after the fixture's worktree was made,
 ///  becomes non-dumpable and stands while the merge runs,
 ///  so the sweep keeps the worktree for it and hands nothing over.
 ///  The control then takes its accept arm,
 ///  which is what a reader of a whole run could not see before:
-///  the merge's line, the process it names with its parent and start,
+///  the merge's line,
+///  the process it names with its parent and start,
 ///  the worktree and its registration standing,
-///  and the kept reference, the branch and the commit after maintenance.
+///  and the kept reference,
+///  the branch and the commit after maintenance.
 #[test]
 fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
     let scene: HeldScene =
@@ -1999,14 +2019,15 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
 }
 
 /// What:
-///  A merge that kept the landed worktree for a reason of the repository's own
-///  is not the state the control accepts.
+///  A merge that kept the landed worktree for a legitimate design reason is not the state the control accepts.
+///  The reason this control stages is a lock of the repository's own.
 /// Why:
 ///   The accept arm takes one state and no other:
 ///  a process the kernel hides may be working in the worktree.
 ///  A worktree kept because it is locked is the repository's own answer,
 ///  and a control that took it would pass a removal that never ran for a person's lock.
-///  The lock is the cheapest of those reasons to stage, and the sweep names it before anything is removed.
+///  The lock is the cheapest of those reasons to stage,
+///  and the sweep names it before anything is removed.
 #[test]
 fn a_merge_that_kept_the_worktree_for_a_lock_is_not_accepted() {
     let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-kept-for-a-lock");
@@ -2050,7 +2071,8 @@ fn a_merge_that_kept_the_worktree_for_a_lock_is_not_accepted() {
 
 /// The reason this control gives a sweep that looked at no worktree.
 /// Why:
-///  The line such a sweep prints is the producer's, and its reason is the sweep's own words,
+///  The line such a sweep prints is the producer's,
+/// and its reason is the sweep's own words,
 ///  so this one says what it is where it is defined.
 const A_STAND_IN_FAILURE: &str =
     "a stand-in reason, because this control reads the sweep's line and not the words of a reason";
@@ -2059,7 +2081,8 @@ const A_STAND_IN_FAILURE: &str =
 ///  A merge that looked at no landed worktree hands nothing over,
 ///  and the trace names the line the merge printed for it.
 /// Why:
-///   A sweep that could not list the branches, the registrations or the kept commits prints one line saying so
+///   A sweep that could not list the branches,
+///  the registrations or the kept commits prints one line saying so
 ///  (`landed_sweep_lines` for a failed sweep),
 ///  and that family is the merge's own answer in a state the wait would otherwise spend its looks on an empty queue.
 ///  The search for it had no control until this one,
