@@ -472,6 +472,15 @@ under the section named.
   test runs never made;
   a control that failed the package's type check),
   and each round was run again before the commit merged.
+- The package repair keeps the clone of a file when its library is lifted
+  (section "The repair is handed the program's copy of one file,
+  so the clone is kept",
+  added 2026-12-08T05:01:25-05:00).
+  The plan's older record named a plain copy as the library's own form;
+  the session has the program hand the repair its copy function on the request.
+- The briefs for the three other lifts are written,
+  one after another in the plan's order,
+  each waiting for the rounds that empty its library's count of paths that name the program.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
