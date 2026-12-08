@@ -1030,9 +1030,8 @@ and the status part is that program's words with its own name in them
 section "The three parts of a refused start").
 `search-shadow` names the tool in backticks in the cause and names the program as well
 (`package/search-shadow/cli/src/refused_start.rs`),
-and `mpm-shadow`'s status sentence ends before this crate's last clause,
-"and nothing of cargo ran"
-(`package/mpm-shadow/cli/src/start_failure.rs`).
+and `mpm-shadow`'s status sentence ends before this crate's last clause:
+"and nothing of cargo ran" (`package/mpm-shadow/cli/src/start_failure.rs`).
 Where the kernel's words cannot say which file is missing,
 this crate keeps the kernel's cause and names the file in the repair,
 where `pnpm-shadow` names it in the cause instead.
