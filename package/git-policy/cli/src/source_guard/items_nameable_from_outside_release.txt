@@ -4540,6 +4540,7 @@ landing::service_rules_precompile fn warm_in_background
 landing::service_rules_precompile fn warm_remembered
 landing::service_scratch_abandonment const SCRATCH_TREES_REMOVED_PER_COMMAND
 landing::service_scratch_abandonment const SCRATCH_TREE_ABANDONED_AFTER
+landing::service_scratch_abandonment fn is_held
 landing::service_scratch_abandonment fn may_go
 landing::service_scratch_renewal fn ScratchRenewal::of_a_commit
 landing::service_scratch_renewal fn ScratchRenewal::start
@@ -7406,7 +7407,6 @@ service::service_review_key struct ReviewKey
 service::service_runtime_build_report const EXIT_NO_WORKER
 service::service_scratch_release_removal fn start
 service::service_scratch_release_removal fn the_tree_of
-service::service_scratch_trees_of_queued_requests fn is_held
 service::service_scratch_trees_of_queued_requests fn note
 service::service_scratch_trees_of_queued_requests fn release
 service::service_server fn serve
