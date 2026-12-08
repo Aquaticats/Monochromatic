@@ -32,6 +32,7 @@ import {
   rowOf,
 } from './the-crate-split-rounds-left-data-shapes.ts';
 import { liftedLibrariesIn, } from './the-crate-split-rounds-left-lifted-libraries.ts';
+import { testTargetsOf, } from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
 import { whereEachTargetFolderStandsOf, } from './the-crate-split-rounds-left-where-each-target-folder-stands.ts';
 import {
   PLACEMENT_DATA,
@@ -192,6 +193,7 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
     ...(stands.stands === undefined ? {} : { stands: stands.stands, }),
     ...(stands.problem === undefined ? {} : { standsProblem: stands.problem, }),
     decided: await decidedRowsOf(context,),
+    testTargets: await testTargetsOf({ root: context.root, },),
     ...await liftedLibrariesIn(context,),
   };
 }

@@ -69,7 +69,11 @@ A file the folder's index declares with a `mod` line follows that index like any
 so it stands where the index's placement puts it and keeps its own name;
 an index no row and no rule places leaves that file nowhere to follow,
 so the move refuses the file too,
-naming the index's own refusal.
+naming the index's own refusal,
+and a file the index declares whose name also begins a module beside it follows the index and never that module,
+which is why `push/push_minimum_rate_socket_tests.rs` and
+`testing/fixture_root_taking_any_name_of_unit_tests.rs` are refused with their index's refusal
+until the round that splits an index has merged.
 The root of a test target is no sidecar and follows no subject:
 the crate's manifest names where it stands,
 and a row of its own in `decided/` plans it,

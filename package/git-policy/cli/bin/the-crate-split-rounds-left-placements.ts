@@ -379,7 +379,14 @@ export function placementsIn(data: PlacementData, tree?: PlacementTree,): Placem
             + 'names the second one level up, so the placing cannot say which file that row places',
         );
     }
-    if (!isPlacedByItsOwnRow({ pathUnderSource, },)) {
+    /**
+     Whether a row of the file's own plans it: every file does but an old index file and a sidecar, and a test target's
+     root is no sidecar even though its name ends in `_tests.rs`, so the crate's manifest makes it a file its own row
+     plans (`layout-placement/README.md`, the sidecar paragraph).
+     */
+    const placedByItsOwnRow: boolean = isPlacedByItsOwnRow({ pathUnderSource, },)
+      || (data.testTargets?.has(pathUnderSource,) ?? false);
+    if (!placedByItsOwnRow) {
       /**
        The file its subject's placement puts a sidecar, and nothing when the sidecar stands on no subject.
        */

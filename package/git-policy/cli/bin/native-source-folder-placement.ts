@@ -15,7 +15,9 @@
  which is how a folder's index declares the controls of that folder; and the crate's manifest names it where the file is
  the root of a test target, which is no sidecar at all and takes a row of its own. A `#[path]` line is read before a `mod`
  line, and a sidecar whose name begins the name of a module of its folder follows that module when neither declares it. A
- `_tests.rs` file no place finds is refused.
+ `_tests.rs` file no place finds is refused, and so are two files whose `#[path]` lines each name one sidecar: the reading
+ names both rather than picking one, and a `mod` line that stands only inside a body of the index declares a file of that
+ body, which is refused with that reason.
 
  This module reads and decides; it writes nothing. `bin/native-source-folder-move.ts` is what moves the files and rewrites
  the paths that name them. The program crate's name and the crate's source root are handed in by the caller
@@ -39,6 +41,7 @@ import {
   relative,
 } from 'node:path';
 
+import { codeIn, } from './the-crate-split-rounds-left-byte-test-declarations.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 import { underSourceRoot, } from './source-root-paths.ts';
 import {
@@ -121,6 +124,13 @@ export interface SourceFile {
    the row a round of the placement data writes for it plans it.
    */
   readonly testTarget: boolean;
+  /**
+   The files whose `#[path]` lines name this file, by their paths under `src/`.
+
+   One declaring file is what a sidecar follows. Two are a tree no reading can place: two siblings each name the one file,
+   and the reading would have to pick one of them, which it refuses rather than guesses.
+   */
+  readonly declaredBy: readonly string[];
 }
 
 /**
@@ -580,40 +590,82 @@ function moduleNameOf({ line, }: {
 }
 
 /**
- The module names one index file's own `mod` lines declare beside it.
+ The module names one index file's text names beside it, and the ones it names only inside a body.
 
  Only an index file's `mod` line names a file of its own folder: a `mod` line of any other file names a file of the folder
- below it, which is no sidecar of that file.
+ below it, which is no sidecar of that file. The text is read with `codeIn`, which the package already has for it, so a
+ `mod` line a comment or a text literal holds names nothing: the plan and this package's docs quote the declaration in
+ prose. A `mod` line inside a body the index's own text opens, as `mod tests { ... }` does, names a file of that body and
+ never a file beside the index, so it is counted apart and refused with that reason. Only the lines at the index's own
+ level, where no brace is open, declare a file beside it.
 
  @param text - the index file's whole text
 
- @returns the module names its `mod` lines declare, as the file names beside it without `.rs`
+ @returns the names its `mod` lines declare beside it, and the names only a body of its own text declares
 
  @example
  ```ts
- const names = modLinesOfAnIndex({ text: '#[cfg(test)]\nmod a_control_tests;\n' }); // new Set(['a_control_tests'])
+ const { declared } = modLinesOfAnIndex({ text: '#[cfg(test)]\nmod a_control_tests;\n' }); // new Set(['a_control_tests'])
  ```
  */
 function modLinesOfAnIndex({ text, }: {
   readonly text: string;
-},): ReadonlySet<string> {
+},): {
+  readonly declared: ReadonlySet<string>;
+  readonly insideABody: ReadonlySet<string>;
+} {
   /**
-   The names found so far.
+   The names declared beside the index, and the names only a body of its text declares.
    */
-  const names = new Set<string>();
-  for (const line of linesOf({ text, },)) {
+  const declared = new Set<string>();
+  const insideABody = new Set<string>();
+  /**
+   How many braces the lines read so far have opened and not closed, which is 0 at the index's own level.
+   */
+  let bracesOpen = 0;
+  for (const line of linesOf({ text: codeIn({ text, },), },)) {
     /**
      The line without its indentation, which is how a declaration is read here.
      */
     const trimmed: string = line.trim();
-    if (trimmed.startsWith('//',)) continue;
     /**
      The module's own name, when the line declares one.
      */
     const { name, } = moduleNameOf({ line: trimmed, },);
-    if (name !== undefined) names.add(name,);
+    if (name !== undefined) {
+      if (bracesOpen === 0) declared.add(name,);
+      else insideABody.add(name,);
+    }
+    bracesOpen += bracesOpenedLessClosedBy({ line: trimmed, },);
   }
-  return names;
+  return { declared, insideABody, };
+}
+
+/**
+ How many more `{` than `}` one line of an index file holds, which the reading of its bodies counts.
+
+ @param line - one line of the index file's code, without its indentation
+
+ @returns the braces the line opens less the braces it closes
+
+ @example
+ ```ts
+ bracesOpenedLessClosedBy({ line: 'mod tests {' }); // 1
+ ```
+ */
+function bracesOpenedLessClosedBy({ line, }: {
+  readonly line: string;
+},): number {
+  /**
+   The braces the line opens and the braces it closes.
+   */
+  let opened = 0;
+  let closed = 0;
+  for (const character of line) {
+    if (character === '{') opened += 1;
+    if (character === '}') closed += 1;
+  }
+  return opened - closed;
 }
 
 /**
@@ -804,6 +856,11 @@ export async function readSourceFiles({ crateRoot, folder, }: {
    */
   const testTargets: ReadonlySet<string> = await testTargetRootsOf({ crateRoot, },);
   /**
+   Every file whose `#[path]` line names each name, read once beside the manifest: a sidecar follows one declarer, and two
+   declarers are refused rather than picked between.
+   */
+  const declarers: ReadonlyMap<string, readonly string[]> = await readPathDeclarations({ crateRoot, },);
+  /**
    The folder's own Rust files, in the walk's order, each by its path under the folder it stands in, so a folder that
    holds folders of its own places each file by the name it stands under and not by a flattened one.
    */
@@ -830,36 +887,66 @@ export async function readSourceFiles({ crateRoot, folder, }: {
       ),
       sidecar: isSidecar({ file: path, },),
       testTarget: testTargets.has(underSource,),
+      declaredBy: declarers.get(`${moduleOfFile({ file: path, },)}.rs`,)
+        ?? [],
     },);
   }
   return {
     files,
-    declarations: await readPathDeclarations({ crateRoot, },),
+    declarations: declarationsOf({ declarers, },),
   };
 }
 
 /**
- Every `#[path]` line of the crate's sources, as the sidecar name it declares to the file that declares it.
+ The one declaring file of each name a `#[path]` line gives, as the map a sidecar's subject is read from.
 
- A sidecar's subject is the file whose `#[path]` line names it, and a name-only rule would miss the 370 sidecars whose
- names do not begin with their subject's.
+ A name two files declare keeps the later one, as the tree's walk gives them, which is what this reading answered before it
+ counted the declarers of every name: a caller that reads a sidecar's subject alone keeps that answer, and the reading that
+ refuses two declarers reads them from the file's own `declaredBy`.
 
- @param crateRoot - the crate's root, whose `src/` is walked once
+ @param declarers - every file whose `#[path]` line names each name, in the tree's walk order
 
- @returns the declaring file's path for each sidecar name
+ @returns the declaring file of each name, and the empty text for a name no file holds
 
  @example
  ```ts
- const declarations = await readPathDeclarations({ crateRoot: '/repo/package/git-policy/cli' });
+ const declarations = declarationsOf({ declarers: new Map([['a_tests.rs', ['lock/a.rs']]]) });
+ ```
+ */
+function declarationsOf({ declarers, }: {
+  readonly declarers: ReadonlyMap<string, readonly string[]>;
+},): ReadonlyMap<string, string> {
+  /**
+   The declaring file of each name.
+   */
+  const declarations = new Map<string, string>();
+  for (const [name, declaring] of declarers) declarations.set(name, declaring.at(-1,) ?? '',);
+  return declarations;
+}
+
+/**
+ Every `#[path]` line of the crate's sources, as the name it declares to every file that declares it.
+
+ A sidecar's subject is the file whose `#[path]` line names it, and a name-only rule would miss the sidecars whose names do
+ not begin with their subject's. One name may be declared by more than one file, and the reading keeps every declarer in the
+ order the walk gives them, so a caller can refuse two of them by name instead of picking one.
+
+ @param crateRoot - the crate's root, whose `src/` is walked once
+
+ @returns the declaring files' paths for each declared name, in the walk's order
+
+ @example
+ ```ts
+ const declarers = await readPathDeclarations({ crateRoot: '/repo/package/git-policy/cli' });
  ```
  */
 export async function readPathDeclarations({ crateRoot, }: {
   readonly crateRoot: string;
-},): Promise<ReadonlyMap<string, string>> {
+},): Promise<ReadonlyMap<string, readonly string[]>> {
   /**
-   The declaring file's path for each sidecar name, which every `#[path]` line of the tree gives.
+   The declaring files' paths for each declared name, which every `#[path]` line of the tree gives.
    */
-  const declarations: Map<string, string> = new Map();
+  const declarers: Map<string, string[]> = new Map();
   const allPaths: readonly string[] = await sourceTreeFiles({
     root: join(
       crateRoot,
@@ -874,18 +961,27 @@ export async function readPathDeclarations({ crateRoot, }: {
     );
     for (const declared of text.matchAll(/#\[path = "([^"]+)"\]/gu,)) {
       const name: string | undefined = declared[1];
-      if (name !== undefined) {
-        declarations.set(name, relative(
-          join(
-            crateRoot,
-            'src',
-          ),
-          path,
-        ),);
-      }
+      if (name === undefined) continue;
+      /**
+       The file that declares it, by its path under `src/`.
+       */
+      const declaring: string = relative(
+        join(
+          crateRoot,
+          'src',
+        ),
+        path,
+      );
+      /**
+       The declaring files already read of that name.
+       */
+      const held: string[] = declarers.get(name,)
+        ?? [];
+      held.push(declaring,);
+      declarers.set(name, held,);
     }
   }
-  return declarations;
+  return declarers;
 }
 
 /**
@@ -898,7 +994,8 @@ export async function readPathDeclarations({ crateRoot, }: {
 
  @param options - the sidecar, the files of its folder and the `#[path]` declarations of the tree
 
- @returns the subject module's name and how it was found, or nothing when nothing declares the sidecar
+ @returns the subject module's name and how it was found, the sentence that refuses the sidecar, or nothing when nothing
+ declares it
 
  @example
  ```ts
@@ -912,15 +1009,24 @@ function subjectOf({ sidecar, files, declarations, }: {
 },): {
   readonly module: string;
   readonly how: string;
-} | undefined {
+} | { readonly refusal: string; } | undefined {
   /**
-   The file whose `#[path]` line declares this sidecar, which is its subject whatever it is named.
+   The files whose `#[path]` lines declare this sidecar, which two siblings each naming it make two.
    */
-  const declaring = declarations.get(`${sidecar.module}.rs`,);
-  if (declaring !== undefined) {
+  const declaring: readonly string[] = sidecar.declaredBy;
+  if (declaring.length > 1) {
     return {
-      module: moduleOfFile({ file: declaring, },),
-      how: `its \`#[path]\` line in ${declaring}`,
+      refusal: `'${sidecar.path}' is declared by more than one file's \`#[path]\` line (${declaring.join(', ')}), so the reading cannot say which of them it follows`,
+    };
+  }
+  /**
+   The one file whose `#[path]` line declares this sidecar, which is its subject whatever it is named.
+   */
+  const declared = declarations.get(`${sidecar.module}.rs`,);
+  if (declared !== undefined) {
+    return {
+      module: moduleOfFile({ file: declared, },),
+      how: `its \`#[path]\` line in ${declared}`,
     };
   }
   /**
@@ -930,17 +1036,17 @@ function subjectOf({ sidecar, files, declarations, }: {
     if (!isIndex({ module: candidate.module, },)) return false;
     return dirname(candidate.path,) === dirname(sidecar.path,);
   },);
-  if (index !== undefined) {
-    /**
-     The modules that index declares beside it.
-     */
-    const declared: ReadonlySet<string> = modLinesOfAnIndex({ text: index.text, },);
-    if (declared.has(sidecar.module,)) {
-      return {
-        module: index.module,
-        how: `its \`mod\` line in ${index.path}`,
-      };
-    }
+  /**
+   The names that index declares beside it, and the names only a body of its text declares.
+   */
+  const declaredByTheIndex = index === undefined
+    ? { declared: new Set<string>(), insideABody: new Set<string>(), }
+    : modLinesOfAnIndex({ text: index.text, },);
+  if (index !== undefined && declaredByTheIndex.declared.has(sidecar.module,)) {
+    return {
+      module: index.module,
+      how: `its \`mod\` line in ${index.path}`,
+    };
   }
   /**
    The sidecar's own module name, which the name rule compares with the name of each module of its folder.
@@ -965,11 +1071,18 @@ function subjectOf({ sidecar, files, declarations, }: {
    The module itself, and none when the folder holds no module whose name this sidecar begins.
    */
   const [named,] = longest;
-  if (named === undefined) return undefined;
-  return {
-    module: named.module,
-    how: `its name, which begins with ${named.module}`,
-  };
+  if (named !== undefined) {
+    return {
+      module: named.module,
+      how: `its name, which begins with ${named.module}`,
+    };
+  }
+  if (index !== undefined && declaredByTheIndex.insideABody.has(sidecar.module,)) {
+    return {
+      refusal: `'${sidecar.path}' is named by a \`mod\` line that stands inside a body of ${index.path}, which declares a file of that body and no file of the folder beside the index, so no line declares its subject`,
+    };
+  }
+  return undefined;
 }
 
 /**
@@ -1560,6 +1673,7 @@ function placeSidecar(options: SidecarPlacement,): FilePlacement | string {
   if (subject === undefined) {
     return `'${file.path}' has no placement: no \`#[path]\` line of its folder declares it, no \`mod\` line of its folder's index declares it, and no module of its folder is a name it begins, so its subject cannot be found`;
   }
+  if ('refusal' in subject) return subject.refusal;
   /**
    The subject's placement, which the sidecar takes the folder and the file name of.
    */
