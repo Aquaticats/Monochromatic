@@ -37,7 +37,7 @@ and two or more folders tomorrow.
 and every line names at least one folder,
 so a split folder makes every one of its lines stale.
 This page records what `bin/native-source-folder-move.ts` writes for each kind of line,
-what proves each line it writes,
+which of the lines it adds carry a recorded proof and which do not,
 and what the fourteen moves of this round measured.
 
 ## The list's kinds, and what the reader writes for each
@@ -64,10 +64,15 @@ For a line whose words do name the folder:
 
 - A `uses` line whose first end is the folder becomes one line per target folder the use reaches,
   and a line whose second end is the folder becomes one line per target folder that the first end's files reach.
-- A `missing-link` line is split the same way.
+- A `missing-link` line becomes one line per target folder
+  whose files name the folder in the rewritten text
+  and whose link the move has not written,
+  and it records no file pair for those lines (see the next section).
   One whose link the move wrote is deleted,
   because its finding is gone.
-- A `link` line naming a folder the move does not touch stands as it is,
+- A `link` line under the moved folder becomes one line per target folder whose files use its entry,
+  and it records no file pair for those lines either.
+  A `link` line naming a folder the move does not touch stands as it is,
   and `unused-link` lines under the moved folder are deleted.
 - A `group-file` line is deleted when its file leaves the group folder,
   and kept when the file stays.
@@ -82,11 +87,30 @@ For a line whose words do name the folder:
 
 ## What proves a line the reader writes
 
-Every line the reader writes carries the file pair that made the use stand before the move:
+The plan asks a file pair for every line a move adds:
+the files that make the use,
+and the same use in the tree before the move.
+
+The `uses`,
+`names-group` and `summary-missing` lines the reader adds each carry that pair:
 a file of the folder or of a target folder that names the used folder,
 and the file that stood at the old path.
-The move's report prints that pair for each line it adds (`used by ... stood at ...`),
-and the tests hold it to the fixture's own files.
+The move's report prints the pair for each of them (`used by ... stood at ...`),
+the refusal of an added line without both proofs covers them,
+and the tests hold them to the fixture's own files.
+The first line of a `uses` split takes the old line's place and is reported under `renamed`,
+and the reader writes it only for a target folder whose files make the use.
+
+A `missing-link` line and a `link` line beyond the first are the exception.
+The code writes them under the same condition,
+that a file of the target folder names the folder and that the move has not written the link,
+but it records no pair for them,
+and the refusal of an added line without a pair does not see them.
+In the fourteen moves 488 old `missing-link` lines became 1203,
+which is 715 beyond the first,
+and none of the 715 carries a pair.
+The plan's rule is not met for these lines yet:
+a tool round that follows this page is to record a pair for each of them.
 
 The proof is read from the source text of the moved files and of the crate:
 `use` trees,
@@ -169,6 +193,9 @@ wrote 800 new lines (764 `uses`,
 each with its file pair),
 and deleted 26 lines (13 `missing-link`,
 12 `uses` and 1 `summary-missing`).
+The 1063 lines rewritten in place include 488 `missing-link` lines that became 1203,
+and the 715 beyond the first of each are in none of the counts of added lines above,
+each without a pair.
 
 The list at the final tree holds 2373 entries:
 `uses` 1232,
@@ -228,8 +255,10 @@ The other direction stands too:
 which is a use the split created between two target folders of one former folder.
 
 None of this is the line rewriting:
-each line the reader wrote names a file pair that made the use stand,
-and the pair is printed.
+each `uses`,
+`names-group` and `summary-missing` line the reader added names a file pair that made the use stand,
+and the pair is printed,
+while the `missing-link` lines beyond the first record none.
 It is the rules' attribution of a use to a folder that this round did not reconcile.
 
 ## What was not verified
