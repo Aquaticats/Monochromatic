@@ -232,7 +232,8 @@ fn reason_of(holding: Holding) -> Hold {
 /// Why:
 ///   The look recognises an earlier helper by the journal it was started for,
 /// so it is given the two folders of this worktree from the surroundings the caller filled:
-/// the one below the earlier journals folder, named by the worktree's instance,
+/// the one below the earlier journals folder,
+///  named by the worktree's instance,
 /// and the shared one above every instance's own,
 /// and nothing when the caller knows no state folder.
 fn earlier_program_hold(

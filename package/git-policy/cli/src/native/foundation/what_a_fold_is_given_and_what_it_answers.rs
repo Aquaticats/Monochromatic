@@ -34,7 +34,8 @@ use crate::landing::earlier_service_process_look_answers::Hold;
 use crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
 /// The OS string an environment variable holds.
 use std::ffi::OsString;
-/// The owned paths a fold reads: the earlier journals folder and the process table.
+/// The owned paths a fold reads:
+/// the earlier journals folder and the process table.
 use std::path::PathBuf;
 
 /// What kind of thing a kept name is,
