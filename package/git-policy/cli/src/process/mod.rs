@@ -98,6 +98,13 @@
 //! - `child_awaited_through_a_pidfd.rs`:
 //!   a child started with the standard library and awaited on the runtime through a pidfd,
 //!   owned through every failure after its start.
+//! - `child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started.rs`:
+//!   the library's own stop of such a child:
+//!   the polite request,
+//!   the grace,
+//!   the kill,
+//!   the processes below it,
+//!   and what the caller asked to run once they are gone.
 //! - `captured_child_run_to_its_end.rs`:
 //!   a command run to its end like `Command::output`,
 //!   awaited on the runtime through a pidfd,
@@ -296,6 +303,9 @@ pub mod child_number_told_at_start;
 /// A child started with the standard library and awaited on the runtime through a pidfd,
 /// owned through every failure after its start.
 pub mod child_awaited_through_a_pidfd;
+/// The library's own stop of a child its caller owns,
+/// and of the processes it started.
+pub(crate) mod child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started;
 
 /// The children this command stopped waiting for,
 /// gathered by a thread of their own,
