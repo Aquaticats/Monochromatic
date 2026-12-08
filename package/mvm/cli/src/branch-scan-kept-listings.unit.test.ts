@@ -875,9 +875,9 @@ await describe({
  */
 const MAIN_ONLY_STATE_WORDS: readonly string[] = THE_WORDS_THE_MATCHER_ON_MAIN_KNOWS
   .filter(function noPrinterWrites(word,) {
-    return !LIBVIRT_LISTING_STATES.includes(word,)
-      && !OVHCLOUD_LISTING_STATES.includes(word,)
-      && !HETZNER_LISTING_STATES.includes(word,);
+    return (!LIBVIRT_LISTING_STATES.includes(word,))
+      && (!OVHCLOUD_LISTING_STATES.includes(word,))
+      && (!HETZNER_LISTING_STATES.includes(word,));
   },);
 
 //region The shapes a shortened or a joined row has
@@ -928,7 +928,7 @@ function lettersOf(text: string,): string {
      */
     let letters = '';
     for (const character of text) {
-      if (!isALowercaseLetter(character,) && !isAnUppercaseLetter(character,)) continue;
+      if ((!isALowercaseLetter(character,)) && (!isAnUppercaseLetter(character,))) continue;
       letters += character.toLowerCase();
     }
     return letters;
@@ -1025,31 +1025,35 @@ function answersFor({
   kind,
   lines,
 }: GeneratedLines,): AnswersForOneShape {
-  /**
-   The lines this rule lets through that the rule on `main` refuses.
-   */
-  const passed: string[] = [];
-  /**
-   How many lines the rule on `main` refuses.
-   */
-  let mainRefuses = 0;
-  /**
-   How many lines this rule refuses.
-   */
-  let mine = 0;
-  for (const line of lines) {
-    if (isAListingLineAsMainReadsIt(line,)) mainRefuses += 1;
-    if (isAListingLine(line,)) mine += 1;
-    if (isAListingLineAsMainReadsIt(line,) && !isAListingLine(line,)) passed.push(line,);
-  }
-  return {
-    family,
-    generated: lines.length,
-    kind,
-    mainRefuses,
-    mine,
-    passed,
-  };
+  /* The IIFE keeps the counters out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function readAnswers(): AnswersForOneShape {
+    /**
+     The lines this rule lets through that the rule on `main` refuses.
+     */
+    const passed: string[] = [];
+    /**
+     How many lines the rule on `main` refuses.
+     */
+    let mainRefuses = 0;
+    /**
+     How many lines this rule refuses.
+     */
+    let mine = 0;
+    for (const line of lines) {
+      if (isAListingLineAsMainReadsIt(line,)) mainRefuses += 1;
+      if (isAListingLine(line,)) mine += 1;
+      if ((isAListingLineAsMainReadsIt(line,)) && (!isAListingLine(line,))) passed.push(line,);
+    }
+    return {
+      family,
+      generated: lines.length,
+      kind,
+      mainRefuses,
+      mine,
+      passed,
+    };
+  })();
 }
 
 /**
@@ -1141,6 +1145,31 @@ function aPrinterStateAtStart(text: string,): string {
 }
 
 /**
+ The kind this file's own tables give one line, worked out from the line alone: a
+ state word no table holds is the round's first kind, and a printer's word with
+ prose after it is the second.
+
+ @param line - one line the rule on `main` refuses and this rule passes
+
+ @returns which of the round's two kinds the line is
+
+ @example
+ ```ts
+ theKindOf({ line: 'zz-ov-01                 in the plan' }); // 'a state no printer writes'
+ ```
+ */
+function theKindOf({ line, }: { readonly line: string; },): GeneratedLines['kind'] {
+  /**
+   The line's text from its label's end.
+   */
+  const afterLabel = line.slice(labelLengthOf({ line, },),)
+    .trimStart();
+  return (aPrinterStateAtStart(afterLabel,) === '')
+    ? 'a state no printer writes'
+    : 'prose after a state';
+}
+
+/**
  One line for every promise a shape broke, or none when it kept them all.
 
  The promise of a printer shape is the round's property: of its lines, none the rule
@@ -1195,21 +1224,10 @@ function promisesBrokenBy({
     broken.push(`the ${answers.family} shape: this rule refuses ${String(answers.mainRefuses - answers.passed.length,)} of the ${String(answers.mainRefuses,)} lines the rule on main refuses here, and every one of them is meant to pass`);
   }
   /**
-   The kind this file's own tables give each passing line, worked out from the line
-   alone: a word no table holds is the first kind, and a printer's word is the
-   second.
-   */
-  const kindOfALine = function kindOfALine(line: string,): GeneratedLines['kind'] {
-    return (aPrinterStateAtStart(line.slice(labelLengthOf({ line, },),)
-      .trimStart(),) === '')
-      ? 'a state no printer writes'
-      : 'prose after a state';
-  };
-  /**
    The passing lines whose own kind is not the one this shape is meant to exercise.
    */
   const ofTheOtherKind = answers.passed.filter(function ofAnotherKind(one,) {
-    return kindOfALine(one,) !== answers.kind;
+    return theKindOf({ line: one, },) !== answers.kind;
   },);
   if (ofTheOtherKind.length > 0) {
     broken.push(
@@ -1377,14 +1395,18 @@ await describe({
         const proseAfterAState: string[] = [];
         for (const row of aRowOfEachClause) {
           /**
+           The row's state word, read from its own text.
+           */
+          const state = aPrinterStateAtStart(row.slice(labelLengthOf({ line: row, },),)
+            .trimStart(),);
+          if (state === '') continue;
+          /**
            The row up to the end of its state word, which is the label, the printer's
            padding and the state.
            */
           const upToTheState = row.slice(
             0,
-            row.indexOf(aPrinterStateAtStart(row.slice(labelLengthOf({ line: row, },),)
-              .trimStart(),),) + aPrinterStateAtStart(row.slice(labelLengthOf({ line: row, },),)
-              .trimStart(),).length,
+            row.indexOf(state,) + state.length,
           );
           for (const words of [
             'in the root of the tree',
