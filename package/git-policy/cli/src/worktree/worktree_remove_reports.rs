@@ -644,12 +644,13 @@ pub(crate) fn a_removal_that_did_not_finish_left_a_folder_report(
         "monochromatic-git-policy-cli: a removal of the worktree {target} that a merge handed over did not finish, and \
          the folder stands at that path, {holds}. This repository does not serve a worktree there any more, so nothing \
          proves the folder is still the one that removal was written for, and nothing in it was deleted: {reason}. \
-         `git worktree remove` cannot take a folder this repository does not register, so once you are sure it holds \
-         nothing of yours, `rm --recursive {operand_target}` takes it, and the `git worktree add` you want then finds \
-         the path free.",
+         The registration that named it is gone from {worktrees}, and `git worktree remove` cannot take a folder this \
+         repository does not register, so once you are sure it holds nothing of yours, `rm --recursive {operand_target}` \
+         takes it, and the `git worktree add` you want then finds the path free.",
         target = target.display(),
         holds = holds,
         reason = reason.trim_end_matches('.'),
+        worktrees = common_dir.join("worktrees").display(),
         operand_target = operand_target
     );
 }
