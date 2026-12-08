@@ -67,13 +67,8 @@ use crate::shadow::shadow_pool_sweeps::{
     FILLING_PREFIX,
     sweep_abandoned,
 };
-/// Where a worktree's pool folder is named from,
-/// and what proves a name on its path is this wrapper's own,
-/// re-exported under the paths they had in this file.
-pub(crate) use crate::shadow::shadow_pool_sweeps::{
-    pool_key,
-    the_pool_path_is_the_wrappers_own,
-};
+use crate::shadow::shadow_pool_sweeps::pool_key;
+use crate::shadow::shadow_pool_sweeps::the_pool_path_is_the_wrappers_own;
 /// One Git start.
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,

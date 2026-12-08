@@ -23,7 +23,7 @@ use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
 /// The stock the service keeps its drawn trees in,
 /// which a control asks exactly as the service's answer does.
 use crate::service::service_shadow_draw::DrawnShadows;
-use crate::shadow::shadow_create::may_be_handed_a_tree;
+use crate::shadow::shadow_create_for_one_commit::may_be_handed_a_tree;
 use crate::shadow::shadow_create_template::ShadowTemplate;
 use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
 use crate::shadow::shadow_pool::{

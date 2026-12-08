@@ -5,6 +5,10 @@
 //!  and that creating it leaves the real refs and index unchanged.
 
 use super::*;
+#[cfg(test)]
+use crate::shadow::shadow_create_init::SHADOW_CREATION_ATTEMPTS;
+#[cfg(test)]
+use crate::shadow::shadow_create_init::start_was_cut_or_refused;
 use crate::commit::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
