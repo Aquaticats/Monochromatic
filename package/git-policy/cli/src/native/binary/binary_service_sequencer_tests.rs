@@ -420,7 +420,16 @@ fn agrees_with_git(state: State) {
         }
     }
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
     assert!(differences.is_empty(), "{}", differences.join("\n"));
 }
@@ -517,7 +526,16 @@ fn lands_beside_the_state(
         }
     }
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
     assert!(differences.is_empty(), "{}", differences.join("\n"));
 }

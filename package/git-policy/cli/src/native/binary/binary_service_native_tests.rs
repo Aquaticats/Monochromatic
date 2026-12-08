@@ -413,7 +413,16 @@ fn commits_git_builds_for_the_service_equal_the_transaction_commit() {
         }
     }
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -540,7 +549,16 @@ fn an_ssh_signed_commit_lands_through_the_service_and_verifies() {
     }
     assert_eq!(outcomes[0].0[6], "true", "signed");
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -719,7 +737,16 @@ fn a_signed_commit_is_built_again_on_the_new_tip_when_the_branch_moves() {
         "base\nedited"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -832,7 +859,16 @@ fn a_commit_built_again_prints_gits_summary_for_each_build_and_the_last_names_th
         "Git's output is not touched: {stdout}"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -895,7 +931,16 @@ fn a_branch_that_moves_more_often_than_a_count_allowed_still_lands_the_commit() 
         "base\nedited"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -943,7 +988,16 @@ fn a_branch_that_keeps_moving_stops_the_rebuilds_at_the_ceiling() {
         ""
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -1041,7 +1095,16 @@ fn a_signed_amend_is_built_again_as_a_new_commit_until_the_ceiling_ends_the_bran
         "the branch moved, by the other session's commits only"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -1096,7 +1159,16 @@ fn an_abandoned_editor_lands_nothing_and_leaves_no_scratch_behind() {
         assert!(scratch.is_empty(), "{label}: left {scratch:?}");
     }
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -1169,7 +1241,16 @@ fn a_branch_that_moves_while_the_editor_is_open_is_built_again_from_the_typed_me
     let leftover: Vec<String> = super::support::left_behind(repo.as_path());
     assert!(leftover.is_empty(), "nothing is left behind: {leftover:?}");
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -1249,7 +1330,16 @@ fn a_typed_message_is_saved_only_when_the_branch_never_stops_moving() {
         "the typed text is what was saved"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -1290,7 +1380,16 @@ fn a_policy_that_rewrites_a_file_lands_the_editor_commit_through_the_service_and
         "edited: seed"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -1401,7 +1500,7 @@ fn a_switch_to_another_branch_while_the_editor_is_open_fails_the_commit_and_keep
     let scratch: Vec<String> = super::support::left_behind(repo);
     assert!(scratch.is_empty(), "left {scratch:?}");
     let _killed = scenario.service.kill();
-    let _waited = scenario.service.wait();
+    drop(scenario);
     remove_settled(&fixture);
 }
 
@@ -1508,6 +1607,6 @@ fn a_switch_to_another_branch_releases_the_attempt_tree_where_no_runtime_worker_
     let scratch: Vec<String> = super::support::left_behind(scenario.repo.as_path());
     assert!(scratch.is_empty(), "left {scratch:?}: {stderr}");
     let _killed = scenario.service.kill();
-    let _waited = scenario.service.wait();
+    drop(scenario);
     remove_settled(&fixture);
 }

@@ -315,7 +315,16 @@ fn message_and_identity_options_through_the_service_equal_the_native_commit() {
         }
     }
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -364,6 +373,15 @@ fn a_configuration_the_service_would_ignore_has_git_build_the_commit() {
         "the setting held"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }

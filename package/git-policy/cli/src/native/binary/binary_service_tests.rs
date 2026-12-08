@@ -1403,7 +1403,16 @@ fn the_settle_command_changes_nothing_when_its_condition_cannot_be_written() {
             .stderr(Stdio::from(write_owned));
         let mut child: Child = spawn_owned(&mut command).expect("the wrapper starts");
         drop(command);
-        let status = child.wait().expect("the wrapper ends");
+        // What: the wrapper's end, reaped under this file's `PATIENCE`.
+        // Why:  a command whose standard error is a closed pipe fails the wrapper; one that never ends must fail this
+        //       control by name instead of holding the test binary.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const status = waitWithin(child, PATIENCE);
+        // ```
+        let status: std::process::ExitStatus =
+            wait_within(child, PATIENCE).expect("the wrapper ends");
         assert_ne!(status.code(), Some(0), "attempt {attempt}: {status:?}");
         assert!(open.exists(), "attempt {attempt}: the batch is still open");
         assert!(
