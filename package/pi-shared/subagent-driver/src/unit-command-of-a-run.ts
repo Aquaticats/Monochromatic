@@ -36,16 +36,28 @@ export const UNIT_IO_WEIGHT = 10;
 /**
  The swap the unit may hold, in the same words as the memory value it was given.
 
- A memory cap with no swap cap is no cap: what a runaway child takes above `MemoryMax` goes to swap, and on 2026-12-08 at 13:39 two
- rounds' units capped at 8 GiB held 86.2 and 88.2 GiB of swap, the machine's swap reached 203,636,310,016 bytes of 203,658,616,832,
- and `systemd-oomd` killed both units whole (`oomd.conf(5)`, `SwapUsedLimit=`; the daemon's own lines are kept in
- `doc/troubleshooting/systemd-oomd-kills-a-whole-unit-that-swaps-past-its-memory-cap.md`). The same moment's fifteen healthy rounds'
- units held 0.0 to 0.3 GiB of swap each, and one unit at its 8 GiB memory cap held 2.9 GiB.
+ A memory cap with no swap cap is no cap: what a runaway child takes above `MemoryMax` goes to swap, and on 2026-12-08 at 13:39
+ two rounds' units capped at 8 GiB were killed whole by `systemd-oomd`. What each held is its own line: the user manager's closing
+ line prints `8G memory peak, 90G memory swap peak` for one unit and `8G memory peak, 77.4G memory swap peak` for the other
+ (`journalctl --user --output=cat --since "2026-12-08 13:30" --until "2026-12-08 13:45"`), and the daemon's lines name the
+ machine's totals as 66,219,859,968 bytes of memory, which is 61.7 GiB, and 203,658,616,832 bytes of swap, which is 189.7 GiB
+ (`oomd.conf(5)`, `SwapUsedLimit=`; every line is quoted in
+ `doc/troubleshooting/systemd-oomd-kills-a-whole-unit-that-swaps-past-its-memory-cap.md`). The same moment's fifteen healthy
+ rounds' units held 0.0 to 0.3 GiB of swap each, and one unit at its 8 GiB memory cap held 2.9 GiB.
 
  So the cap is the unit's own memory value, and the unit's whole allowance is twice the value its request already carries: no second
  number exists for a caller to keep in step, and a run given more memory gets more swap with it. A cap of zero is wrong on this
  machine: every one of those healthy units held some swap, so the kernel's own reclaim of an idle round's pages would charge a page a
  cap of zero refuses and kill a round that did nothing.
+
+ @param memory - the memory the unit may hold, as systemd writes a size
+
+ @returns the swap the unit may hold, in the same words
+
+ @example
+ ```ts
+ const swap = swapCapOf({ memory: '8G', },);
+ ```
  */
 export function swapCapOf({ memory, }: { readonly memory: string },): string {
   return memory;

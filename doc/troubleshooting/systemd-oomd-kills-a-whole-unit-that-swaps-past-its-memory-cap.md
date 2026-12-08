@@ -2,37 +2,73 @@
 
 Status:
 unapproved and non-final.
-A Pi round wrote this on 2026-12-08 and the owner declares completion.
+A Pi round wrote this on 2026-12-08 and the owner declares completion,
+and a second round of the same day gave every figure the line that printed it
+and closed the door a scope a round makes had left open.
 What is done:
 the daemon's kept lines of an incident are quoted,
 the path from this machine's own configuration to the kill is walked with systemd 262's documentation and the running kernel's source,
-and three arms of a unit in a throwaway guest show the two settings that stop it.
+three arms of a unit in a throwaway guest show the two settings that stop it,
+and the door a scope a round makes had left open is closed by one paragraph every brief carries.
 What is checked:
 each quotation below was compared with its file by a script,
 the guest's lines are quoted from its kept output,
+the frames' control fails on all three frames before they name the scope's swap cap,
 and the repository linter and a rendered read cover this page.
 What is open:
 nobody has re-run the incident's own shape,
 rounds of more than two hours holding tens of gibibytes of swap,
-and no unit on this machine has run with the new words.
+and the daemon's own act on a unit that carries `MemorySwapMax=` has not been seen,
+though the setting is now what a run's unit and every scope a round makes are started with.
 
 ## Symptom
 
 Two Pi rounds were killed whole at 13:39 on 2026-12-08,
 by `systemd-oomd` rather than by the kernel's own killer.
-The coordinating session measured both:
-each round's unit was capped at 8 GiB of memory and carried no swap cap,
-they held 77.4 and 87.6 GiB of swap,
-the machine's swap stood at 198 of 203 GiB by the daemon's own lines,
-and each round,
+Each unit was capped at 8 GiB of memory with no swap cap,
+and the two units are,
+as the manager names them:
+
+```text
+pi-git-policy-cli-the-starting-and-watching-test-files-name-no-program-file.service
+pi-git-policy-cli-twenty-four-items-move-into-the-files-of-the-folders-that-need-them-and-nine-pairs-of-folders-stop-using-each-other.service
+```
+What each unit held is the line that printed it:
+the user manager's closing line for the first says `8G memory peak, 90G memory swap peak`,
+and the same line for the second says `8G memory peak, 77.4G memory swap peak`
+(`journalctl --user --output=cat --since "2026-12-08 13:30" --until "2026-12-08 13:45"`,
+read again for each unit alone with `--output=short-iso --no-hostname`).
+The machine's own totals,
+on every line the daemon printed,
+are 66,219,859,968 bytes of memory,
+which is 61.7 GiB,
+and 203,658,616,832 bytes of swap,
+which is 189.7 GiB;
+the highest swap in use the daemon names is 203,645,546,496 bytes,
+189.66 GiB of that total.
+Each round,
 a run of more than two hours,
 was lost with every process in it.
 Every other round on the machine ran on a host that was swapping.
 
+A giga- and a gibibyte were mixed in the record this one replaces,
+and the same mixing is what made its two figures disagree with the daemon's:
+the session's brief of 2026-12-08 called 203,658,616,832 bytes of swap "203 GiB"
+by dividing the daemon's bytes by a thousand million,
+where the total is 203.7 GB and 189.7 GiB.
+No line holds 86.2 and 88.2 as two units' figures either:
+they are two of the 179 marks of the one unit that held 90G,
+printed as it rose and again as it died.
+Every figure on this page is now the line's own,
+and each says which line printed it.
+
 The daemon's kept lines cover 13:30 to 13:41 and mark one unit 179 times (`journalctl --unit=systemd-oomd.service --output=cat --no-pager`;
 `grep -c '^Marked '` on the kept file read 179).
-The first and a later pair are quoted here whole,
-and every line of them is the daemon's own:
+The first mark is quoted here whole,
+and then one of the last:
+its `87.6G` is the same unit already being killed,
+not a second unit's figure.
+Every line of them is the daemon's own:
 
 ```text
 Considered 228 cgroups for killing, top candidates were:
@@ -53,6 +89,12 @@ and what ended with it is everything the round had:
 the driver's `node`,
 Pi,
 and every command the agent had started.
+The daemon's own marks are what shows the end happening:
+the last four of the 179 print `90G`,
+`87.6G`,
+`84.5G` and `81.6G` for the unit as its processes went,
+and the manager's closing line for it then names the peak it reached,
+`90G memory swap peak`.
 A run folder without `summary.json` then refused a resume with `SessionFileUnreadableError`,
 cause `ENOENT`,
 so even the record of what the lost run had done was gone.
@@ -110,7 +152,7 @@ limit, anonymous memory of the cgroup will not be swapped out.
 With no `MemorySwapMax=`,
 the cgroup's `memory.swap.max` is `max`,
 so a child that allocates past `MemoryMax` has its anonymous pages written to swap for as long as the machine's swap holds out.
-That is how a unit capped at 8 GiB came to hold 88.2 GiB.
+That is how a unit capped at 8 GiB came to hold the `90G memory swap peak` its manager printed for it.
 
 ### Every slice of this account's user manager is a candidate for the daemon's kill
 
@@ -348,7 +390,8 @@ about 370 MiB,
 of swap,
 which is the incident's own shape at the size of a guest,
 and the unit ended on its own terms with the child's success.
-On a machine with 203 GiB of swap,
+On a machine whose swap total is 203,658,616,832 bytes,
+which is 189.7 GiB,
 that shape is what a round held before the daemon killed it.
 
 A third arm gives the swap cap of the first arm without `OOMPolicy=`,
@@ -387,8 +430,9 @@ What was not verified:
 - the same arms under systemd 262;
   only 255 ran them,
   and 262 is the version the host and the incident met;
-- a real Pi round with the new words,
-  since no unit on this machine was started with them;
+- a command killed by the kernel inside a unit or a scope that carries the new words:
+  the words are taken by a unit and by a scope on this machine,
+  but no kill has been seen under them;
 - the daemon's own act on a unit that carries `MemorySwapMax=`,
   which the arm makes unreachable,
   because the kernel kills inside the cgroup long before the machine's swap reaches 90%.
@@ -409,7 +453,8 @@ and no second number exists to keep in step.
 A run given more memory gets more swap with it.
 The measurement beside the choice is the incident's own:
 fifteen healthy units held 0.0 to 0.3 GiB of swap at an 8 GiB cap,
-the two runaways held 77.4 and 87.6 GiB,
+the two runaways' units reached a swap peak of `90G` and `77.4G`,
+which is what each unit's own closing line in the user manager's journal prints for it,
 and the control arm above shows an unbounded unit sitting at 370 MiB of swap in a 2 GiB guest.
 
 Tradeoffs,
@@ -432,6 +477,74 @@ each stated:
   An installed unit file (`pi-plugins-refresh.service`) takes the new words only when its install step runs again:
   `mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install`.
 
+A unit started after the merge takes them,
+read here rather than taken from a report:
+the round that wrote this section read its own unit at 2026-12-08T14:53:01-05:00,
+where `memory.max` and `memory.swap.max` both answered `8589934592`
+and `systemctl --user --no-ask-password show` answered `MemoryMax=8589934592`,
+`MemorySwapMax=8589934592` and `OOMPolicy=continue`.
+
+### A scope a round makes caps its swap too
+
+A scope is a control group of its own beside the run's unit,
+so nothing the unit carries reaches it:
+`MemoryMax` on the scope bounded its memory and left its swap at `max`,
+and a script that ran away inside one was the incident again by another door.
+
+The setting a scope needs is the unit's own,
+and systemd 262 gives it to a scope:
+the resource control options are written in the unit type's section,
+which includes the `[Scope]` section ([systemd.resource-control(5),
+the sections the options are configured in](https://www.freedesktop.org/software/systemd/man/262/systemd.resource-control.html#:~:text=configured%20in%20the%20%5BSlice%5D%2C%20%5BScope%5D%2C%20%5BService%5D%2C%20%5BSocket%5D%2C%20%5BMount%5D%2C%20or%20%5BSwap%5D%20sections),
+of 262):
+
+```text
+The resource control configuration options are configured in the [Slice], [Scope], [Service], [Socket], [Mount], or [Swap] sections, depending on the unit type.
+```
+
+Read on this machine,
+a transient scope takes the setting.
+Started as
+`systemd-run --user --scope --slice=agent-work.slice --property=MemoryMax=512M --property=MemorySwapMax=256M ...`,
+its own cgroup answered `memory.max=536870912` and `memory.swap.max=268435456`,
+and `systemctl --user show` answered `MemoryMax=536870912` and `MemorySwapMax=268435456`
+(read at 2026-12-08T14:52:58-05:00).
+
+The three frames every brief is written from now say it:
+
+```text
+Run each build, lint, test and container in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`, `MemorySwapMax` set to the same value as `MemoryMax`, `CPUQuota`, `TasksMax`, `IOWeight=1` and `RuntimeMaxSec`.
+```
+
+The control is the frames' unit test case `names MemorySwapMax at the MemoryMax value`,
+which reads every frame's paragraph,
+and fails on all three frames before they carried it.
+
+What a kill does inside a scope is the scope's own question rather than a service's,
+and systemd 262 answers it in the scope's page ([systemd.scope(5),
+`OOMPolicy=`](https://www.freedesktop.org/software/systemd/man/262/systemd.scope.html#:~:text=This%20setting%20takes%20one%20of%20continue%2C%20stop%20or%20kill.),
+of 262):
+
+```text
+This setting takes one of continue, stop or kill. If set to continue and a process in the unit is killed by the OOM killer, this is logged but the unit continues running. If set to stop the event is logged and the unit's processes are terminated cleanly by the service manager.
+```
+
+```text
+Defaults to the setting DefaultOOMPolicy= in systemd-system.conf(5) is set to, except for units where Delegate= is turned on, where it defaults to continue.
+```
+
+This machine's transient scope read `OOMPolicy=stop` and `Delegate=no`,
+and its `memory.oom.group` was `0`,
+so a kernel kill inside a scope ends that scope and its processes cleanly:
+the command dies,
+and no second process of it runs on.
+The run is what the scope was started beside rather than part of,
+so the round keeps its conversation and writes a smaller command,
+which is the behaviour the frames ask for.
+No `OOMPolicy=` is added to the frames:
+the swap cap is what this incident needs,
+and a command's own scope ending is not a lost run.
+
 ### Until every round runs with those words
 
 The stopgap the coordinating session used on 2026-12-08,
@@ -448,7 +561,7 @@ and the one that costs nothing:
 
 The tradeoff of the stopgap is that it needs a person or a session to notice in time:
 the daemon names the unit it will kill but no process within it,
-and by the time the unit holds 80 GiB the machine has been swapping for minutes.
+and by the time a unit holds tens of gibibytes the machine has been swapping for minutes.
 
 ## What does not work
 
@@ -464,7 +577,8 @@ and by the time the unit holds 80 GiB the machine has been swapping for minutes.
   the daemon still picks the descendant holding the most swap,
   so the largest unit still dies whole,
   later and after more of the machine has been swapped.
-  The incident's 90% line was met at 203,658,616,832 bytes of swap.
+  The incident's 90 percent line was met with the machine's swap total at 203,658,616,832 bytes,
+  as every line the daemon printed holds it.
 - `MemoryHigh=` in place of either setting.
   It throttles and reclaims;
   `MemoryMax=`'s own documentation is the reason it is not a cap,
