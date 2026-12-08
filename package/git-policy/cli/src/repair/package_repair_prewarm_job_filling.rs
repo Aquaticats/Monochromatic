@@ -39,6 +39,7 @@ use crate::foundation::diagnostic_log::debug;
 /// and the test for a filesystem that cannot do it.
 use crate::foundation::private_storage::rename_noreplace;
 use crate::foundation::rename_that_never_replaces::rename_unsupported;
+use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
 /// Import the clean arguments and the command a person runs instead.
 use crate::repair::package_repair_cargo_clean_arguments::{
     locked_clean_arguments,
@@ -60,10 +61,9 @@ use crate::repair::package_repair_command_answers::{
     ToolEnd,
     ToolRun,
 };
-/// Import the two variables a clean is given and the record's entry.
+/// Import the two variables a clean is given.
 use crate::repair::package_repair_prewarm::{
     BUILD_DIRECTORY_VARIABLE,
-    PrewarmEntry,
     TARGET_DIRECTORY_VARIABLE,
 };
 use crate::repair::package_repair_tree_clone::clone_tree_awaiting;

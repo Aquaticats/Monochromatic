@@ -61,6 +61,8 @@ use crate::foundation::diagnostic_log::debug;
 /// Import the process's runtime,
 /// which the synchronous face enters.
 use crate::foundation::lazy_runtime::run_on_runtime;
+/// Import what the commit service is asked to fill.
+use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
 /// Import the label of an item and the runner that does one job for every item.
 use crate::repair::package_repair_cargo_concurrent::{
     ItemLabel,
@@ -72,8 +74,6 @@ use crate::repair::package_repair_cargo_workspaces::{
     Workspace,
     distinct_workspaces,
 };
-/// Import what the commit service is asked to fill.
-use crate::repair::package_repair_prewarm::PrewarmEntry;
 /// Import what a repair reports and the line of a tool that is not there.
 use crate::repair::package_repair_report::{
     Finding,
