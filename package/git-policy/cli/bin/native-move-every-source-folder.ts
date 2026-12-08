@@ -146,9 +146,12 @@ async function main(): Promise<void> {
    */
   const refusedFolders: { readonly folder: string; readonly message: string; }[] = [];
   /**
-   The folder that ended the run: the first one whose placement or move refused, or whose check command failed.
+   The folder that ended the run, if one did: the first whose placement or move refused, or whose check failed.
    */
-  let stopped: { readonly folder: string; readonly message: string; } | undefined;
+  const stops: {
+    readonly folder: string;
+    readonly message: string;
+  }[] = [];
   try {
     const layout: SourceLayout = await readLayout({
       crateRoot: options.values['crate-root'],
@@ -186,7 +189,17 @@ async function main(): Promise<void> {
         crateRoot: options.values['crate-root'],
         sourceRoot: layout.sourceFolder,
       },),
-      named: [...new Set([...queued, ...targetFoldersOf({ data, sourceRoot: layout.sourceFolder, },), ...rowFoldersOf({ data, sourceRoot: layout.sourceFolder, },),],),],
+      named: foldersNamed({
+        queued,
+        targets: targetFoldersOf({
+          data,
+          sourceRoot: layout.sourceFolder,
+        },),
+        rows: rowFoldersOf({
+          data,
+          sourceRoot: layout.sourceFolder,
+        },),
+      },),
     },);
     const attempted: AttemptedFolder[] = [];
     /**
@@ -223,8 +236,12 @@ async function main(): Promise<void> {
          The tree, which no move reads while a path of it differs from HEAD or stands untracked: a kill between a move's
          renames and its commit leaves a folder that reads as moved, and no move may pass over one.
          */
+        // oxlint-disable-next-line no-await-in-loop -- a folder's move reads the tree the folder before it committed
         await refuseDirtyTree({
-          options: moveOptions,
+          options: {
+            ...moveOptions,
+            sourceFolder: folder,
+          },
           sourceRoot: layout.sourceFolder,
         },);
         /**
@@ -257,23 +274,32 @@ async function main(): Promise<void> {
         left.splice(left.indexOf(folder,), 1,);
       }
       catch (error) {
-        if (!(error instanceof SourceFolderMoveRefusal) && !(error instanceof PlacementDataError)) throw error;
         /**
-         A dry run lists every folder and its refusals, so it goes on; a real move ends here, and nothing after this
-         folder is moved or committed.
+         A refusal of the data or of the move is what this walk records or stops at; anything else is no refusal.
          */
-        if (!options.values['dry-run']) {
-          stopped = {
+        if (error instanceof SourceFolderMoveRefusal || error instanceof PlacementDataError) {
+          /**
+           The message the refusal gave, which the stop and the summary print.
+           */
+          const message: string = error.message;
+          /**
+           A dry run lists every folder and its refusals, so it goes on; a real move ends here, and nothing after this
+           folder is moved or committed.
+           */
+          if (!options.values['dry-run']) {
+            stops.push({
+              folder,
+              message,
+            },);
+            break;
+          }
+          refusedFolders.push({
             folder,
-            message: error.message,
-          };
-          break;
+            message,
+          },);
+          left.splice(left.indexOf(folder,), 1,);
         }
-        refusedFolders.push({
-          folder,
-          message: error.message,
-        },);
-        left.splice(left.indexOf(folder,), 1,);
+        else throw error;
       }
     }
     printSweep({
@@ -281,15 +307,31 @@ async function main(): Promise<void> {
       missing,
       unnamed,
       left,
-      stopped,
+      stops,
       refusedFolders,
       already,
       dryRun: options.values['dry-run'],
     },);
-    if (stopped !== undefined) {
-      console.error(`native-move-every-source-folder: stopped at '${stopped.folder}': ${stopped.message}`,);
+    for (const stop of stops) {
+      console.error(
+        `native-move-every-source-folder: stopped at '${stop.folder}': ${stop.message}`,
+      );
     }
-    process.exitCode = stopped !== undefined || refusedFolders.length > 0 || unnamed.length > 0 ? 1 : 0;
+    /**
+     The counts whose being above zero makes the run fail: stops, refusals and folders the order never visits.
+     */
+    const counts: readonly number[] = [
+      stops.length,
+      refusedFolders.length,
+      unnamed.length,
+    ];
+    /**
+     Whether the run failed, which is whether any of those counts stands above zero.
+     */
+    const failed: boolean = counts.some(function some(count): boolean {
+      return count > 0;
+    },);
+    process.exitCode = failed ? 1 : 0;
   }
   catch (error) {
     if (error instanceof SourceFolderMoveRefusal || error instanceof PlacementDataError) {
@@ -348,14 +390,26 @@ export function alreadyAtItsTarget({ crateRoot, answer, }: {
 
  @example
  ```ts
- printSweep({ attempted, missing, left, stopped, dryRun: true });
+ printSweep({ attempted, missing, left, stops: [], dryRun: true });
  ```
  */
-function printSweep({ attempted, missing, left, stopped, refusedFolders = [], already = [], unnamed = [], dryRun, }: {
+function printSweep({
+  attempted,
+  missing,
+  left,
+  stops,
+  refusedFolders = [],
+  already = [],
+  unnamed = [],
+  dryRun,
+}: {
   readonly attempted: readonly AttemptedFolder[];
   readonly missing: readonly string[];
   readonly left: readonly string[];
-  readonly stopped: { readonly folder: string; readonly message: string; } | undefined;
+  readonly stops: readonly {
+    readonly folder: string;
+    readonly message: string;
+  }[];
   readonly refusedFolders?: readonly { readonly folder: string; readonly message: string; }[];
   readonly already?: readonly { readonly folder: string; readonly files: number; }[];
   readonly unnamed?: readonly string[];
@@ -373,8 +427,19 @@ function printSweep({ attempted, missing, left, stopped, refusedFolders = [], al
   for (const folder of unnamed) console.log(`UNNAMED ${folder}: the order does not name this folder, and no move visits it`,);
   for (const refused of refusedFolders) console.log(`REFUSED ${refused.folder}: ${refused.message}`,);
   for (const folder of missing) console.log(`not in this crate: '${folder}'`,);
-  if (stopped !== undefined) console.log(`stopped at '${stopped.folder}': ${stopped.message}`,);
-  console.log(`folders: ${String(attempted.length,)} ${dryRun ? 'read' : 'moved'}, ${String(refusedFolders.length,)} refused, ${String(already.length,)} already at their target, ${String(missing.length,)} not in this crate, ${String(left.length,)} left${left.length === 0 ? '' : ` (${left.join(', ')})`}, ${String(unnamed.length,)} unnamed`,);
+  for (const stop of stops) console.log(`stopped at '${stop.folder}': ${stop.message}`,);
+  /**
+   The summary's own clauses, each on its own line.
+   */
+  const clauses: readonly string[] = [
+    `folders: ${String(attempted.length,)} ${dryRun ? 'read' : 'moved'},`,
+    `${String(refusedFolders.length,)} refused,`,
+    `${String(already.length,)} already at their target,`,
+    `${String(missing.length,)} not in this crate,`,
+    `${String(left.length,)} left${left.length === 0 ? '' : ` (${left.join(', ')})`},`,
+    `${String(unnamed.length,)} unnamed`,
+  ];
+  console.log(clauses.join(' ',),);
   console.log(`placements: ${String(attempted.reduce(function placed(sum, attempt): number {
     return sum + attempt.report.placements.length;
   }, 0,),)} placed, ${String(attempted.reduce(function refused(sum, attempt): number {
@@ -452,6 +517,36 @@ export async function folderUses({ crateRoot, sourceRoot, folders, }: {
 }
 
 /**
+ Every folder a move may put a file in: the ones the order visits, the data's target folders and its rows' folders.
+
+ @param queued - the folders the order visits
+ @param targets - the folders the data's own folder targets name
+ @param rows - the folders the data's rows name
+
+ @returns each named folder once, in code unit order
+
+ @example
+ ```ts
+ foldersNamed({ queued: ['native/a'], targets: [], rows: [] }); // ['native/a']
+ ```
+ */
+export function foldersNamed({
+  queued,
+  targets,
+  rows,
+}: {
+  readonly queued: readonly string[];
+  readonly targets: readonly string[];
+  readonly rows: readonly string[];
+},): readonly string[] {
+  return [...new Set([
+    ...queued,
+    ...targets,
+    ...rows,
+  ],),].toSorted();
+}
+
+/**
  Every folder standing under the source root that the order does not name.
 
  The order names the folders the placement data places. A folder that stands and is not named is a folder no move visits:
@@ -484,7 +579,8 @@ export function unnamedFolders({ standing, named, }: {
  Every folder standing under the crate's source root that holds Rust files: each folder of the root, and each folder of
  those folders.
 
- @param options - the crate's root and the source root's path under `src/`
+ @param crateRoot - the crate's root
+ @param sourceRoot - the source root's path under `src/`
 
  @returns each folder's path under `src/`, in code unit order
 
@@ -493,44 +589,77 @@ export function unnamedFolders({ standing, named, }: {
  await foldersStanding({ crateRoot: '/repo/package/git-policy/cli', sourceRoot: 'native' });
  ```
  */
-export async function foldersStanding({ crateRoot, sourceRoot, }: {
+export async function foldersStanding({
+  crateRoot,
+  sourceRoot,
+}: {
   readonly crateRoot: string;
   readonly sourceRoot: string;
 },): Promise<readonly string[]> {
+  /**
+   The source root's own folder.
+   */
   const root: string = join(
     crateRoot,
     'src',
     sourceRoot,
   );
   /**
-   Each folder of the source root that holds a Rust file of its own, and its own folders that do.
+   The source root's folders, whose own folders are read beside them.
    */
-  const folders: string[] = [];
-  for (const entry of await readdir(
+  const entries = (await readdir(
     root,
     { withFileTypes: true, },
-  )) {
-    if (!entry.isDirectory()) continue;
+  )).filter(function isFolder(entry): boolean {
+    return entry.isDirectory();
+  },);
+  const below: readonly (readonly string[])[] = await Promise.all(entries.map(async function read(entry): Promise<readonly string[]> {
+    /**
+     The folder's own entries.
+     */
     const children = await readdir(join(
       root,
       entry.name,
     ), { withFileTypes: true, },);
-    if (children.some(function isRust(child): boolean {
-      return child.isFile() && child.name.endsWith('.rs',);
-    },)) folders.push(`${sourceRoot}/${entry.name}`,);
-    for (const child of children) {
-      if (!child.isDirectory()) continue;
+    const deeper: readonly (readonly string[])[] = await Promise.all(children.filter(function isFolder(child): boolean {
+      return child.isDirectory();
+    },).map(async function readDeeper(child): Promise<readonly string[]> {
+      /**
+       The folder's own folder's entries.
+       */
       const inside = await readdir(join(
         root,
         entry.name,
         child.name,
       ), { withFileTypes: true, },);
-      if (inside.some(function isRust(nested): boolean {
-        return nested.isFile() && nested.name.endsWith('.rs',);
-      },)) folders.push(`${sourceRoot}/${entry.name}/${child.name}`,);
-    }
-  }
-  return folders.toSorted();
+      return holdsRust({ entries: inside, },) ? [`${sourceRoot}/${entry.name}/${child.name}`,] : [];
+    },),);
+    return [
+      ...holdsRust({ entries: children, },) ? [`${sourceRoot}/${entry.name}`,] : [],
+      ...deeper.flat(),
+    ];
+  },),);
+  return below.flat().toSorted();
+}
+
+/**
+ Whether one folder's own entries hold a Rust file.
+
+ @param entries - the folder's entries
+
+ @returns whether the folder holds a Rust file of its own
+
+ @example
+ ```ts
+ holdsRust({ entries: [] }); // false
+ ```
+ */
+function holdsRust({ entries, }: {
+  readonly entries: readonly { readonly name: string; readonly isFile: () => boolean; }[];
+},): boolean {
+  return entries.some(function isRust(entry): boolean {
+    return entry.isFile() && entry.name.endsWith('.rs',);
+  },);
 }
 
 /**

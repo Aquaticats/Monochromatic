@@ -375,7 +375,10 @@ async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPat
  await refuseDirtyTree({ options, sourceRoot: 'native' });
  ```
  */
-export async function refuseDirtyTree({ options, sourceRoot, }: {
+export async function refuseDirtyTree({
+  options,
+  sourceRoot,
+}: {
   readonly options: MoveOptions;
   readonly sourceRoot: string;
 },): Promise<void> {
@@ -404,35 +407,120 @@ export async function refuseDirtyTree({ options, sourceRoot, }: {
       path,
     );
   },);
+  /**
+   What Git answers for the tree, one porcelain line for each path it reports.
+   */
   const status: string = await git({
     options,
-    args: ['status', '--porcelain', '--untracked-files=all', '--', ...tree,],
+    args: [
+      'status',
+      '--porcelain',
+      '--untracked-files=all',
+      '--',
+      ...tree,
+    ],
   },);
   if (status === '') return;
   /**
    The paths Git reported, each as the path Git names it.
    */
-  const paths: readonly string[] = status.split('\n',).filter(function isLine(line): boolean {
-    return line !== '';
-  },).map(function pathOf(line): string {
-    /**
-     The path a porcelain line names, which follows the two status columns and the space after them. A rename names both
-     of its ends, and the path a reader needs is the one the file stands at now.
-     */
-    const named: string = line.slice(2,).trimStart();
-    const arrow: number = named.indexOf(' -> ',);
-    return arrow < 0 ? named.replace(/^"|"$/gu, '',) : named.slice(arrow + 4,).replace(/^"|"$/gu, '',);
-  },);
+  const paths: readonly string[] = porcelainPaths({ status, },);
   /**
    The paths a reader is shown, which is the first few and no more.
    */
   const shown: readonly string[] = paths.slice(
     0,
-    5,
+    PATHS_NAMED_IN_A_REFUSAL,
   );
   throw new SourceFolderMoveRefusal(
-    `the tree holds ${String(paths.length,)} paths with changes against HEAD, or files Git does not track, under '${tree.join('', '',)}', and a move read from it may pass over a folder a kill left half moved: ${shown.join(', ')}${paths.length > shown.length ? `, and ${String(paths.length - shown.length,)} more` : ''}. Put the tree back to HEAD before a move: git restore --source=HEAD --staged --worktree -- ${tree.join(' ',)}, and delete what Git does not track: git clean --force -- ${tree.join(' ',)}. git status --porcelain -- ${tree.join(' ',)} lists every path`,
+    [
+      `the tree holds ${String(paths.length,)} paths with changes against HEAD, or files Git does not track,`,
+      `under '${tree.join(', ',)}', and a move read from it may pass over a folder a kill left half moved:`,
+      `${shown.join(', ')},`,
+      paths.length > shown.length ? `and ${String(paths.length - shown.length,)} more,` : '',
+      'and the commands that put the tree back are:',
+      `git restore --source=HEAD --staged --worktree -- ${tree.join(' ',)};`,
+      `git clean --force -- ${tree.join(' ',)};`,
+      `git status --porcelain -- ${tree.join(' ',)} lists every path.`,
+    ].join(' ',),
   );
+}
+
+/**
+ How many paths a refusal names before it counts the rest.
+ */
+const PATHS_NAMED_IN_A_REFUSAL = 5;
+
+/**
+ The path each porcelain line of `git status` names, the two status columns and the space after them taken away.
+
+ A rename names both of its ends, and the path a reader needs is the one the file stands at now.
+
+ @param options - what `git status --porcelain` answered
+
+ @returns each path, in the order Git listed them
+
+ @example
+ ```ts
+ porcelainPaths({ status: ' M src/native/lib.rs\n' }); // ['src/native/lib.rs']
+ ```
+ */
+function porcelainPaths({ status, }: {
+  readonly status: string;
+},): readonly string[] {
+  /**
+   The two columns a porcelain line writes before its path.
+   */
+  const columns = 2;
+  /**
+   The arrow a rename puts between the path's two ends.
+   */
+  const arrow = ' -> ';
+  /**
+   The paths, each as Git names it.
+   */
+  const paths: string[] = [];
+  for (const line of status.split('\n',)) {
+    if (line === '') continue;
+    /**
+     The path a porcelain line names, without the columns in front of it.
+     */
+    const named: string = line.slice(columns,).trimStart();
+    /**
+     Where the arrow of a rename stands in the line, or nothing when the line names one path.
+     */
+    const arrowAt: number = named.indexOf(arrow,);
+    paths.push(unquoted({
+      text: arrowAt === -1 ? named : named.slice(arrowAt + arrow.length,),
+    },),);
+  }
+  return paths;
+}
+
+/**
+ One path as Git quotes it, without the quotes Git puts around a path that holds a space or a quote.
+
+ @param options - the path Git wrote
+
+ @returns the path without its quotes
+
+ @example
+ ```ts
+ unquoted({ text: '"src/a b.rs"' }); // 'src/a b.rs'
+ ```
+ */
+function unquoted({ text, }: {
+  readonly text: string;
+},): string {
+  /**
+   The quote Git wraps a path in.
+   */
+  const quote = '"';
+  /**
+   The path with a leading quote taken away.
+   */
+  const withoutLeading: string = text.startsWith(quote,) ? text.slice(quote.length,) : text;
+  return withoutLeading.endsWith(quote,) ? withoutLeading.slice(0, -quote.length,) : withoutLeading;
 }
 
 /**

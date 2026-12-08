@@ -41,6 +41,7 @@ import {
 } from 'node:util';
 
 import {
+  type MoveOptions,
   type MoveReport,
   SourceFolderMoveRefusal,
   moveSourceFolder,
@@ -134,30 +135,9 @@ try {
       'utf8',
     )).trim();
   /**
-   The tree this move reads, which holds nothing of its own: a move killed between its renames and its commit leaves a
-   folder a later run would read as finished, so this command refuses before it reads one.
+   What this move is told to do, which its tree guard and the move itself both read.
    */
-  await refuseDirtyTree({
-    options: {
-      crateRoot: options.values['crate-root'],
-      repositoryRoot: options.values['repository-root'],
-      sourceFolder,
-      dataPath: options.values.data,
-      decidedPath: options.values.decided,
-      targetTreeFilesPath: options.values['target-tree-files'],
-      liftsPath: options.values.lifts,
-      dryRun: options.values['dry-run'],
-      checkCommand: options.values['check-command'],
-      message,
-      besideTheCrate: options.values['beside-the-crate'],
-    },
-    sourceRoot: (await readLayout({
-      crateRoot: options.values['crate-root'],
-      dataPath: options.values.data,
-      liftsPath: options.values.lifts,
-    },)).sourceFolder,
-  },);
-  const report: MoveReport = await moveSourceFolder({
+  const moveOptions: MoveOptions = {
     crateRoot: options.values['crate-root'],
     repositoryRoot: options.values['repository-root'],
     sourceFolder,
@@ -169,7 +149,20 @@ try {
     message,
     liftsPath: options.values.lifts,
     besideTheCrate: options.values['beside-the-crate'],
+  };
+  /**
+   The tree this move reads, which holds nothing of its own: a move killed between its renames and its commit leaves a
+   folder a later run would read as finished, so this command refuses before it reads one.
+   */
+  await refuseDirtyTree({
+    options: moveOptions,
+    sourceRoot: (await readLayout({
+      crateRoot: options.values['crate-root'],
+      dataPath: options.values.data,
+      liftsPath: options.values.lifts,
+    },)).sourceFolder,
   },);
+  const report: MoveReport = await moveSourceFolder(moveOptions,);
   printReport({ report, },);
   if (report.refused.length > 0) process.exitCode = 1;
 }
