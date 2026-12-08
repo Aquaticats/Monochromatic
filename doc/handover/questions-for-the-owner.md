@@ -1188,6 +1188,32 @@ under the section named.
   so nothing there could await the wrapper.
   The record's sentence stands as it is.
   The false sentence in the round's doc comments is corrected by the next round that changes those files.
+- Recorded at 2026-12-08T13:07:16-05:00:
+  a merge reader now resolves one kind of conflict itself,
+  where until now every conflict sent the round back for another run and another read.
+  The kind:
+  every conflicted hunk is lines that both sides added at one place of a list,
+  such as the module declarations of an index file,
+  a ledger file,
+  or the list of published names;
+  neither side changed or removed a line there,
+  and the two sides add different items.
+  The reader keeps both sides' lines,
+  checks the file's format,
+  and shows that neither round changed a helper the other's added file calls.
+  The ground:
+  one round's third run ended clean and then met exactly this,
+  two guards each adding one module line to the same index;
+  and a tree merged without conflict is built by nobody either.
+- The session withdrew its own rule that a reader's comparison of pairs stands
+  when a later merge changed no row of the round's own files.
+  A reader showed a pair opening with no such row changed.
+  The comparison is made again on `main` as it stands whenever rows or moved items merged in between.
+- A row of placement data cannot place a test file that has no source file beside it:
+  a round measured that the mover reads no row for such a file.
+  The plan that rows would end most of the mover's remaining refusals was wrong.
+  Those lines go to the one tool brief,
+  which is written anew before it starts.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
