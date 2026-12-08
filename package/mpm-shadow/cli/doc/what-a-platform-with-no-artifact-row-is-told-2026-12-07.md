@@ -101,15 +101,34 @@ the parts after it depend on the arm the platform is in.
   and that row's own install is refused here.
   It is printed the `cargo:` request with `cargo-binstall`,
   each manager form as a step that is not one and the row it needs,
-  and the two edits that end it:
-  the entry's `os` set to a family list the platform is not in,
-  or the entry deleted.
+  and the ends its state has,
+  which depend on the host's family.
+  On a host of a family the lock's rows are not for,
+  the ends are the entry's `os` set to a family list that host is not in,
+  after which the install writes the lock with the entry still in it and its new `os`,
+  or the entry deleted,
+  after which the next install writes the lock without it.
+  On a Linux host whose CPU the lock never records,
+  the plan has no field that leaves out one CPU of a family,
+  so the sentence prints no `os` value at all,
+  and the two ends are the entry deleted,
+  after which the next install writes the lock without it,
+  or a build of the program for that CPU,
+  which gives the machine the program and leaves the entry refused.
 
-The `os` example that arm prints takes the platform's own family,
-not its platform id:
-for a Linux host whose CPU the lock never records it shows `"os": ["macos"]`,
-so the entry leaves every Linux machine that reads that plan
-and stays only for the hosts whose family that list names.
+The `os` example that arm prints takes the family from the platform id's first segment,
+never from a fallback:
+a macOS host is left out by `"os": ["linux"]`,
+and so is a Windows host,
+and so is a host whose family the plan cannot name (`freebsd`),
+because an entry that carries an `os` list applies only to the families that list names.
+A Linux host is printed no `os` example at all:
+a list without `linux` leaves every Linux machine that reads the plan out of the entry,
+so no value of the field leaves out one CPU of that family.
+
+This arm's account is restated on 2026-12-08T04:44:38-05:00 from the same function,
+and from the control that now runs on `linux-riscv64`
+(`the_arm_no_lock_records_on_a_linux_cpu_says_the_plan_cannot_leave_out_one_cpu_and_names_the_two_ends_the_state_has`).
 
 ## The repetition a host the lock never records meets
 
@@ -161,11 +180,49 @@ python3 -I -c 'import json;l=json.load(open("toolchain.lock.json"));r=[(t,p) for
 So the state is no longer only a prediction:
 a run of the repository's own lock step has written a lock
 whose `musl` keys are gone for a tool a person may install on a `musl` machine.
-The rows that remain are the `musl` rows resolved before the rule,
-and they go in one of two ways:
+The rows that remain under a `musl` key whose asset name says no `musl` are not all the guard's,
+because the `musl` guard is the `github:` resolver's own.
+A `github:` request gives a `musl` platform a row only where the release names a `musl` build,
+so a release naming none leaves both `musl` keys out;
+the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file
+(`src/toolchain/update_go_zig.rs`,
+`src/toolchain/update_android_conda.rs`),
+so their rows are written by those resolvers and no `update` takes them out.
+For a `github:` request the request decides what the next `update` does with its pre-guard rows:
 an exact request the lock already holds keeps every row it holds,
 so `github:ggml-org/llama.cpp@b9829` keeps both of its `musl` keys while its request text is unchanged,
 and a floating request's keys go on the next `update` that resolves that request.
+The coordinating session chose the guard on 2026-12-07T11:20:03-05:00 with the owner's veto open,
+and it is not an answer of the owner,
+which the section "What is not measured" says of the same choice.
+
+### The keys the `github:` scope does not count
+
+The command in "The keys this state has already taken out of the lock" counts the `github:` requests alone,
+so it does not count the rows the Zig resolver and the Android SDK and conda resolvers write.
+The same test over every origin answers `12 keys of 6 tools` at `76f7e7f956`:
+
+```sh
+python3 -I -c 'import json;l=json.load(open("toolchain.lock.json"));r=[(t,p) for t,x in l["tools"].items() for p,a in (x.get("artifacts") or {}).items() if p.endswith("-musl") and "musl" not in str(a.get("url","")).rsplit("/",1)[-1].lower()];print(len(r),"keys of",len({t for t,_ in r}),"tools")'
+```
+
+- `llama.cpp`'s two,
+  which an exact request the lock already holds keeps.
+- Two each of `zig`,
+  `android-sdk` and `conda:bubblewrap`,
+  which their own resolvers write and no `update` takes out.
+- `mpm`'s two,
+  which point at one `py3-none-any` wheel
+  (`src/toolchain/update_registry.rs`).
+- `java`'s two,
+  which point at `alpine-linux` builds
+  (`src/toolchain/update_java_aws.rs`).
+
+Neither the `mpm` rows nor the `java` rows are a glibc archive under a `musl` key,
+so neither the exception nor the floating rule is about them.
+
+Whether the program inside any archive those twelve keys name starts on a `musl` machine is what no run measured;
+the section "What is not measured" says which archives were measured and what the rule rests on.
 
 ## What three archives were measured to do
 

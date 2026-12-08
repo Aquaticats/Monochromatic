@@ -1,0 +1,42 @@
+# The child starts of this crate's test files that name no owner yet.
+#
+# One line per site: the file's path relative to `src`, a `|`, and why the site is not
+# moved onto `test_support::spawn_owned` yet.  A line that begins with `#`, and a blank line, is a
+# note.  `source_guard/test_children_owned_tests.rs` reads this file and fails on a bare start the
+# ledger does not name, and on a line whose site the file no longer holds, so moving a site means
+# deleting its line.  A round that moves a folder deletes that folder's lines and says so in its
+# report.
+binary/binary_zfs_add_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_add_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_add_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_add_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_add_grants_guest_tests.rs | the whole-add arm runs as the delegated account inside the throwaway guest, and a host run skips it, so only a guest run can prove its move
+binary/binary_zfs_add_grants_guest_tests.rs | the arm asks the guest's `doctor` as the delegated account, and a host run skips the arm
+binary/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_sweep_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_sweep_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_sweep_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_sweep_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_sweep_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_unmount_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+transaction/transaction_git_tests.rs | the control proves the fixture ends the fake Git a failed test left, so its child must outlive the test thread
+binary/binary_zfs_step_22_measurement_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_step_22_measurement_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_step_22_measurement_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
+binary/binary_zfs_step_21_guest_fixture.rs | the binary folder is not moved yet; a later round takes it folder by folder. The arm watches this child: it runs the wrapper's own `worktree add` and calls the arm's hook at the moment the clone's intent names a mount; the arm breaks its wait when the child exits and reads both pipes after it
+binary/binary_zfs_step_21_queued_service.rs | the binary folder is not moved yet; a later round takes it folder by folder. The arm talks to this child: it runs the commit service on an instance of the fixture's own and waits for its socket before it asks it anything; the arm ends the service and reads its log when it refuses that wait
+binary/binary_zfs_grammar_commands_guest_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. The arm talks to this child: it must run the handler's sweep while the wrapper waits for its receipt; the wrapper ends itself at its own 30-second request deadline even when the arm panics
+binary/binary_zfs_removal_refusal_guest_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. The arm talks to this child: it runs the handler's sweep in a loop while the wrapper's removal waits for its receipt; the arm kills and reaps it as soon as the wrapper returns
+binary/binary_zfs_slot_state_guest_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. The arm talks to this child: it runs the handler's sweep in a loop while the wrapper's removal waits for its receipt; the arm kills and reaps it as soon as the wrapper returns
+binary/binary_zfs_removal_force_guest_pool.rs | the binary folder is not moved yet; a later round takes it folder by folder. The arm talks to this child: it runs the handler's sweep in a loop while the wrapper's removal waits for its receipt; the arm kills and reaps it as soon as the wrapper returns
+push/push_progress_tests.rs | the control proves the fixture's own sweep ends a process that worked in it, and the sweep runs after the guard that ends every group this thread owns, so this sleeper must stay outside every owned group
+binary/binary_zfs_removal_force_guest_holders_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. This child is the holder itself: it is a `sleep` whose working directory is the clone, its number and command word are the arm's evidence of what two forces spared, and the arm ends and reaps it on every path
+binary/binary_zfs_removal_force_guest_holders_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. This child is the holder itself: it is a shell that opens a file of the clone on a descriptor and then becomes a `sleep`, and the arm ends and reaps it on every path
+binary/binary_zfs_removal_force_guest_holders_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. This child is the holder itself: it is `unshare` making a mount namespace of its own and then becoming a `sleep`, and the arm ends and reaps it on every path
+binary/binary_zfs_removal_force_guest_holders_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. This child is the bystander: it holds nothing, so the arm can say what two forces spared, and the arm ends and reaps it on every path
+binary/binary_commit_timing_tests.rs | the binary folder is not moved yet, and the service this site starts answers nothing when it leads a process group of its own: measured on a rented machine, a plain start is green and the same start leading a group of its own is red, so the reason to keep this one lies in the service rather than in this file; a later round takes it folder by folder
+binary/binary_service_commit_tests.rs | the binary folder is not moved yet, and the service this site starts answers nothing when it leads a process group of its own: measured on a rented machine, a plain start is green and the same start leading a group of its own is red, so the reason to keep this one lies in the service rather than in this file; a later round takes it folder by folder
+binary/binary_support_fixture_service_start.rs | the binary folder is not moved yet, and the service this site starts answers nothing when it leads a process group of its own: measured on a rented machine, a plain start is green and the same start leading a group of its own is red, so the reason to keep this one lies in the service rather than in this file; a later round takes it folder by folder
