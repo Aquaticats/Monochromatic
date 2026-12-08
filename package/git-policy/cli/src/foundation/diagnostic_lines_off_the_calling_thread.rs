@@ -24,7 +24,7 @@
 //!  and the lines wait in the queue for a reader that comes back or for the end of the process.
 //!  The ceiling of one written line is this file's constant,
 //!  because a line written for a person is one written line whatever folder writes it:
-//!  every other warning or notice line of this crate reads it from here.
+//!  every other warning and notice line of this crate waits by it.
 //!  The stream's own descriptor is written rather than the shared handle,
 //!  because `std::io::stderr()` is one lock for the whole process:
 //!  a thread blocked in a write through it would hold every other writer of this process
