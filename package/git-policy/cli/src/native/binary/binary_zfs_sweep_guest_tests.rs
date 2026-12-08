@@ -317,18 +317,43 @@ fn unmount_if_it_stands(folder: &Path) {
         Command::new("umount").arg(folder).status();
 }
 
-/// Take one mount down by its path,
-/// which is this arm's own cleanup and never the route's unmount.
+/// How long a mount the arm is cleaning up may take to let go.
+const UNMOUNT_WAIT: Duration = Duration::from_secs(10);
+
+/// How often the cleanup looks at a mount that would not go.
+const POLL: Duration = Duration::from_millis(100);
+
+/// What:
+///  Take one mount down by its path,
+///  which is this arm's own cleanup and never the route's unmount.
+/// Why:
+///  A file an arm's own tool closed a moment ago can still hold the mount,
+///  and a cleanup that gave up on the first refusal fails the arm,
+///  for a busy of milliseconds.
+///  The bound is the cleanup's own,
+///  and a mount still held after it is the arm's failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deadline = now() + 10_000; while (!unmount(folder)) { if (now() > deadline) throw new Error('cleanup could not unmount'); sleep(100); }
+/// ```
 pub(super) fn unmount_at(folder: &Path) {
-    let status: std::process::ExitStatus = Command::new("umount")
-        .arg(folder)
-        .status()
-        .expect("the cleanup unmount starts");
-    assert!(
-        status.success(),
-        "the control's own cleanup could not unmount {}",
-        folder.display()
-    );
+    let started: Instant = Instant::now();
+    loop {
+        let status: std::process::ExitStatus = Command::new("umount")
+            .arg(folder)
+            .status()
+            .expect("the cleanup unmount starts");
+        if status.success() {
+            return;
+        }
+        assert!(
+            started.elapsed() < UNMOUNT_WAIT,
+            "the control's own cleanup could not unmount {} in {UNMOUNT_WAIT:?}",
+            folder.display()
+        );
+        std::thread::sleep(POLL);
+    }
 }
 
 /// What one sweep run answered.

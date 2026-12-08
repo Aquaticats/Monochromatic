@@ -30,6 +30,7 @@ use super::zfs_step_21_dependency_fixtures::{
     RESOLVED,
     the_cargo_workspace,
     the_node_project,
+    the_store,
 };
 use super::zfs_step_21_guest_fixture::{
     AddRound,
@@ -125,9 +126,12 @@ fn queued_after_an_add(
     let answer: String = String::from_utf8_lossy(resolved.stdout.as_slice())
         .trim()
         .to_string();
+    // One global virtual store keeps every package inside the store, so the clone's link names a folder there once the
+    // service's relink has been made.
+    let store: PathBuf = the_store(fixture);
     assert!(
-        answer.starts_with(slot.to_str().expect("a text path")),
-        "the service's relink left the clone resolving is-odd elsewhere: {answer}"
+        answer.starts_with(store.to_str().expect("a text path")),
+        "the service's relink left the clone resolving {RESOLVED} outside the home store: {answer}"
     );
     let published: bool = slot.join("target").is_dir();
     let staged_gone: bool = !slot.join("target.monochromatic-prewarm").exists();
@@ -143,9 +147,10 @@ fn queued_after_an_add(
     .map(|entries| return entries.count())
     .unwrap_or(0);
     println!(
-        "STEP21 queued round={round} add-ms={} target-published={published} staging-gone={staged_gone} lock-restored={} displaced-folders={kept}",
+        "STEP21 queued round={round} add-ms={} target-published={published} staging-gone={staged_gone} lock-restored={} displaced-folders={kept} store={}",
         added.elapsed.as_millis(),
-        in_the_clone == checked_out
+        in_the_clone == checked_out,
+        store.display()
     );
     assert!(
         published,
@@ -205,14 +210,16 @@ fn inline_after_an_add(
     let answer: String = String::from_utf8_lossy(resolved.stdout.as_slice())
         .trim()
         .to_string();
+    let store: PathBuf = the_store(fixture);
     assert!(
-        answer.starts_with(slot.to_str().expect("a text path")),
-        "the add's own relink left the clone resolving is-odd elsewhere: {answer}"
+        answer.starts_with(store.to_str().expect("a text path")),
+        "the add's own relink left the clone resolving {RESOLVED} outside the home store: {answer}"
     );
     println!(
-        "STEP21 inline round={round} add-ms={} pnpm-ms={pnpm_millis} staging-left={}",
+        "STEP21 inline round={round} add-ms={} pnpm-ms={pnpm_millis} staging-left={} store={}",
         added.elapsed.as_millis(),
-        slot.join("target.monochromatic-prewarm").exists()
+        slot.join("target.monochromatic-prewarm").exists(),
+        store.display()
     );
     fixture.clear(name.as_str());
     return added.elapsed.as_millis();
@@ -237,15 +244,20 @@ pub(super) fn the_queued_and_inline_arms(fixture: &Fixture) {
     let mut inline: Vec<u128> = Vec::new();
     for round in 0..ROUNDS {
         if round % 2 == 0 {
+            fixture.open_the_service_address();
             let service: TheService = TheService::start(fixture);
             queued.push(queued_after_an_add(fixture, round));
             service.stop();
+            // The inline half is the add meeting no service that can answer, which is the fixture's own session.
+            fixture.close_the_service_address();
             inline.push(inline_after_an_add(fixture, round));
         } else {
             inline.push(inline_after_an_add(fixture, round));
+            fixture.open_the_service_address();
             let service: TheService = TheService::start(fixture);
             queued.push(queued_after_an_add(fixture, round));
             service.stop();
+            fixture.close_the_service_address();
         }
         assert!(
             !mounted_at(fixture.slot(format!("queued-{round}").as_str()).as_path()),
