@@ -148,7 +148,7 @@ ignore = ">=0.4.35"
 notify = { version = ">=9.0.0", default-features = false }
 parley = ">=0.14.0"
 serde = ">=1.0.229"
-serde_json = ">=1.0.154"
+serde_json = ">=1.0.157"
 slint = { version = ">=1.19.1", default-features = false }
 slint-build = ">=1.19.1"
 tempfile = ">=3.27.0"

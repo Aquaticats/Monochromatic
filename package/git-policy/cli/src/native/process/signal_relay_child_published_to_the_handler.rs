@@ -17,7 +17,11 @@
 
 use crate::invocation::forwarding::ChildOutcome;
 use crate::process::child_awaited_through_a_pidfd::adopt;
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
+    CeilingStop,
+    Ceilings,
+    WhatTheCeilingIsTold,
+};
 use crate::process::signal_relay_descriptor::{
     RELAY_FD,
     ensure_relay_descriptor,
@@ -149,24 +153,40 @@ fn send_to_published_child(signal: c_int) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CeilingDuty = { told: ChildNumber; bound?: Ceilings; lines?: Queue; stall?: TheStallDecidedOnce };
+/// type CeilingDuty = { told: ChildNumber; ceiling?: TheCeilingOfAWatchedStep };
 /// ```
 pub struct CeilingDuty<'a> {
     /// The spot the step's number is published into the moment it starts.
     pub told: &'a crate::process::child_number_told_at_start::ChildNumber,
+    /// The ceiling this step runs under with everything its wait is told about the step,
+    /// and nothing when a message may be typed into an editor in it,
+    /// so a step under no ceiling carries nothing a ceiling would need.
+    pub ceiling: Option<TheCeilingOfAWatchedStep<'a>>,
+}
+
+/// What:
+///  The ceiling one watched step runs under:
+///  the two moments that end the step,
+///  and everything its wait is told about the step it watches.
+/// Why:
+///  The two travel together because neither means anything alone:
+///  a bound with no look at the step cannot stand aside for one the kernel holds,
+///  and a look with no bound ends nothing,
+///  so one value says both and no caller can build half of one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheCeilingOfAWatchedStep = { ceilings: Ceilings; told: WhatTheCeilingIsTold };
+/// ```
+pub struct TheCeilingOfAWatchedStep<'a> {
     /// The two moments that end the step,
-    /// both counted from its start;
-    /// nothing when a message may be typed into an editor in it.
-    pub bound:
-        Option<crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::Ceilings>,
-    /// The queue the command says through the writer thread it hands the step's lines to,
-    /// and nothing when the command has no line to say.
-    pub while_held: Option<&'a std::sync::mpsc::SyncSender<String>>,
-    /// The one decision this ceiling shares with the notice's thread,
-    /// so neither enforcer can end the step at the usual ceiling after the other has stood aside;
-    /// nothing when no notice thread watches this step,
-    /// and the wait then decides on its own.
-    pub stall: Option<&'a crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce>,
+    /// both counted from its start.
+    pub ceilings: Ceilings,
+    /// One look at the step,
+    /// the decision this ceiling shares with the notice's thread,
+    /// the queue the command's lines go through,
+    /// and the lines the command builds about the step.
+    pub told: WhatTheCeilingIsTold<'a>,
 }
 
 /// What:
@@ -247,13 +267,13 @@ pub(super) async fn run_relayed(
     //       so its signal reaches the step and never a successor.
     //       The notice's own ceiling stays as the second enforcer of the same bound,
     //       and a stop is recorded once, by whichever of the two ended the step.
-    let waited: (ChildOutcome, Option<CeilingStop>) = match duty.bound {
-        Some(ceilings) => crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::wait_until_it_exits_the_stop_or_the_ceiling(
+    let waited: (ChildOutcome, Option<CeilingStop>) = match duty.ceiling {
+        Some(ceiling) => crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::wait_until_it_exits_the_stop_or_the_ceiling(
             owned,
             stop,
-            ceilings,
+            ceiling.ceilings,
             "a Git step of a commit",
-            crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::WhatTheCeilingIsTold { stall: duty.stall, lines: duty.while_held },
+            ceiling.told,
         )
         .await?,
         None => (
