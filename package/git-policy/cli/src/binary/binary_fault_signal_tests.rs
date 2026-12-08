@@ -36,7 +36,7 @@ use super::commit::{
 };
 use super::fault::{
     staged_repository,
-    verify_recovery,
+    verify_recovery_with_the_packs_before,
 };
 use super::fault_run::{
     is_running,
@@ -206,11 +206,12 @@ fn relayed_to_git(
         .parse()
         .expect("a process ID");
     assert_gone(git_pid, "the Git the wrapper started");
-    let verdict: Result<(), String> = verify_recovery(
+    let verdict: Result<(), String> = verify_recovery_with_the_packs_before(
         &fixture,
         repo.as_path(),
         label,
         said.as_str(),
+        run_commit,
         packs_before.as_slice(),
     );
     assert_eq!(verdict, Ok(()));
@@ -274,11 +275,13 @@ fn a_hangup_of_the_whole_group_during_the_editor_ends_the_commit_and_leaves_noth
     let said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
     assert_eq!(finished.status.code(), Some(128 + libc::SIGHUP), "{said}");
     assert_eq!(
-        verify_recovery(
+        verify_recovery_with_the_packs_before(
             &fixture,
             repo.as_path(),
             "signal-group-hup",
             said.as_str(),
+            run_commit,
+            run_commit,
             packs_before.as_slice()
         ),
         Ok(())

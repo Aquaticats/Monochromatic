@@ -25,7 +25,7 @@
 //!  closes something else,
 //! so each control ends it (a service restarted by the manager,
 //! or the limit raised in place) and
-//!  requires that the next ordinary command succeeds with nothing left behind (`verify_recovery`).
+//!  requires that the next ordinary command succeeds with nothing left behind (`verify_recovery_with_the_packs_before`).
 //!  Sizes are measured,
 //! never assumed:
 //! the smallest limit under which a program starts and the smallest under which a commit
@@ -41,11 +41,11 @@ use super::commit::{
     git_text,
     packs_a_directory_holds_complete,
     remove_settled,
+    run_commit,
 };
 use super::fault::{
     COMMIT_ARGUMENTS,
     staged_repository,
-    verify_recovery,
     verify_recovery_with_the_packs_before,
 };
 use super::fault_run::{
@@ -283,6 +283,7 @@ fn run_case(
                 label,
                 said.as_str(),
                 run_unsettled,
+                run_commit,
                 packs_before.as_slice(),
             );
         })
@@ -1020,11 +1021,12 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
             .expect("the soft limit is raised up to the hard limit");
     }
     *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch::default();
-    if let Err(reason) = verify_recovery(
+    if let Err(reason) = verify_recovery_with_the_packs_before(
         &fixture,
         repo.as_path(),
         "nproc-service",
         said.as_str(),
+        run_commit,
         packs_before.as_slice(),
     ) {
         panic!(
@@ -1409,6 +1411,7 @@ fn run_case_lowered(
             label,
             said.as_str(),
             run_unsettled,
+            run_commit,
             packs_before.as_slice(),
         );
     });
@@ -1769,11 +1772,13 @@ fn a_commit_on_a_single_processor_lands_and_leaves_nothing() {
         String::from_utf8_lossy(output.stderr.as_slice())
     );
     assert_eq!(
-        verify_recovery(
+        verify_recovery_with_the_packs_before(
             &fixture,
             repo.as_path(),
             "single-cpu",
             "",
+            run_commit,
+            run_commit,
             packs_before.as_slice()
         ),
         Ok(())

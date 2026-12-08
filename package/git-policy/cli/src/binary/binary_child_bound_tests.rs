@@ -21,6 +21,7 @@
 use super::commit::{
     packs_a_directory_holds_complete,
     remove_settled,
+    run_commit,
 };
 use super::fault::{
     Effect,
@@ -29,7 +30,7 @@ use super::fault::{
     When,
     run_injected_with_environment,
     staged_repository,
-    verify_recovery,
+    verify_recovery_with_the_packs_before,
 };
 use super::strace::strace_available_or_acknowledged;
 use crate::support_fixture_directories::fixture;
@@ -152,11 +153,13 @@ fn a_git_step_past_its_bound_fails_the_commit_and_names_the_class() {
         "the class of `{command}`: {text}"
     );
     assert_eq!(
-        verify_recovery(
+        verify_recovery_with_the_packs_before(
             &fixture,
             repo.as_path(),
             "child-bound",
             text.as_str(),
+            run_commit,
+            run_commit,
             packs_before.as_slice()
         ),
         Ok(())

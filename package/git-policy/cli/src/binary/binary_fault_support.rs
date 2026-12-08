@@ -376,46 +376,9 @@ pub(super) fn fsck_after_a_fault(
     return native_git_output(fixture, &mut command, repo, NATIVE_GIT_BOUND_SECONDS);
 }
 
-/// What the repository must show after any first run that met a fault,
-/// whatever the fault was:
-///  the next ordinary command succeeds with the commit landed or not made,
-///  the repository passes `git fsck`,
-///  a further commit lands,
-///  and nothing of the wrapper stays behind once that commit has landed.
-///  `said` is what the first run printed,
-/// for the failure message.
-///  `packs_before` is what the pack directory held complete before the faulted command
-///  started:
-///  a finished pack that lost its index after the listing is one Git's own removal or rename cut,
-///  and an empty listing sets nothing of that shape aside.
-///  A caller that took no listing passes an empty slice,
-///  which reports every lone finished pack as a leftover.
-pub(super) fn verify_recovery(
-    fixture: &Fixture,
-    repo: &Path,
-    label: &str,
-    said: &str,
-    packs_before: &[String],
-) -> Result<(), String> {
-    return verify_recovery_with_the_packs_before(
-        fixture,
-        repo,
-        label,
-        said,
-        run_commit,
-        packs_before,
-    );
-}
-
-/// `verify_recovery` with the way each command is run given,
-/// and with the packs the pack directory held complete before the faulted command started:
-/// a caller that names none passes an empty slice,
-/// and nothing of a finished pack's shape is then set aside.
-/// The commands this runs are the sweeps' (`run_unsettled`),
-/// so the service a command starts can still be packing when the last read comes;
-/// that read waits, bounded, for the pack directory to stand still before it takes its count,
-/// and a directory that still moves at the bound says so in the failure
-/// (`read_the_pack_directory` in `binary_commit_tests.rs`).
+/// The recovery read, with the way each command is run given.
+/// An empty `packs_before` sets nothing of a finished pack's shape aside.
+/// The read itself (`read_the_pack_directory`, `binary_commit_tests.rs`) waits, bounded, for a writer to end.
 /// The settled runner (`run_commit`) waits,
 /// as every wrapped command of
 ///  the fixture does,
