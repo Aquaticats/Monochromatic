@@ -470,10 +470,18 @@ on the tree at the tip of this branch:
   `native:rented:check` exited 0 in 351 s (`rented-check-fs-r2-after-the-last-merge.txt`),
   `native:rented:clippy` exited 0 (`rented-clippy-fs-r2-final.txt`),
   and `native:rented:test -- fs-r2 source_guard` exited 0 with `Summary [  21.303s] 272 tests run: 272 passed, 12346 skipped` (`rented-test-source-guard-fs-r2-final.txt`).
-  Both machines were destroyed,
+  After that merge the branch took a third machine,
+  `fs-r3`,
+  and the same three tasks ran there at the tip of this branch:
+  `native:rented:check` exited 0 with `Finished dev profile` in 1m 52s,
+  the `clippy` call exited 0 with its own `Finished dev profile` in 1m 33s,
+  and `source_guard` exited 0 with `Summary [  21.651s] 275 tests run: 275 passed, 12348 skipped` (`rented-check-clippy-source-guard-fs-r3-at-the-final-tip.txt`).
+  All three machines were destroyed,
   and `mise exec -- mvm --backend ovh list --prefix fs-` answers `no VM begins this round's prefix` at the round's end (`rented-destroy-fs-r1.txt`,
   `rented-destroy-fs-r2.txt`,
-  `step-6-driver-destroy.txt`).
+  `rented-destroy-fs-r3.txt`,
+  `step-6-driver-destroy.txt`,
+  and the kept listing `listing-fs-prefix-at-the-end.txt`).
 
 - The repository's linter read every file this round changed and exited 0 on each,
   with no finding on a line the round wrote (`repository-linter-changed-files-step-8.txt`).
