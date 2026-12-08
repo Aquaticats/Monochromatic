@@ -12,7 +12,7 @@
  `refactor(cli): the source folder '<path under native/>' moves into the folders the placement data names`.
  The other words are `--source-folder <path under src/>`, `--dry-run`, `--check-command <words>` for the check that must
  pass before it, and the paths a fixture names: `--crate-root`, `--repository-root`, `--data`, `--decided`,
- `--target-tree-files` and `--lifts`. `--beside-the-crate <path>` names a folder beside the crate whose TypeScript and
+ `--target-tree-files`, `--lifts` and `--group`. `--beside-the-crate <path>` names a folder beside the crate whose TypeScript and
  `mise.toml` name source paths, and may be given more than once.
 
  Every refusal is printed with the file or the line it names, and the command exits 1: a file no row and no rule places,
@@ -107,6 +107,7 @@ const options = parseArgs({
       ),
     },
     'lifts': { type: 'string', },
+    'group': { type: 'string', },
     'beside-the-crate': { type: 'string', multiple: true, default: [], },
     'dry-run': { type: 'boolean', default: false, },
     'check-command': { type: 'string', },
@@ -148,6 +149,7 @@ try {
     checkCommand: options.values['check-command'],
     message,
     liftsPath: options.values.lifts,
+    groupPath: options.values['group'],
     besideTheCrate: options.values['beside-the-crate'],
   };
   /**
@@ -187,12 +189,17 @@ catch (error) {
 function printReport({ report, }: {
   readonly report: MoveReport;
 },): void {
+  if (report.nothingToMove) {
+    console.log(`native-move-source-folder: nothing moved: every file of src/${report.sourceFolder} already stands at the whole path its row gives it`,);
+    return;
+  }
   console.log(`native-move-source-folder: ${report.dryRun ? 'dry run of' : 'moved'} src/${report.sourceFolder}`,);
   for (const placement of report.placements) console.log(
     `  ${placement.target} <- ${placement.source} (${placement.rule})`,
   );
   for (const refused of report.refused) console.log(`  REFUSED ${refused.message}`,);
   console.log(`placements: ${String(report.placements.length,)} placed, ${String(report.refused.length,)} refused`,);
+  if (report.levelTake !== undefined) console.log(`level take: the source root's own level goes, and ${String(report.levelTake.entries,)} entries of src/${report.sourceFolder.split('/')[0] ?? ''} move up with it`,);
   if (report.dryRun) {
     console.log(`target folders: ${report.targetFolders.join(', ')}`,);
     return;

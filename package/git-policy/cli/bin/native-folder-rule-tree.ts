@@ -128,7 +128,7 @@ export type LinkPlan = {
  @example
  ```ts
  const groups = await groupFoldersOf('/repo/package/git-policy/cli');
- groups.has('src/native/health'); // => true
+ groups.has('src/health'); // => true
  ```
  */
 export async function groupFoldersOf(crateRoot: string,): Promise<ReadonlySet<string>> {
@@ -220,7 +220,7 @@ async function sourceFilesBelow(root: string,): Promise<readonly string[]> {
 
  @example
  ```ts
- isAncestorOf('src/native', 'src/native/a'); // => true
+ isAncestorOf('src', 'src/native/a'); // => true
  isAncestorOf('src/native/a', 'src/native/a'); // => false
  ```
  */
@@ -247,7 +247,7 @@ export function isAncestorOf({
 
  @example
  ```ts
- await isFolderOfTheTree('/repo/package/git-policy/cli', 'src/native/a');
+ await isFolderOfTheTree('/repo/package/git-policy/cli', 'src/a');
  ```
  */
 export async function isFolderOfTheTree({

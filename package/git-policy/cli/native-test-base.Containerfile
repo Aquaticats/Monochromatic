@@ -12,7 +12,7 @@
 #        these images). So Git is whatever pacman's current `git` is, and Node, pnpm, strace, Git LFS and
 #        cargo-nextest are pacman's current packages too; `mise run //package/git-policy/cli:test:git-image` prints the
 #        release of each the image got, and the compiler's own version line. The wrapper's MINIMUM_GIT_VERSION
-#        (src/native/invocation/git_version.rs) follows the Git release here.
+#        (src/invocation/git_version.rs) follows the Git release here.
 #        Rust is the one tool the distribution has no dated name for (`pacman --sync --info rust` names
 #        `1:1.100.0-1`), so the image takes pacman's `rustup` and gives it the name the lock records. Owner decision
 #        of 2026-11-15: "Everything nightly. This doesn't break "pacman for everything it has" if you're implying
@@ -46,7 +46,7 @@ ARG RUST_TOOLCHAIN
 # rustdoc and the standard library. `base-devel` carries the compiler and linker that build the
 # crates. `strace` injects the faults, delays and counts of the traced controls: losing it fails every one of them
 # instead of passing them unchecked, because the test image acknowledges no absence of the tracer
-# (`src/native/testing/strace_the_controls_run_under.rs`). `nodejs` and `pnpm`
+# (`src/testing/strace_the_controls_run_under.rs`). `nodejs` and `pnpm`
 # serve the controls that run a real pnpm. `man-db` renders the packaged githooks(5) page, which the hook-event guard
 # test reads when no AsciiDoc source is installed (the Git package ships the page, not the source). The step that
 # reinstalls Git when that page is absent repairs the base image's slimmed copy of the package. The remaining packages

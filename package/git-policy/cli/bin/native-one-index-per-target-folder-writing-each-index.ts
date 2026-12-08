@@ -101,7 +101,7 @@ function apart({ groups, }: {
 
  @example
  ```ts
- indexOf({ folder: 'native/command', parsed, targetFolder: 'what_each_git_command_accepts', preamble, mods, uses, entries });
+ indexOf({ folder: 'command', parsed, targetFolder: 'what_each_git_command_accepts', preamble, mods, uses, entries });
  ```
  */
 function indexOf({
@@ -263,7 +263,7 @@ function receivingOf({
 
  @example
  ```ts
- reportsOf({ folder: 'native/command', receiving, preambles });
+ reportsOf({ folder: 'command', receiving, preambles });
  ```
  */
 function reportsOf({
@@ -332,7 +332,7 @@ function reportsOf({
 
  @example
  ```ts
- const written = writeEachIndex({ folder: 'native/command', parsed, mods, uses, entries, preambles });
+ const written = writeEachIndex({ folder: 'command', parsed, mods, uses, entries, preambles });
  ```
  */
 export function writeEachIndex({
