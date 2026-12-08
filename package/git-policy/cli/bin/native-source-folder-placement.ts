@@ -104,6 +104,11 @@ export interface PlacementData {
   readonly newTargetFolders: ReadonlyMap<string, string>;
   /** The rows whose file the tree no longer holds, which the data records rather than places. */
   readonly rowsWhoseFileIsGone: readonly string[];
+  /**
+   The target folder each single item of a module is placed in, keyed as the data writes it, as in
+   `index_writer_forward::CoordinatedForward`.
+   */
+  readonly itemPlacements: ReadonlyMap<string, string>;
 }
 
 /**
@@ -440,6 +445,10 @@ export async function readPlacementData({ path, }: {
   const folderPlacement: unknown = (after as { readonly folder_placement?: unknown; }).folder_placement;
   const newTargetFolders: unknown = (after as { readonly new_target_folders?: unknown; }).new_target_folders;
   const goneRows: unknown = (after as { readonly rows_whose_file_is_gone?: unknown; }).rows_whose_file_is_gone;
+  /**
+   The single items the data places, each keyed `<module>::<item>`, which sit beside the `after_the_reformat` section.
+   */
+  const items: unknown = (parsed as { readonly items?: unknown; }).items;
   if (typeof placements !== 'object' || placements === null) {
     throw new PlacementDataError(`The planning data '${path}' holds no 'placements' map.`,);
   }
@@ -494,6 +503,18 @@ export async function readPlacementData({ path, }: {
       if (typeof value === 'string') sentences.set(name, value,);
     }
   }
+  /**
+   The target folder of each single item, keyed as the data writes the row.
+   */
+  const itemTargets: Map<string, string> = new Map();
+  if (typeof items === 'object' && items !== null) {
+    for (const [key, value] of Object.entries(items,)) {
+      if (typeof value !== 'string') {
+        throw new PlacementDataError(`The planning data's row for the item '${key}' is not a target folder's name.`,);
+      }
+      itemTargets.set(key, value,);
+    }
+  }
   return {
     placements: rows,
     folderPlacement: folders,
@@ -503,6 +524,7 @@ export async function readPlacementData({ path, }: {
         return typeof name === 'string';
       },)
       : [],
+    itemPlacements: itemTargets,
   };
 }
 

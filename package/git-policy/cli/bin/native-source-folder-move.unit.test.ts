@@ -1803,6 +1803,39 @@ await describe({
     },),
 
     it({
+      name: 'refuses a single-item row whose item no file of its module declares, naming the row and the file',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The data as it stands, with one single-item row added for an item the module it names does not declare.
+         */
+        const data: Record<string, unknown> = JSON.parse(await readFile(
+          fixture.dataPath,
+          'utf8',
+        ),);
+        data['items'] = { 'first_module::an_item_that_left': 'target_folder', };
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify(data, null, 2,)}` + '\n',
+        );
+        let refused: unknown;
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/source_folder',
+            dryRun: true,
+            message: 'refactor(cli): a dry run over a data holding one dead item row',
+          },),);
+        }
+        catch (error) {
+          refused = error;
+        }
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect((refused as Error).message,).toBe('\'first_module::an_item_that_left\' names \'an_item_that_left\' in the module \'first_module\', and \'src/native/source_folder/first_module.rs\' declares no such item: the row places nothing',);
+      },
+    },),
+
+    it({
       name: 'refuses a target that already holds a file, naming both paths',
       fn: async () => {
         const fixture = await makeFixture();

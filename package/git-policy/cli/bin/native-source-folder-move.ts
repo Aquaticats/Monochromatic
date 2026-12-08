@@ -77,6 +77,7 @@ import {
   type FilePlacement,
   type FolderTarget,
   type PlacementAnswer,
+  type PlacementData,
   type PlacementRow,
   type RefusedFile,
   type SourceFile,
@@ -469,6 +470,11 @@ async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPat
     crateRoot,
     folder: sourceFolder,
   },);
+  await refuseRowsThatPlaceNothing({
+    crateRoot,
+    data,
+    sourceRoot: layout.sourceFolder,
+  },);
   const answer: PlacementAnswer = placeSourceFiles({
     data,
     decided,
@@ -484,6 +490,136 @@ async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPat
     answer,
   },);
   return answer;
+}
+
+/**
+ Every source file of one crate under `src/`, as a path under the crate's root, read once for a run.
+
+ @param options - the crate's root
+
+ @returns each `.rs` file's path under the crate's root, in code unit order
+
+ @example
+ ```ts
+ const files = await sourceFilesOf({ crateRoot: '/repo/package/git-policy/cli' });
+ ```
+ */
+const SOURCE_FILES: Map<string, readonly string[]> = new Map();
+async function sourceFilesOf({ crateRoot, }: {
+  readonly crateRoot: string;
+},): Promise<readonly string[]> {
+  /**
+   The tree already read for this crate's root.
+   */
+  const held: readonly string[] | undefined = SOURCE_FILES.get(crateRoot,);
+  if (held !== undefined) return held;
+  /**
+   Each source file's path under the crate's root.
+   */
+  const files: string[] = [];
+  for (const path of await sourceTreeFiles({ root: join(
+    crateRoot,
+    'src',
+  ), },)) {
+    if (!path.endsWith('.rs',)) continue;
+    files.push(`src/${relative(
+      join(
+        crateRoot,
+        'src',
+      ),
+      path,
+    )}`,);
+  }
+  SOURCE_FILES.set(
+    crateRoot,
+    files,
+  );
+  return files;
+}
+
+/**
+ Refuses a row of the planning data that names one item of a module the crate no longer declares it in.
+
+ A row keyed `<module>::<item>` places one item of a file rather than a file, and a round that moves the item into a file
+ of its own leaves the row naming a module that declares nothing of that name. Such a row places nothing, and a tool that
+ read it silently would report a folder moved while one item's row said nothing about where it went.
+
+ @param options - the crate's root, the data and the source root's path under `src/`
+
+ @throws SourceFolderMoveRefusal when a single-item row names an item no file of its module declares, naming each row and
+ the file it looked in
+
+ @example
+ ```ts
+ await refuseRowsThatPlaceNothing({ crateRoot: '/repo/package/git-policy/cli', data, sourceRoot: 'native' });
+ ```
+ */
+async function refuseRowsThatPlaceNothing({ crateRoot, data, sourceRoot, }: {
+  readonly crateRoot: string;
+  readonly data: PlacementData;
+  readonly sourceRoot: string;
+}): Promise<void> {
+  /**
+   Every source file of the crate, which a single-item row's module is looked for among.
+   */
+  const files: readonly string[] = await sourceFilesOf({ crateRoot, },);
+  /**
+   Each row that places nothing, in the data's own key order.
+   */
+  const findings: string[] = [];
+  for (const [key,] of data.itemPlacements) {
+    /**
+     Where the key names one item of a module, and the item it names.
+     */
+    const singleItem: RegExpExecArray | null = /^(?<module>[^:]+)::(?<item>[A-Za-z_][A-Za-z0-9_]*)$/u.exec(key,);
+    if (singleItem === null) continue;
+    /**
+     The module the key names, and the item.
+     */
+    const module: string = singleItem.groups?.['module'] ?? '';
+    const item: string = singleItem.groups?.['item'] ?? '';
+    /**
+     The files the module could stand in: its own file and its own index, wherever they stand under the source root.
+     */
+    const candidates: readonly string[] = files.filter(function isThatModule(path): boolean {
+      return path.endsWith(`/${module}.rs`,) || path.endsWith(`/${module}/mod.rs`,)
+        || path === `src/${sourceRoot === '' ? '' : `${sourceRoot}/`}${module}.rs`;
+    },);
+    if (candidates.length === 0) {
+      findings.push(`'${key}' names the module '${module}', and this crate holds no file of that module: the row places nothing`,);
+      continue;
+    }
+    /**
+     The declaration, as one of the item kinds a row can name.
+     */
+    const declaresItem: RegExp = new RegExp(
+      `\\b(?:fn|struct|enum|trait|type|const|static|union|mod)\\s+${item}\\b`,
+      'u',
+    );
+    /**
+     The file the row was looked for in, and whether it declares the item.
+     */
+    let found = false;
+    let looked = '';
+    for (const path of candidates) {
+      looked = path;
+      if (declaresItem.test(await readFile(
+        join(
+          crateRoot,
+          path,
+        ),
+        'utf8',
+      ),)) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      findings.push(`'${key}' names '${item}' in the module '${module}', and '${looked}' declares no such item: the row places nothing`,);
+    }
+  }
+  if (findings.length === 0) return;
+  throw new SourceFolderMoveRefusal(findings.join('\n',),);
 }
 
 /**
