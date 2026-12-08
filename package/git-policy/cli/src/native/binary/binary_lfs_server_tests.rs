@@ -1792,12 +1792,7 @@ fn observe_push(
     //  `.wait_with_output()` site may take, with the harness's own wait over both pipes rather than the status alone
     //  (`wait_within`): the child is read where the session it asked for stands, and the wait keeps the bound its own
     //  command's line states (`COMMIT_BOUND_SECONDS`, through `bounded_for`), counted from the child's own start.
-    let answer: Answer = super::support_observation_bound::wait_under_bound(
-        child,
-        Some(group),
-        line_bound_of(&command),
-        b"",
-    );
+    let answer: Answer = wait_under_bound(child, Some(group), line_bound_of(&command), b"");
     let output: std::process::Output = std::process::Output {
         status: answer.status,
         stdout: answer.stdout,

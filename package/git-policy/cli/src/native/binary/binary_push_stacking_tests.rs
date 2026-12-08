@@ -604,12 +604,8 @@ fn a_push_the_auto_push_landed_while_it_waited_ends_with_success() {
     //  is not rebuilt but read where it stands, in the process group `spawn_owned` gave it, and the wait ends it at the
     //  bound the command's own line states (`bounded_for`'s 120 seconds, read by `line_bound_of`), counted from the
     //  child's own start as that line's `timeout` counts.
-    let answer: Answer = super::support_observation_bound::wait_under_bound(
-        held,
-        Some(held_group),
-        line_bound_of(&held_command),
-        b"",
-    );
+    let answer: Answer =
+        wait_under_bound(held, Some(held_group), line_bound_of(&held_command), b"");
     let output: std::process::Output = std::process::Output {
         status: answer.status,
         stdout: answer.stdout,
