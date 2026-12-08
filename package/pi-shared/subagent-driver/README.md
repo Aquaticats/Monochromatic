@@ -3594,6 +3594,12 @@ and never a count of nothing that reads as a count of rounds waiting.
 - `--ceiling-rounds` is given to the pace command only when the caller names one,
   so the gate of held batches and this loop name one number once,
   on the line of the session's unit.
+  The session's own lines name 40 today,
+  which `start-held-batches-at-the-writers-pace.service` carries as `--ceiling-rounds=40`,
+  so the unit that runs this command names 40 as well:
+  a run given none leaves the pace command's own `CEILING_ROUNDS`,
+  which is 20,
+  and the two units then hold different ceilings.
 - `SILENT_ROUND_SECONDS` is 2,700,
   which is the forty-five minutes the session's own record of this loop states
   (`doc/handover/cli-git-rust-implementation.md`,
@@ -3632,7 +3638,8 @@ systemd-run --user --unit=resume-rounds-at-the-writers-pace-and-name-silent-ones
     --launcher=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs \
     --silent-rounds-file=/home/user/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/silent-rounds.txt \
     --runs-folder=/home/user/temp/agent/pi-runs \
-    --checkout-folder=/home/user/Monochromatic
+    --checkout-folder=/home/user/Monochromatic \
+    --ceiling-rounds=40
 ```
 
 The gate of held batches keeps its own command line unchanged:
