@@ -53,7 +53,7 @@ use std::pin::Pin;
 ///  The step starts Git,
 /// so it hands back a future its caller awaits rather than a value:
 /// a start of a task's work is refused from inside the runtime
-/// (`merge/merge_second_pass_git_runner.rs`).
+/// (`combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_git_runner.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

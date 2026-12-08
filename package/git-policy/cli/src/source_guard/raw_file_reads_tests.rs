@@ -165,10 +165,18 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
     ("lock/proc_fd_holder_scan.rs", 1, "system"),
     ("lock/single_owner_claim.rs", 1, "system"),
     ("lock/stale_ref_lock_judge.rs", 1, "system"),
-    ("merge/merge_isolation_editor.rs", 1, "own-record"),
-    ("merge/merge_isolation_kept_copies.rs", 1, "own-record"),
     (
-        "merge/merge_second_pass_finish_stops.rs",
+        "merging_without_touching_your_files/merge_isolation_editor.rs",
+        1,
+        "own-record",
+    ),
+    (
+        "merging_without_touching_your_files/merge_isolation_kept_copies.rs",
+        1,
+        "own-record",
+    ),
+    (
+        "combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_finish_stops.rs",
         1,
         "git-directory",
     ),

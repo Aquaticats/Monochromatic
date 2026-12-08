@@ -47,7 +47,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use crate::test_process_owner::spawn_owned;
-use git_policy_cli::merge::merge_isolation_journal::{
+use git_policy_cli::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
 };
@@ -1970,7 +1970,7 @@ fn a_live_merges_record_is_left_alone() {
     let tip: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
         .trim()
         .to_owned();
-    let intent = git_policy_cli::merge::merge_isolation_journal::MergeIntent {
+    let intent = git_policy_cli::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_journal::MergeIntent {
         owner,
         repository_root: repo.to_path_buf(),
         target_ref: Some(String::from("refs/heads/main")),
@@ -1980,7 +1980,7 @@ fn a_live_merges_record_is_left_alone() {
         carried: None,
         typed_ref: None,
     };
-    let record: PathBuf = git_policy_cli::merge::merge_isolation_journal::write_merge_intent(
+    let record: PathBuf = git_policy_cli::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_journal::write_merge_intent(
         repo.join(".git").as_path(),
         &intent,
     )

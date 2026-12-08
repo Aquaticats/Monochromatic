@@ -128,10 +128,10 @@ pub mod push;
 /// Git LFS keeps big files on a separate server; this uploads them before a push.
 pub mod uploading_large_files;
 
-/// Merges:
-///  the word-level second pass,
-///  isolated merges and pull handling.
-pub mod merge;
+/// When two people changed the same file, this merges the text, tries again word by word, and finishes a merge a dead process left half done.
+pub mod combining_two_versions_of_the_same_file;
+/// Completes a merge or pull without touching staged work.
+pub mod merging_without_touching_your_files;
 
 /// Saves a copy of work a command would throw away, records what happened, and removes old copies.
 pub mod saving_copies_of_what_a_command_would_throw_away;

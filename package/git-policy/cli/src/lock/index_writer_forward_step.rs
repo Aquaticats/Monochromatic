@@ -56,22 +56,22 @@ use crate::lock::index_writer_forward_after_the_run::{
     watch_forward,
 };
 /// How many finishes are entered and have not answered.
-use crate::merge::merge_second_pass_finish_nesting::FinishingDepth;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_finish_nesting::FinishingDepth;
 /// The finish of a stopped operation,
 /// its step,
 /// and what that step answers with.
-use crate::merge::merge_second_pass_finish_step::{
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_finish_step::{
     FinishAnswer,
     finishing_step,
 };
-use crate::merge::merge_second_pass_worktree::resolve_after;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_worktree::resolve_after;
 /// What the second pass answers,
 /// and the words a finish that failed adds.
-use crate::merge::merge_second_pass_worktree_resolution::{
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_worktree_resolution::{
     Resolution,
     the_words_of_a_failed_finish,
 };
-use crate::merge::merge_second_pass_worktree_watch::Watch;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_worktree_watch::Watch;
 /// The watch of a branch a command that adds commits may have moved.
 #[cfg(unix)]
 #[cfg(unix)]
@@ -125,7 +125,7 @@ enum Stage {
     Ending {
         /// The finish,
         /// and what its words read.
-        unfinished: Box<crate::merge::merge_second_pass_worktree_resolution::UnfinishedOperation>,
+        unfinished: Box<crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_worktree_resolution::UnfinishedOperation>,
     },
 }
 
@@ -247,7 +247,7 @@ pub(crate) fn coordinated_step(
                 finishes,
             );
             let unfinished: Box<
-                crate::merge::merge_second_pass_worktree_resolution::UnfinishedOperation,
+                crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_worktree_resolution::UnfinishedOperation,
             > = match resolution {
                 Resolution::Nothing => {
                     swept_after_a_merge(landed_window.as_ref(), &forward.identity, status);
@@ -331,7 +331,7 @@ fn hand_up_the_finish(
         // ```
         std::unreachable!("a coordinated run that is not ending has no finish to ask");
     };
-    let crate::merge::merge_second_pass_worktree_resolution::UnfinishedOperation {
+    let crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_worktree_resolution::UnfinishedOperation {
         finishing: plan,
         left,
     } = *unfinished;
@@ -347,7 +347,7 @@ fn hand_up_the_finish(
                 merge_window,
                 stage: Stage::Ending {
                     unfinished: Box::new(
-                        crate::merge::merge_second_pass_worktree_resolution::UnfinishedOperation {
+                        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_worktree_resolution::UnfinishedOperation {
                             finishing: resume,
                             left,
                         },

@@ -688,7 +688,7 @@ fn drain_one_after_another(
     let mut answer: RoundAnswer = RoundAnswer::default();
     for assignment in directories.iter() {
         let (wait, changes): (Option<Duration>, Vec<RetryChange>) =
-            crate::merge::merge_second_pass::tests::await_it(drain_one(
+            crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_one(
                 handlers,
                 now,
                 assignment,
@@ -882,7 +882,7 @@ fn a_panicking_push_fails_its_record_alone_and_its_lane_goes_on() {
         Assignment::plain(made[1].common.clone()),
     ];
     let (answered, stopped) =
-        crate::merge::merge_second_pass::tests::await_it(drain_directories_awaiting(&RoundDrain {
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_directories_awaiting(&RoundDrain {
             directories: directories.as_slice(),
             handlers: Arc::new(handlers),
             now: &ClaimTime::read(),

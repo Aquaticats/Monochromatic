@@ -3417,7 +3417,7 @@ fn the_awaited_push_of_the_handlers_answers_what_the_synchronous_one_answers() {
         thread_landed.as_str(),
     )));
     let from_a_task: Verdict =
-        crate::merge::merge_second_pass::tests::await_it(handlers.push_awaiting(
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(handlers.push_awaiting(
             std::slice::from_ref(&push_item(task_repo.as_path(), task_landed.as_str())),
         ));
     // Each answer names the commit of its own fixture, so the two are compared by what they say a push came to and by the
@@ -3475,7 +3475,7 @@ fn the_awaited_maintenance_of_the_handlers_answers_what_the_synchronous_one_answ
         Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
     let from_a_thread: Verdict =
         handlers.maintenance(&push_item(thread_repo.as_path(), thread_landed.as_str()));
-    let from_a_task: Verdict = crate::merge::merge_second_pass::tests::await_it(
+    let from_a_task: Verdict = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
         handlers.maintenance_awaiting(&push_item(task_repo.as_path(), task_landed.as_str())),
     );
     assert_eq!(

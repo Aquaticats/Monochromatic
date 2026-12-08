@@ -31,7 +31,7 @@
 //! ```
 
 use crate::lock::lock_birth_times::birth_time_of;
-use crate::merge::merge_isolation_run_types::IN_PROGRESS_MARKERS;
+use crate::merging_without_touching_your_files::merge_isolation_run_types::IN_PROGRESS_MARKERS;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_landed_ignored_files::ignored_entries_alone_here;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_registrations::{

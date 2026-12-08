@@ -57,7 +57,7 @@ use crate::support_observation::{
     observe,
 };
 use crate::support_running_a_command_and_reading_the_answer::git;
-use git_policy_cli::merge::merge_isolation_run_types::BRANCH_MOVED_EXIT_CODE;
+use git_policy_cli::merging_without_touching_your_files::merge_isolation_run_types::BRANCH_MOVED_EXIT_CODE;
 use std::path::{
     Path,
     PathBuf,

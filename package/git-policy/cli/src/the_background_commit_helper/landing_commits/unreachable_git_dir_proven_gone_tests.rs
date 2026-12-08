@@ -334,7 +334,7 @@ fn a_deleted_repository_ends_its_plans() {
     let root: PathBuf = fixture("unreachable-drain-gone");
     let (git_dir, worktree): (PathBuf, PathBuf) = a_deleted_repository(root.as_path());
     let drained: crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Drained =
-        crate::merge::merge_second_pass::tests::await_it(drain_planned_with_awaiting(
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_planned_with_awaiting(
             git_dir.as_path(),
             &Quiet,
             &ClaimTime::read(),
@@ -380,7 +380,7 @@ fn a_path_behind_an_unmounted_mount_point_keeps_its_plans() {
     let root: PathBuf = fixture("unreachable-drain-kept");
     let git_dir: PathBuf = a_path_behind_an_unmounted_mount_point(root.as_path());
     let drained: crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Drained =
-        crate::merge::merge_second_pass::tests::await_it(drain_planned_with_awaiting(
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_planned_with_awaiting(
             git_dir.as_path(),
             &Quiet,
             &ClaimTime::read(),
@@ -709,7 +709,7 @@ fn a_repository_renamed_back_before_the_change_lands_keeps_its_plans() {
     std::fs::rename(repository.as_path(), moved.as_path())
         .expect("the whole repository is renamed, not deleted");
     let drained: crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Drained =
-        crate::merge::merge_second_pass::tests::await_it(drain_planned_with_awaiting(
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_planned_with_awaiting(
             git_dir.as_path(),
             &Quiet,
             &ClaimTime::read(),

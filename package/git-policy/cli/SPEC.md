@@ -12420,7 +12420,7 @@ A `git pull` that is stated to merge (`--no-rebase`,
 or `--ff`
  or `--no-ff`
 with nothing else stated) and that carries only the options and operands the wrapper reads exactly
-(`src/merge/pull_isolation.rs`) is split the way Git splits it (`builtin/pull.c`,
+(`src/merging_without_touching_your_files/pull_isolation.rs`) is split the way Git splits it (`builtin/pull.c`,
 `run_fetch` and `run_merge`):
  the wrapper runs
 `git fetch --update-head-ok` with the pull's fetch options and operands,
@@ -12531,14 +12531,14 @@ and "never discard user data"):
   and the ignored untracked files of the person's that stand at those paths
   (`git status` never lists them,
   so they are read from `git ls-files --others --ignored --exclude-standard`
-  in `src/merge/merge_isolation_ignored_paths.rs`),
+  in `src/merging_without_touching_your_files/merge_isolation_ignored_paths.rs`),
   are written as objects with `git hash-object -w`,
   the clean-filtered form beside the exact bytes,
   and one `git commit-tree` holds them all under slot names on `refs/cli-git/carried/<n>`,
   written with an all-zero old value;
   the merge's record names the commit and every path with its two layers.
   The ref goes only once no record whose carry has not finished names its commit
-  (`another_record_still_needs_the_capture` in `src/merge/merge_isolation_carry.rs`):
+  (`another_record_still_needs_the_capture` in `src/merging_without_touching_your_files/merge_isolation_carry.rs`):
   a merge that saves its result for a later finish writes a second record beside the first,
   both name one capture,
   and the record settled first must not take the ref the other one still needs for the person's bytes.
@@ -12574,7 +12574,7 @@ and "never discard user data"):
   so a marked path is compared with its index entry here,
   by the clean-filtered object of the bytes and
   the mode the worktree entry has
-  (`src/merge/merge_isolation_marks_the_status_hides.rs`).
+  (`src/merging_without_touching_your_files/merge_isolation_marks_the_status_hides.rs`).
   A marked path whose worktree file is gone is read by which mark it is:
   a `skip-worktree` entry with no file is a sparse checkout's own state,
   and Git's own update writes that file back,
@@ -12618,14 +12618,14 @@ and "never discard user data"):
   the captured layers are put back,
   the record and the ref go,
   and the merge is made again on what the file holds now
-  (`a_clear_that_met_newer_bytes` in `src/merge/merge_isolation_apply.rs`).
+  (`a_clear_that_met_newer_bytes` in `src/merging_without_touching_your_files/merge_isolation_apply.rs`).
   A save is therefore never a refusal and never replaced.
 - Each worktree write takes the entry it judged aside under a private name (`RENAME_NOREPLACE`),
   checks the identity and the bytes of what the take caught,
   and places the new entry with a second `RENAME_NOREPLACE`;
   an entry that is not the one that was judged goes back where it was found,
   so the bytes that are checked are exactly the bytes that make way for the merge
-  (`src/merge/merge_isolation_carry_place.rs`,
+  (`src/merging_without_touching_your_files/merge_isolation_carry_place.rs`,
   the step the second pass's install already takes).
 - After the branch moved,
   each layer is merged with the merge's own:
@@ -12664,11 +12664,11 @@ and "never discard user data"):
   or `0777` when Git's entry for it is executable,
   with the file system narrowing that by the process's umask and any default ACL of the directory,
   and the executable bits come from the mode the two layers end with
-  (`write_entry` in `src/merge/merge_isolation_carry_place_write.rs`,
-  and `plan_worktree_awaiting` and `plan_index_awaiting` in `src/merge/merge_isolation_carry_plans.rs`).
+  (`write_entry` in `src/merging_without_touching_your_files/merge_isolation_carry_place_write.rs`,
+  and `plan_worktree_awaiting` and `plan_index_awaiting` in `src/merging_without_touching_your_files/merge_isolation_carry_plans.rs`).
   A saved merge's install writes the same mode,
   because `checkout-index` creates the file as Git does
-  (`src/merge/merge_isolation_recovery_install.rs`).
+  (`src/combining_two_versions_of_the_same_file/recovering_a_merge_that_was_cut_short/merge_isolation_recovery_install.rs`).
   Nothing puts any other bit back over it,
   and a permission bit a person set that Git does not record is not listed as work the merge would discard,
   because the merge does not discard what it writes over:
@@ -12678,7 +12678,7 @@ and "never discard user data"):
   where it is a record of Git's and a piece of the person's work as their staged bytes are,
   so a staged mode stays staged over the merge's object,
   and at a path the merge deletes it is written back with the file it names
-  (`plan_index_awaiting` and `plan_worktree_awaiting` in `src/merge/merge_isolation_carry_plans.rs`).
+  (`plan_index_awaiting` and `plan_worktree_awaiting` in `src/merging_without_touching_your_files/merge_isolation_carry_plans.rs`).
   The one place the person's own bits are written for an unstaged file is a path the merge deletes while their
   file stays,
   which is a deletion against an edit they made:
@@ -12686,7 +12686,7 @@ and "never discard user data"):
   so their entry goes back exactly as the capture read it,
   every permission bit included,
   and the mode Git records is kept for the kind and the executable bits
-  (`the_persons_bits` of `FileWrite::Bytes` in `src/merge/merge_isolation_carry_writes.rs`).
+  (`the_persons_bits` of `FileWrite::Bytes` in `src/merging_without_touching_your_files/merge_isolation_carry_writes.rs`).
   A layer another program wrote keeps its bytes while the other layer of the same path is still carried.
   Every such finding exits 0:
   the merge is made,
@@ -12698,8 +12698,8 @@ and "never discard user data"):
   So the branch is read once more after the carry,
   and a commit built on this merge is what the captured layers are merged with and written to the files,
   exactly as the recovery of a killed merge carries them onto a moved head
-  (`carry_onto_awaiting` in `src/merge/merge_isolation_recovery_carry.rs`,
-  asked by `src/merge/merge_isolation_apply_moved.rs`):
+  (`carry_onto_awaiting` in `src/combining_two_versions_of_the_same_file/recovering_a_merge_that_was_cut_short/merge_isolation_recovery_carry.rs`,
+  asked by `src/merging_without_touching_your_files/merge_isolation_apply_moved.rs`):
   the later commit stands,
   the person's work is merged with it,
   and the record and the ref go only once that write finished.
@@ -12714,15 +12714,15 @@ and "never discard user data"):
   because the record says so and the merge did not land;
   a layer written after the capture holds bytes newer than the capture and is left as it is and named,
   the other layer of that path still going back.
-  A kill after the move carries them before the record and the ref go (`src/merge/merge_isolation_carry_apply.rs`).
+  A kill after the move carries them before the record and the ref go (`src/merging_without_touching_your_files/merge_isolation_carry_apply.rs`).
   The carry is a function of the captured blobs and the merge commit,
   so recovery converges on the same bytes from any step.
 
 The lines a carried merge prints about a path it kept whole are what the person has to act on,
 so every command in them is one they can copy and run as it stands,
 and every one of them is true of the checkout the command leaves
-(`src/merge/merge_isolation_carry_kept_path.rs`,
-`src/merge/merge_isolation_carry_notice.rs`):
+(`src/merging_without_touching_your_files/merge_isolation_carry_kept_path.rs`,
+`src/merging_without_touching_your_files/merge_isolation_carry_notice.rs`):
 
 - A path inside a command is quoted the way a shell reads a word back
   (`crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command`,
@@ -12762,7 +12762,7 @@ when that directory holds anything the merge does not delete itself,
 and the line names the path,
 the files below it,
 and that nothing was changed
-(`src/merge/merge_isolation_a_directory_the_merge_replaces.rs`).
+(`src/merging_without_touching_your_files/merge_isolation_a_directory_the_merge_replaces.rs`).
 A directory is the branch's own only when the merge deletes every file below it and every one of those files
 still holds what `HEAD` holds,
 in the worktree and in the index,
@@ -12785,7 +12785,7 @@ which is never the merge's entry.
 A merge over that work that would open an editor opens it here
 (`default_edit_option`,
 `builtin/merge.c`;
-`src/merge/merge_isolation_editor.rs`):
+`src/merging_without_touching_your_files/merge_isolation_editor.rs`):
 the message Git writes is put in `<git-dir>/MERGE_MSG` with the help lines Git adds under it,
 the program `git var GIT_EDITOR` names runs on it with this command's terminal and no ceiling,
 and its arguments are the words of that command line made here as a shell makes them,
@@ -12829,7 +12829,7 @@ and the line names every such path,
 says what stands there,
 that nothing was changed,
 and that the entries are still in the checkout
-(`src/merge/merge_isolation_a_special_file_the_merge_changes.rs`).
+(`src/merging_without_touching_your_files/merge_isolation_a_special_file_the_merge_changes.rs`).
 That gate is the answer whatever index mark the entry carries:
 the read of the marks that hide a path from status leaves every entry that holds no bytes to it,
 so a pipe at an `assume-unchanged` path stops the merge as a pipe at a plain one does.
@@ -12845,7 +12845,7 @@ No worktree read ever opens one:
 the bytes of a captured path come from a handle that can only be a plain file,
 and a name swapped for a pipe between the type check and the open is refused
 (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file`,
-`src/merge/merge_isolation_carry.rs`).
+`src/merging_without_touching_your_files/merge_isolation_carry.rs`).
 The move the auto-push makes after a published reconcile merge names its branch instead,
 because `git merge --ff-only` moves whichever branch `HEAD` names at the instant it runs:
 an ancestry question,
@@ -12856,7 +12856,7 @@ reconcile never checked,
 and the message it passes is the branch's reflog entry for the move.
 A fast-forward that finds the branch moved leaves the checkout as it was or puts the merge's paths back to the moved head's
 content,
-and the merge is computed again on the moved head (`src/merge/merge_isolation_moved.rs`).
+and the merge is computed again on the moved head (`src/combining_two_versions_of_the_same_file/recovering_a_merge_that_was_cut_short/merge_isolation_moved.rs`).
 A `git switch` that lands between that look and the `read-tree` is put back to the tree this fast-forward started from,
 never to the branch the reconcile checked and never to the checkout's whole tree:
 `read-tree -u -m` changes only the paths where that tree and the merge's differ,
@@ -15298,7 +15298,7 @@ on the commit path:
   pruned by age or removed by another command,
   counts as deleted,
   so a record never waits for a name nothing can remove
-  (`drop_side_ref_awaiting` in `src/merge/merge_isolation_recovery_cleanup.rs`).
+  (`drop_side_ref_awaiting` in `src/combining_two_versions_of_the_same_file/recovering_a_merge_that_was_cut_short/merge_isolation_recovery_cleanup.rs`).
   and everything the merge does not change is left as it is,
   so an edit made meanwhile to such a file is carried forward.
   Staged content is never written over:
@@ -24999,11 +24999,11 @@ and that the wrapper's own unattended merges
 (the auto-push reconcile merge,
 the commit replay merge) and the isolated merge use the same pass.
 
-The merge is `src/merge/merge_second_pass_git_lines.rs`
+The merge is `src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_git_lines.rs`
 (Git's line merge and the word pass over the regions it leaves),
-`src/merge/merge_second_pass_line_regions.rs`
+`src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_line_regions.rs`
 (that answer cut into the text Git settled and the regions it left)
-and `src/merge/word_merge.rs`
+and `src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/word_merge.rs`
 (the word pass):
 the line merge is Git's own,
 `git merge-file --stdout --object-id --zdiff3` over the three stages,
@@ -25104,7 +25104,7 @@ a word written twice in a row that none of the three texts writes twice in a row
 and,
 in a region that spans more than one line on some side,
 a line that none of the three texts holds
-(`refuses_word_merge` in `src/merge/word_merge_invented_text.rs`).
+(`refuses_word_merge` in `src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/word_merge_invented_text.rs`).
 A refused region keeps both sides,
 so its file stays exactly as Git left it and the person resolves it.
 A resolved file therefore holds only lines one of the three texts holds,
@@ -25128,7 +25128,7 @@ with the line end that line had,
 and the base writes each of its lines there once,
 the region resolves to the lines both sides kept,
 in the base's own bytes
-(`merged_deletions` in `src/merge/word_merge_deleted_lines.rs`).
+(`merged_deletions` in `src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/word_merge_deleted_lines.rs`).
 That is the union of the two sides' deletions,
 which a file of one record per line needs,
 and the word level cannot give it,
@@ -25190,8 +25190,8 @@ A `.gitattributes` that a merge left conflicted is no rule at all:
 the worktree copy holds Git's markers and a copy in a merge tree the same,
 so a rule read from between them is neither side's rule,
 and every candidate of that merge keeps its conflict
-(`src/merge/merge_second_pass_worktree.rs`,
-`src/merge/merge_second_pass_tree.rs`).
+(`src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_worktree.rs`,
+`src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_tree.rs`).
 
 A conflicted file is a candidate only when all three stages exist with one mode that is a plain file,
 none holds a NUL byte in its
@@ -25253,7 +25253,7 @@ up to a gigabyte.
 The index a command line names (`GIT_INDEX_FILE`) is read to that same gigabyte but never held whole:
 it is walked a window at a time to answer whether any entry carries a conflict stage,
 which is what decides whether a person is told the pass did not run
-(`merge/merge_second_pass_worktree_watch_index.rs`).
+(`combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_worktree_watch_index.rs`).
 Only the paths that were not unmerged before the command and are unmerged after it are candidates,
 so a file a person is
 resolving by hand is never replaced by a later command that fails on it.
@@ -25310,7 +25310,7 @@ so an edit made while the merge runs is never the baseline it is compared with;
 the bytes of each are what the comparison uses,
 not their length and modification time,
 because a writer can write different bytes of the same length and put the saved time back
-(`src/merge/merge_second_pass_worktree_unchanged.rs`),
+(`src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_worktree_unchanged.rs`),
 and a conflicted file is one the pass has already read:
 measuring the read on the development host on 2026-11-09 took 1.56 ms for 16 MiB against 1.23 ms for 64 bytes,
 medians of five runs each,
@@ -25335,7 +25335,7 @@ are recorded as nothing to compare,
 two nothings are never equal,
 and such a path keeps what is there now,
 with a line of its own naming it
-(`src/merge/merge_second_pass_worktree_unchanged.rs`).
+(`src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_worktree_unchanged.rs`).
 The type is judged on the open handle,
 which is opened with `O_NONBLOCK` and `O_NOFOLLOW`
 (`src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs`),
@@ -25372,7 +25372,7 @@ with nothing said about what they wrote.
 The worktree is read before the merge is computed,
 so that no edit made during the pass's own work can become that baseline;
 nothing inside the pass can tell an edit saved after Git wrote the conflict from the conflict Git wrote
-(`resolve_after` in `src/merge/merge_second_pass_worktree.rs`).
+(`resolve_after` in `src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_worktree.rs`).
 When a finish is planned the line says the wrapper finishes the operation below;
 otherwise it says what is left to do.
 A finish that does not end the operation (a commit the commit service cannot be reached for,
@@ -25591,7 +25591,7 @@ and they run from the top of the worktree with the invocation's configuration op
   a pass that dropped one read attributes from another source and merged a file their rules exclude.
 
 What the commit of a merge carries
-(`src/merge/merge_second_pass_message.rs`):
+(`src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_message.rs`):
 a merge the word-level pass settled parts of is committed with one line per part after its message,
 as the auto-push reconcile merge is,
 because the owner decided on 2026-11-30 that the pass appends its per-part lines to the merge commit's message
@@ -25644,7 +25644,7 @@ A `SQUASH_MSG` that outlived its own squash is no merge of this checkout:
 (`merge` and `pull`) and only while that operation's own state stands,
 so a pick,
 a revert or a rebase gains no block from a file an earlier squash left
-(`src/merge/merge_second_pass_message.rs`,
+(`src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_message.rs`,
 `merge_second_pass_message_tests.rs`).
 A pick told `--no-commit` leaves no state file of its own,
 so the operation's word,
@@ -26249,7 +26249,7 @@ is named on standard error with `mv` and `rm` as the two commands that end it,
 with both paths in them quoted the way a shell reads a word back
 (`crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command`,
 the one owner of that spelling,
-`commands_that_end_the_copy` in `src/merge/merge_isolation_carry_writes.rs`),
+`commands_that_end_the_copy` in `src/merging_without_touching_your_files/merge_isolation_carry_writes.rs`),
 and is removed the moment the file at its path holds its bytes again;
 a copy whose bytes nothing else holds is the person's alone,
 and no command decides it for them;
@@ -26278,7 +26278,7 @@ and a command that never started,
 is a read that failed.
 The status is read and never the failure's wording,
 because a `1` and a start that failed are worded alike
-(`is_ancestor_awaiting` in `src/merge/merge_isolation_recovery.rs`,
+(`is_ancestor_awaiting` in `src/combining_two_versions_of_the_same_file/recovering_a_merge_that_was_cut_short/merge_isolation_recovery.rs`,
 the same reading as `ancestry_of` in `src/push/auto_push_reconcile_basics_and_limits.rs`),
 so a branch another command reset away from the merge is settled as moved rather than refused as partly installed.
 A read that fails keeps the record,
@@ -26323,7 +26323,7 @@ written with an all-zero old value so no other command's commit is replaced,
 and the line names
 that name too,
 because a commit whose record and ref are both gone is collected by `git gc`
-(`keep_the_merge_on_a_side_ref_awaiting` in `src/merge/merge_isolation_recovery_cleanup.rs`).
+(`keep_the_merge_on_a_side_ref_awaiting` in `src/combining_two_versions_of_the_same_file/recovering_a_merge_that_was_cut_short/merge_isolation_recovery_cleanup.rs`).
 A record that names no side ref and has nothing of the merge in the checkout does not stop a command either:
 another branch's checkout has nothing for it to finish and nothing of it was saved,
 so the record goes and the merge is run again on the branch it is for.

@@ -27,11 +27,11 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid;
 use crate::invocation::child_environment::environment_home;
-use crate::merge::merge_isolation_kept_copies::any_kept_copy;
-use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merging_without_touching_your_files::merge_isolation_kept_copies::any_kept_copy;
+use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_recovery_place::RecoveryPlace;
 /// The records a command reads at its start,
 /// and the walk over them the merge folder owns.
-use crate::merge::merge_isolation_recovery_records::{
+use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_recovery_records::{
     merge_intents_to_recover,
     recover_interrupted_merges,
 };

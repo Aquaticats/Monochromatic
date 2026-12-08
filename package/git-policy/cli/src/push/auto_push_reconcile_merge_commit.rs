@@ -13,17 +13,17 @@
 //! const committed = await commitMerge({ git, attributed, local, remote }); // { oid, merged } | conflicting paths
 //! ```
 
-use crate::merge::merge_second_pass_conflicts::conflicts_of_merge_tree;
-use crate::merge::merge_second_pass_git_runner::{
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::conflicts_of_merge_tree;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::{
     GitReply,
     GitRunner,
 };
-use crate::merge::merge_second_pass_tree::resolve_tree;
-use crate::merge::merge_second_pass_tree_attributes::{
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree::resolve_tree;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree_attributes::{
     AttributeProbe,
     attribute_tree_variables,
 };
-use crate::merge::merge_second_pass_verdicts::Merged;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged;
 use crate::push::auto_push_reconcile_basics_and_limits::argv;
 /// The ceiling each command of the pass is bounded by,
 ///  which the runner asks for before it runs one.
@@ -293,7 +293,7 @@ pub(crate) async fn commit_merge_awaiting(
     let mut full_message = message.to_owned();
     if !second_pass_files.is_empty() {
         full_message.push_str(
-            crate::merge::merge_second_pass_message::part_lines_block(&second_pass_files)
+            crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_message::part_lines_block(&second_pass_files)
                 .unwrap_or_default()
                 .as_str(),
         );

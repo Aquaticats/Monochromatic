@@ -50,15 +50,15 @@ use crate::lock::index_holder_wait::wait_for_index_release_here;
 use crate::lock::index_writer_commands::is_index_writer;
 /// A merge the staged index would make native Git refuse,
 /// completed without disturbing the staged work.
-use crate::merge::merge_isolation_run_types::{IsolatedMerge, IsolatedMergeInput};
-use crate::merge::merge_isolation::run_isolated_merge;
+use crate::merging_without_touching_your_files::merge_isolation_run_types::{IsolatedMerge, IsolatedMergeInput};
+use crate::merging_without_touching_your_files::merge_isolation::run_isolated_merge;
 /// The word-level second pass for the conflicts a merge,
 /// rebase,
 /// cherry-pick or revert created.
-use crate::merge::merge_second_pass_worktree_watch::{Watch, watch_before};
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_worktree_watch::{Watch, watch_before};
 /// A pull that merges,
 /// split into its fetch and its merge so the merge is completed in isolation.
-use crate::merge::pull_isolation::{
+use crate::merging_without_touching_your_files::pull_isolation::{
     PullStep,
     pull_step,
 };

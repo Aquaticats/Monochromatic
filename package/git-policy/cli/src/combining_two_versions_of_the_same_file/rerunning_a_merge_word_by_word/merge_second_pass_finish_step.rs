@@ -1,0 +1,324 @@
+//! What:
+//!  A finish of a stopped operation as a step:
+//!  the commit it hands the top level first,
+//!  and the rest of the sequence afterwards.
+//! Why:
+//!  The owner decided on 2026-11-03 ("Finish like a clean merge"):
+//! when every conflicted file resolves,
+//! make the merge
+//!  commit with Git's prepared message,
+//! or continue the rebase or cherry-pick,
+//! and honour `--no-commit`,
+//! `--squash`,
+//! `--edit`
+//!  and similar,
+//! which stop as Git would.
+//!  The commands a finish makes are commands of the wrapper's own command path,
+//!  so the commit policies and hooks apply to them and a later pick of a rebase that conflicts gets the second pass again;
+//!  and only the top level runs a command,
+//!  so this file hands each of them up and is entered again with its status
+//!  (`doc/planning/cli-git-source-layout-target-tree.md`,
+//!  "Run this next").
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! let state = { answering: 'nothing', plan, prefix, word, environment };
+//! while (true) {
+//!   const answer = finishingStep(state, lastCode);
+//!   if ('done' in answer) return answer.done;
+//!   lastCode = await runTheCommand(answer.command);
+//!   state = answer.resume;
+//! }
+//! ```
+
+/// The environment variable prefix a command of the finish sets its own child's variables under.
+use crate::invocation::child_environment::CHILD_SET_PREFIX;
+/// What a stopped operation is,
+/// which options stop it,
+/// and how to end it.
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_finish::Finish;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_finish_stops::Operation;
+/// The command a step hands the top level to run next.
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::a_command_to_run_next::NextCommand;
+/// Owned OS strings for Git arguments.
+use std::ffi::OsString;
+/// Standard error as a writable stream.
+use std::io::Write;
+
+/// A command of this invocation run through the wrapper's own path,
+/// nested one level deeper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Answering = 'nothing' | 'the commit' | 'the continuation';
+/// ```
+#[derive(Debug)]
+enum Answering {
+    /// Nothing has been handed up yet.
+    Nothing,
+    /// The commit that ends a stopped merge or pick.
+    TheCommit,
+    /// The rest of a rebase or a sequence of picks.
+    TheContinuation,
+}
+
+/// What:
+///  The finish of one stopped operation,
+///  carried from one step to the next.
+/// Why:
+///   A finish makes up to two commands,
+///   and each needs its own way back:
+///   the commit's status decides whether the sequence continues,
+///   and the continuation's status is the finish's own.
+///  The state keeps what the next command repeats:
+///  the plan,
+///  the arguments before the command's word,
+///  the word itself,
+///  and the environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Finishing = { plan: Finish; prefix: string[]; word: string; environment: [string, string][]; answering: Answering };
+/// ```
+pub(crate) struct Finishing {
+    /// What the operation is and which options stop it.
+    pub(super) plan: Finish,
+    /// The arguments before the command's own word,
+    /// which every command of the finish repeats.
+    pub(super) prefix_arguments: Vec<OsString>,
+    /// The word the person typed,
+    /// which decides how the rest of the sequence is named.
+    pub(super) word: Vec<u8>,
+    /// The environment every command of the finish runs with.
+    pub(super) environment: Vec<(OsString, OsString)>,
+    /// Where the finish stands.
+    answering: Answering,
+}
+
+/// What:
+///  What the finish answers the top level with.
+/// Why:
+///   A `Done` is the status a clean run would have ended with,
+///  and a `RunThis` is the next command,
+///  with the state to resume from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FinishAnswer = { done: number } | { runThis: { command: NextCommand; resume: Finishing } };
+/// ```
+pub(crate) enum FinishAnswer {
+    /// The finish ended with this status.
+    Done(i32),
+    /// Run this command,
+    /// then enter the finish again with its status.
+    RunThis {
+        /// The command to run.
+        command: NextCommand,
+        /// What the finish goes on with once that command answered.
+        resume: Box<Finishing>,
+    },
+}
+
+/// What:
+///  The steps that end a stopped operation,
+///  from the plan of it.
+/// Why:
+///   The second pass has decided the operation can be ended like a clean run,
+///  and what it needs from the top level is the commands of that ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function finishStep(plan, prefix, word, environment): Finishing
+/// ```
+pub(crate) fn finishing(
+    plan: Finish,
+    prefix_arguments: Vec<OsString>,
+    word: Vec<u8>,
+    environment: Vec<(OsString, OsString)>,
+) -> Finishing {
+    return Finishing {
+        plan,
+        prefix_arguments,
+        word,
+        environment,
+        answering: Answering::Nothing,
+    };
+}
+
+/// The invocation's global options followed by `words`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const arguments = [...prefix, ...words];
+/// ```
+fn with(
+    prefix_arguments: &[OsString],
+    words: &[&str],
+) -> Vec<OsString> {
+    let mut arguments: Vec<OsString> = prefix_arguments.to_vec();
+    arguments.extend(words.iter().map(OsString::from));
+    return arguments;
+}
+
+/// What:
+///  The words of the commit that ends a stopped merge or pick,
+///  after `commit`.
+/// Why:
+///   A pick passes the same two options Git's own `--continue` does
+///   (`continue_single_pick`,
+///   `sequencer.c` line 5371);
+/// a merge keeps its prepared message as it is,
+/// comment lines included,
+///  as a clean merge without an editor does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function commitWords(plan: Finish): string[]
+/// ```
+fn commit_words(plan: &Finish) -> Vec<&'static str> {
+    let mut words: Vec<&'static str> = vec!["commit"];
+    if plan.stops.edit != Some(true) {
+        words.extend([
+            "--no-edit",
+            if plan.operation == Operation::Merge {
+                "--cleanup=whitespace"
+            } else {
+                "--cleanup=strip"
+            },
+        ]);
+    }
+    return words;
+}
+
+/// What:
+///  The command that continues a rebase,
+///  whose editor is switched off,
+///  because Git's prepared message is used.
+/// Why:
+///   A rebase's continuing step edits the message of the commit it makes after a conflict,
+///  which a clean pick does not;
+///   it is run with the editor switched off (`:`),
+///   which is what this environment adds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const quiet = { ...environment, GIT_CHILD_SET_EDITOR: ':' };
+/// ```
+fn quiet_environment(environment: &[(OsString, OsString)]) -> Vec<(OsString, OsString)> {
+    let mut quiet: Vec<(OsString, OsString)> = environment.to_vec();
+    quiet.push((
+        OsString::from(format!("{CHILD_SET_PREFIX}GIT_EDITOR")),
+        OsString::from(":"),
+    ));
+    return quiet;
+}
+
+/// What:
+///  Ask the finish for what it does next:
+///  the command that ends the operation,
+///  or the status it ended with.
+/// Why:
+///   The first call cleans the prepared message and decides which command the operation needs;
+///  a commit's status decides whether the rest of a sequence follows;
+///  and the continuation's status is the finish's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function finishingStep(state: Finishing, answered?: number): FinishAnswer
+/// ```
+pub(crate) fn finishing_step(
+    state: Finishing,
+    answered: Option<i32>,
+) -> FinishAnswer {
+    // What: the state this step goes on from, kept as the answer hands it back.
+    // Why:  The finish changes one field of it and hands the rest back unchanged, so one value serves both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let resume = state;
+    // ```
+    let mut resume: Finishing = state;
+    return match (resume.answering, answered) {
+        (Answering::Nothing, _) => {
+            match resume.plan.operation {
+                Operation::Rebase => {
+                    let quiet: Vec<(OsString, OsString)> =
+                        quiet_environment(resume.environment.as_slice());
+                    resume.answering = Answering::TheContinuation;
+                    FinishAnswer::RunThis {
+                        command: NextCommand {
+                            arguments: with(
+                                resume.prefix_arguments.as_slice(),
+                                &["rebase", "--continue"],
+                            ),
+                            environment: quiet,
+                        },
+                        resume: Box::new(resume),
+                    }
+                }
+                Operation::Merge if resume.plan.stops.no_commit || resume.plan.stops.squash => {
+                    // Terminal output error: the status carries the result, and the line is Git's own.
+                    let _said = std::io::stderr().write_all(
+                        b"Automatic merge went well; stopped before committing as requested\n",
+                    );
+                    FinishAnswer::Done(0)
+                }
+                Operation::Pick if resume.plan.stops.no_commit => FinishAnswer::Done(0),
+                _ => {
+                    let mut arguments: Vec<OsString> = with(
+                        resume.prefix_arguments.as_slice(),
+                        commit_words(&resume.plan).as_slice(),
+                    );
+                    arguments.extend(resume.plan.stops.passed_on.iter().cloned());
+                    resume.answering = Answering::TheCommit;
+                    FinishAnswer::RunThis {
+                        command: NextCommand {
+                            arguments,
+                            environment: resume.environment.clone(),
+                        },
+                        resume: Box::new(resume),
+                    }
+                }
+            }
+        }
+        (Answering::TheCommit, Some(committed)) => {
+            if committed != 0
+                || resume.plan.operation != Operation::Pick
+                || !resume.plan.git_dir.join("sequencer/todo").exists()
+            {
+                return FinishAnswer::Done(committed);
+            }
+            // The rest of the sequence, which also ends it (`sequencer_continue`, `sequencer.c` lines 5617 to 5630).
+            let continuation_word: &str =
+                if resume.word == b"revert" || resume.plan.git_dir.join("REVERT_HEAD").exists() {
+                    "revert"
+                } else {
+                    "cherry-pick"
+                };
+            resume.answering = Answering::TheContinuation;
+            FinishAnswer::RunThis {
+                command: NextCommand {
+                    arguments: with(
+                        resume.prefix_arguments.as_slice(),
+                        &[continuation_word, "--continue"],
+                    ),
+                    environment: resume.environment.clone(),
+                },
+                resume: Box::new(resume),
+            }
+        }
+        (Answering::TheContinuation, Some(ended)) => FinishAnswer::Done(ended),
+        (asked_for, status) => {
+            // What: the states a finish cannot be in, which would otherwise end it with a silent status.
+            // Why:  A finish asked for a status it never asked a command for is a defect of the loop, not an ending.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // throw new Error(`no finish step for ${askedFor} with ${status}`);
+            // ```
+            std::unreachable!(
+                "a finish was asked for a status it never handed a command up for: answering {asked_for:?}, answered {status:?}"
+            )
+        }
+    };
+}

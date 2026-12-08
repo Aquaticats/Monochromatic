@@ -28,16 +28,16 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// Import the record that says a fast-forward is about to happen,
 /// and the steps that write and remove it.
-use crate::merge::merge_isolation_journal::{
+use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_journal::{
     MergeIntent,
     remove_merge_intent,
     write_merge_intent,
 };
-use crate::merge::merge_isolation_recovery::settle_failed_merge_awaiting;
-use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_recovery::settle_failed_merge_awaiting;
+use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_recovery_place::RecoveryPlace;
 /// Import the settling of a merge whose owner died,
 /// and the place it reads Git in.
-use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
+use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_recovery_record::MergeRecoveryAction;
 use crate::push::auto_push_dirty_paths::{
     diff_paths,
     listed,

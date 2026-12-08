@@ -67,7 +67,7 @@ const THE_EIGHT_NAMES: &[&str] = &[
 ///  the three after it are the published names,
 ///  which each keep one line that calls the shared answer
 ///  (`index::index_byte_search`,
-///  `merge::merge_second_pass_conflicts` and `waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::questions_about_a_path_or_a_byte`);
+///  `combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts` and `waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::questions_about_a_path_or_a_byte`);
 ///  the last is a file the placement data gives a library the plan lifts,
 ///  which keeps its own line because a library cannot call a file of the program
 ///  (`doc/planning/cli-git-source-layout-target-tree.md`,
@@ -81,7 +81,10 @@ const THE_END_STATE: &[(&str, usize)] = &[
         4,
     ),
     ("index/index_byte_search.rs", 1),
-    ("merge/merge_second_pass_conflicts.rs", 1),
+    (
+        "combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_conflicts.rs",
+        1,
+    ),
     (
         "starting_and_watching_programs/which_programs_are_running_and_since_when/holder_identity_parts_and_the_readers_own_facts.rs",
         1,
