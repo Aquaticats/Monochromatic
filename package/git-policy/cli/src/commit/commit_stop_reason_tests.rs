@@ -9,6 +9,9 @@
 
 /// The reasons and the two readings that make them.
 use super::*;
+/// The reason as the record's own line states it,
+/// which this file's controls read.
+use crate::commit::commit_timing_record_line::stop_json;
 /// The Git step the runner noted.
 use crate::commit::git_step_failure::FailedStep;
 /// The failures a command decides its own stop from,

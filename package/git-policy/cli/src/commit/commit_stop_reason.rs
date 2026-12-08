@@ -349,25 +349,6 @@ fn quote_route(route: &&'static str) -> String {
 }
 
 /// What:
-///  The reason as the record states it,
-/// or the JSON word for no value.
-/// Why:
-///  A commit that landed has no reason,
-/// and the record says null rather than leaving the field out,
-/// so a reader never tells an old record from a landed one by a missing key.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const stopJson = (reason) => reason === null ? 'null' : JSON.stringify(reason);
-/// ```
-pub fn stop_json(reason: Option<&CommitStopReason>) -> String {
-    let Some(stated) = reason else {
-        return String::from("null");
-    };
-    return stated.json();
-}
-
-/// What:
 ///  Why the command stopped,
 ///  given how it stopped and the last Git step that failed.
 /// Why:

@@ -23,7 +23,7 @@
 use crate::commit::commit_build_part_durations::build_parts_json;
 use crate::commit::commit_index_builds::IndexBuild;
 use crate::commit::commit_prepare_part_durations::prepare_parts_json;
-use crate::commit::commit_stop_reason::stop_json;
+use crate::commit::commit_stop_reason::CommitStopReason;
 /// The record this line is written from.
 use crate::commit::commit_timing::{
     CommitTiming,
@@ -51,6 +51,25 @@ use crate::service::service_protocol_messages_and_name_checks::RELEASE;
 use crate::transaction::transaction_step_durations::steps_json;
 /// `Duration` is an elapsed stretch of time from the monotonic clock.
 use std::time::Duration;
+
+/// What:
+///  The reason as the record states it,
+/// or the JSON word for no value.
+/// Why:
+///  A commit that landed has no reason,
+/// and the record says null rather than leaving the field out,
+/// so a reader never tells an old record from a landed one by a missing key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stopJson = (reason) => reason === null ? 'null' : JSON.stringify(reason);
+/// ```
+pub fn stop_json(reason: Option<&CommitStopReason>) -> String {
+    let Some(stated) = reason else {
+        return String::from("null");
+    };
+    return stated.json();
+}
 
 /// What:
 ///  One build as a JSON object:
