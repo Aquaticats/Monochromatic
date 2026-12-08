@@ -13,10 +13,10 @@ use crate::push::auto_push_trigger_watched_branch::try_watch_tip;
 use crate::push::auto_push_trigger_watched_branch::watch_tip;
 use crate::repo_read::repo_read_layout::read_layout_in;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-};
+
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 
 /// A repository with a bare remote,

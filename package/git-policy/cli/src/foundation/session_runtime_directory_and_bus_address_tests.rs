@@ -23,10 +23,10 @@ use super::{
     runtime_directory,
 };
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-};
+
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::ffi::OsStr;
 use std::path::PathBuf;

@@ -5,10 +5,10 @@
 use super::*;
 use crate::subvolume::subvolume_index_rewrite_contract::StoredStat;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-};
+
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_clone_conversion_decline::DECLINE_PATHS_FLOOR;
 use crate::worktree::worktree_clone_conversion_decline::DECLINE_SHARE_DIVISOR;

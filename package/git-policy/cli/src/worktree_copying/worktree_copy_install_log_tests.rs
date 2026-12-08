@@ -10,10 +10,10 @@ use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{
 };
 use crate::foundation::private_storage::write_private_file;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-};
+
 
 /// One created-entry record.
 fn created(

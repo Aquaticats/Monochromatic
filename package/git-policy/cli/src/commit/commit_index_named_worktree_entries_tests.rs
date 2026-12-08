@@ -25,10 +25,10 @@ use crate::commit::commit_index_named_worktree_entries_plain_files::{
 use crate::index::index_full::FullIndex;
 use crate::index::index_stat::StatData;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-};
+
 use std::path::PathBuf;
 
 /// The length of one object name in a SHA-1 repository.
