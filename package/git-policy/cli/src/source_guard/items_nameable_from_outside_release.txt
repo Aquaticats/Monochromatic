@@ -2339,6 +2339,7 @@ foundation::common_directory_of_a_git_directory fn common_directory_named_by
 foundation::common_directory_of_a_git_directory fn common_directory_of
 foundation::diagnostic_lines_off_the_calling_thread const QUEUED_LINES
 foundation::diagnostic_lines_off_the_calling_thread const WAIT_BEFORE_AN_EXIT
+foundation::diagnostic_lines_off_the_calling_thread const WARNING_WRITE_CEILING
 foundation::diagnostic_lines_off_the_calling_thread fn write
 foundation::diagnostic_lines_off_the_calling_thread fn write_bytes
 foundation::diagnostic_log fn debug
@@ -7692,7 +7693,6 @@ service::wait_ceilings const WAITING_NOTICE_AFTER
 service::wait_ceilings const WAITING_NOTICE_VARIABLE
 service::wait_ceilings const WARM_REQUEST_CONNECT_CEILING
 service::wait_ceilings const WARM_SCAN_CEILING
-service::wait_ceilings const WARNING_WRITE_CEILING
 service::wait_ceilings const WITHDRAW_CEILING
 service::wait_ceilings fn add_standing_notice_after
 service::wait_ceilings fn notice_after_from
