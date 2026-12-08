@@ -453,3 +453,8 @@ pub fn scan_proc_fd_holders_stopping_with(
 fn trimmed(text: String) -> String {
     return String::from(crate::foundation::js_text::trim_javascript(text.as_str()));
 }
+
+/// Controls on the scan stay out of the release executable.
+#[cfg(test)]
+#[path = "proc_fd_holder_scan_tests.rs"]
+mod tests;
