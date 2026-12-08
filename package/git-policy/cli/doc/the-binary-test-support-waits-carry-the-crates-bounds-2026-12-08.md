@@ -710,15 +710,19 @@ scope that ended with its command.
 
 ## The resume of 2026-12-08: the ledger's cut merged, so the entries move and the runs are made again
 
-Tip `835b8b579f`,
-after the second merge of `main` this resume made.
+Tip `7b78df6167`,
+after the second merge of `main` this resume made and after the ledger commit that carries the deletions.
 It holds both commits the session's note names:
 `git merge-base --is-ancestor b965895670 HEAD` and `git merge-base --is-ancestor c1d16c93bf HEAD` both answer yes,
 and `origin/main` at the first merge was `021eaaaff7` and at the second `59ee32d372`
 (`git rev-parse origin/main`).
 The second merge brought no Rust file of this crate and no conflict.
 
-The entries this round paid moved out of the old one file and into the cut's own file:
+The entries this round paid moved out of the old one file and into the cut's own file.
+The merge commit `16e519dbb5` carried the index only,
+so its first version of the cut's `binary.txt` still held all 23 lines while the working tree held 1;
+`7b78df6167` is the commit that carries the 22 deletions,
+and the guard and the library were run again at it:
 the old `src/source_guard/test_waits_not_yet_bounded.txt` is deleted here (`git rm`),
 and **22 lines were deleted from `src/source_guard/test_waits_not_yet_bounded/binary.txt`**,
 which holds the entries of the 20 test-support files of `binary/`.
@@ -765,6 +769,17 @@ except for which members of `main`'s own red classes the executable's target met
 - `keep/resume-format-17-at-last-merge.log`,
   `format:rust -- --check`,
   exit 0.
+- `keep/resume-test-28-source-guard-after-ledger-commit.log` and
+  `keep/resume-test-29-whole-library-after-ledger-commit.log`,
+  the `source_guard` module and the whole library at `7b78df6167`,
+  where the deletions are committed:
+  `Summary [ 23.782s] 293 tests run: 293 passed, 12359 skipped` with
+  `PASS [ 4.849s] ( 82/293) source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded`,
+  and `Summary [ 271.612s] 12591 tests run: 12591 passed (1 slow), 61 skipped`.
+  The other four runs of the six are not made again at that commit:
+  it changes no Rust file,
+  `git diff 835b8b579f 7b78df6167 -- package/git-policy/cli/src` names only the ledger's `binary.txt`,
+  and their logs at `835b8b579f` carry the same Rust tree.
 - `keep/resume-test-19-whole-library-at-last-merge.log`,
   the whole library target,
   `Summary [ 268.924s] 12591 tests run: 12591 passed (1 slow), 61 skipped`,
