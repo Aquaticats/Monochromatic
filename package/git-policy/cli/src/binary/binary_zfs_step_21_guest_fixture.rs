@@ -387,7 +387,7 @@ impl Fixture {
         // What: `output_of_the_wait` waits for the add under `ADD_WAIT` and drains both its pipes.
         // Why:  the add's output is what this arm reports, and `wait_with_output` waits with no bound of its own;
         //       the loop above only watches for the mount's moment, so the add is waited for here.
-        let output: Output = output_of_the_wait(child, ADD_WAIT, &[]);
+        let output: Output = output_of_the_wait(child, ADD_WAIT);
         return AddRound {
             elapsed: started.elapsed(),
             status: output.status.code(),

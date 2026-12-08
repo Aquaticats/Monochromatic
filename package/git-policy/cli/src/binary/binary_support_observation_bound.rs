@@ -527,22 +527,13 @@ pub fn line_bound_of(command: &Command) -> LineBound {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const output = outputOfTheWait(child, ADD_WAIT, []); // { status, stdout, stderr }
+/// const output = outputOfTheWait(child, ADD_WAIT); // { status, stdout, stderr }
 /// ```
 pub fn output_of_the_wait(
     child: Child,
     bound: std::time::Duration,
-    input: &[u8],
 ) -> Output {
-    let answer: Answer = wait_under_bound(
-        child,
-        None,
-        LineBound {
-            kept: bound,
-            stated: None,
-        },
-        input,
-    );
+    let answer: Answer = wait_under_bound(child, None, LineBound::kept_for(bound), &[]);
     return Output {
         status: answer.status,
         stdout: answer.stdout,
