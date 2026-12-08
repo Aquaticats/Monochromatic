@@ -4685,6 +4685,62 @@ A run folder with no summary is a run that has not ended,
 and a name in the runs folder that is a batch list or a unit's output file is not a run:
 neither is a failure of the read.
 
+### `the-first-answer-of-every-run-started-since-a-time`
+
+`--since`,
+a time `Date.parse` reads,
+such as `2026-11-12T10:00:00-05:00`;
+`--runs-folder`,
+`~/temp/agent/pi-runs` by default;
+`--bound-milliseconds`,
+which is `120000` unless the caller names another;
+and `--print-every-left-out-name`,
+which prints every name the read left out,
+one to a line,
+where the command otherwise prints the count alone.
+
+```text
+# --since=2026-12-08T01:18:47.379Z --runs-folder=<a folder the round's fixtures make>
+2026-12-08T01:18:47.379Z	inside-1	first answer 12956 ms, within the bound of 120000 ms
+2026-12-08T01:18:47.379Z	over-1	first answer 142745 ms, over the bound of 120000 ms
+2 Pi runs started since 2026-12-08T01:18:47.379Z: 2 answered, slowest 142745 ms, 1 over the bound of 120000 ms
+the other half of the criterion, whether a run ended on a disk error, is list-runs-that-ended-since's reading of each run's summary.json
+```
+
+A run is one whose feed was made since that time,
+oldest first,
+two runs whose feeds were made in the same millisecond being ordered by their names,
+and the line names when it started,
+its time to its first answer,
+and whether that answer is over the bound.
+The run's start is the creation time of its `feed.jsonl`,
+which is how the record counts the runs of an hour
+(`doc/handover/agents-at-once-on-this-machine.md`,
+line 838),
+and its first answer is the `t` of the first `assistant` line of that feed,
+the milliseconds from the run's start that every feed line carries.
+The bound is the criterion's own:
+"a Pi run gets no answer to its first prompt in 120 s" (`doc/handover/agents-at-once-on-this-machine.md`,
+line 305).
+
+A run that gave no answer is said in its own line:
+one still going names how long it has been up,
+and one that ended says so and leaves when and how it ended to `list-runs-that-ended-since`.
+The other half of the criterion,
+whether a run ended on a disk error,
+is that command's reading of `summary.json`:
+a level is judged on both,
+and a reader who wants the two reads both commands with the same `--since`.
+A name in the runs folder that is a batch list or a unit's output file is not a run,
+and neither is a run folder whose feed is not written yet:
+the line after the runs says how many of them the read left out,
+one count per reason it was left out for,
+and `--print-every-left-out-name` prints every one of those names instead,
+one to a line with the reason beside it.
+Neither is a failure of the read.
+The command writes no file:
+the readings a level's verdict rests on are the session's to write into the record it keeps.
+
 ### `report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer`
 
 A Claude Code subagent that lives long reads its whole context again with every answer,
