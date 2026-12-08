@@ -323,11 +323,13 @@ export async function liftedLibraryReadingsOf({
       .values(),
   ];
   /**
-   How many rows of that data name each library, which is how many files the plan gives it in all.
+   How many rows of that data name each library, which is how many moves the plan gives it and never how many files the
+   placing gives it in all.
 
-   A row is the record of one move and is never rewritten after it, so this count says how many files the plan gives a
-   library whether or not any of them still stands in the program crate. That is what shows how far a lift has come: the
-   places stay and the files standing under them go.
+   A row is the record of one move and is never rewritten after it, so this count says how many moves the plan gives a
+   library whether or not any of them still stands in the program crate, and a rule that places a file with no row of its
+   own gives it files this count does not hold. That is what shows how far a lift has come: the places stay and the files
+   standing under them go.
    */
   const namedPlaces = new Map<string, number>();
   for (const row of rows) {
