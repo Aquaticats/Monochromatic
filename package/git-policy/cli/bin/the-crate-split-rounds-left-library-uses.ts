@@ -148,7 +148,7 @@ const NAME_SEPARATOR = '::';
  A chain is keyed as one text, so a reading of modules asks for `foundation::private_storage` rather than for a run of
  names it has to search a list for.
  */
-export const CHAIN_SEPARATOR = NAME_SEPARATOR;
+export const CHAIN_SEPARATOR: string = NAME_SEPARATOR;
 
 /**
  Where the reading goes on after one name of a path, and after the separators that follow it.
@@ -965,29 +965,31 @@ export function pathsIn({ text, }: {
 
  @param segments - the path's names, in the order the text writes them
 
- @param moduleCrates - each module the plan places, by its crate
+ @param chainsByName - each module the plan places, by its own name
 
- @returns the module's name, and nothing when no name is a module the plan places
+ @returns the run of modules the named module stands inside, and nothing when no name is a module the plan places
 
  @example
  ```ts
- const module = namedFromTheCrateRoot({ segments: ['foundation', 'private_storage'], moduleCrates });
+ const module = namedFromTheCrateRoot({ segments: ['foundation', 'private_storage'], chainsByName });
  ```
  */
 function namedFromTheCrateRoot({
   segments,
-  moduleCrates,
+  chainsByName,
 }: {
   readonly segments: readonly string[];
-  readonly moduleCrates: ReadonlyMap<string, string>;
+  readonly chainsByName: ReadonlyMap<string, readonly string[]>;
 },): { readonly chain?: readonly string[] } {
   /**
    The first name the plan places, which is the module the path names.
    */
   const named = segments.find(function placed(segment) {
-    return moduleCrates.has(segment,);
+    return chainsByName.has(segment,);
   },);
-  return named === undefined ? {} : { chain: [named,], };
+  if (named === undefined)
+    return {};
+  return { chain: chainsByName.get(named,) ?? [], };
 }
 
 /**
@@ -1064,7 +1066,7 @@ function namedFromThisModule({
 
  @param ownChain - the modules the file that holds the path stands inside, its own last
 
- @param moduleCrates - each module the plan places, by its crate
+ @param chainsByName - each module the plan places, by its own name
 
  @param moduleChains - each module the plan places, by the run of names the file that declares it stands inside
 
@@ -1072,24 +1074,24 @@ function namedFromThisModule({
 
  @example
  ```ts
- const module = moduleNamedByAPath({ path, ownChain, moduleCrates, moduleChains });
+ const module = moduleNamedByAPath({ path, ownChain, chainsByName, moduleChains });
  ```
  */
 export function moduleNamedByAPath({
   path,
   ownChain,
-  moduleCrates,
+  chainsByName,
   moduleChains,
 }: {
   readonly path: PathInText;
   readonly ownChain: readonly string[];
-  readonly moduleCrates: ReadonlyMap<string, string>;
+  readonly chainsByName: ReadonlyMap<string, readonly string[]>;
   readonly moduleChains: ReadonlyMap<string, string>;
 },): { readonly chain?: readonly string[] } {
   if (path.beginning === 'crate') {
     return namedFromTheCrateRoot({
       segments: path.segments,
-      moduleCrates,
+      chainsByName,
     },);
   }
   return namedFromThisModule({

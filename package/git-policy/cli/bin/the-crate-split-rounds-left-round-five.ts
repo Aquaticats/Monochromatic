@@ -55,6 +55,7 @@ import {
   moduleOf,
 } from './the-crate-split-rounds-left-source-paths.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
+import { subjectsOfSidecars, } from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
 import type {
   CrateSources,
   ReadingContext,
@@ -198,8 +199,20 @@ export async function roundFive({
    The plan's placement data.
    */
   const data = await placementDataOf({ root, },);
-  if (data.liftedLibrariesProblem !== undefined)
-    throw new Error(data.liftedLibrariesProblem,);
+  if (data.liftedLibrariesProblem !== undefined) {
+    return {
+      number: 5,
+      round: 'split-libraries-stand-alone',
+      done: false,
+      read: {
+        count: 1,
+        noun: 'entry',
+      },
+      reason: `the order a library's uses must follow is unknown, so no use of a library file was counted: ${
+        data.liftedLibrariesProblem
+      }`,
+    };
+  }
   /**
    The placing of one file, in the order the placement README gives.
    */
@@ -216,8 +229,28 @@ export async function roundFive({
    */
   const sourceRoot = sourceRootOf({ root, },);
   /**
-   Each file of the crate, by the crate the plan places it in; each module the plan places, by its crate; and each of
-   those modules again, by the run of modules the file that declares it stands inside.
+   Each source's path under the crate's `src` folder, which a reading of a sidecar's subject asks.
+   */
+  const underOf = new Map(sources.sources.map(function underOfASource(source) {
+    return [
+      source,
+      nameInTree({
+        root: sourceRoot,
+        path: source,
+      },),
+    ] as const;
+  },),);
+  /**
+   The subject each sidecar of the crate follows, which the `#[path]` and `mod` lines of the tree name.
+   */
+  const subjects = subjectsOfSidecars({
+    sources,
+    underOf,
+  },);
+  /**
+   Each file of the crate, by the crate the plan places it in, and each module the plan places: by the run of modules the
+   file that declares it stands inside, from which a path read from that file names it, and by its own name, from which a
+   path read from the crate root names it.
    */
   const known = {
     files: [] as {
@@ -225,8 +258,8 @@ export async function roundFive({
       readonly absolute: string;
       readonly crate: string
     }[],
-    moduleCrates: new Map<string, string>(),
     moduleChains: new Map<string, string>(),
+    chainsByName: new Map<string, readonly string[]>(),
   };
   for (const file of sources.sources) {
     /**
@@ -250,16 +283,26 @@ export async function roundFive({
       },);
     if (!isPlacedByItsOwnRow({ pathUnderSource: under, },))
       continue;
-    known.moduleCrates
-      .set(
-      moduleOf({ pathUnderSource: under, },),
-      row.crate,
-      );
+    /**
+     The modules this file stands inside, whose innermost one its own row places.
+     */
+    const chain = moduleChainOf({
+      pathUnderSource: under,
+      subjectUnderSource: subjectUnderOf({
+        subjects,
+        underOf,
+        source: file,
+      },),
+    },);
     known.moduleChains
       .set(
-      moduleChainOf({ pathUnderSource: under, },)
-        .join(CHAIN_SEPARATOR,),
+      chain.join(CHAIN_SEPARATOR,),
       row.crate,
+      );
+    known.chainsByName
+      .set(
+      moduleOf({ pathUnderSource: under, },),
+      chain,
       );
   }
   /**
@@ -288,9 +331,17 @@ export async function roundFive({
       .get(file.absolute,)
       ?? '';
     /**
-     The modules this file stands inside, which a `super::` or `self::` path is read from.
+     The modules this file stands inside, which a `super::` or `self::` path is read from, and the subject the tree names
+     for it when a file of its folder declares it.
      */
-    const ownChain = moduleChainOf({ pathUnderSource: file.under, },);
+    const ownChain = moduleChainOf({
+      pathUnderSource: file.under,
+      subjectUnderSource: subjectUnderOf({
+        subjects,
+        underOf,
+        source: file.absolute,
+      },),
+    },);
     for (const path of pathsIn({ text, },)) {
       /**
        The use this path makes, which one of the counts above answers.
@@ -298,7 +349,7 @@ export async function roundFive({
       const use = useOfPath({
         path,
         ownChain,
-        moduleCrates: known.moduleCrates,
+        chainsByName: known.chainsByName,
         moduleChains: known.moduleChains,
         own: file.crate,
         order,
@@ -375,6 +426,38 @@ export async function roundFive({
 }
 
 /**
+ The path under the crate's `src` folder of the subject a file of the folder declares for one sidecar.
+
+ @param subjects - each sidecar's subject, by the sidecar's absolute path
+
+ @param underOf - each source's path under the crate's `src` folder, by its absolute path
+
+ @param source - the sidecar's absolute path
+
+ @returns the subject's path under `src`, and nothing when no file of the folder declares one
+
+ @example
+ ```ts
+ const under = subjectUnderOf({ subjects, underOf, source: '/repo/package/git-policy/cli/src/native/testing/a_tests.rs' });
+ ```
+ */
+function subjectUnderOf({
+  subjects,
+  underOf,
+  source,
+}: {
+  readonly subjects: ReadonlyMap<string, string>;
+  readonly underOf: ReadonlyMap<string, string>;
+  readonly source: string;
+},): string | undefined {
+  /**
+   The file that declares this sidecar, when one does.
+   */
+  const subject = subjects.get(source,);
+  return subject === undefined ? undefined : underOf.get(subject,);
+}
+
+/**
  What one path of a library file is: a use of the program, a use of a library below the file's own, a use of a library
  above it, a use of the file's own crate, or a path the reading cannot place.
 
@@ -385,7 +468,7 @@ export async function roundFive({
 
  @param ownChain - the modules the file that holds the path stands inside, its own last
 
- @param moduleCrates - each module the plan places, by its crate
+ @param chainsByName - each module the plan places, by its own name
 
  @param own - the crate the plan places the file in
 
@@ -397,13 +480,13 @@ export async function roundFive({
 
  @example
  ```ts
- const use = useOfPath({ path, ownChain, moduleCrates, own, order, folded });
+ const use = useOfPath({ path, ownChain, chainsByName, moduleChains, own, order, folded });
  ```
  */
 function useOfPath({
   path,
   ownChain,
-  moduleCrates,
+  chainsByName,
   moduleChains,
   own,
   order,
@@ -411,7 +494,7 @@ function useOfPath({
 }: {
   readonly path: PathInText;
   readonly ownChain: readonly string[];
-  readonly moduleCrates: ReadonlyMap<string, string>;
+  readonly chainsByName: ReadonlyMap<string, readonly string[]>;
   readonly moduleChains: ReadonlyMap<string, string>;
   readonly own: string;
   readonly order: readonly string[];
@@ -423,7 +506,7 @@ function useOfPath({
   const { chain, } = moduleNamedByAPath({
     path,
     ownChain,
-    moduleCrates,
+    chainsByName,
     moduleChains,
   },);
   /**
