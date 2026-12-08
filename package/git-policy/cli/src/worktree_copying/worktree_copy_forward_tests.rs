@@ -329,7 +329,7 @@ fn a_finished_bound_slots_removal_stops_its_units_and_takes_its_shadow_pool() {
     let registered: PathBuf =
         std::fs::canonicalize(common.join("worktrees/wt")).expect("registration");
     let pool: PathBuf =
-        crate::shadow::shadow_pool::pool_root_for(common.as_path(), registered.as_path());
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::pool_root_for(common.as_path(), registered.as_path());
     let member: PathBuf = pool.join("member-left-by-the-fill");
     std::fs::create_dir_all(member.as_path()).expect("a finished member of the pool");
     let facts: CopyFacts = CopyFacts {
@@ -425,7 +425,7 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
     let registered: PathBuf =
         std::fs::canonicalize(common.join("worktrees/wt")).expect("registration");
     let pool: PathBuf =
-        crate::shadow::shadow_pool::pool_root_for(common.as_path(), registered.as_path());
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::pool_root_for(common.as_path(), registered.as_path());
     let member: PathBuf = pool.join("member-left-by-the-fill");
     std::fs::create_dir_all(member.as_path()).expect("a finished member of the pool");
     let facts: CopyFacts = CopyFacts {

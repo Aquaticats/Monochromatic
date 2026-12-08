@@ -26,25 +26,25 @@ use crate::commit::capture_invocation::InvocationCapture;
 /// The build phase's stretches,
 /// which the creation marks as it goes.
 use crate::commit::commit_build_part_durations::BuildPartClock;
-use crate::shadow::shadow_create_for_one_commit::may_be_handed_a_tree;
-use crate::shadow::shadow_create_for_one_commit::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_for_one_commit::may_be_handed_a_tree;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_for_one_commit::{
     carry_the_commit_parts,
     conclusion_state_present,
 };
 /// The private parent of a shadow.
-use crate::shadow::shadow_create_private_storage::create_parent;
-use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_private_storage::create_parent;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// The creation of everything but the commit's own parts,
 /// and the failure text of one step of it.
-use crate::shadow::shadow_create_the_commit_free_parts::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_the_commit_free_parts::{
     create_shadow_template,
     step_failure,
 };
 /// Shadow path.
-use crate::shadow::shadow_git::shadow_repository_path;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_git::shadow_repository_path;
 /// What a tree must be for this invocation,
 /// which is the question a claim and a hand-out both ask.
-use crate::shadow::shadow_pool_member::refusal;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_member::refusal;
 /// Process context and the failure of a step.
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
@@ -188,7 +188,7 @@ pub struct ShadowTree {
     /// The drawn tree the service handed this commit,
     /// which is renewed while the commit lives and released when the service does not take it;
     /// nothing when the shadow is inside the commit's own scratch tree.
-    pub handed: Option<crate::shadow::shadow_drawn::HandedShadow>,
+    pub handed: Option<crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::HandedShadow>,
 }
 
 /// What:
@@ -247,7 +247,7 @@ pub fn take_or_create_shadow(
     if let Some(drawn) = asked {
         match refusal(&template, drawn.as_path()) {
             Ok(None) => {
-                let handed = crate::shadow::shadow_drawn::HandedShadow::hold(drawn.clone());
+                let handed = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::HandedShadow::hold(drawn.clone());
                 carry_the_commit_parts(
                     context,
                     cwd,
@@ -275,7 +275,7 @@ pub fn take_or_create_shadow(
         crate::the_background_commit_helper::the_service_program::service_scratch_release_removal::start(drawn);
     }
     clock.next("shadow pool");
-    if crate::shadow::shadow_pool::take(&template, shadow) {
+    if crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::take(&template, shadow) {
         carry_the_commit_parts(
             context,
             cwd,

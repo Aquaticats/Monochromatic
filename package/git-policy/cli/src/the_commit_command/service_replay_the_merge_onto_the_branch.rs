@@ -29,16 +29,16 @@ use crate::commit::commit_transaction::{
     failed,
 };
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
-use crate::shadow::replay_capture_order::CaptureOrderDecision;
-use crate::shadow::replay_merge::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_capture_order::CaptureOrderDecision;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_merge::{
     ReplayMerge,
     merge_replay_tree,
 };
-use crate::shadow::replay_shared_paths::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shared_paths::{
     SharedPath,
     list_shared_paths,
 };
-use crate::shadow::replay_subsumption::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_subsumption::{
     SubsumptionBase,
     subsume_landed_changes,
 };

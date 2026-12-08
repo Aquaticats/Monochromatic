@@ -48,7 +48,7 @@ use crate::commit::commit_preparation::{
 };
 use crate::commit::commit_transaction::TransactionStop;
 use crate::invocation::global_arguments::global_layout;
-use crate::shadow::shadow_create::take_or_create_shadow;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create::take_or_create_shadow;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::TransactionMode;
 /// The phases a commit reaches,
@@ -163,7 +163,7 @@ pub struct BuildInput<'a> {
     /// Where the drawn shadow this commit was handed is put,
     /// so the value that renews and releases it outlives the build:
     /// a commit in an editor holds it for as long as the person leaves the editor open.
-    pub handed: &'a mut Option<crate::shadow::shadow_drawn::HandedShadow>,
+    pub handed: &'a mut Option<crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::HandedShadow>,
 }
 
 /// The parents named by a stored commit's header block.
@@ -243,7 +243,7 @@ pub fn build_with_git(input: &mut BuildInput<'_>) -> Result<GitBuilt, Transactio
     let carry_conclusion: bool =
         !(input.mode == TransactionMode::ExplicitPath && has_conclusion_state);
     // The creation names each of its own stretches, so the shadow is named here only as the surface they run on.
-    let tree: crate::shadow::shadow_create::ShadowTree = take_or_create_shadow(
+    let tree: crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create::ShadowTree = take_or_create_shadow(
         input.context,
         input.cwd,
         input.capture,

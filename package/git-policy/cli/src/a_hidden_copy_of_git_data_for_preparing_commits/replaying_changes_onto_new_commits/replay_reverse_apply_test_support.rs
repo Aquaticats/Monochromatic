@@ -13,7 +13,7 @@
 //! await Promise.all(workers.map(() => pullCases().map((job) => spawn('git', ['apply', '--reverse', '--check', job.patch]))));
 //! ```
 
-use crate::shadow::replay_patch::split_keeping_newlines;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_patch::split_keeping_newlines;
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;

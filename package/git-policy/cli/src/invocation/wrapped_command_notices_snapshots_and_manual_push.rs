@@ -745,12 +745,12 @@ pub(crate) fn sweep_shadow_pools_of_gone_worktrees<F: RepositoryFacts>(
         return;
     };
     let _removed: Vec<PathBuf> =
-        crate::shadow::shadow_pool_sweeps::sweep_gone_worktrees(common_dir.as_path());
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::sweep_gone_worktrees(common_dir.as_path());
     // What: The finished shadows the service drew ahead of commits and nothing renewed are collected by their age.
     // Why:  A command killed after it was handed one leaves a tree no other rule reaches: a drawn tree is used where it
     //       stands, and the pool's own removal takes the pool's folder and never this one. The command is the named event
     //       that collects it, and a command whose repository has none pays one `read_dir` that finds nothing.
-    let _swept: Vec<PathBuf> = crate::shadow::shadow_drawn::sweep_drawn(
+    let _swept: Vec<PathBuf> = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::sweep_drawn(
         common_dir.as_path(),
         std::time::SystemTime::now(),
     );

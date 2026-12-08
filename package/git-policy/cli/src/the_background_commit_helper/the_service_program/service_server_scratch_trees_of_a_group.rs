@@ -54,7 +54,7 @@ pub(super) fn the_trees_a_group_names(
         //  wrapper's own in this worktree's drawn folder, and the landing that read it is the only place that says
         //  when the commit is done with it.
         if let Some(handed) = queued.0.shadow.as_deref()
-            && crate::shadow::shadow_drawn::is_a_drawn_tree(
+            && crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::is_a_drawn_tree(
                 handed,
                 queued.0.common_dir.as_path(),
                 queued.0.git_dir.as_path(),

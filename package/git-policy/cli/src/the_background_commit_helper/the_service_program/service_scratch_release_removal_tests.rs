@@ -109,7 +109,7 @@ fn the_line_of_a_removal_that_did_not_finish_names_the_sweep_that_reaches_a_draw
     // ```ts
     // const tree = join(drawnRootFor(worktree, join(worktree, '.git')), 'monochromatic-git-policy-cli-shadow-0a1b');
     // ```
-    let tree: PathBuf = crate::shadow::shadow_drawn::drawn_root_for(
+    let tree: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::drawn_root_for(
         worktree.as_path(),
         worktree.join(".git").as_path(),
     )

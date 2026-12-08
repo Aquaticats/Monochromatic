@@ -6,7 +6,7 @@ use super::*;
 /// The service's record of one landed capture.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::LandedCapture;
 /// One shared path with the entries a decision does not read.
-use crate::shadow::replay_shared_paths::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shared_paths::{
     SharedPath,
     TreeEntry,
 };

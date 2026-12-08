@@ -13,7 +13,7 @@ use crate::commit::capture_invocation::{
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_service_messages::encode_service;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::ServiceMessage;
-use crate::shadow::shadow_drawn::drawn_root;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::drawn_root;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -126,12 +126,12 @@ fn a_stand_in(
 }
 
 /// The facts one invocation's shadow is made from.
-fn template_of(repo: &Path) -> crate::shadow::shadow_create_template::ShadowTemplate {
+fn template_of(repo: &Path) -> crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate{
     let context: GitContext = git_context();
     let layout = capture_invocation_layout(&context, repo, false).expect("layout");
     let capture: InvocationCapture =
         capture_invocation_base(&context, repo, layout).expect("capture");
-    return crate::shadow::shadow_create_template::ShadowTemplate::of(&context, &capture.layout)
+    return crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate::of(&context, &capture.layout)
         .expect("template");
 }
 
@@ -157,7 +157,7 @@ fn repository_with_a_scratch(root: &Path) -> (PathBuf, PathBuf) {
 fn a_drawn_tree_is_handed_over() {
     let root: PathBuf = fixture("shadow-ask-drawn");
     let (repo, scratch) = repository_with_a_scratch(root.as_path());
-    let template: crate::shadow::shadow_create_template::ShadowTemplate =
+    let template: crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate =
         template_of(repo.as_path());
     let drawn: PathBuf = drawn_root(&template).join("drawn-00000000000000000000000000000001");
     std::fs::create_dir_all(drawn.as_path()).expect("a drawn tree");
@@ -176,7 +176,7 @@ fn a_drawn_tree_is_handed_over() {
 fn a_service_that_holds_none_leaves_the_commit_to_the_pool() {
     let root: PathBuf = fixture("shadow-ask-none");
     let (repo, scratch) = repository_with_a_scratch(root.as_path());
-    let template: crate::shadow::shadow_create_template::ShadowTemplate =
+    let template: crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate =
         template_of(repo.as_path());
     let socket: PathBuf = a_stand_in("none", Behaviour::HoldsNone);
     assert_eq!(
@@ -196,7 +196,7 @@ fn a_service_that_holds_none_leaves_the_commit_to_the_pool() {
 fn a_service_that_says_nothing_costs_the_deadline_and_no_more() {
     let root: PathBuf = fixture("shadow-ask-silent");
     let (repo, scratch) = repository_with_a_scratch(root.as_path());
-    let template: crate::shadow::shadow_create_template::ShadowTemplate =
+    let template: crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate =
         template_of(repo.as_path());
     let socket: PathBuf = a_stand_in("silent", Behaviour::SaysNothing);
     let began: Instant = Instant::now();
@@ -223,7 +223,7 @@ fn a_service_that_says_nothing_costs_the_deadline_and_no_more() {
 fn a_socket_nobody_listens_on_or_one_that_closes_is_answered_without_a_tree() {
     let root: PathBuf = fixture("shadow-ask-gone");
     let (repo, scratch) = repository_with_a_scratch(root.as_path());
-    let template: crate::shadow::shadow_create_template::ShadowTemplate =
+    let template: crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate =
         template_of(repo.as_path());
     let missing: PathBuf = root.join("nothing-here.sock");
     assert_eq!(
@@ -249,7 +249,7 @@ fn a_socket_nobody_listens_on_or_one_that_closes_is_answered_without_a_tree() {
 fn an_answer_naming_another_tree_is_refused() {
     let root: PathBuf = fixture("shadow-ask-elsewhere");
     let (repo, scratch) = repository_with_a_scratch(root.as_path());
-    let template: crate::shadow::shadow_create_template::ShadowTemplate =
+    let template: crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate =
         template_of(repo.as_path());
     let elsewhere: PathBuf = root.join("drawn-00000000000000000000000000000002");
     std::fs::create_dir_all(elsewhere.as_path()).expect("a tree of another place");

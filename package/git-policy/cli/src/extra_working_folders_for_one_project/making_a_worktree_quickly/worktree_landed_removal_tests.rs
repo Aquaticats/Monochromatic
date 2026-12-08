@@ -27,7 +27,7 @@ use crate::push::push_failure_notice::{
 };
 use crate::push::push_failure_notice_record_text::notice_directory;
 use crate::push::push_failure_notice_words::PushOutcome;
-use crate::shadow::shadow_pool::pool_root_for;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::pool_root_for;
 use crate::subvolume::fs_beneath_names::handle_path;
 use crate::testing::disposable_test_folders::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,

@@ -95,7 +95,7 @@ pub(crate) struct RequestOf<'a> {
     /// Where the drawn shadow this attempt was handed is kept:
     /// the arm that answers the service releases it,
     /// or leaves its removal to the service.
-    pub handed: &'a mut Option<crate::shadow::shadow_drawn::HandedShadow>,
+    pub handed: &'a mut Option<crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::HandedShadow>,
 }
 
 /// The rebuilt line as the arguments a Git start reads.

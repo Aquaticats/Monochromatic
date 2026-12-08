@@ -25,11 +25,11 @@ use crate::commit::commit_build_part_durations::BuildPartClock;
 /// The conclusion state the commit copies into its shadow.
 use crate::commit::conclusion_copy::copy_conclusion_state;
 /// The facts a shadow is made from.
-use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// The shadow ref store's writer,
 /// and the refs it is written from.
-use crate::shadow::shadow_ref_write::write_shadow_refs;
-use crate::shadow::shadow_refs::SnapshotSources;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_ref_write::write_shadow_refs;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_refs::SnapshotSources;
 /// Process context and the failure of a step.
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
@@ -92,7 +92,7 @@ pub(crate) fn may_be_handed_a_tree(
     if template.ref_format == crate::transaction::transaction_journal::RefFormat::Reftable {
         return false;
     }
-    return !crate::shadow::shadow_links::keeps_its_own_info(
+    return !crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::keeps_its_own_info(
         template.common_dir.as_path(),
         template.git_dir.as_path(),
     )

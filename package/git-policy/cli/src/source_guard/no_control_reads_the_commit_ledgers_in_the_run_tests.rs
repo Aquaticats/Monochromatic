@@ -152,7 +152,7 @@ const THE_BUILD_PARTS: Requirement = Requirement {
             "five controls ask how the list adds, bounds, empties and writes its stretches",
         ),
         (
-            "shadow/shadow_pool_tests.rs",
+            "a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_pool_tests.rs",
             "one control states the refusal a member of the pool noted",
         ),
     ],

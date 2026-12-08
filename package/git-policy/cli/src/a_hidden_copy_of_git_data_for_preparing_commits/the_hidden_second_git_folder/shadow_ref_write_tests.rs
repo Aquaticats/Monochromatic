@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
-use crate::shadow::shadow_refs::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_refs::{
     SnapshotSources,
     list_real_refs,
 };
@@ -638,7 +638,7 @@ fn assert_byte_named_refs(
 #[test]
 fn the_files_snapshot_keeps_a_name_that_is_not_text() {
     if !in_a_fixture_root_taking_any_name(
-        "shadow::shadow_ref_write::tests::the_files_snapshot_keeps_a_name_that_is_not_text",
+        "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_ref_write::tests::the_files_snapshot_keeps_a_name_that_is_not_text",
     ) {
         return;
     }
@@ -669,7 +669,7 @@ fn the_files_snapshot_keeps_a_name_that_is_not_text() {
 #[test]
 fn the_reftable_snapshot_keeps_a_name_that_is_not_text() {
     if !in_a_fixture_root_taking_any_name(
-        "shadow::shadow_ref_write::tests::the_reftable_snapshot_keeps_a_name_that_is_not_text",
+        "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_ref_write::tests::the_reftable_snapshot_keeps_a_name_that_is_not_text",
     ) {
         return;
     }
@@ -799,7 +799,7 @@ fn a_snapshot_of_many_refs_starts_no_git_child() {
 #[test]
 fn a_ref_name_the_reader_declines_asks_git_for_the_whole_listing() {
     if !in_a_fixture_root_taking_any_name(
-        "shadow::shadow_ref_write::tests::a_ref_name_the_reader_declines_asks_git_for_the_whole_listing",
+        "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_ref_write::tests::a_ref_name_the_reader_declines_asks_git_for_the_whole_listing",
     ) {
         return;
     }
@@ -1420,7 +1420,7 @@ fn build_store(
 #[test]
 fn the_reader_answers_every_kind_of_store_as_git_does_or_declines() {
     if !in_a_fixture_root_taking_any_name(
-        "shadow::shadow_ref_write::tests::the_reader_answers_every_kind_of_store_as_git_does_or_declines",
+        "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_ref_write::tests::the_reader_answers_every_kind_of_store_as_git_does_or_declines",
     ) {
         return;
     }

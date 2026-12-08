@@ -9,7 +9,7 @@ use super::test_support_batch::{
     patches_between_all,
 };
 use super::*;
-use crate::shadow::replay_patch::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_patch::{
     PatchHunk,
     PatchLine,
     parse_indexed_patch,

@@ -13,7 +13,7 @@
 //! ```
 
 /// Zero-context hunks and base lines from `replay_patch`.
-use crate::shadow::replay_patch::PatchHunk;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_patch::PatchHunk;
 
 /// What:
 ///  One zero-context hunk in base line coordinates:

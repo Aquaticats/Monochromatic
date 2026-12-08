@@ -3,7 +3,7 @@
 //!  over the base lines `a b c d e`.
 
 use super::*;
-use crate::shadow::replay_patch::PatchLine;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_patch::PatchLine;
 
 /// The base lines of every case,
 /// each with its newline.

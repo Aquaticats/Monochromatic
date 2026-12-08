@@ -34,7 +34,7 @@ use crate::starting_and_watching_programs::starting_programs_catching_signals_an
 /// so a failed preparation leaves no shadow.
 /// The shadow request and the real-Git command builder.
 /// The shadow request every shadow command of the wrapper is made of.
-use crate::shadow::shadow_git::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_git::{
     git_dir_option,
     shadow_request,
 };

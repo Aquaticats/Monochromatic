@@ -31,7 +31,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::Re
 use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
 /// The empty tree's name per object format,
 /// known without a Git process.
-use crate::shadow::empty_tree::empty_tree_name;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::empty_tree::empty_tree_name;
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  the failure its answer is reported as,
