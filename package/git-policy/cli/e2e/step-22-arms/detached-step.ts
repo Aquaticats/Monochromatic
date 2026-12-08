@@ -3,8 +3,9 @@
  `DONE=` line, pull its log into the run's folder, and refuse a status that is not zero.
 
  A guest build and a guest arm run for minutes, and the guest agent has lost the status of a long `exec`, so the work
- runs detached and says how it ended in its own log. The answer is read from the host side of the shared folder, which
- is a folder `mvm` mounts in the guest, so a busy agent does not hide a finished script.
+ runs detached and says how it ended in its own log. The answer is read the way the run's backend allows: from the host
+ side of the shared folder, which is a folder `mvm` mounts in the guest, so a busy agent does not hide a finished script,
+ or by asking the guest for the log inside the folder the backend made there.
 
  This driver's step file carries the guest-name check rather than the launcher, which is the shape it has always sent
  and why `nameCheck` is `step` here and `launcher` in the adoption driver: the check refuses, and writes the status line
@@ -19,10 +20,18 @@
 
 import {
   awaitDetachedGuestScript,
+  type Discard,
+  discardGuestLog,
   type LastLine,
   type Pull,
+  lastLineFromTheGuest,
+  pullGuestLog,
   startDetachedGuestScript,
 } from '../../bin/mvm-guest-detached-script.ts';
+import {
+  type GuestBackend,
+  guestBackend,
+} from '../../bin/mvm-guest-backend.ts';
 import type { GuestFacts, } from '../../bin/mvm-guest-guest-facts.ts';
 import {
   discardSharedLog,
@@ -102,21 +111,64 @@ async function pullFromTheSharedFolder({
 }
 
 /**
- The two readers of one run's host side of the share, each carrying the home that run reads it under.
+ The three readers of one run's log, chosen by the backend that run drives and each carrying the home a mounted share
+ is read under.
 
- @param home - the home the guest's machine store stands under
+ A backend that mounts the shared folder in the guest keeps it on this host's own file system, so a finished script's log
+ is read here without an agent answer and a guest whose agent is busy still hands its log over
+ (`doc/troubleshooting/mvm-push-writes-the-shared-folder-not-the-guest-path.md`). A backend that makes that folder inside
+ the guest keeps it there, so its log's last line is asked of the guest, its log is copied out with `mvm`'s own copy, and
+ a previous attempt's log is taken away inside the guest, which is what the three readers of
+ `bin/mvm-guest-detached-script.ts` do.
 
- @returns the reader of a log's last line, and the reader that brings a log onto this host
+ @param home - the home the guest's machine store stands under, which only a mounted share is read under
+
+ @param backend - the backend this run drives, whose `makesTheSharedFolder` is the one fact that decides
+
+ @returns the reader of a log's last line, the reader that brings a log onto this host, and the reader that takes a
+   previous attempt's log away
 
  @example
  ```ts
- const readers = readersOfOneRun({ home: '/home/somebody' });
+ const readers = readersOfOneRun({ home: '/home/somebody', backend: guestBackend() });
  ```
  */
-export function readersOfOneRun({ home, }: { readonly home: string },): {
+export function readersOfOneRun({
+  home,
+  backend,
+}: {
+  readonly home: string;
+  readonly backend: GuestBackend;
+},): {
   readonly lastLine: LastLine;
   readonly pull: Pull;
+  readonly discard: Discard;
 } {
+  // A backend that makes the folder keeps it inside the guest, so there is nothing on this host to read: the three
+  // readers that ask the guest are the waiter's own defaults, handed this run's backend so they ask the one this run
+  // drives.
+  if (backend.makesTheSharedFolder !== undefined) {
+    return {
+      lastLine: async function lastLineByAskingTheGuest(asked,): Promise<string> {
+        return await lastLineFromTheGuest({
+          ...asked,
+          backend,
+        },);
+      },
+      pull: async function pullByAskingTheGuest(asked,): Promise<string> {
+        return await pullGuestLog({
+          ...asked,
+          backend,
+        },);
+      },
+      discard: async function discardByAskingTheGuest(asked,): Promise<void> {
+        await discardGuestLog({
+          ...asked,
+          backend,
+        },);
+      },
+    };
+  }
   return {
     lastLine: async function lastLineFromTheShare(asked,): Promise<string> {
       return await lastLineOfTheSharedFolder({
@@ -128,6 +180,17 @@ export function readersOfOneRun({ home, }: { readonly home: string },): {
       return await pullFromTheSharedFolder({
         ...asked,
         home,
+      },);
+    },
+    discard: async function discardFromTheShare(asked,): Promise<void> {
+      /**
+       The guest whose share the log was written in.
+       */
+      const { name } = asked.chosen;
+      await discardSharedLog({
+        home,
+        name,
+        file: asked.file,
       },);
     },
   };
@@ -172,11 +235,18 @@ export async function detachedStep({
   readonly timeoutMilliseconds: number;
   readonly finishTimeoutMilliseconds: number;
 },): Promise<string> {
-  // The log a previous attempt left still ends with its own status line, and the wait below reads a status line as the
-  // end of the script it is waiting for, so the file goes before the new script is started.
-  await discardSharedLog({
+  /**
+   The three readers of this run: the guest's own for a backend that keeps the shared folder inside it, and the share's
+   for a backend that mounts it, both carrying the home of this run's own rather than an environment of this process's.
+   */
+  const readers = readersOfOneRun({
     home,
-    name: chosen.name,
+    backend: guestBackend(),
+  },);
+  // The log a previous attempt left still ends with its own status line, and the wait for a script reads a status line as
+  // the end of the script it is waiting for, so the file goes where this backend keeps it before the script is started.
+  await readers.discard({
+    chosen,
     file: log,
   },);
   await startDetachedGuestScript({
@@ -186,15 +256,12 @@ export async function detachedStep({
     timeoutMilliseconds,
     nameCheck: 'step',
   },);
-  /**
-   The two readers of this run, which carry the home of this run's own rather than an environment of this process's.
-   */
-  const readers = readersOfOneRun({ home, },);
   return await awaitDetachedGuestScript({
     chosen,
     log,
     finishTimeoutMilliseconds,
     lastLine: readers.lastLine,
     pull: readers.pull,
+    discard: readers.discard,
   },);
 }

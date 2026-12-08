@@ -962,19 +962,31 @@ Two things a run should know:
   so a guest that did not come back could be
   neither reset nor inspected
   (`package/zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts`);
-- `e2e/zfs-step-22-measurements-guest.ts` refuses on `ovh`,
-  and this is the one
-  reader that is different:
-  its wait reads the host's own side of the share
-  (`~/.local/share/mvm/vms/<guest>/shared/`),
-  which only a libvirt guest mounts,
-  because that was what the round which measured step 22 needed (a guest whose
-  agent is busy still hands its log over).
-  Reading it through `mvm pull` instead
-  would put an `ssh` round trip inside a poll that runs for the length of a long
-  build,
-  and nothing has measured that
-  (`e2e/step-22-arms/host-shared-log.ts`).
+- `e2e/zfs-step-22-measurements-guest.ts` reads a detached script's log
+  the way its backend allows,
+  and it is the one driver where that choice is a function of the backend:
+  `e2e/step-22-arms/detached-step.ts`'s `readersOfOneRun` hands the share's own
+  three handlers
+  (`~/.local/share/mvm/vms/<guest>/shared/`,
+  `e2e/step-22-arms/host-shared-log.ts`)
+  to a backend that mounts the share,
+  which is what the round that measured step 22 needed (a guest whose agent is
+  busy still hands its log over),
+  and it hands `bin/mvm-guest-detached-script.ts`'s `lastLineFromTheGuest`,
+  `pullGuestLog` and `discardGuestLog` to a backend that makes the folder inside
+  the guest,
+  so those readers ask `mvm` for the log where it is.
+  The decision is `GuestBackend.makesTheSharedFolder`
+  (`bin/mvm-guest-backend.ts`),
+  and `e2e/step-22-arms/detached-step.unit.test.ts` holds which reader each
+  backend gets.
+  What the guest-asking look costs is measured,
+  not assumed:
+  on a `c3-16-flex` machine of the round of 2026-12-07 each look took 3,371 to
+  7,794 ms and its host-side control 0.091 to 19.754 ms,
+  interleaved over 15 pairs,
+  and the figures with their method are in
+  `doc/the-step-22-drivers-log-reader-on-each-backend-2026-12-07.md`.
 
 ### The home a check gives the children it starts
 

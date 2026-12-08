@@ -247,6 +247,9 @@ export async function startDetachedGuestScript({
 
  @param file - the log's name inside the guest's shared folder
 
+ @param backend - the backend this run drives, which decides where the guest keeps the log; absent, this process's own
+   words and environment name it (`guestBackend`)
+
  @returns the log's last line, or empty text when the guest answered nothing
 
  @example
@@ -257,14 +260,12 @@ export async function startDetachedGuestScript({
 export async function lastLineFromTheGuest({
   chosen,
   file,
+  backend = guestBackend(),
 }: {
   readonly chosen: GuestFacts;
   readonly file: string;
+  readonly backend?: GuestBackend;
 },): Promise<string> {
-  /**
-   The backend this run drives, which decides where the guest keeps the log.
-   */
-  const backend = guestBackend();
   /**
    What this driver gives the child it starts: the home a run named, or the word that leaves this process's own
    environment standing.
@@ -299,6 +300,9 @@ export async function lastLineFromTheGuest({
 
  @param log - the name of the pull's own host log
 
+ @param backend - the backend this run drives, which decides where the guest keeps the log; absent, this process's own
+   words and environment name it (`guestBackend`)
+
  @returns the log's whole text, as `mvm` copied it out
 
  @throws GuestDriverError when the pull exited nonzero
@@ -312,15 +316,13 @@ export async function pullGuestLog({
   chosen,
   file,
   log,
+  backend = guestBackend(),
 }: {
   readonly chosen: GuestFacts;
   readonly file: string;
   readonly log: string;
+  readonly backend?: GuestBackend;
 },): Promise<string> {
-  /**
-   The backend this run drives, which decides where the guest keeps the log.
-   */
-  const backend = guestBackend();
   /**
    The host's copy of the guest's log, which the pull writes.
    */
@@ -364,6 +366,67 @@ export async function pullGuestLog({
 }
 
 /**
+ Take one guest's log away with `mvm`, so a previous attempt's status line is not read as this script's own end.
+
+ The removal runs inside the guest, where the folder the backend made is, and `rm --force` answers zero for a file that is
+ not there yet, which is the state a first attempt is in. It runs as root where the backend needs asking for it, because
+ the step file that wrote the log ran that way too.
+
+ @param chosen - the run's guest and log folder
+
+ @param file - the log's name inside the guest's shared folder
+
+ @param backend - the backend this run drives, which decides where the guest keeps the log; absent, this process's own
+   words and environment name it (`guestBackend`)
+
+ @throws GuestDriverError when the removal exited nonzero, naming the command and its status
+
+ @example
+ ```ts
+ await discardGuestLog({ chosen, file: 'build.log' });
+ ```
+ */
+export async function discardGuestLog({
+  chosen,
+  file,
+  backend = guestBackend(),
+}: {
+  readonly chosen: GuestFacts;
+  readonly file: string;
+  readonly backend?: GuestBackend;
+},): Promise<void> {
+  /**
+   The status the removal exited with.
+   */
+  const status = await runQuietStepCommand({
+    program: 'mvm',
+    argumentWords: [
+      ...backend.mvmArgumentWords,
+      'exec',
+      chosen.name,
+      '--',
+      ...backend.rootWords,
+      'rm',
+      '--force',
+      `${backend.guestSharedFolder}/${file}`,
+    ],
+    timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS,
+  },);
+  if (status !== 0) {
+    /**
+     The words that select the backend on a command line, as one word.
+     */
+    const backendWords = backend.mvmArgumentWords
+      .join(' ',);
+    /**
+     The one line a person reads: the command and its status.
+     */
+    const said = `mvm ${backendWords} exec ${chosen.name} -- rm --force ${backend.guestSharedFolder}/${file} exited ${String(status,)}: the previous attempt's log still ends with its own status line, so this wait could read it as this script's end`;
+    throw new GuestDriverError(said,);
+  }
+}
+
+/**
  How one driver learns that a detached script has ended.
 
  @param chosen - the run's guest and log folder, which a reader asking the guest agent needs
@@ -403,6 +466,28 @@ export type Pull = (argumentsRead: {
   readonly file: string;
   readonly log: string;
 },) => Promise<string>;
+
+/**
+ How one driver takes a detached script's log away before it starts a new one.
+
+ A script appends its status line to its log, so a log a previous attempt left still ends with that line, and the wait for
+ the new script's end reads it as the new script's own end before the guest has even opened the file. Measured
+ 2026-11-28: the ninth `run` of this driver read the eighth attempt's `DONE=124` five seconds after starting its build, so a
+ build that then ran for an hour was never waited for.
+
+ @param chosen - the run's guest and log folder
+
+ @param file - the log's name inside the guest's shared folder
+
+ @example
+ ```ts
+ await discard({ chosen, file: 'build.log' });
+ ```
+ */
+export type Discard = (argumentsRead: {
+  readonly chosen: GuestFacts;
+  readonly file: string;
+},) => Promise<void>;
 
 /**
  Whether the log the host can read already ends with the line a finished script writes.
@@ -469,6 +554,10 @@ async function endedWithin({
 
  @param pull - how this driver brings the log onto the host, which is `mvm`'s own copy unless a driver says otherwise
 
+ @param discard - how this driver takes a previous attempt's log away first, which is `mvm`'s own removal inside the guest
+   unless a driver says otherwise; a log a previous attempt left still ends with its status line, and the wait below reads
+   that line as the end of the script it is waiting for
+
  @returns what the script wrote, which is the whole of its pulled log
 
  @throws GuestDriverError when the script did not finish inside the bound, or ended with a status other than zero
@@ -484,12 +573,14 @@ export async function awaitDetachedGuestScript({
   finishTimeoutMilliseconds,
   lastLine,
   pull,
+  discard,
 }: {
   readonly chosen: GuestFacts;
   readonly log: string;
   readonly finishTimeoutMilliseconds: number;
   readonly lastLine?: LastLine;
   readonly pull?: Pull;
+  readonly discard?: Discard;
 },): Promise<string> {
   /**
    How this run learns the script has ended, which asks the guest agent unless the driver named its own reader.
@@ -499,6 +590,15 @@ export async function awaitDetachedGuestScript({
    How this run brings the log onto the host, which is `mvm`'s own copy unless the driver named its own.
    */
   const readPull: Pull = pull ?? pullGuestLog;
+  /**
+   How this run takes a previous attempt's log away, which is `mvm`'s own removal inside the guest unless the driver
+   named its own.
+   */
+  const takeTheOldLogAway: Discard = discard ?? discardGuestLog;
+  await takeTheOldLogAway({
+    chosen,
+    file: log,
+  },);
   /**
    Whether the script had written its status line before the host stopped asking.
    */

@@ -32,6 +32,7 @@
 
  No guest, no machine and no provider is reached: the child answers `mvm` from the package's stand-in program.
  */
+import { existsSync, } from 'node:fs';
 import {
   mkdir,
   readFile,
@@ -112,8 +113,8 @@ const THE_MACHINE_STORE_FROM_A_HOME: readonly string[] = [
 //region The child that asks one backend's readers
 
 /**
- The program each arm starts: it asks `readersOfOneRun` for one backend's two readers, calls them for one guest and one
- log, and prints what they answered.
+ The program each arm starts: it asks `readersOfOneRun` for one backend's three readers, calls them for one guest and
+ one log, and prints what they answered and whether the discard took the file away.
 
  The backend is resolved from the word the arm hands it, so the chooser is handed the backend record the arm names
  (`bin/mvm-guest-backend.ts`, `resolveGuestBackend`, whose doc says a helper is handed a backend so a control drives the
@@ -129,6 +130,7 @@ const readers = readersOfOneRun({
 })
 const lastLine = await readers.lastLine({ chosen, file: process.env.THE_LOG_FILE })
 const pulled = await readers.pull({ chosen, file: process.env.THE_LOG_FILE, log: process.env.THE_HOST_LOG })
+await readers.discard({ chosen, file: process.env.THE_LOG_FILE })
 process.stdout.write(JSON.stringify({ lastLine, pulled }))
 `;
 
@@ -419,6 +421,23 @@ await describe({
             ),).toBe(THE_LOG,);
           },
         },),
+        it({
+          name: 'takes a previous attempt\'s log away from the share before a script starts',
+          fn: async () => {
+            /**
+             The log's path on the host's own side of the share.
+             */
+            const onTheShare = join(
+              THE_WORK_FOLDER,
+              'mounted-backend',
+              'home',
+              ...THE_MACHINE_STORE_FROM_A_HOME,
+              THE_LOG_FILE,
+            );
+            expect(existsSync(onTheShare,),).toBe(false,);
+            expect(THE_MOUNTED_BACKEND_ARM.calls,).toEqual([],);
+          },
+        },),
       ],
     },),
     describe({
@@ -427,18 +446,26 @@ await describe({
         it({
           name: 'reads the log\'s last line by asking the guest for it, as mvm exec tail --lines=1 names it',
           fn: async () => {
-            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.lastLine,).toBe(THE_ENDED_LINE,);
-            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls,).toEqual([
-              `--backend ovh exec ${THE_GUEST_NAME} -- tail --lines=1 /mnt/shared/${THE_LOG_FILE}`,
-            ],);
+            // The guest's `tail` prints its last line with the newline that ends it, so the answer keeps it; the waiter
+            // reads the line, not the newline (`bin/mvm-guest-command-line.ts`, `endedLineHolds`).
+            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.lastLine,).toBe(`${THE_ENDED_LINE}\n`,);
+            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls[0],).toBe(`--backend ovh exec ${THE_GUEST_NAME} -- tail --lines=1 /mnt/shared/${THE_LOG_FILE}`,);
+            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls,).toHaveLength(3,);
           },
         },),
         it({
           name: 'pulls the log with mvm\'s own copy out of the guest, and writes the copy the run keeps',
           fn: async () => {
             expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.pulled,).toBe(THE_LOG,);
-            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls,).toHaveLength(2,);
+            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls,).toHaveLength(3,);
+            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls[0],).toBe(`--backend ovh exec ${THE_GUEST_NAME} -- tail --lines=1 /mnt/shared/${THE_LOG_FILE}`,);
             expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls[1],).toContain(`--backend ovh pull ${THE_GUEST_NAME} /mnt/shared/${THE_LOG_FILE} `,);
+          },
+        },),
+        it({
+          name: 'takes a previous attempt\'s log away inside the guest, so no status line it left is read as this script\'s end',
+          fn: async () => {
+            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls[2],).toBe(`--backend ovh exec ${THE_GUEST_NAME} -- sudo --non-interactive -- rm --force /mnt/shared/${THE_LOG_FILE}`,);
           },
         },),
       ],

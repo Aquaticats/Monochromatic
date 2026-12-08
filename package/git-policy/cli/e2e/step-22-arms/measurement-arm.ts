@@ -25,8 +25,10 @@ import type {
 } from '../../bin/mvm-guest-guest-facts.ts';
 
 
-import { detachedStep, } from './detached-step.ts';
-import { pullSharedLog, } from './host-shared-log.ts';
+import {
+  detachedStep,
+  readersOfOneRun,
+} from './detached-step.ts';
 import {
   armLog,
   armTimeoutMilliseconds,
@@ -159,14 +161,21 @@ export async function measureStep22({
     finishTimeoutMilliseconds: armTimeoutMilliseconds + longFinishMarginMilliseconds,
   },);
   /**
-   The arm's own log, which its script copied into the guest's shared folder and
-   which this driver reads from the host side, keeping it as the run's evidence.
+   The three readers of this run's log, which the backend it drives decides.
    */
-  const pulled = await pullSharedLog({
+  const readers = readersOfOneRun({
     home,
-    name: chosen.name,
+    backend,
+  },);
+  /**
+   The arm's own log, which its script copied into the guest's shared folder and
+   which this driver reads the way the backend it drives allows, keeping it as
+   the run's evidence.
+   */
+  const pulled = await readers.pull({
+    chosen,
     file: armLog,
-    logDir: chosen.logDir,
+    log: `host-pull-${armLog}`,
   },);
   requireMarkers({
     text: pulled,

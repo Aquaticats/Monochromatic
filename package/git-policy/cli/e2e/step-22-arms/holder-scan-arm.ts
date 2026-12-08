@@ -16,8 +16,10 @@ import type {
   GuestFacts,
 } from '../../bin/mvm-guest-guest-facts.ts';
 
-import { detachedStep, } from './detached-step.ts';
-import { pullSharedLog, } from './host-shared-log.ts';
+import {
+  detachedStep,
+  readersOfOneRun,
+} from './detached-step.ts';
 import {
   armTimeoutMilliseconds,
   crateDirectory,
@@ -96,14 +98,21 @@ export async function measureTheHolderScan({
     finishTimeoutMilliseconds: armTimeoutMilliseconds + finishMarginMilliseconds,
   },);
   /**
-   The arm's own log, which its script copied into the guest's shared folder and
-   which this driver reads from the host side, keeping it as the run's evidence.
+   The three readers of this run's log, which the backend it drives decides.
    */
-  const pulled = await pullSharedLog({
+  const readers = readersOfOneRun({
     home,
-    name: chosen.name,
+    backend,
+  },);
+  /**
+   The arm's own log, which its script copied into the guest's shared folder and
+   which this driver reads the way the backend it drives allows, keeping it as
+   the run's evidence.
+   */
+  const pulled = await readers.pull({
+    chosen,
     file: holderScanLog,
-    logDir: chosen.logDir,
+    log: `host-pull-${holderScanLog}`,
   },);
   if (!pulled.includes(holderScanMeasurement))
     throw new Error('the pulled holder-scan log lacks its timing line; the arm ran without timing the scan');
