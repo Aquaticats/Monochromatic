@@ -11,14 +11,20 @@
  empty at the merge.
 
  So a listing is refused by its own shape, and no liveness is needed to refuse it.
- The shape is what `mvm list` prints, one machine a line: a label of the round's own
- shape, the machine's state, and either the size it was given or the place it
- stands in.
+ The shape is what `mvm list` prints, one machine a line, and every word and clause
+ of it is the printer's own (`./cli.ts:297-314`): a label of the round's own shape,
+ one of the state words that backend's printer writes, and then either the size the
+ machine was given, inside one pair of parentheses, or the place it stands in,
+ written as `in` and the region the backend reports. A word that reads as a state
+ only in English (`in` on its own), a sentence's `in` followed by an article, and a
+ size named outside the parentheses are prose, and a list of prose is not a
+ machine's line.
 
  @module
  */
 
 import type { ScannedText, } from './branch-scan-additions.ts';
+import { LISTING_STATES, } from './listing-states.ts';
 
 //region The shape one line of a listing has
 
@@ -28,43 +34,24 @@ import type { ScannedText, } from './branch-scan-additions.ts';
 const ROUND_PREFIX_LETTERS = 2;
 
 /**
- The state words `mvm list` prints, from libvirt's own states and the lowercased
- status of a cloud instance.
+ The clause `mvm list` prints after the virtual CPUs a machine was given.
  */
-const LISTING_STATES: ReadonlySet<string> = new Set([
-  'active',
-  'building',
-  'crashed',
-  'deleted',
-  'deleting',
-  'dying',
-  'error',
-  'in',
-  'paused',
-  'pmsuspended',
-  'queued',
-  'reboot',
-  'running',
-  'shut',
-  'starting',
-  'stopping',
-  'suspended',
-]);
+const VCPUS_CLAUSE = ' vCPUs';
 
 /**
- The clause `mvm list` prints for the virtual CPUs a machine was given.
- */
-const SIZE_CLAUSE = ' vCPUs';
-
-/**
- The clause `mvm list` prints for the memory a machine was given.
+ The clause `mvm list` prints after the memory a machine was given, in gibibytes.
  */
 const MEMORY_CLAUSE = ' GiB';
 
 /**
- The clause `mvm list` prints for the place a machine stands in.
+ The word `mvm list` prints before the place a machine stands in.
  */
-const PLACE_CLAUSE = ' in ';
+const PLACE_WORD = 'in';
+
+/**
+ What `mvm list` puts between the virtual CPUs and the memory of one size.
+ */
+const SIZE_SEPARATOR = ', ';
 
 /**
  Whether a character is a lowercase ASCII letter.
@@ -84,6 +71,63 @@ function isALowerLetter(character: string,): boolean {
 }
 
 /**
+ Whether a character is an uppercase ASCII letter.
+
+ @param character - one character of a place's name
+
+ @returns whether it is `A` to `Z`
+
+ @example
+ ```ts
+ isAUpperLetter('B'); // true
+ isAUpperLetter('b'); // false
+ ```
+ */
+function isAUpperLetter(character: string,): boolean {
+  return (character >= 'A') && (character <= 'Z');
+}
+
+/**
+ Whether a character is an ASCII digit.
+
+ @param character - one character of a number `mvm list` prints
+
+ @returns whether it is `0` to `9`
+
+ @example
+ ```ts
+ isADigit('8'); // true
+ isADigit('x'); // false
+ ```
+ */
+function isADigit(character: string,): boolean {
+  return (character >= '0') && (character <= '9');
+}
+
+/**
+ Whether a character separates two words or clauses of a line `mvm list` printed.
+
+ The printer writes a space; a tab and the carriage return of a line read from a
+ file with Windows line endings are read as the same separation, so a listing kept
+ in such a file is still read as one.
+
+ @param character - one character of a line
+
+ @returns whether the character separates two clauses
+
+ @example
+ ```ts
+ isAWhitespaceCharacter(' ');  // true
+ isAWhitespaceCharacter('a');  // false
+ ```
+ */
+function isAWhitespaceCharacter(character: string,): boolean {
+  return (character === ' ')
+    || (character === '\t')
+    || (character === '\r');
+}
+
+/**
  Whether a character may stand after a round's prefix, in the rest of a label.
  
  @param character - one character of a label
@@ -98,7 +142,7 @@ function isALowerLetter(character: string,): boolean {
  */
 function isALabelBody(character: string,): boolean {
   return isALowerLetter(character,)
-    || ((character >= '0') && (character <= '9'))
+    || isADigit(character,)
     || (character === '-');
 }
 
@@ -135,12 +179,271 @@ function labelLengthAtStartOf(line: string,): number {
 }
 
 /**
+ How many characters of a line its state takes, or 0 when no state a printer writes
+ opens the rest of the line.
+
+ The state is matched whole: `shut off` and `in shutdown` are one state each, and
+ `in` on its own is none, because no printer writes that word alone. The state must
+ end at a separation too, so a longer word that begins with a state is no state.
+
+ @param body - what stands after a label, from its first non-space character
+
+ @returns the state's length, and 0 when none opens the text
+
+ @example
+ ```ts
+ stateLengthAtStartOf('shut off (4 vCPUs, 8 GiB)');       // 8
+ stateLengthAtStartOf('in the root makes the root use it'); // 0
+ ```
+ */
+function stateLengthAtStartOf(body: string,): number {
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function longestState(): number {
+    /**
+     Length of the longest state that opens the text, and 0 when none does.
+     */
+    let longest = 0;
+    for (const state of LISTING_STATES) {
+      if (!body.startsWith(state,)) continue;
+      /**
+       Whether the state ends where the text does, or at a separation.
+       */
+      const endsAtASeparation = (body.length === state.length)
+        || (isAWhitespaceCharacter(body.charAt(state.length,),));
+      if (!endsAtASeparation) continue;
+      if (state.length > longest) longest = state.length;
+    }
+    return longest;
+  })();
+}
+
+/**
+ How many characters of a number `mvm list` prints take, from the text's first
+ character, or 0 when no digit stands there.
+
+ The printer writes each number through `String`, so `4` is a number and `4.5` is
+ one too; the digits after a point are read only when there are some.
+
+ @param text - the text the number opens
+
+ @returns the number's length, and 0 when no digit opens it
+
+ @example
+ ```ts
+ numberLengthAtStartOf('16 GiB)');  // 2
+ numberLengthAtStartOf('x vCPUs)'); // 0
+ ```
+ */
+function numberLengthAtStartOf(text: string,): number {
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function readNumber(): number {
+    /**
+     Read cursor over the number's whole part.
+     */
+    let index = 0;
+    while (isADigit(text.charAt(index,),)) index += 1;
+    if (index === 0) return 0;
+    /**
+     The character after the whole part, which is the point of a number that has a
+     fractional part.
+     */
+    const point = text.charAt(index,);
+    if (point !== '.') return index;
+    /**
+     Read cursor over the number's fractional part.
+     */
+    let afterPoint = index + 1;
+    while (isADigit(text.charAt(afterPoint,),)) afterPoint += 1;
+    return (afterPoint === (index + 1)) ? index : afterPoint;
+  })();
+}
+
+/**
+ Whether a line's text opens with the size clause `mvm list` prints, which is the
+ virtual CPUs and the memory the machine was given inside one pair of parentheses.
+
+ The printer writes one form: a parenthesis, the numbers with their units, and the
+ parenthesis that closes it, as `(2 vCPUs, 8 GiB)`, `(2 vCPUs)` or `(8 GiB)`. A
+ number outside those parentheses, a parenthesis holding anything else, and a size
+ named in a sentence are no size clause.
+
+ @param text - what stands after a label and a state, from its first non-space character
+
+ @returns whether the printer's size clause opens the text
+
+ @example
+ ```ts
+ isASizeClauseAtStart('(4 vCPUs, 8 GiB) and no more'); // true
+ isASizeClauseAtStart('with 4 vCPUs');                 // false
+ ```
+ */
+function isASizeClauseAtStart(text: string,): boolean {
+  if (!text.startsWith('(',)) return false;
+  /**
+   Length of the first number, which is the virtual CPUs' or, on a line that carries
+   no virtual CPUs, the memory's.
+   */
+  const firstNumberLength = numberLengthAtStartOf(text.slice(1,),);
+  if (firstNumberLength === 0) return false;
+  /**
+   The units and everything after them, from the first unit's own character.
+   */
+  const units = text.slice(1 + firstNumberLength,);
+  if (units.startsWith(VCPUS_CLAUSE,)) {
+    /**
+     Everything after the virtual CPUs' clause.
+     */
+    const afterVcpus = units.slice(VCPUS_CLAUSE.length,);
+    if (afterVcpus.startsWith(')',)) return true;
+    if (!afterVcpus.startsWith(SIZE_SEPARATOR,)) return false;
+    /**
+     Everything after the separator, which begins with the memory's number.
+     */
+    const memory = afterVcpus.slice(SIZE_SEPARATOR.length,);
+    /**
+     Length of the memory's number.
+     */
+    const memoryNumberLength = numberLengthAtStartOf(memory,);
+    if (memoryNumberLength === 0) return false;
+    return memory.slice(memoryNumberLength,)
+      .startsWith(`${MEMORY_CLAUSE})`,);
+  }
+  if (!units.startsWith(MEMORY_CLAUSE,)) return false;
+  return units.slice(MEMORY_CLAUSE.length,)
+    .startsWith(')',);
+}
+
+/**
+ Whether a character may stand in the name of a place a machine stands in.
+
+ Only a cloud backend names a place, and it writes the region's public name, which
+ holds uppercase letters, digits and hyphens, as `BHS5`, `GRA11` and `EU-WEST-PAR`
+ do (`./branch-scan.unit.test.ts:1078-1086` holds the names a branch may carry,
+ read from this project's own listings).
+
+ @param character - one character of a place's name
+
+ @returns whether it may stand in a region's name
+
+ @example
+ ```ts
+ isAPlaceWordCharacter('5'); // true
+ isAPlaceWordCharacter('_'); // false
+ ```
+ */
+function isAPlaceWordCharacter(character: string,): boolean {
+  return isAUpperLetter(character,)
+    || isALowerLetter(character,)
+    || isADigit(character,)
+    || (character === '-');
+}
+
+/**
+ How many characters of a place's name take, from the text's first character, or 0
+ when no name of that shape stands there.
+
+ A region's name begins with a letter, holds only letters, digits and hyphens, and
+ ends with a letter or a digit. It also holds at least one character no plain
+ lowercase English word holds, which is what tells `BHS5` and `EU-WEST-PAR` from
+ the `the` of a sentence; a spelling a listing lowercased is read as one too, so a
+ listing whose region reached it in another case is still a listing.
+
+ @param text - the text the name opens
+
+ @returns the name's length, and 0 when no region's name opens the text
+
+ @example
+ ```ts
+ placeWordLengthAtStartOf('BHS5 and its machines'); // 4
+ placeWordLengthAtStartOf('the root of it');       // 0
+ ```
+ */
+function placeWordLengthAtStartOf(text: string,): number {
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function readPlaceWord(): number {
+    /**
+     Read cursor over the name.
+     */
+    let index = 0;
+    /**
+     Whether the name holds a character a plain lowercase word never holds.
+     */
+    let holdsAPlaceMark = false;
+    while (index < text.length) {
+      /**
+       One character under the cursor.
+       */
+      const character = text.charAt(index,);
+      if (!isAPlaceWordCharacter(character,)) break;
+      if (!isALowerLetter(character,)) holdsAPlaceMark = true;
+      index += 1;
+    }
+    if (index === 0) return 0;
+    if (!holdsAPlaceMark) return 0;
+    /**
+     The name's first character, which must be a letter.
+     */
+    const first = text.charAt(0,);
+    /**
+     Whether the name opens with a letter, in either case.
+     */
+    const startsWithALetter = isALowerLetter(first,)
+      || isAUpperLetter(first,);
+    if (!startsWithALetter) return 0;
+    if (text.charAt(index - 1,) === '-') return 0;
+    return index;
+  })();
+}
+
+/**
+ Whether a line's text opens with the place clause `mvm list` prints, which is the
+ word `in` and the region a cloud machine stands in.
+
+ The printer writes the clause only for a backend whose machines stand in more than
+ one place (`./cli.ts:292`), and the region's own name after it. A sentence's `in`
+ followed by an article, a pronoun or any other lowercase word is no place clause.
+
+ @param text - what stands after a label and a state, from its first non-space character
+
+ @returns whether the printer's place clause opens the text
+
+ @example
+ ```ts
+ isAPlaceClauseAtStart('in BHS5');           // true
+ isAPlaceClauseAtStart('in the root of it'); // false
+ ```
+ */
+function isAPlaceClauseAtStart(text: string,): boolean {
+  if (!text.startsWith(`${PLACE_WORD} `,)) return false;
+  /**
+   The region and everything after it, from the region's first character.
+   */
+  const place = text.slice(PLACE_WORD.length + 1,);
+  /**
+   Length of the region's name, and 0 when no name of that shape stands there.
+   */
+  const nameLength = placeWordLengthAtStartOf(place,);
+  if (nameLength === 0) return false;
+  /**
+   Everything after the region's name, which is the end of the row or a separation
+   and whatever the printer wrote next.
+   */
+  const afterName = place.slice(nameLength,);
+  return (afterName.length === 0)
+    || (isAWhitespaceCharacter(afterName.charAt(0,),));
+}
+
+/**
  Whether a line is one machine's line of a listing `mvm list` printed.
  
  A line is such a line when it opens with a label of a round's own shape, the state
- that follows is one `mvm list` prints, and the line carries either the size the
- machine was given or the place it stands in. A command line that would print a
- listing carries none of those, and neither does prose that names one machine.
+ that follows is one a backend's printer writes, and the line then carries either
+ the size clause or the place clause the printer writes. A command line that would
+ print a listing carries none of those, and neither does prose that names one
+ machine or uses one of the state words as an English word.
  
  @param line - one line of the branch's text
  
@@ -150,6 +453,7 @@ function labelLengthAtStartOf(line: string,): number {
  ```ts
  isAListingLine('the log came from yd-01');            // false
  isAListingLine('mvm --backend ovh list --prefix yd-'); // false
+ isAListingLine('an active machine is not a line');     // false
  ```
  */
 export function isAListingLine(line: string,): boolean {
@@ -164,13 +468,18 @@ export function isAListingLine(line: string,): boolean {
   const afterLabel = line.slice(labelLength,)
     .trimStart();
   /**
-   The state word the line carries.
+   How many characters the state takes, and 0 when no state a printer writes opens
+   the rest of the line.
    */
-  const state = afterLabel.split(' ',)[0] ?? '';
-  if (!LISTING_STATES.has(state,)) return false;
-  if (afterLabel.includes(SIZE_CLAUSE,)) return true;
-  if (afterLabel.includes(MEMORY_CLAUSE,)) return true;
-  return afterLabel.includes(PLACE_CLAUSE,);
+  const stateLength = stateLengthAtStartOf(afterLabel,);
+  if (stateLength === 0) return false;
+  /**
+   What stands after the state, which begins with the size or the place clause.
+   */
+  const afterState = afterLabel.slice(stateLength,)
+    .trimStart();
+  return isASizeClauseAtStart(afterState,)
+    || isAPlaceClauseAtStart(afterState,);
 }
 
 //endregion The shape one line of a listing has
