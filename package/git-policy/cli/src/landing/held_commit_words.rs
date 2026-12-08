@@ -124,7 +124,7 @@ is kept at `{}` either way. {}",
         branch_of(&held.reference),
         locks_named(held.locks.as_slice()),
         removal(held.locks.as_slice()),
-        crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(held.seq),
+        crate::landing::service_scratch_ref_names_and_values::scratch_ref(held.seq),
         counted(waiting)
     );
 }
@@ -202,7 +202,7 @@ pub fn conflicts(
 The commit is kept at `{}`; nothing was changed. Bring the change onto the branch yourself, then remove the record at `{}`.",
         branch_of(&held.reference),
         named.join(", "),
-        crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(held.seq),
+        crate::landing::service_scratch_ref_names_and_values::scratch_ref(held.seq),
         crate::landing::held_commit_record::path_of(held.git_dir.as_path(), held.seq).display()
     );
 }
@@ -228,7 +228,7 @@ pub fn cannot(
         "the commit {commit} is held: {} has not moved yet, and this command cannot move it, because {because}. The commit is kept at \
 `{}`; nothing was changed.",
         branch_of(&held.reference),
-        crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(held.seq)
+        crate::landing::service_scratch_ref_names_and_values::scratch_ref(held.seq)
     );
 }
 

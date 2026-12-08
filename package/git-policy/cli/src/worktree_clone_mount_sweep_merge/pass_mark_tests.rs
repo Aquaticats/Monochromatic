@@ -28,7 +28,7 @@ use super::{
     the_mark_is_there,
     write_the_mark,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 

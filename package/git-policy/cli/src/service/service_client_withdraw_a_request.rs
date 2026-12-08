@@ -20,8 +20,10 @@ use crate::commit::commit_reach_trace::ReachTrace;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_listen_and_ask_to_retire::{
     Heard,
-    Wrote,
     listen,
+};
+use crate::service::service_client_listen_and_ask_to_retire_write_within::{
+    Wrote,
     write_within,
 };
 use crate::service::service_client_reach_service::reach_current;

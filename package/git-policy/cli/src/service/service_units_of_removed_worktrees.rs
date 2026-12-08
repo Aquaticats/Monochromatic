@@ -63,13 +63,6 @@
 //! if (worktreeIsGone(await worktreeOf(folders, instance))) await endTheServiceTheNoteNames(folders, instance);
 //! removeJournalOfAStoppedInstance(folders, instance, serviceIsGone(folders, instance));
 //! ```
-
-pub(crate) use super::service_own_worktree_gone_and_the_stop_of_its_socket::{
-    OwnWorktree,
-    journals_folder_in_words,
-    own_worktree_state,
-    stop_own_socket_when_the_worktree_is_gone,
-};
 use crate::foundation::diagnostic_log::warn;
 use crate::service::service_instance::SOCKET_DIRECTORY;
 use crate::service::service_is_gone_after_a_stop::service_is_gone;

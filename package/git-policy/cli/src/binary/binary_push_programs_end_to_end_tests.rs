@@ -37,22 +37,28 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::supervisor::{
+use super::support::{
+    give_service_environment,
+    path_of_a_folder_that_links_only,
+};
+use crate::supervisor_registry::{
     IdleHold,
     hold_idle_judgment,
 };
-use super::support::{
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::{
     Fixture,
     FixtureService,
+};
+use crate::support_native_git_command::direct;
+use crate::support_observation::{
     Observed,
-    REAL_GIT,
-    direct,
-    executable,
-    fixture,
-    git,
-    give_service_environment,
     observe_raw,
-    path_of_a_folder_that_links_only,
+};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     stderr_of,
 };

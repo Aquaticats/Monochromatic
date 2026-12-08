@@ -75,6 +75,7 @@ use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
 // import { ThroughTheService, aRecordIsQueued, queueTheRemoval, theRemovalOf } from './worktree_remove_hand_over_queue_and_wake';
 // ```
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::deleting_name;
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::ToldOfHandOver;
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::{
     ThroughTheService,
     a_record_is_queued,
@@ -88,75 +89,6 @@ use std::ffi::{
 };
 use std::fs::File;
 use std::path::Path;
-
-/// What:
-///  The move that leaves one subvolume for the service,
-///  re-exported so every caller keeps naming it by this module.
-/// Why:
-///   A caller names the move and the record together,
-/// and the two moved to the file that owns them
-/// (`worktree_removal_leaves_a_subvolume_for_the_service.rs`),
-/// so the names stay where the callers already read them.
-pub(crate) use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::leave_a_subvolume_for_the_service;
-
-/// What:
-///  Who is told that a record waits for the service,
-///  re-exported for the control of the leaving record that stands in for the service.
-/// Why:
-///   A control of another file's records answers the question this trait asks,
-/// and the file that defines it is one of this subject's own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type { ToldOfHandOver } from './queue-and-wake';
-/// ```
-pub(crate) use crate::worktree::worktree_remove_hand_over_queue_and_wake::ToldOfHandOver;
-
-/// What:
-///  The subvolume id a leaving record names,
-///  re-exported where the command that queues a leaving already names it.
-/// Why:
-///   A record's object name is read by the command that queues a delete again,
-/// and the reading belongs to the file that destroys the subvolume it names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { recordedSubvolume } from './subvolume-delete';
-/// ```
-pub(crate) use crate::worktree::worktree_remove_hand_over_subvolume_delete::recorded_subvolume;
-
-/// What:
-///  The names the controls of this subject reach through this file.
-/// Why:
-///   A control of one of these files sits beside it and reads its names by this module,
-/// which is the name every reader already uses,
-/// and the names themselves belong to the files that define them.
-#[cfg(test)]
-pub(crate) use crate::worktree::worktree_remove_hand_over_begun_record::{
-    BEGUN_FOLDER,
-    record_begun,
-};
-/// What:
-///  The reference a record of a whole-worktree removal names,
-///  re-exported for the controls that read it.
-/// Why:
-///   A control writes a record of that kind by hand,
-/// and the word it writes is the one the queueing file defines.
-#[cfg(test)]
-pub(crate) use crate::worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
-#[cfg(test)]
-pub(crate) use crate::worktree::worktree_remove_hand_over_queue_and_wake::{
-    not_woken_warning,
-    pending_record_path,
-    worktree_removal_item,
-};
-#[cfg(test)]
-pub(crate) use crate::worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
-#[cfg(test)]
-pub(crate) use crate::worktree::worktree_remove_hand_over_service_removal::{
-    delete_subvolume_of,
-    delete_subvolume_of_with,
-};
 
 /// Import the tag every log line of this subject carries.
 use crate::worktree::worktree_remove_hand_over_begun_record::TAG;

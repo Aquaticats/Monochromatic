@@ -242,8 +242,9 @@ impl Fixture {
     /// A fixture of this control's own,
     /// with a configuration naming the checkout and the container.
     fn new(name: &str) -> Fixture {
-        let folder: PathBuf =
-            crate::testing::test_support::fixture(format!("record-checkout-{name}").as_str());
+        let folder: PathBuf = crate::testing::disposable_test_folders::fixture(
+            format!("record-checkout-{name}").as_str(),
+        );
         let _records: std::io::Result<()> = std::fs::create_dir_all(folder.join("records"));
         let _checkout: std::io::Result<()> = std::fs::create_dir_all(folder.join("checkout"));
         let fixture: Fixture = Fixture {
@@ -866,7 +867,10 @@ fn a_record_that_is_not_this_modes_is_refused() {
     let fixture: Fixture = Fixture::new("shape");
     recorded(&fixture, GUID, CONTAINER, &fixture.request()).expect("the first record");
     let read_back: Option<RecordedCheckout> =
-        super::read_record(fixture.record().as_path()).expect("the record reads");
+        crate::worktree_clone_mount_handler::record_checkout_mode_record_file::read_record(
+            fixture.record().as_path(),
+        )
+        .expect("the record reads");
     let Some(stored) = read_back else {
         panic!("the record is there");
     };
@@ -877,7 +881,10 @@ fn a_record_that_is_not_this_modes_is_refused() {
     assert_eq!(stored.checkout, fixture.checkout());
     std::fs::write(fixture.record(), "{\"version\": 1}\n")
         .expect("the fixture writes a record without fields");
-    let failure: RecordCheckoutFailure = super::read_record(fixture.record().as_path())
+    let failure: RecordCheckoutFailure =
+        crate::worktree_clone_mount_handler::record_checkout_mode_record_file::read_record(
+            fixture.record().as_path(),
+        )
         .expect_err("a record without fields is refused");
     assert!(
         matches!(failure, RecordCheckoutFailure::RecordUnreadable { .. }),

@@ -73,15 +73,18 @@ use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 use crate::worktree_clone_forced_removal::removal_progress_file::ProgressFile;
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::end_here;
-use crate::worktree_clone_forced_removal::the_childs_report::ChildRefusal;
-use crate::worktree_clone_forced_removal::the_detached_child::{
+use crate::worktree_clone_forced_removal::the_acts_the_child_makes::{
     THE_OUTSIDE_DIRECTORY,
-    TheDetachRefused,
     TheHandedRequest,
     ThePlanToReread as TheChildsPlan,
+};
+use crate::worktree_clone_forced_removal::the_childs_report::ChildRefusal;
+use crate::worktree_clone_forced_removal::the_detached_child::{
+    TheDetachRefused,
     detach,
 };
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::TheDetachedChild;
+use crate::worktree_clone_forced_removal::the_reasons_the_child_is_asked::TheReasonTheChildIsAsked;
 use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedAncestry;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
@@ -95,25 +98,6 @@ use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use std::path::Path;
-
-/// What:
-///  Why the act went on in a child of this command's own session,
-///  and the weighing that answers it,
-///  re-exported where each caller already names them.
-/// Why:
-///  The two moved to `the_reasons_the_child_is_asked.rs` as one subject
-///  (`AGENTS.md` rule `MXL`),
-///  and the file whose lines print the reason still answers them under these names,
-///  so `the_act_the_removal_asks_for.rs` keeps its own import line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { TheReasonTheChildIsAsked, theReasonsTheWeighingGave } from './the_reasons_the_child_is_asked.js';
-/// ```
-pub(super) use crate::worktree_clone_forced_removal::the_reasons_the_child_is_asked::{
-    TheReasonTheChildIsAsked,
-    the_reasons_the_weighing_gave,
-};
 
 /// What:
 ///  Take the act out of this command's session and make it in a child of its own.
@@ -401,7 +385,7 @@ fn make_the_childs_answer(
     dataset: DatasetGuid,
     others: &[AHolderTheActWeighed],
     could_not_weigh: &[ATaskTheActCouldNotWeigh],
-    held: &crate::worktree_clone_forced_removal::the_detached_child::TheChildsRequest<'_, ()>,
+    held: &crate::worktree_clone_forced_removal::the_acts_the_child_makes::TheChildsRequest<'_, ()>,
 ) -> (TheActsAnswer, Vec<String>) {
     let requester: CallerIdentity = held.requester.clone();
     // What: the answer the child's own reread of the plan made, which no line of this act reads.

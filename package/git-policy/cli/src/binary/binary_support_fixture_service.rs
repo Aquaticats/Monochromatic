@@ -64,26 +64,6 @@ pub enum ServiceEnd {
     NotServed,
 }
 
-/// What:
-///  The process-group helpers this file used to define,
-///  named here so every `crate::support_fixture_service::name` and `support::name` path stays the same.
-/// Why:
-///  Every target now reads one copy of `spawn_owned`,
-///  `own_group` and `group_of`
-///  (`../testing/test_process_owner.rs`),
-///  which the library's tests and both other targets include by path,
-///  so a fix to either lands in all of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { spawnOwned, ownGroup, groupOf } from '../testing/test_process_owner';
-/// ```
-pub(crate) use crate::test_process_owner::{
-    group_of,
-    own_group,
-    spawn_owned,
-};
-
 /// The commit services of one fixture,
 /// one per worktree as in production,
 /// stopped with the fixture.
@@ -153,37 +133,6 @@ pub fn kill_with_everything_it_started(child: &mut Child) {
     let _killed = child.kill();
     let _waited = child.wait();
 }
-
-/// What:
-///  The executable and the runtime directory a fixture's service starts with,
-///  the process-lifetime start,
-///  and the manager's restart,
-///  in a file of their own because the lifecycle file is over the per-file line budget.
-/// Why:
-///  A caller that named one of them through this module goes on working,
-///  and the file that holds them describes how a service is started rather than the fixture's lifecycle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './binary_support_fixture_service_start.rs';
-/// ```
-pub(crate) use crate::support_fixture_service_start::*;
-
-/// What:
-///  The services this fixture holds,
-///  one for each worktree under it,
-///  and the acts that start one,
-///  stop them all and forget the ones that ended,
-///  in a file of their own because the lifecycle file is over the per-file line budget.
-/// Why:
-///  A caller that named one of them through this module goes on working,
-///  and the file that holds them describes how a service is started rather than the fixture's lifecycle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './binary_support_fixture_services_of_the_worktrees.rs';
-/// ```
-pub(crate) use crate::support_fixture_services_of_the_worktrees::*;
 
 impl FixtureService {
     /// What:
@@ -370,9 +319,5 @@ impl Drop for Fixture {
 
 /// The shell condition that holds while the test that started a fixture script is still there.
 #[path = "../testing/test_alive.rs"]
-mod test_alive;
-
-pub use test_alive::{
-    end_processes_working_in,
-    while_test_lives,
-};
+pub(crate) mod test_alive;
+use crate::support_fixture_service::test_alive::end_processes_working_in;

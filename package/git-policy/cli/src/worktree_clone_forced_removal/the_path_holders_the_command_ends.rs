@@ -86,7 +86,6 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ProcessRecord,
     ReadOutcome,
 };
-use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_refusal_of_a_holder_a_half_spares;
 use crate::worktree_clone_forced_removal::the_lines_of_the_endings_before_the_plan::{
     AnEndingBeforeThePlan,
     the_lines_of_the_endings_before_the_plan,
@@ -100,6 +99,7 @@ use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespac
     AReadThatShowsAPathHolder,
 };
 use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
+use crate::worktree_clone_forced_removal::the_refusals_the_endings_make::the_refusal_of_a_holder_a_half_spares;
 use crate::worktree_clone_forced_removal::the_requesters_unit::the_path_the_line_prints;
 use crate::worktree_clone_forced_removal::the_sentences_of_a_stop_before_the_plan::{
     AHolderTheCommandMayNotEnd,

@@ -60,7 +60,7 @@
 //! ```
 
 use crate::landing::held_commit_record::list;
-use crate::landing::service_scratch_ref_of_a_dropped_batch::{
+use crate::landing::service_scratch_ref_names_and_values::{
     kept_ref,
     rescue_ref,
 };

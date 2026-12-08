@@ -26,7 +26,7 @@
 //! ```
 
 use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
-use crate::worktree::worktree_add_binding::resolve_lexically;
+use crate::worktree::worktree_add_binding_registration_path::resolve_lexically;
 use crate::worktree_clone_binding_record::registration_finder::EntryFacts;
 use crate::worktree_clone_binding_record::registration_home::record_name_of;
 use crate::worktree_clone_managed_lock::dataset_guid_reads::DatasetGuidReads;
