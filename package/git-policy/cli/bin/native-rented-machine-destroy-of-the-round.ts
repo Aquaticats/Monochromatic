@@ -11,7 +11,11 @@
 
  A name whose own destroy step fails does not stop the call: the names after it stand as much as it does, and a stop would
  leave them billing with nothing said about them. The call says which machine failed and what its step said, goes on, and
- ends nonzero, so a person reads both the failures and what the listing still holds.
+ ends nonzero, so a person reads both the failures and what the listing still holds. The call's last line is the one a
+ round acts on, and every way out of the call prints one: nothing of the prefix stands, only after a listing that named
+ none; the machines that still stand, each with the command that ends it; that the listing could not be read, so nothing
+ is known and the same call is run again; or, where a step failed on a machine the listing read after it no longer names,
+ that the machine is gone and its failure is no reason to run the call again.
 
  Unapproved and non-final: the owner declares completion.
  */
@@ -29,6 +33,7 @@ import {
   lineOfAMachineThatFailedToEnd,
   lineOfEndingAMachine,
   lineOfMachinesStillStanding,
+  lineOfNothingLeftAfterAStepThatFailed,
   lineOfNothingOfThePrefixLeft,
   prefixOfTheMachinesName,
 } from './native-rented-machine-machines-of-a-round.ts';
@@ -60,7 +65,9 @@ type FailedDestroy = {
  The listing is asked before anything is ended, so a round that typed two names leaves neither behind, and it is asked
  again afterwards, so the call's claim that nothing is left rests on a listing that named no machine. A destroy step that
  fails is said where it failed and the call goes on to the names after it; while a name remains, or while a step failed,
- the call ends nonzero.
+ the call ends nonzero. The last line is the one a round acts on: a machine it names stands and bills, or nothing of the
+ prefix stands because the listing read again named none (whether each step answered done or failed on a machine the
+ listing no longer names), or the listing could not be read and the same call is run again.
 
  @param chosen - the machine the call names, whose first three characters are the round's prefix, and its host-side log
    folder
@@ -128,14 +135,17 @@ export async function destroyTheMachinesOfTheRound({
       },);
     }
     catch (error) {
+      /**
+       What the failed step's own error carried, which names the recipe or the provider.
+       */
+      const reason = caughtValueText(error,);
       failed.push({
         name,
-        reason: caughtValueText(error,),
+        reason,
       },);
       console.error(lineOfAMachineThatFailedToEnd({
         name,
-        reason: caughtValueText(error,),
-        removeWords: backend.mvmArgumentWords,
+        reason,
       },),);
     }
   }
@@ -169,8 +179,14 @@ export async function destroyTheMachinesOfTheRound({
     },),);
     return MACHINES_STILL_STANDING_STATUS;
   }
-  if (failed.length > 0)
+  if (failed.length > 0) {
+    console.error(lineOfNothingLeftAfterAStepThatFailed({
+      prefix,
+      failed,
+      ended,
+    },),);
     return MACHINES_STILL_STANDING_STATUS;
+  }
   console.error(lineOfNothingOfThePrefixLeft({
     prefix,
     ended,
