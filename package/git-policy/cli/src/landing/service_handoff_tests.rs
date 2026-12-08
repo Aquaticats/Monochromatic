@@ -16,6 +16,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_client_settings_and_watches::Activation;
 use crate::service::service_server_socket_binding::Bind;
 use crate::testing::disposable_test_folders::{
@@ -23,7 +24,20 @@ use crate::testing::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_process_owner::spawn_owned;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::time::Duration;
+
+/// How long the child this control started is waited for once it has been killed.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  A `sleep` a `SIGKILL` ended is reaped at once,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: Duration = FIXTURE_GIT_BOUND;
 
 const OID: &str = "0123456789abcdef0123456789abcdef01234567";
 const PARENT: &str = "89abcdef0123456789abcdef0123456789abcdef";
@@ -845,7 +859,7 @@ fn a_command_that_has_ended() -> String {
         .expect("the table is readable")
         .expect("the child runs");
     let _ended = child.kill();
-    let _reaped = child.wait();
+    let _waited = wait_within(child, A_CHILD_ENDS_WITHIN);
     return format!(
         "{}/{pid}/{birth}",
         crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id()
