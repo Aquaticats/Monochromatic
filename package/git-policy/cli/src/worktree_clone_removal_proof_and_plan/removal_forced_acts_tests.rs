@@ -3,7 +3,7 @@
 //! both GUIDs a clone destroyed without a proof is reported by,
 //! and the three answers deleting a person's lock makes.
 
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

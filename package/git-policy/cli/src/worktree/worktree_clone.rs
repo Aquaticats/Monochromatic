@@ -64,9 +64,9 @@ use crate::worktree::worktree_clone_entry::{
     do_nothing,
 };
 #[cfg(any(test, feature = "measurement-routes"))]
-pub(crate) use crate::worktree::worktree_clone_index::install_the_index;
+use crate::worktree::worktree_clone_index::install_the_index;
 use crate::worktree::worktree_clone_paths::Created;
-pub(crate) use crate::worktree::worktree_clone_paths::Directories;
+use crate::worktree::worktree_clone_paths::Directories;
 use crate::worktree::worktree_clone_slices::{
     clone_in_slices,
     clone_worker_count,

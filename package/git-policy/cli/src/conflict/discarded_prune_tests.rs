@@ -31,7 +31,6 @@ use super::{
 use crate::command::command_test_support::{
     audit_records,
     fixture,
-    remove,
 };
 use crate::conflict::discarded_nested_repository::set_nested_repositories_aside;
 use crate::conflict::discarded_prune_audit_line::prune_line;
@@ -58,6 +57,7 @@ use crate::conflict::discarded_report::{
 use crate::conflict::discarded_store_records::Identity;
 use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
 use crate::foundation::iso_time::format_iso_milliseconds;
+use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,

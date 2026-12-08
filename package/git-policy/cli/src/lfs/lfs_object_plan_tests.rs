@@ -3,12 +3,14 @@
 
 use super::*;
 use crate::repo_read::repo_read_layout::read_layout_in;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    isolated_overlay,
-    remove,
 };
 use std::ffi::OsString;
 use std::path::{

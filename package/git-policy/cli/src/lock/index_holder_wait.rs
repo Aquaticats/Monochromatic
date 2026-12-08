@@ -70,16 +70,10 @@ use crate::lock::index_lock_evidence_words::{
     unproven_wait_line,
 };
 use crate::lock::index_lock_looks::CLEARS_A_DEAD_OWNERS_LOCK;
-/// The proof one look establishes,
-///  the host's reader of it,
-///  and the writer both the looks and the wait report through,
-///  named here because this file's wait reads the lock the same way.
-pub(crate) use crate::lock::index_lock_looks::{
-    Proof,
-    gather_here,
-    look_at,
-    write_then_flush,
-};
+use crate::lock::index_lock_looks::Proof;
+use crate::lock::index_lock_looks::gather_here;
+use crate::lock::index_lock_looks::look_at;
+use crate::lock::index_lock_looks::write_then_flush;
 use crate::lock::index_wait_outcome::IndexWait;
 use crate::push::wait_progress::{
     Cadence,

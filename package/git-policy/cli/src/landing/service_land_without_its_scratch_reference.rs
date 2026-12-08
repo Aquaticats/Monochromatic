@@ -33,11 +33,7 @@ use crate::landing::landing_state_carried_by_its_task::{
 };
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_outcomes::Outcome;
-use crate::landing::service_land_side_reference_write::{
-    keep_the_batches_commit,
-    the_batch_reference_names,
-};
-use crate::landing::service_scratch_ref_of_a_dropped_batch::{
+use crate::landing::service_scratch_ref_names_and_values::{
     kept_ref,
     scratch_ref,
 };
@@ -46,6 +42,8 @@ use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,
 };
+use crate::landing::the_side_references_a_commit_is_kept_on::keep_the_batches_commit;
+use crate::landing::the_write_of_a_side_reference::the_batch_reference_names;
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;

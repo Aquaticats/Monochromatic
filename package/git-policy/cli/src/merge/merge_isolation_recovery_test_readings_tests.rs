@@ -33,10 +33,8 @@ use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
 /// The judgement of one path,
 /// for the controls that build a changed path of their own.
 use crate::merge::merge_isolation_the_merges_paths_judged::standing;
-use crate::testing::test_support::{
-    git,
-    git_text,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
 use std::path::{
     Path,
     PathBuf,

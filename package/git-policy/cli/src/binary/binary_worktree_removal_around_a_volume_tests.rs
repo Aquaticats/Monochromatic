@@ -22,22 +22,28 @@
 //! expect(removed.code).toBe(0); expect(treeOf(`${root}/topic/snap`)).toEqual(before);
 //! ```
 
-/// Import the shared fixtures and bounded process helpers.
 use super::support::{
-    Fixture,
-    Observed,
-    TIME_BOUND_SECONDS,
-    fixture,
-    git,
     hermetic,
-    observe,
-    on_btrfs_or_acknowledged,
+    wrapper_first_path,
+};
+use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
+use crate::support_fixture_directories::{
+    fixture,
     remove,
+};
+/// Import the shared fixtures and bounded process helpers.
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_program_names_and_time_bound::TIME_BOUND_SECONDS;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     run_direct,
     run_wrapped,
     stderr_of,
-    wrapper_first_path,
 };
 use git_policy_cli::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use git_policy_cli::subvolume::fs_kind::is_subvolume_root;

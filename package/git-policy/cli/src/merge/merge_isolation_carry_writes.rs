@@ -22,16 +22,16 @@
 //! ```
 
 use crate::merge::merge_isolation_carry_place::{
-    JudgedFile,
-    Placed,
     SetAsides,
-    is_still_the_judged_entry,
     place_file_awaiting,
 };
+use crate::merge::merge_isolation_carry_place_judgement::{
+    JudgedFile,
+    Placed,
+    is_still_the_judged_entry,
+};
 use crate::merge::merge_isolation_carry_reads::run_bytes_awaiting;
-/// Which step of a carry these writes are,
-/// named here so a caller of the write keeps one path.
-pub(crate) use crate::merge::merge_isolation_carry_write_batches::Batch;
+use crate::merge::merge_isolation_carry_write_batches::Batch;
 use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
 /// The words a write that stopped leaves about the copy it kept.
 use crate::merge::merge_isolation_carry_write_failures::{

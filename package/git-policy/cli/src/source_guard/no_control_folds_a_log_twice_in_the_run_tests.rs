@@ -39,9 +39,11 @@
 use std::path::PathBuf;
 
 use super::source_code_places_tests::is_code;
-use crate::source_guard::source_scan_tests::{
+use crate::source_guard::source_scan_tests::tree::{
     CrateRoot,
     classified_sources,
+};
+use crate::source_guard::source_scan_tests::{
     real_roots,
     source_root,
 };

@@ -52,20 +52,22 @@
 //! hand(`${stamped}\n`); // false: dropped and counted
 //! ```
 
+use crate::foundation::lines_written_by_a_thread::{
+    hand as queue_hand,
+    write_what_waits as queue_write_what_waits,
+};
 /// The bounded queue,
 /// its thread and its control hooks,
 /// which this file gives the service's log words and rules.
-use crate::foundation::lines_written_by_a_thread::{
+use crate::foundation::the_queue_and_its_thread::{
     QueuePolicy,
     SharedQueue,
-    hand as queue_hand,
     start_the_queue,
-    write_what_waits as queue_write_what_waits,
 };
 /// The queue's control hooks,
 /// which only a control reads.
 #[cfg(test)]
-use crate::foundation::lines_written_by_a_thread::{
+use crate::foundation::the_queue_and_its_thread::{
     dropped_so_far as queue_dropped_so_far,
     give_the_thread as queue_give_the_thread,
     queued as queue_queued,

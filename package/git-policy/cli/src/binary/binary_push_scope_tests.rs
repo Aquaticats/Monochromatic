@@ -20,15 +20,11 @@ use super::lfs_pre_push::{
     ref_of,
     world,
 };
-use super::support::{
-    Fixture,
-    Observed,
-    fixture,
-    git,
-    observe_raw,
-    stderr_of,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe_raw};
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, stderr_of};
+use super::support::wrapped;
 use git_policy_cli::config::invocation_config::engine_failure_hint;
 use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::manual_push_failure_hint;
 use git_policy_cli::push::manual_push_cause::ManualPushCause;

@@ -23,13 +23,15 @@
 //! ```
 
 use super::commit::remove_settled;
-use super::support::{
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
     Fixture,
     FixtureService,
-    fixture,
+};
+use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
-    start_fixture_service,
 };
 use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::work_item_enqueue::enqueue;
@@ -307,7 +309,7 @@ fn commit_and_time(
 
 /// The commit the repository's branch names now.
 fn head(setup: &Setup) -> String {
-    let named: Output = super::support::direct(&setup.fixture)
+    let named: Output = crate::support_native_git_command::direct(&setup.fixture)
         .current_dir(setup.repo.as_path())
         .args(["rev-parse", "HEAD"])
         .output()
@@ -322,7 +324,7 @@ fn remote_has(
     setup: &Setup,
     commit: &str,
 ) -> bool {
-    let asked: Output = super::support::direct(&setup.fixture)
+    let asked: Output = crate::support_native_git_command::direct(&setup.fixture)
         .current_dir(setup.remote.as_path())
         .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()])
         .output()

@@ -7,18 +7,24 @@
 //! then forwards to a local bare repository.
 
 use super::support::{
-    Fixture,
-    Observed,
-    REAL_GIT,
     bounded_for,
-    executable,
+    wrapper_first_path,
+};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{
     fixture,
-    git,
-    observe,
     remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     stderr_of,
-    wrapper_first_path,
 };
 use std::ffi::OsStr;
 use std::path::{
@@ -396,7 +402,7 @@ fn git_head_of(
     repo: &Path,
     reference: &str,
 ) -> String {
-    let output = super::support::direct(fixture)
+    let output = crate::support_native_git_command::direct(fixture)
         .current_dir(repo)
         .args(["rev-parse", "--verify", "--quiet", reference])
         .output()
