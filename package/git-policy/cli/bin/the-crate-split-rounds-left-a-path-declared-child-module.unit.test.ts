@@ -478,7 +478,8 @@ await describe({
         const reading = await roundFiveOfTheFixture();
         expect(reading.done,).toBe(false,);
         expect(reading.reason,).toContain(
-          `1 name a library the order puts above their own (crate::0, super::1, self::0, a crate name::0)`,
+          '1 name a library the order puts above their own, which the plan lets a library use '
+            + '(crate::0, super::1, self::0, a crate name::0)',
         );
       },
     },),
