@@ -154,7 +154,10 @@ export interface AllowListReport {
   readonly renamed: readonly { readonly from: string; readonly to: readonly string[]; }[];
   /** Each line the move emptied, whose finding the move's own link or rename answered. */
   readonly deleted: readonly string[];
-  /** Each line the move added, each with the proof that the use stood before. */
+  /**
+   Each line the move wrote with the file pair that proves its use stood before it; a `uses` line's first replacement
+   is reported under `renamed` instead.
+   */
   readonly added: readonly AddedAllowLine[];
 }
 
@@ -1351,6 +1354,10 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
         placements,
       },),
       bareFolder: !path.endsWith('.ts',),
+      pathAttributes: pathAttributeRewritesOf({
+        source: pathUnderCrate,
+        placements,
+      },),
     },);
     if (levelTake) {
       next = dropOneParent({
@@ -2024,20 +2031,22 @@ function lastSegment({ path, }: {
  const next = rewriteText({ text, folder: 'lock', placements, paths, bareFolder: true });
  ```
  */
-export function rewriteText({ text, folder, placements, paths, reexports = [], superRewrites = [], bareFolder, }: {
+export function rewriteText({ text, folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], bareFolder, }: {
   readonly text: string;
   readonly folder: string;
   readonly placements: readonly FilePlacement[];
   readonly paths: readonly PathRewrite[];
   readonly reexports?: readonly PathRewrite[] | undefined;
   readonly superRewrites?: readonly PathRewrite[] | undefined;
+  readonly pathAttributes?: readonly PathRewrite[] | undefined;
   readonly bareFolder: boolean;
 },): string {
   /**
-   The text as each `super::` path, each re-exported name and each source path rewrites it, longest old path first.
+   The text as each `super::` path, each `#[path]` value, each re-exported name and each source path rewrites it, longest
+   old path first.
    */
   let next: string = text;
-  for (const path of [...superRewrites, ...reexports, ...paths,]) next = next.split(path.from,).join(path.to,);
+  for (const path of [...pathAttributes, ...superRewrites, ...reexports, ...paths,]) next = next.split(path.from,).join(path.to,);
   for (const placement of placements) {
     next = next.replaceAll(
       new RegExp(
@@ -2206,6 +2215,56 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
   return paths.toSorted(function longestFirst(left, right): number {
     return right.from.length - left.from.length;
   },);
+}
+
+/**
+ The `#[path]` values one moved file needs rewritten, because the file each names ends in another folder after the move.
+
+ An attribute names a sibling by its bare file name, which resolves inside the folder the attribute's file stands in. A
+ move that sends the two files to different target folders leaves that name pointing at nothing, so it becomes the
+ sibling's path relative to the folder the attribute's file lands in, which is the one spelling Rust resolves for an
+ attribute of a file outside the module tree's own folders.
+
+ @param options - the file's path under the crate's root before the move, and the placements
+
+ @returns each `#[path]` value with the value it becomes, longest first
+
+ @example
+ ```ts
+ const rewrites = pathAttributeRewritesOf({ source: 'src/repair/package_repair_cargo.rs', placements });
+ ```
+ */
+export function pathAttributeRewritesOf({ source, placements, }: {
+  readonly source: string;
+  readonly placements: readonly FilePlacement[];
+},): readonly PathRewrite[] {
+  /**
+   The file's own placement, which only a moved file has.
+   */
+  const own: FilePlacement | undefined = placements.find(function isThis(placement): boolean {
+    return `src/${placement.source}` === source;
+  },);
+  if (own === undefined || own.source.endsWith('/mod.rs',)) return [];
+  /**
+   The folder the attribute's file lands in.
+   */
+  const ownFolder: string = dirname(own.target,);
+  return placements
+    .filter(function anotherFile(sibling): boolean {
+      return !sibling.source.endsWith('/mod.rs',);
+    },)
+    .map(function rewrite(sibling): PathRewrite {
+      return {
+        from: `#[path = "${lastSegment({ path: sibling.source, },)}"]`,
+        to: `#[path = "${relative(ownFolder, sibling.target,)}"]`,
+      };
+    },)
+    .filter(function namesAnotherFolder(rewrite): boolean {
+      return rewrite.from !== rewrite.to;
+    },)
+    .toSorted(function longestFirst(left, right): number {
+      return right.from.length - left.from.length;
+    },);
 }
 
 /**
@@ -2583,7 +2642,7 @@ async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, l
    */
   const kept: string[] = [];
   const renamed: { from: string; to: readonly string[]; }[] = [];
-  const deleted: string[] = [];
+  const emptied: string[] = [];
   const added: AddedAllowLine[] = [];
   for (const line of data) {
     const next: { readonly lines: readonly string[]; readonly added: readonly AddedAllowLine[]; } | undefined = allowLine({
@@ -2607,7 +2666,7 @@ async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, l
       continue;
     }
     if (next.lines.length === 0) {
-      deleted.push(line,);
+      emptied.push(line,);
       continue;
     }
     if (next.lines.length > 0 && next.lines[0] !== line) {
@@ -2627,7 +2686,36 @@ async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, l
     if (!levelTake) return line;
     return line.split(`src/${sourceRoot}/`,).join('src/',).split(`${sourceRoot}/`,).join('',);
   }
-  const sorted: readonly string[] = kept.map(withoutTheLevel,).toSorted();
+  /**
+   The lines the list holds after the move, each once: a list that names one finding twice is not a list the reader of
+   an allow list accepts, and two old lines may empty into one new line, or into a line the list already holds.
+   */
+  const held: ReadonlySet<string> = new Set(kept.map(withoutTheLevel,),);
+  const sorted: readonly string[] = [...held,].toSorted();
+  /**
+   The lines the list held before the move, which no second copy may name.
+   */
+  const stood: ReadonlySet<string> = new Set(data.map(withoutTheLevel,),);
+  /**
+   Each line the move wrote in place of one old line, with the lines the list gains: a line the list held already is no
+   line this move added, and the old line's finding is answered where that line stands.
+   */
+  const renamedOnce: readonly { readonly from: string; readonly to: readonly string[]; }[] = renamed
+    .map(function writtenLines(entry): { readonly from: string; readonly to: readonly string[]; } {
+      return {
+        from: entry.from,
+        to: firstOfEach({
+          values: entry.to.map(withoutTheLevel,).filter(function stands(line): boolean {
+            return held.has(line,) && !stood.has(line,);
+          },),
+        },),
+      };
+    },);
+  const deleted: readonly string[] = [...emptied, ...renamedOnce.filter(function lost(entry): boolean {
+    return entry.to.length === 0;
+  },).map(function from(entry): string {
+    return entry.from;
+  },),];
   const nextText: string = `${[...header, ...sorted,].join('\n',)}\n`;
   return {
     path: relative(
@@ -2644,21 +2732,83 @@ async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, l
       afterLines: sorted.length,
       beforeByFirstWord: countByFirstWord({ lines: data, },),
       afterByFirstWord: countByFirstWord({ lines: sorted, },),
-      renamed: renamed.map(function writtenLines(entry): { readonly from: string; readonly to: readonly string[]; } {
-        return {
-          from: entry.from,
-          to: entry.to.map(withoutTheLevel,),
-        };
+      renamed: renamedOnce.filter(function changed(entry): boolean {
+        return entry.to.length > 0;
       },),
       deleted,
-      added: added.map(function writtenLine(entry): AddedAllowLine {
-        return {
-          ...entry,
-          line: withoutTheLevel(entry.line,),
-        };
+      added: reportAddedLines({
+        added: added.map(function writtenLine(entry): AddedAllowLine {
+          return {
+            ...entry,
+            line: withoutTheLevel(entry.line,),
+          };
+        },),
+        held,
+        stood,
       },),
     },
   };
+}
+
+/**
+ The entries of one list, each kept once, in the order they came.
+
+ @param options - the values to keep
+
+ @returns the values with every repeat after the first left out
+
+ @example
+ ```ts
+ firstOfEach({ values: ['a', 'b', 'a'] }); // ['a', 'b']
+ ```
+ */
+function firstOfEach({ values, }: {
+  readonly values: readonly string[];
+},): readonly string[] {
+  /**
+   The values as they came, each once.
+   */
+  const kept: string[] = [];
+  const seen: Set<string> = new Set<string>();
+  for (const value of values) {
+    if (seen.has(value)) continue;
+    seen.add(value,);
+    kept.push(value,);
+  }
+  return kept;
+}
+
+/**
+ Every line the move wrote, each once, with only the lines the list now holds that it did not hold before.
+
+ A line two old lines emptied into stands once, so the report names one line the move added; a line the list already held
+ is no line the move added, so the report leaves it out.
+
+ @param options - the lines the move reported, the lines the list holds and the lines it held before
+
+ @returns each added line once, in the order the move wrote them
+
+ @example
+ ```ts
+ reportAddedLines({ added, held, stood });
+ ```
+ */
+function reportAddedLines({ added, held, stood, }: {
+  readonly added: readonly AddedAllowLine[];
+  readonly held: ReadonlySet<string>;
+  readonly stood: ReadonlySet<string>;
+},): readonly AddedAllowLine[] {
+  /**
+   The lines the move added, each once.
+   */
+  const reported: AddedAllowLine[] = [];
+  const written: Set<string> = new Set<string>();
+  for (const entry of added) {
+    if (!held.has(entry.line,) || stood.has(entry.line,) || written.has(entry.line,)) continue;
+    written.add(entry.line,);
+    reported.push(entry,);
+  }
+  return reported;
 }
 
 /**
