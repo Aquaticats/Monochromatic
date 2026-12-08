@@ -368,7 +368,7 @@ and the listing read again named none").
 - `native:rented:check` (`check-on-the-final-tip-5736953165.txt`):
   `EXIT=0`,
   and the crate and the fuzz sidecar were built:
-  `Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 15.87s`.
+  ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 15.87s``.
 - `native:rented:clippy` (`clippy-on-the-final-tip-5736953165.txt`):
   `EXIT=101`,
   with one error and it is not this round's:
