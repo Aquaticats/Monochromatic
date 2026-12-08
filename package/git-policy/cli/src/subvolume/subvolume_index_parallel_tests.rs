@@ -93,9 +93,9 @@ const LARGE_HOST: HostResources = HostResources {
 ///  so no machine's speed can move a second of it.
 const PLANTED_SECONDS_BEFORE_THE_CLOCK: i64 = 900;
 
-/// How many of a worktree's countable files the `ThreeFilesInTheEarlierSecond` boundary puts in the
-/// earlier second:
-/// the count a whole library run met once, in a `w1` index that reported `3 of 7`.
+/// How many of a worktree's countable files fall in the earlier second of a planted crossing:
+/// the count a whole library run met once in a `w1` index that reported `3 of 7`,
+/// where the boundary is `ThreeFilesInTheEarlierSecond`.
 const PLANTED_FILES_IN_THE_EARLIER_SECOND: usize = 3;
 
 /// Where the second boundary fell while `git worktree add` wrote a linked worktree's files and its index.
@@ -111,9 +111,11 @@ const PLANTED_FILES_IN_THE_EARLIER_SECOND: usize = 3;
 /// type TheSecondBoundary = 'every countable file in the earlier second' | 'three files in the earlier second';
 /// ```
 enum TheSecondBoundary {
-    /// The boundary fell after every countable file of a worktree had been written, and before its index.
+    /// The boundary fell after every countable file of a worktree had been written,
+    /// and before its index.
     EveryCountableFileInTheEarlierSecond,
-    /// The boundary fell after three of a worktree's countable files had been written, and before its index.
+    /// The boundary fell after three of a worktree's countable files had been written,
+    /// and before its index.
     ThreeFilesInTheEarlierSecond,
 }
 
@@ -122,7 +124,7 @@ enum TheSecondBoundary {
 ///  and of the file it names only when the path is a link itself.
 /// Why:
 ///  A planted boundary is written by a file's own second,
-///  and `AT_SYMLINK_NOFOLLOW` keeps the fixture's one link the link Git recorded
+///  and `AT_SYMLINK_NOFOLLOW` keeps the fixture's one link the link Git recorded,
 ///  rather than the file it names.
 ///
 /// In TS you'd write (pseudocode):
@@ -160,14 +162,16 @@ fn set_second(
 
 /// What:
 ///  The tracked paths of `worktree` whose index entry a refresh counts:
-///  its regular files and links, without the empty file.
+///  its regular files and links,
+///  without the empty file.
 /// Why:
 ///  A planted boundary must name the entries a report's count is made of,
 ///  and the empty file is one no rewrite of this crate counts.
 /// Gotcha:
-///  Whether an entry is counted is the index's stored size, and a size of zero is the one thing that rules an
-///  entry out before the racy test;
-///  the file's own length is the same number here, because the index was written from those files.
+///  Whether an entry is counted is the index's stored size,
+///  and a size of zero is the one thing that rules an entry out before the racy test;
+///  the file's own length is the same number here,
+///  because the index was written from those files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -601,11 +605,14 @@ fn the_lines_of_a_run_are_the_ones_recorded_before_the_step() {
 }
 
 /// What:
-///  Ask a run over a fixture, whose linked worktree indexes the clock crossed a second inside, for its report,
+///  Ask a run over a fixture,
+///  whose linked worktree indexes the clock crossed a second inside,
+///  for its report,
 ///  and assert that it is the recorded one.
 /// Why:
 ///  Two controls ask this of the two boundaries a whole library run met,
-///  so the making, the planting and the assertion are written once here.
+///  so the making,
+///  the planting and the assertion are written once here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -645,7 +652,8 @@ fn assert_the_recorded_lines_after_a_boundary(
 ///  this control plants that boundary inside the fixture's own making,
 ///  so a run meets what a loaded machine made the clock do on purpose,
 ///  and then asks what the fixture's own settling makes of it.
-/// The log of this control before the settling existed, red at its own assertion,
+/// The log of this control before the settling existed,
+///  red at its own assertion,
 /// is `doc/a-linked-worktrees-index-second-no-longer-decides-the-report-of-a-run-2026-12-08-evidence/the-two-planted-controls-red-before-the-fixture-settled-every-index.txt`.
 ///
 /// In TS you'd write (pseudocode):
@@ -667,7 +675,8 @@ fn the_lines_of_a_run_are_the_ones_recorded_after_the_whole_add_crossed_a_second
 /// Why:
 ///  A boundary that leaves only some files in the earlier second is the state a loaded machine made often,
 ///  and it is the one no settled fixture can share by accident.
-/// The log of this control before the settling existed, red at its own assertion,
+/// The log of this control before the settling existed,
+///  red at its own assertion,
 /// is `doc/a-linked-worktrees-index-second-no-longer-decides-the-report-of-a-run-2026-12-08-evidence/the-two-planted-controls-red-before-the-fixture-settled-every-index.txt`.
 ///
 /// In TS you'd write (pseudocode):
@@ -690,7 +699,8 @@ fn the_lines_of_a_run_are_the_ones_recorded_after_three_files_fell_in_the_earlie
 ///  a reading that finds no difference counts only from a probe proven able to show one,
 ///  and this is that proof.
 ///  The other boundary this round plants leaves every countable file in the earlier second,
-///  whose report is `6 of 7`, which is the count the settled fixture reports too;
+///  whose report is `6 of 7`,
+///  which is the count the settled fixture reports too;
 ///  no report can tell that boundary from the settled one,
 ///  so this control asks the boundary that a report can tell apart.
 /// The log of this control with the boundary's own plant taken out of it for one run,
