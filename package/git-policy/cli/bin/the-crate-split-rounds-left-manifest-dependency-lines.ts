@@ -229,6 +229,59 @@ function fieldsOfLine({
   return fieldsOfValue({ value: written.value, },);
 }
 
+/**
+ Whether a value opens an inline table that it does not close on its own line, which is how a manifest spreads one entry
+ over several lines.
+ The fields of such an entry stand on the lines below its key, where this reading takes each for an entry of its own.
+ So the package the entry depends on cannot be read from the entry's line. A brace inside a quoted text or after a `#`
+ is no brace of the table.
+
+ @param value - the value an entry line writes after its `=`
+
+ @returns true when the value begins an inline table and the line ends before the table does
+
+ @example
+ ```ts
+ const spans = opensATableItDoesNotClose({ value: '{' });
+ ```
+ */
+function opensATableItDoesNotClose({ value, }: {
+  readonly value: string;
+},): boolean {
+  if (!value.startsWith('{',))
+    return false;
+  /**
+   The quote the walk is inside, and the empty text outside one.
+   */
+  let quote = '';
+  /**
+   How many inline tables the walk has seen open and not yet close.
+   */
+  let open = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    /**
+     The character at this place in the value.
+     */
+    const at = value.charAt(index,);
+    if (quote !== '') {
+      if (at === quote)
+        quote = '';
+      continue;
+    }
+    if ((at === '"') || (at === '\'')) {
+      quote = at;
+      continue;
+    }
+    if (at === '#')
+      break;
+    if (at === '{')
+      open += 1;
+    if (at === '}')
+      open -= 1;
+  }
+  return open > 0;
+}
+
 //endregion One line of a manifest
 
 //region One dependency line
@@ -343,6 +396,11 @@ type WalkedLine = {
   readonly crate: string;
   readonly line: string;
   readonly fields: readonly ManifestField[];
+  /**
+   Whether the entry's own line opens an inline table it does not close, so that its fields stand on lines this walk
+   reads as other entries.
+   */
+  readonly spansLines: boolean;
 };
 
 /**
@@ -397,6 +455,7 @@ function entriesWalked({
           crate: table.crate,
           line: line.trim(),
           fields: [],
+          spansLines: false,
         },);
       }
       continue;
@@ -424,6 +483,8 @@ function entriesWalked({
           written,
           ownTable: false,
         },),
+        spansLines: (written.field === undefined)
+          && opensATableItDoesNotClose({ value: written.value, },),
       },);
       continue;
     }
@@ -435,6 +496,7 @@ function entriesWalked({
         written,
         ownTable: true,
       },),
+      spansLines: false,
     },);
   }
 }
@@ -479,6 +541,10 @@ type CollectedEntry = {
    Whether the entry hands its version and its path to the shared table.
    */
   readonly workspace: boolean;
+  /**
+   Whether a line of the entry opens an inline table it does not close on that line.
+   */
+  readonly spansLines: boolean;
 };
 
 /**
@@ -493,6 +559,12 @@ export type DependencyEntry = {
   readonly table: string;
   readonly crate: string;
   readonly package: string;
+  /**
+   Present when the entry, or the shared entry a `workspace = true` key points at, opens an inline table it does not
+   close on its own line: the package this reading answers for it is then the entry's key, and may not be the package
+   the manifest depends on.
+   */
+  readonly spansLines?: true;
 };
 
 /**
@@ -575,10 +647,17 @@ export function dependencyLinesIn({ text, }: {
    from.
    */
   const shared = new Map<string, string>();
+  /**
+   The keys of the shared table whose entry opens an inline table it does not close on its line, whose package this
+   reading therefore cannot read.
+   */
+  const sharedSpanning = new Set<string>();
   entriesWalked({
     lines,
     shared: true,
     visit(entry) {
+      if (entry.spansLines)
+        sharedSpanning.add(entry.crate,);
       if (!shared.has(entry.crate,))
         shared.set(
           entry.crate,
@@ -598,16 +677,24 @@ export function dependencyLinesIn({ text, }: {
        This crate under this table, which one entry is kept for.
        */
       const key = `${entry.table}\u0000${entry.crate}`;
+      /**
+       The entry as the lines before this one wrote it, and a new one at the first line of it.
+       */
+      const held = found.get(key,)
+        ?? {
+          line: entry.line,
+          table: entry.table,
+          crate: entry.crate,
+          workspace: false,
+          spansLines: false,
+        };
       found.set(
         key,
         withFields({
-          held: found.get(key,)
-            ?? {
-              line: entry.line,
-              table: entry.table,
-              crate: entry.crate,
-              workspace: false,
-            },
+          held: {
+            ...held,
+            spansLines: held.spansLines || entry.spansLines,
+          },
           fields: entry.fields,
         },),
       );
@@ -621,6 +708,9 @@ export function dependencyLinesIn({ text, }: {
         crate: one.crate,
         package: one.package
           ?? (one.workspace ? shared.get(one.crate,) ?? one.crate : one.crate),
+        ...((one.spansLines || (one.workspace && sharedSpanning.has(one.crate,)))
+          ? { spansLines: true as const, }
+          : {}),
       };
     },);
 }
