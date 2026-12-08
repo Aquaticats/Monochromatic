@@ -172,7 +172,7 @@ pub(crate) struct Scene {
     /// The source checkout.
     source: PathBuf,
     /// The new worktree.
-    destination: PathBuf,
+    pub(crate) destination: PathBuf,
     /// The directory of fixture tools.
     bin: PathBuf,
     /// Where fixture tools append one line per start.

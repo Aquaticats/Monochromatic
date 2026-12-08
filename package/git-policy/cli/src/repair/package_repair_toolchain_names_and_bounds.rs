@@ -45,7 +45,7 @@ pub(super) const LONGEST_LOCK: u64 = SMALL_FILE_LIMIT;
 /// a file past it is refused rather than read into memory,
 /// and a refusal leaves the record alone,
 /// which is what a record this release cannot read already gets.
-pub(super) const LONGEST_RECORD: u64 = SMALL_FILE_LIMIT;
+pub(crate) const LONGEST_RECORD: u64 = SMALL_FILE_LIMIT;
 
 /// Tag used for diagnostics from this module.
 pub(super) const TAG: &str = "packageRepairToolchain";
@@ -74,7 +74,7 @@ pub(super) const RECORD_EXTENSION: &str = "launch";
 
 /// The lock file a launcher record names,
 /// relative to a worktree.
-pub(super) const LOCK_FILE: &str = "toolchain.lock.json";
+pub(crate) const LOCK_FILE: &str = "toolchain.lock.json";
 
 /// The key of a launcher record that names the lock file.
 pub(super) const LOCK_KEY: &str = "lockFile";

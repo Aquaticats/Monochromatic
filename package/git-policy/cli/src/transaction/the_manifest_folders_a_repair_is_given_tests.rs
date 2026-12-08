@@ -22,7 +22,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use std::path::PathBuf;
-use std::path::PathBuf;
 
 /// The tracked manifests are named from the top of the worktree and found whatever pathspec modes the caller set:
 /// a caller whose `-C` moved Git into a subdirectory must still be answered with `sub/Cargo.toml`,

@@ -296,7 +296,7 @@ fn path_of_the_answer(bytes: &[u8]) -> PathBuf {
 /// a file the placement data places in `fix-packages-after-copying-a-folder` may name no program file.
 #[cfg(test)]
 #[path = "the_repairs_a_new_worktree_gets_tests.rs"]
-mod the_repairs_a_new_worktree_gets_tests;
+pub(crate) mod the_repairs_a_new_worktree_gets_tests;
 
 /// The controls of the two listings below and the common directory above,
 /// which a package repair is given by the program and never reads itself.
