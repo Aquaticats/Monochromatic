@@ -218,7 +218,11 @@ export default function piCostDismissal(_pi: ExtensionAPI,): void {
 
 export type { ShadowLogTail, } from './shadow-log-tail.ts';
 
-export type { ShadowLogTrim, } from './shadow-log-trim.ts';
+export type {
+  ShadowLogIdentity,
+  ShadowLogIdentityReader,
+  ShadowLogTrim,
+} from './shadow-log-trim.ts';
 
 export type {
   ShadowRecord,

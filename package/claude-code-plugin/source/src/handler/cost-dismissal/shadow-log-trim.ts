@@ -9,7 +9,10 @@
  The trim rewrites the log through a temporary file and a rename, so a reader
  either sees the old file or the kept records and never a half-written one. It
  runs under the same lock the appends take, so an append beside it is serialized
- rather than dropped.
+ rather than dropped. When that lock cannot be taken in time the section runs
+ unlocked anyway, so immediately before the rename the trim asks what the path
+ holds now: a log whose size or file changed under the trim is left exactly as
+ the other writer left it, and the temporary file this trim wrote is removed.
 
  @module
  */
@@ -21,6 +24,8 @@ import {
   mkdir,
   open,
   rename,
+  stat,
+  unlink,
   writeFile,
 } from 'node:fs/promises';
 import { dirname, } from 'node:path';
@@ -99,7 +104,8 @@ type ShadowLogTrim = {
 };
 
 /**
- One window of the log's tail, with the offsets it was cut from.
+ One window of the log's tail, with the offsets it was cut from and the file it
+ was read from.
  */
 type KeptWindow = {
   /**
@@ -116,7 +122,108 @@ type KeptWindow = {
    Offset of the window's first byte, zero only when it began at the file's first byte.
    */
   readonly start: number;
+
+  /**
+   Device of the file the window was read from.
+   */
+  readonly device: number;
+
+  /**
+   Inode of the file the window was read from.
+   */
+  readonly inode: number;
 };
+
+/**
+ What the path of the log holds, as a trim takes it just before its rename.
+ */
+type ShadowLogIdentity = {
+  /**
+   Byte size of the file standing at the path.
+   */
+  readonly size: number;
+
+  /**
+   Device the file lives on.
+   */
+  readonly device: number;
+
+  /**
+   Inode number of the file.
+   */
+  readonly inode: number;
+};
+
+/**
+ Reads the file standing at the log's path.
+
+ The trim asks through this function so a caller can answer for the path itself,
+ and so a test can report what it left there.
+ */
+type ShadowLogIdentityReader = (
+  options: { readonly logPath: string },
+) => Promise<ShadowLogIdentity>;
+
+/**
+ Answers the size and identity of the file standing at the log's path.
+
+ @param logPath - Path whose file to inspect
+
+ @returns size and identity of the file at the path
+
+ @example
+ ```ts
+ await readLogIdentity({ logPath: '/state/shadow.jsonl' });
+ ```
+ */
+async function readLogIdentity(
+  {
+    logPath,
+  }: {
+    readonly logPath: string;
+  },
+): Promise<ShadowLogIdentity> {
+  /**
+   Metadata of the file standing at the path now.
+   */
+  const fileStat = await stat(logPath,);
+  return {
+    size: fileStat.size,
+    device: fileStat.dev,
+    inode: fileStat.ino,
+  };
+}
+
+/**
+ Returns whether the path holds the file the window was read from, at the size it was read.
+
+ Size alone is not enough: another trim of the same log replaces the file without
+ appending to it, and its kept records can add up to the same byte count.
+
+ @param window - Window a trim read, with the file it came from
+
+ @param identityNow - What the path held just before the rename
+
+ @returns whether the log is the one the window was read from
+
+ @example
+ ```ts
+ isTheSameLog({ window, identityNow: await readLogIdentity({ logPath }), });
+ ```
+ */
+function isTheSameLog(
+  {
+    window,
+    identityNow,
+  }: {
+    readonly window: KeptWindow;
+    readonly identityNow: ShadowLogIdentity;
+  },
+): boolean {
+  return identityNow.size === window.size
+    && identityNow.device === window.device
+    && identityNow.inode === window.inode;
+}
 
 /**
  Reads the log's last {@link SHADOW_LOG_KEPT_BYTES} bytes.
@@ -125,7 +232,7 @@ type KeptWindow = {
 
  @param logPath - Path the handle was opened on
 
- @returns the window's text and the byte size it was cut from
+ @returns the window's text, the byte size and file it was cut from
 
  @example
  ```ts
@@ -142,9 +249,10 @@ async function readKeptWindow(
   },
 ): Promise<KeptWindow> {
   /**
-   Byte size of the log, which places the window's start.
+   Byte size and identity of the log, which place the window's start and name the
+   file it came from.
    */
-  const { size, } = await handle.stat();
+  const { size, dev, ino, } = await handle.stat();
   /**
    Offset of the window's first byte, clamped so a log inside the bound reads whole.
    */
@@ -167,6 +275,8 @@ async function readKeptWindow(
     text: buffer.toString('utf8',),
     size,
     start,
+    device: dev,
+    inode: ino,
   };
 }
 
@@ -224,6 +334,8 @@ function keptRecords(
 
  @param logPath - Shadow log to trim
 
+ @param readCurrentIdentity - Reader of the file at the log's path, asked just before the rename
+
  @returns what the trim did
 
  @example
@@ -234,8 +346,10 @@ function keptRecords(
 async function trimOpenedLog(
   {
     logPath,
+    readCurrentIdentity = readLogIdentity,
   }: {
     readonly logPath: string;
+    readonly readCurrentIdentity?: ShadowLogIdentityReader;
   },
 ): Promise<ShadowLogTrim> {
   /**
@@ -259,10 +373,7 @@ async function trimOpenedLog(
   /**
    The log's last kept window, with the offsets it was cut from.
    */
-  const {
-    text,
-    start,
-  } = await readKeptWindow({
+  const window = await readKeptWindow({
     handle,
     logPath,
   },);
@@ -270,8 +381,8 @@ async function trimOpenedLog(
    The newest whole records the window holds.
    */
   const kept = keptRecords({
-    window: text,
-    start,
+    window: window.text,
+    start: window.start,
   },);
   if (kept === '') {
     loggerForTrim.warn(
@@ -295,6 +406,30 @@ async function trimOpenedLog(
     kept,
     'utf8',
   );
+  /**
+   What the log's path holds now, asked immediately before the rename.
+   */
+  let identityNow: ShadowLogIdentity;
+  try {
+    identityNow = await readCurrentIdentity({ logPath, },);
+  } catch (error) {
+    await unlink(temporaryPath,);
+    throw error;
+  }
+  if (!isTheSameLog({
+    window,
+    identityNow,
+  },)) {
+    await unlink(temporaryPath,);
+    loggerForTrim.warn(
+      `the shadow log ${logPath} changed from ${String(window.size,)} to ${String(identityNow.size,)} bytes between this trim's read and its rename; leaving it as the other writer left it`,
+    );
+    return {
+      bytesBefore,
+      bytesAfter: identityNow.size,
+      trimmed: false,
+    };
+  }
   await rename(
     temporaryPath,
     logPath,
@@ -319,6 +454,8 @@ async function trimOpenedLog(
 
  @param logPath - Shadow log to trim
 
+ @param readCurrentIdentity - Reader of the file at the log's path, asked just before the rename
+
  @returns what the trim did, and no change when no log exists yet
 
  @example
@@ -329,12 +466,17 @@ async function trimOpenedLog(
 async function trimShadowLogUnderLock(
   {
     logPath,
+    readCurrentIdentity = readLogIdentity,
   }: {
     readonly logPath: string;
+    readonly readCurrentIdentity?: ShadowLogIdentityReader;
   },
 ): Promise<ShadowLogTrim> {
   try {
-    return await trimOpenedLog({ logPath, },);
+    return await trimOpenedLog({
+      logPath,
+      readCurrentIdentity,
+    },);
   } catch (error) {
     loggerForTrim.debug(`no shadow log to trim yet: ${String(error,)}`,);
     return {
@@ -354,6 +496,8 @@ async function trimShadowLogUnderLock(
 
  @param logPath - Shadow log to trim
 
+ @param readCurrentIdentity - Reader of the file at the log's path, asked just before the rename
+
  @returns what the trim did, and no change when it could not run
 
  @example
@@ -364,8 +508,10 @@ async function trimShadowLogUnderLock(
 async function trimShadowLog(
   {
     logPath,
+    readCurrentIdentity = readLogIdentity,
   }: {
     readonly logPath: string;
+    readonly readCurrentIdentity?: ShadowLogIdentityReader;
   },
 ): Promise<ShadowLogTrim> {
   try {
@@ -376,7 +522,10 @@ async function trimShadowLog(
     return await withShadowLogLock({
       logPath,
       work: async function trimUnderTheLogLock() {
-        return await trimShadowLogUnderLock({ logPath, },);
+        return await trimShadowLogUnderLock({
+          logPath,
+          readCurrentIdentity,
+        },);
       },
     },);
   } catch (error) {
@@ -389,10 +538,15 @@ async function trimShadowLog(
   }
 }
 
-export type { ShadowLogTrim, };
+export type {
+  ShadowLogIdentity,
+  ShadowLogIdentityReader,
+  ShadowLogTrim,
+};
 
 export {
   MEASURED_HITS_ONLY_BYTES_PER_DAY,
+  readLogIdentity,
   SHADOW_LOG_KEPT_BYTES,
   SHADOW_LOG_KEPT_DAYS,
   SHADOW_LOG_MAX_BYTES,
