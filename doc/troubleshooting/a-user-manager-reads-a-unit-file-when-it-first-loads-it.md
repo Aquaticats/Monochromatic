@@ -504,8 +504,8 @@ pi-plugins-refresh.path    loaded inactive dead Start the rebuild of Pi's built 
 pi-plugins-refresh.service loaded inactive dead Rebuild the built files Pi loads, for the commit main of /fixture stands at
 ```
 
-Two other arms of the same shape asked the wait again and it ended at its bound each time:
-48 questions over 5015 ms and 48 questions over 5046 ms.
+The same wait in arm C ended where it did here (48 questions over 5015 ms),
+and in arm D (48 questions over 5046 ms).
 No arm of this shape ever listed neither unit.
 
 The step this round added then ran:
