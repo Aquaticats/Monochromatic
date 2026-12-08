@@ -282,7 +282,7 @@ which is what the brief asks ("the call stays on its line and asks the value").
 The note was not moved and no local repository lookup was added.
 
 The published name takes one line,
-the last line of `src/source_guard/items_nameable_from_outside_release.txt` (`:13667`):
+the last line of `src/source_guard/items_nameable_from_outside_release.txt` (`:13669`):
 
 ```text
 push::child_watch_clock_marks_and_stopping trait NoteTheChildStarted
