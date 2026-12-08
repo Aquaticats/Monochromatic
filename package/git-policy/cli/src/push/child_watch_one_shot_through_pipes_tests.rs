@@ -187,6 +187,83 @@ fn the_one_shot_run_that_ends_at_a_ceiling_no_longer_blocks_a_thread_on_the_chil
 }
 
 /// What:
+///  `no_library_file_names_the_lock_records_of_a_child` fails on a code line of either watched-run file that names
+///  `lock_holder_records`, the program's record of the children this process started.
+/// Why:
+///  The plan lifts the files the placement data puts in `starting-and-watching-programs` into a library that must
+///  stand alone, and the split's check refuses a library file that names a program file
+///  (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  section "The crate split").
+///  The watched run starts the child and takes the note of that child from its caller as a value, so these two files
+///  name no program file and the library can stand.
+/// Scope:
+///  the two files this library's watched runs stand in, each named here and read with `include_str!`:
+///  `child_watch_one_shot_run.rs` and `child_watch_output_watched_on_the_runtime.rs`.
+///  What it cannot see: a third release file the placement data puts in this library that names the same module,
+///  because this control reads two files by name rather than the data, and the data's keys keep the level
+///  `native/` the tree no longer has; and a line whose first characters are `//` is no code line, so the module a
+///  comment names is no finding.
+/// Anchor:
+///  each file's text must hold `child.id()`, the number every note of a started child is given,
+///  so a file that moved or emptied stops this control instead of passing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const [name, source] of THE_WATCHED_RUNS) {
+///   expect(source).toContain('child.id()');
+///   source.split('\n').forEach((line, i) => { if (!line.trimStart().startsWith('//')) expect(line).not.toContain('lock_holder_records'); });
+/// }
+/// ```
+#[test]
+fn no_library_file_names_the_lock_records_of_a_child() {
+    // What:     the two files of this library's watched runs, each beside the name a failure prints for it.
+    // Why:      a list of pairs keeps the file's name and its text together, so a finding says which file it read.
+    //           `&[&str]` rather than `[&str; 2]`: `source_guard/lists_are_slices_tests.rs` refuses a text list
+    //           whose length is a number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const THE_WATCHED_RUNS: [string, string][] = [['child_watch_one_shot_run.rs', <its text>], ['child_watch_output_watched_on_the_runtime.rs', <its text>]];
+    // ```
+    const THE_WATCHED_RUNS: &[(&str, &str)] = &[
+        (
+            "child_watch_one_shot_run.rs",
+            include_str!("child_watch_one_shot_run.rs"),
+        ),
+        (
+            "child_watch_output_watched_on_the_runtime.rs",
+            include_str!("child_watch_output_watched_on_the_runtime.rs"),
+        ),
+    ];
+    // What:     the program file's last path segment, which no code line of either watched run may name.
+    // Why:      the split's check reads a use of a file by the module its path names, and this is that module's name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const THE_PROGRAMS_RECORD = 'lock_holder_records';
+    // ```
+    const THE_PROGRAMS_RECORD: &str = "lock_holder_records";
+    for (name, source) in THE_WATCHED_RUNS {
+        // The anchor: a file that moved or emptied holds no note, and this control then read no watched run.
+        assert!(
+            source.contains("child.id()"),
+            "{name} holds no note of a started child, so this control read no watched run"
+        );
+        for (index, line) in source.lines().enumerate() {
+            // A line whose first characters are `//` is no code line, so the module a comment names is no use.
+            if line.trim_start().starts_with("//") {
+                continue;
+            }
+            assert!(
+                !line.contains(THE_PROGRAMS_RECORD),
+                "{name}:{} names the program's record of a started child, so this library cannot stand alone",
+                index + 1
+            );
+        }
+    }
+}
+
+/// What:
 ///  The one-shot run ends a child the caller abandoned before it was published,
 ///  and the word it compares against is the word that caller gave it.
 /// Why:
