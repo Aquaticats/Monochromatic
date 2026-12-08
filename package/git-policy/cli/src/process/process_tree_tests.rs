@@ -1,6 +1,20 @@
 //! Controls for reading the processes below one process and signalling them safely.
 
 use super::*;
+/// What:
+///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  (siblings a reader might expect:
+///  `Child::wait`, which waits for ever;
+///  `try_wait`, which only looks).
+/// Why:
+///  Every reap in this file follows the control's own kill or its own group's kill, so each takes a bound of the crate's
+///  own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from './child-waited-for-within-a-ceiling.ts'
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::member_signalled_through_its_pidfd::{
     Delivered,
     kill_members,
@@ -9,6 +23,18 @@ use crate::process::member_signalled_through_its_pidfd::{
 };
 use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
 use crate::process::process_tree_thread_child_lists::read_proc_text_at;
+/// What:
+///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
+///  (sibling a reader might expect:
+///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work).
+/// Why:
+///  The shell and the sleepers here are killed before they are reaped, which is the state that constant's doc sizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping.ts'
+/// ```
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::testing::disposable_test_folders::fixture;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
@@ -62,7 +88,7 @@ fn shell_with_a_sleeper() -> (Child, i32) {
 /// so their cleanup must not depend on it:
 /// a version of it that signals
 ///  nothing would otherwise leave the sleeper running for its whole life and the shell's wait blocked on it.
-fn reap(shell: &mut Child) {
+fn reap(mut shell: Child) {
     let group: i32 = i32::try_from(shell.id()).expect("a process number");
     // A shell that was already collected has nothing left, and its group number may by now belong to another group.
     if shell.try_wait().expect("the shell is polled").is_none() {
@@ -71,7 +97,15 @@ fn reap(shell: &mut Child) {
         // when it was just polled; a failure only means everything in the group ended meanwhile.
         unsafe { libc::kill(-group, libc::SIGKILL) };
     }
-    shell.wait().expect("the shell is collected");
+    // What: `wait_within(shell, STOP_GRACE)` collects the shell this cleanup killed, under the crate's stop grace, and the
+    //  `expect` judges that it was reaped.
+    // Why:  a shell the kernel will not release must fail the control at that bound rather than hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(shell, STOP_GRACE).expect('the shell is collected');
+    // ```
+    wait_within(shell, STOP_GRACE).expect("the shell is collected");
 }
 
 /// The shell's status once it ends,
@@ -123,7 +157,7 @@ fn a_descendant_is_found_and_signalled() {
     // The shell's `wait` returns when the sleeper has ended, so this is the event the checks below need.
     let status: Option<ExitStatus> = status_within_bound(&mut shell);
     let sleeper_ended: bool = !still_running(member);
-    reap(&mut shell);
+    reap(shell);
     assert_eq!(
         delivered,
         vec![Delivered::Sent; found.len()],
@@ -152,7 +186,7 @@ fn the_named_wrappers_end_the_found_members() {
         ),
         ("kill_members", kill_members),
     ] {
-        let (mut shell, sleeper): (Child, i32) = shell_with_a_sleeper();
+        let (shell, sleeper): (Child, i32) = shell_with_a_sleeper();
         let root: i32 = i32::try_from(shell.id()).expect("a process number");
         let found: Vec<TreeMember> = descendants_of(root);
         let member: &TreeMember = found
@@ -169,7 +203,7 @@ fn the_named_wrappers_end_the_found_members() {
         }
         let ended: bool = !still_running(member);
         // Reaps the shell whatever happened.
-        reap(&mut shell);
+        reap(shell);
         assert!(ended, "{name} ended the sleeper");
     }
 }
@@ -179,7 +213,7 @@ fn the_named_wrappers_end_the_found_members() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_reused_number_is_not_signalled() {
-    let (mut shell, sleeper): (Child, i32) = shell_with_a_sleeper();
+    let (shell, sleeper): (Child, i32) = shell_with_a_sleeper();
     let root: i32 = i32::try_from(shell.id()).expect("a process number");
     let found: Vec<TreeMember> = descendants_of(root);
     let real: &TreeMember = found
@@ -195,7 +229,7 @@ fn a_reused_number_is_not_signalled() {
     assert!(!still_running(&stale));
     signal_members(&[stale], libc::SIGKILL);
     let left_alone: bool = still_running(real);
-    reap(&mut shell);
+    reap(shell);
     assert!(
         left_alone,
         "the process with the other start time was left alone"
@@ -215,7 +249,14 @@ fn a_leaf_has_no_descendants() {
         Vec::<TreeMember>::new()
     );
     sleeper.kill().expect("sleep is killed");
-    sleeper.wait().expect("sleep is collected");
+    // What: `wait_within(sleeper, STOP_GRACE)` collects the killed sleeper under the crate's stop grace.
+    // Why:  a sleeper the kernel will not release must fail here by name rather than hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(sleeper, STOP_GRACE).expect('sleep is collected');
+    // ```
+    wait_within(sleeper, STOP_GRACE).expect("sleep is collected");
 }
 
 /// What:
@@ -229,7 +270,7 @@ fn a_leaf_has_no_descendants() {
 #[cfg(target_os = "linux")]
 #[test]
 fn the_cheap_walk_finds_the_descendants_the_pass_finds() {
-    let (mut shell, sleeper): (Child, i32) = shell_with_a_sleeper();
+    let (shell, sleeper): (Child, i32) = shell_with_a_sleeper();
     let root: i32 = i32::try_from(shell.id()).expect("a process number");
     let by_pass: Vec<i32> = descendants_of(root)
         .iter()
@@ -239,7 +280,7 @@ fn the_cheap_walk_finds_the_descendants_the_pass_finds() {
         .collect();
     let by_walk: Vec<i32> = descendant_numbers_from_thread_lists(root)
         .expect("this kernel has the per-thread child lists");
-    reap(&mut shell);
+    reap(shell);
     assert!(
         by_pass.contains(&sleeper),
         "the pass found the sleeper: {by_pass:?}"
@@ -372,7 +413,14 @@ fn a_number_reused_before_the_signal_is_not_signalled() {
     }
     if killed.is_none() {
         sleeper.kill().expect("cleanup");
-        sleeper.wait().expect("reaped");
+        // What: `wait_within` collects the killed sleeper under `STOP_GRACE`.
+        // Why:  the cleanup of a member that was left alone must end the child and not wait on it for ever.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reaped = waitWithin(sleeper, STOP_GRACE);
+        // ```
+        let _reaped = wait_within(sleeper, STOP_GRACE);
     }
     assert!(
         killed.is_none(),
@@ -397,7 +445,15 @@ fn use_of_names_a_process_and_holds_what_it_uses() {
     let pid: i32 = i32::try_from(sleeper.id()).expect("a process number");
     let used: ProcessUse = use_of(pid).expect("a running process is read");
     sleeper.kill().expect("sleep is killed");
-    sleeper.wait().expect("sleep is collected");
+    // What: `wait_within(sleeper, STOP_GRACE)` collects the killed sleeper under the crate's stop grace.
+    // Why:  the control read what the process used before this reap, and a sleeper the kernel will not release must not
+    //  hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(sleeper, STOP_GRACE).expect('sleep is collected');
+    // ```
+    wait_within(sleeper, STOP_GRACE).expect("sleep is collected");
     assert_eq!(used.name, "sleep");
     assert_ne!(used.state, 'Z', "a running process is not a zombie");
 }

@@ -3,6 +3,34 @@
 //! and a member the kernel refuses a descriptor for is left alone.
 
 use super::*;
+/// What:
+///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  (siblings a reader might expect:
+///  `Child::wait`, which waits for ever;
+///  `finished_within`, which bounds work on a thread rather than a child).
+/// Why:
+///  Every site of this file reaps a child right after the control killed it, so the reap is the crate's bounded one and
+///  not a wait with no end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from '../process/child-waited-for-within-a-ceiling.ts'
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// What:
+///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
+///  (siblings:
+///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work;
+///  `STILL_RUNNING_BOUND`, this file's window for reading that a signal was not taken).
+/// Why:
+///  The reaps here follow the control's own `kill`, which is the one state that constant's doc sizes, so no new number is
+///  typed beside them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping.ts'
+/// ```
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::process::{
     Child,
     Command,
@@ -74,7 +102,16 @@ fn a_member_the_kernel_refuses_a_descriptor_for_is_not_signalled() {
     let ended: Option<i32> = ended_within(&mut sleeper, STILL_RUNNING_BOUND);
     if ended.is_none() {
         sleeper.kill().expect("cleanup");
-        sleeper.wait().expect("reaped");
+        // What: `wait_within(sleeper, STOP_GRACE)` collects the child this control killed, giving the kernel the stop's
+        //  grace and no more.
+        // Why:  a child the kernel will not release must not hold the module; the answer is let go because these lines are
+        //  the control's cleanup.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reaped = waitWithin(sleeper, STOP_GRACE);
+        // ```
+        let _reaped = wait_within(sleeper, STOP_GRACE);
     }
     assert_eq!(
         delivered,
@@ -100,7 +137,14 @@ fn a_member_with_a_descriptor_is_signalled() {
     let ended: Option<i32> = ended_within(&mut sleeper, STILL_RUNNING_BOUND);
     if ended.is_none() {
         sleeper.kill().expect("cleanup");
-        sleeper.wait().expect("reaped");
+        // What: `wait_within` collects the killed sleeper under `STOP_GRACE`.
+        // Why:  the same cleanup as the control above, and the answer is let go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reaped = waitWithin(sleeper, STOP_GRACE);
+        // ```
+        let _reaped = wait_within(sleeper, STOP_GRACE);
     }
     assert_eq!(
         delivered,
@@ -131,13 +175,27 @@ fn only_no_such_process_means_the_member_is_gone() {
     let survivor: Option<i32> = ended_within(&mut sleeper, STILL_RUNNING_BOUND);
     if survivor.is_none() {
         sleeper.kill().expect("cleanup");
-        sleeper.wait().expect("reaped");
+        // What: `wait_within` collects the killed sleeper under `STOP_GRACE`.
+        // Why:  cleanup of the child that was left alone, with the crate's stop grace rather than no end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reaped = waitWithin(sleeper, STOP_GRACE);
+        // ```
+        let _reaped = wait_within(sleeper, STOP_GRACE);
     }
     // The positive control: the same member, refused with `ESRCH`, is gone because the kernel said so.
     let mut other: Child = a_sleeper();
     let other_member: TreeMember = member_of_the_sleeper(&other);
     other.kill().expect("cleanup");
-    other.wait().expect("reaped");
+    // What: `wait_within` collects the second sleeper this control killed, under `STOP_GRACE`.
+    // Why:  the positive control's own cleanup must end the child and not wait on it for ever.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(other, STOP_GRACE);
+    // ```
+    let _reaped = wait_within(other, STOP_GRACE);
     refuse_the_next_signal_with(libc::ESRCH);
     let absent: Vec<Delivered> = kill_members(std::slice::from_ref(&other_member));
     assert_eq!(

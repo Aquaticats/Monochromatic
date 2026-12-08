@@ -4,7 +4,47 @@
 #![cfg(target_os = "linux")]
 
 use super::*;
+/// What:
+///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  (siblings a reader might expect:
+///  `Child::wait`, which waits for ever;
+///  `finished_within_at`, which bounds work on a thread).
+/// Why:
+///  The `Drop` below reaps a child it just killed, and the control reaps the `true` it started, so both take the crate's
+///  own end rather than none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from './child-waited-for-within-a-ceiling.ts'
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::the_file_a_descriptor_holds_open::OpenedFile;
+/// What:
+///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
+///  (siblings:
+///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work;
+///  `PATIENCE`, this file's window for the holder to open its descriptor).
+/// Why:
+///  The holder is killed by this control and then reaped, which is the one state that constant's doc sizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping.ts'
+/// ```
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+/// What:
+///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
+///  as a child that did not end (siblings:
+///  `STOP_GRACE`, which bounds only the reap after a kill;
+///  the harness's five minutes, which is not the crate's bound).
+/// Why:
+///  The `true` this file starts ends by itself, so its reap is the deadline the crate gives a test child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
+/// ```
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -30,8 +70,12 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// A child of this test that holds a descriptor open,
 /// in a group of its own so a failed assertion cannot leave it running.
 struct DescriptorHolder {
-    /// The `sh` that holds the descriptor.
-    child: Child,
+    /// The `sh` that holds the descriptor,
+    /// or nothing once the `Drop` below took it to end and reap it.
+    ///  `Option<Child>` is the sibling a reader might expect of `Child`:
+    ///    a bounded wait takes the child by value,
+    ///    and a `Drop` may not move a field out of `self`.
+    child: Option<Child>,
 }
 
 impl DescriptorHolder {
@@ -47,8 +91,15 @@ impl DescriptorHolder {
             .stdout(Stdio::null())
             .stderr(Stdio::null());
         let child: Child = spawn_owned(&mut command).expect("start the holder");
+        // What: `Some(child)` puts the started child into the `Option`, so the `Drop` can take it out again.
+        // Why:  the bounded reap consumes the child, and the struct must own it until then.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const holder = new DescriptorHolder({ child });
+        // ```
         let holder: Self = Self {
-            child,
+            child: Some(child),
         };
         let started: Instant = Instant::now();
         // The name alone is not enough: a child of this process has a descriptor of its own before the shell starts,
@@ -74,15 +125,46 @@ impl DescriptorHolder {
 
     /// The process table directory of this host's view of the child.
     fn process(&self) -> PathBuf {
-        return PathBuf::from("/proc").join(self.child.id().to_string());
+        // What: `as_ref` lends the held child to this call, and `expect` answers it or fails the control.
+        // Why:  the holder asks about its child only while the control uses it, when the `Drop` has not taken it yet.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `/proc/${this.child!.id}`;
+        // ```
+        return PathBuf::from("/proc").join(
+            self.child
+                .as_ref()
+                .expect("the holder still runs")
+                .id()
+                .to_string(),
+        );
     }
 }
 
 impl Drop for DescriptorHolder {
     /// Kill and reap the holder.
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        // What: `take()` moves the child out of the struct and leaves `None` behind.
+        // Why:  the bounded wait owns the child it ends, and a `Drop` may not move a field out of `self`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; this.child = undefined; if (child === undefined) return;
+        // ```
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        // What: `wait_within` collects the ending of the holder this `Drop` killed, under `STOP_GRACE`.
+        // Why:  a holder that never ends must not hold the control's own ending, and a `Drop` has nowhere to report a
+        //  failure, so the answer is let go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitWithin(child, STOP_GRACE);
+        // ```
+        let _waited = wait_within(child, STOP_GRACE);
     }
 }
 
@@ -251,9 +333,17 @@ fn a_descriptor_on_fuse_overlayfs_is_refused() {
 /// which a caller reads as a process that ended during the scan.
 #[test]
 fn a_process_that_has_ended_is_an_error() {
-    let mut child: Child = spawn_owned(&mut Command::new("true")).expect("start true");
+    let child: Child = spawn_owned(&mut Command::new("true")).expect("start true");
     let pid: u32 = child.id();
-    child.wait().expect("reap true");
+    // What: `wait_within(child, CHILD_TEST_DEADLINE)` collects the `true` this control started, ending it at that deadline.
+    // Why:  the control needs the process gone and reaped, and a `true` that never ends must fail here rather than hold the
+    //  module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(child, CHILD_TEST_DEADLINE).expect('reap true');
+    // ```
+    wait_within(child, CHILD_TEST_DEADLINE).expect("reap true");
     let error: std::io::Error = opened_file_of(
         PathBuf::from("/proc").join(pid.to_string()).as_path(),
         std::ffi::OsStr::new("0"),

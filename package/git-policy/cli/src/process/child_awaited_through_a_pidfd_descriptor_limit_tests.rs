@@ -15,6 +15,20 @@
 
 use super::*;
 use crate::foundation::lazy_runtime::run_on_runtime;
+/// What:
+///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
+///  as a child that did not end (the siblings a reader might expect:
+///  a `Duration` written in this file, which would be a second guess at the same window;
+///  the harness's five minutes, which is the harness's bound and not the crate's).
+/// Why:
+///  The wait inside `run_on_runtime` needs a deadline the crate owes rather than one this file picks, and that file's
+///  own doc sizes it from the window the run's watchdog reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
+/// ```
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::descriptor_limit_child_test_support::{
     started_this_test_in_a_child,
     this_process_is_the_child,
@@ -117,7 +131,19 @@ fn a_limit_that_refuses_the_pidfd_changes_the_wait_and_nothing_else() {
         let (used_the_pidfd, waited) = run_on_runtime(async {
             let mut owned: OwnedChild = adopt(child);
             let used: bool = owned.waits_on_a_pidfd();
-            return (used, owned.wait().await);
+            // What: `tokio::time::timeout(CHILD_TEST_DEADLINE, owned.wait())` waits for the adopted child for no longer
+            //  than the deadline a child of a control is given, and answers the wait's own result when it ends in time.
+            // Why:  a child that never answers must fail this control by its own name at that deadline instead of holding
+            //  every other test of the module until the watchdog ends the run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return [used, await withDeadline(CHILD_TEST_DEADLINE, owned.wait())];
+            // ```
+            let status = tokio::time::timeout(CHILD_TEST_DEADLINE, owned.wait())
+                .await
+                .expect("the child ends inside CHILD_TEST_DEADLINE");
+            return (used, status);
         })
         .expect("the runtime");
         seen.push((free, used_the_pidfd));
@@ -181,7 +207,18 @@ fn a_descriptor_limit_never_leaves_a_child_or_a_descriptor() {
             Ok(child) => {
                 finished += 1;
                 let status = run_on_runtime(async {
-                    return adopt(child).wait().await;
+                    // What: `tokio::time::timeout` bounds the wait on the adopted child by `CHILD_TEST_DEADLINE` and keeps
+                    //  the wait's own answer.
+                    // Why:  the same child the sweep started is the one that must not hold the run, whichever room the
+                    //  sweep gave it.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // return await withDeadline(CHILD_TEST_DEADLINE, adopt(child).wait());
+                    // ```
+                    return tokio::time::timeout(CHILD_TEST_DEADLINE, adopt(child).wait())
+                        .await
+                        .expect("the child ends inside CHILD_TEST_DEADLINE");
                 })
                 .expect("the runtime")
                 .expect("the wait");

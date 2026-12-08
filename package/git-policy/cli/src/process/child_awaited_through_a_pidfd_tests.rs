@@ -7,6 +7,34 @@
 
 use super::*;
 use crate::foundation::lazy_runtime::run_on_runtime;
+/// What:
+///  `wait_within` waits for a child this control started and owns, under a ceiling, and ends the child at that ceiling
+///  (the siblings a reader might expect:
+///  `Child::wait`, which waits for ever;
+///  a `Duration` this file typed, which would be a second guess at the same bound).
+/// Why:
+///  The handed-over child is a plain `std::process::Child`, so its wait is this thread's and needs the crate's own
+///  ceiling rather than no end at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from '../process/child-waited-for-within-a-ceiling.ts'
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// What:
+///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
+///  as a child that did not end (siblings:
+///  `STOP_GRACE`, which bounds only the reap after a kill;
+///  the harness's five minutes, which is not the crate's bound).
+/// Why:
+///  The child that ends by itself is awaited under the deadline the crate gives a test child, so a child that never
+///  answers fails this control by name instead of holding the module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
+/// ```
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use std::process::{
     Command,
     Stdio,
@@ -55,7 +83,18 @@ fn a_child_that_exits_gives_its_status_after_every_failure_after_the_start() {
     for &failure in ALL_FAILURES {
         let status = run_on_runtime(async {
             let mut owned: OwnedChild = adopt_with(sleeper("0.05", 3), failure);
-            return owned.wait().await;
+            // What: `tokio::time::timeout(CHILD_TEST_DEADLINE, owned.wait())` waits for the adopted child no longer than
+            //  the deadline a child of a control is given, and answers the wait's own result when it ends in time.
+            // Why:  a child that never answers must fail this control at that deadline with its own name instead of holding
+            //  every other test of the module.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return await withDeadline(CHILD_TEST_DEADLINE, owned.wait());
+            // ```
+            return tokio::time::timeout(CHILD_TEST_DEADLINE, owned.wait())
+                .await
+                .expect("the child ends inside CHILD_TEST_DEADLINE");
         })
         .expect("the runtime")
         .expect("the wait");
@@ -101,9 +140,20 @@ fn dropping_an_owned_live_child_ends_and_reaps_it() {
 fn a_handed_over_child_is_not_ended_by_the_helper() {
     let child = sleeper("0.3", 0);
     let pid: u32 = child.id();
-    let mut back: std::process::Child = adopt_with(child, InjectedFailure::None).into_std();
+    let back: std::process::Child = adopt_with(child, InjectedFailure::None).into_std();
     assert!(exists(pid));
-    assert!(back.wait().expect("the caller waits").success());
+    // What: `wait_within(back, CHILD_TEST_DEADLINE)` collects the handed-over child's status, ending it at the deadline.
+    // Why:  the caller's own wait is a wait of this control, and a child that never ends must not hold the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(waitWithin(back, CHILD_TEST_DEADLINE).expect('the caller waits').success());
+    // ```
+    assert!(
+        wait_within(back, CHILD_TEST_DEADLINE)
+            .expect("the caller waits")
+            .success()
+    );
 }
 
 /// Waiting uses no thread of its own:
@@ -123,7 +173,17 @@ fn many_children_are_awaited_at_once_without_a_thread_each() {
         for _ in 0..count {
             let mut owned: OwnedChild = adopt_with(sleeper("0.4", 0), InjectedFailure::None);
             handles.push(tokio::task::spawn_local(async move {
-                return owned.wait().await;
+                // What: `tokio::time::timeout` bounds this task's wait on its child by `CHILD_TEST_DEADLINE`.
+                // Why:  eight children awaited at once must each fail by name at the crate's deadline rather than hold
+                //  the runtime and the module.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // handles.push(spawnLocal(() => withDeadline(CHILD_TEST_DEADLINE, owned.wait())));
+                // ```
+                return tokio::time::timeout(CHILD_TEST_DEADLINE, owned.wait())
+                    .await
+                    .expect("the child ends inside CHILD_TEST_DEADLINE");
             }));
         }
         let mut done = Vec::new();

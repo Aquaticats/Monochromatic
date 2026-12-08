@@ -4,6 +4,32 @@
 #![cfg(target_os = "linux")]
 
 use super::*;
+/// What:
+///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  (siblings a reader might expect:
+///  `Child::wait`, which waits for ever;
+///  `finished_within_at`, which bounds work on a thread).
+/// Why:
+///  The `Drop` below reaps a child it just killed, and a `Drop` cannot leave that reap without an end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from './child-waited-for-within-a-ceiling.ts'
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// What:
+///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
+///  (siblings:
+///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work;
+///  `PATIENCE`, this file's window for the holder to open its descriptor).
+/// Why:
+///  The holder is killed by this control and then reaped, which is the one state that constant's doc sizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping.ts'
+/// ```
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -29,8 +55,12 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// A child of this test that holds a descriptor open,
 /// in a group of its own so a failed assertion cannot leave it running.
 struct Holder {
-    /// The `sh` that holds the descriptor.
-    child: Child,
+    /// The `sh` that holds the descriptor,
+    /// or nothing once the `Drop` below took it to end and reap it.
+    ///  `Option<Child>` is the sibling a reader might expect of `Child`:
+    ///    a bounded wait takes the child by value,
+    ///    and a `Drop` may not move a field out of `self`.
+    child: Option<Child>,
 }
 
 impl Holder {
@@ -46,8 +76,15 @@ impl Holder {
             .stdout(Stdio::null())
             .stderr(Stdio::null());
         let child: Child = spawn_owned(&mut command).expect("start the holder");
+        // What: `Some(child)` puts the started child into the `Option`, so the `Drop` can take it out again.
+        // Why:  the bounded reap consumes the child, and the struct must own it until then.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const holder = new Holder({ child });
+        // ```
         let holder: Self = Self {
-            child,
+            child: Some(child),
         };
         let started: Instant = Instant::now();
         // The name alone is not enough: a child of this process has a descriptor of its own before the shell starts,
@@ -73,15 +110,46 @@ impl Holder {
 
     /// The process table directory of this host's view of the child.
     fn process(&self) -> PathBuf {
-        return PathBuf::from("/proc").join(self.child.id().to_string());
+        // What: `as_ref` lends the held child to this call, and `expect` answers it or fails the control.
+        // Why:  the holder asks about its child only while the control uses it, when the `Drop` has not taken it yet.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `/proc/${this.child!.id}`;
+        // ```
+        return PathBuf::from("/proc").join(
+            self.child
+                .as_ref()
+                .expect("the holder still runs")
+                .id()
+                .to_string(),
+        );
     }
 }
 
 impl Drop for Holder {
     /// Kill and reap the holder.
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        // What: `take()` moves the child out of the struct and leaves `None` behind.
+        // Why:  the bounded wait owns the child it ends, and a `Drop` may not move a field out of `self`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; this.child = undefined; if (child === undefined) return;
+        // ```
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        // What: `wait_within` collects the ending of the holder this `Drop` killed, under `STOP_GRACE`.
+        // Why:  a holder that never ends must not hold the control's own ending, and a `Drop` has nowhere to report a
+        //  failure, so the answer is let go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitWithin(child, STOP_GRACE);
+        // ```
+        let _waited = wait_within(child, STOP_GRACE);
     }
 }
 

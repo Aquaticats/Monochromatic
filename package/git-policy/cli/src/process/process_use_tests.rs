@@ -1,6 +1,7 @@
 //! Controls for the scan of processes that use a directory or a file.
 
 use super::*;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::descriptor_of_a_process_that_may_hold_the_file::descriptor_is_file;
 use crate::process::descriptor_of_a_process_that_may_hold_the_file::descriptor_is_file_with;
 use crate::process::descriptor_of_a_process_that_may_hold_the_file::mounted_descriptor_is_file;
@@ -8,6 +9,32 @@ use crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING;
 use crate::process::process_use_targets_and_answers::Unread;
 use crate::process::process_use_targets_and_answers::UseScan;
 use crate::process::process_use_targets_and_answers::UseTarget;
+/// What:
+///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
+///  (siblings:
+///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work;
+///  `PROCESS_SCAN_CEILING`, this module's bound on a scan of the process table).
+/// Why:
+///  Both `Drop`s here kill their holder and then reap it, which is the one state that constant's doc sizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping.ts'
+/// ```
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+/// What:
+///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
+///  as a child that did not end (sibling:
+///  `STOP_GRACE`, which bounds only the reap after a kill).
+/// Why:
+///  The `true` this file starts ends by itself, so its reap is the deadline the crate gives a test child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
+/// ```
+#[cfg(target_os = "linux")]
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -27,8 +54,19 @@ use std::process::Command;
 /// ```ts
 /// await using sleeper = spawnSleeper({ cwd, stdin });
 /// ```
+/// What:
+///  `Sleeper` holds the child it started, or nothing once its `Drop` took the child to end and reap it
+///  (sibling a reader might expect:
+///  a bare `std::process::Child`, which a `Drop` cannot move out of `self`).
+/// Why:
+///  The bounded reap consumes the child, and the struct owns it until then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Sleeper = { child: Child | undefined };
+/// ```
 #[cfg(unix)]
-struct Sleeper(std::process::Child);
+struct Sleeper(Option<std::process::Child>);
 
 /// Starting a sleeper.
 #[cfg(unix)]
@@ -56,12 +94,26 @@ impl Sleeper {
             Some(file) => command.stdin(std::fs::File::open(file).expect("the file to hold open")),
             None => command.stdin(std::process::Stdio::null()),
         };
-        return Sleeper(spawn_owned(&mut command).expect("the sleeper starts"));
+        // What: `Some(...)` puts the started child into the `Option`, so the `Drop` can take it out again.
+        // Why:  the bounded reap consumes the child, and the struct must own it until then.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return new Sleeper(spawnOwned(command).expect('the sleeper starts'));
+        // ```
+        return Sleeper(Some(spawn_owned(&mut command).expect("the sleeper starts")));
     }
 
     /// The sleeper's process number.
     fn pid(&self) -> i64 {
-        return i64::from(self.0.id());
+        // What: `as_ref` lends the held child to this call, and `expect` answers it or fails the control.
+        // Why:  the sleeper is asked about only while the control uses it, when the `Drop` has not taken it yet.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return BigInt(this.child!.id);
+        // ```
+        return i64::from(self.0.as_ref().expect("the sleeper still runs").id());
     }
 }
 
@@ -70,8 +122,26 @@ impl Sleeper {
 impl Drop for Sleeper {
     /// Kill and reap the process.
     fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
+        // What: `take()` moves the child out of the tuple and leaves `None` behind.
+        // Why:  the bounded wait owns the child it ends, and a `Drop` may not move a field out of `self`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; this.child = undefined; if (child === undefined) return;
+        // ```
+        let Some(mut child) = self.0.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        // What: `wait_within` collects the ending of the sleeper this `Drop` killed, under `STOP_GRACE`.
+        // Why:  a sleeper that never ends must not hold the control's own ending, and a `Drop` has nowhere to report a
+        //  failure, so the answer is let go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitWithin(child, STOP_GRACE);
+        // ```
+        let _waited = wait_within(child, STOP_GRACE);
     }
 }
 
@@ -226,9 +296,16 @@ fn a_descriptor_is_matched_by_device_and_inode() {
     drop(holder);
     // A table this process cannot ask the kernel about is an error, never a guess from the text of a link: the record
     // names the lock's inode and the link resolves to the lock, and still nothing is concluded.
-    let mut gone: std::process::Child = spawn_owned(&mut Command::new("true")).expect("start true");
+    let gone: std::process::Child = spawn_owned(&mut Command::new("true")).expect("start true");
     let gone_pid: u32 = gone.id();
-    gone.wait().expect("reap true");
+    // What: `wait_within(gone, CHILD_TEST_DEADLINE)` collects the `true` this control started, ending it at that deadline.
+    // Why:  the control needs the process gone, and a `true` that never ends must fail here rather than hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(gone, CHILD_TEST_DEADLINE).expect('reap true');
+    // ```
+    wait_within(gone, CHILD_TEST_DEADLINE).expect("reap true");
     let table: PathBuf = root.join("table").join(gone_pid.to_string());
     std::fs::create_dir_all(table.join("fd")).expect("the fake descriptor directory");
     std::fs::create_dir_all(table.join("fdinfo")).expect("the fake record directory");
@@ -632,7 +709,9 @@ fn hold_watches(
 /// Why:
 ///   A watch's record is built by the kernel from a live descriptor,
 ///  so the fixture is a process and never a directory of files.
-struct Watches(std::process::Child);
+///  `Option<...>` is the field the bounded reap needs (sibling a reader might expect:
+///  a bare `std::process::Child`, which a `Drop` cannot move out of `self`).
+struct Watches(Option<std::process::Child>);
 
 impl Watches {
     /// Start a holder with `count` watches below `root`.
@@ -662,12 +741,26 @@ impl Watches {
             line.contains(&format!("watches={count}")),
             "the holder says what it holds: {line}"
         );
-        return Watches(child);
+        // What: `Some(child)` puts the started holder into the `Option`, so the `Drop` can take it out again.
+        // Why:  the bounded reap consumes the child, and the struct must own it until then.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return new Watches(child);
+        // ```
+        return Watches(Some(child));
     }
 
     /// The number of the holder process.
     fn pid(&self) -> u32 {
-        return self.0.id();
+        // What: `as_ref` lends the held child to this call, and `expect` answers it or fails the control.
+        // Why:  the holder is asked about only while the control uses it, when the `Drop` has not taken it yet.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.child!.id;
+        // ```
+        return self.0.as_ref().expect("the holder still runs").id();
     }
 
     /// The number of its inotify descriptor,
@@ -705,8 +798,26 @@ impl Watches {
 impl Drop for Watches {
     /// End the holder and its watches.
     fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
+        // What: `take()` moves the child out of the tuple and leaves `None` behind.
+        // Why:  the bounded wait owns the child it ends, and a `Drop` may not move a field out of `self`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; this.child = undefined; if (child === undefined) return;
+        // ```
+        let Some(mut child) = self.0.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        // What: `wait_within` collects the ending of the holder this `Drop` killed, under `STOP_GRACE`.
+        // Why:  a holder that never ends must not hold the control's own ending, and a `Drop` has nowhere to report a
+        //  failure, so the answer is let go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitWithin(child, STOP_GRACE);
+        // ```
+        let _waited = wait_within(child, STOP_GRACE);
     }
 }
 

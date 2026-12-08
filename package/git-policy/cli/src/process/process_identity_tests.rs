@@ -5,6 +5,33 @@
 //!  and live processes on this host.
 
 use super::*;
+/// What:
+///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  (siblings a reader might expect:
+///  `Child::wait`, which waits for ever;
+///  `try_wait`, which only looks).
+/// Why:
+///  The control kills its `sleep` and then reaps it, so the reap takes the crate's stop bound rather than no end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from './child-waited-for-within-a-ceiling.ts'
+/// ```
+#[cfg(target_os = "linux")]
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// What:
+///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
+///  (sibling a reader might expect:
+///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work).
+/// Why:
+///  The sleeper here is killed by the control and then reaped, which is the state that constant's doc sizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping.ts'
+/// ```
+#[cfg(target_os = "linux")]
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 
 /// A `/proc/<pid>/stat` line with the given command and state,
 ///  start tick 8423337.
@@ -250,7 +277,15 @@ fn children_lose_their_identity_when_they_exit() {
     }
     assert!(zombie, "the killed child became a zombie");
     assert_eq!(process_birth_identity(pid).expect("probe zombie"), None);
-    running.wait().expect("reap");
+    // What: `wait_within(running, STOP_GRACE)` collects the killed child under the crate's stop grace, and the assertion
+    //  judges that it was reaped.
+    // Why:  a child the kernel will not release must fail here by name rather than hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(running, STOP_GRACE).expect('reap');
+    // ```
+    wait_within(running, STOP_GRACE).expect("reap");
     assert_eq!(process_birth_identity(pid).expect("probe reaped"), None);
     assert!(!signal_probe(pid).expect("signal probe reaped"));
 }

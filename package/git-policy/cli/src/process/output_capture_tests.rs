@@ -1,6 +1,47 @@
 //! Controls for the captured output of a child.
 
 use super::*;
+/// What:
+///  `output_of_within_bound` runs a command this control built to its end under a ceiling of this crate's own and answers
+///  its status and captured streams
+///  (siblings a reader might expect:
+///  `Command::status`, which waits for ever;
+///  `Command::output`, which waits for ever as well).
+/// Why:
+///  Every command here is a `sh` this test builds, so a `sh` that never answers must fail the control at the ceiling
+///  instead of holding the module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { outputOfWithinBound } from './captured-child-run-to-its-end.ts'
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+/// What:
+///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  (siblings:
+///  `Child::wait`, which waits for ever;
+///  `output_of_within_bound`, which waits for a whole command's output).
+/// Why:
+///  The child this file tells to go on ends by itself, and its reap needs an end too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from './child-waited-for-within-a-ceiling.ts'
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// What:
+///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
+///  as a child that did not end (siblings:
+///  `STOP_GRACE`, which bounds only the reap after a kill;
+///  the harness's five minutes, which is not the crate's bound).
+/// Why:
+///  Every command and child here ends by itself, so the deadline the crate gives a test child is the one they take.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
+/// ```
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use std::process::Command;
 
 /// What a child writes to both streams is read back whole,
@@ -10,12 +51,28 @@ use std::process::Command;
 fn what_a_child_writes_to_both_streams_is_read_back_whole() {
     let capture: Capture = Capture::new().expect("the files");
     let (out, err) = capture.stdio().expect("the streams");
-    let status = Command::new("sh")
+    // What: `command` is the `sh` this control runs, built first so the bounded run can take it by reference.
+    // Why:  `Command::status` waits for ever, and a builder chain cannot be handed to the bounded run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('sh').args(['-c', 'printf one; printf two >&2; printf three']).stdout(out).stderr(err);
+    // ```
+    let mut command: Command = Command::new("sh");
+    command
         .args(["-c", "printf one; printf two >&2; printf three"])
         .stdout(out)
-        .stderr(err)
-        .status()
-        .expect("the child");
+        .stderr(err);
+    // What: `output_of_within_bound` runs that command under `CHILD_TEST_DEADLINE` and answers its status.
+    // Why:  a `sh` that never answers must fail here rather than hold the module, and the control judges the status.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = outputOfWithinBound(command, CHILD_TEST_DEADLINE).expect('the child').status;
+    // ```
+    let status = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
+        .expect("the child")
+        .status;
     assert!(status.success());
     let first: Captured = capture.snapshot(1024);
     assert_eq!(
@@ -31,12 +88,28 @@ fn what_a_child_writes_to_both_streams_is_read_back_whole() {
 fn output_larger_than_a_read_buffer_is_collected_whole() {
     let capture: Capture = Capture::new().expect("the files");
     let (out, err) = capture.stdio().expect("the streams");
-    let status = Command::new("sh")
+    // What: `command` is the `sh` this control runs, built first so the bounded run can take it by reference.
+    // Why:  `Command::status` waits for ever, and a builder chain cannot be handed to the bounded run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('sh').args(['-c', "head -c 100000 /dev/zero | tr '\\0' x"]).stdout(out).stderr(err);
+    // ```
+    let mut command: Command = Command::new("sh");
+    command
         .args(["-c", "head -c 100000 /dev/zero | tr '\\0' x"])
         .stdout(out)
-        .stderr(err)
-        .status()
-        .expect("the child");
+        .stderr(err);
+    // What: `output_of_within_bound` runs that command under `CHILD_TEST_DEADLINE` and answers its status.
+    // Why:  the same bound as the control above, and the control judges the status it answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = outputOfWithinBound(command, CHILD_TEST_DEADLINE).expect('the child').status;
+    // ```
+    let status = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
+        .expect("the child")
+        .status;
     assert!(status.success());
     let all: Captured = capture.snapshot(1_000_000);
     assert_eq!(all.stdout.len(), 100_000);
@@ -48,15 +121,31 @@ fn output_larger_than_a_read_buffer_is_collected_whole() {
 fn output_past_the_limit_keeps_the_tail_and_says_what_was_left_out() {
     let capture: Capture = Capture::new().expect("the files");
     let (out, err) = capture.stdio().expect("the streams");
-    let status = Command::new("sh")
+    // What: `command` is the `sh` this control runs, built first so the bounded run can take it by reference.
+    // Why:  `Command::status` waits for ever, and a builder chain cannot be handed to the bounded run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('sh').args(['-c', "i=0; while [ $i -lt 2000 ]; do printf 'line %05d\\n' $i; i=$((i + 1)); done"]).stdout(out).stderr(err);
+    // ```
+    let mut command: Command = Command::new("sh");
+    command
         .args([
             "-c",
             "i=0; while [ $i -lt 2000 ]; do printf 'line %05d\\n' $i; i=$((i + 1)); done",
         ])
         .stdout(out)
-        .stderr(err)
-        .status()
-        .expect("the child");
+        .stderr(err);
+    // What: `output_of_within_bound` runs that command under `CHILD_TEST_DEADLINE` and answers its status.
+    // Why:  the same bound as the two controls above, and the control judges the status it answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = outputOfWithinBound(command, CHILD_TEST_DEADLINE).expect('the child').status;
+    // ```
+    let status = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
+        .expect("the child")
+        .status;
     assert!(status.success());
     let shown: Captured = capture.snapshot(100);
     assert_eq!(shown.stdout.len(), 100);
@@ -89,15 +178,31 @@ fn the_snapshot_reads_the_length_it_found_and_no_more() {
     let capture: Capture = Capture::new().expect("the files");
     let (out, err) = capture.stdio().expect("the streams");
     let found: usize = 100_000;
-    let status = Command::new("sh")
+    // What: `command` is the `sh` this control runs, built first so the bounded run can take it by reference.
+    // Why:  `Command::status` waits for ever, and a builder chain cannot be handed to the bounded run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('sh').args(['-c', `head --bytes=${found} /dev/zero | tr '\\0' 'a'`]).stdout(out).stderr(err);
+    // ```
+    let mut command: Command = Command::new("sh");
+    command
         .args([
             "-c",
             format!("head --bytes={found} /dev/zero | tr '\\0' 'a'").as_str(),
         ])
         .stdout(out)
-        .stderr(err)
-        .status()
-        .expect("the child");
+        .stderr(err);
+    // What: `output_of_within_bound` runs that command under `CHILD_TEST_DEADLINE` and answers its status.
+    // Why:  the same bound as the three controls above, and the control judges the status it answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = outputOfWithinBound(command, CHILD_TEST_DEADLINE).expect('the child').status;
+    // ```
+    let status = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
+        .expect("the child")
+        .status;
     assert!(status.success());
     let mut appender = capture
         .out
@@ -197,8 +302,7 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
         .current_dir(directory.as_path())
         .stdout(out)
         .stderr(err);
-    let mut child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
     let began: std::time::Instant = std::time::Instant::now();
     while capture.snapshot(1024).stdout != b"first\n" {
         assert!(
@@ -209,7 +313,19 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
     }
     capture.discard();
     std::fs::write(&go, b"").expect("the signal to go on");
-    assert!(child.wait().expect("the child ends").success());
+    // What: `wait_within(child, CHILD_TEST_DEADLINE)` collects the child this control told to go on, ending it at that
+    //  deadline, and the assertion judges its status.
+    // Why:  a child that never ends must fail here by name instead of holding the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(waitWithin(child, CHILD_TEST_DEADLINE).expect('the child ends').success());
+    // ```
+    assert!(
+        wait_within(child, CHILD_TEST_DEADLINE)
+            .expect("the child ends")
+            .success()
+    );
     let shown: Captured = capture.snapshot(1024);
     assert_eq!(
         shown.stdout, b"second\n",
