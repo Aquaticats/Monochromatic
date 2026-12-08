@@ -26,6 +26,7 @@
  */
 import {
   mkdir,
+  rename,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -52,8 +53,10 @@ import {
 import {
   allowListOf,
   groupFoldersOf,
+  loopLinesOf,
   loopsOf,
   noGroupFolderNote,
+  standingAt,
 } from './native-folder-rule-tree.ts';
 
 /**
@@ -142,28 +145,6 @@ export type WriteUsesLinksReport = {
 };
 
 /**
- How many group folders one crate holds, which no summary line is read against when the count is none.
-
- @param crateRoot - the crate's own folder
-
- @returns the number of group folders the tree holds
-
- @throws FolderRuleListError when the crate's source folder cannot be read
-
- @example
- ```ts
- const count = await groupCountOf('/repo/package/git-policy/cli');
- ```
- */
-async function groupCountOf(crateRoot: string,): Promise<number> {
-  /**
-   The crate's group folders, each a folder holding a `mod.rs` and a source folder.
-   */
-  const groups = await groupFoldersOf(crateRoot,);
-  return groups.size;
-}
-
-/**
  Write the links one reading allows and delete their lines from the list, which is one change.
 
  A link is made the way the linter's help prints it: its `uses` folder is made if it is absent, and the link's own text
@@ -209,6 +190,11 @@ async function writeTheLinks({
       crateRoot,
       answer.entryPath,
     );
+    /**
+     What already stands where this link goes, which a run that stopped halfway may have made.
+     */
+    const standing = await standingAt(entry,);
+    if ((standing.kind === 'link') && (standing.text === answer.linkTarget)) return;
     await mkdir(
       dirname(entry,),
       { recursive: true, },
@@ -234,9 +220,20 @@ async function writeTheLinks({
     ): boolean {
       return !gone.has(index + 1);
     },);
+  /**
+   The file this run writes first, which takes the list's place in one rename only once every byte is there.
+
+   A write that stops halfway leaves this file behind and the list as it stood, which is the whole reason the list is not
+   written in place: the allow list is a file rounds write at the same time, and a lossy write would take their lines.
+   */
+  const temporary = `${path}.writing-${String(process.pid,)}`;
   await writeFile(
-    path,
+    temporary,
     kept.join(lineBreak,),
+  );
+  await rename(
+    temporary,
+    path,
   );
 }
 
@@ -301,20 +298,28 @@ export async function writeUsesLinks({
   /**
    The crate's group folders, which no summary line is read against when the tree holds none.
    */
-  const groupFolders = summaryLinks === 0 ? 0 : await groupCountOf(crateRoot,);
+  const groups = summaryLinks === 0 ? new Set<string>() : await groupFoldersOf(crateRoot,);
   /**
-   The loops the list's uses make, and how many groups the tree holds.
+   The loop's mark for each folder the list's uses put in one.
+   */
+  const loopOf = loopsOf(reading.uses,);
+  /**
+   The trees the answers read: the loops of the list, the lines inside them, and the crate's group folders.
    */
   const tree: TreeReading = {
-    loopOf: loopsOf(reading.uses,),
-    groupFolders,
+    loopOf,
+    loopLines: loopLinesOf({
+      uses: reading.uses,
+      loopOf,
+    },),
+    groups,
   };
   /**
    The entries this run answers, which are all of them while the tree holds a group folder.
    */
   const planned = reading.owed
     .filter(function ours(owed): boolean {
-      return (!owed.summary) || (groupFolders > 0);
+      return (!owed.summary) || (groups.size > 0);
     },);
   /**
    One answer per entry, in the order the list holds them.
@@ -350,7 +355,7 @@ export async function writeUsesLinks({
     entriesRead: reading.entriesRead,
     answered,
     summaryLinks,
-    groupFolders,
+    groupFolders: groups.size,
     exitCode: dryRun || (!faulty) ? 0 : 1,
   };
 }

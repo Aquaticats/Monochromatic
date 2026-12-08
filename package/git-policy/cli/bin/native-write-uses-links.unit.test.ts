@@ -274,7 +274,7 @@ function standsAt({ root, path }: {
 }
 
 await describe({
-  name: '',
+  name: writeUsesLinks.name,
   children: [
     //region A link the record forbids
 
@@ -409,8 +409,8 @@ await describe({
           dryRun: false,
         },),).toBe(
           'line 4: REFUSED missing-link src/native/chain_one -> src/native/chain_three, '
-            + 'decided by line 4: src/native/chain_one and src/native/chain_three sit in one loop '
-            + 'of the uses lines this list tolerates, and no line names the pair',
+            + 'decided by line 1: src/native/chain_one and src/native/chain_three sit in one loop, '
+            + 'and none of the uses lines 1, 2, 3 names the pair',
         );
         expect(standsAt({
           root: fixture.root,
@@ -677,6 +677,201 @@ await describe({
       },
     },),
 
+    it({
+      name: 'an entry whose link already stands as this entry wants it has its line closed, and no second link is made',
+      fn: async () => {
+        /**
+         The crate this control runs over, which holds the very link one line records as owed.
+         */
+        const fixture = await makeCrate({
+          files: ['src/native/mu/mu.rs', 'src/native/nu/nu.rs',],
+          entries: [
+            '# a list whose one line a link already closes',
+            'missing-link src/native/mu -> src/native/nu',
+            'group-file src/native/mu mu.rs',
+          ],
+          links: [{ at: 'src/native/mu/uses/nu', to: '../../nu', },],
+        },);
+        /**
+         What the run answered.
+         */
+        const report = await writeUsesLinks({
+          crateRoot: fixture.root,
+          dryRun: false,
+        },);
+        /**
+         The answer the list's second line got.
+         */
+        const answer = answerAt({
+          report,
+          line: 2,
+        },);
+        expect(answer.kind,).toBe('write',);
+        expect(answerLine({
+          answer,
+          dryRun: false,
+        },),).toBe(
+          'line 2: wrote src/native/mu/uses/nu -> ../../nu, and deleted the line',
+        );
+        expect(await linkTextAt({
+          root: fixture.root,
+          entryPath: 'src/native/mu/uses/nu',
+        },),).toBe('../../nu',);
+        expect(await listTextOf({ fixture, }),).toBe(
+          `# a list whose one line a link already closes${lineBreak}`
+            + `group-file src/native/mu mu.rs${lineBreak}`,
+        );
+        expect(report.exitCode,).toBe(0,);
+      },
+    },),
+
+    it({
+      name: 'a summary line naming a folder that is no group is refused, while the tree holds a group',
+      fn: async () => {
+        /**
+         The crate this control runs over, whose one group is a different folder from the line's subject.
+         */
+        const fixture = await makeCrate({
+          files: [
+            'src/native/household/mod.rs',
+            'src/native/household/one/mod.rs',
+            'src/native/neighbour/mod.rs',
+            'src/native/plain/plain.rs',
+          ],
+          entries: ['summary-missing src/native/plain src/native/neighbour',],
+        },);
+        /**
+         What the run answered.
+         */
+        const report = await writeUsesLinks({
+          crateRoot: fixture.root,
+          dryRun: false,
+        },);
+        /**
+         The answer the list's first line got.
+         */
+        const answer = answerAt({
+          report,
+          line: 1,
+        },);
+        expect(answer.kind,).toBe('refused',);
+        expect(answerLine({
+          answer,
+          dryRun: false,
+        },),).toBe(
+          'line 1: REFUSED summary-missing src/native/plain src/native/neighbour, '
+            + 'decided by line 1: src/native/plain is not a group folder of this tree, '
+            + 'so its summary link is not this tool\'s to write',
+        );
+        expect(standsAt({
+          root: fixture.root,
+          path: 'src/native/plain/uses',
+        },),).toBe(false,);
+        expect(report.groupFolders,).toBe(1,);
+      },
+    },),
+
+    it({
+      name: 'a folder standing where a link must go is a fault, and the folder is untouched',
+      fn: async () => {
+        /**
+         The crate this control runs over, which holds a folder where the entry's link must go.
+         */
+        const fixture = await makeCrate({
+          files: [
+            'src/native/xi/xi.rs',
+            'src/native/omicron/omicron.rs',
+            'src/native/xi/uses/omicron/held.rs',
+          ],
+          entries: ['missing-link src/native/xi -> src/native/omicron',],
+        },);
+        /**
+         What the run answered.
+         */
+        const report = await writeUsesLinks({
+          crateRoot: fixture.root,
+          dryRun: false,
+        },);
+        /**
+         The answer the list's first line got.
+         */
+        const answer = answerAt({
+          report,
+          line: 1,
+        },);
+        expect(answer.kind,).toBe('fault',);
+        expect(answerLine({
+          answer,
+          dryRun: false,
+        },),).toBe(
+          'line 1: FAULT missing-link src/native/xi -> src/native/omicron, '
+            + 'src/native/xi/uses/omicron already stands, and it is not a link',
+        );
+        expect(standsAt({
+          root: fixture.root,
+          path: 'src/native/xi/uses/omicron/held.rs',
+        },),).toBe(true,);
+        expect(dataLines({ text: await listTextOf({ fixture, },), },),).toEqual([
+          'missing-link src/native/xi -> src/native/omicron',
+        ],);
+        expect(report.exitCode,).toBe(1,);
+      },
+    },),
+
+    it({
+      name: 'a target inside a group is written as the path from its own uses folder, and the whole list but that line is kept',
+      fn: async () => {
+        /**
+         The crate this control runs over, whose one link points at a folder one level below its own.
+         */
+        const fixture = await makeCrate({
+          files: [
+            'src/native/household/mod.rs',
+            'src/native/household/one/mod.rs',
+            'src/native/visitor/visitor.rs',
+          ],
+          entries: [
+            '# a fixture list, whose header stays',
+            'names-group src/native/household',
+            'group-file src/native/household mod.rs',
+            'missing-link src/native/visitor -> src/native/household/one',
+            'unused-link src/native/visitor/uses/household',
+          ],
+        },);
+        /**
+         What the run answered.
+         */
+        const report = await writeUsesLinks({
+          crateRoot: fixture.root,
+          dryRun: false,
+        },);
+        /**
+         The answer the list's fourth line got.
+         */
+        const answer = answerAt({
+          report,
+          line: 4,
+        },);
+        expect(answer.kind,).toBe('write',);
+        expect(await linkTextAt({
+          root: fixture.root,
+          entryPath: 'src/native/visitor/uses/one',
+        },),).toBe('../../household/one',);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src/native/visitor/uses/one',
+          ),),
+        ).toBe(true,);
+        expect(await listTextOf({ fixture, }),).toBe(
+          `# a fixture list, whose header stays${lineBreak}`
+            + `names-group src/native/household${lineBreak}`
+            + `group-file src/native/household mod.rs${lineBreak}`
+            + `unused-link src/native/visitor/uses/household${lineBreak}`,
+        );
+      },
+    },),
+
     //endregion A tree the list does not explain
 
     //region A dry run
@@ -709,6 +904,7 @@ await describe({
             'missing-link src/native/gamma -> src/native/delta',
             'missing-link src/native/team/one -> src/native/team',
             'missing-link src/native/iota -> src/native/kappa',
+            'missing-link src/native/lambda -> src/native/lambda',
             'summary-missing src/native/household src/native/neighbour',
           ],
           links: [{ at: 'src/native/iota/uses/kappa', to: '../../lambda', },],
@@ -726,7 +922,7 @@ await describe({
         },);
         expect(report.answered.map(function kindOf(answer): string {
           return answer.kind;
-        },),).toEqual(['refused', 'write', 'refused', 'fault', 'write',],);
+        },),).toEqual(['refused', 'write', 'refused', 'fault', 'refused', 'write',],);
         expect(reportLines(report,),).toEqual([
           'native-write-uses-links: dry run of layout-allow-list/folder-rule.txt',
           'line 4: REFUSED missing-link src/native/alpha -> src/native/beta, '
@@ -738,8 +934,11 @@ await describe({
             + 'so the link would point up its own tree',
           'line 7: FAULT missing-link src/native/iota -> src/native/kappa, '
             + 'src/native/iota/uses/kappa already stands as a link to ../../lambda',
-          'line 8: would write src/native/household/uses/neighbour -> ../../neighbour, and delete the line',
-          'totals: entries read: 7, this tool\'s: 5, writes: 2, refusals: 2, faults: 1',
+          'line 8: REFUSED missing-link src/native/lambda -> src/native/lambda, '
+            + 'decided by line 8: src/native/lambda is the folder itself, '
+            + 'so a link would point at the folder it sits in',
+          'line 9: would write src/native/household/uses/neighbour -> ../../neighbour, and delete the line',
+          'totals: entries read: 8, this tool\'s: 6, writes: 2, refusals: 3, faults: 1',
         ],);
         expect(await listTextOf({ fixture, },),).toBe(before,);
         expect(standsAt({

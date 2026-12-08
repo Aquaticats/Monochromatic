@@ -569,6 +569,56 @@ export function noGroupFolderNote(): string {
 }
 
 /**
+ The uses lines that hold each loop of one list, keyed by the loop's mark.
+
+ A refusal that no single line decides still names lines of the list: the uses inside the loop are what put the two
+ folders together, so the sentence quotes them.
+
+ @param uses - the uses the list records
+
+ @param loopOf - the loop's mark for each folder that sits in one
+
+ @returns the lines of the uses inside each loop, in the order the list holds them
+
+ @example
+ ```ts
+ const linesOfLoop = loopLinesOf(uses, loopsOf(uses));
+ ```
+ */
+export function loopLinesOf({
+  uses,
+  loopOf
+}: {
+  readonly uses: readonly UseLine[];
+  readonly loopOf: ReadonlyMap<string, number>;
+},): ReadonlyMap<number, readonly number[]> {
+  /**
+   The lines of the uses inside each loop, keyed by the loop's mark.
+   */
+  const lines: Map<number, number[]> = new Map<number, number[]>();
+  for (const use of uses) {
+    /**
+     The loop the folder whose code makes the use sits in.
+     */
+    const fromLoop = loopOf.get(use.from,);
+    if ((fromLoop === undefined) || (loopOf.get(use.to,) !== fromLoop)) continue;
+    /**
+     The lines this loop already holds, when another use of it was read first.
+     */
+    const held = lines.get(fromLoop,);
+    if (held === undefined) {
+      lines.set(
+        fromLoop,
+        [use.line,],
+      );
+      continue;
+    }
+    held.push(use.line,);
+  }
+  return lines;
+}
+
+/**
  The list a run reads when a caller names none, which is the folder rule's own.
 
  @param crateRoot - the crate's own folder

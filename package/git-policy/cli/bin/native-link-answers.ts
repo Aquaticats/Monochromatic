@@ -116,9 +116,13 @@ export type TreeReading = {
    */
   readonly loopOf: ReadonlyMap<string, number>;
   /**
-   How many group folders the crate holds.
+   The lines of the uses inside each loop, keyed by the loop's mark.
    */
-  readonly groupFolders: number;
+  readonly loopLines: ReadonlyMap<number, readonly number[]>;
+  /**
+   The crate's group folders, which a summary line's group must be one of.
+   */
+  readonly groups: ReadonlySet<string>;
 };
 
 /**
@@ -361,7 +365,8 @@ export async function answerOf({
   readonly decidingUse: UseSearch;
   readonly tree: TreeReading;
 },): Promise<EntryAnswer> {
-  if (owed.summary && (tree.groupFolders === 0)) {
+  if (owed.summary && (!tree.groups
+    .has(owed.from,))) {
     return refused({
       owed,
       decidedBy: owed.line,
@@ -391,11 +396,18 @@ export async function answerOf({
     .get(owed.to,);
   if ((!owed.summary) && (fromLoop !== undefined)
     && (fromLoop === toLoop)) {
+    /**
+     The uses lines inside that loop, which are the lines that put the two folders together.
+     */
+    const inside = tree.loopLines
+      .get(fromLoop,)
+      ?? [];
     return refused({
       owed,
-      decidedBy: owed.line,
-      reason: `${owed.from} and ${owed.to} sit in one loop of the uses lines this list tolerates, `
-        + 'and no line names the pair',
+      decidedBy: inside[0] ?? owed.line,
+      reason: `${owed.from} and ${owed.to} sit in one loop, and none of the uses lines `
+        + `${inside.map(String,)
+          .join(', ',)} names the pair`,
     },);
   }
   if ((!owed.summary) && (owed.to === owed.from)) {
@@ -443,6 +455,10 @@ export async function answerOf({
     crateRoot,
     plan.entryPath,
   ),);
+  if ((standing.kind === 'link') && (standing.text === plan.linkTarget)) return allowed({
+    owed,
+    plan,
+  },);
   if (standing.kind === 'link') {
     return fault({
       owed,
