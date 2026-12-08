@@ -41,6 +41,7 @@ import {
   commentHeldAt,
   isTheCommentsMargin,
   type NonCodePiece,
+  nonCodePiecesIn,
 } from './the-crate-split-rounds-left-comments-of-a-text.ts';
 
 /**
@@ -350,23 +351,24 @@ function entriesWithin({
 
  @param at - the place the brace list's opening brace stands at
 
- @param pieces - every piece of the text that is not code, in the order the text writes them
+ @param pieces - every piece of the text that is not code, in the order the text writes them; pass it when one text's
+ lists are read one after another, so the text is walked once, and leave it out when one list is asked of one text
 
  @returns the names of each entry, and the place the list ends at
 
  @example
  ```ts
- const read = braceListFrom({ text: '{Alpha, bravo::Zulu}', at: 0, pieces: [] });
+ const read = braceListFrom({ text: '{Alpha, bravo::Zulu}', at: 0 });
  ```
  */
 export function braceListFrom({
   text,
   at,
-  pieces,
+  pieces = nonCodePiecesIn({ text, },),
 }: {
   readonly text: string;
   readonly at: number;
-  readonly pieces: readonly NonCodePiece[];
+  readonly pieces?: readonly NonCodePiece[];
 },): {
   readonly entries: readonly (readonly string[])[];
   readonly end: number
