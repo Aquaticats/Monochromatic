@@ -86,6 +86,12 @@ export type LiftedLibrarySources = {
    */
   readonly sourceFolder: string;
   /**
+   Every file the package holds, in code unit order, Rust sources and everything beside them: a ledger of notes under a
+   package's `src` is one of these and no Rust source. A link is listed as nothing, so the links of a `uses/` folder are
+   not among them.
+   */
+  readonly files: readonly string[];
+  /**
    Every Rust source the package holds, in code unit order. A link is listed as nothing, so the links of a `uses/` folder
    are not among them; a real file that stands under a `uses/` folder is, and `liftedLibraryFilesOf` then leaves out
    the files under the `uses/` folder that stands directly in `src`, and no other.
@@ -182,6 +188,7 @@ export async function readLiftedLibrarySources(context: ReadingContext,): Promis
       library,
       packageFolder,
       sourceFolder,
+      files,
       sources,
       texts: new Map(read.map(function pairOf(one: {
         readonly source: string;
