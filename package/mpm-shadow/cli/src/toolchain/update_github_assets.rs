@@ -4,7 +4,9 @@
 //! must not be a checksum,
 //! signature,
 //! installer package or debug build,
-//! and prefers the platform's C library and the commonest archive format.
+//! and prefers the platform's C library and the commonest archive format:
+//! a dynamically linked build against glibc asks for the loader only a glibc machine has,
+//! while no name says which library the program inside an archive was built against.
 //! Why:
 //! The choice must be the same on every run and must never guess:
 //! when two assets are equally good the chooser fails and names them,
@@ -122,9 +124,85 @@ const FOREIGN_FRAGMENTS: [&str; 22] = [
     "illumos",
 ];
 
+/// The controls that every entry of the two tables above has a kind the sentence can name.
+#[cfg(test)]
+mod the_kinds_of_names_the_chooser_drops_tests;
+
 /// Whether the name says Linux (`ubuntu` builds count).
 fn says_linux(lower: &str) -> bool {
     return lower.contains("linux") || lower.contains("ubuntu");
+}
+
+/// What:
+/// The kind of file one entry of the two tables below says.
+/// Why:
+/// A name is dropped for a reason a person can act on,
+/// and a reason no list pays attention to is a word the sentence about the rule leaves out with nothing failing;
+/// the `_` arm makes a new entry state its own kind by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function kindOfADroppedName(entry: string): string
+/// ```
+fn kind_of_a_dropped_name(entry: &str) -> &'static str {
+    // What: `match` on the entry answers the kind the printed list names it by.
+    // Why: every entry is listed, so an entry added to either table meets this match rather than only the chooser.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (entry) { case '.sha256': case '.sha256sum': ... return 'a checksum'; ... }
+    // ```
+    return match entry {
+        ".sha256" | ".sha256sum" | ".sha512" | ".b3" | "checksums" => "a checksum",
+        ".sig" | ".asc" | ".pem" | ".crt" | ".minisig" | ".bundle" => "a signature",
+        ".json" | ".jsonl" | ".txt" | ".md" | ".sbom" | "sbom" | "provenance" | "completion" => {
+            "a metadata file"
+        }
+        ".deb" | ".rpm" | ".msi" | ".apk" | ".dmg" | ".pkg" | ".exe" | ".vsix" | ".whl" => {
+            "an installer package"
+        }
+        ".sh" | ".ps1" => "a script",
+        "-src" | "_src" | "source" | "docs" => "a source or documentation bundle",
+        ".full." => "an extras bundle",
+        "profile" => "a profile-guided build",
+        "debug" | "symbols" => "a debug build",
+        "baseline" => "a baseline build",
+        other => panic!("{other:?} is a dropped name whose kind the printed list does not know"),
+    };
+}
+
+/// What:
+/// The kinds of name the chooser drops,
+/// as one clause a sentence names them by.
+/// Why:
+/// One list stands behind both the rule the code applies and the rule a sentence states,
+/// so a fragment added to the chooser has to be given a kind here and the sentence gains it without an edit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theKindsOfNamesTheChooserDrops(): string {
+///   return listWords(DROPPED_NAME_KINDS);
+/// }
+/// ```
+pub fn the_kinds_of_names_the_chooser_drops() -> String {
+    let mut kinds: Vec<&'static str> = Vec::new();
+    for entry in EXCLUDED_ENDINGS.iter().chain(EXCLUDED_FRAGMENTS.iter()) {
+        let kind: &'static str = kind_of_a_dropped_name(entry);
+        if !kinds.contains(&kind) {
+            kinds.push(kind);
+        }
+    }
+    // What: the kinds joined as one English list, with `or` before the last of them.
+    // Why: the clause is a sentence's object, so a bare comma list of nine things would read as a run-on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return kinds.length === 1 ? kinds[0] : `${kinds.slice(0, -1).join(', ')} or ${kinds.at(-1)}`;
+    // ```
+    let Some((last, rest)) = kinds.split_last() else {
+        return String::new();
+    };
+    return format!("{}, or {last}", rest.join(", "));
 }
 
 /// Whether the name says the platform's CPU and not the other one.
@@ -171,7 +249,7 @@ fn format_score(lower: &str) -> u32 {
 /// A higher score is a better candidate,
 /// and a name that does not fit the platform at all is not scored:
 /// a musl platform takes only an asset whose name says `musl`,
-/// because a glibc build cannot start on that machine,
+/// because a dynamically linked build against glibc asks for the loader only a glibc machine has,
 /// while a gnu platform prefers a name that says no `musl`
 /// and still takes a static `musl` build when the release names nothing else.
 ///
@@ -203,7 +281,8 @@ fn score(
     // What:     `says_musl` holds whether the lowercased name mentions `musl` at all;
     //           `is_musl(platform) && !says_musl` is true only for a platform whose id ends `-musl`
     //           when the name says the other C library or names no C library.
-    // Why:      A glibc archive installed on a musl machine cannot start,
+    // Why:      A dynamically linked build against glibc cannot start on a musl machine,
+    //           and no name says which library the program inside an archive was built against,
     //           so the platform is answered no asset and its key is left out of the lock,
     //           which makes `install` there name the platform instead of placing a program that never runs.
     //

@@ -7753,6 +7753,272 @@ which a round now changes to the library's files having left the crate;
 and 32 written briefs waited for two round names that no written brief carried,
 so they could never have started.
 
+### The version-bump library is lifted beside the test-folders library
+
+Decided by the coordinating session at 2026-12-08T01:53:54-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The section "The lifts do not wait for the move of every folder" has every other lift wait for the test-folders library,
+because this page says every lifted library takes it for its tests.
+Measured on `main` at `e9cce67efb`,
+through the placing of the command that says whether the split is finished:
+of the 31 files the placement gives `dependent-version-bump-check`,
+none holds the word `testing` or `test_support`,
+and their `use` lines begin only with `std`,
+`crate`,
+`super` and `monochromatic_jsonc_edit`.
+The other three libraries do name test helpers,
+in 6,
+6 and 3 of their files.
+
+So the rule is narrowed to what it protects:
+a lift waits for the test-folders library only where the library's files name a test helper.
+The version-bump library names none,
+so it is lifted now,
+beside the test-folders library and not after it.
+Its three fixture files,
+which hold its only paths that name the program,
+move to the program first,
+in a round that was written to wait for the test-folders library and no longer does.
+The two lifts change a few files in common,
+the workspace's manifests among them,
+so whichever merges second merges `main` first.
+The item of "Next" that has each library shown to stand alone before the next is lifted still holds for a library that uses another;
+this one uses none.
+
+### The `native` level leaves the tree with the tool's third round, and its merge waits for the commands to read that
+
+Decided by the coordinating session at 2026-12-08T02:24:16-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The third round of the tool that moves folders proves the tool on real folders,
+and its first real move takes the `native` level out of the crate:
+every file moves from `src/native/<folder>/` to `src/<folder>/`,
+about five thousand renames,
+with the crate's root files and the manifest's paths.
+The session's brief for that round asked for it,
+and the session had not seen that the proof is the largest move of round 7.
+It stands:
+a tool makes it,
+and it is the level the plan removes.
+
+What the session measured on that round's branch at `946762d1bc`,
+with the command that says whether the split is finished:
+with the level gone,
+round 7 reads 494 of 2698 release files as having no placement,
+where none has none on `main`,
+and round 5 reads 211 library files and 290 paths that cannot be placed,
+where `main` reads 279 and 3.
+The command names a file by the path it came from,
+`native/<folder>/<file>.rs`,
+in its decided rows,
+its folder rule and its split rule,
+and does not find the file one level up.
+It stays red,
+so nothing is released too soon;
+but every reading the split is steered by would be wrong,
+and so would the control of each round that compares the loops command before and after its change.
+
+So:
+
+- a round mends the command's placing first,
+  so that a file is placed the same with the level and without it,
+  and proves it on that branch;
+- the merge of the tool's third round waits for that round's merge.
+  This is a hold,
+  and the failure it prevents is the one measured above;
+- the placement rows are not rewritten for the level.
+  They stay the record of where a file came from,
+  as the reading of a moved file already takes them.
+
+Every round that changes the crate's Rust and is running when the level goes merges `main` afterwards;
+Git carries its changes to the renamed files,
+and a file it added under `src/native/` is moved by hand.
+
+### What the split's command reads once a library has left the crate
+
+Decided by the coordinating session at 2026-12-08T02:33:03-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The command that says whether the split is finished releases held work when each of its thirteen lines reads done.
+A merge owner found,
+and a read-only round then checked line by line against the plan's end state,
+that as built it could not get there and could also get there too soon
+(`package/git-policy/cli/doc/`,
+the page on the thirteen lines at the plan's end state,
+dated 2026-12-08).
+
+What cannot read done,
+and is mended by briefs that round wrote:
+
+- round 13 read done only when the program's manifest depends on none of the libraries,
+  where step 11 has it lose the dependencies the libraries took and keep a line for each library it uses;
+- round 5 read library files only inside the program crate,
+  where none stands after the last lift;
+- a library that the placing gives no file read as lifted on a manifest and a source file alone.
+
+A fourth brief builds one fixture tree in the plan's end state on which the command prints thirteen done lines and exits 0,
+and thirteen copies with one fault each on which it does not.
+That is the proof that the end can be reached,
+and reached only there.
+
+What the read-only round left open,
+and the session decides:
+
+- A round of the command that counts a kind of defect reads the crate and the lifted packages.
+  A re-export outside an index file,
+  a file over the line budget,
+  a tolerated finding of the two layout rules and a test wait given no bound are the same defect in a lifted package as in the program,
+  and a count that drops because a file left the crate has not been worked off.
+  So the lines of rounds 2,
+  3,
+  6,
+  9 and 12 follow the files,
+  as round 5's does.
+  There stay thirteen lines.
+  Round 8 is the exception this page already decided:
+  a byte test's site in a lifted library keeps its own line.
+- Each lifted package gets the two layout rules,
+  with allow lists of its own,
+  written by the round that lifts it.
+  A package can then empty its own lists,
+  and a rule of the project is enforced wherever its files stand.
+- The ledger of test waits given no bound,
+  and its guard,
+  stay one,
+  in the program,
+  and the guard reads the lifted packages' sources too.
+  A guard copied into five packages would be five copies of one reader;
+  the answer on controls that read source text already lets a control read a sibling package.
+  A line of the ledger follows its file when the file is lifted.
+- Round 11 also reads that each lifted file stands at the path its placement names inside its package,
+  as round 7 reads it for the program.
+  A lift that wrote its files elsewhere would otherwise leave the tree short of the plan with the command at exit 0.
+
+What this costs,
+stated:
+five more walks for five readings,
+and a line that stays not done for a package until its lists are written,
+which the lift's own round does.
+
+### A tree-wide rewrite of paths is not held for a file it pushes over the line budget
+
+Decided by the coordinating session at 2026-12-08T01:26:03-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The removal of re-exports outside index files merged as `2d5560e5eb` (2026-12-08T01:22:05-05:00),
+1,919 files,
+on the session's ruling over two holds of its merge owner.
+
+What the merge owner established by scripts of its own:
+nothing but paths changed
+(with `use` statements,
+comments,
+the visibility of `mod` lines and path prefixes taken out,
+the token streams of 1,893 of 1,915 Rust files are equal,
+and the 30 hunks left were read by eye:
+the formatter's re-wraps,
+the new check's registration and one quoted path);
+no published name was lost or gained;
+the whole library target passed on the rented machine;
+and the round's check was red on the code before it,
+with 525 statements in 228 files.
+
+- The first hold.
+  Five files crossed the budget of 300 code lines,
+  each only because rewritten paths wrap onto more lines:
+  `health/doctor_zfs_route/mod.rs` (301),
+  `health/doctor_zfs_route/route_checks.rs` (310),
+  `service/service_server_start_by_the_wrapper.rs` (301),
+  `worktree_clone_unmount/staging_calls.rs` (301) and `worktree_clone_unmount/staging_claim.rs` (303).
+  Round 2's line went from 15 files to 20.
+  The session did not send the round back.
+  The mend is a split of each file into siblings,
+  which is round 2's own work;
+  a second run would have kept every round that changes the crate's Rust waiting on it;
+  and the crossings will come again.
+  Measured on `main` before the merge,
+  with a count of code lines that equals the linter's on those five files and on the fifteen:
+  53 more files stand at 291 to 300 code lines and 59 at 281 to 290,
+  and the move of every folder and each lift write longer paths.
+- The rule from here.
+  A tree-wide rewrite of paths
+  (this removal,
+  the move of every folder,
+  a lift) is not held for a file that crosses the budget only because its paths grew.
+  Its merge message names each such file.
+  Round 2's closing brief runs after the last such rewrite and takes every file then over.
+  A file far over the budget,
+  in a folder with no child folders,
+  can be split sooner by a brief of its own.
+- The second hold.
+  Six files of the fuzz package beside the crate,
+  `package/git-policy/cli.fuzz/src`,
+  were in the diff.
+  They are in scope:
+  that package names the crate's paths and compiles only with them rewritten.
+- Six controls of the executable's test target were red on the rented machine and none is the round's.
+  Two are the kill sweeps,
+  whose read another round is mending.
+  Three `service_pruned` controls are red in kept logs of other rounds on trees whose two files equal `main`'s.
+  One control of a held commit fails in a whole run and passes alone.
+  A read-only round is writing briefs for the last four.
+
+### Round 6 after its first merge: what the command still counts, and what becomes of each kind
+
+Decided by the coordinating session at 2026-12-08T01:26:03-05:00,
+with the owner's veto open.
+
+The command that says whether the split is finished reads round 6 on `main` at `2d5560e5eb` as
+319 re-export lines in 138 files outside an index file,
+where it read 846 in 287.
+The round's brief searched for `pub use` at the first column of a library file,
+and its check reads the same,
+so three kinds were outside it.
+By the merge owner's count:
+
+- in the library,
+  260 re-exports by name written `pub(crate) use` or `pub(super) use`,
+  78 of them under `cfg(test)`;
+  three `pub(crate)` re-exports of every name of a module in the test support file,
+  and one `pub` one in `worktree_copying/worktree_copy_stage_claim_reaping.rs`;
+- in the executable's test target,
+  48 lines,
+  28 of them re-exports of every name of a module;
+- two statements the check excuses,
+  which re-export the names of a module written inside the same file that only another platform compiles;
+- five lines of text inside a test's fixture,
+  which are no statements.
+
+What becomes of each:
+
+- The re-exports written `pub(crate) use` and `pub(super) use` go the same way as the public ones,
+  and the count is not narrowed.
+  This page's section "Removal of the flat re-exports" gives the reason for the public ones,
+  "each is a hidden use the tree cannot show",
+  and a use that reaches a name through a `pub(crate) use` is hidden the same way.
+- The re-exports of every name of a module,
+  and those of the executable's test target,
+  go too,
+  for the same reason.
+- A re-export of the names of a module written inside the same file is not a re-export of another file's name:
+  the command reads it as the check does,
+  by a rule and not by a list of lines.
+- A line inside a text literal is not a statement,
+  and the command stops counting it.
+- The check widens with each kind,
+  red first.
+
+The first round's rewriting tool was not committed,
+and its scratch folder was cleared when the round ended.
+The session recovered the tool from the hourly snapshot of midnight;
+the next round starts from it and keeps it.
+A read-only round writes the briefs.
+
 ### Round 9's real size: the folder loop, and the group level the move must create
 
 Decided by the coordinating session at 2026-12-07T22:39:43-05:00,
@@ -7830,6 +8096,66 @@ Where round 9 stands is therefore:
 its briefs for the group data,
 the command and the link tool are written or queued,
 and its untangling is not sized until the command has printed the loops.
+
+### The untangling's first wave: one round on rows and twelve on loops, side by side
+
+Decided by the coordinating session at 2026-12-08T02:05:26-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The command that prints the loops merged as `b5cac9d983`,
+and a read-only round sized the untangling from its output on `main` at `9fcaf690cb`,
+after the removal of re-exports:
+12 loops between files,
+holding 103 release files,
+the largest of 47;
+one loop of 110 of the 126 target folders;
+and 123 pairs of folders that use each other,
+of which 81 are ended by a change of code and 42 by a placement row.
+Its report and its computed tables are in `package/git-policy/cli/doc/`,
+dated 2026-12-08.
+
+- The rows.
+  All the moves the command names were applied at once in its own graph and counted again until nothing more ended:
+  110 files change their target folder,
+  33 of the 42 row pairs end,
+  two pairs open that a change of code ends,
+  and 9 row pairs stand because four files are each wanted by two or three folders.
+  One round writes those rows.
+  It moves a file only where the file belongs in the receiving folder by what it does,
+  and lists every file it declines.
+- The loops.
+  Each of the 12 loops is cut at the fewest uses whose removal leaves no loop,
+  found by an exact search:
+  one use for seven of them,
+  at most four for any.
+  The largest loop,
+  47 files and 195 uses,
+  hangs on one use and names 44 of the 81 code pairs.
+  Each loop has a round of its own.
+- The order.
+  The read-only round had nine of the loop rounds run one after another,
+  because each changes a line of the list of published names
+  (`src/native/source_guard/items_nameable_from_outside_release.txt`).
+  The session took that chain out.
+  The list holds one line for each name and each round changes only its own lines,
+  which Git merges;
+  a round that meets a conflict there when it merges `main` keeps both sides' lines.
+  A round waits for another only where the two change the same source file,
+  which two pairs do.
+  So ten loop rounds and the round on rows start at once.
+- The round on rows runs before the two written briefs that change the same planning data
+  (the five files with no row,
+  and the source guards' target folder),
+  where the read-only round had it wait for them:
+  those two wait for rounds of the tool that moves folders,
+  and the rows are needed sooner,
+  because the move of every folder reads them.
+- What stands after this wave is read from the command again:
+  the pairs that named a loop read as ended by a row once the loop is cut,
+  and get their rows in a second round;
+  the four files wanted by several folders need a change of code;
+  and a loop of three or more folders in which no two use each other breaks no rule of the package and stays.
 
 ### Where each step stands today (2026-11-26)
 

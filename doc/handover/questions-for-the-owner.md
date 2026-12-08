@@ -279,6 +279,208 @@ The file's counts when it merged:
 12 entries of one folder
 and 128 target folders.
 
+### What the session decided on the split after midnight on 2026-12-08 (added 2026-12-08T01:26:03-05:00)
+
+Each is recorded with its measurements in `doc/planning/cli-git-source-layout-target-tree.md`,
+under the section named.
+
+- The lifts of the libraries do not wait for the move of every folder
+  (section "The lifts do not wait for the move of every folder").
+  The plan's order put them after it,
+  and no recorded failure stood behind that order;
+  a lifted file leaves the crate,
+  so moving it inside the crate first writes it twice.
+  The test-folders library is lifted first,
+  from the files where they stand.
+- The version-bump library is lifted beside the test-folders library and not after it
+  (section "The version-bump library is lifted beside the test-folders library").
+  None of its 31 files names a test helper,
+  so nothing of that library is needed for it.
+- The removal of re-exports,
+  the largest round of the split,
+  was merged over two holds of its reader
+  (section "A tree-wide rewrite of paths is not held for a file it pushes over the line budget").
+  Five files crossed the budget of 300 code lines because rewritten paths wrap onto more lines,
+  so round 2 went from 15 files to 20.
+  From here a tree-wide rewrite of paths is not held for such a crossing,
+  and round 2 is closed after the last such rewrite.
+- Round 6 is not done after that merge,
+  and the count is not narrowed
+  (section "Round 6 after its first merge:
+  what the command still counts,
+  and what becomes of each kind").
+  Re-exports written `pub(crate) use` and `pub(super) use`,
+  re-exports of every name of a module,
+  and those of the executable's test files go the same way as the public ones.
+- Two placements of test files
+  (section "Round 7:
+  two placements of test files the records named no place for"),
+  with the new folder name listed in the subsection on the names of the folders.
+- The untangling of the loops starts with thirteen rounds side by side
+  (section "The untangling's first wave:
+  one round on rows and twelve on loops,
+  side by side").
+  One round changes the target folder of up to 110 files so that 33 pairs of folders stop using each other,
+  and its list of moved and declined files comes to this page when it has merged.
+  Twelve rounds each cut one loop between files.
+  A chain that had nine of them run one after another over one shared list was taken out.
+- The `native` level of the crate's source tree goes with the third round of the tool that moves folders,
+  about five thousand renames,
+  and that merge is held until the split's command reads the tree without the level
+  (section "The `native` level leaves the tree with the tool's third round,
+  and its merge waits for the commands to read that").
+  On that round's branch the command read 494 files as having no placement.
+- What the split's command reads once a library has left the crate
+  (section "What the split's command reads once a library has left the crate").
+  As built the command could not reach exit 0 after the lifts,
+  and four briefs mend that.
+  Beyond them:
+  each line that counts a kind of defect reads the lifted packages too;
+  each lifted package gets the two layout rules with allow lists of its own;
+  the one ledger of unbounded test waits stays in the program and reads the packages;
+  and round 11 also reads that each lifted file stands at the path its placement names.
+- One line of a commit message,
+  which quotes a Rust path that the branch scan reads as a network address,
+  was excused by name so that the command printing the loops could merge;
+  a commit message on a pushed branch cannot be changed.
+
+### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
+
+Each target folder of `package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json` now holds one sentence of what it holds,
+under the key `what_it_holds`
+(merged as `46c57ec143`).
+The tool that moves the folders will open each new folder's index file with that sentence.
+Of 128 sentences,
+111 were copied word for word from the plan,
+14 were written where the plan held none,
+and 3 were mended because they no longer said what the folder's files do.
+The merge owner read the top docs of three files of each of the seventeen folders and found each sentence true of them.
+These are the seventeen,
+for the owner to keep or change.
+
+The fourteen written:
+
+- `cli/finishing_what_an_earlier_commit_service_left_open`:
+  Finishes,
+  when a person asks,
+  the commits an earlier release's background commit program accepted and did not save,
+  once a look at the machine's processes and folders finds none of that program still running.
+- `cli/moving_kept_files_to_the_new_names`:
+  Brings the files and folders this program keeps in a repository's hidden `.git` folder from an earlier release's names to the current ones,
+  keeps both when both exist,
+  and drops the record one unreleased release left.
+- `cli/names_this_release_and_the_one_before`:
+  The names this release and the release before it answer to,
+  which of two release numbers is newer,
+  and the adding of an earlier release's log lines into the current log.
+- `cli/telling_whether_an_earlier_commit_service_still_runs`:
+  Reads one process's command line,
+  up to the longest line a program can carry,
+  and describes a running program that may be an earlier release's background commit program,
+  so a command holds back rather than saving one commit twice.
+- `cli/the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record`:
+  The two typed commands that undo a worktree copy's removal and settle its record:
+  their words,
+  the caller's mistakes they refuse,
+  the folder and the pool of instantly copied folders they read,
+  and what each prints and exits with.
+- `cli/the_facts_of_this_machine_the_zfs_route_report_reads`:
+  Reads,
+  once,
+  every fact of this machine that the doctor command's ZFS report checks:
+  the disk device and its driver,
+  the pool of instantly copied folders,
+  the folders mounted from it,
+  the store of the route's identities,
+  and the records the route keeps.
+- `cli/the_fixtures_and_controls_a_test_of_the_built_program_uses`:
+  The fixtures and process guards a test of the built program uses:
+  disposable repositories,
+  a copied program,
+  a guard that ends a command which stops making progress,
+  a stand-in for the per-person service manager that starts background programs,
+  and the fixtures for tests that run inside a throwaway machine.
+- `cli/the_real_git_and_the_stand_ins_a_control_starts`:
+  The real Git a control starts,
+  the stand-in that writes one line per start and then runs the real Git,
+  and the fixture repositories,
+  servers and programs a control needs.
+- `dependent-version-bump-check/planning_version_bumps_of_dependents`:
+  Plans the version bump of every published package that depends on a package whose version changed,
+  and keeps the exact text of each package file before and after.
+- `disposable-test-folders/folders_child_processes_and_sinks_a_test_throws_away`:
+  The folders,
+  helper processes and output streams a test throws away when it ends,
+  and the guards that keep one of them from outliving the test that made it.
+- `fix-packages-after-copying-a-folder/repairing_installed_packages`:
+  Repairs the packages and tools installed in a copied folder,
+  without a network,
+  so they work at its new place,
+  and prints each command it runs.
+- `parallel-work-within-a-budget/running_independent_jobs_side_by_side`:
+  Runs independent jobs side by side,
+  no more than a set number at once,
+  and keeps one job's failure from ending the others.
+- `safe-file-saving/saving_files_so_a_crash_leaves_no_half_file`:
+  Saves a file under a new name first,
+  so a crash leaves the old file or the new one and never half of either,
+  with folders only the account may read,
+  syncing to disk,
+  and the reasons a save failed.
+- `talking-to-the-systemd-user-manager/talking_to_the_systemd_user_manager`:
+  Talks to the per-person service manager that starts and stops background programs,
+  over the channel those programs use to call each other,
+  naming the calls it makes and the errors it answers with.
+
+One of the fourteen was mended by the session after the merge,
+at 2026-12-08T01:47:29-05:00,
+on the merge owner's correction:
+the sentence of `cli/the_fixtures_and_controls_a_test_of_the_built_program_uses` named a stand-in for the background commit program,
+and the files placed in that folder hold a stand-in for the per-person service manager
+(`binary_fault_run_a_stand_in_for_the_manager.rs`),
+while the fixture starts the real commit service.
+The sentence stands above as mended.
+
+The three mended,
+each with the sentence it replaced:
+
+- `cli/the_settings_file_cli_git_config_jsonc`:
+  Finds,
+  reads and checks `monochromatic-git-policy-cli.config.jsonc`,
+  and names the earlier `cli-git.config.jsonc` for a person to move over,
+  never reading it.
+  It replaced this sentence,
+  because the program now reads the newer file name and only reports the earlier one:
+  Finds,
+  reads and checks `cli-git.config.jsonc`.
+- `cli/settling_the_records_of_a_zfs_clone`:
+  The settling command a state names,
+  which removes a worktree copy's record once a person confirms,
+  with two values the record supplies,
+  that the copy is gone.
+  It replaced this sentence,
+  because the release now has the command:
+  The settling command a state names and this release does not have yet.
+- `text-time-and-log-line-formats/lines_printed_for_the_person`:
+  Debug and warning lines written on standard error without making the writer wait for the reader,
+  and how many older copies of a log are kept.
+  It replaced this sentence,
+  because the quoting of text for a shell command now goes to another folder by a decided row:
+  Debug and warning lines on standard error,
+  and quoting text for a shell command.
+
+Words in these sentences that a person who knows only `git commit` and `git push` would not know,
+and that the sentence does not explain:
+worktree,
+ZFS,
+the doctor command,
+standard error,
+fixture,
+control and record.
+The 111 copied sentences use more such words.
+No round is opened for that;
+it is for the owner to say whether the sentences are glossed.
+
 ## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
 
 This is a choice the coordinating session made itself,

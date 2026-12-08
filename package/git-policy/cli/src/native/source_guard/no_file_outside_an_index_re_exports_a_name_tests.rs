@@ -28,10 +28,10 @@
 //!  `binary/binary_support_fixture_directories.rs` line 260 and
 //!  `binary/binary_support_fixture_service.rs` line 375),
 //!  which no `lib.rs` root reaches,
-//!  and the two library glob re-exports
-//!  (`landing/service_work.rs` line 46 and
-//!  `worktree_copying/worktree_copy_stage_claim_reaping.rs` line 66),
-//!  which re-export every name of a module and are not a name-by-name statement.
+//!  and the one library glob re-export
+//!  (`worktree_copying/worktree_copy_stage_claim_reaping.rs` line 67),
+//!  which re-exports every name of a module and is not a name-by-name statement;
+//!  the round that wrote this check deleted the other one, in `landing/service_work.rs`.
 //!  A file is an index file when it is the library root `lib.rs` or is named `mod.rs`;
 //!  the root re-exports nothing and a folder's `mod.rs` is how the folder is entered.
 //!
