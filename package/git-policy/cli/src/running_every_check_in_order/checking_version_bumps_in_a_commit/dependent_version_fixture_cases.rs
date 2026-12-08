@@ -19,7 +19,7 @@ use crate::dependent_version::dependent_version_content::{
     TrackedMode,
 };
 /// The fixture reader.
-use crate::dependent_version::dependent_version_fixture_json::{
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_fixture_json::{
     array,
     elements,
     field,
@@ -34,7 +34,7 @@ use crate::dependent_version::dependent_version_fixture_json::{
 };
 /// The canonical renderings of failures,
 /// plans and findings.
-use crate::dependent_version::dependent_version_fixture_output::{
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_fixture_output::{
     failed,
     plan_output,
     policy_output,

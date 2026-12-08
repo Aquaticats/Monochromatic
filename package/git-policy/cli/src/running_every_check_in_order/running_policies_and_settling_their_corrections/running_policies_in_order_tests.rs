@@ -217,7 +217,7 @@ fn a_read_that_was_ended_carries_its_own_hint() {
     );
     // The code's own hint still speaks of what it answers, and it says nothing about a stopped read.
     let generic: &str =
-        crate::config::invocation_config::engine_failure_hint("content-unavailable")
+        crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::engine_failure_hint("content-unavailable")
             .expect("a hint for content-unavailable");
     assert!(generic.contains("shallow history"), "{generic}");
     assert!(

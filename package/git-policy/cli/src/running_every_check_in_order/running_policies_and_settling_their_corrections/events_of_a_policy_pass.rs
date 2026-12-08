@@ -20,17 +20,15 @@
 //! ```
 
 /// The hint of one engine-failure code,
-///  and the field a line carries a hint in.
-use crate::config::invocation_config::{
-    engine_failure_hint,
-    push_hint_field,
-};
-/// Import JSON string escaping,
+///  the field a line carries a hint in,
+///  JSON string escaping,
 ///  the failure-code spellings and the schema version.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
     SCHEMA_VERSION,
     engine_failure_code_name,
+    engine_failure_hint,
     json_string,
+    push_hint_field,
 };
 /// The hints that follow a warning and a stopped commit.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::{
