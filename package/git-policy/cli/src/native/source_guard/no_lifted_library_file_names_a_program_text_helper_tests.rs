@@ -483,22 +483,28 @@ fn read_decided_rows(crate_folder: &Path) -> Result<BTreeMap<String, String>, St
 /// Why:
 ///  The target folder and the new file name are the mover's business;
 ///  the library is the one fact this guard asks of a row.
+///  A row is a list of three texts,
+///  `[crate, target folder, file name]`,
+///  which is the shape `doc/planning/cli-git-source-layout-groups.json` writes,
+///  so the library is its first entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const libraries = new Map(Object.entries(placements).map(([module, row]) => [module, row.crate]));
+/// const libraries = new Map(Object.entries(placements).map(([module, row]) => [module, row[0]]));
 /// ```
 fn library_of_each_row(rows: &Map<String, Value>) -> Result<BTreeMap<String, String>, String> {
     let mut libraries: BTreeMap<String, String> = BTreeMap::new();
     for (module, row) in rows {
-        // The row's own object, or the reason a row is not one.
-        let row_map: &Map<String, Value> = row.as_object().ok_or_else(|| {
-            return format!("the planning data's row of {module} is not an object");
+        // The row's own list of three texts, or the reason a row is not one.
+        let row_list: &Vec<Value> = row.as_array().ok_or_else(|| {
+            return format!("the planning data's row of {module} is not a list");
         })?;
-        libraries.insert(
-            module.clone(),
-            text_of(row_map, "crate", THE_PLANNING_DATA)?.to_owned(),
-        );
+        // The library the row's first entry names, which is the crate or `cli` for the program.
+        let library: &str = row_list
+            .first()
+            .ok_or_else(|| return format!("the planning data's row of {module} is empty"))
+            .and_then(|entry| return text_of_value(entry, THE_PLANNING_DATA))?;
+        libraries.insert(module.clone(), library.to_owned());
     }
     return Ok(libraries);
 }
@@ -787,7 +793,7 @@ fn the_four_readers_this_round_cleared_are_still_placed_in_the_library() {
 /// and the same line reads as nothing when the plan places the file in the program.
 #[test]
 fn a_planted_name_is_a_finding_only_where_the_plan_places_the_file_in_a_lifted_library() {
-    let planning: &str = r#"{"after_the_reformat":{"placements":{"a_placed_module":{"crate":"starting-and-watching-programs","folder":"reading","file":"a_placed_module"},"a_program_module":{"crate":"cli","folder":"the_lock","file":"a_program_module"}},"folder_placement":{}}}"#;
+    let planning: &str = r#"{"after_the_reformat":{"placements":{"a_placed_module":["starting-and-watching-programs","reading","a_placed_module"],"a_program_module":["cli","the_lock","a_program_module"]},"folder_placement":{}}}"#;
     let lifted: &str =
         r#"{"lifted, in the order of the lifts":["starting-and-watching-programs"]}"#;
     let crate_folder: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
