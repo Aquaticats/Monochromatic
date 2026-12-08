@@ -40,6 +40,7 @@ import {
   PATH_UNIT_NAME,
   SERVICE_UNIT_NAME,
 } from './the-pi-plugins-rebuild-unit.ts';
+import { theLingeringAnswerOf, } from './when-the-manager-next-reads-its-unit-files.ts';
 
 //region What each step is given
 
@@ -172,9 +173,10 @@ export async function installTheUnits({
     );
   },),);
   /**
-   What a failure at any of the steps below leaves standing.
+   What a failure before the manager is asked to change anything leaves standing: the files are written, and no unit of the account was
+   started or stopped, so the watch is the one this install found.
    */
-  const state = `the units are written in ${unitDirectory} and ${PATH_UNIT_NAME} is not enabled`;
+  const state = `the units are written in ${unitDirectory} and no unit was started or stopped`;
   /**
    Whether the manager found the two units usable.
    */
@@ -226,6 +228,12 @@ export async function installTheUnits({
   // command can do is give the person back the watch it stopped: the start runs the words the manager holds, and the report says in one
   // sentence which words those are and when the files are read, so the machine is never worse than this install found it.
   if (stillHeldLines.length > 0) {
+    // The question of whether the account lingers is asked before the watch is started again, so that the start stays the last thing
+    // this step asks the manager for: a machine a person leaves has the watch running.
+    /**
+     Whether the account lingers, which is what decides whether a login reads the files again or only a boot does.
+     */
+    const lingering = await theLingeringAnswerOf({ run, },);
     if ((await runOrExplain({
       program: 'systemctl',
       words: [
@@ -242,11 +250,20 @@ export async function installTheUnits({
     },)).status !== 0) {
       return 1;
     }
-    report(theWatchRunsWithTheOlderWords({ heldLines: stillHeldLines, },),);
+    report(
+      theWatchRunsWithTheOlderWords({
+        heldLines: stillHeldLines,
+        lingering,
+      },),
+    );
     return 1;
   }
-  // The enable writes the symlink a login reads, which a new manager reads with every other unit file, and starts the path unit for
-  // this session; `--no-reload` is what keeps it from reloading the manager to hear about the symlink it just wrote.
+  // The enable writes the symlink a new manager reads with every other unit file, and starts the path unit for this session; `--no-reload`
+  // is what keeps it from reloading the manager to hear about the symlink it just wrote.
+  //
+  // The watch is stopped here in every case: the manager either held no unit at all, which no running watch is, or it was stopped and
+  // the wait saw it go. So a refusal of this one command leaves a machine with a stopped watch, and the line says what stands and the
+  // one command that starts it again, whether the enable or its `--now` was what the manager refused.
   if ((await runOrExplain({
     program: 'systemctl',
     words: [
@@ -258,7 +275,8 @@ export async function installTheUnits({
       PATH_UNIT_NAME,
     ],
     step: `the enable of ${PATH_UNIT_NAME}`,
-    state,
+    state: `the units are written in ${unitDirectory} and ${PATH_UNIT_NAME} is stopped, so no move of main starts a rebuild until`
+      + ` you start it with \`systemctl --user start ${PATH_UNIT_NAME}\``,
     run,
     report,
   },)).status !== 0) {
