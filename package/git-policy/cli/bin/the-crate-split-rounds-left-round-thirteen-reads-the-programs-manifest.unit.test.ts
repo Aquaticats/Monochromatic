@@ -597,6 +597,32 @@ const TAKEN_SHAPES: readonly DependencyShape[] = [
     said: 'a quoted key, `"sysinfo" = "0.30"`',
     tables: '[dependencies]\nserde_json = "1"\n"sysinfo" = "0.30"\n',
   },
+  {
+    said: "a bare key under a target's `[target.'cfg(unix)'.dev-dependencies]`",
+    tables: "[dependencies]\nserde_json = \"1\"\n\n[target.'cfg(unix)'.dev-dependencies]\nsysinfo = \"0.30\"\n",
+  },
+  {
+    said: "a bare key under a target's `[target.'cfg(unix)'.build-dependencies]`",
+    tables: "[dependencies]\nserde_json = \"1\"\n\n[target.'cfg(unix)'.build-dependencies]\nsysinfo = \"0.30\"\n",
+  },
+  {
+    said: "a table of its own under a target's `[target.'cfg(unix)'.dev-dependencies]`, "
+      + "`[target.'cfg(unix)'.dev-dependencies.sysinfo]`",
+    tables: "[dependencies]\nserde_json = \"1\"\n\n[target.'cfg(unix)'.dev-dependencies.sysinfo]\nversion = \"0.30\"\n",
+  },
+  {
+    said: "a table of its own under a target's `[target.'cfg(unix)'.build-dependencies]`, "
+      + "`[target.'cfg(unix)'.build-dependencies.sysinfo]`",
+    tables: "[dependencies]\nserde_json = \"1\"\n\n[target.'cfg(unix)'.build-dependencies.sysinfo]\nversion = \"0.30\"\n",
+  },
+  {
+    said: "a dotted key under a target's `[target.'cfg(unix)'.dev-dependencies]`",
+    tables: "[dependencies]\nserde_json = \"1\"\n\n[target.'cfg(unix)'.dev-dependencies]\nsysinfo.workspace = true\n",
+  },
+  {
+    said: "a quoted key under a target's `[target.'cfg(unix)'.build-dependencies]`",
+    tables: "[dependencies]\nserde_json = \"1\"\n\n[target.'cfg(unix)'.build-dependencies]\n\"sysinfo\" = \"0.30\"\n",
+  },
 ];
 
 /**
