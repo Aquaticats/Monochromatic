@@ -23081,8 +23081,10 @@ It uses:
   and what it writes is an unreferenced loose object until the service moves the branch to a commit that names it.
   A `git gc --prune=now` between preparation and landing can remove such an object:
   the service then answers that the content is unavailable,
-  the wrapper prepares once more,
-  and a second loss ends the commit with a plain message that says what happened.
+  and the commit ends with a plain message that says what happened and what to do.
+  The wrapper does not prepare the commit again:
+  the bytes the command captured are what is gone,
+  and reading the worktree again would commit whatever it holds by then.
 
 #### What names a commit between its objects and its branch
 
@@ -23222,12 +23224,9 @@ written 2026-11-04):
   and
   for a commit Git built the objects it adds to the branch);
   a missing one answers that the content is unavailable,
-  the
-  wrapper prepares the commit once more,
-  and a second loss ends the commit with a
-  plain message.
-  An object removed after that
-  look and before the branch moves is not prevented.
+  and the commit ends with a plain message;
+  the wrapper does not prepare the commit again.
+  An object removed after that look and before the branch moves is not prevented.
   The reference
   `refs/worktree/cli-git-service/<batch>` that the import creates
   is a reachability root for any collector that reads references after it exists;
