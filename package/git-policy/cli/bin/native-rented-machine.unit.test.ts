@@ -1471,9 +1471,14 @@ await describe({
             expect(run.stderr,).toContain(
               `ending '${LISTED_MACHINE}' failed and said: the guest recipe's destroy step exited 1`,
             );
-            expect(run.stderr,).toContain(`end it with: mvm --backend ovh destroy ${LISTED_MACHINE}`,);
-            // The listing read again named none, and the call never says the prefix is clear: a step it ran failed.
-            expect(run.stderr,).not.toContain(`nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing`,);
+            // The failure line gives no command of its own: the listing read after the steps says which machines stand and
+            // prints the one line a round acts on, so a machine the listing no longer names is never given an end command.
+            expect(run.stderr,).toContain(
+              'the listing it reads after them says which machines of the prefix stand and the command that ends each',
+            );
+            expect(run.stderr,).not.toContain(`end it with: mvm --backend ovh destroy ${LISTED_MACHINE}`,);
+            // The listing read again named none, so the last line says the machine whose step failed is gone.
+            expect(run.stderr,).toContain(`nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing`,);
           },
         }),
         it({
