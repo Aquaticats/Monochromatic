@@ -7095,9 +7095,11 @@ What the session decided:
   It refuses a file that has no placement.
   After each folder's commit the crate's check passes,
   the source guards pass,
-  and the layout allow-list has not grown.
-- An allow-list line whose key changed only because the move renamed its folder is the same finding,
-  not a new one.
+  and the layout allow-list holds no use the tree did not hold before the move
+  (section "What the layout allow-list takes when a folder is split",
+  which replaced this bullet's first wording,
+  "has not grown",
+  on the day it was written).
 - The mover is built at once and applied after the removal of the re-exports outside index files has merged
   and the wrapper rounds then running have merged,
   since it rewrites the same `use` lines they do.
@@ -7124,6 +7126,55 @@ on the questions the measuring round left:
   the test helpers become a separate library,
   the libraries live under `package/<job>/core-rust`,
   and their names are kept and exempted.
+
+### What the layout allow-list takes when a folder is split
+
+Decided by the coordinating session at 2026-12-07T20:28:39-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+It reads the owner's "Everything now,
+untangle over time."
+(`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`) for a case that record did not meet.
+
+What was measured:
+
+- The round that moved `policy/` by hand applied the whole move and measured it before it kept anything.
+  95 files went into six target folders,
+  and 659 `crate::policy::` paths were rewritten in 241 files.
+- The folder rule's allow-list went from 952 lines to 982:
+  70 lines deleted and 100 written.
+  A loop between `commit` and the new folders became visible as well,
+  and recording all of its 26 edges needs 18 more lines.
+- The round reverted the move,
+  because a round may only shrink that list,
+  and asked whether the list takes the lines.
+  Its page is `doc/planning/cli-git-source-layout-step-7-the-policy-folder-split-grows-the-allow-list.md`,
+  on its branch until that branch merges.
+
+Why the count grows though no code changed:
+a line of the list is keyed by a pair of folders.
+When one source folder becomes several target folders,
+a use that one line recorded is recorded once for each new folder that makes it,
+and a use between two files of the old folder,
+which the rule never saw,
+becomes a use between two folders.
+No file uses anything it did not use before.
+
+What the session decided:
+
+- The list takes every line a move writes for a use that stood in the tree before the move.
+  The proof is by file:
+  for each line a move adds,
+  the files that make that use,
+  and the same use in the tree before the move.
+- A use the tree did not hold before the move is refused as before.
+  For code the list still only shrinks.
+- A loop between target folders that a move makes visible is recorded with every one of its edges.
+  Breaking it is the work of the rounds after the move,
+  which is what "untangle over time" says.
+- The two test helpers of `policy/` go with the policy engine's folder,
+  as their decided rows say,
+  until step 9 makes the test-folders library.
 
 ### Where each step stands today (2026-11-26)
 
