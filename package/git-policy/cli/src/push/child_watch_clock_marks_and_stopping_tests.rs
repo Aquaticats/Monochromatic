@@ -7,13 +7,19 @@
 //!  so a stop over a child that had already ended must answer at once
 //!  and must collect it,
 //!  and the value a caller handed in must run once and only once.
-//! What this file does NOT show, and why:
+//! What this file does NOT show,
+//! and why:
+//!
 //!  that the stop's signal goes through the descriptor taken while the child was this process's own unreaped one
 //!  rather than to a number read at stopping time.
 //!  A control cannot make the kernel give a collected child's number to another process while the test holds that child
-//!  unreaped, which is the very fact the descriptor rests on,
+//!  unreaped,
+//! which is the very fact the descriptor rests on,
+//!
 //!  so the claim is the one `child_watch_signalling_only_the_child_that_was_started` states and controls
-//!  (a pin taken at a start over a live process, and a pin whose process has gone),
+//!  (a pin taken at a start over a live process,
+//! and a pin whose process has gone),
+//!
 //!  and this file's own assertions are the ones its name and its doc make.
 //!
 //! In TS you'd write (pseudocode):
@@ -101,7 +107,9 @@ fn is_gone(number: i32) -> bool {
 ///  so a stop that waited it out over a child that had already ended would hold a commit for that long for nothing.
 ///  The bystander is a long-running child of this control,
 ///  so a signal the stop sent beyond the child it owns would end a process of the run the stop never started.
-///  A value that did not run, or ran twice, is what the counter would show.
+///  A value that did not run,
+/// or ran twice,
+/// is what the counter would show.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

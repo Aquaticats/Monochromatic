@@ -6,7 +6,9 @@
 //!  The wait that owns a child no longer asks that rule,
 //!  so the one place that still does is this file,
 //!  and a control here is what shows the figure the wait is given is the rule's and not a number of this round's.
-//!  It also states the other half of the duty: a commit whose step may open an editor runs under no ceiling,
+//!  It also states the other half of the duty:
+//! a commit whose step may open an editor runs under no ceiling,
+//!
 //!  and a step that leaves nothing behind hands no after-stop value.
 //!
 //! In TS you'd write (pseudocode):
@@ -15,14 +17,16 @@
 //! ```
 
 use super::*;
-/// The cadence a notice is given, which a control states long enough that no line comes due.
+/// The cadence a notice is given,
+/// which a control states long enough that no line comes due.
 use crate::push::wait_progress::Cadence;
 
 /// What:
 ///  A notice for a commit step,
 ///  built the way the production path builds one and watched by nothing the control reads.
 ///  `Buffer` is not used here:
-///  the sink is the standard library's own, which keeps no line.
+///  the sink is the standard library's own,
+/// which keeps no line.
 /// Why:
 ///  The duty is built from a notice,
 ///  and what the control asks of it is its bounds alone,
@@ -148,7 +152,8 @@ fn the_duty_hands_the_rule_s_figure_and_no_after_stop_value() {
 ///  and the duty still names the step's number.
 /// Why:
 ///  A bound on a step a person types into would end what they typed,
-///  and the duty is the one value the wait reads, so its other half must not become one.
+///  and the duty is the one value the wait reads,
+/// so its other half must not become one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

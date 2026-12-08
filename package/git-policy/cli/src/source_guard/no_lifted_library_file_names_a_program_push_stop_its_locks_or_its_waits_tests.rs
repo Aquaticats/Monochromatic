@@ -46,7 +46,9 @@
 //!  are the plan's to name or the owner's to decide,
 //!  as round six's page says
 //!  (`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`,
-//!  "The repair's program folder, 9 uses");
+//!  "The repair's program folder,
+//! 9 uses");
+//!
 //!  the files they stand in are named in the round's report.
 //!  A round closes the uses of the library its brief names.
 //!  A file none of those rules places is outside this guard,

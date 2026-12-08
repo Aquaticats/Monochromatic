@@ -132,8 +132,8 @@ fn a_child_left_behind_is_collected_by_a_later_round() {
 ///
 ///  The leader `exec`s a `sleep` of its own rather than waiting for the helper,
 ///  so the helper's death does not end the leader:
-///  a leader that waited for a killed helper would exit with it, and a stop that never killed anything would look
-///  like one that did.
+///  a leader that waited for a killed helper would exit with it,
+/// and a stop that never killed anything would look like one that did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,7 +180,9 @@ fn is_gone(number: i32) -> bool {
 ///  both are given the grace,
 ///  both are killed,
 ///  and both are gone when the stop answers,
-///  which the control asks once, at the answer, with no settle of its own.
+///  which the control asks once,
+/// at the answer,
+/// with no settle of its own.
 ///  The spend is therefore at least the grace (nothing ended on the request) and under three of them.
 ///  The arms alternate inside one control,
 ///  so a host that is busier for one of them is the control's own measured difference

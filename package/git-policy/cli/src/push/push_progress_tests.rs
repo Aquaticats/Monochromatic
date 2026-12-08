@@ -54,11 +54,13 @@ use std::process::{
 ///  so the figure is any value a control states itself.
 ///  `Duration` is the crate's span type (siblings:
 ///  a count of milliseconds as `u64`,
-///  and `Instant`, a moment rather than a span).
+///  and `Instant`,
+/// a moment rather than a span).
 /// Why:
 ///  The figure the release uses belongs to the program's settings,
 ///  and a test of the library has none to read:
-///  the library's clock takes the window from its caller, so a control passes its own and asserts the windows it means.
+///  the library's clock takes the window from its caller,
+/// so a control passes its own and asserts the windows it means.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

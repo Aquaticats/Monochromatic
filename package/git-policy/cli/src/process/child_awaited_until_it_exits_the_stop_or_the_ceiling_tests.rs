@@ -921,7 +921,8 @@ fn a_step_the_kernel_holds_whose_look_failed_is_waited_for() {
 ///  and the kernel's answer about it is the control's own,
 ///  because no run on this host can put a process into an uninterruptible disk wait.
 ///  That the program's own caller hands the rule's figure is a control beside
-///  `commit/commit_preparation_ceiling_duty.rs`, where the caller builds the pair.
+///  `commit/commit_preparation_ceiling_duty.rs`,
+/// where the caller builds the pair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

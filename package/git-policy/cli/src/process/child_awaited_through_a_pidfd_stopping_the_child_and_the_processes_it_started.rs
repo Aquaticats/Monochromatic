@@ -1,15 +1,18 @@
 //! What:
 //!  The library's own stop of a child its caller owns:
-//!  the whole tree the child started, ended the way a watched wait ends one,
+//!  the whole tree the child started,
+//! ended the way a watched wait ends one,
+//!
 //!  and what the caller asked to run once both are gone.
 //! Why:
 //!  A wait that owns a child is the one path that can end it without a number a reuse can reach,
 //!  and it needs no lock ledger of its own:
-//!  the child it stops is a step of the program's own, and what that step leaves is the caller's to know.
+//!  the child it stops is a step of the program's own,
+//! and what that step leaves is the caller's to know.
 //!  So the library ends the child from its own pieces and the caller's value says what to run once it is gone,
 //!  which is what keeps a library's wait from naming the program's stop and the program's lock folder.
-//!  It stands beside the value that owns the child (`child_awaited_through_a_pidfd`), and not in
-//!  `push/child_watch_clock_marks_and_stopping.rs` where it began:
+//!  It stands beside the value that owns the child (`child_awaited_through_a_pidfd`),
+//! and not in `push/child_watch_clock_marks_and_stopping.rs` where it began:
 //!  a stop that takes that value makes the watcher's file use the file of the value,
 //!  and the file of the value already names the watcher's file for its grace,
 //!  which is a loop between two files that `rust/file-order-in-folder` refuses
