@@ -39,6 +39,9 @@ const KEPT_SECTIONS: readonly string[] = [
 /**
  Whether one line of a manifest names one of the libraries as a dependency.
 
+The reading is exported because rounds 10 and 11 ask the same question of the program's manifest, and one definition of
+what a dependency line is keeps their lines and this one from disagreeing about it.
+
  @param line - the line to read
 
  @param libraries - the library job names the plan gives
@@ -50,7 +53,7 @@ const KEPT_SECTIONS: readonly string[] = [
  const depended = dependencyOn({ line: 'monochromatic-safe-file-saving = "=0.1.0"', libraries: ['safe-file-saving'] });
  ```
  */
-function dependencyOn({
+export function dependencyOn({
   line,
   libraries,
 }: {
