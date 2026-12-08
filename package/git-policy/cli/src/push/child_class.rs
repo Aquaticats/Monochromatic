@@ -35,10 +35,10 @@
 //! const limit = QUERY_SUBCOMMANDS.includes(subcommandOf(args)) ? QUERY_LIMIT_MS : BULK_LIMIT_MS;
 //! ```
 
-/// The name of the subcommand a request runs.
-use crate::command::command_options::subcommand_of;
 /// Positive-seconds parsing shared with the lock wait limits.
 use crate::push::push_deadline_and_patience_settings::positive_seconds;
+/// The name of the subcommand a request runs.
+use crate::transaction::transaction_git_step_words::subcommand_of;
 /// Operating-system text of the arguments and of the environment value.
 use std::ffi::{
     OsStr,

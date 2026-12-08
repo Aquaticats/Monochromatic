@@ -23,7 +23,6 @@
 //! if (!workersSetAnywhere(args, env, configSnapshot)) args.splice(subcommandIndex, 0, '-c', 'checkout.workers=0');
 //! ```
 
-use crate::command::command_options::subcommand_of;
 use crate::config::config_snapshot::{
     ConfigSnapshot,
     read_config_snapshot,
@@ -34,6 +33,7 @@ use crate::invocation::global_arguments::{
     global_layout,
 };
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git_step_words::subcommand_of;
 use std::ffi::{
     OsStr,
     OsString,

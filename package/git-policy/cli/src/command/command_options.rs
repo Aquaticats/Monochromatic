@@ -82,36 +82,6 @@ fn wrapper_flag_index(
 }
 
 /// What:
-///  The subcommand a request runs and where it sits among the arguments,
-///  past the global options (`-c <pair>`,
-/// `-C <directory>` and the `--option` forms).
-/// Why:
-///   The rerun allow-list is decided by the subcommand and,
-/// for a few,
-/// by its options.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const index = args.findIndex(...); // first token that is not a global option or its value
-/// ```
-pub(crate) fn subcommand_of(arguments: &[OsString]) -> Option<(usize, String)> {
-    let mut index: usize = 0;
-    while index < arguments.len() {
-        let text: String = arguments[index].to_string_lossy().into_owned();
-        if text == "-c" || text == "-C" {
-            index += 2;
-            continue;
-        }
-        if text.starts_with('-') {
-            index += 1;
-            continue;
-        }
-        return Some((index, text));
-    }
-    return None;
-}
-
-/// What:
 ///  Tokenize one region in a single forward pass (`parse_options_step`,
 ///       parse-options.c:995-1169).
 ///  `Result<A, B>` is "either success `A` or failure `B`".
