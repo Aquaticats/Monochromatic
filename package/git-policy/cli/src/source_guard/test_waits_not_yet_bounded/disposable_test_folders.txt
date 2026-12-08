@@ -1,0 +1,15 @@
+# The child waits of the test-folders package that are given no bound yet.
+# The guard reads every such package whose manifest stands at package/<job>/core-rust/Cargo.toml,
+# so a site of a lifted package is one line here, with its path from the repository top level.
+#
+# One line per site, four fields cut at the `|`: the file path from the top level, the function the
+# wait stands in, the call that waits, and why the site is not moved onto a bounded helper yet.
+# A line that begins with `#`, and a blank line, is a note.
+package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/a_child_that_reports_itself.rs | passed_after_being_told | .wait( | a fixture builder of this package waits on its child with no bound of its own; the round that widens the helper moves the site onto `wait_within`
+package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/a_writer_a_nested_namespace_gives_its_number.rs | drop | .wait( | a fixture builder of this package waits on its child with no bound of its own; the round that widens the helper moves the site onto `wait_within`
+package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/child_ended_with_its_whole_group.rs | end_with_its_group | .wait( | a fixture builder of this package waits on its child with no bound of its own; the round that widens the helper moves the site onto `wait_within`
+package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/child_test_process.rs | finished | .wait( | a fixture builder of this package waits on its child with no bound of its own; the round that widens the helper moves the site onto `wait_within`
+package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/root_namespace_test_support.rs | this_host_makes_user_namespaces | .output( | a fixture builder of this package waits on its child with no bound of its own; the round that widens the helper moves the site onto `wait_within`
+package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/run_progress_tests.rs | the_started_process_verdict | .wait( | a fixture builder of this package waits on its child with no bound of its own; the round that widens the helper moves the site onto `wait_within`
+package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/run_progress_tests.rs | child_that_leaves_a_pipe_holder | .status( | a fixture builder of this package waits on its child with no bound of its own; the round that widens the helper moves the site onto `wait_within`
+package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/strace_the_controls_run_under.rs | runnable_strace | .output( | a fixture builder of this package waits on its child with no bound of its own; the round that widens the helper moves the site onto `wait_within`
