@@ -2420,7 +2420,7 @@ await describe({
           withOwnWorkStillRunning: true,
           withANoteFromAnEarlierWake: true,
           // The reader's p4: the process began under the launcher before this one, so this launch's own clock stands after it.
-          theProcessStartedBeforeThisLaunch: true,
+          theClockTheProcessStartedOn: THE_CLOCK_THE_PROCESS_STARTED_ON,
           // The wake's record carries the first launcher's own run start, which stands before the process: one run, one clock.
           theRecordNamesThisRunStart: true,
           summaryNamesASession: true,
