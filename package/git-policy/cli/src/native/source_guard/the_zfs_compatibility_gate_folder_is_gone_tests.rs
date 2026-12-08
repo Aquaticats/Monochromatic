@@ -5,7 +5,7 @@
 //!  Step 7 of the source-layout move renames one source folder at a time
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
 //!  "Where each folder goes"),
-//!  and the round that renamed `zfs_compatibility_gate` to `the_zfs_kernel_gate`
+//!  and the round that renamed the gate's folder to `the_zfs_kernel_gate`
 //!  deleted five `missing-link` lines,
 //!  each of them tolerating one folder that used the gate without a `uses/` link.
 //!  The allow list may only shrink
