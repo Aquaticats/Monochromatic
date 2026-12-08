@@ -14,9 +14,9 @@ use crate::shadow::shadow_git::{
     SHADOW_NO_HOOKS_NAME,
     SHADOW_ROOT_NAME,
 };
+use crate::testing::test_support::SharedSink;
 /// `Path` is a borrowed filesystem path a control probes.
 use std::path::Path;
-use crate::testing::test_support::SharedSink;
 
 /// A transaction identifier in the registry's spelling.
 const TRANSACTION: &str = "0b6c2c1e-6f5b-4d0e-9a55-3f5d8e2f6a10";
