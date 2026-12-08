@@ -188,3 +188,12 @@ because each staged a state whose only way to pass was the second hand-over this
 - The whole gate:
   the library's target and the executable's were not run together for this change,
   and the gate's own container was not built.
+
+## The whole run of 2026-12-08, which kept its own merge output
+
+The page [A landed removal's control reads the line its merge prints][the-kept-line] records what that run met:
+a sweep that kept the worktree for a process this account cannot see into,
+a wait that searched for a phrase the sweep never prints,
+and the change and the control that read the line the merge printed instead.
+
+[the-kept-line]: ../../package/git-policy/cli/doc/a-landed-removals-control-reads-the-line-its-merge-prints-2026-12-08.md
