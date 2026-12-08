@@ -36,7 +36,7 @@
 /// ```ts
 /// import { WhatMakesAPolicyCheckIncomplete, displayPath } from './dependent_version_content.ts';
 /// ```
-use crate::dependent_version::dependent_version_content::{
+use crate::planning_version_bumps_of_dependents::dependent_version_content::{
     WhatMakesAPolicyCheckIncomplete,
     display_path,
 };
@@ -123,7 +123,7 @@ pub struct ManifestFacts {
 /// ```ts
 /// const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
 /// ```
-pub fn strict_text<'bytes>(
+pub(crate) fn strict_text<'bytes>(
     path: &[u8],
     bytes: &'bytes [u8],
 ) -> Result<&'bytes str, WhatMakesAPolicyCheckIncomplete> {
@@ -325,7 +325,7 @@ fn dependency_names(
 /// ```ts
 /// throw new ManifestShapeError(`${path} ${problem}`);
 /// ```
-pub fn shape(
+pub(crate) fn shape(
     path: &[u8],
     problem: &str,
 ) -> WhatMakesAPolicyCheckIncomplete {

@@ -38,7 +38,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 /// The deepest indentation the generated configuration writes,
 /// which the chain below must pass.
-use git_policy_cli::dependent_version::dependent_version_yaml_lines::GENERATED_MAX_INDENT;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_yaml_lines::GENERATED_MAX_INDENT;
 /// Operating-system text for the repository name.
 use std::ffi::OsStr;
 /// Borrowed and owned filesystem paths.
