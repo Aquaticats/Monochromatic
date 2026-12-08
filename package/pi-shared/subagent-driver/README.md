@@ -589,9 +589,13 @@ What each step asks instead:
   ends one,
   and says in one sentence that the watch runs on those older words and that the file it wrote is
   read at the manager's next read of its files,
-  which is the next boot or a reload a person runs with `systemctl --user daemon-reload` on an account that lingers,
+  which is the next boot,
+  or a reload a person runs with `systemctl --user daemon-reload`,
+  on an account that lingers,
   and on an account that does not linger the next login after every session of it has ended too
-  (`loginctl(1)`: a lingering user's manager is spawned at boot and kept around after logouts,
+  (a lingering account's manager is spawned at boot,
+  as `loginctl(1)` says,
+  and kept around after logouts,
   so a login reads no unit file again),
   with the record of what a reload did here beside it.
   The reload is never a step the task runs,
