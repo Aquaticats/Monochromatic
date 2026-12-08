@@ -6156,7 +6156,7 @@
       ],
       "earlier_unix_sockets_that_listen": [
         "cli",
-        "the_service_program",
+        "finishing_what_an_earlier_commit_service_left_open",
         "earlier_unix_sockets_that_listen"
       ],
       "effective_target": [
@@ -6231,8 +6231,13 @@
       ],
       "external_git_command": [
         "cli",
-        "starting_git_and_describing_a_run",
+        "running_git_for_a_transaction",
         "external_git_command"
+      ],
+      "external_git_command_the_git_dir_the_shell_reads": [
+        "cli",
+        "running_git_for_a_transaction",
+        "external_git_command_the_git_dir_the_shell_reads"
       ],
       "external_hooks": [
         "cli",
@@ -6401,7 +6406,7 @@
       ],
       "git_step_failure": [
         "cli",
-        "starting_git_and_describing_a_run",
+        "running_git_for_a_transaction",
         "git_step_failure"
       ],
       "git_system_config": [
@@ -8596,7 +8601,7 @@
       ],
       "push_without_its_transport": [
         "cli",
-        "running_git_push_until_it_ends_or_stalls",
+        "pushing_what_the_commit_service_saved",
         "push_without_its_transport"
       ],
       "quiet_ledger": [
@@ -9606,7 +9611,7 @@
       ],
       "service_durable_syncs": [
         "cli",
-        "syncing_files_off_the_waiting_path",
+        "log_lines_of_the_commit_service",
         "service_durable_syncs"
       ],
       "service_fault": [
@@ -9771,7 +9776,7 @@
       ],
       "service_journal_restored_at_start": [
         "cli",
-        "log_lines_of_the_commit_service",
+        "pushing_what_the_commit_service_saved",
         "service_journal_restored_at_start"
       ],
       "service_land": [
@@ -10188,6 +10193,11 @@
         "cli",
         "the_service_program",
         "service_server_land_group_owed_pushes"
+      ],
+      "service_server_land_group_the_batches_left_open": [
+        "cli",
+        "finishing_what_an_earlier_commit_service_left_open",
+        "service_server_land_group_the_batches_left_open"
       ],
       "service_server_own_worktree_question": [
         "cli",
@@ -12431,7 +12441,7 @@
       ],
       "worktree_trash_manifest": [
         "cli",
-        "making_a_worktree_quickly",
+        "the_trash_a_worktree_removal_sets_aside",
         "worktree_trash_manifest"
       ],
       "worktree_trash_own_manifest": [
