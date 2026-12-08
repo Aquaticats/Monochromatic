@@ -228,7 +228,8 @@
 //!   and the ceiling that bounds what the record remembers.
 //! - `service_files_of_a_stopped_instance_journal_entries.rs`:
 //!   the entries of a stopped instance's journal,
-//!   and what each name in it says about keeping the journal.
+//!   what each name in it says about keeping the journal,
+//!   and what the notes of its claim watch say about the repositories they name.
 //! - `service_files_of_a_stopped_instance.rs`:
 //!   what a stopped instance's journal comes to:
 //!   the records of the batches that landed,
