@@ -79,7 +79,7 @@ so no placement row is added.
 
 ## What the command printed after the change
 
-The same command on the merged tip `79e4aa56e4` prints eleven loops between files instead of twelve,
+The same command on the last merged tip prints eleven loops between files instead of twelve,
 holding 100 release files instead of 103,
 and the loop it no longer prints is the three-file one above.
 Every other loop is the one it printed before,
