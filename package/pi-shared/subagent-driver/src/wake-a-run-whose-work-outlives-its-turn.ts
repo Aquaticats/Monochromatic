@@ -337,14 +337,21 @@ export async function wakeIfItsOwnWorkOutlivesItsTurn({
   const atFirstLook = await readOwnWork();
   // A process that started before this run did is no work of its: one line says so and the step goes on as if it were not there. What
   // it is, and why it may not hold a run, is stated where the look is read (`own-work-of-a-run.ts`).
+  /**
+   The lines that name the processes that stood there before this run did, one each.
+   */
   const strangerLines = namedStrangersIn({
     runName,
     processes: atFirstLook.olderThanTheRun,
   },);
-  strangerLines.forEach(function say(line,) {
+  for (const line of strangerLines) {
     report(line,);
-  },);
-  if (atFirstLook.startedByTheRun.length === 0) {
+  }
+  /**
+   The processes this run started that still run.
+   */
+  const { startedByTheRun, } = atFirstLook;
+  if (startedByTheRun.length === 0) {
     return { step: 'nothing-to-wake', };
   }
   /**
@@ -383,19 +390,26 @@ export async function wakeIfItsOwnWorkOutlivesItsTurn({
   },);
   report(`${runName}: ended its turn while its own work runs (${named}); waiting for it, then resuming the session`,);
   /**
+   When the wait began, read once so the note states the seconds this launch really waited and not the bound it was given.
+   */
+  const waitBeganAt = now();
+  /**
    What still runs once the wait is over.
    */
   const leftRunning = await workLeftAfterWaiting({
     readOwnWork,
     wait,
     now,
-    deadline: now() + bound,
+    deadline: waitBeganAt + bound,
     pollMilliseconds,
   },);
   /**
-   How long this launch really waited, in seconds, which the note states instead of any clock it was given.
+   How long this launch really waited, in seconds: from the end of the turn to the look that found the work ended, or to the look
+   that found it still running at the grace.
    */
-  const waitedSeconds = Math.round(bound / MILLISECONDS_PER_SECOND,);
+  const waitedSeconds = Math.round(
+    (now() - waitBeganAt) / MILLISECONDS_PER_SECOND,
+  );
   if (leftRunning.length === 0) {
     /**
      What resuming the session answered, for a run whose work has ended: one wake to read its result, as this step always did.

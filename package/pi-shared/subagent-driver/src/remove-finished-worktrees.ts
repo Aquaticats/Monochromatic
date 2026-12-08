@@ -51,7 +51,7 @@ import {
 } from './run-command.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 import { unitStateOf, } from './wait-for-a-unit-to-end.ts';
-import { processesAtTheirFolders, } from './own-work-of-a-run.ts';
+import { processesAtTheirFolders, } from './processes-in-a-runs-folders.ts';
 
 /**
  The start of a Kimi review's run name.

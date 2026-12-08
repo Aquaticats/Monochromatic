@@ -262,14 +262,20 @@ const past = await launchersPastTheirUnits({
     /**
      The newest attempt's own summary, which a run that is going has not written yet.
      */
-    const newestAttemptFolder = attempts[0]?.folder;
-    const newestAttempt = newestAttemptFolder ?? '';
+    /**
+     The newest attempt of this name, which is the one a run that is going would have written.
+     */
+    const [newestAttempt,] = attempts;
+    /**
+     The newest attempt's own folder, which a runs folder that holds an attempt of this name always has.
+     */
+    const newestAttemptFolder = newestAttempt?.folder ?? '';
     /**
      The path that summary would be at.
      */
     const newestSummary = join(
       runsFolder,
-      newestAttempt,
+      newestAttemptFolder,
       SUMMARY_FILE_NAME,
     );
     /**

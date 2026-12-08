@@ -2256,6 +2256,14 @@ When a turn ends and the same process still runs,
 the launch ends,
 the worktree is kept and one line names the process,
 so no finish of a round spends a second session on a process that has already had its say.
+One run is launched more than once for one turn of its agent,
+because a wake starts a launcher of its own and that launcher reads a clock of its own,
+which stands after every process its run began under the launcher before it.
+So a wake also writes the clock the first launcher of the run read,
+beside the processes its note named.
+Every later launch of the same run then classifies a process against the earlier of its own clock and that one.
+A process the run started stays the run's work in every launch of it,
+which is what keeps its worktree and its scratch folder when its turn ends again.
 A resumed run gets a folder number of its own,
 so it never writes over the summary the first run wrote.
 The number is dropped however it was written,

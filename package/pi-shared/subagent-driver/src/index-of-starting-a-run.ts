@@ -16,6 +16,7 @@ export * from './index-of-the-provider-pools.ts';
  The work a run started, told from the work that merely stands where it worked, and the words a reader of a wake meets.
  */
 export * from './own-work-of-a-run.ts';
+export * from './processes-in-a-runs-folders.ts';
 export * from './the-words-of-a-wake.ts';
 
 export {

@@ -31,6 +31,7 @@ import {
   runCommandShowingItsOutput,
 } from './run-command.ts';
 import { lastOfPiStandardError, } from './last-of-pi-standard-error.ts';
+import { resumeTheSession, } from './the-resume-of-a-session.ts';
 import {
   SessionFileUnreadableError,
   sessionFileOfRun,
@@ -54,12 +55,17 @@ import {
   type OwnWorkProcess,
   NO_CLOCK,
   lookAtTheRunsWork,
-  processesAtTheirFolders,
-  processesStillWorkingFor,
+  theEarlierRunClock,
   uptimeSecondsIn,
 } from './own-work-of-a-run.ts';
 import {
+  processesAtTheirFolders,
+  processesStillWorkingFor,
+} from './processes-in-a-runs-folders.ts';
+import {
+  NO_PROMPT_FILE,
   WOKEN_ABOUT_FILE_NAME,
+  clockRecordedFor,
   describeOwnWorkProcess,
   wakePromptOf,
   wokenAboutIn,
@@ -222,7 +228,13 @@ export type FinishedRun = {
  const look = await ownWorkStillRunning(request,);
  ```
  */
-async function ownWorkStillRunning(request: FinishRequest,): Promise<LookAtTheRunsWork> {
+async function ownWorkStillRunning({
+  request,
+  runStartedSecondsAfterBoot,
+}: {
+  readonly request: FinishRequest;
+  readonly runStartedSecondsAfterBoot: number | typeof NO_CLOCK;
+},): Promise<LookAtTheRunsWork> {
   /**
    The processes whose working folder is the run's, as the folder read named them.
    */
@@ -248,99 +260,8 @@ async function ownWorkStillRunning(request: FinishRequest,): Promise<LookAtTheRu
     },),
     processFolder: request.processFolder,
     uptimeSeconds: await uptimeSecondsIn({ processFolder: request.processFolder, },),
-    runStartedSecondsAfterBoot: request.runStartedSecondsAfterBoot ?? NO_CLOCK,
+    runStartedSecondsAfterBoot,
   },);
-}
-
-/**
- Reads the note a resumed agent gets and starts the launcher that carries it.
-
- @param request - the run being finished
-
- @param stillWorking - the run's own work that still runs
-
- @returns what resuming the session answered
-
- @example
- ```ts
- const answer = await resumeTheSession({ request, stillWorking: [], },);
- ```
- */
-async function resumeTheSession({
-  request,
-  stillWorking,
-  waitedSeconds,
-}: {
-  readonly request: FinishRequest;
-  readonly stillWorking: readonly OwnWorkProcess[];
-  readonly waitedSeconds: number;
-},): Promise<WakeResumeAnswer> {
-  try {
-    /**
-     The session file the finished run's summary names, which is what a resumed run continues.
-     */
-    const sessionFile = await sessionFileOfRun({
-      runsFolder: request.runsFolder,
-      runFolder: request.runFolder,
-    },);
-    /**
-     Where the note the resumed agent reads is written.
-     */
-    const wakePrompt = join(
-      request.runFolder,
-      'wake-prompt.md',
-    );
-    await writeFile(
-      wakePrompt,
-      wakePromptOf({
-        stillWorking,
-        waitedSeconds,
-      },),
-      { encoding: 'utf8', },
-    );
-    // The record of what the note was about stands beside it, so the launch that continues this note knows each of those processes
-    // has had its one wake: no process is ever woken about twice.
-    await writeFile(
-      join(
-        request.runFolder,
-        WOKEN_ABOUT_FILE_NAME,
-      ),
-      wokenAboutRecordOf({ processes: stillWorking, },),
-      { encoding: 'utf8', },
-    );
-    /**
-     What the resumed launch answered.
-     */
-    const resumed: ShownCommandEnding = await runCommandShowingItsOutput({
-      command: process.execPath,
-      words: [
-        request.launcherEntry,
-        ...wakeResumeWordsOf({
-          commandLine: request.commandLine,
-          wakePrompt,
-          sessionFile,
-        },),
-      ],
-      environment: {
-        ...request.environment,
-        PI_RUN_WAKES: String(request.wakesSoFar + 1,),
-      },
-    },);
-    return {
-      resumed: true,
-      ...((resumed.status === undefined) ? {} : { status: resumed.status, }),
-    };
-  }
-  catch (error) {
-    // A run whose summary names no session cannot be resumed; its worktree is kept because its work may still be there.
-    if (error instanceof SessionFileUnreadableError) {
-      return {
-        resumed: false,
-        problem: error.message,
-      };
-    }
-    throw error;
-  }
 }
 
 /**
@@ -349,7 +270,7 @@ async function resumeTheSession({
  A run that is resumed answers with the status the resumed launcher ended with; every other run answers with the status its unit
  ended with.
 
- @param request - the run, its worktree, its scratch folder, how it ended, and the seams a test replaces
+ @param finishing - the run, its worktree, its scratch folder, how it ended, and the seams a test replaces
 
  @returns the status the launcher exits with
 
@@ -358,7 +279,28 @@ async function resumeTheSession({
  const finished = await finishTheRun({ runName: 'a', runFolder: '/runs/a-1', unitStatus: 0, unitEnded: true, agentScratchFolder: '/home/a/temp/agent', wallSeconds: 600, readOnlyInMain: false, worktree: '/repo/.claude/worktrees/pi-a', checkoutFolder: '/repo', processFolder: '/proc', runsFolder: '/runs', commandLine: [], launcherEntry: '/pkg/src/start-pi-run-in-a-worktree.ts', wakesSoFar: 0, environment: process.env, git, run, report: console.log, wait, now: Date.now, },);
  ```
  */
-export async function finishTheRun(request: FinishRequest,): Promise<FinishedRun> {
+export async function finishTheRun(finishing: FinishRequest,): Promise<FinishedRun> {
+  /**
+   What an earlier wake of this launch's chain named: the clock the first launcher of the run read, and the processes that have had
+   their one wake.
+   */
+  const wokenAbout = await wokenAboutIn({
+    promptFile: finishing.promptFile ?? NO_PROMPT_FILE,
+  },);
+  /**
+   The clock this launch classifies a process against: the earlier of its own and the one that wake recorded.
+   */
+  const runStartedSecondsAfterBoot = theEarlierRunClock({
+    own: finishing.runStartedSecondsAfterBoot ?? NO_CLOCK,
+    recorded: wokenAbout.runStartedSecondsAfterBoot,
+  });
+  /**
+   What this step is given, with that clock in place of the launcher's own.
+   */
+  const request: FinishRequest = {
+    ...finishing,
+    runStartedSecondsAfterBoot,
+  };
   /**
    Why the run ended, or nothing when it wrote no summary.
    */
@@ -390,18 +332,30 @@ export async function finishTheRun(request: FinishRequest,): Promise<FinishedRun
         wallSeconds: request.wallSeconds,
       },),
       readOwnWork: async function readOwnWork() {
-        return await ownWorkStillRunning(request,);
+        return await ownWorkStillRunning({
+          request,
+          runStartedSecondsAfterBoot,
+        },);
       },
       report: request.report,
       wait: request.wait,
       now: request.now,
       // The processes an earlier wake of this launch's chain named, which have had their one wake and are never woken about again.
-      wokenAbout: await wokenAboutIn({ promptFile: request.promptFile, },),
-      resume: async function resume({ stillWorking, waitedSeconds, },): Promise<WakeResumeAnswer> {
+      wokenAbout: wokenAbout.processes,
+      resume: async function resume({
+        stillWorking,
+        waitedSeconds,
+      },): Promise<WakeResumeAnswer> {
         return await resumeTheSession({
-          request,
+          commandLine: request.commandLine,
+          launcherEntry: request.launcherEntry,
+          environment: request.environment,
+          runFolder: request.runFolder,
+          runsFolder: request.runsFolder,
+          wakesSoFar: request.wakesSoFar,
           stillWorking,
           waitedSeconds,
+          runStartedSecondsAfterBoot,
         },);
       },
     },)
@@ -429,7 +383,10 @@ export async function finishTheRun(request: FinishRequest,): Promise<FinishedRun
   /**
    What the run's own work still runs, read again for the two steps below.
    */
-  const runStartedByTheRun = (await ownWorkStillRunning(request,)).startedByTheRun;
+  const runStartedByTheRun = (await ownWorkStillRunning({
+    request,
+    runStartedSecondsAfterBoot,
+  },)).startedByTheRun;
   /**
    What became of the run's scratch folder.
    */

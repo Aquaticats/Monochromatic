@@ -1136,7 +1136,12 @@ await describe({
             // One wake, about nothing that still runs: the work ended inside the grace and only its result is left to read.
             expect(asked,).toHaveLength(1,);
             expect(asked[0]?.stillWorking,).toEqual([],);
-            expect(asked[0]?.waitedSeconds,).toBeGreaterThan(0,);
+            // The seconds the step states are the seconds its own clock moved, and never the bound it was given: the work ended at
+            // the second look, which is one wait of the poll interval after the turn ended.
+            expect(asked[0]?.waitedSeconds,).toBe(Math.round(clock.at / 1_000,),);
+            // The look that found it ended is the second one, so the clock moved for two waits and never for the whole grace.
+            expect(clock.at,).toBe(2 * WORK_POLL_MILLISECONDS,);
+            expect(asked[0]?.waitedSeconds,).toBeLessThan(OWN_WORK_GRACE_SECONDS,);
           },
         },),
         it({
@@ -1181,10 +1186,12 @@ await describe({
               step: 'resumed',
               status: 0,
             },);
-            // Exactly one wake, and it is about the process: the note it writes names what the launcher really waited for.
+            // Exactly one wake, and it is about the process: the note it writes names what the launcher really waited for, which is
+            // the seconds its own clock moved while it looked, and not a clock it was handed.
             expect(asked,).toHaveLength(1,);
             expect(asked[0]?.stillWorking,).toEqual([neverEnds,],);
-            expect(asked[0]?.waitedSeconds,).toBe(OWN_WORK_GRACE_SECONDS,);
+            expect(asked[0]?.waitedSeconds,).toBe(Math.round(clock.at / 1_000,),);
+            expect(asked[0]?.waitedSeconds,).toBeGreaterThanOrEqual(OWN_WORK_GRACE_SECONDS,);
           },
         },),
         it({
@@ -1375,11 +1382,12 @@ await describe({
           name: 'leaves the record a wake is read by beside its note, one process per line with the boot clock it started on',
           fn: async () => {
             expect(wokenAboutRecordOf({
+              runStartedSecondsAfterBoot: 189_000,
               processes: [
                 anOwnWorkProcess({ pid: 3_475_704, startedSecondsAfterBoot: 189_800, },),
                 anOwnWorkProcess({ pid: 3_475_799, startedSecondsAfterBoot: 190_000, },),
               ],
-            },),).toBe('3475704 189800\n3475799 190000\n',);
+            },),).toBe('run-start 189000\n3475704 189800\n3475799 190000\n',);
             expect(WOKEN_ABOUT_FILE_NAME,).toBe('own-work-woken.txt',);
           },
         },),
