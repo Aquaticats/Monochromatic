@@ -52,10 +52,8 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     main_worktree,
     scripted_facts,
 };
-use crate::testing::test_support::{
-    git,
-    repository,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use forbidden_strings::{
     CacheAccess,
     CandidateScan,

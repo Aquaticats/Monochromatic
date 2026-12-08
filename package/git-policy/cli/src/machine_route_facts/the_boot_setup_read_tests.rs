@@ -58,10 +58,10 @@ use crate::checkout_boot_units::boot_unit_names::{
 };
 /// The dataset facts builder every control of this crate reads,
 /// so a scripted pool answers the kernel's own shape.
-use crate::health::doctor_zfs_route::route_test_facts::DatasetBuilder;
+use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
 /// The design's pool and checkout dataset,
 /// which the fixture's own layout names.
-use crate::health::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts_names::{
     CHECKOUT_DATASET,
     POOL,
 };

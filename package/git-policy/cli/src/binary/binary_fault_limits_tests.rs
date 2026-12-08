@@ -48,19 +48,21 @@ use super::fault::{
     verify_recovery_with,
 };
 use super::fault_run::{
-    SWEEP_WIDTH,
     end_the_pressure,
     run_unsettled,
     run_watched,
     unbounded_wrapper,
 };
-use super::support::{
+use crate::fault_run_a_sweep_of_fault_cases::SWEEP_WIDTH;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
     Fixture,
     FixtureService,
-    LimitKind,
     ServiceEnd,
+};
+use crate::support_resource_limits::{
+    LimitKind,
     ServiceLaunch,
-    fixture,
 };
 /// The crate's command wait that keeps a ceiling.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
@@ -276,7 +278,11 @@ fn run_case(
     // The end is read from the process itself, before the pressure ends: what the service wrote about its own end
     //  arrives through a copy thread and says only what it claimed.
     let service_end: Option<ServiceEnd> = watched_end.map(|bound| {
-        return super::support::wait_for_the_service_to_end(&fixture, repo.as_path(), bound);
+        return crate::support_fixture_service::wait_for_the_service_to_end(
+            &fixture,
+            repo.as_path(),
+            bound,
+        );
     });
     let said: String =
         String::from_utf8_lossy(&[output.stdout.as_slice(), output.stderr.as_slice()].concat())
@@ -300,7 +306,8 @@ fn run_case(
     } else {
         Ok(())
     };
-    let verdict: Result<(), String> = super::fault_run::keeping_the_service_log(&fixture, judged);
+    let verdict: Result<(), String> =
+        crate::fault_run_a_sweep_of_fault_cases::keeping_the_service_log(&fixture, judged);
     let recovery_log: String = the_log_of_the_recovery(&limited_log, &the_service_log_of(&fixture));
     let status: std::process::ExitStatus = output.status;
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
@@ -350,8 +357,12 @@ fn commits_of_the_branch(
 /// and a read made after it holds both,
 /// which `the_log_of_the_recovery` tells apart by this text rather than by a byte count that changes between the reads.
 fn the_service_log_of(fixture: &Fixture) -> String {
-    return std::fs::read_to_string(fixture.root.join(super::support::SERVICE_LOG_FILE))
-        .unwrap_or_default();
+    return std::fs::read_to_string(
+        fixture
+            .root
+            .join(crate::support_fixture_service_log::SERVICE_LOG_FILE),
+    )
+    .unwrap_or_default();
 }
 
 /// What:
@@ -607,7 +618,7 @@ fn start_service_under(
         START_COUNTER.fetch_add(1, Ordering::SeqCst)
     );
     let journal: PathBuf = directory.join(name.as_str());
-    let mut command: Command = super::support::service_command();
+    let mut command: Command = crate::support_fixture_service_start::service_command();
     command
         .args(["--journal"])
         .arg(&journal)
@@ -624,7 +635,7 @@ fn start_service_under(
     }
     // Owned: the service's idle exit is hours away, and the loop below can end by a failed expectation before the kill.
     let mut child: Child =
-        super::support::spawn_owned(&mut command).expect("the service program starts");
+        crate::test_process_owner::spawn_owned(&mut command).expect("the service program starts");
     let began = std::time::Instant::now();
     let greeted: bool = loop {
         if child.try_wait().expect("the service's state").is_some() {
@@ -1005,7 +1016,7 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
     // The service starts first and meets the limit while it serves: a service that cannot start a thread at all has nothing to
     //  answer with, and the manager reports it as a failed unit. `service_runtime` starts it and hands it back only once it
     //  has answered a client's greeting, which is the order the limit is lowered after.
-    super::support::service_runtime(&fixture);
+    crate::support_fixture_service_start::service_runtime(&fixture);
     let services: Vec<u32> = fixture
         .service
         .lock()
@@ -1027,13 +1038,16 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
         String::from_utf8_lossy(&[output.stdout.as_slice(), output.stderr.as_slice()].concat())
             .into_owned();
     if let Err(reason) = check_limited_run("nproc-service", &output, false) {
-        panic!("{}", super::fault_run::with_service_log(&fixture, reason));
+        panic!(
+            "{}",
+            crate::fault_run_a_sweep_of_fault_cases::with_service_log(&fixture, reason)
+        );
     }
     assert_ne!(
         output.status.code(),
         Some(0),
         "{}",
-        super::fault_run::with_service_log(
+        crate::fault_run_a_sweep_of_fault_cases::with_service_log(
             &fixture,
             format!(
                 "the service could start no thread or process, so the commit cannot have landed: {said}"
@@ -1047,7 +1061,10 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
     }
     *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch::default();
     if let Err(reason) = verify_recovery(&fixture, repo.as_path(), "nproc-service", said.as_str()) {
-        panic!("{}", super::fault_run::with_service_log(&fixture, reason));
+        panic!(
+            "{}",
+            crate::fault_run_a_sweep_of_fault_cases::with_service_log(&fixture, reason)
+        );
     }
     remove_settled(&fixture);
 }
@@ -1069,14 +1086,19 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
 fn a_failure_carries_what_the_fixture_service_logged() {
     let fixture: Fixture = fixture("service-log");
     let repo: PathBuf = staged_repository(&fixture, "repo");
-    let _runtime: Option<PathBuf> = super::support::service_runtime(&fixture);
+    let _runtime: Option<PathBuf> = crate::support_fixture_service_start::service_runtime(&fixture);
     end_the_pressure(&fixture);
     assert!(
-        super::support::settle_the_service_log(&fixture, super::support::SERVICE_LOG_END_BOUND),
+        crate::support_fixture_service::settle_the_service_log(
+            &fixture,
+            crate::support_fixture_service::SERVICE_LOG_END_BOUND
+        ),
         "the copy of the service's stream must end once the service has, or what a failure carries is a race with a thread"
     );
-    let message: String =
-        super::fault_run::with_service_log(&fixture, String::from("the commit did not land"));
+    let message: String = crate::fault_run_a_sweep_of_fault_cases::with_service_log(
+        &fixture,
+        String::from("the commit did not land"),
+    );
     assert!(message.starts_with("the commit did not land"), "{message}");
     assert!(
         message.contains("ready"),
@@ -1112,10 +1134,11 @@ const TWO_WAITS: usize = 2;
 #[test]
 fn a_wait_that_gives_up_leaves_the_copy_it_did_not_see_end_to_be_waited_for() {
     let fixture: Fixture = fixture("log-copies-held-open");
-    let service: FixtureService = super::support::start_fixture_service(&fixture);
+    let service: FixtureService =
+        crate::support_fixture_service_start::start_fixture_service(&fixture);
     // The test keeps the writing end: nothing but this test can close it.
     let (kept_open, when_the_copy_ends): (std::os::fd::OwnedFd, std::sync::mpsc::Receiver<()>) =
-        super::support::kept_stderr_pipe(fixture.root.as_path())
+        crate::support_fixture_service_log::kept_stderr_pipe(fixture.root.as_path())
             .expect("a pipe whose copy the test holds open");
     service.record_a_log_copy(when_the_copy_ends);
     let first: bool = service.settle_the_service_log(A_WAIT_GIVES_UP_AFTER);
@@ -1131,11 +1154,11 @@ fn a_wait_that_gives_up_leaves_the_copy_it_did_not_see_end_to_be_waited_for() {
     // The test closes its end, so the copy ends now, and the wait must say so.
     drop(kept_open);
     assert!(
-        service.settle_the_service_log(super::support::SERVICE_LOG_END_BOUND),
+        service.settle_the_service_log(crate::support_fixture_service::SERVICE_LOG_END_BOUND),
         "a copy whose writer is closed ends, and a wait made after that must answer that every copy ended"
     );
     assert!(
-        service.settle_the_service_log(super::support::SERVICE_LOG_END_BOUND),
+        service.settle_the_service_log(crate::support_fixture_service::SERVICE_LOG_END_BOUND),
         "with no copy left to wait for the answer is that every copy ended"
     );
     // A copier that died before it said anything is not an end either: nothing will ever prove that copy wrote its words.
@@ -1150,7 +1173,7 @@ fn a_wait_that_gives_up_leaves_the_copy_it_did_not_see_end_to_be_waited_for() {
         "a copy whose copier died without a word is not an end"
     );
     assert!(
-        !service.settle_the_service_log(super::support::SERVICE_LOG_END_BOUND),
+        !service.settle_the_service_log(crate::support_fixture_service::SERVICE_LOG_END_BOUND),
         "and no later wait may answer that it ended, because nothing proves that copy wrote what the service said"
     );
     remove_settled(&fixture);
@@ -1169,9 +1192,10 @@ fn a_wait_that_gives_up_leaves_the_copy_it_did_not_see_end_to_be_waited_for() {
 #[test]
 fn two_waits_on_one_fixture_never_answer_that_a_running_copy_ended() {
     let fixture: Fixture = fixture("log-copies-two-waits");
-    let service: FixtureService = super::support::start_fixture_service(&fixture);
+    let service: FixtureService =
+        crate::support_fixture_service_start::start_fixture_service(&fixture);
     let (kept_open, when_the_copy_ends): (std::os::fd::OwnedFd, std::sync::mpsc::Receiver<()>) =
-        super::support::kept_stderr_pipe(fixture.root.as_path())
+        crate::support_fixture_service_log::kept_stderr_pipe(fixture.root.as_path())
             .expect("a pipe whose copy the test holds open");
     service.record_a_log_copy(when_the_copy_ends);
     let together: std::sync::Barrier = std::sync::Barrier::new(TWO_WAITS);
@@ -1200,7 +1224,7 @@ fn two_waits_on_one_fixture_never_answer_that_a_running_copy_ended() {
     );
     drop(kept_open);
     assert!(
-        service.settle_the_service_log(super::support::SERVICE_LOG_END_BOUND),
+        service.settle_the_service_log(crate::support_fixture_service::SERVICE_LOG_END_BOUND),
         "once the test closes its end both copies end, and a wait made after that must answer that every copy ended"
     );
     remove_settled(&fixture);
@@ -1378,7 +1402,7 @@ fn run_case_lowered(
     let repo: PathBuf = staged_repository(&fixture, "repo");
     // The service starts first and meets the limit while it serves: a limit set before it starts moves the instant it ends
     //  with the size of the build (it aborts before it listens when the limit falls within a signal stack of its mapped size).
-    super::support::service_runtime(&fixture);
+    crate::support_fixture_service_start::service_runtime(&fixture);
     let services: Vec<u32> = fixture
         .service
         .lock()
@@ -1418,7 +1442,8 @@ fn run_case_lowered(
             run_unsettled,
         );
     });
-    let verdict: Result<(), String> = super::fault_run::keeping_the_service_log(&fixture, judged);
+    let verdict: Result<(), String> =
+        crate::fault_run_a_sweep_of_fault_cases::keeping_the_service_log(&fixture, judged);
     let recovery_log: String = the_log_of_the_recovery(&limited_log, &the_service_log_of(&fixture));
     let status: std::process::ExitStatus = output.status;
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
@@ -1710,7 +1735,7 @@ fn a_limit_that_lets_the_service_bind_but_not_run_is_never_counted_as_starting()
     let outcomes: Vec<StartOutcome> = std::thread::scope(|scope| {
         return scope
             .spawn(|| {
-                super::support::restrict_to_one_cpu()
+                crate::support_resource_limits::restrict_to_one_cpu()
                     .expect("the poll and the services share one processor");
                 return (0..BAND_STARTS)
                     .map(|_| {
@@ -1761,7 +1786,7 @@ fn a_commit_on_a_single_processor_lands_and_leaves_nothing() {
     let mut command: Command = unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS);
     // SAFETY: the closure calls only `sched_getaffinity` and `sched_setaffinity`.
     unsafe {
-        command.pre_exec(super::support::restrict_to_one_cpu);
+        command.pre_exec(crate::support_resource_limits::restrict_to_one_cpu);
     }
     let output: Output = run_watched(&fixture, &mut command);
     assert_eq!(

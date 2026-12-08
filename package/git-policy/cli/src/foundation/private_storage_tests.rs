@@ -10,13 +10,13 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 use crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
 use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::file_size_limit_child_test_support::{
     LIMITED_DIRECTORY_VARIABLE,
     run_child_under_file_size_limit,
-};
-use crate::testing::test_support::{
-    fixture,
-    remove,
 };
 use std::path::PathBuf;
 
@@ -421,7 +421,7 @@ fn the_durability_answer_decides_whether_a_file_is_flushed() {
                 refused.is_err(),
                 "a pipe holds no data to flush: {refused:?}"
             );
-            crate::foundation::private_storage::skip_the_durability_syncs_here();
+            crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
             let kept: std::io::Result<()> =
                 flush_file_when_faithful(&write_end, Path::new("a pipe"));
             assert!(
@@ -451,5 +451,5 @@ fn the_durability_answer_decides_whether_a_file_is_flushed() {
     expected = "the switch that skips this process's durability syncs belongs to the whole process"
 )]
 fn the_durability_switch_refuses_a_process_that_is_not_its_child() {
-    crate::foundation::private_storage::skip_the_durability_syncs_here();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
 }

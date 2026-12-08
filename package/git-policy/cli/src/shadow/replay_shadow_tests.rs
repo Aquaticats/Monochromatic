@@ -5,12 +5,14 @@
 //! and failures.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
     git_context,
     git_text,
-    remove,
-    repository,
 };
 
 /// The runner selects the shadow store,

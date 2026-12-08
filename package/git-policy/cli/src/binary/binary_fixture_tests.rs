@@ -2,25 +2,29 @@
 //! where they live and that they go away however their test ends
 //! (issue 1809).
 
-use super::support::{
+use super::support::give_service_environment;
+use crate::fixture_support_shared_by_both_test_targets::{
     FIXTURE_ROOT_VARIABLE,
-    Fixture,
-    FixtureService,
-    ServiceLaunch,
-    fixture,
-    give_service_environment,
     missing_fixture_root_report,
     remove_patiently,
-    repository,
-    service_is_serving,
-    service_runtime,
     settle_fixture,
-    spawn_owned,
-    start_fixture_service,
     system_temporary_directories,
 };
 /// The crate's command wait that keeps a ceiling.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+use crate::support_fixture_service_readiness::service_is_serving;
+use crate::support_fixture_service_start::{
+    service_runtime,
+    start_fixture_service,
+};
+use crate::support_resource_limits::ServiceLaunch;
+use crate::support_running_a_command_and_reading_the_answer::repository;
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::service::service_server_socket_binding::Bind;
 use std::path::{
     Path,
@@ -164,7 +168,7 @@ fn a_helper_started_by_a_panicking_test_is_gone_when_the_test_ends() {
 fn a_fixture_removed_explicitly_is_dropped_quietly() {
     let created: Fixture = fixture("drop-after-remove");
     let root: PathBuf = created.root.clone();
-    super::support::remove(&created);
+    crate::support_fixture_directories::remove(&created);
     assert!(!root.exists());
     drop(created);
 }
@@ -192,7 +196,7 @@ fn settling_keeps_removes_and_accepts_a_tree_that_is_gone() {
 #[test]
 fn fixtures_are_created_outside_the_system_temporary_directory() {
     let created: Fixture = fixture("location");
-    let root: PathBuf = super::support::fixture_root();
+    let root: PathBuf = crate::fixture_support_shared_by_both_test_targets::fixture_root();
     if std::env::var_os(FIXTURE_ROOT_VARIABLE).is_none() {
         // The build output above `test-fixtures` is shared by every checkout that builds here, and a moved root cannot
         //  satisfy this assertion, which is why only this one is inside the arm without the variable.
@@ -290,14 +294,17 @@ fn shared_extent_count(path: &Path) -> Option<usize> {
 fn a_byte_copy_of_the_wrapper_shares_no_storage_with_the_built_executable() {
     let created: Fixture = fixture("copy-storage");
     let copy: PathBuf = created.root.join("byte-copy");
-    super::support::copy_executable(Path::new(super::support::WRAPPER), copy.as_path());
+    crate::support_fixture_directories::copy_executable(
+        Path::new(crate::support_program_names_and_time_bound::WRAPPER),
+        copy.as_path(),
+    );
     match shared_extent_count(copy.as_path()) {
         Some(shared) => assert_eq!(
             shared,
             0,
             "{} shares {shared} extents with {}",
             copy.display(),
-            super::support::WRAPPER
+            crate::support_program_names_and_time_bound::WRAPPER
         ),
         None => eprintln!(
             "the filesystem under {} reports no extents; nothing to check",
@@ -320,7 +327,7 @@ fn a_fixture_service_outlives_the_thread_that_started_it() {
     let created: Fixture = fixture("service-outlives-thread");
     let git_dir: PathBuf = created.root.join("repo/.git");
     std::fs::create_dir_all(&git_dir).expect("a Git directory to serve");
-    let service = super::support::start_fixture_service(&created);
+    let service = crate::support_fixture_service_start::start_fixture_service(&created);
     std::thread::scope(|scope| {
         return scope
             .spawn(|| {
@@ -547,9 +554,9 @@ fn a_fixture_root_that_cannot_be_created_says_what_became_of_it() {
     let caught = std::panic::catch_unwind(move || {
         // What: the run's shared fixture root is where a fixture under `probe` would link its wrapper from.
         // Why: the folder that cannot be made is `probe`, and the store is the one a fixture one folder down would use.
-        let _made = super::support::fixture_in(
+        let _made = crate::support_fixture_directories::fixture_in(
             probe.as_path(),
-            super::support::run_fixture_root().as_path(),
+            crate::fixture_support_shared_by_both_test_targets::run_fixture_root().as_path(),
             "vanished",
         );
     });
@@ -757,7 +764,7 @@ while True:
 fn the_fixture_hands_back_a_service_only_after_it_has_greeted() {
     let held: Fixture = fixture("service-hand-back-order");
     let git_dir: PathBuf = held.root.join("repo").join(".git");
-    let runtime: PathBuf = super::support::short_runtime_directory(&held);
+    let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&held);
     let instance: String =
         git_policy_cli::service::service_instance::instance_of(git_dir.as_path());
     let address: Bind = git_policy_cli::service::service_address_of_a_worktree::socket_address_of(
@@ -794,7 +801,8 @@ fn the_fixture_hands_back_a_service_only_after_it_has_greeted() {
         prefix: words,
         ..ServiceLaunch::default()
     };
-    let services: FixtureService = super::support::start_fixture_service_in(runtime.clone());
+    let services: FixtureService =
+        crate::support_fixture_services_of_the_worktrees::start_fixture_service_in(runtime.clone());
     services.serve(&held, git_dir.as_path());
     assert!(
         greeted_token.exists(),
@@ -822,7 +830,7 @@ fn a_listener_that_accepts_a_connection_and_says_nothing_is_not_a_service_that_i
     let held: Fixture = fixture("silent-listener");
     // The socket's name must fit `SUN_LEN`, which a fixture root under a deep checkout does not; the short directory is the one
     //  the fixture's own services put their sockets in.
-    let runtime: PathBuf = super::support::short_runtime_directory(&held);
+    let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&held);
     let socket: PathBuf = runtime.join("socket");
     let listener = std::os::unix::net::UnixListener::bind(&socket).expect("a listening socket");
     assert!(

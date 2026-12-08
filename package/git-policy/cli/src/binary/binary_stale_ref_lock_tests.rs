@@ -21,17 +21,19 @@
 //! killHeldFetch(); const seen = await runWrapped(['fetch', '--prune']); expect(seen.stderr).toContain('removed the reference lock');
 //! ```
 
-use super::support::{
-    Fixture,
-    Observed,
-    direct_held,
+use crate::support_fixture_directories::{
     fixture,
-    git,
     remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct_held;
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     run_wrapped,
-    spawn_owned,
 };
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::lock::stale_ref_lock_judge_limits::MARGIN;
 /// The name the PID file of a lock is written under.
 use git_policy_cli::lock::stale_ref_lock_names::pid_file_beside;
@@ -357,7 +359,7 @@ fn hold_transaction_through_the_wrapper(
         &stage.fixture,
         super::support::wrapper_first_path(&stage.fixture).as_os_str(),
     );
-    if let Some(runtime) = super::support::service_runtime(&stage.fixture) {
+    if let Some(runtime) = crate::support_fixture_service_start::service_runtime(&stage.fixture) {
         command.env("XDG_RUNTIME_DIR", runtime);
     }
     command
@@ -368,7 +370,7 @@ fn hold_transaction_through_the_wrapper(
     // The wrapper leads a process group of its own, so the kill reaches it and the replacement it became.
     command.process_group(0);
     let mut child: Child = command.spawn().expect("start the wrapped git update-ref");
-    super::support::own_group(&child);
+    crate::test_process_owner::own_group(&child);
     let mut input: ChildStdin = child.stdin.take().expect("input");
     let output = child.stdout.take().expect("output");
     input
@@ -543,7 +545,7 @@ fn wrapped_fetch_with_a_stated_birth(stage: &Stage) -> Observed {
             git_policy_cli::lock::lock_birth_times::BIRTH_TIME_VARIABLE,
             "1000",
         );
-    return super::support::observe(&mut command, b"");
+    return crate::support_observation::observe(&mut command, b"");
 }
 
 /// With no pid file nothing proves the holder gone anywhere:

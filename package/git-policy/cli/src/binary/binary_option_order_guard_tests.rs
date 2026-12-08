@@ -31,12 +31,10 @@ use super::service_commit::{
     start,
 };
 use super::service_sequencer::State;
-use super::support::{
-    Fixture,
-    bounded_for,
-    executable,
-    fixture,
-};
+use super::support::bounded_for;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
 use git_policy_cli::invocation::global_arguments::global_layout;
 /// The crate's command wait that keeps a ceiling.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;

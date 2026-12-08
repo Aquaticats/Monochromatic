@@ -20,7 +20,7 @@
 //! expect(mode(path)).toBe(0o600);
 //! ```
 
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_removal_proof_and_plan::fixtures::{
     SAMPLE_CLONE_GUID,

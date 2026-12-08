@@ -58,19 +58,12 @@ use crate::subvolume::fs_beneath_names::plain_components;
 use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_path_failure_message::subject_failure;
-/// One entry of a folder that holds worktrees,
-/// and the two moments a control may change the snapshot at,
-/// re-exported so every caller of this sweep names them here.
-pub(crate) use crate::worktree::worktree_snapshot_placeholders_entries::{
-    BTRFS_STAND_IN_INODE,
-    FoldSeams,
-    do_nothing,
-    is_stand_in,
-    listed_names,
-};
-/// The trash a whole worktree folder goes into,
-/// re-exported so every caller of this sweep names it here.
-pub(crate) use crate::worktree::worktree_snapshot_placeholders_hand_over::HandOver;
+use crate::worktree::worktree_snapshot_placeholders_entries::BTRFS_STAND_IN_INODE;
+use crate::worktree::worktree_snapshot_placeholders_entries::FoldSeams;
+use crate::worktree::worktree_snapshot_placeholders_entries::do_nothing;
+use crate::worktree::worktree_snapshot_placeholders_entries::is_stand_in;
+use crate::worktree::worktree_snapshot_placeholders_entries::listed_names;
+use crate::worktree::worktree_snapshot_placeholders_hand_over::HandOver;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::ffi::OsString;
 use std::fs::File;

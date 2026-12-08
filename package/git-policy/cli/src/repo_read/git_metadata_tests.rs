@@ -19,16 +19,16 @@ use super::{
 };
 /// Import the query helpers under test and shared fixtures.
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    QueryAnswer,
-    QueryEnding,
-    REAL_GIT,
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
-    real_git_within,
     remove,
 };
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 use std::path::{
@@ -347,9 +347,15 @@ fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
         "a_read_the_in_process_readers_decline_is_noted_as_a_step",
         || {
             let root: PathBuf = fixture("metadata-step");
-            let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+            let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+                root.as_path(),
+                "repo",
+            );
             std::fs::write(repo.join("a.txt"), "a\n").expect("a file");
-            crate::testing::test_support::git(repo.as_path(), &["add", "a.txt"]);
+            crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+                repo.as_path(),
+                &["add", "a.txt"],
+            );
             let began: std::time::Instant = std::time::Instant::now();
             let arguments: Vec<OsString> = vec![
                 OsString::from(format!("--git-dir={}", repo.join(".git").display())),

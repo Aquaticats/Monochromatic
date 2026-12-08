@@ -21,14 +21,9 @@
 //! ```ts
 //! await resetEntriesAwaiting(git, repository, index, newCommit, names);
 //! ```
-
-// The names of the files this step was split into stay reachable here,
-// so a caller and a control still name the reset alone.
-pub(crate) use crate::landing::service_land_follow_index_reset_git_questions::classify;
-pub(crate) use crate::landing::service_land_follow_index_reset_paths::{
-    derived_names,
-    derived_names_awaiting,
-};
+use crate::landing::service_land_follow_index_reset_git_questions::classify;
+use crate::landing::service_land_follow_index_reset_paths::derived_names;
+use crate::landing::service_land_follow_index_reset_paths::derived_names_awaiting;
 
 use crate::landing::service_land_follow_index_reset_git_questions::{
     run,

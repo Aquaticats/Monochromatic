@@ -6,14 +6,14 @@
 //! replaced or edited object stops the step.
 
 use super::*;
-use crate::foundation::private_storage::take_file_syncs;
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_add_binding_record::Binding;
 use crate::worktree::worktree_add_binding_record::Recorded;
 use crate::worktree::worktree_add_binding_record::decode_record;
@@ -21,6 +21,7 @@ use crate::worktree::worktree_add_binding_record::planned_record;
 use crate::worktree::worktree_add_binding_registration_owner::REGISTRATION_OWNER_NAME;
 use crate::worktree::worktree_add_binding_registration_owner::RegistrationOwner;
 use crate::worktree::worktree_add_binding_registration_owner::claim_registration;
+use crate::worktree::worktree_add_binding_registration_path::pointer_target;
 use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     tracked,

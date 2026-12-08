@@ -25,15 +25,15 @@ use super::fault::{
     panic_text,
     recovery_query_text,
 };
-use super::support::{
-    Fixture,
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_program_names_and_time_bound::{
     NATIVE_GIT_BOUND_SECONDS,
     RECOVERY_QUERY_BOUND_SECONDS,
-    fixture,
-    repository,
 };
 /// The crate's command wait that keeps a ceiling.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::support_running_a_command_and_reading_the_answer::repository;
 use std::ffi::OsStr;
 use std::panic::{
     AssertUnwindSafe,

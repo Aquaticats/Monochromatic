@@ -28,19 +28,23 @@
 //! ```
 
 use super::support::{
-    Fixture,
-    Observed,
-    direct_held,
-    fixture,
     hermetic,
-    observe,
-    remove,
-    spawn_owned,
     wrapper_first_path,
 };
 use super::support_resource_limits::LimitKind;
 /// The crate's one way to wait for a child within a ceiling of its own.
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct_held;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::test_process_owner::spawn_owned;
 use std::os::unix::process::CommandExt as _;
 use std::process::{
     Child,
