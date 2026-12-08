@@ -7211,6 +7211,63 @@ The round is work only because it is one of the thirteen of the section "Next".
   with the one site that writes the NUL test another way.
   The other one-line byte tests under other names are not this round's.
 
+### Round 5's rest: the uses no change of the plan names, decided
+
+Decided by the coordinating session at 2026-12-07T21:21:56-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A read-only round measured what keeps a library from standing alone:
+41 uses in 29 library files on `main`,
+39 of a file of the program and 2 of a library that stands above the user.
+It wrote two briefs for the twelve uses the plan's changes 1 and 3 close,
+named the uses that wait for the lift,
+the mover's sweep,
+the choice of libraries and the test-folders library,
+and asked one question for each of sixteen uses no change of the plan names.
+One rule answers most of them,
+and it is the rule changes 3 and 4 already follow:
+a library takes what it needs from the program as a value its caller hands it,
+and hands back what happened,
+and it takes no closure.
+
+- The expectation of a panic,
+  `while_panics_are_expected` of `invocation/panic_notice.rs`,
+  moves into `parallel-work-within-a-budget`,
+  where the panics are caught.
+  The program's panic hook calls it there.
+- The repair's request carries the start directory the program reads once.
+  The repair reads no directory itself.
+- The repair's three ceilings arrive on its request,
+  so each ceiling keeps one owner,
+  in the program.
+- A library that waits on a child stops the child with its own stop,
+  and takes the sweep of locks as the after-stop value round 4 built.
+- The rule that picks a stall ceiling stays in the program,
+  and the wait takes two durations.
+- The message shape for a failed step on a path,
+  `path_failure`,
+  moves into `linux-file-and-disk-calls`,
+  whose subject it is,
+  and the program's commands call it there.
+  Its doc names no Git word once it stands in a library.
+- `text-time-and-log-line-formats` and `safe-file-saving` named each other.
+  `log_lines_appended_without_a_lock` is the only file of the first that names the second,
+  it appends to a private file,
+  and only the program uses it,
+  so it is placed in `safe-file-saving`.
+  Its row in `doc/planning/cli-git-source-layout-groups.json` said `text-time-and-log-line-formats`,
+  folder `lines_printed_for_the_person`,
+  until this decision;
+  it says `safe-file-saving`,
+  folder `saving_files_so_a_crash_leaves_no_half_file`,
+  since.
+- `parallel-work-within-a-budget` stands at the bottom and uses no crate.
+  `text-time-and-log-line-formats` stands on it,
+  since its queue starts a thread through it.
+  So `work_awaited_within_a_ceiling` writes no diagnostic line:
+  it hands back what happened and its caller writes the line.
+
 ### Where each step stands today (2026-11-26)
 
 Measured on `aba76005c3` against the steps above,
