@@ -68,6 +68,10 @@ const UNIT_RUNTIME_SLACK_SECONDS: number = 900;
 
 /**
  The memory the hold unit may use: the loop reads two kernel records, starts hyperfine and asks systemd one question a round.
+
+ The swap it may hold is this same value, so the probe's whole allowance is twice what it needs. A probe whose arm was killed for
+ memory would report a level from a reading taken beside a dead arm, so this unit keeps the default `OOMPolicy=stop`: a kill ends
+ the probe loudly instead of writing a number, and the hold's own fail rule is what a reader sees.
  */
 const UNIT_MEMORY_MAX: string = '512M';
 
@@ -135,6 +139,7 @@ export function startLineOf({
     '--slice=agent-work.slice',
     '--expand-environment=no',
     `--property=MemoryMax=${UNIT_MEMORY_MAX}`,
+    `--property=MemorySwapMax=${UNIT_MEMORY_MAX}`,
     `--property=CPUQuota=${UNIT_CPU_QUOTA}`,
     `--property=TasksMax=${UNIT_TASKS_MAX}`,
     `--property=IOWeight=${UNIT_IO_WEIGHT}`,

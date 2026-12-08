@@ -42,7 +42,7 @@ use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
 };
-use crate::lock::index_writer_forward::CoordinatedForward;
+use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 use crate::lock::index_writer_forward_step::a_coordinated_run_started;
 use crate::testing::child_test_process::{
     ChildTest,
