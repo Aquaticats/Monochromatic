@@ -154,7 +154,7 @@ pub(crate) fn shown_notices(
 ///  (`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`),
 ///  and a control whose subject is what such a run does asks for it itself.
 #[path = "fixture_repository_makers.rs"]
-mod fixture_repository_makers;
+pub(crate) mod fixture_repository_makers;
 
 /// The fixture every control takes,
 /// and the fixture whose commit starts no automatic maintenance.

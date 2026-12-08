@@ -29,14 +29,9 @@ use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command::command_test_support::{
-    assert_table_invariants,
-    fixture,
-    git,
-    os_arguments,
-    remove,
-    repository,
-};
+use crate::command::command_test_support::{assert_table_invariants, fixture, git, os_arguments};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 
 /// The subcommand of a space-separated region,

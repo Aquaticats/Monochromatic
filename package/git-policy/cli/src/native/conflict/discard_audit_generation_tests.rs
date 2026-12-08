@@ -19,11 +19,8 @@
 //! // await rotate(auditFile); expect(await generations(dir)).toEqual([1, 2]);
 //! ```
 
-use crate::command::command_test_support::{
-    fixture,
-    os_arguments,
-    remove,
-};
+use crate::command::command_test_support::{fixture, os_arguments};
+use crate::testing::disposable_test_folders::remove;
 use crate::command::the_guarded_commands::GuardedCommand;
 use crate::conflict::discard_audit::{
     AUDIT_FILE,

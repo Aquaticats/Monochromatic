@@ -18,10 +18,8 @@ use super::{
     common_directory_named_by,
     common_directory_of,
 };
-use crate::command::command_test_support::{
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::fixture;
+use crate::testing::disposable_test_folders::remove;
 /// What:
 ///  `std::ffi::OsStr` is a borrowed piece of an operating system's own text,
 /// the type a path is made of,

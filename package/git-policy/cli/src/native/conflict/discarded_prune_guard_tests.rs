@@ -33,11 +33,8 @@ use super::{
     prune,
     prune_with,
 };
-use crate::command::command_test_support::{
-    audit_records,
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::{audit_records, fixture};
+use crate::testing::disposable_test_folders::remove;
 use crate::conflict::discard_audit::AUDIT_FILE;
 use crate::conflict::discarded_prune_limits::Limits;
 /// The listing of the folder with a step run for each directory between the two looks the listing takes at it,

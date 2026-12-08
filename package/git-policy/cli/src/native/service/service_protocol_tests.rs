@@ -2,10 +2,8 @@
 //! messages survive a round trip,
 //! and every refusal the decoder promises is real.
 
-use crate::command::command_test_support::{
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::fixture;
+use crate::testing::disposable_test_folders::remove;
 use crate::service::service_protocol_decode_lines_to_messages::decode_client;
 use crate::service::service_protocol_decode_service_answers::decode_service;
 use crate::service::service_protocol_encode_client_messages::encode_client;

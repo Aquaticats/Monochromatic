@@ -21,10 +21,8 @@ use super::{
     release as release_the_directory,
     start,
 };
-use crate::command::command_test_support::{
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::fixture;
+use crate::testing::disposable_test_folders::remove;
 use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
     PRIVATE_DIRECTORY_MODE,

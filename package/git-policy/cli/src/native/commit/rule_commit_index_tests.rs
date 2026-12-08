@@ -18,13 +18,8 @@ use super::{
     index_query_arguments,
     index_state_from_exit,
 };
-use crate::command::command_test_support::{
-    git,
-    git_output,
-    os_arguments,
-    remove,
-    repository_with_tracked_file,
-};
+use crate::command::command_test_support::{git, git_output, os_arguments, repository_with_tracked_file};
+use crate::testing::disposable_test_folders::remove;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

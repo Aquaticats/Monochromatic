@@ -15,16 +15,8 @@
 
 /// The decision,
 ///  the fact mappings and the real-Git fixture helpers.
-use crate::command::command_test_support::{
-    git,
-    git_output,
-    git_status,
-    os_arguments,
-    output_text,
-    remove,
-    repository_with_tracked_file,
-    start_conflicted_merge,
-};
+use crate::command::command_test_support::{git, git_output, git_status, os_arguments, output_text, repository_with_tracked_file, start_conflicted_merge};
+use crate::testing::disposable_test_folders::remove;
 use crate::commit::rule_commit_index::{
     IndexVsHead,
     index_query_arguments,

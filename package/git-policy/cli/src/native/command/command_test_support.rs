@@ -22,16 +22,7 @@ use crate::command::command_options_types::{
     ParsedOptions,
     row,
 };
-/// The real Git path and fixture removal are shared with the wrapper's unit tests unchanged.
-/// The fixture constructor and Git runners stay separate on purpose:
-///  their directory prefix
-/// keeps command fixtures apart from wrapper fixtures in one test process,
-///  and the runners
-/// also fix `GIT_EDITOR` and close standard input.
-pub(crate) use crate::testing::test_support::{
-    REAL_GIT,
-    remove,
-};
+use crate::testing::test_support::REAL_GIT;
 /// Native string,
 ///  path,
 ///  stream and process types used by the fixtures.
@@ -237,10 +228,7 @@ pub(crate) fn git_with_input(
         .expect("write option specification");
     return child.wait_with_output().expect("native Git fixture result");
 }
-
-/// The repository helper of the unit tests,
-/// with one empty commit on `main`.
-pub(crate) use crate::testing::test_support::repository;
+use crate::testing::test_support::fixture_repository_makers::repository;
 
 /// Create a fixture whose repository has `tracked.txt` committed;
 ///  returns the fixture

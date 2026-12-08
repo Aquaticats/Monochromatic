@@ -17,14 +17,9 @@ use super::{
     NO_OVERWRITE_IGNORE,
     keep_ignored_files,
 };
-use crate::command::command_test_support::{
-    fixture,
-    git,
-    git_output,
-    os_arguments,
-    remove,
-    repository,
-};
+use crate::command::command_test_support::{fixture, git, git_output, os_arguments};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::command::rule_argument_rewrite::ArgumentRewrite;
 use std::ffi::OsString;
 use std::path::PathBuf;

@@ -15,13 +15,8 @@
 #![cfg(unix)]
 
 use super::head_file_exists;
-use crate::command::command_test_support::{
-    git,
-    git_status,
-    repository,
-    repository_with_tracked_file,
-    start_conflicted_merge,
-};
+use crate::command::command_test_support::{git, git_status, repository_with_tracked_file, start_conflicted_merge};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::command::rule_add_explicit::StagedSelection;
 use crate::commit::rule_commit_index::IndexVsHead;
 use crate::commit::rule_commit_sequencer::SequencerState;

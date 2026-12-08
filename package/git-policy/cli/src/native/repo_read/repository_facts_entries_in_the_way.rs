@@ -23,10 +23,7 @@
 /// The paths one `git checkout-index` region writes,
 ///  and the one a `git mv` region writes,
 ///  and the reading that turns their top into the bytes an absolute word is judged against.
-use crate::command::command_discard::{
-    checkout_index_written_paths,
-    move_written_paths,
-};
+use crate::command::command_discard_written_paths::{checkout_index_written_paths, move_written_paths};
 /// The top level's own bytes that an absolute path word is compared with.
 use crate::command::command_discard_written_paths_from_the_top::worktree_top_bytes;
 /// The two queries over a list of paths and the reading of one answer.

@@ -29,13 +29,9 @@ use super::{
     decide_require_root,
     resolve_require_root,
 };
-use crate::command::command_test_support::{
-    fixture,
-    git,
-    os_arguments,
-    remove,
-    repository,
-};
+use crate::command::command_test_support::{fixture, git, os_arguments};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 use std::process::Output;
 

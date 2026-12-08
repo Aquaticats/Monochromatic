@@ -30,18 +30,9 @@ use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command::command_test_support::{
-    assert_table_invariants,
-    byte_argument,
-    fixture,
-    git,
-    git_output,
-    os_arguments,
-    output_text,
-    remove,
-    repository,
-    repository_with_tracked_file,
-};
+use crate::command::command_test_support::{assert_table_invariants, byte_argument, fixture, git, git_output, os_arguments, output_text, repository_with_tracked_file};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 /// The argument lists the policy's own queries carry.
 use crate::command::rule_add_explicit::{
     selection_query_arguments,

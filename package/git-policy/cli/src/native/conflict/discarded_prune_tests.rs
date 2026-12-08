@@ -28,11 +28,8 @@ use super::{
     list_stamped,
     prune,
 };
-use crate::command::command_test_support::{
-    audit_records,
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::{audit_records, fixture};
+use crate::testing::disposable_test_folders::remove;
 use crate::conflict::discarded_nested_repository::set_nested_repositories_aside;
 use crate::conflict::discarded_prune_audit_line::prune_line;
 use crate::conflict::discarded_prune_limits::{

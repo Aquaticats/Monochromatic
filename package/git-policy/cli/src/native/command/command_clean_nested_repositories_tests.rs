@@ -18,10 +18,8 @@ use super::{
     nested_repositories_the_clean_deletes,
     removed_paths_from_dry_run,
 };
-use crate::command::command_test_support::{
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::fixture;
+use crate::testing::disposable_test_folders::remove;
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;

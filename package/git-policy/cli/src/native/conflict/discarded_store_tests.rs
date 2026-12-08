@@ -21,10 +21,8 @@ use super::{
     OpenFailure,
     Store,
 };
-use crate::command::command_test_support::{
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::fixture;
+use crate::testing::disposable_test_folders::remove;
 use crate::conflict::discarded_store_records::{
     Identity,
     MAX_DEPTH,

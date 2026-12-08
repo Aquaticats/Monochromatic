@@ -21,14 +21,9 @@ use super::{
     dirty_question,
     resolve_linked_worktree,
 };
-use crate::command::command_test_support::{
-    fixture,
-    git,
-    git_status,
-    os_arguments,
-    remove,
-    repository,
-};
+use crate::command::command_test_support::{fixture, git, git_status, os_arguments};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 /// The dirty refusal,
 ///  which moved into a sibling file of its own so the texts' module stays inside the linter's limit.
 use crate::command::rule_linked_worktree_dirty_refusal::{

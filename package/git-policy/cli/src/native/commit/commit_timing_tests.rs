@@ -22,10 +22,8 @@ use super::{
     TIMING_SCHEMA_VERSION,
     whole_milliseconds,
 };
-use crate::command::command_test_support::{
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::fixture;
+use crate::testing::disposable_test_folders::remove;
 /// The record and its writer.
 use crate::commit::commit_accounting::Accounting;
 use crate::commit::commit_prepare_part_durations::PreparePart;

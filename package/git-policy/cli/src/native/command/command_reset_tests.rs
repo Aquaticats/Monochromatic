@@ -27,13 +27,8 @@ use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command::command_test_support::{
-    assert_table_invariants,
-    git,
-    os_arguments,
-    remove,
-    repository_with_tracked_file,
-};
+use crate::command::command_test_support::{assert_table_invariants, git, os_arguments, repository_with_tracked_file};
+use crate::testing::disposable_test_folders::remove;
 use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use std::path::PathBuf;
 
