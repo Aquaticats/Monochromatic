@@ -119,7 +119,9 @@ pub fn quote(value: &str) -> String {
     return json_quote_units(&value.encode_utf16().collect::<Vec<u16>>());
 }
 
-/// Bytes as a quoted lower-case hexadecimal string.
+/// Bytes as a quoted lower-case hexadecimal string,
+/// spelled by the one encoder of bytes as hexadecimal,
+/// which stands in `foundation` (`foundation/hexadecimal_of_bytes.rs`).
 pub fn quote_hex(bytes: &[u8]) -> String {
     return format!(
         "\"{}\"",

@@ -78,6 +78,14 @@ export type PlacementData = {
    */
   readonly decided: ReadonlyMap<string, PlacementRow>;
   /**
+   The roots of the crate's test targets, as their paths under the crate's `src` folder, absent when the reading was handed
+   no tree to read the manifest from.
+
+   The crate's `Cargo.toml` names each with a `[[test]]` path, and such a file is no sidecar: no `#[path]` line and no
+   `mod` line declares one, and a decided row of its own plans it (`layout-placement/README.md`, the sidecar paragraph).
+   */
+  readonly testTargets?: ReadonlySet<string>;
+  /**
    The libraries that become packages of their own, in the order the plan lifts them.
    */
   readonly lifted: readonly string[];
