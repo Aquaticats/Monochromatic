@@ -248,3 +248,59 @@ so it waits in `doc/handover/questions-for-the-owner.md` until the split is fini
 - Three wrapper feature rounds wait in the held folder.
 - The command is not built,
   and its round is not written.
+
+## The command is merged: its first reading on `main` (2026-12-07T21:45:22-05:00)
+
+- `mise run //package/git-policy/cli:split:left` is on `main` since the merge `9ffd1b1a2e`.
+  This replaces the last bullet of the section "State on 2026-12-07T19:20-05:00".
+- The merge's reader ran it once from the main checkout after the merge.
+  Its exit status was 1,
+  and three of the thirteen rounds read done:
+  the single-item moves,
+  the loop breaks and the call changes.
+  The output is kept in `doc/planning/cli-git-source-layout-the-splits-rounds-read-from-the-tree.md`.
+- From this merge on,
+  the line the owner is told in every answer comes from this command run on `main`.
+- The lines for the test-folders library,
+  the lifts and the program's leftovers read the list of lifted libraries
+  (`package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json`).
+- The hold on wrapper feature rounds stands:
+  the exit status is not 0.
+
+What the session did with the points the merge's reader named.
+Its first sizing,
+written with the merge,
+gave each one sentence and no round.
+That was wrong for the lines the hold's release rests on:
+what such a gap loses is a wrong exit status of 0,
+which is the failure this page exists to prevent.
+Corrected at 2026-12-07T22:03:34-05:00:
+
+- The second run showed each of its fixes able to fail on its own code with the guard taken out,
+  and on the first run's code for the linter's exit status only;
+  each case fails by name on an assertion,
+  and that is taken as the red the bar asked for.
+- A round is queued that closes five places where a line could read done wrongly
+  (`git-policy-cli-the-split-s-command-reads-a-sidecar-or-an-old-index-file-left-behind-and-a-list-with-no-lifted-library-as-not-done`):
+  the line for the folder move leaves the test sidecars and the old index files out
+  and compares a file's folder name and crate and not its whole path;
+  a list with no lifted library has no case of its own;
+  and the line for the oversized files,
+  when the linter itself failed,
+  still begins with a clause that says no file is over the budget.
+  It merges before the folder move's own merge relies on that line.
+- Two of the three lines that read done rest on a match of names,
+  so the session checked both by hand:
+  each of the five names of the single-item moves stands on code lines outside comments and tests
+  (`worktree_command_facts` on 46 lines,
+  `copy_file_exclusive` on 5,
+  `rename_noreplace` on 26,
+  `engine_failure_hint` on 8,
+  `push_hint_field` on 9;
+  `rg` over the crate's `src`,
+  with lines that begin a comment left out);
+  and the fifth call change,
+  which the line for the call changes says it cannot name,
+  is in the code as `SweepTheLocks` in `push/sweeping_the_locks_a_stopped_step_left.rs`,
+  built by `09873593af`.
+- The reading of 3 of 13 was taken on `main` at `9ffd1b1a2e`.

@@ -1260,6 +1260,11 @@ no runtime is ever dropped.
 The planned libraries and their tokio forms.
 The owner has not said how many remain ("I'm not ready to answer this specific question yet."),
 so each answer holds for the crate if it exists and for the folder if it is folded into the program.
+Note of 2026-12-07T22:00:57-05:00:
+the owner answered the count on 2026-11-07T11:05:21-05:00,
+"Four libraries (Recommended)";
+see `doc/planning/cli-git-source-layout-target-tree.md`,
+section "Which libraries are lifted".
 The stand-alone rule is the owner's of 2026-11-07:
 "assume every crate must stand on its own and no one else is going to use our crates to build a git wrapper",
 tightened to "Assume no one else is going to use anything related to git from us."

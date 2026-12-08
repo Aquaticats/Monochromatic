@@ -175,6 +175,7 @@ enum Act {
 /// ```
 struct ScriptedUnmount {
     asked: RefCell<Vec<MountOperation>>,
+    carried: RefCell<Vec<NvList>>,
     refuse: Option<String>,
     act: Act,
     registration: Option<std::path::PathBuf>,
@@ -184,6 +185,7 @@ impl ScriptedUnmount {
     fn answering() -> ScriptedUnmount {
         return ScriptedUnmount {
             asked: RefCell::new(Vec::new()),
+            carried: RefCell::new(Vec::new()),
             refuse: None,
             act: Act::Answer,
             registration: None,
@@ -193,6 +195,7 @@ impl ScriptedUnmount {
     fn refusing(step: &str) -> ScriptedUnmount {
         return ScriptedUnmount {
             asked: RefCell::new(Vec::new()),
+            carried: RefCell::new(Vec::new()),
             refuse: Some(String::from(step)),
             act: Act::Answer,
             registration: None,
@@ -202,6 +205,7 @@ impl ScriptedUnmount {
     fn swapping_the_registration(registration: &std::path::Path) -> ScriptedUnmount {
         return ScriptedUnmount {
             asked: RefCell::new(Vec::new()),
+            carried: RefCell::new(Vec::new()),
             refuse: None,
             act: Act::SwapTheRegistration,
             registration: Some(registration.to_path_buf()),
@@ -217,9 +221,11 @@ impl RemovalUnmount for ScriptedUnmount {
     fn request_the_unmount(
         &self,
         intent: &crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent,
+        values: &NvList,
         the_pools_answer: crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         self.asked.borrow_mut().push(intent.operation);
+        self.carried.borrow_mut().push(values.clone());
         if let Some(step) = &self.refuse {
             return Err(RemovalStop::UnmountFailed {
                 step: step.clone(),
@@ -436,7 +442,7 @@ fn a_bookmark_nothing_explains_refuses_no_force_and_one_and_names_the_two_that_p
             force: RemovalForce::of_count(count),
             forced_before: ForcedActs::nothing(),
             holders: None,
-            forced_arm: None,
+            forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         })
         .expect_err("a bookmark nothing explains refuses the removal below two forces");
         match &stop {
@@ -506,7 +512,7 @@ fn two_forces_pass_a_bookmark_nothing_explains_and_the_loss_names_it() {
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect("two forces pass a bookmark nothing explains");
     assert_eq!(
@@ -573,7 +579,7 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
             force: RemovalForce::of_count(count),
             forced_before: ForcedActs::nothing(),
             holders: None,
-            forced_arm: None,
+            forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         })
         .expect_err("a plan that stands stops the entry before the bookmark rule, at every count")
         {
@@ -612,7 +618,7 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         force: RemovalForce::of_count(1),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect_err("one force refuses at a bookmark nothing explains");
     match &stop {
@@ -654,7 +660,7 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect("two forces pass a bookmark nothing explains with no plan standing");
     assert_eq!(
@@ -870,7 +876,7 @@ fn a_persons_lock_refuses_one_force_and_two_delete_it() {
             force: RemovalForce::of_count(count),
             forced_before: ForcedActs::nothing(),
             holders: None,
-            forced_arm: None,
+            forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         })
         .expect_err("a person's lock refuses the removal until two forces are given");
         match &stop {
@@ -911,7 +917,7 @@ fn a_persons_lock_refuses_one_force_and_two_delete_it() {
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect("two forces delete the person's lock and enter the removal");
     assert!(!lock.exists(), "two forces deleted the person's lock");
@@ -965,7 +971,7 @@ fn a_clone_the_pool_answers_with_another_guid_refuses_one_force_and_two_destroy_
         force: RemovalForce::of_count(1),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect_err("one force does not pass a clone the wrapper cannot prove");
     match &stop {
@@ -999,7 +1005,7 @@ fn a_clone_the_pool_answers_with_another_guid_refuses_one_force_and_two_destroy_
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect("two forces destroy the dataset the record names");
     assert_eq!(
@@ -1080,7 +1086,7 @@ fn two_forces_refuse_the_snapshot_a_clone_inherited_and_name_it() {
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     }) {
         Ok(entered) => panic!(
             "two forces planned `{inherited}` for destruction rather than refusing the history the clone inherited: {:?}",
@@ -1164,7 +1170,7 @@ fn two_forces_refuse_an_object_the_origin_side_recorded_and_name_it() {
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     }) {
         Ok(entered) => panic!(
             "two forces planned the removal around `{hit}`, which the origin-side inventory records: {:?}",
@@ -1237,7 +1243,7 @@ fn two_forces_still_destroy_a_clone_they_cannot_prove_that_inherited_nothing() {
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect("two forces destroy a clone that inherited nothing");
     assert_eq!(
@@ -1443,3 +1449,321 @@ fn a_stop_of_a_plan_the_removal_could_not_write_names_the_clone_it_unmounted_and
         "no plan stands, so the cancellation command is no way back here: {said}"
     );
 }
+
+//region the values a forced removal writes on the clone before its intent
+
+/// What:
+///  The two clone-local values a forced removal's intent is written with,
+///  read from what the removal handed the unmount it asks.
+/// Why:
+///  A removal with no force writes neither,
+///  one force writes the caller's value alone,
+///  and two forces write the force word as well,
+///  so the count a person spelled decides what the handler can prove about who asked.
+///  The design's order is the caller's value,
+///  the force word and then the intent,
+///  all under one nonce
+///  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
+///  A3 and the design's own step list).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { caller, force } = theValuesTheRemovalHanded(unmount);
+/// ```
+fn the_values_the_removal_handed(unmount: &ScriptedUnmount) -> ValuesHanded {
+    let carried = unmount.carried.borrow();
+    assert_eq!(
+        carried.len(),
+        1,
+        "the removal asked for its unmount exactly once, so it handed one list of values"
+    );
+    let list: &NvList = &carried[0];
+    let caller: Option<String> = list
+        .get_str(crate::worktree_clone_forced_removal::CALLER_PROPERTY)
+        .map(String::from);
+    let force: Option<String> = list
+        .get_str(crate::worktree_clone_forced_removal::FORCE_PROPERTY)
+        .map(String::from);
+    return ValuesHanded {
+        names: list.iter().map(|pair| return pair.name.clone()).collect(),
+        caller,
+        force,
+    };
+}
+
+/// What:
+///  The values one removal handed its unmount,
+///  in the names it wrote and the two values it set.
+/// Why:
+///  A control reads both the names and the values,
+///  because a value under another name reaches no handler.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ValuesHanded = { names: string[]; caller?: string; force?: string };
+/// ```
+struct ValuesHanded {
+    /// Every clone property the removal set beside its intent,
+    /// in wire order.
+    names: Vec<String>,
+    /// The caller's value,
+    /// which a removal of one force and of two writes.
+    caller: Option<String>,
+    /// The force word,
+    /// which only a removal of two forces writes.
+    force: Option<String>,
+}
+
+/// The field of a caller's value that holds one number,
+/// read from the value's own grammar of six colon-separated fields after the version word.
+fn a_caller_values_field(
+    value: &str,
+    index: usize,
+) -> String {
+    let fields: Vec<&str> = value.split(':').collect();
+    assert_eq!(
+        fields.len(),
+        7,
+        "a caller's value is the version word and six fields: {value}"
+    );
+    return String::from(fields[index]);
+}
+
+/// What:
+///  A removal spelled with two forces hands its intent the caller's value and the force word,
+///  both under the intent's own nonce,
+///  and the caller's value names this process and the parent the kernel recorded for it.
+/// Why:
+///  The handler proves the named process is alive before every signal and every unmount,
+///  so the value must name the process that carries the request,
+///  which is the command that writes the intent;
+///  a value naming a process that has gone is the design's `caller-gone`
+///  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
+///  "The time between the scan and the ending").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unmount = ScriptedUnmount.answering();
+/// const entered = enterTheRemovalWithForce({ force: 2, forcedArm: theArmThisBuildHas, unmount });
+/// const { caller, force } = theValuesTheRemovalHanded(unmount);
+/// expect(caller.nonce).toBe(force.nonce); expect(caller.nonce).toBe(entered.plan.facts.unmountNonce);
+/// expect(caller.pid).toBe(process.pid); expect(caller.parent).toBe(os.parentOf(process.pid));
+/// ```
+#[test]
+fn a_removal_spelled_with_two_forces_hands_its_intent_the_callers_value_and_the_force_word() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-values-two-forces");
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+    let entered: EnteredRemoval = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::of_count(2),
+        forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: Some(&crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas),
+    })
+    .expect("two forces pass this removal's refusals");
+    let handed: ValuesHanded = the_values_the_removal_handed(&unmount);
+    assert_eq!(
+        handed.names,
+        Vec::from([
+            String::from(crate::worktree_clone_forced_removal::CALLER_PROPERTY),
+            String::from(crate::worktree_clone_forced_removal::FORCE_PROPERTY),
+        ]),
+        "the intent is written with the caller's value and the force word, and nothing else"
+    );
+    let caller: String = handed.caller.expect("two forces write the caller's value");
+    let force: String = handed.force.expect("two forces write the force word");
+    let nonce: String = String::from(entered.plan.facts.unmount_nonce.as_str());
+    assert_eq!(
+        a_caller_values_field(caller.as_str(), 1),
+        nonce,
+        "the caller's value carries the intent's own nonce"
+    );
+    assert_eq!(
+        force,
+        format!("v1:{nonce}"),
+        "the force word is the version word and the nonce alone"
+    );
+    assert_eq!(
+        a_caller_values_field(caller.as_str(), 2),
+        std::process::id().to_string(),
+        "the caller's value names the process that writes the intent"
+    );
+    let mine = crate::worktree_clone_forced_removal::process_session_record::read_process_record(
+        std::path::Path::new("/proc"),
+        std::process::id() as i32,
+    );
+    let recorded = match mine {
+        crate::worktree_clone_forced_removal::process_session_record::ReadOutcome::Found(
+            record,
+        ) => record,
+        other => panic!("this control's own record is readable: {other:?}"),
+    };
+    assert_eq!(
+        a_caller_values_field(caller.as_str(), 4),
+        recorded.parent.to_string(),
+        "the caller's value carries the parent the kernel recorded for that process"
+    );
+    assert!(
+        a_caller_values_field(caller.as_str(), 3)
+            .parse::<u64>()
+            .unwrap_or_default()
+            >= recorded.started,
+        "the caller's value carries its process's own start time: {caller}"
+    );
+}
+
+/// What:
+///  A removal spelled with one force hands its intent the caller's value alone,
+///  because the force word is the two-force act's and nothing of a one-force removal.
+/// Why:
+///  The coordinator's ruling of 2026-12-07 and the design's step list give the force word to the forced act alone,
+///  and the holder scan no longer depends on it
+///  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
+///  "The owner's answer of 2026-12-07:
+///  root scans at every removal").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { caller, force } = theValuesTheRemovalHanded(unmountOfOneForce);
+/// expect(caller).toBeDefined(); expect(force).toBeUndefined();
+/// ```
+#[test]
+fn a_removal_spelled_with_one_force_hands_its_intent_the_callers_value_alone() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-values-one-force");
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+    let entered: EnteredRemoval = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::of_count(1),
+        forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: Some(&crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas),
+    })
+    .expect("one force passes this removal's refusals");
+    let handed: ValuesHanded = the_values_the_removal_handed(&unmount);
+    assert_eq!(
+        handed.names,
+        Vec::from([String::from(
+            crate::worktree_clone_forced_removal::CALLER_PROPERTY
+        )]),
+        "one force writes the caller's value and no force word"
+    );
+    let caller: String = handed.caller.expect("one force writes the caller's value");
+    assert_eq!(
+        a_caller_values_field(caller.as_str(), 1),
+        entered.plan.facts.unmount_nonce.as_str(),
+        "the caller's value carries the intent's own nonce"
+    );
+    assert_eq!(handed.force, None, "one force writes no force word");
+}
+
+/// What:
+///  A removal spelled with no force hands its intent no value at all,
+///  and still asks for the unmount.
+/// Why:
+///  Nothing about such a removal is forced,
+///  so no handler may read a caller's value or a force word off its clone,
+///  and the intent is the whole of what it writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theRemovalWithoutForce.handedValues).toEqual([]); expect(unmount.asked).toBe(1);
+/// ```
+#[test]
+fn a_removal_spelled_with_no_force_hands_no_value_and_still_files_its_intent() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-values-no-force");
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+    let entered: EnteredRemoval = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::none(),
+        forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: Some(&crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas),
+    })
+    .expect("a removal with no force enters");
+    let handed: ValuesHanded = the_values_the_removal_handed(&unmount);
+    assert!(
+        handed.names.is_empty(),
+        "a removal with no force sets no clone property beside its intent: {:?}",
+        handed.names
+    );
+    assert_eq!(
+        unmount.times_asked(),
+        1,
+        "the removal asked for its unmount once and wrote its plan"
+    );
+    assert_eq!(
+        entered.plan.facts.unmount_nonce.as_str(),
+        unmount_nonce_of(&entered.plan.facts.unmount_nonce),
+        "the plan records the request the removal made"
+    );
+}
+
+/// What:
+///  A forced removal this build gave no arm stops before it writes anything,
+///  and its sentence says no caller property could be written.
+/// Why:
+///  A forced removal that wrote no caller property is the defect this value exists to fix:
+///  the handler could prove nothing about who asked,
+///  so a build that cannot name the caller asks for no unmount at all rather than
+///  sending a request no handler could ever prove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = enterTheRemovalWithForce({ force: 2, forcedArm: undefined, unmount: fake });
+/// expect(stop.kind).toBe('the-intent-values-could-not-be-named');
+/// expect(unmount.asked).toBe(0);
+/// ```
+#[test]
+fn a_forced_removal_this_build_gave_no_arm_stops_before_it_writes_anything() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-values-no-arm");
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+    let stop: RemovalStop = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::of_count(2),
+        forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
+    })
+    .expect_err("a forced removal with no arm writes no value and stops");
+    assert!(
+        matches!(&stop, RemovalStop::TheIntentValuesCouldNotBeNamed { .. }),
+        "the stop is the value this build could not name: {stop:?}"
+    );
+    assert_eq!(
+        unmount.times_asked(),
+        0,
+        "nothing was written on the clone and no handler was asked to unmount anything"
+    );
+    assert_eq!(fixture.the_plan_folder_holds(), 0, "no plan was written");
+    let said: String = stop.message();
+    assert!(
+        said.contains("no caller property"),
+        "the sentence says which value could not be written: {said}"
+    );
+    assert!(
+        said.contains("Nothing was written on the clone"),
+        "the sentence says what stands on the clone: {said}"
+    );
+}
+
+//endregion

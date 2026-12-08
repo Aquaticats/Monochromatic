@@ -21,6 +21,7 @@ use super::{
     CloneIntentWriter,
     IntentWriteRefusal,
     intent_property,
+    intent_property_with_values,
     nudge_property,
 };
 use crate::worktree_clone_mount_protocol::clone_mount_intent::{
@@ -39,10 +40,22 @@ use crate::zfs_compatibility_gate::gate_verdict::{
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     CompatibilityRefusal,
     CompatibilityStep,
+    NvList,
 };
 
 /// The clone every payload names.
 const CLONE: &str = "zpcachyos/nosnap/clones/one";
+
+/// The clone property a control states beside the intent,
+/// under a name no release writes.
+const A_CALLERS_PROPERTY: &str = "a-controls-caller";
+/// That property's value.
+const A_CALLERS_VALUE: &str = "v1:a-controls-caller";
+/// The second clone property a control states beside the intent,
+/// under a name no release writes.
+const A_FORCE_PROPERTY: &str = "a-controls-force";
+/// That property's value.
+const A_FORCE_VALUE: &str = "v1:a-controls-force";
 
 /// The nonce the controls write.
 fn nonce() -> RequestNonce {
@@ -94,6 +107,44 @@ fn the_intent_payload_is_one_property_with_the_designed_value() {
                 .contains("flag")
         );
     }
+}
+
+/// The values a removal adds travel in the intent's own list,
+/// each one before the desired-state pair,
+/// so one call lands the three under one nonce and no call lands the intent alone.
+#[test]
+fn the_values_a_removal_adds_come_before_the_one_intent_pair() {
+    let intent: MountIntent = MountIntent {
+        operation: MountOperation::Unmount,
+        nonce: nonce(),
+    };
+    // What: the two pairs a control states, under names no release writes, so the control asserts the shape and no value.
+    // Why:  the names and the values a real removal writes are that folder's own, and this control is about their place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const values = [{ name: 'a-controls-caller', value: 'v1:one' }, { name: 'a-controls-force', value: 'v1:two' }];
+    // ```
+    let mut values: NvList = NvList::new();
+    values.add_str(A_CALLERS_PROPERTY, A_CALLERS_VALUE);
+    values.add_str(A_FORCE_PROPERTY, A_FORCE_VALUE);
+    let payload: NvList = intent_property_with_values(&intent, &values);
+    let names: Vec<&str> = payload
+        .iter()
+        .map(|pair| return pair.name.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        vec![A_CALLERS_PROPERTY, A_FORCE_PROPERTY, DESIRED_STATE_PROPERTY],
+        "the values come first and the intent's own pair is last"
+    );
+    assert_eq!(payload.get_str(A_CALLERS_PROPERTY), Some(A_CALLERS_VALUE));
+    assert_eq!(payload.get_str(A_FORCE_PROPERTY), Some(A_FORCE_VALUE));
+    assert_eq!(
+        payload.get_str(DESIRED_STATE_PROPERTY),
+        intent_property(&intent).get_str(DESIRED_STATE_PROPERTY),
+        "the intent's own pair is the one it is written as alone"
+    );
 }
 
 /// The nudge payload carries one key and the nonce alone,
