@@ -31,6 +31,11 @@
 //! writer.nudge(nonce);
 //! ```
 
+use crate::the_zfs_kernel_gate::gate_verdict::{
+    BeforeRequests,
+    Verdict,
+};
+use crate::the_zfs_kernel_gate::gate_words::verdict_line;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::{
     MountIntent,
     intent_text,
@@ -41,11 +46,6 @@ use crate::worktree_clone_mount_protocol::clone_mount_property_names::{
 };
 use crate::worktree_clone_mount_protocol::clone_mount_sweep_nonce::sweep_nonce_text;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
-use crate::zfs_compatibility_gate::gate_verdict::{
-    BeforeRequests,
-    Verdict,
-};
-use crate::zfs_compatibility_gate::gate_words::verdict_line;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DeviceError,
     NvList,
