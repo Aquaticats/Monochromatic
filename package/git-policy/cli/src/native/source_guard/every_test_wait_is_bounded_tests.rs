@@ -157,10 +157,10 @@ fn ledger_texts(root: &Path) -> Result<Vec<(String, String)>, String> {
     // ```ts
     // const names = (await readdir(folder)).filter((name) => name.endsWith('.txt')).sort();
     // ```
-    let read: std::fs::ReadDir = std::fs::read_dir(folder.as_path())
+    let listing: std::fs::ReadDir = std::fs::read_dir(folder.as_path())
         .map_err(|error| return format!("cannot read the folder {LEDGER_FOLDER}: {error}"))?;
     let mut names: Vec<String> = Vec::new();
-    for entry in read {
+    for entry in listing {
         let found = entry
             .map_err(|error| return format!("cannot read an entry of {LEDGER_FOLDER}: {error}"))?;
         if !found.path().is_file() {
