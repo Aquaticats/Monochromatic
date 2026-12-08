@@ -15,11 +15,11 @@ the output of
 mise run //package/git-policy/cli:split:left
 ```
 
-at **2026-12-07T20:41:46-05:00**,
+at **2026-12-07T21:36:40-05:00**,
 on the branch
 `feat/git-policy-cli-the-split-s-thirteen-rounds-are-read-from-the-tree-by-one-task-that-exits-zero-only-when-each-reads-done`
-at `5bb92a6653`,
-which is its fourth commit with `main` at `53ccccbdd4` merged in.
+at `d7b0e90cac`,
+which is its seventh commit with `main` at `d6839cc373` merged in.
 
 This page replaces the hand-written status of `doc/planning/cli-git-source-layout-target-tree.md`,
 section "Where each step stands today (2026-11-26)",
@@ -37,19 +37,19 @@ with the run's own first and last lines:
 
 ```text
 [//package/git-policy/cli:split:left] $ node bin/the-crate-split-rounds-left-read-from-the-tree.ts
-round 1 split-single-item-moves: done (read 4549 source files; every one of the 5 named changes of step 2 is in the code)
-round 2 split-oversized-files: not done (read 4549 source files; 14 files are over the code-line budget: src/native/health/doctor.rs, src/native/health/doctor_filesystem.rs, src/native/invocation/entry.rs, ...)
-round 3 split-loop-breaks: done (read 1 file; no file loop is tolerated in package/git-policy/cli/layout-allow-list/file-rule.txt; its 15 entries are other findings of the same rule)
-round 4 split-call-changes: done (read 4549 source files; 4 call shapes are declared; the after-stop action is a parameter shape this reading cannot name)
-round 5 split-libraries-stand-alone: not done (read 4549 source files; 13 uses in 8 files keep a library from standing alone: package/git-policy/cli/src/native/foundation/blocking_job.rs, package/git-policy/cli/src/native/foundation/call_catching_panics_awaiting.rs, package/git-policy/cli/src/native/foundation/scratch_location.rs, ...; the plan places 156 of these 4549 sources in a library, and 469 paths name a module it places in no one crate, which this reading cannot count)
-round 6 split-flat-re-exports: not done (read 4549 source files; 846 re-export lines in 287 files stand outside an index file)
-round 7 split-group-into-folders: not done (read 60 entries; 60 of 60 placed source folders still stand under src/native: account_companion, candidate, checkout_boot_units, ...)
-round 8 split-byte-tests: not done (read 4549 source files; 104 declarations of a byte test stand in 81 files, package/git-policy/cli/src/native/candidate/blob_batch.rs, package/git-policy/cli/src/native/candidate/candidate_attribute.rs, package/git-policy/cli/src/native/candidate/candidate_batch.rs, ...)
+round 1 split-single-item-moves: done (read 4552 source files; every one of the 5 named changes of step 2 is in the code)
+round 2 split-oversized-files: not done (read 4552 source files; 15 files are over the code-line budget, and the linter exited 2 with 1 processing failure: src/native/commit/commit_index_named_worktree_entries.rs, src/native/health/doctor.rs, src/native/health/doctor_filesystem.rs, ...)
+round 3 split-loop-breaks: done (read 1 file; package/git-policy/cli/layout-allow-list/file-rule.txt was read and holds 15 entries, none of them a file loop)
+round 4 split-call-changes: done (read 4552 source files; 4 call shapes are declared; the after-stop action is a parameter shape this reading cannot name)
+round 5 split-libraries-stand-alone: not done (read 260 library files; 320 paths in library files name the program, 0 name a library the order puts below their own, and 3 cannot be placed; 196 name a library the order puts above their own, which the plan lets a library use; first: native/dependent_version/dependent_version_fixture_cases.rs: crate::dependent_version::dependent_version_policy, native/dependent_version/dependent_version_fixture_cases.rs: crate::policy::policy_trigger::Trigger, native/dependent_version/dependent_version_fixture_json.rs: crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes, ...)
+round 6 split-flat-re-exports: not done (read 4552 source files; 846 re-export lines in 287 files stand outside an index file)
+round 7 split-group-into-folders: not done (read 2698 files; 2698 of 2698 release files stand at another path than their placement: native/account_companion/companion_buffers.rs, native/account_companion/companion_calls.rs, native/account_companion/companion_child.rs, ...; 69 old index files and 1785 sidecars are left out, the plan replacing the first and the second following its subject)
+round 8 split-byte-tests: not done (read 4552 source files; 104 declarations of a byte test stand in 81 files, package/git-policy/cli/src/native/candidate/blob_batch.rs, package/git-policy/cli/src/native/candidate/candidate_attribute.rs, package/git-policy/cli/src/native/candidate/candidate_batch.rs, ...)
 round 9 split-folder-lists-and-links: not done (read 1 file; 945 findings are still tolerated in package/git-policy/cli/layout-allow-list/folder-rule.txt)
 round 10 split-test-folders-library: not done (read 1 entry; no manifest stands at package/disposable-test-folders/core-rust/Cargo.toml)
-round 11 split-lift-<library>: not done (read 8 entries; 8 of 8 libraries hold no manifest: dependent-version-bump-check, fix-packages-after-copying-a-folder, linux-file-and-disk-calls, parallel-work-within-a-budget, safe-file-saving, starting-and-watching-programs, talking-to-the-systemd-user-manager, text-time-and-log-line-formats)
-round 12 split-test-waits-<folder>: not done (read 4755 files; 771 waits are given no bound in package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt)
-round 13 split-program-leftovers: not done (read 9 entries; only 0 of 8 libraries stand, so an empty dependency list proves nothing)
+round 11 split-lift-<library>: not done (read 5 entries; 5 of 5 libraries hold no manifest: disposable-test-folders, parallel-work-within-a-budget, dependent-version-bump-check, starting-and-watching-programs, fix-packages-after-copying-a-folder)
+round 12 split-test-waits-<folder>: not done (read 4758 files; 771 waits are given no bound in package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt)
+round 13 split-program-leftovers: not done (read 6 entries; only 0 of 5 libraries stand, so an empty dependency list proves nothing)
 thirteen rounds: 3 read done, 10 not done
 [//package/git-policy/cli:split:left] ERROR task failed
 ```
