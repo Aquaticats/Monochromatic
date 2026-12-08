@@ -353,6 +353,12 @@
     "file": "text_without_the_paths_a_fixture_chose",
     "why": "Takes the paths a fixture chose out of the text a control judges: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
+  "native/testing/the_btrfs_fixture_root_a_run_states.rs": {
+    "crate": "cli",
+    "folder": "proving_a_zfs_clone_may_be_removed",
+    "file": "the_btrfs_fixture_root_a_run_states",
+    "why": "Names the program's own two switches a btrfs fixture root is stated through and hands them to the library that makes the folder (`FixtureRootVariables`), so it stays with the program whose switches they are."
+  },
   "native/testing/the_destruction_plan_a_control_plants.rs": {
     "crate": "cli",
     "folder": "proving_a_zfs_clone_may_be_removed",

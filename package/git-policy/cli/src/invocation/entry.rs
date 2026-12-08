@@ -118,6 +118,51 @@ use crate::repo_read::repository_facts_git_provider::{GitFacts, git_facts};
 /// because a test-only switch's variable name is the program's
 /// and no caller can name it for a library.
 pub const RUNTIME_PROBE_VARIABLE: &str = "CLI_GIT_TEST_ONLY_RUNTIME_PROBE";
+
+/// What:
+///  The variable that makes the build of the multi-thread runtime wait before it starts its workers,
+///  as a whole number of milliseconds,
+///  so a control can produce a build that outlasts the build's deadline.
+/// Why:
+///  A real build takes milliseconds even under load,
+///  so no control could reach the one state the gate of 2026-11-11T10:29-05:00 reached on a machine slow to give a
+///  process its threads;
+///  the pause stands in for that machine.
+///  The name lives here, in the program, because a test-only switch's name is the program's,
+///  and the library that builds the runtime takes the pause as a value and reads no environment.
+///  A release build compiles no read of it: `test_only_switches::text` answers nothing there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RUNTIME_BUILD_PAUSE_VARIABLE = 'CLI_GIT_TEST_ONLY_RUNTIME_BUILD_MILLIS';
+/// ```
+pub const RUNTIME_BUILD_PAUSE_VARIABLE: &str = "CLI_GIT_TEST_ONLY_RUNTIME_BUILD_MILLIS";
+
+/// What:
+///  The pause a control armed for this process's runtime build,
+///  or none,
+///  read from this process's own environment once at the start of the invocation.
+/// Why:
+///  The switch is this program's, so the read stands here and the library, which builds the runtime, is handed the value
+///  (`foundation/the_build_of_the_process_runtime.rs`, `state_the_pause`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const thePauseAControlStates = () => { const text = switchText(RUNTIME_BUILD_PAUSE_VARIABLE); const ms = text?.trim(); return ms && /^\d+$/.test(ms) ? Number(ms) : 0; }
+/// ```
+pub fn the_pause_a_control_states() -> std::time::Duration {
+    // What: the text the switch holds, parsed as a whole number of milliseconds, or nothing.
+    // Why:  a value that is not a whole number names no pause, as every value of this kind does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const milliseconds = name ? Number(name) : 0;
+    // ```
+    let milliseconds: Option<u64> =
+        crate::foundation::test_only_switches::text(RUNTIME_BUILD_PAUSE_VARIABLE)
+            .and_then(|text| return text.trim().parse::<u64>().ok());
+    return std::time::Duration::from_millis(milliseconds.unwrap_or(0));
+}
 /// The variable that names the forbidden-strings rules list.
 use crate::candidate::scanner_selection::RULES_VARIABLE;
 /// Where the command it runs starts.
@@ -967,7 +1012,11 @@ pub(crate) fn run_an_invocation(
     if how == HowItRuns::AsThePersonTyped {
         // The test-only runtime probe answers before anything else of the wrapper runs (nothing in production sets its
         // variable).
-        if runtime_probe::is_requested(environment, RUNTIME_PROBE_VARIABLE) {
+        // The switch is read here, in the program, and the probe is asked for by the value it holds
+        //  (`foundation/runtime_probe.rs` names no variable of this program's).
+        let probe_asked: Option<OsString> =
+            crate::foundation::test_only_switches::value_in(environment, RUNTIME_PROBE_VARIABLE);
+        if runtime_probe::is_requested(probe_asked) {
             return Ending::Done(runtime_probe::run());
         }
         // From here on every real-Git start of this process runs with traditional hooks off.
