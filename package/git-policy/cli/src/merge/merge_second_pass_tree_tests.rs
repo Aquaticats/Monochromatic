@@ -271,8 +271,7 @@ fn the_tip_is_named_only_where_git_would_read_no_attribute_tree() {
     )];
     let none: Vec<(OsString, OsString)> = vec![(
         OsString::from("HOME"),
-        crate::testing::test_support::fixture_root()
-            .into_os_string(),
+        crate::testing::test_support::fixture_root().into_os_string(),
     )];
     assert_eq!(
         tip_variables(repo.as_path(), &[], none.as_slice()),

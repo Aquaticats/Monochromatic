@@ -60,8 +60,8 @@ use std::path::{
 /// const root = mkdtemp(join(fixtureRoot(), 'size-read-settled'));
 /// ```
 fn fixture(name: &str) -> PathBuf {
-    let root: PathBuf = crate::testing::test_support::fixture_root()
-        .join(format!("size-read-{name}"));
+    let root: PathBuf =
+        crate::testing::test_support::fixture_root().join(format!("size-read-{name}"));
     let _gone = std::fs::remove_dir_all(root.as_path());
     std::fs::create_dir_all(root.as_path()).expect("the fixture root");
     return root;

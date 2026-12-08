@@ -72,9 +72,9 @@ use crate::fault_run_a_stand_in_for_the_manager::{
     with_the_fixtures_manager,
 };
 use crate::fault_run_a_sweep_of_fault_cases::in_batches;
-use crate::support_fixture_directories::fixture_root;
 use crate::support_btrfs_controls::ABSENT_ACKNOWLEDGED_VARIABLE;
 use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_root;
 use crate::support_fixture_service::Fixture;
 use crate::support_fixture_service_start::service_runtime;
 use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;

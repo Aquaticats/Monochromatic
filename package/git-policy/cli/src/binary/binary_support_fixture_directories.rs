@@ -46,7 +46,6 @@ use std::process::Command;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export * from '../shared/fixture-support.ts';
-/// ```
 
 /// What:
 ///  Read the fixture's wrapper once per test process,
@@ -240,9 +239,6 @@ pub fn remove(fixture: &Fixture) {
 /// The one shape a helper process is started with,
 /// named here so the writer of a fixture's executable beside it owns the `tee` it starts,
 /// as every other helper this crate starts is owned,
-/// and the unit tests reach the same name through their `test_support`.
-
-
 
 /// What:
 ///  The two files this crate names by their old place under `src/native/testing`,
@@ -256,8 +252,6 @@ pub fn remove(fixture: &Fixture) {
 /// import * as fixtureExecutable from 'monochromatic-disposable-test-folders/…/fixture_executable';
 /// import * as textWithoutThePaths from 'monochromatic-disposable-test-folders/…/text_without_the_paths_a_fixture_chose';
 /// ```
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::text_without_the_paths_a_fixture_chose;
 
 /// What:
 ///  The paths one fixture chose,

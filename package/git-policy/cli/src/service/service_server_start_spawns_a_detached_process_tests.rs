@@ -7,8 +7,8 @@ use super::*;
 
 /// A folder of this control's own under the test fixtures.
 fn folder(name: &str) -> PathBuf {
-    let root: PathBuf = crate::testing::test_support::fixture_root()
-        .join(format!("detached-{name}"));
+    let root: PathBuf =
+        crate::testing::test_support::fixture_root().join(format!("detached-{name}"));
     std::fs::create_dir_all(&root).expect("fixture folder");
     return root;
 }

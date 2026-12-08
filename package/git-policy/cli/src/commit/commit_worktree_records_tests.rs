@@ -27,9 +27,7 @@ fn context() -> GitContext {
         ],
         global_prefix: Vec::new(),
         // The context names no repository, so input files are made in the scratch directory beside the fixtures.
-        common_dir: Some(
-            crate::testing::test_support::fixture_root(),
-        ),
+        common_dir: Some(crate::testing::test_support::fixture_root()),
         step_record: CurrentStepRecord::nothing(),
     };
 }

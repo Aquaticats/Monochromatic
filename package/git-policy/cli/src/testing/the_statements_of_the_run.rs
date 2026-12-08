@@ -24,7 +24,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     TheStatementsOfTheRun,
     the_run_states_this as hand_the_statements_to_the_library,
 };
-use std::ffi::OsStr;
 use std::path::PathBuf;
 
 /// The variable that moves every fixture root,
@@ -66,10 +65,8 @@ pub(crate) const THE_FOUR_PID_NAMESPACE_CONTROLS: [&str; 4] = [
 /// function theRunStatesThis(): void; // idempotent
 /// ```
 pub(crate) fn the_run_states_this() {
-    /**
-     Whether the variable is set at all, which is what the two acknowledgements ask:
-     their value means nothing beyond being non-empty.
-     */
+    // Whether the variable is set at all, which is what the two acknowledgements ask:
+    // their value means nothing beyond being non-empty.
     let stated = |variable: &str| -> bool {
         return std::env::var_os(variable).is_some_and(|value| {
             return !value.is_empty();
@@ -80,29 +77,16 @@ pub(crate) fn the_run_states_this() {
         fixtures_are_kept: std::env::var_os(KEEP_FIXTURES_VARIABLE).is_some(),
         no_strace_acknowledged: stated(STRACE_ABSENT_ACKNOWLEDGED_VARIABLE),
         no_user_namespaces_acknowledged: stated(NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE),
-        pid_namespace_controls_ran_elsewhere: std::env::var(PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE_VARIABLE)
-            .ok(),
+        pid_namespace_controls_ran_elsewhere: std::env::var(
+            PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE_VARIABLE,
+        )
+        .ok(),
         pid_namespace_controls: THE_FOUR_PID_NAMESPACE_CONTROLS.map(str::to_owned),
-    },);
+    });
 }
 
 /// The library's own taker, under a name of this file,
 /// so every reader of this module sees one call shape.
 fn the_run_states_this_once(statements: TheStatementsOfTheRun) {
-    hand_the_statements_to_the_library(statements,);
-}
-
-/// What:
-///  The value of one of the six variables this run states,
-///  as the operating-system text a child's environment takes.
-/// Why:
-///  A control that starts a child with the same root names it by the constant above,
-///  so the name is written once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function asEnvironmentValue(text: string): OsStr { return text; }
-/// ```
-pub(crate) fn as_environment_value(text: &str) -> &OsStr {
-    return OsStr::new(text,);
+    hand_the_statements_to_the_library(statements);
 }

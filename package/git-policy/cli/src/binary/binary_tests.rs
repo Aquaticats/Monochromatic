@@ -55,10 +55,7 @@ mod the_unit_files_an_earlier_release_left;
 /// that helper reaches these names through `super::`,
 /// and the library's unit tests declare the same module over their own paths to them.
 mod the_destruction_plans_writer {
-    use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::{
-        PlanAttempt,
-        PlanFacts,
-    };
+    use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::PlanFacts;
 }
 
 /// The destruction plan a control plants,
@@ -1582,16 +1579,3 @@ mod zfs_removal_force_guest_lock_and_changes;
 /// one left.
 #[path = "binary_zfs_removal_force_guest_holders_tests.rs"]
 mod zfs_removal_force_guest_holders;
-
-/// What:
-///  The files this crate names by their old place under `src/native/testing`,
-///  which the crate split's
-///  round 10 lifted into the test-folders library.
-/// Why:
-///  This target reaches each of them as another crate does,
-///  so it holds no copy of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as childTestProcess from 'monochromatic-disposable-test-folders/…/child_test_process';
-/// ```

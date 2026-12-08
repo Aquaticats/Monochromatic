@@ -27,35 +27,6 @@ pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 ///  The Git-free half of the fixtures,
 ///  named here so every `crate::testing::test_support::name` path stays the same.
 /// Why:
-///  These helpers name no program and no program variable,
-///  so they stand apart in `disposable_test_folders.rs`
-///  (the source layout plan's section "The test helpers split").
-///  A caller reaches them through this name exactly as it did before.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './disposable_test_folders';
-/// ```
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    QUIET_WINDOW,
-    age,
-    an_empty_process_table,
-    fixture,
-    fixture_with_prefix,
-    remove,
-    saying_its_program_is,
-    spawn_owned_quiet,
-    track_for_this_thread,
-};
-
-/// The shared helpers,
-/// named here so every `crate::testing::test_support::name` path stays the same.
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::{
-    settle_fixture,
-    system_temporary_directories,
-    this_test_binary,
-};
-
 /// What:
 ///  Whether a test process still runs inside one fixture's folder,
 ///  named here so every `crate::testing::test_support::name` path stays the same.
@@ -66,26 +37,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export { whileTestLives } from './test_alive';
-/// ```
-#[cfg(unix)]
-
-/// What:
-///  The owner of every helper process a control starts,
-///  named here so every `crate::testing::test_support::name` path stays the same.
-///  The owner is a file of its own because the binary controls' crate and the candidate consumer's crate include it by
-///  path,
-///  and the library's test-only modules are invisible to them.
-/// Why:
-///  One shape starts such a helper,
-///  so one file decides when it dies.
-///  `own_group` is not named here:
-///  the library's own controls all start their helper through `spawn_owned`,
-///  and a target
-///  that starts one without it names the owner directly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { spawnOwned } from './test_process_owner';
 /// ```
 
 /// The folder chooser and the runtime directory built to a length inside it,
@@ -137,33 +88,18 @@ pub(crate) mod fixture_repository_makers;
 pub(crate) mod fixture_git_commands;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 
-/// The owner helper the shared writer starts its child through: a private `use`, not a re-export,
-/// so the file both crates compile reaches it as `super::spawn_owned`.
-
-#[cfg(unix)]
-
-#[cfg(unix)]
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_inode::{
-    the_same_object,
-};
-
 /// The sinks a control reads a notice from,
 /// in a file of their own.
 #[path = "fixture_notice_sinks.rs"]
 pub(crate) mod fixture_notice_sinks;
 
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::{
-    WAIT_LOOK_EVERY,
-    WaitingFor,
-    finished_within,
-    finished_within_at,
-    wait_until,
-    wait_until_for,
-};
-
-/// The variables that isolate a fixture's Git children and name its cache place,
-/// re-exported here so every `crate::testing::test_support::isolated_overlay` path stays the same.
+/// The variables that isolate a fixture's Git children and name its cache place.
 use crate::testing::fixture_environment_naming_a_cache_place::*;
+
+/// The library's own fixture root, named here so this file's bodies call it once.
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::{
+    fixture_root as the_librarys_fixture_root,
+};
 
 /// What:
 ///  A transaction Git context running the real fixture Git with the isolating overlay.
@@ -366,7 +302,7 @@ mod tests;
 /// ```
 pub(crate) fn fixture_root() -> std::path::PathBuf {
     crate::testing::the_statements_of_the_run::the_run_states_this();
-    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root();
+    return the_librarys_fixture_root();
 }
 
 /// What:

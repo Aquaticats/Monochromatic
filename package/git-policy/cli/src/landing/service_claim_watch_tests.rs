@@ -113,10 +113,9 @@ fn warnings_about(
 ///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
 ///  cause A2).
 fn scratch(name: &str) -> PathBuf {
-    let directory: PathBuf =
-        crate::testing::test_support::fixture_root()
-            .join("claim-watch-tests")
-            .join(name);
+    let directory: PathBuf = crate::testing::test_support::fixture_root()
+        .join("claim-watch-tests")
+        .join(name);
     let _cleared = std::fs::remove_dir_all(&directory);
     std::fs::create_dir_all(&directory).expect("the scratch directory");
     return directory;

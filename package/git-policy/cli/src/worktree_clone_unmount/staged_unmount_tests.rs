@@ -36,8 +36,7 @@ fn guid() -> DatasetGuid {
 
 /// A cache fixture with a staging folder and one record of this boot.
 fn fixture(name: &str) -> (std::path::PathBuf, std::fs::File, UserCachePin) {
-    let root: PathBuf =
-        crate::testing::test_support::fixture_root().join(name);
+    let root: PathBuf = crate::testing::test_support::fixture_root().join(name);
     std::fs::create_dir_all(root.as_path()).expect("the fixture cache is made");
     let folder_path: PathBuf = root.join(staging_folder_name(guid()));
     std::fs::create_dir_all(folder_path.as_path()).expect("the fixture folder is made");
@@ -72,8 +71,7 @@ fn fixture(name: &str) -> (std::path::PathBuf, std::fs::File, UserCachePin) {
 /// An absent record is reported and nothing is unmounted.
 #[test]
 fn an_absent_record_is_reported() {
-    let root: PathBuf = crate::testing::test_support::fixture_root()
-        .join("sweep-absent");
+    let root: PathBuf = crate::testing::test_support::fixture_root().join("sweep-absent");
     std::fs::create_dir_all(root.as_path()).expect("the fixture cache is made");
     let cache: std::fs::File =
         std::fs::File::open(root.as_path()).expect("the fixture cache opens");
@@ -207,8 +205,7 @@ fn a_holder_makes_the_staged_unmount_busy_then_it_succeeds() {
     if !in_a_mount_namespace("STAGED_UNMOUNT_BUSY_INSIDE", test) {
         return;
     }
-    let root: PathBuf = crate::testing::test_support::fixture_root()
-        .join("staged-unmount-busy");
+    let root: PathBuf = crate::testing::test_support::fixture_root().join("staged-unmount-busy");
     let cache_path: PathBuf = root.join("cache");
     let staging: PathBuf = cache_path.join(staging_folder_name(guid()));
     let clone_path: PathBuf = root.join("clone");

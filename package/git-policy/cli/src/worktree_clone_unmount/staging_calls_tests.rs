@@ -43,8 +43,7 @@ fn the_namespace_pair_is_this_processs() {
 #[test]
 fn a_folder_is_on_a_listed_mount() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture_root()
-            .join("staging-calls-mount");
+        crate::testing::test_support::fixture_root().join("staging-calls-mount");
     std::fs::create_dir_all(root.as_path()).expect("the fixture folder is made");
     let folder: std::fs::File =
         std::fs::File::open(root.as_path()).expect("the fixture folder opens");

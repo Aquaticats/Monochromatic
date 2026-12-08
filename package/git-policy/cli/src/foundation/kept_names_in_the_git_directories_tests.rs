@@ -66,8 +66,7 @@ fn settle_within(
     common_dir: &Path,
 ) {
     // The fixture root holds only directories named after tests, so it is a process table that lists no process.
-    let proc_root: PathBuf =
-        crate::testing::test_support::fixture_root();
+    let proc_root: PathBuf = crate::testing::test_support::fixture_root();
     let surroundings: FoldSurroundings = FoldSurroundings {
         state_dir: None,
         proc_root,

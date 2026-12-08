@@ -54,8 +54,7 @@ fn a_pass_of_corrections_writes_its_blobs_and_entries_in_two_starts() {
     // The context whose Git logs every start and then runs the real Git, and which names a scratch place for the
     // bytes a request feeds its child, because the fixture's own Git starts before any repository is known.
     let (mut recording, log): (GitContext, PathBuf) = recording_context(root.as_path());
-    recording.common_dir =
-        Some(crate::testing::test_support::fixture_root());
+    recording.common_dir = Some(crate::testing::test_support::fixture_root());
     let stage: PrivateStage<'_> = PrivateStage {
         context: &recording,
         cwd: repo.as_path(),

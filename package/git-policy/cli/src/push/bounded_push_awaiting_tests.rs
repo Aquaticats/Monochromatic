@@ -188,8 +188,7 @@ fn a_push_that_would_begin_after_the_stop_is_not_started_and_is_queued() {
             prepare_to_notice().expect("the wake pipe");
             assert!(record_from_a_signal_handler(libc::SIGTERM));
             let marker: std::path::PathBuf =
-                crate::testing::test_support::fixture_root()
-                    .join("refused-push-ran");
+                crate::testing::test_support::fixture_root().join("refused-push-ran");
             let attempt: Result<PushAttempt, SingleFlightError> =
                 crate::foundation::lazy_runtime::run_on_runtime(run_bounded_push_awaiting(
                     shell(format!("touch '{}'", marker.display()).as_str()),
