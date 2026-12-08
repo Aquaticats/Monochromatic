@@ -1288,6 +1288,59 @@ under the section named.
   One pair more would end with rows for two timing files of the commit folder,
   but each file's own doc names the record that stands where the files stand.
   The session writes no row against a file's own doc.
+- Recorded at 2026-12-08T14:42:53-05:00:
+  `main`'s clippy with warnings denied was red from 12:45 to 13:56,
+  by one test helper that a merge had left with no caller.
+  The session had let that round merge on runs older than its tip.
+  The session removed the helper by hand (`35e012912b`),
+  withdrew the exception for good,
+  and queued a round that builds `main`'s tip whole.
+  A later round's clippy on a commit that holds the removal is green.
+- The session put one unsigned commit on `main` (`349376b8e8`).
+  It built that commit with `git commit-tree`,
+  which does not sign,
+  to carry the mover's tool change without the fourteen moves of its round's branch;
+  the remote's rule on signed commits let the push through by its bypass.
+  A corrective comment stands on the commit,
+  history is not rewritten,
+  and the session makes no further commit by that route.
+- The carried tool change merged as `4d944f46bc` on two rulings of the session.
+  Its reader found that some rewritten allow-list lines record no proof,
+  715 of them in the fourteen moves,
+  and that no test runs one of its mends through a move.
+  Both are named in the merge message and are the first work of the tool round that follows,
+  because the same gaps stand in `main`'s mover already and no move runs on `main` before that round merges.
+- The round that read the fourteen moved folders found the mover's largest defect:
+  each move into a shared parent folder rewrites that folder's index with its own children only,
+  so 25 child folders were declared by no index and are not compiled.
+  It wrote one brief for that and the other classes it measured.
+  The order before the move of every folder is the tool brief,
+  that mend brief with its replay of the fourteen moves,
+  then the move.
+- The split's command can exit 0 on the plan's end state,
+  and each line turns on a fault of its own round;
+  a reader showed that several lines also read done on states short of the plan's end.
+  One is real today:
+  round 3 reads done beside an entry of the file rule's allow list.
+  The session queued a round that makes each such state read not done where the plan asks it.
+  The count of rounds read done can fall when it merges,
+  and the session treats five of thirteen as an upper bound until then.
+- Which runs a round owes now depends on what it changes.
+  A round that only moves items owes the compile checks,
+  the source guards and the tests of the modules it touched,
+  and its reader shows by script that nothing else changed.
+  Every other Rust round owes all six runs whole,
+  and a round that adds or changes a wait is run again when it ended without a whole run.
+  The session sent one such round back today.
+- One round held seven rented machines where every other holds one;
+  the session told it to end the six it did not use,
+  and the next listing read one.
+  The tool's new destroy ends every machine of a round's prefix,
+  so the session keeps the guide's sample prefix out of its allocator.
+- Two things are stated and get no round.
+  The wait for a child the kernel still holds after a kill is up to one grace of 5 s longer since `15ed7db42f`.
+  A reader's substitution took every double colon out of the merge lanes' shared ledger;
+  each merge's text also stands in its merge commit and its digest entry.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

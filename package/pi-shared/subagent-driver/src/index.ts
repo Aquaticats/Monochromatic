@@ -19,6 +19,10 @@ export {
   readCheckedRuns,
   writeCheckedRuns,
 } from './checked-runs.ts';
+/**
+ The word every unit of this package that must outlive the kernel's kill of one of its processes is given.
+ */
+export { OOM_POLICY_OF_A_UNIT, } from './oom-policy-of-a-unit.ts';
 export {
   COMMAND_ANSWER_MILLISECONDS,
   FEED_PREVIEW_CHARACTERS,
