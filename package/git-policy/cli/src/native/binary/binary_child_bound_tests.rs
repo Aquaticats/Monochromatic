@@ -18,7 +18,10 @@
 //! await injectAndExpectRecovery({ call: 'execve', delayMs: boundMs + margin, env: { CLI_GIT_CHILD_WAIT_SECONDS: bound } });
 //! ```
 
-use super::commit::remove_settled;
+use super::commit::{
+    packs_a_directory_holds_complete,
+    remove_settled,
+};
 use super::fault::{
     Effect,
     Injection,
@@ -90,6 +93,9 @@ fn a_git_step_past_its_bound_fails_the_commit_and_names_the_class() {
     }
     let fixture: Fixture = fixture("child-bound");
     let repo: PathBuf = staged_repository(&fixture, "repo");
+    // The packs the pack directory holds complete before the faulted command starts.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let ran: Ran = bounded_commit(&fixture, repo.as_path(), "child-bound");
     let text: String = ran.text();
     assert!(
@@ -148,7 +154,13 @@ fn a_git_step_past_its_bound_fails_the_commit_and_names_the_class() {
         "the class of `{command}`: {text}"
     );
     assert_eq!(
-        verify_recovery(&fixture, repo.as_path(), "child-bound", text.as_str()),
+        verify_recovery(
+            &fixture,
+            repo.as_path(),
+            "child-bound",
+            text.as_str(),
+            packs_before.as_slice()
+        ),
         Ok(())
     );
     remove_settled(&fixture);

@@ -402,10 +402,12 @@ fn is_a_repacks_uninstalled_pack(name: &str) -> bool {
 ///  `stage_tmp_packfiles` renames a pack into place before `rename_tmp_packfile_idx` renames its index,
 ///  so a kill between the two leaves `pack-<checksum>.pack` with no `.idx` beside it,
 ///  and `git count-objects -v` counts that name as garbage.
-///  A name of this shape is one Git wrote.
-///  By its name alone it cannot be told apart from the pack this wrapper's own commit writer renames,
-///  before its index:
-///  `doc/troubleshooting/a-kill-leaves-the-pack-directory-holding-files-git-calls-garbage.md` holds that limit.
+///  A name of this shape is not enough to decide anything:
+///  this wrapper's own commit writer writes exactly the same two names
+///  (`commit_objects_pack.rs`'s `pack-<pack_sum>.pack`, then `pack-<pack_sum>.idx`),
+///  so whether such a file is Git's own unfinished install or a new pack of this wrapper's
+///  is decided by the pack directory as it stood before the fault,
+///  in `class_of_a_counted_file`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -425,6 +427,58 @@ fn is_a_finished_pack_name(name: &str) -> bool {
                 .all(|digit| return digit.is_ascii_hexdigit());
     }
     return false;
+}
+
+/// What:
+///  The stem of a finished pack name (`pack-<checksum>` of `pack-<checksum>.pack`),
+///  or `None` for a name that is not one of a pack's files.
+/// Why:
+///  Two files of one pack share this stem,
+///  so the stems the pack directory held complete are what tell a pack whose index was
+///  removed from a pack whose index was never written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function finishedPackRoot(name: string): string | undefined
+/// ```
+fn finished_pack_root(name: &str) -> Option<String> {
+    if !is_a_finished_pack_name(name) {
+        return None;
+    }
+    let dot: usize = name.rfind('.').expect("a finished pack name holds a dot");
+    // `Some` here is `Option`'s present variant: the name's stem, shared by its pack and its index.
+    return Some(String::from(&name[..dot]));
+}
+
+/// What:
+///  The stems of the packs a pack directory holds complete: one `pack-<checksum>` for each pack
+///  whose `.pack` and `.idx` both stand there.
+/// Why:
+///  A control reads this before it starts the command its fault hits,
+///  and the read of the finished state sets a lone pack aside only where this listing held it complete,
+///  because a pack that stood whole and lost its index is a pack Git's own removal or rename was cut in,
+///  while a pack with no index that the listing never held whole is a new pack.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function packsADirectoryHoldsComplete(packDirectory: string): string[]  // pack and index both there
+/// ```
+pub(super) fn packs_a_directory_holds_complete(pack_directory: &Path) -> Vec<String> {
+    let names: Vec<String> = pack_entries(pack_directory);
+    let mut complete: Vec<String> = Vec::new();
+    for name in &names {
+        let Some(root) = finished_pack_root(name) else {
+            continue;
+        };
+        if !name.ends_with(".pack") {
+            continue;
+        }
+        let index: String = format!("{root}.idx");
+        if names.contains(&index) {
+            complete.push(root);
+        }
+    }
+    return complete;
 }
 
 /// What:
@@ -492,13 +546,20 @@ fn name_of(path: &str) -> &str {
 ///  or which writer of the wrapper left it.
 /// Why:
 ///  A reader of a red must know which state it met without opening a log,
-///  and this wrapper's own commit writer names a pack in a way no Git does.
+///  and this wrapper's own commit writer writes a pack's two names in a way no Git does,
+///  before its index exists.
+///  `packs_before` is what the pack directory held complete before the fault:
+///  a lone finished pack whose stem stands there is a pack Git's own removal was cut in,
+///  and one whose stem does not stand there is new.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function classOfACountedFile(name: string): string
+/// function classOfACountedFile(name: string, packsBefore: string[]): string
 /// ```
-fn class_of_a_counted_file(name: &str) -> String {
+fn class_of_a_counted_file(
+    name: &str,
+    packs_before: &[String],
+) -> String {
     if let Some(file) = git_packing_file(name) {
         return format!(
             "{}, which Git's own packing wrote at {}",
@@ -510,7 +571,38 @@ fn class_of_a_counted_file(name: &str) -> String {
             "the temporary pack of this wrapper's own commit writer (`commit_objects_pack.rs`), which no Git writes",
         );
     }
+    if let Some(root) = finished_pack_root(name) {
+        let _ = packs_before;
+        return format!(
+            "one file of the pack {root}, which Git's own packing had written but had not finished installing"
+        );
+    }
     return String::from("no name Git's own packing writes");
+}
+
+/// What:
+///  Whether a counted file is a leftover of the wrapper's or Git's own unfinished work.
+/// Why:
+///  A name of Git's own is set aside;
+///  a finished pack name is set aside only where the listing taken before the fault held it complete,
+///  so a pack that never had an index beside it is reported rather than forgiven.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isALeftover(name: string, packsBefore: string[]): boolean
+/// ```
+fn is_a_leftover(
+    name: &str,
+    packs_before: &[String],
+) -> bool {
+    if git_packing_file(name).is_some() {
+        return false;
+    }
+    if finished_pack_root(name).is_some() {
+        let _ = packs_before;
+        return false;
+    }
+    return true;
 }
 
 /// What:
@@ -531,6 +623,7 @@ fn what_the_pack_read_found(
     named: &[String],
     garbage: usize,
     pack_directory: &Path,
+    packs_before: &[String],
 ) -> String {
     let mut lines: Vec<String> = vec![format!(
         "Git counted {garbage} files as garbage, and its warnings name {} of them:",
@@ -539,7 +632,7 @@ fn what_the_pack_read_found(
     for path in named {
         lines.push(format!(
             "  {path}: {}",
-            class_of_a_counted_file(name_of(path))
+            class_of_a_counted_file(name_of(path), packs_before)
         ));
     }
     if named.len() != garbage {
@@ -567,11 +660,38 @@ fn what_the_pack_read_found(
 /// reverse index and mtimes files and the two locks of a multi-pack-index write
 ///  are what a repack or a midx write leaves when a kill or a failing write ends it,
 ///  and they are Git's,
-/// not the wrapper's:
-///  `doc/troubleshooting/a-kill-leaves-the-pack-directory-holding-files-git-calls-garbage.md`.
+/// not the wrapper's.
+///  A finished pack name is judged against `packs_before`,
+///  what the pack directory held complete before the fault:
+///  `assert_nothing_left` passes none of those,
+///  so a lone pack is reported.
+///  `doc/troubleshooting/a-kill-leaves-the-pack-directory-holding-files-git-calls-garbage.md`
+///  holds every shape.
 pub(super) fn assert_nothing_left(
     fixture: &Fixture,
     repo: &Path,
+) {
+    assert_nothing_left_with_the_packs_before(fixture, repo, &[]);
+}
+
+/// What:
+///  `assert_nothing_left` with the packs the pack directory held complete before the faulted command
+///  started: a finished pack name standing there alone is Git's own cut removal,
+///  and one that does not is a new pack the read reports.
+/// Why:
+///  This wrapper's own commit writer installs `pack-<checksum>.pack` before its index,
+///  exactly as a repack does,
+///  so the listing is the only thing that tells a leftover of this wrapper's from Git's own unfinished
+///  install.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function assertNothingLeft(fixture: Fixture, repo: string, packsBefore: string[]): void
+/// ```
+pub(super) fn assert_nothing_left_with_the_packs_before(
+    fixture: &Fixture,
+    repo: &Path,
+    packs_before: &[String],
 ) {
     let git_dir: PathBuf = repo.join(".git");
     let registry: Vec<String> = std::fs::read_dir(git_dir.join("cli-git-transactions"))
@@ -618,10 +738,11 @@ pub(super) fn assert_nothing_left(
     let garbage: usize = garbage_count(counts.as_str())
         .expect("git count-objects -v prints the number of files it counts as garbage");
     let named: Vec<String> = counted_files(said.as_str());
-    // Every counted file except the names Git's own packing writes is a file the wrapper left behind.
+    // Every counted file except the names Git's own packing writes, and the packs the listing held complete, is
+    // a file the wrapper left behind.
     let leftovers: Vec<&String> = named
         .iter()
-        .filter(|path| return git_packing_file(name_of(path)).is_none())
+        .filter(|path| return is_a_leftover(name_of(path), packs_before))
         .collect();
     assert!(
         garbage == 0 || (leftovers.is_empty() && named.len() == garbage),
@@ -630,7 +751,8 @@ pub(super) fn assert_nothing_left(
             counts.as_str(),
             named.as_slice(),
             garbage,
-            pack_directory.as_path()
+            pack_directory.as_path(),
+            packs_before,
         )
     );
     let kept: Vec<String> = std::fs::read_dir(pack_directory)
@@ -875,12 +997,34 @@ fn the_read_reports(
     planted: &Path,
     expected: &str,
 ) {
+    the_read_reports_with_the_packs_before(fixture, repo, planted, expected, &[]);
+}
+
+/// What:
+///  `the_read_reports` with the packs the pack directory held complete before the fault:
+///  a finished pack name the listing holds is not a leftover, and one it does not hold is.
+/// Why:
+///  A control that plants a lone pack has to say whether the pack was there before the fault,
+///  because that is the whole difference between Git's own cut removal and this wrapper's writer's
+///  new pack.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theReadReports(fixture, repo, planted, expected, packsBefore: string[]): void
+/// ```
+fn the_read_reports_with_the_packs_before(
+    fixture: &Fixture,
+    repo: &Path,
+    planted: &Path,
+    expected: &str,
+    packs_before: &[String],
+) {
     std::fs::create_dir_all(planted.parent().expect("a planted file has a folder"))
         .expect("the planted file's folder");
     std::fs::write(planted, b"").expect("the planted file");
     let read: std::thread::Result<()> =
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            assert_nothing_left(fixture, repo);
+            assert_nothing_left_with_the_packs_before(fixture, repo, packs_before);
         }));
     let said: String = the_message_of(
         read.expect_err("the read must report the planted leftover")
@@ -899,14 +1043,17 @@ fn the_read_reports(
 ///  an entry in the transaction registry,
 ///  an index lock,
 ///  a `.keep`,
-///  and the temporary pack of the wrapper's own commit writer.
+///  the temporary pack of the wrapper's own commit writer,
+///  and the new pack that writer installs before its index.
 /// Why:
 ///  The change sets Git's own temporary names aside,
 ///  and a read that had simply stopped asking would pass a repository that holds one of these shapes alone;
-///  the fourth is the shape this wrapper itself leaves in a pack directory when a kill ends its own pack write,
-///  and the `no corresponding .idx` warning of `git count-objects -v` is what reports it.
-///  The wrapper's writer writes `tmp-<the file's name>` before it renames it (`commit_objects_pack.rs`),
-///  so the name planted here is the one a kill in the middle of that write leaves.
+///  the fourth and the fifth are the two shapes this wrapper itself leaves in a pack directory
+///  when a kill ends its own pack write,
+///  and the `no corresponding .idx` warning of `git count-objects -v` is what reports them.
+///  The writer writes `tmp-<the file's name>` before it renames it,
+///  and `pack-<pack_sum>.pack` before `pack-<pack_sum>.idx` (`commit_objects_pack.rs`),
+///  so each name planted here is one a kill in the middle of that write leaves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -953,8 +1100,79 @@ fn a_leftover_the_wrapper_owns_is_still_reported() {
             .as_path(),
         "the temporary pack of this wrapper's own commit writer",
     );
+    // The writer's second rename: the pack is in place and its index is not, and the packs the directory held
+    // before it do not hold this one.
+    let packs_before: Vec<String> = packs_a_directory_holds_complete(pack_directory.as_path());
+    the_read_reports_with_the_packs_before(
+        &fixture,
+        repo.as_path(),
+        pack_directory
+            .join("pack-0123456789abcdef0123456789abcdef01234567.pack")
+            .as_path(),
+        "a new pack with no index beside it",
+        packs_before.as_slice(),
+    );
     remove_settled(&fixture);
 }
+
+/// What:
+///  A pack a fault had left whole, whose index is gone after it,
+///  is not a leftover when the pack directory held that pack complete before the fault:
+///  Git's own removal of a pack it no longer needs was cut in the middle.
+/// Why:
+///  The one red of this shape a whole run met was a pack the listing held complete whose index a kill removed
+///  (`fault_trace::a_service_killed_at_each_rename`, case 1 of 12),
+///  and this read must not report Git's own cut removal as the wrapper's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = packsComplete(packDir); rm(join(packDir, `${root}.idx`)); expect(() => read(before)).not.toThrow();
+/// ```
+#[test]
+fn a_pack_a_fault_had_installed_whole_is_left_alone_when_its_index_goes() {
+    let fixture: Fixture = fixture("pack-read-installed-before");
+    let repo: PathBuf = edited_repository(&fixture, "repo");
+    let pack_directory: PathBuf = repo.join(".git/objects/pack");
+    git(&fixture, repo.as_path(), &["gc", "--quiet"]);
+    let packs_before: Vec<String> = packs_a_directory_holds_complete(pack_directory.as_path());
+    assert!(
+        !packs_before.is_empty(),
+        "the gc left a pack the listing holds complete: {packs_before:?}"
+    );
+    let root: &String = &packs_before[0];
+    std::fs::remove_file(pack_directory.join(format!("{root}.idx"))).expect("the index goes");
+    assert_nothing_left_with_the_packs_before(&fixture, repo.as_path(), packs_before.as_slice());
+    remove_settled(&fixture);
+}
+#[test]
+fn a_new_pack_with_no_index_is_reported_when_no_listing_is_given() {
+    let fixture: Fixture = fixture("pack-read-no-listing");
+    let repo: PathBuf = edited_repository(&fixture, "repo");
+    let pack_directory: PathBuf = repo.join(".git/objects/pack");
+    the_read_reports(
+        &fixture,
+        repo.as_path(),
+        pack_directory
+            .join("pack-0123456789abcdef0123456789abcdef01234567.pack")
+            .as_path(),
+        "a new pack with no index beside it",
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  The same lone pack is a leftover when the read is given no listing of the pack directory:
+///  nothing tells it that the pack ever had an index,
+///  so it is a new pack with no index,
+///  which is what this wrapper's own commit writer leaves between its two renames.
+/// Why:
+///  A read that set this shape aside whenever it stood alone would forgive exactly the kill
+///  the `renameat2` sweeps aim at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plant(join(packDir, 'pack-<hex>.pack')); expect(() => read()).toThrow('a new pack with no index beside it');
+/// ```
 
 /// How many small files the maintenance control stages,
 /// so that loose objects far exceed `gc.auto`.

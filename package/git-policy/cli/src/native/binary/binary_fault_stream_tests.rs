@@ -25,6 +25,7 @@
 //! ```
 
 use super::commit::{
+    packs_a_directory_holds_complete,
     remove_settled,
     wrapped_commit,
 };
@@ -159,6 +160,9 @@ fn commit_with_faulty_streams(
 ) {
     let fixture: Fixture = fixture(name);
     let repo: PathBuf = staged_repository(&fixture, "repo");
+    // The packs the pack directory holds complete before the faulted command starts.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let mut command: Command = wrapped_commit(&fixture, repo.as_path(), SUMMARY_COMMIT);
     apply(&mut command, fault);
     let finished: ExitStatus = command.status().expect("the commit starts");
@@ -177,6 +181,7 @@ fn commit_with_faulty_streams(
         repo.as_path(),
         name,
         format!("{finished:?}").as_str(),
+        packs_before.as_slice(),
     );
     assert_eq!(verdict, Ok(()), "{fault:?}");
     remove_settled(&fixture);

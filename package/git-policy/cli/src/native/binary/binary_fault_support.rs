@@ -34,7 +34,7 @@
 
 use super::commit::COMMIT_BOUND_SECONDS;
 use super::commit::{
-    assert_nothing_left,
+    assert_nothing_left_with_the_packs_before,
     keep_maintenance_in_the_foreground,
     run_commit,
 };
@@ -378,16 +378,44 @@ pub(super) fn fsck_after_a_fault(
 ///  and nothing of the wrapper stays behind once that commit has landed.
 ///  `said` is what the first run printed,
 /// for the failure message.
+///  `packs_before` is what the pack directory held complete before the faulted command
+///  started: a finished pack that lost its index after the listing is one Git's own removal
+///  or rename cut,
+///  and an empty listing sets nothing of that shape aside.
+///  A caller that took no listing passes an empty slice,
+///  which reports every lone finished pack as a leftover.
 pub(super) fn verify_recovery(
     fixture: &Fixture,
     repo: &Path,
     label: &str,
     said: &str,
+    packs_before: &[String],
 ) -> Result<(), String> {
-    return verify_recovery_with(fixture, repo, label, said, run_commit);
+    return verify_recovery_with_the_packs_before(
+        fixture,
+        repo,
+        label,
+        said,
+        run_commit,
+        packs_before,
+    );
 }
 
-/// `verify_recovery` with the way each command is run given.
+/// `verify_recovery` with the way each command is run given,
+/// and with no pack listed before the fault:
+///  nothing of a finished pack's shape is set aside, so a pack with no index fails the read.
+pub(super) fn verify_recovery_with(
+    fixture: &Fixture,
+    repo: &Path,
+    label: &str,
+    said: &str,
+    run_commit: fn(&Fixture, &Path, &[&str]) -> Observed,
+) -> Result<(), String> {
+    return verify_recovery_with_the_packs_before(fixture, repo, label, said, run_commit, &[]);
+}
+
+/// `verify_recovery_with` with the packs the pack directory held complete before the faulted command
+/// started.
 /// The settled runner (`run_commit`) waits,
 /// as every wrapped command of
 ///  the fixture does,
@@ -395,12 +423,13 @@ pub(super) fn verify_recovery(
 /// a service that was killed leaves its claims until their
 ///  lease runs out (`service_work.rs`),
 /// so a control that kills the service runs its commands with a runner that does not wait.
-pub(super) fn verify_recovery_with(
+pub(super) fn verify_recovery_with_the_packs_before(
     fixture: &Fixture,
     repo: &Path,
     label: &str,
     said: &str,
     run_commit: fn(&Fixture, &Path, &[&str]) -> Observed,
+    packs_before: &[String],
 ) -> Result<(), String> {
     let next: Observed = run_commit(fixture, repo, &["status", "--porcelain"]);
     if next.code != Some(0) {
@@ -454,7 +483,7 @@ pub(super) fn verify_recovery_with(
         ));
     }
     let leftovers = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        assert_nothing_left(fixture, repo);
+        assert_nothing_left_with_the_packs_before(fixture, repo, packs_before);
     }));
     if let Err(payload) = leftovers {
         return Err(format!(

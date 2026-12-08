@@ -30,6 +30,7 @@
 //! ```
 
 use super::commit::{
+    packs_a_directory_holds_complete,
     remove_settled,
     run_commit,
 };
@@ -155,6 +156,9 @@ fn relayed_to_git(
 ) {
     let fixture: Fixture = fixture(label);
     let repo: PathBuf = staged_repository(&fixture, "repo");
+    // The packs the pack directory holds complete before the faulted command starts.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let log: PathBuf = fixture.root.join("received.log");
     let started: PathBuf = fixture.root.join("git-started");
     let process_id: PathBuf = fixture.root.join("git-pid");
@@ -204,8 +208,13 @@ fn relayed_to_git(
         .parse()
         .expect("a process ID");
     assert_gone(git_pid, "the Git the wrapper started");
-    let verdict: Result<(), String> =
-        verify_recovery(&fixture, repo.as_path(), label, said.as_str());
+    let verdict: Result<(), String> = verify_recovery(
+        &fixture,
+        repo.as_path(),
+        label,
+        said.as_str(),
+        packs_before.as_slice(),
+    );
     assert_eq!(verdict, Ok(()));
     remove_settled(&fixture);
 }
@@ -249,6 +258,9 @@ fn a_quit_sent_to_the_wrapper_alone_is_relayed_to_git() {
 fn a_hangup_of_the_whole_group_during_the_editor_ends_the_commit_and_leaves_nothing() {
     let fixture: Fixture = fixture("signal-group-hup");
     let repo: PathBuf = staged_repository(&fixture, "repo");
+    // The packs the pack directory holds complete before the faulted command starts.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let started: PathBuf = fixture.root.join("editor-started");
     let editor: PathBuf = stalling_editor(&fixture, started.as_path());
     let mut command: Command = unbounded_wrapper(
@@ -264,7 +276,13 @@ fn a_hangup_of_the_whole_group_during_the_editor_ends_the_commit_and_leaves_noth
     let said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
     assert_eq!(finished.status.code(), Some(128 + libc::SIGHUP), "{said}");
     assert_eq!(
-        verify_recovery(&fixture, repo.as_path(), "signal-group-hup", said.as_str()),
+        verify_recovery(
+            &fixture,
+            repo.as_path(),
+            "signal-group-hup",
+            said.as_str(),
+            packs_before.as_slice()
+        ),
         Ok(())
     );
     remove_settled(&fixture);

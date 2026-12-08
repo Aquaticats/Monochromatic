@@ -39,7 +39,10 @@
 //! for (const n of spread(await countCalls('write', flow))) { await runWithFault({ call: 'write', nth: n, effect: 'ENOSPC' }, flow); await expectRecovered(); }
 //! ```
 
-use super::commit::remove_settled;
+use super::commit::{
+    packs_a_directory_holds_complete,
+    remove_settled,
+};
 use super::fault::{
     COMMIT_ARGUMENTS,
     Effect,
@@ -48,7 +51,7 @@ use super::fault::{
     fsck_after_a_fault,
     recovery_query_text,
     staged_repository,
-    verify_recovery_with,
+    verify_recovery_with_the_packs_before,
 };
 use super::fault_limits::check_limited_run;
 use super::fault_run::{
@@ -294,8 +297,10 @@ fn sweep_points(
 
 /// What must hold after the first run met its fault and the pressure ended:
 /// the label,
-/// the repository and what the first run said.
-type Recovery = fn(&Fixture, &Path, &str, &str) -> Result<(), String>;
+/// the repository,
+/// what the first run said,
+///  and the packs the pack directory held complete before that run started.
+type Recovery = fn(&Fixture, &Path, &str, &str, &[String]) -> Result<(), String>;
 
 /// Recovery as the first commands a person runs after a full or failing disk:
 /// stage another file,
@@ -305,8 +310,16 @@ fn recovers_any_way(
     repo: &Path,
     label: &str,
     said: &str,
+    packs_before: &[String],
 ) -> Result<(), String> {
-    return verify_recovery_with(fixture, repo, label, said, run_unsettled);
+    return verify_recovery_with_the_packs_before(
+        fixture,
+        repo,
+        label,
+        said,
+        run_unsettled,
+        packs_before,
+    );
 }
 
 /// Recovery after the service itself was killed.
@@ -324,6 +337,7 @@ fn recovers_after_service_death(
     repo: &Path,
     label: &str,
     said: &str,
+    packs_before: &[String],
 ) -> Result<(), String> {
     let status = run_unsettled(fixture, repo, &["status", "--porcelain"]);
     if status.code != Some(0) {
@@ -357,7 +371,14 @@ fn recovers_after_service_death(
             ));
         }
     }
-    return verify_recovery_with(fixture, repo, label, said, run_unsettled);
+    return verify_recovery_with_the_packs_before(
+        fixture,
+        repo,
+        label,
+        said,
+        run_unsettled,
+        packs_before,
+    );
 }
 
 /// What a sweep of a service found:
@@ -502,6 +523,11 @@ fn service_case(
         Some(fault),
         fault.follow_forks,
     );
+    // What: the packs the pack directory held complete before the faulted command starts.
+    // Why:  a finished pack that loses its index after this listing is one Git's own removal was cut in,
+    //       and a pack with no index that this listing never held whole is a new one, which the read reports.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     // A service that is killed is started again by the user manager at the client's next connection; a failing disk does not end it.
     let run = || {
         return run_watched(
@@ -552,7 +578,13 @@ fn service_case(
     }
     let verdict: Result<(), String> = check_limited_run(label, &output, false)
         .and_then(|()| {
-            return recover(&fixture, repo.as_path(), label, said.as_str());
+            return recover(
+                &fixture,
+                repo.as_path(),
+                label,
+                said.as_str(),
+                packs_before.as_slice(),
+            );
         })
         .map_err(|message| {
             // The fault this case armed, so a red says which calls its kill or break plan hit as well as what it left.
@@ -925,6 +957,9 @@ fn slow_flushes_delay_a_commit_and_change_nothing_else() {
         ..ServiceLaunch::default()
     };
     let repo: PathBuf = staged_repository(&fixture, "repo");
+    // The packs the pack directory holds complete before the faulted command starts.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let output: Output = run_watched(
         &fixture,
         &mut unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS),
@@ -944,12 +979,13 @@ fn slow_flushes_delay_a_commit_and_change_nothing_else() {
         "no flush was delayed, so nothing was tested: {traced}"
     );
     assert_eq!(
-        verify_recovery_with(
+        verify_recovery_with_the_packs_before(
             &fixture,
             repo.as_path(),
             "slow-flush",
             said.as_str(),
-            run_unsettled
+            run_unsettled,
+            packs_before.as_slice()
         ),
         Ok(())
     );
@@ -1007,6 +1043,9 @@ fn commit_lands_while_calls_are_refused(
         ..ServiceLaunch::default()
     };
     let repo: PathBuf = staged_repository(&fixture, "repo");
+    // The packs the pack directory holds complete before the faulted command starts.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let output: Output = run_watched(
         &fixture,
         &mut unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS),
@@ -1026,12 +1065,13 @@ fn commit_lands_while_calls_are_refused(
         "the commit lands although links are refused: {said}"
     );
     assert_eq!(
-        verify_recovery_with(
+        verify_recovery_with_the_packs_before(
             &fixture,
             repo.as_path(),
             label,
             said.as_str(),
-            run_unsettled
+            run_unsettled,
+            packs_before.as_slice()
         ),
         Ok(())
     );

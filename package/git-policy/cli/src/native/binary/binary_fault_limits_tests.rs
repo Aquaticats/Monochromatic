@@ -39,13 +39,14 @@
 
 use super::commit::{
     git_text,
+    packs_a_directory_holds_complete,
     remove_settled,
 };
 use super::fault::{
     COMMIT_ARGUMENTS,
     staged_repository,
     verify_recovery,
-    verify_recovery_with,
+    verify_recovery_with_the_packs_before,
 };
 use super::fault_run::{
     SWEEP_WIDTH,
@@ -249,6 +250,10 @@ fn run_case(
     };
     let repo: PathBuf = staged_repository(&fixture, "repo");
     let commits_before: String = commits_of_the_branch(&fixture, repo.as_path());
+    // The packs the pack directory holds complete before the limited command starts:
+    //  a finished pack that loses its index after this listing is one Git's own removal was cut in.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let output: Output = limited_commit(&fixture, repo.as_path(), wrapper);
     // The end is read from the process itself, before the pressure ends: what the service wrote about its own end
     //  arrives through a copy thread and says only what it claimed.
@@ -266,12 +271,13 @@ fn run_case(
     let commits_after: String = commits_of_the_branch(&fixture, repo.as_path());
     let judged: Result<(), String> = if verify {
         first.and_then(|()| {
-            return verify_recovery_with(
+            return verify_recovery_with_the_packs_before(
                 &fixture,
                 repo.as_path(),
                 label,
                 said.as_str(),
                 run_unsettled,
+                packs_before.as_slice(),
             );
         })
     } else {
@@ -996,7 +1002,13 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
             .expect("the soft limit is raised up to the hard limit");
     }
     *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch::default();
-    if let Err(reason) = verify_recovery(&fixture, repo.as_path(), "nproc-service", said.as_str()) {
+    if let Err(reason) = verify_recovery(
+        &fixture,
+        repo.as_path(),
+        "nproc-service",
+        said.as_str(),
+        packs_before.as_slice(),
+    ) {
         panic!("{}", super::fault_run::with_service_log(&fixture, reason));
     }
     remove_settled(&fixture);
@@ -1350,6 +1362,9 @@ fn run_case_lowered(
             .expect("the soft limit of a running service is lowered");
     }
     let commits_before: String = commits_of_the_branch(&fixture, repo.as_path());
+    // The packs the pack directory holds complete before the limited command starts.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let output: Output = limited_commit(&fixture, repo.as_path(), &[]);
     let said: String =
         String::from_utf8_lossy(&[output.stdout.as_slice(), output.stderr.as_slice()].concat())
@@ -1360,12 +1375,13 @@ fn run_case_lowered(
     let limited_log: String = the_service_log_of(&fixture);
     let commits_after: String = commits_of_the_branch(&fixture, repo.as_path());
     let judged: Result<(), String> = first.and_then(|()| {
-        return verify_recovery_with(
+        return verify_recovery_with_the_packs_before(
             &fixture,
             repo.as_path(),
             label,
             said.as_str(),
             run_unsettled,
+            packs_before.as_slice(),
         );
     });
     let verdict: Result<(), String> = super::fault_run::keeping_the_service_log(&fixture, judged);
@@ -1708,6 +1724,9 @@ fn a_commit_on_a_single_processor_lands_and_leaves_nothing() {
         ..ServiceLaunch::default()
     };
     let repo: PathBuf = staged_repository(&fixture, "repo");
+    // The packs the pack directory holds complete before the command starts.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let mut command: Command = unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS);
     // SAFETY: the closure calls only `sched_getaffinity` and `sched_setaffinity`.
     unsafe {
@@ -1721,7 +1740,13 @@ fn a_commit_on_a_single_processor_lands_and_leaves_nothing() {
         String::from_utf8_lossy(output.stderr.as_slice())
     );
     assert_eq!(
-        verify_recovery(&fixture, repo.as_path(), "single-cpu", ""),
+        verify_recovery(
+            &fixture,
+            repo.as_path(),
+            "single-cpu",
+            "",
+            packs_before.as_slice()
+        ),
         Ok(())
     );
     remove_settled(&fixture);
