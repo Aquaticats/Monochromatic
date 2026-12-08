@@ -105,7 +105,7 @@ async function answerFor({ identity, world, }: { identity: LinkIdentity; world: 
 }
 
 // The rows below are shared with the Rust copy of the check in the Git wrapper: the Rust suite
-// package/git-policy/cli/src/native/repository_link_check/repository_link_shared_table_tests.rs runs the same file.
+// package/git-policy/cli/src/repository_link_check/repository_link_shared_table_tests.rs runs the same file.
 // Edit a row in the JSON and both suites follow; the crate holds the file because the container gate copies only the crate.
 const SHARED_TABLE_PATH = fileURLToPath(new URL(
   '../../../git-policy/cli/src/native/repository_link_check/repository_link_shared_table.json',

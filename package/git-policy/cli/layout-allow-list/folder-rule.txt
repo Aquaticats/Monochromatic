@@ -427,7 +427,7 @@ names-group src/worktree src/invocation
 names-group src/worktree_clone_add_route src/invocation
 names-group src/worktree_clone_managed_lock src/health
 names-group src/worktree_clone_managed_lock src/invocation
-names-group src/worktree_clone_move_refusal src/invocation
+names-group src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps src/invocation
 names-group src/worktree_clone_prune_pointer src/health
 names-group src/worktree_copying src/invocation
 summary-missing src/health src/subvolume
@@ -576,7 +576,7 @@ uses src/invocation -> src/transaction
 uses src/invocation -> src/worktree
 uses src/invocation -> src/worktree_clone_binding_record
 uses src/invocation -> src/worktree_clone_link_repair
-uses src/invocation -> src/worktree_clone_move_refusal
+uses src/invocation -> src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps
 uses src/invocation -> src/worktree_clone_prune_pointer
 uses src/invocation -> src/worktree_copying
 uses src/invocation -> src/zfs_mounted_dataset
@@ -885,10 +885,10 @@ uses src/worktree_clone_mount_handler -> src/worktree_clone_mount_protocol
 uses src/worktree_clone_mount_handler -> src/worktree_clone_unmount
 uses src/worktree_clone_mount_handler -> src/zfs_mounted_dataset
 uses src/worktree_clone_mount_protocol -> src/foundation
-uses src/worktree_clone_move_refusal -> src/invocation
-uses src/worktree_clone_move_refusal -> src/worktree
-uses src/worktree_clone_move_refusal -> src/worktree_clone_binding_record
-uses src/worktree_clone_move_refusal -> src/worktree_clone_slot_state
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/invocation
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_binding_record
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_slot_state
 uses src/worktree_clone_origin_cleanup -> src/foundation
 uses src/worktree_clone_origin_cleanup -> src/worktree_clone_binding_record
 uses src/worktree_clone_origin_cleanup -> src/worktree_clone_mount_protocol
