@@ -174,16 +174,18 @@ fn no_folder_beside_the_crate_root_is_named_zfs_compatibility_gate() {
     // The crate's own folder for its sources, taken from the manifest rather than from the run's directory.
     let native: std::path::PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/native");
     let folders: Vec<String> = folder_names_below(native.as_path());
+    let found: Vec<String> = folders_named(folders.as_slice(), THE_OLD_FOLDER);
+    assert!(
+        found.is_empty(),
+        "`{THE_OLD_FOLDER}` sits beside the crate root again: step 7 renamed it to `{THE_NEW_FOLDER}`, which the crate root declares, so a folder of the old name is a second empty copy of it; the reading of {} found {} folder(s) of that name",
+        native.display(),
+        found.len()
+    );
     assert!(
         !folders_named(folders.as_slice(), THE_NEW_FOLDER).is_empty(),
         "the reading of {} found no folder named `{THE_NEW_FOLDER}`, so it proves nothing about `{THE_OLD_FOLDER}`; it read {} folders",
         native.display(),
         folders.len()
-    );
-    let found: Vec<String> = folders_named(folders.as_slice(), THE_OLD_FOLDER);
-    assert!(
-        found.is_empty(),
-        "`{THE_OLD_FOLDER}` sits beside the crate root again: step 7 renamed it to `{THE_NEW_FOLDER}`, which the crate root declares, so a folder of the old name is a second empty copy of it"
     );
 }
 
@@ -191,6 +193,8 @@ fn no_folder_beside_the_crate_root_is_named_zfs_compatibility_gate() {
 #[test]
 fn no_line_of_the_layout_allow_list_names_zfs_compatibility_gate() {
     // The list the folder rule tolerates its findings from, relative to the package folder.
+    // The package's snapshot gives a rented machine this folder too, because a control that reads a file it lacks
+    // fails there while the path is there on a checkout (`bin/native-wrapper-snapshot.ts`).
     let list: std::path::PathBuf =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("layout-allow-list/folder-rule.txt");
     let text: String = std::fs::read_to_string(list.as_path()).unwrap_or_else(|error| {
