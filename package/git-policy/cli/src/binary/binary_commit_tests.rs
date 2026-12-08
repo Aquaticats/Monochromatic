@@ -10,8 +10,8 @@ use super::support::{
     bounded_for,
     wrapper_first_path,
 };
-use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
 use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
 use crate::support_fixture_directories::remove;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::{
