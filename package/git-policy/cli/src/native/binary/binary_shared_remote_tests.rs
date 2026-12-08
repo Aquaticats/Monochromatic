@@ -25,7 +25,7 @@
 //! // runWrapped(linked, ['remote', 'set-url', 'origin', url]).status === 1
 //! ```
 
-use crate::support::wrapped;
+use super::support::wrapped;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,

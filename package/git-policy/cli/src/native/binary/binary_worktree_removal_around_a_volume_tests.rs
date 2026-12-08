@@ -22,8 +22,10 @@
 //! expect(removed.code).toBe(0); expect(treeOf(`${root}/topic/snap`)).toEqual(before);
 //! ```
 
-use super::support::wrapper_first_path;
-use crate::support::hermetic;
+use super::support::{
+    hermetic,
+    wrapper_first_path,
+};
 use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
 use crate::support_fixture_directories::{
     fixture,

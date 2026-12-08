@@ -64,6 +64,7 @@ use super::Preflight;
 use super::TheDeviceOpened;
 use super::preflight_the_add;
 use super::refuse_a_container_that_cannot_serve_clones;
+use crate::health::doctor_zfs_route::route_test_facts;
 use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
 use crate::health::doctor_zfs_route::route_test_facts_names::CONTAINER_DATASET;
 use crate::health::doctor_zfs_route::{
@@ -87,7 +88,6 @@ use crate::worktree_clone_add_route::add_route_decline::{
 use crate::worktree_clone_add_route::add_route_gate::RouteFacts;
 use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::StepRefusal;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
-use health::doctor_zfs_route::route_test_facts::route_test_facts;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

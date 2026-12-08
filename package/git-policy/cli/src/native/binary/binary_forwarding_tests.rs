@@ -21,8 +21,10 @@ use super::supervisor_pin::{
 /// One process's start time,
 /// read from the kernel's table.
 use super::supervisor_proc::stat_of;
-use super::support::bounded;
-use crate::support::wrapped;
+use super::support::{
+    bounded,
+    wrapped,
+};
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
 use crate::support_fixture_directories::{
@@ -514,7 +516,7 @@ fn a_reader_that_goes_away_ends_the_run_by_the_signal_native_git_dies_of() {
         "the control: native Git ends of SIGPIPE"
     );
     let mut through: Command = Command::new(fixture.root.join("bin/git"));
-    crate::support::hermetic(
+    super::support::hermetic(
         &mut through,
         &fixture,
         super::support::wrapper_first_path(&fixture).as_os_str(),
@@ -630,7 +632,7 @@ fn wrapper_waiting_on_a_git_that_waits(
     path.push(":");
     path.push(scripts.as_os_str());
     let mut command: Command = Command::new(fixture.root.join("bin/git"));
-    crate::support::hermetic(&mut command, fixture, path.as_os_str());
+    super::support::hermetic(&mut command, fixture, path.as_os_str());
     command
         .current_dir(repo)
         .args(["add", "a.txt"])

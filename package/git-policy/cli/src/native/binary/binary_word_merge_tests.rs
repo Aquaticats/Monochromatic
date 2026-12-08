@@ -24,8 +24,8 @@
 //! expect(await readFile('notes.md')).toEqual(expectedMerge); expect(stopped.stderr).toContain('word-level merge');
 //! ```
 
+use super::support::wrapped;
 use super::word_merge_pass_gate::PassGate;
-use crate::support::wrapped;
 use crate::support_fixture_directories::{
     fixture,
     remove,

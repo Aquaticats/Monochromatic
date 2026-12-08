@@ -14,7 +14,7 @@
 //! // const event = JSON.parse(stdout); expect(Buffer.from(event.pathBytes, 'base64')).toEqual(name);
 //! ```
 
-use crate::support::wrapped;
+use super::support::wrapped;
 use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
 use crate::support_fixture_directories::{
     fixture,

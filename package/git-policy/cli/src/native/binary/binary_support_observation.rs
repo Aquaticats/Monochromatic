@@ -513,6 +513,7 @@ fn observe_with(
         stderr: answer.stderr,
     };
 }
+use crate::support_observation_waiting_for_the_after_commit_work::settle_service_work;
 
 /// The controls of the wait above:
 /// the endings a command can come back with,

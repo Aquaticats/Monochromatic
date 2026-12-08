@@ -17,7 +17,7 @@
 //! // expect(await runWrapped(['rebase', '--exec', 'git add -- b.txt', base])).toMatchObject({ code: 0 });
 //! ```
 
-use crate::support::wrapped;
+use super::support::wrapped;
 use crate::support_fixture_directories::{
     fixture,
     remove,

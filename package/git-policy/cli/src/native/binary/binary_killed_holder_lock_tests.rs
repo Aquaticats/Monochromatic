@@ -23,8 +23,10 @@ use super::child_test_process::{
     ChildTest,
     started,
 };
-use super::support::wrapper_first_path;
-use crate::support::hermetic;
+use super::support::{
+    hermetic,
+    wrapper_first_path,
+};
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
@@ -327,7 +329,7 @@ fn after_running_with(
     environment: &[(&str, &str)],
 ) -> (After, Duration) {
     let began: Instant = Instant::now();
-    let mut command: Command = crate::support::wrapped(fixture);
+    let mut command: Command = super::support::wrapped(fixture);
     for (variable, value) in environment {
         command.env(variable, value);
     }

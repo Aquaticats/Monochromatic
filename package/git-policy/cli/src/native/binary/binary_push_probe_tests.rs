@@ -229,7 +229,7 @@ fn a_push_the_auto_push_published_first_sends_nothing_and_succeeds() {
     let pushed: String = ref_of(&fixture, world.repo.as_path(), "refs/heads/main");
     let helpers: PathBuf = publish_on_the_first_read(&fixture, world.repo.as_path());
     let observed: Observed = observe(
-        crate::support::wrapped(&fixture)
+        super::support::wrapped(&fixture)
             .current_dir(world.repo.as_path())
             .args(["push"])
             .env("GIT_EXEC_PATH", helpers.as_path()),

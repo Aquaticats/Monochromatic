@@ -15,8 +15,10 @@
 //! // run(wrappedGit, ['worktree', 'add', ...]); expect(run(wrappedGit, ['monochromatic-git-policy-cli', 'check', '--all']).status).toBe(1);
 //! ```
 
-use super::support::dead_copy_owner;
-use crate::support::wrapped;
+use super::support::{
+    dead_copy_owner,
+    wrapped,
+};
 use crate::support_fixture_directories::{
     fixture,
     remove,

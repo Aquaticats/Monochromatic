@@ -63,6 +63,7 @@ use super::strace::{
     strace_program,
 };
 use super::support::{
+    hermetic,
     service_runtime,
     wrapper_first_path,
 };
@@ -73,7 +74,6 @@ use crate::fault_run_a_stand_in_for_the_manager::{
 };
 use crate::fault_run_a_sweep_of_fault_cases::in_batches;
 use crate::fixture_support_shared_by_both_test_targets::fixture_root;
-use crate::support::hermetic;
 use crate::support_btrfs_controls::ABSENT_ACKNOWLEDGED_VARIABLE;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;

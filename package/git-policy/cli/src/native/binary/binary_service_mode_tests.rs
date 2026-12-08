@@ -21,12 +21,10 @@
 //! ```
 
 use super::support::{
+    hermetic,
     service_command,
     service_executable,
     short_runtime_directory,
-};
-use crate::support::{
-    hermetic,
     wrapped,
 };
 use crate::support_fixture_directories::{

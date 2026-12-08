@@ -32,6 +32,7 @@ use super::supervisor_proc::{
     tick,
 };
 use super::support::{
+    hermetic,
     service_runtime,
     wrapper_first_path,
 };
@@ -40,7 +41,6 @@ use crate::supervisor_limits::{
     Limits,
     Reason,
 };
-use crate::support::hermetic;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::read_from_start;
 use crate::support_resource_limits::ServiceLaunch;

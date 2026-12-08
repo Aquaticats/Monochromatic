@@ -18,8 +18,10 @@
 //! ```
 
 use super::commit::run_commit;
-use super::support::stub_manual_viewer;
-use crate::support::wrapped;
+use super::support::{
+    stub_manual_viewer,
+    wrapped,
+};
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
 use crate::support_fixture_directories::{

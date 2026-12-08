@@ -30,11 +30,11 @@ use super::commit::{
 use super::support::{
     bounded_for,
     give_service_environment,
+    hermetic,
     service_runtime,
     start_fixture_service,
     wrapper_first_path,
 };
-use crate::support::hermetic;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::{
     Fixture,

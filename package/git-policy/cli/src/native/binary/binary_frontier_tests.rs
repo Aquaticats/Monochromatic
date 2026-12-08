@@ -24,8 +24,8 @@
 use super::support::{
     TRANSACTION_ID,
     registered_transaction,
+    wrapped,
 };
-use crate::support::wrapped;
 use crate::support_fixture_directories::{
     fixture,
     remove,

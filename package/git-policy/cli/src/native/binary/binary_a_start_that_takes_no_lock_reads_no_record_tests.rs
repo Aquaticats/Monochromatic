@@ -60,7 +60,7 @@ use super::strace::{
     strace_available_or_acknowledged,
     strace_program,
 };
-use crate::support::wrapped;
+use super::support::wrapped;
 use crate::support_fixture_directories::fixture;
 /// The fixture,
 /// the wrapper's own bounded command,

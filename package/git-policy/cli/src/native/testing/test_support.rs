@@ -22,6 +22,7 @@ use std::process::Output;
 
 /// The real Git 2.56.0 executable installed in the verification image.
 pub(crate) const REAL_GIT: &str = "/usr/bin/git";
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::fixture_support_shared_by_both_test_targets::fixture_root;
 
 /// What:

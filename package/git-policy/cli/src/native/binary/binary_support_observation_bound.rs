@@ -71,6 +71,11 @@ use std::process::{
 ///  a command still not reaped in it is a defect of this wait,
 ///  not a slow host.
 pub const REAPING: std::time::Duration = std::time::Duration::from_secs(5);
+use crate::support_observation_bound_what_the_wait_answers_with::Answer;
+use crate::support_observation_bound_what_the_wait_answers_with::Ending;
+use crate::support_observation_bound_what_the_wait_answers_with::LineBound;
+use crate::support_observation_bound_what_the_wait_answers_with::PIPE_GRACE;
+use crate::support_observation_bound_what_the_wait_answers_with::UNSTATED_BOUND;
 
 /// What:
 ///  One pipe of a command:

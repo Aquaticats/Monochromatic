@@ -22,7 +22,7 @@ use super::commit::{
     git_text,
     run_commit,
 };
-use crate::support::wrapped;
+use super::support::wrapped;
 use crate::support_fixture_directories::{
     fixture,
     remove,

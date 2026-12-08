@@ -15,7 +15,7 @@
 //! // expect(run(wrappedGit, ['clean', '-fd']).status).toBe(1); expect(existsSync(untracked)).toBe(true);
 //! ```
 
-use crate::support::wrapped;
+use super::support::wrapped;
 use crate::support_fixture_directories::{
     fixture,
     remove,

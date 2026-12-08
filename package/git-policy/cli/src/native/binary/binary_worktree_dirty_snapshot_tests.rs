@@ -22,6 +22,7 @@
 //! // expect(snapshotOf('repo')).toEqual(snapshotBefore); // the main checkout is untouched
 //! ```
 
+use super::support::wrapped;
 use super::worktree_snapshot::{
     add_pair,
     carries_ignored_state,
@@ -30,7 +31,6 @@ use super::worktree_snapshot::{
     tracked,
     tracked_content,
 };
-use crate::support::wrapped;
 use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
 use crate::support_fixture_directories::{
     fixture,

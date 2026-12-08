@@ -18,6 +18,7 @@
 //! Both are decided here,
 //! so every read of native Git in this harness is bounded and says what it waited for.
 
+use super::support::hermetic;
 use crate::supervisor_kills::take_kill;
 /// The mark a thread of this process holds on a command while it waits for it,
 /// and the message of a kill the supervisor made.
@@ -25,7 +26,6 @@ use crate::supervisor_registry::{
     Occupied,
     waiting_for,
 };
-use crate::support::hermetic;
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::TIMED_OUT_SIGNAL;
 use crate::support_program_names_and_time_bound::{

@@ -15,7 +15,7 @@
 //! // expect(JSON.parse(stderr).hint).toMatch(/^Hint: /);
 //! ```
 
-use crate::support::wrapped;
+use super::support::wrapped;
 use crate::support_fixture_directories::{
     fixture,
     remove,

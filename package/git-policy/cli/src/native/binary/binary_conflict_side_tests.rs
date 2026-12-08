@@ -564,7 +564,7 @@ fn run_advice(
     let mut shell: std::process::Command = std::process::Command::new("/bin/sh");
     shell.arg("-c").arg(command);
     let path: std::ffi::OsString = super::support::wrapper_first_path(fixture);
-    crate::support::hermetic(&mut shell, fixture, path.as_os_str());
+    super::support::hermetic(&mut shell, fixture, path.as_os_str());
     // `hermetic` starts every command in the fixture root; the person runs these in the worktree.
     shell.current_dir(directory);
     if let Some(runtime) = super::support::service_runtime(fixture) {

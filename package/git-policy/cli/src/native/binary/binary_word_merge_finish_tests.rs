@@ -26,6 +26,7 @@ use super::commit::{
     run_commit,
     wrapped_commit,
 };
+use super::support::wrapped;
 use super::word_merge::{
     ADJACENT,
     BOTH_APPEND,
@@ -39,7 +40,6 @@ use super::word_merge::{
     tracked,
     unmerged,
 };
-use crate::support::wrapped;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,

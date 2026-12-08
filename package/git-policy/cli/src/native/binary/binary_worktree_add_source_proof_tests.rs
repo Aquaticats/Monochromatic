@@ -21,7 +21,7 @@
 //! // held('GIT_OBJECT_DIRECTORY')({ status: 0 }, stderrOf(add)).routes === ['snapshot' | 'filesystem']
 //! ```
 
-use crate::support::wrapped;
+use super::support::wrapped;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::{

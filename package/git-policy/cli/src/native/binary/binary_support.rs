@@ -12,6 +12,16 @@
 //! // const fixture = await mkdtemp(...); await symlink(wrapper, join(fixture, 'bin/git'));
 //! ```
 
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+use crate::support_native_git_command::native_git_output;
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_program_names_and_time_bound::TIME_BOUND_SECONDS;
+use crate::support_running_a_command_and_reading_the_answer::git;
+use crate::test_process_owner::spawn_owned;
 /// Native string,
 ///  path and process types used by the helpers.
 use std::ffi::{

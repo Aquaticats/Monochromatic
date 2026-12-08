@@ -11328,11 +11328,14 @@ each with its sidecar test file.
 - A path names the folder and then the module,
   as `crate::command::command_options` does,
   and a name inside that module is reached through the module that defines it:
-  no file of the library outside a folder's `mod.rs` and the root holds a `pub use` that re-exports a name of another file,
-  so an import names the file the name is declared in
-  (re-exports written `pub(crate) use` or `pub(super) use`,
-  and those of the executable's test files,
-  still stand on 2026-12-08 and are the next round's to remove).
+  no file outside a folder's `mod.rs` and the root re-exports a name of another file,
+  or every name of a module,
+  in the library target, the executable's or either test target,
+  so an import names the file the name is declared in.
+  A statement whose names come from a module written inside its own file re-exports nothing of another file,
+  which is what `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` write for a build this platform does not compile;
+  `source_guard::no_file_outside_an_index_re_exports_a_name_tests` is the guard,
+  and it reads the tree's own answer rather than a list of lines.
 - From another crate the same module is `git_policy_cli::command::command_options`.
   The fuzz crate and the integration tests name modules the same way.
 - `use super::` in a module that a folder declares directly names the folder,
@@ -11353,12 +11356,13 @@ so today's findings stand in the two allow lists beside this file:
 
 - `layout-allow-list/folder-rule.txt` holds what `rust/folder-uses-links` still reports:
   a `uses <folder> -> <folder>` line for the uses inside a folder or an entry loop,
-  a `glob <file> <module>` line for a `pub use folder::*` re-export,
-  which the linter reads as the module that writes it rather than the module it names,
-  so each of the three such re-exports left takes one line,
   a `missing-link <folder> -> <folder>` line for a `uses` link the crate does not hold,
   and the lines of the rule's other findings,
   among them the module files a group folder holds beside its child folders.
+  A `glob <file> <module>` line records a `pub use folder::*` re-export,
+  which the linter reads as the module that writes it rather than the module it names;
+  the two such lines the list held left with the two re-exports they recorded,
+  and no such line stands now.
 - `layout-allow-list/file-rule.txt` holds what `rust/file-order-in-folder` still reports:
   a `file-uses <folder> <file> -> <file>` line for the uses inside a file loop,
   and an `index-item <index file> <kind>-<name>` line for an item an index file holds

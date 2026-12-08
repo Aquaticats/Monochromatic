@@ -20,7 +20,7 @@
 //! // expect(run(wrappedGit, ['monochromatic-git-policy-cli', 'convert-worktree-to-subvolume', '--dry-run', 'wt'])).not.toContain('without running Git');
 //! ```
 
-use crate::support::wrapped;
+use super::support::wrapped;
 use crate::support_fixture_directories::{
     fixture,
     remove,

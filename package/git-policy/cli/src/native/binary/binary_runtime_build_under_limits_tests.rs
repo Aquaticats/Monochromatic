@@ -27,9 +27,11 @@
 //! if (git.code === 0) expect(probe.code).toBe(0);
 //! ```
 
-use super::support::wrapper_first_path;
+use super::support::{
+    hermetic,
+    wrapper_first_path,
+};
 use super::support_resource_limits::LimitKind;
-use crate::support::hermetic;
 use crate::support_fixture_directories::{
     fixture,
     remove,

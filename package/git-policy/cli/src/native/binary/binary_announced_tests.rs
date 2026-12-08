@@ -14,8 +14,10 @@
 //! ```
 #![cfg(unix)]
 
-use super::support::bounded;
-use crate::support::wrapped;
+use super::support::{
+    bounded,
+    wrapped,
+};
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,

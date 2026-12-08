@@ -50,6 +50,9 @@
 //! if (!exists(stored)) { await copy(built, partial); try { await link(partial, stored); } catch (AlreadyExists) {} await unlink(partial); }
 //! ```
 
+use crate::support_wrapper_store_waiting_for_a_publisher::PARTIAL_PREFIX;
+use crate::support_wrapper_store_waiting_for_a_publisher::WaitEnd;
+use crate::support_wrapper_store_waiting_for_a_publisher::wait_for_publisher;
 /// Native path and file types.
 use std::path::{
     Path,

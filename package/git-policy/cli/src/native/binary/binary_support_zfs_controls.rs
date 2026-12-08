@@ -28,7 +28,7 @@
 //! // if (!onZfsOrAcknowledged(fixture, 'the_control')) return;
 //! ```
 
-use crate::support::wrapped;
+use super::support::wrapped;
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::{
     Observed,

@@ -22,8 +22,10 @@
 //! // expect(runAsPrinted(printed).stderr).not.toContain('"policyId"');
 //! ```
 
-use super::support::dead_copy_owner;
-use crate::support::wrapped;
+use super::support::{
+    dead_copy_owner,
+    wrapped,
+};
 use crate::support_fixture_directories::{
     fixture,
     remove,

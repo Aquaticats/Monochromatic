@@ -1342,7 +1342,7 @@ fn the_settle_command_changes_nothing_when_its_condition_cannot_be_written() {
             )
         };
         drop(read_owned);
-        let mut command: Command = crate::support::wrapped(&fixture);
+        let mut command: Command = super::support::wrapped(&fixture);
         command
             .current_dir(&repo)
             .args(SETTLE_WORDS)

@@ -302,7 +302,7 @@ fn hold_transaction_through_the_wrapper(
     commands: &[&str],
 ) -> Held {
     let mut command: Command = Command::new(stage.fixture.root.join("bin/git"));
-    crate::support::hermetic(
+    super::support::hermetic(
         &mut command,
         &stage.fixture,
         super::support::wrapper_first_path(&stage.fixture).as_os_str(),
@@ -485,7 +485,7 @@ const PLANTED_REF: &str = "refs/heads/planted";
 fn wrapped_fetch_with_a_stated_birth(stage: &Stage) -> Observed {
     let _removed =
         std::fs::remove_file(stage.git_dir().join("hooks").join("reference-transaction"));
-    let mut command: Command = crate::support::wrapped(&stage.fixture);
+    let mut command: Command = super::support::wrapped(&stage.fixture);
     command
         .current_dir(stage.repo.as_path())
         .args(["fetch", "--prune", "--quiet", "origin"])

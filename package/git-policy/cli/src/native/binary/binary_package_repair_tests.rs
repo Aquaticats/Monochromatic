@@ -33,12 +33,12 @@ use super::support::{
     bounded,
     link_real_git,
     settle_service_work,
+    wrapped,
 };
 use super::worktree_snapshot::{
     commit_all,
     subvolume_repository,
 };
-use crate::support::wrapped;
 use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::{

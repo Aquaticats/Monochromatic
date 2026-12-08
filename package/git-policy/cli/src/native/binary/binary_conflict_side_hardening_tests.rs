@@ -20,6 +20,7 @@
 //! expect(readFileSync('A.rs')).toEqual(whatThePersonHad);
 //! ```
 
+use super::super::support::wrapped;
 use super::{
     HAND_EDITED,
     Stop,
@@ -27,7 +28,6 @@ use super::{
     nothing_was_saved,
     rejected_by_policy,
 };
-use crate::support::wrapped;
 use crate::support_fixture_directories::{
     fixture,
     remove,

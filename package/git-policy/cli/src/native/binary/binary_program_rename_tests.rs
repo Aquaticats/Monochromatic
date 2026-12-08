@@ -24,8 +24,10 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::start_fixture_service;
-use crate::support::wrapped;
+use super::support::{
+    start_fixture_service,
+    wrapped,
+};
 use crate::support_fixture_directories::{
     fixture,
     remove,

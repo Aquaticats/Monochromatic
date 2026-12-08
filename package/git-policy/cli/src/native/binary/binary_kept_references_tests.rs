@@ -20,7 +20,7 @@
 //! const listing = run(['monochromatic-git-policy-cli', 'kept-references'], env); expect(namesItPrunes(listing)).toEqual(namesThePassPrunes());
 //! ```
 
-use crate::support::wrapped;
+use super::support::wrapped;
 use crate::support_fixture_directories::{
     fixture,
     remove,
