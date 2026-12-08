@@ -66,7 +66,7 @@ use super::{
     parse_progress,
     progress_text,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::GIVE_UP_HEARTBEATS;
 use crate::worktree_clone_forced_removal::forced_removal_words::Stage;
 // What: `ProgressReading` is what one read of the progress file answers, and this

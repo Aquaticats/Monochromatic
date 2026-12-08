@@ -98,3 +98,38 @@ fn the_copies_answer_what_this_program_answers() {
         "the library numbers this thread its own way"
     );
 }
+
+/// What:
+///  A fixture made through `fixture()` as a control's first call stands under the root the run states.
+/// Why:
+///  The library names no part of this program,
+///  so the statements this run makes are handed in at the one place every control passes:
+///  a control that called the library's own `fixture` before this round made its folder beside the build
+///  instead of under `CLI_GIT_TEST_ROOT`,
+///  and 208 controls of the whole library target failed on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folder = fixture('the-root-is-stated'); expect(folder.startsWith(process.env.CLI_GIT_TEST_ROOT)).toBe(true);
+/// ```
+#[test]
+fn a_fixture_made_first_stands_under_the_root_the_run_states() {
+    /**
+     The root this run states, which the test binary was started with.
+     */
+    let stated: Option<std::ffi::OsString> = std::env::var_os(crate::testing::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE);
+    if stated.is_none() {
+        // A run that states no root keeps its fixtures beside the build, and this control has nothing to hold.
+        return;
+    }
+    let root: std::path::PathBuf = std::path::PathBuf::from(stated.expect("the root is stated"));
+    /**
+     The first fixture of this control, made before anything else of this test runs.
+     */
+    let folder: std::path::PathBuf = crate::testing::test_support::fixture("the-root-is-stated");
+    assert!(
+        folder.starts_with(root.as_path()),
+        "a fixture made first stands under the stated root: {folder:?} is not under {root:?}"
+    );
+    crate::testing::test_support::remove(folder.as_path());
+}

@@ -8,10 +8,11 @@
 //!  so the third control is the arm that must not change.
 
 use super::a_worktree_inside_keeps_the_outer_one;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
     age,
-    fixture,
     remove,
+};
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;

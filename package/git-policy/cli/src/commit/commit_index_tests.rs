@@ -28,9 +28,10 @@ use crate::commit::commit_index_selection::prepare_interactive_selection;
 use crate::commit::private_index_request::indexed_request;
 /// The object-name length a SHA-256 repository's entries hold.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
     remove,
+};
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;

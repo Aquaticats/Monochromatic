@@ -23,7 +23,7 @@
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::private_storage::write_private_file;
 use crate::subvolume::fs_beneath_identity::identity_of;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 use crate::worktree_clone_binding_record::binding_encoding::{
     FolderIdentity,
     bytes_as_hexadecimal,

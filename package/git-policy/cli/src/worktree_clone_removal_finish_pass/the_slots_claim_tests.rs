@@ -14,7 +14,7 @@
 
 use crate::lock::single_owner_claim::plant_claim_for_tests;
 use crate::process::process_identity::current_birth_identity;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 use crate::worktree_clone_binding_record::registration_home::{
     claim_prefix,
     home_folder,

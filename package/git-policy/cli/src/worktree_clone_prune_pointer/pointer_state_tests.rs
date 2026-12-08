@@ -2,9 +2,10 @@
 //! and for which copy of it the slot shows.
 
 use super::*;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
     remove,
+};
 };
 use crate::worktree_clone_managed_lock::reading_a_bounded_file::ARefusedReading;
 use crate::worktree_clone_slot_state::slot_state_mounts::CloneMount;

@@ -6,9 +6,10 @@
 use super::*;
 use crate::invocation::action::PushForward;
 use crate::push::auto_push_single_flight::PushGit;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
     remove,
+};
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::os::unix::process::ExitStatusExt;

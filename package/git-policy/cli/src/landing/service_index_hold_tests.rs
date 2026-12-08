@@ -6,9 +6,10 @@ use super::*;
 use crate::landing::service_index_lock_without_a_wait::try_acquire;
 use crate::landing::service_land_start::witness_of;
 use crate::service::service_fault::hooks;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
     remove,
+};
 };
 
 /// A function-like value with the right shape is a record in tests:

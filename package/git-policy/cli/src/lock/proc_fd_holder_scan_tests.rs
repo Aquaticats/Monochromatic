@@ -31,10 +31,11 @@ use crate::process::the_file_a_descriptor_holds_open::OpenedFile;
 /// The file is named rather than the re-export,
 /// because this file follows the scan into its library,
 /// and the re-export's own file is placed in the program.
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
     remove,
     saying_its_program_is,
+};
 };
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
