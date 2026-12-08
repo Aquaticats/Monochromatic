@@ -11,11 +11,14 @@
 # deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
 # `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `testing/` pays this file, by one round that
 # deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
-testing/fixture_git_commands_with_no_account_setting.rs | git_output | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/a_child_that_reports_itself.rs | passed_after_being_told | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/a_printed_command_and_its_words_tests.rs | from_bash | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/a_writer_a_nested_namespace_gives_its_number.rs | drop | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/child_ended_with_its_whole_group.rs | end_with_its_group | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/child_test_process.rs | finished | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 testing/fixture_root_taking_any_name_of_unit_tests_tests.rs | capabilities_of_a_started_program | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/smart_http_support.rs | serve | .wait_with_output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/test_support_dead_copy_owner.rs | dead_copy_owner | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/test_support_tests.rs | a_process_a_test_starts_may_not_write_a_core_dump | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/test_support_tests.rs | a_child_dies_with_the_test_process_that_started_it | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/test_support_tests.rs | take_one_pdeath_arm | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/root_namespace_test_support.rs | this_host_makes_user_namespaces | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/run_progress_tests.rs | the_started_process_verdict | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/run_progress_tests.rs | child_that_leaves_a_pipe_holder | .status( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/strace_the_controls_run_under.rs | runnable_strace | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 testing/the_words_a_printed_command_holds_tests.rs | from_bash | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`

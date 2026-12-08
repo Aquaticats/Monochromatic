@@ -17,6 +17,15 @@
 //! const untracked = await untrackedFileAwaiting(context, root); // the first name no ignore rule covers
 //! ```
 
+// What:
+//  Whether a byte is NUL,
+// the end of each name in Git's `-z` output.
+// Why:
+//   The untracked names are split on it.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use crate::transaction::transaction_git_request_and_reply_types::{
@@ -30,20 +39,6 @@ use crate::worktree::add_timing::{
 };
 use crate::worktree::worktree_clean_stat_verdicts::CleanRefusal;
 use std::path::Path;
-
-/// What:
-///  Whether a byte is NUL,
-/// the end of each name in Git's `-z` output.
-/// Why:
-///   The untracked names are split on it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// byte === 0
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// What:
 ///  The words of the run that lists the untracked files no ignore rule covers.

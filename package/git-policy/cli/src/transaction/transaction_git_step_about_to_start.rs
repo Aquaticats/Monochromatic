@@ -28,7 +28,6 @@
 //! const step = stepAboutToStart({ context, request, terms }); // { command, subject, ledgerStep, bound, ... }
 //! ```
 
-/// The guard a step that is never ended keeps for the clients that queue behind it.
 use crate::foundation::current_step_record::StepGuard;
 /// Private exclusive files for standard input.
 use crate::foundation::private_storage::write_exclusive_scratch;
@@ -36,6 +35,10 @@ use crate::foundation::private_storage::write_exclusive_scratch;
 use crate::foundation::random_id::random_uuid;
 /// The repository scratch directory the input file is made in.
 use crate::foundation::scratch_location::prepare_repository_scratch;
+/// The guard a step that is never ended keeps for the clients that queue behind it.
+/// The names the scratch places are made under,
+///  which this program states and the library spells none of.
+use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// Building a Git child from an argument array and an overlay.
 use crate::invocation::forwarding::git_command;
 /// Who a real-Git start runs for:
@@ -298,7 +301,7 @@ pub(crate) fn input_file(
              before the repository was known, which is a defect in monochromatic-git-policy-cli",
         ));
     };
-    let directory: PathBuf = prepare_repository_scratch(common)?;
+    let directory: PathBuf = prepare_repository_scratch(common, SCRATCH_PLACES)?;
     let unique: String = match random_uuid() {
         Ok(id) => id,
         Err(error) => return Err(std::io::Error::other(error.0)),

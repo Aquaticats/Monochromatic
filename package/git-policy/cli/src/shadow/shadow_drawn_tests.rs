@@ -437,7 +437,7 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
     // asks every sweep for a moment a whole renewal span past the bound.
     let stepped: SystemTime = SystemTime::now()
         + nothing_holds_after()
-        + crate::foundation::scratch_location::SCRATCH_REFRESH_EVERY;
+        + crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
     let swept: Vec<PathBuf> = sweep_drawn(template.common_dir.as_path(), stepped);
     assert!(
         swept.is_empty(),

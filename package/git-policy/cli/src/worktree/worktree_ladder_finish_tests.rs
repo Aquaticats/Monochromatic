@@ -7,7 +7,6 @@
 
 use super::*;
 use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::is_subvolume_root;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -21,6 +20,7 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::worktree::worktree_add_binding::Bound;
 use crate::worktree::worktree_identity::WorktreeIdentity;

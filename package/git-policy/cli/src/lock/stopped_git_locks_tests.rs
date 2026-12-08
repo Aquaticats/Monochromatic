@@ -30,6 +30,26 @@ use std::path::{
 use std::process::Child;
 use std::time::Duration;
 
+/// The longest a control here waits for its own child to end.
+/// Why:
+///  Every child here is this control's own:
+///  a `true` that ends at once,
+///  a `sleep`,
+///  and a `cat` whose input the control closes.
+///  Its ending is therefore the control's wait and not a promise of the code:
+///  six times `STOP_GRACE`,
+///  the grace a stopped child is given before it is killed (`push/child_watch_clock_marks_and_stopping.rs`),
+///  because a child the kernel holds is reaped inside that grace,
+///  and a control's wait is a multiple of the bound the code owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STOPPED_LOCKS_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
+/// ```
+const STOPPED_LOCKS_CHILD_DEADLINE: Duration = Duration::from_secs(
+    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+);
+
 /// A repository directory with the ref directory the incident's locks sat in.
 struct Repo {
     /// The fixture directory,
@@ -93,12 +113,24 @@ fn ended_member() -> TreeMember {
     let mut command: Command = Command::new("sleep");
     command.arg("0.3");
     // Owned, so even this short-lived stand-in is the test thread's if an assertion unwinds before it is reaped.
-    let mut child: Child =
+    let child: Child =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start sleep");
     let member: TreeMember =
         crate::process::process_tree::member_of(i32::try_from(child.id()).expect("pid"))
             .expect("a running process");
-    child.wait().expect("reap sleep");
+    // What: `wait_within` reaps the child on this thread, and at its bound it kills the child and names the program it
+    //       left running.
+    // Why: `Child::wait` waits with no end, and a child the kernel held would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOPPED_LOCKS_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        STOPPED_LOCKS_CHILD_DEADLINE,
+    )
+    .expect("reap sleep");
     return member;
 }
 
@@ -150,7 +182,19 @@ fn a_lock_named_by_a_running_process_stays() {
     assert_eq!(ledger.sweep(), Vec::<PathBuf>::new());
     assert!(lock_of(&repo, "main").exists());
     child.kill().expect("end sleep");
-    child.wait().expect("reap sleep");
+    // What: `wait_within` reaps the member on this thread at its bound, so a member the kernel held fails this control
+    //       instead of holding the run.
+    // Why: `Child::wait` waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOPPED_LOCKS_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        STOPPED_LOCKS_CHILD_DEADLINE,
+    )
+    .expect("reap sleep");
     remove(repo.root.as_path());
 }
 
@@ -425,7 +469,19 @@ fn in_a_container_view_a_running_member_keeps_its_lock() {
     assert_eq!(ledger.sweep(), Vec::<PathBuf>::new());
     assert!(lock_of(&repo, "main").exists());
     child.kill().expect("end sleep");
-    child.wait().expect("reap sleep");
+    // What: `wait_within` reaps the member on this thread at its bound, so a member the kernel held fails this control
+    //       instead of holding the run.
+    // Why: `Child::wait` waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOPPED_LOCKS_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        STOPPED_LOCKS_CHILD_DEADLINE,
+    )
+    .expect("reap sleep");
     remove(repo.root.as_path());
 }
 
@@ -485,7 +541,19 @@ fn a_lock_whose_pid_file_names_a_running_member_is_not_claimed() {
     // The cut: the pid file is removed and the member is killed before it removes the lock.
     std::fs::remove_file(pid_file_of(&repo, "main")).expect("the pid file goes first");
     child.kill().expect("kill the member");
-    child.wait().expect("reap the member");
+    // What: `wait_within` reaps the member on this thread at its bound, so a member the kernel held fails this control
+    //       instead of holding the run.
+    // Why: `Child::wait` waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOPPED_LOCKS_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        STOPPED_LOCKS_CHILD_DEADLINE,
+    )
+    .expect("reap the member");
     assert_eq!(
         ledger.sweep(),
         Vec::<PathBuf>::new(),
@@ -509,7 +577,19 @@ fn a_lock_whose_pid_file_went_first_stays_and_is_named() {
     let ledger: LockLedger = ledger_of(&repo);
     std::fs::remove_file(pid_file_of(&repo, "main")).expect("the pid file goes first");
     child.kill().expect("kill the holder");
-    child.wait().expect("reap the holder");
+    // What: `wait_within` reaps the holder on this thread at its bound, so a holder the kernel held fails this control
+    //       instead of holding the run.
+    // Why: `Child::wait` waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, STOPPED_LOCKS_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        STOPPED_LOCKS_CHILD_DEADLINE,
+    )
+    .expect("reap the holder");
     assert_eq!(ledger.sweep(), Vec::<PathBuf>::new());
     assert!(lock.exists());
     remove(repo.root.as_path());

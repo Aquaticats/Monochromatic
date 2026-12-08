@@ -15,13 +15,12 @@ use crate::subvolume::fs_beneath_identity::{
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
+use crate::testing::descriptor_limit_child_test_support::{
     child_directory,
     started_this_test_in_a_child,
 };
-use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+use crate::testing::disposable_test_folders::{
+    fixture,
     remove,
 };
 use crate::testing::test_support::{
@@ -29,6 +28,7 @@ use crate::testing::test_support::{
     restore_limit,
     set_soft_limit,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use std::ffi::{
     OsStr,
     OsString,

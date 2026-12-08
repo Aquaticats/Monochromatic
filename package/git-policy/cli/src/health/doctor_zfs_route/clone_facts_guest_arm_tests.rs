@@ -59,6 +59,7 @@ use super::registration_checks::check_registration;
 use super::removal_plan_checks::PlanFileReading;
 /// The facts one gather answers.
 use super::route_checks::CloneFacts;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// One record's bytes,
 /// the plan writer and the property a removal's intent is written in.
 use crate::worktree_clone_binding_record::binding_encoding::{
@@ -112,6 +113,15 @@ use std::process::{
     Child,
     Command,
 };
+use std::time::Duration;
+
+/// How long the arm waits for the held clone to be named,
+/// and how long the task that held it is given to be reaped once the arm kills it.
+/// Why sixty seconds:
+///  the arm looks once every hundred milliseconds for six hundred looks,
+///  and a `SIGKILL`ed task is reaped at once,
+/// so only a kernel that has not let it go yet spends the reap's share of it.
+const A_HELD_CLONE_IS_WAITED_FOR: Duration = Duration::from_secs(60);
 
 /// The variable naming the guest this arm runs in.
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_CLONE_FACTS_GUEST";
@@ -796,7 +806,7 @@ fn the_marked(facts: &CloneFacts) {
 /// The clone a task in another mount namespace holds is named there,
 /// by the namespace the kernel gives and the task that read its table.
 fn the_held(fixture: &LivePoolFixture) {
-    let mut holder: Child = hold_the_clone(fixture, THE_HELD);
+    let holder: Child = hold_the_clone(fixture, THE_HELD);
     // The scan reads `/proc`, so the holder's mount is waited for rather than
     // slept past: the arm asks the same question the report asks until the
     // namespace answers with it.
@@ -842,18 +852,19 @@ fn the_held(fixture: &LivePoolFixture) {
                 Vec::from([held.representative_pid]),
                 "the holder is in this arm's own session"
             );
-            end_the_holder(&mut holder);
+            end_the_holder(holder);
             println!("CLONE-FACTS-GUEST held-clone-names-its-namespace-and-task");
             return;
         }
         passed(&check_blocked_removal(&facts.blocked), "nothing is blocked");
         last = facts;
         waited += 1;
-        std::thread::sleep(std::time::Duration::from_millis(100));
+        std::thread::sleep(Duration::from_millis(100));
     }
-    end_the_holder(&mut holder);
+    end_the_holder(holder);
     panic!(
-        "no namespace held the held slot's clone within 60 s: {:?}",
+        "no namespace held the held slot's clone within {} s: {:?}",
+        A_HELD_CLONE_IS_WAITED_FOR.as_secs(),
         last.holders
     );
 }
@@ -867,11 +878,13 @@ fn a_namespace_of_this_process() -> String {
 }
 
 /// End the task that held the clone,
-/// and wait for it,
+/// and wait for it within the arm's own window,
 /// so the guest holds no mount when the next state is read.
-fn end_the_holder(holder: &mut Child) {
+fn end_the_holder(mut holder: Child) {
     let _ = holder.kill();
-    let _ = holder.wait();
+    // A killed task is reaped at once, so this only covers a kernel that has not let it go yet; the arm no longer waits
+    //  for a task the host never lets go.
+    let _waited = wait_within(holder, A_HELD_CLONE_IS_WAITED_FOR);
 }
 
 /// One line passed,

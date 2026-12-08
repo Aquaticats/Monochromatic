@@ -41,6 +41,8 @@ use super::support::{
     give_service_environment,
     path_of_a_folder_that_links_only,
 };
+/// The harness's own reading of the bound one command's line states.
+use super::support_observation_bound::line_bound_of;
 use crate::supervisor_registry::{
     IdleHold,
     hold_idle_judgment,
@@ -70,6 +72,7 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_fault::{
     AFTER_THE_VERDICT,
     FAULT_VARIABLE,
@@ -300,10 +303,13 @@ fn world_with(
         shell_folder.join("git-lfs").as_path(),
         stand_in_source(record.as_path()).as_bytes(),
     );
+    let mut asking: Command = direct(&fixture);
+    asking.arg("--exec-path");
+    // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+    //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
+    let within: Duration = line_bound_of(&asking).kept;
     let exec_path: String = String::from_utf8_lossy(
-        direct(&fixture)
-            .arg("--exec-path")
-            .output()
+        output_of_within_bound(&mut asking, within)
             .expect("real Git answers")
             .stdout
             .as_slice(),
@@ -494,7 +500,10 @@ fn commit_a_pointer(
     if let Some(point) = fault {
         committing.env(FAULT_VARIABLE, point);
     }
-    return committing.output().expect("the wrapped commit runs");
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
+    //  harness's own reader of that line, so this wait ends the commit where its line's `timeout` does.
+    let within: Duration = line_bound_of(&committing).kept;
+    return output_of_within_bound(&mut committing, within).expect("the wrapped commit runs");
 }
 
 fn wait_until(
@@ -573,11 +582,18 @@ fn holding(
 }
 
 fn origin_main(world: &World) -> String {
-    let output: std::process::Output = direct(&world.fixture)
-        .current_dir(world.origin.as_path())
-        .args(["rev-parse", "--verify", "--quiet", "refs/heads/main"])
-        .output()
-        .expect("real Git answers");
+    let mut asking: Command = direct(&world.fixture);
+    asking.current_dir(world.origin.as_path()).args([
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        "refs/heads/main",
+    ]);
+    // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+    //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
+    let within: Duration = line_bound_of(&asking).kept;
+    let output: std::process::Output =
+        output_of_within_bound(&mut asking, within).expect("real Git answers");
     return String::from_utf8_lossy(output.stdout.as_slice())
         .trim()
         .to_owned();
@@ -1197,8 +1213,11 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     // Why:  The record is the only place the state exists, so the line a command prints is the product's own account of it, and
     //  the arm that fails must quote that account beside the queue it was read from.
     // Run to its end without waiting for the after-commit work: the record this command is about is one no round may run yet.
-    let shown: std::process::Output = shell(&world, &["status"], true, true)
-        .output()
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
+    //  harness's own reader of that line, so this wait ends the command where its line's `timeout` does.
+    let mut showing: Command = shell(&world, &["status"], true, true);
+    let within: Duration = line_bound_of(&showing).kept;
+    let shown: std::process::Output = output_of_within_bound(&mut showing, within)
         .expect("the command after the held merge runs");
     let words: String = String::from_utf8_lossy(shown.stderr.as_slice()).into_owned();
     let about_the_push: Vec<String> = words
@@ -1225,7 +1244,16 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     );
     // The command is released to hand its programs over, which is the wake the record was written before.
     std::fs::write(markers.join(format!("{phase}.release")), "").expect("the pause is released");
-    let ended: std::process::ExitStatus = child.wait().expect("the merge ends");
+    // The merge is this control's own child and has just been released, so its end is read where it stands: the bound
+    //  is the one its command's line states (`COMMIT_BOUND_SECONDS`, through `shell`), read by the harness's own reader
+    //  of that line, and the wait ends the merge where that line's `timeout` does.
+    let merge_within: Duration = line_bound_of(&merging).kept;
+    let ended: std::process::ExitStatus =
+        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(
+            child,
+            merge_within,
+        )
+        .expect("the merge ends");
     drop(idle);
     let said: String = std::fs::read_to_string(said_path.as_path()).unwrap_or_default();
     assert!(ended.success(), "the merge ran: {said}");

@@ -5,6 +5,20 @@
 use super::*;
 use std::path::PathBuf;
 
+/// The longest the shell that runs the printed push command is waited for.
+/// Why:
+///  The shell runs one push of one commit into a disposable bare remote,
+///  and the crate's own bound for one fixture Git command is `FIXTURE_GIT_BOUND`:
+///  sixty seconds,
+///  more than ten times the longest disk stall one `fsync` of a trivial command showed on this host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PRINTED_COMMAND_BOUND = FIXTURE_GIT_BOUND;
+/// ```
+const PRINTED_COMMAND_BOUND: std::time::Duration =
+    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+
 /// What:
 ///  A repository on `main`,
 ///  its bare origin,
@@ -161,16 +175,36 @@ fn the_command_that_is_printed_pushes_the_branch() {
         .expect("the line names a command")
         .1
         .to_string();
-    let run = std::process::Command::new("/bin/sh")
+    // What: a `Command` is the description of a program to start: the program, its directory, its environment and its
+    //       arguments, all put in before it runs.
+    // Why: the bounded helper below starts a command it is handed, so the shell line printed to the person is built first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('/bin/sh', { cwd: world.repo, args: ['-c', command] });
+    // ```
+    let mut run_command: std::process::Command = std::process::Command::new("/bin/sh");
+    run_command
         .current_dir(world.repo.as_path())
         .arg("-c")
         .arg(command.as_str())
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .output()
-        .expect("the printed command runs");
+        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config");
+    // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it ends
+    //       the child and names the program and the bound it waited for.
+    // Why: `Command::output` waits with no end, and a printed command that hung would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const run = outputOfWithinBound(runCommand, PRINTED_COMMAND_BOUND);
+    // ```
+    let run = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        &mut run_command,
+        PRINTED_COMMAND_BOUND,
+    )
+    .expect("the printed command runs");
     assert!(
         run.status.success(),
         "the printed command pushes: {}\n{}",

@@ -28,6 +28,22 @@ use crate::conflict::discarded_store_records::{
     Tally,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+/// What:
+///  `wait_until` waits for a condition a control states,
+///  for as long as the run keeps working,
+///  and answers whether the condition held.
+/// Why:
+///  A `Barrier::wait` between a control's own threads has no end at all:
+///  a walk that panicked before it reached the start left every other walk waiting for ever,
+///  and this wait ends when the run has shown no work for its window,
+///  so the control fails instead.
+///  `test_support_wait_bounds.rs` says why that window is a bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = waitUntil(() => arrived.load(SeqCst) >= SHARED_WALKS);
+/// ```
+use crate::testing::test_support::test_support_wait_bounds::wait_until;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -303,7 +319,8 @@ fn walks_emptying_one_directory_together_count_each_file_once() {
         .expect("opens")
         .expect("exists");
     let name = std::ffi::OsString::from("2026-11-02T14-01-07");
-    let starting: std::sync::Barrier = std::sync::Barrier::new(SHARED_WALKS);
+    // What: how many walks have said they are ready, which is what the walks meet at instead of a barrier with no end.
+    let arrived: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let tallies: Vec<Tally> = std::thread::scope(|scope| {
         let walks: Vec<_> = (0..SHARED_WALKS)
             .map(|_| {
@@ -312,7 +329,13 @@ fn walks_emptying_one_directory_together_count_each_file_once() {
                         .open_directory(name.as_os_str())
                         .expect("opens")
                         .expect("exists");
-                    starting.wait();
+                    // What: this walk counts itself in, then waits until every walk has,
+                    //       under a wait that ends when the run stops showing work.
+                    arrived.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    let together: bool = wait_until(&|| {
+                        return arrived.load(std::sync::atomic::Ordering::SeqCst) >= SHARED_WALKS;
+                    });
+                    assert!(together, "every walk reaches the start of the meeting");
                     return handle
                         .empty()
                         .expect("a walk fails on nothing another walk removed");

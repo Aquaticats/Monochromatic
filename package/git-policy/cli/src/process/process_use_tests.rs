@@ -264,9 +264,9 @@ fn a_descriptor_is_matched_by_device_and_inode() {
 #[cfg(target_os = "linux")]
 #[test]
 fn two_subvolumes_that_share_an_inode_number_are_two_files() {
-    let Some(root) =
-        crate::subvolume::fs_btrfs_test_support::btrfs_fixture("process-use-subvolumes")
-    else {
+    let Some(root) = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(
+        "process-use-subvolumes",
+    ) else {
         return;
     };
     let first: PathBuf = root.join("sv-a");

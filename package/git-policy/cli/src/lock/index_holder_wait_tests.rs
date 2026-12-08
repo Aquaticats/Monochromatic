@@ -22,16 +22,36 @@
 //! ```
 
 use super::*;
-use crate::lock::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::index_lock_evidence::the_bounded_holder_scan;
 use crate::lock::index_lock_looks::look_at_the_index_before_a_merge;
 use crate::lock::index_wait_outcome::IndexWait;
 use crate::lock::stale_ref_lock_killed_git::Helper;
-use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+use crate::testing::disposable_test_folders::{
+    fixture,
     remove,
 };
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 use std::time::Duration;
+
+/// The longest a control here waits for its own child to end.
+/// Why:
+///  Every child here is this control's own:
+///  a `true` that ends at once,
+///  a `sleep`,
+///  and a `cat` whose input the control closes.
+///  Its ending is therefore the control's wait and not a promise of the code:
+///  six times `STOP_GRACE`,
+///  the grace a stopped child is given before it is killed (`push/child_watch_clock_marks_and_stopping.rs`),
+///  because a child the kernel holds is reaped inside that grace,
+///  and a control's wait is a multiple of the bound the code owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HOLDER_LOOK_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
+/// ```
+const HOLDER_LOOK_CHILD_DEADLINE: Duration = Duration::from_secs(
+    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+);
 
 /// A cadence with no grace,
 /// so the controls read the notices without waiting for them.
@@ -444,10 +464,30 @@ fn a_merge_does_not_wait_for_a_lock_nothing_proves_the_owner_of() {
 fn gone_process_id() -> u32 {
     let mut command: std::process::Command = std::process::Command::new("true");
     // Owned, so even this short-lived stand-in is the test thread's if an assertion unwinds before it is reaped.
-    let mut child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
+    // What: `test_process_owner::spawn_owned` starts the process in a group of its own and hands it to the test
+    //       thread's fixtures, and the child is bound without `mut` because the bounded wait below takes it by value.
+    // Why: `wait_within` owns the child, so nothing here changes it after the start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawnOwned(command);
+    // ```
+    let child = crate::testing::test_process_owner::spawn_owned(&mut command)
         .expect("a short process starts");
     let id: u32 = child.id();
-    child.wait().expect("it ends");
+    // What: `wait_within` reaps the child on this thread at its bound, so a child the kernel held fails this control
+    //       instead of holding the run.
+    // Why: `Child::wait` waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, HOLDER_LOOK_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        HOLDER_LOOK_CHILD_DEADLINE,
+    )
+    .expect("it ends");
     return id;
 }
 
@@ -558,7 +598,7 @@ fn hold_open_until_the_scan_sees_it(lock: &std::path::Path) -> Helper {
     ]);
     // Quiet and owned: nothing reads this holder's output, and the `sleep` behind its shell goes with the test.
     let holder: Helper = Helper(
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet(&mut command)
+        crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
             .expect("a holder starts"),
     );
     let began: std::time::Instant = std::time::Instant::now();
@@ -581,7 +621,7 @@ fn the_scan_sees(
     let Ok(Some(metadata)) = crate::lock::index_lock_evidence::read_lock_metadata(lock) else {
         return false;
     };
-    let seen = scan_platform_holders_bounded(lock, metadata.device, metadata.inode);
+    let seen = the_bounded_holder_scan(lock, metadata.device, metadata.inode);
     return seen.holders.iter().any(|holder| {
         return holder.pid == pid;
     });

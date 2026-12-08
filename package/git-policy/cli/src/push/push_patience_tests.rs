@@ -25,13 +25,12 @@ use crate::push::one_push_attempt_and_its_failure::PushAttempt;
 use crate::push::push_deadline_and_patience_settings::{
     DEFAULT_PUSH_DEADLINE,
     PUSH_DEADLINE_VARIABLE,
-};
-use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
-use crate::push::push_progress::tests::disk_wait_command;
-use crate::push::push_progress::{
-    Patience,
+    connected_window,
     push_patience,
 };
+use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
+use crate::push::push_progress::Patience;
+use crate::push::push_progress::tests::disk_wait_command;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -237,6 +236,7 @@ fn a_push_that_keeps_moving_data_past_the_stall_window_is_not_stopped() {
         &stage,
         Patience::Progress {
             stall: PROGRESS_STALL,
+            connected: Duration::ZERO,
         },
     );
     assert!(
@@ -261,6 +261,7 @@ fn a_push_that_moves_nothing_is_stopped_after_the_stall_window() {
         &stage,
         Patience::Progress {
             stall: STALL,
+            connected: Duration::ZERO,
         },
     );
     assert_eq!(attempt.exit_code, STOPPED_EXIT_CODE, "{}", attempt.output);
@@ -288,15 +289,17 @@ fn a_push_that_moves_nothing_is_stopped_after_the_stall_window() {
     remove(stage.root.as_path());
 }
 
-/// A push's patience carries the stall window and nothing else:
-/// the variable sets it,
-/// and no total time is carried.
+/// A push's patience carries the stall window and the connected window,
+/// and no total time:
+/// the program's two figures,
+/// one of them read from the variable a person sets.
 #[test]
 fn the_patience_of_a_push_comes_from_the_stall_variable() {
     assert_eq!(
         push_patience(&[]),
         Patience::Progress {
-            stall: DEFAULT_PUSH_DEADLINE
+            stall: DEFAULT_PUSH_DEADLINE,
+            connected: connected_window(&[]),
         }
     );
     let seven: Vec<(OsString, OsString)> =
@@ -304,7 +307,8 @@ fn the_patience_of_a_push_comes_from_the_stall_variable() {
     assert_eq!(
         push_patience(&seven),
         Patience::Progress {
-            stall: Duration::from_secs(7)
+            stall: Duration::from_secs(7),
+            connected: connected_window(&[]),
         }
     );
 }
@@ -324,6 +328,7 @@ fn a_push_in_disk_wait_longer_than_the_stall_window_is_not_stopped() {
         disk_wait_command(hold, "exit", None),
         Patience::Progress {
             stall: STALL,
+            connected: Duration::ZERO,
         },
         GRACE,
         scratch_environment().as_slice(),

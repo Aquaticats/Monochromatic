@@ -14,6 +14,8 @@
 //! including the container gate's tmpfs fixture root.
 
 use super::*;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::subvolume::fs_kind::FilesystemKind;
 use crate::subvolume::subvolume_arguments::{
     MIGRATE_RISK_NOTICE,
@@ -576,7 +578,9 @@ fn a_process_inside_the_checkout_is_named_in_the_warning() {
     let (code, lines) = run_command(&platform, &arguments, root.as_path(), &Interrupt::never());
     let pid: String = child.id().to_string();
     child.kill().expect("stop the sleeper");
-    child.wait().expect("reap the sleeper");
+    // The reap is the crate's own stop grace: a `SIGKILL`ed sleeper is reaped at once, so the bound only covers the
+    //  kernel and the scheduler, and the control no longer waits for a child the host never lets go.
+    let _reaped = wait_within(child, STOP_GRACE).expect("the killed sleeper is reaped");
     assert_eq!(code, DONE);
     let text: String = lines.join("\n");
     assert!(

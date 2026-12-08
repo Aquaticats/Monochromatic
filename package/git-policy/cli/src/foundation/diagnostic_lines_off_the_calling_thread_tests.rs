@@ -23,6 +23,28 @@
 //!  and `cargo test --lib` passes them now (issue 6487).
 
 use super::*;
+/// The program's own ceiling for one warning line,
+///  which these controls read the queue's wait against.
+use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
+
+/// What:
+///  The words and the bound a control's own process states,
+///  which is what the program states at the start of a command.
+/// Why:
+///  The queue takes both as an argument and a control's process starts no command,
+///  so every body states them before its first line;
+///  the prefix is the program's own, which a control may name because it is the program's test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stateTheProgramsWords = () => stateTheWords({ messagePrefix: 'monochromatic-git-policy-cli', longestWait: WARNING_WRITE_CEILING });
+/// ```
+fn state_the_programs_words() {
+    state_the_words(DiagnosticWords {
+        message_prefix: "monochromatic-git-policy-cli",
+        longest_wait: WARNING_WRITE_CEILING,
+    });
+}
 
 /// The lines this thread has written,
 /// which is where the notice about a stopped reader is read.
@@ -172,6 +194,7 @@ fn a_stream_nobody_drains_holds_no_caller() {
         module_path!(),
         "a_stream_nobody_drains_holds_no_caller",
         || {
+            state_the_programs_words();
             let (reader, writer) = a_pipe_that_is_full();
             give_the_thread(Box::new(writer));
             let lines: usize = QUEUED_LINES.saturating_mul(2);
@@ -225,6 +248,7 @@ fn a_stream_that_drains_gets_the_lines_in_the_order_they_were_said() {
         module_path!(),
         "a_stream_that_drains_gets_the_lines_in_the_order_they_were_said",
         || {
+            state_the_programs_words();
             let (mut reader, writer) = std::io::pipe().expect("a pipe");
             give_the_thread(Box::new(writer));
             let said: [&str; 3] = [
@@ -269,12 +293,13 @@ fn a_line_handed_before_the_end_waits_and_reaches_the_stream() {
         module_path!(),
         "a_line_handed_before_the_end_waits_and_reaches_the_stream",
         || {
+            state_the_programs_words();
             let (mut reader, writer) = std::io::pipe().expect("a pipe");
             give_the_thread(Box::new(writer));
             let line: &str = "[warn] the last line before this process ends\n";
             write(line);
             assert!(
-                write_what_waits(WAIT_BEFORE_AN_EXIT),
+                write_what_waits(WARNING_WRITE_CEILING),
                 "the queue was empty and nothing was being written"
             );
             let text: String = read_while_it_keeps_coming(&mut reader, Duration::from_millis(500));
@@ -326,6 +351,54 @@ fn the_end_gives_up_at_its_bound_on_a_stream_nobody_drains() {
 }
 
 /// What:
+///  The queue waits the bound the program stated,
+///  and a bound a control states is the one the wait answers to.
+/// Why:
+///   The queue takes its ceiling from the words the program states since this round,
+///  so a control that states a short one is what shows the value is read:
+///  a queue that held a bound of its own would wait the program's 250 ms and fail here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stateTheWords({ messagePrefix: 'monochromatic-git-policy-cli', longestWaitMs: 20 }); const [reader, writer] = pipe(); giveTheThread(writer); const began = now(); write('a line nobody drains reads\n'); expect(now() - began).toBeLessThan(250)
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn the_queue_waits_the_bound_the_program_states() {
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "the_queue_waits_the_bound_the_program_states",
+        || {
+            // What: a bound a control states, which is shorter than the program's ceiling.
+            // Why:  the wait answers to it or to nothing, so a queue that held 250 ms proves itself here.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // stateTheWords({ messagePrefix: 'monochromatic-git-policy-cli', longestWaitMs: 20 });
+            // ```
+            state_the_words(DiagnosticWords {
+                message_prefix: "monochromatic-git-policy-cli",
+                longest_wait: A_SHORT_BOUND,
+            });
+            let (reader, writer) = std::io::pipe().expect("a pipe");
+            give_the_thread(Box::new(writer));
+            let began: Instant = Instant::now();
+            write("[warn] a line nobody drains reads\n");
+            let waited: Duration = began.elapsed();
+            assert!(
+                waited < WARNING_WRITE_CEILING,
+                "the wait answers to the caller's bound and not to the program's ceiling: {waited:?}"
+            );
+            drop(reader);
+        },
+    );
+}
+
+/// The bound this control states,
+///  which is shorter than the program's ceiling so a queue that held the program's would fail above.
+const A_SHORT_BOUND: Duration = Duration::from_millis(20);
+
+/// What:
 ///  A line the queue could not take is counted,
 ///  and the next line that gets through says how many were dropped before it.
 /// Why:
@@ -344,6 +417,7 @@ fn a_line_the_queue_could_not_take_is_counted_and_said_before_the_next() {
         module_path!(),
         "a_line_the_queue_could_not_take_is_counted_and_said_before_the_next",
         || {
+            state_the_programs_words();
             let (mut reader, writer) = a_pipe_that_is_full();
             give_the_thread(Box::new(writer));
             let lines: usize = QUEUED_LINES.saturating_mul(2);
@@ -386,7 +460,8 @@ fn a_process_refused_the_writer_thread_says_which_limit_it_was_and_says_its_line
         module_path!(),
         "a_process_refused_the_writer_thread_says_which_limit_it_was_and_says_its_lines",
         || {
-            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+            state_the_programs_words();
+            crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
                 module_path!(),
                 "a_process_refused_the_writer_thread_says_which_limit_it_was_and_says_its_lines",
                 || {
@@ -472,7 +547,8 @@ fn a_line_longer_than_the_stream_s_room_is_settled_at_once() {
         module_path!(),
         "a_line_longer_than_the_stream_s_room_is_settled_at_once",
         || {
-            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+            state_the_programs_words();
+            crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
                 module_path!(),
                 "a_line_longer_than_the_stream_s_room_is_settled_at_once",
                 || {
@@ -547,6 +623,7 @@ fn a_line_the_stream_took_is_answered_written() {
         module_path!(),
         "a_line_the_stream_took_is_answered_written",
         || {
+            state_the_programs_words();
             let (mut reader, writer) = std::io::pipe().expect("a pipe");
             give_the_thread(Box::new(writer));
             let answered: HandedOver = write_bytes(b"[warn] a line the reader takes\n");
@@ -578,6 +655,7 @@ fn a_line_a_closed_stream_refused_is_answered_unwritten() {
         module_path!(),
         "a_line_a_closed_stream_refused_is_answered_unwritten",
         || {
+            state_the_programs_words();
             give_the_thread(Box::new(
                 crate::testing::test_support::fixture_notice_sinks::AStreamThatRefusesEveryByte,
             ));
@@ -607,6 +685,7 @@ fn a_line_a_stream_nobody_drains_is_answered_unwritten_and_holds_no_caller() {
         module_path!(),
         "a_line_a_stream_nobody_drains_is_answered_unwritten_and_holds_no_caller",
         || {
+            state_the_programs_words();
             let (reader, writer) = a_pipe_that_is_full();
             give_the_thread(Box::new(writer));
             let began: Instant = Instant::now();
@@ -669,6 +748,14 @@ fn the_notice_about_a_reader_that_stopped_is_said_once_at_its_bound() {
         &[("MONOCHROMATIC_VERBOSE", std::ffi::OsStr::new("true"))],
         &["MONOCHROMATIC_WARN"],
         || {
+            // What: the words and the bound this body's queue is said under, which a command states at its start.
+            // Why:  the body runs in a child of its own, so the statement reaches that child and no other control.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // stateTheProgramsWords();
+            // ```
+            state_the_programs_words();
             // What: every word of the notice after the time it carries, which is the one part of a line this control
             //       cannot know.
             // Why:  a debug line is stamped when it is said, so the words the control is about are the rest of it.

@@ -28,6 +28,15 @@
 //! //   === ['cache/nested']  when cache/nested/.git exists
 //! ```
 
+// What:
+//  Whether one byte of a dry run's answer ends a line.
+// Why:
+//   The answer names one item per line,
+//  and a named function keeps that pass free of a closure that captures nothing.
+//
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 /// `read_plain_file` reads a repository's `HEAD` to this bound.
 use crate::foundation::plain_file::read_plain_file;
 /// The answer Git gave one dry run,
@@ -101,7 +110,7 @@ pub fn dry_run_lines_from_answer(
         return Err(format!("Git could not read {what}: {detail}"));
     }
     let mut lines: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
-    for line in answer.stdout.split(is_newline) {
+    for line in answer.stdout.split(is_line_feed_byte) {
         // A dry run that would delete nothing prints nothing, and a line of whitespace alone names no path.
         if line.iter().all(is_ascii_whitespace) {
             continue;
@@ -530,20 +539,6 @@ fn unquoted(printed: &[u8]) -> Option<Vec<u8>> {
         bytes.push(decoded);
     }
     return Some(bytes);
-}
-
-/// What:
-///  Whether one byte of a dry run's answer ends a line.
-/// Why:
-///   The answer names one item per line,
-///  and a named function keeps that pass free of a closure that captures nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (byte: number) => byte === 0x0a
-/// ```
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
 }
 
 /// What:

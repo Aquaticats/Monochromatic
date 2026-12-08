@@ -28,7 +28,22 @@ use super::fixtures::{
 use super::readings::the_bytes_of_a_commit;
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran `mkfifo` with no ceiling held the whole suite when that program never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::transaction::transaction_owner::{
     TransactionOwner,
     current_transaction_owner,
@@ -37,6 +52,23 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  How long one command of this control may run before the wait ends it.
+/// Why:
+///  The crate gives one command of a control sixty seconds
+///  (`FIXTURE_GIT_BOUND`,
+///  `testing/fixture_git_query_bounds.rs`),
+///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
+///  4.74 s;
+///  `mkfifo` writes one directory entry and answers in milliseconds,
+///  and a program that has not answered in this long is a child the control would otherwise hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN = FIXTURE_GIT_BOUND; // 60 s
+/// ```
+const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN: std::time::Duration = FIXTURE_GIT_BOUND;
 
 use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// What:
@@ -444,7 +476,7 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
                 std::fs::File::open(aside.as_path()).expect("the copy's descriptor"),
             ));
             let mut holder: std::process::Child =
-                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut holder_command)
+                crate::testing::test_process_owner::spawn_owned(&mut holder_command)
                     .expect("a program holding the copy open");
             let holder_id: u32 = holder.id();
             let mut said: Vec<u8> = Vec::new();
@@ -480,7 +512,7 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
             let the_program: std::cell::RefCell<std::process::Child> =
                 std::cell::RefCell::new(holder);
             let ended: bool =
-                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
+                crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
                     return the_program
                         .borrow_mut()
                         .try_wait()
@@ -490,7 +522,7 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
                 ended,
                 "the program holding the copy (process {holder_id}) ended, which this control waited for through \
                  {:?} of the run showing no work; the copy it held is {}",
-                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::STILL_WORKING_WINDOW,
+                crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW,
                 aside.display()
             );
             let mut later: Vec<u8> = Vec::new();
@@ -601,10 +633,12 @@ fn a_pipe_beside_a_path_does_not_hold_the_command() {
     let aside: PathBuf = an_earlier_releases_name(location.as_path());
     std::fs::write(aside.as_path(), b"same bytes\n").expect("the copy");
     std::fs::remove_file(location.as_path()).expect("the path the take emptied");
-    let made: std::process::Output = std::process::Command::new("mkfifo")
-        .arg(&location)
-        .output()
-        .expect("mkfifo starts");
+    let mut mkfifo: std::process::Command = std::process::Command::new("mkfifo");
+    mkfifo.arg(&location);
+    // What: the pipe is made under this control's own ceiling, so an `mkfifo` that never answers fails here.
+    let made: std::process::Output =
+        output_of_within_bound(&mut mkfifo, A_COMMAND_OF_THIS_CONTROL_IS_GIVEN)
+            .expect("mkfifo starts");
     assert!(
         made.status.success(),
         "the pipe is made: {}",

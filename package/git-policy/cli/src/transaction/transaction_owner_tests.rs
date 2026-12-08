@@ -1,6 +1,35 @@
 //! Controls for the transaction owner record and owner liveness.
 
 use super::*;
+/// What:
+///  `wait_within` waits for a child this control started itself,
+///  for no longer than the ceiling it is given,
+///  and at that ceiling kills the child and answers an error naming what was left running.
+/// Why:
+///  A control that waited on a child with no ceiling held the whole suite when the child never ended
+///  (issue 6436),
+///  and the ceiling this helper is given is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+
+/// What:
+///  How long a control waits for a child of its own that it has just signalled.
+/// Why:
+///  A child that has been signalled ends at once on this machine,
+///  and the crate's own window for reaping a `SIGKILL`ed child is five seconds
+///  (`REAPING`,
+///  `testing/fixture_git_query_bounds.rs`),
+///  so this ceiling is six of those windows and only stops a hang.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CEILING_OF_A_CONTROLS_WAIT = seconds(30);
+/// ```
+const THE_CEILING_OF_A_CONTROLS_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// The record the incumbent's `encodeTransactionOwner` writes.
 const INCUMBENT_OWNER: &str = "{\"schemaVersion\":2,\"transactionId\":\"0b6c2c1e-6f5b-4d0e-9a55-3f5d8e2f6a10\",\
@@ -119,7 +148,9 @@ fn dead_owners_are_dead() {
         );
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    child.wait().expect("reap");
+    // What: the killed sleeper is reaped under this control's own ceiling, so a child the kernel delays cannot hold the
+    //       run open.
+    wait_within(child, THE_CEILING_OF_A_CONTROLS_WAIT).expect("reap");
     assert_eq!(
         classify_transaction_owner(pid, identity.as_str()).expect("reaped"),
         OwnerLiveness::Dead

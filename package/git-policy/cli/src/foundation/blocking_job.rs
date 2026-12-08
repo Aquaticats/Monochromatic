@@ -89,7 +89,7 @@ impl std::fmt::Display for BlockingJobError {
             ),
             BlockingJobError::Panicked => write!(
                 formatter,
-                "a blocking step panicked; this is a defect of monochromatic-git-policy-cli"
+                "a blocking step panicked; this is a defect of the wrapper"
             ),
             BlockingJobError::Cancelled => write!(
                 formatter,

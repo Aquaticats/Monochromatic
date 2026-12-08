@@ -2122,6 +2122,18 @@ fn a_read_and_the_fence_complete_on_the_current_thread_stand_in() {
             // SAFETY: nextest gives this control its own process, and this runs before the runtime is built or any
             // thread of the control starts, so no other reader of the environment exists yet.
             unsafe { std::env::set_var(THE_SLOW_RUNTIME_BUILD_OF_THE_CONTROL, "1500") };
+            // What: the pause the program reads from that switch at its start, stated here because a control's own
+            //       process starts no command.
+            // Why:  the library that builds the runtime reads no environment since this round, so a control that only
+            //       set the variable would build a runtime that meets its deadline.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // stateThePause(thePauseAControlStates());
+            // ```
+            crate::foundation::the_build_of_the_process_runtime::state_the_pause(
+                crate::invocation::entry::the_pause_a_control_states(),
+            );
             let context: GitContext = git_context();
             let identity: WorktreeIdentity = main_identity(repo.as_path());
             let started: SizeReadBesideTheCheck =

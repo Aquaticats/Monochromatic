@@ -40,6 +40,8 @@ const FIXTURE_DATA = {
   after_the_reformat: {
     placements: {
       placed_module: ['cli', 'target_folder', 'placed_module',],
+      split_alpha: ['cli', 'target_folder', 'split_alpha',],
+      split_beta: ['cli', 'other_target', 'split_beta',],
       renamed_module: ['cli', 'target_folder', 'the_new_name',],
       a_module_of_a_folded_crate: ['a_folded_crate', 'a_folded_folder', 'a_module_of_a_folded_crate',],
       grouped_module: ['cli', 'a_group_folder', 'grouped_module',],
@@ -95,8 +97,8 @@ const FIXTURE_GROUP = {
     a_folded_shelf: { kind: 'group', purpose: "The fixture's shelf that holds a folded library's folder.", children: ['a_folded_folder',], },
   },
   target_folders: {
-    'cli/target_folder': { crate: 'cli', folder: 'target_folder', stands_under: 'target_folder', why: 'The fixture keeps this folder as an entry of one folder.', },
-    'cli/other_target': { crate: 'cli', folder: 'other_target', stands_under: 'other_target', why: 'The fixture keeps this folder as an entry of one folder.', },
+    'cli/target_folder': { crate: 'cli', folder: 'target_folder', stands_under: 'target_folder', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The first target folder of the fixture\'s split index.', },
+    'cli/other_target': { crate: 'cli', folder: 'other_target', stands_under: 'other_target', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The second target folder of the fixture\'s split index.', },
     'cli/decided_target': { crate: 'cli', folder: 'decided_target', stands_under: 'decided_target', why: "The fixture keeps the decided row's folder as an entry of one folder.", },
     'cli/a_group_folder': { crate: 'cli', folder: 'a_group_folder', stands_under: 'a_group_of_two_folders', why: 'The fixture puts this folder in its group of two folders.', },
     'a_lifted_crate/a_lifted_folder': { crate: 'a_lifted_crate', folder: 'a_lifted_folder', stands_under: 'a_lifted_crate', why: "The lifted library's folders stand under its own spelled folder.", },
@@ -214,6 +216,7 @@ async function makeFixture(): Promise<{
     'native/two_declarers_folder',
     'native/both_declared_folder',
     'native/test_target_folder',
+    'native/split_index_folder',
   ]) {
     await mkdir(
       join(
@@ -326,6 +329,47 @@ async function makeFixture(): Promise<{
       'an_index_declared_tests.rs',
     ),
     '// The sidecar the folder\'s index declares, and no `#[path]` line does.\n',
+  );
+  /**
+   The folder whose own index declares two modules that go to two target folders, which no one index can hold.
+   */
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'split_index_folder',
+      'split_alpha.rs',
+    ),
+    '//! The alpha module of the folder whose index goes to two targets.\npub fn alpha() {}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'split_index_folder',
+      'split_beta.rs',
+    ),
+    '//! The beta module of the folder whose index goes to two targets.\npub fn beta() {}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'split_index_folder',
+      'mod.rs',
+    ),
+    [
+      '//! The folder whose index goes to two target folders.',
+      '',
+      'pub mod split_alpha;',
+      'pub mod split_beta;',
+      '',
+      'pub use split_beta::beta;',
+      '',
+    ].join('\n',),
   );
   /**
    The folder whose index names a sidecar in a block comment, in a text literal and inside a body of its own text, and the
@@ -595,6 +639,161 @@ async function makeFixture(): Promise<{
   };
 }
 
+/**
+ One fixture crate whose walk folder places its own files into several target folders, and whose nested folder places its
+ files into the targets a case names.
+
+ The reading is handed the folder that holds the nested one, which is the shape a sweep of this crate's `health` or
+ `invocation` folder makes: the folder of the walk has several targets, so it gives none of its files one target, and the
+ nested folder has an entry of its own.
+
+ @param options - the targets the nested folder's entry names
+
+ @returns the fixture's root, its data file, its group file and the group record the cases hand the reading
+
+ @example
+ ```ts
+ const fixture = await makeNestedFolderFixture({ nestedTargets: ['cli/nested_target'] });
+ ```
+ */
+async function makeNestedFolderFixture({ nestedTargets, }: {
+  readonly nestedTargets: readonly string[];
+},): Promise<{
+  readonly root: string;
+  readonly dataPath: string;
+  readonly groupPath: string;
+  readonly theGroup: TheGroupOfEachTargetFolder;
+}> {
+  const folder = await mkdtempDisposable(join(
+    homedir(),
+    'temp',
+    'agent',
+    'native-source-folder-placement-nested-',
+  ),);
+  await writeFile(
+    join(
+      folder.path,
+      'Cargo.toml',
+    ),
+    '[package]\nname = "fixture"\nversion = "0.0.0"\nedition = "2024"\n\n[lib]\npath = "src/lib.rs"\n\n[[bin]]\nname = "fixture"\npath = "src/main.rs"\n',
+  );
+  const dataPath: string = join(
+    folder.path,
+    'data.json',
+  );
+  await writeFile(
+    dataPath,
+    `${JSON.stringify({
+      after_the_reformat: {
+        placements: {
+          module_alpha: ['cli', 'alpha_target', 'module_alpha',],
+          module_beta: ['cli', 'beta_target', 'module_beta',],
+        },
+        folder_placement: {
+          'native/parent_folder': [
+            { target: 'cli/alpha_target', files: 1, },
+            { target: 'cli/beta_target', files: 1, },
+          ],
+          'native/parent_folder/nested_folder': nestedTargets.map(function one(target): { readonly target: string; readonly files: number; } {
+            return { target, files: 1, };
+          },),
+        },
+        new_target_folders: {},
+        rows_whose_file_is_gone: [],
+      },
+    }, null, 2,)}\n`,
+  );
+  /**
+   The group file, which gives each target folder of the case a shelf of its own and the sentence a split index opens
+   with.
+   */
+  const groupPath: string = join(
+    folder.path,
+    'group.json',
+  );
+  await writeFile(
+    groupPath,
+    `${JSON.stringify({
+      shelves: {
+        alpha_target: { kind: 'entry', purpose: 'The first entry of the folder the walk was handed.', children: ['alpha_target',], },
+        beta_target: { kind: 'entry', purpose: 'The second entry of the folder the walk was handed.', children: ['beta_target',], },
+        nested_target: { kind: 'entry', purpose: 'The entry of the nested folder, as the case that reads one target names it.', children: ['nested_target',], },
+        nested_other_target: { kind: 'entry', purpose: 'The other entry of a nested folder the case names several targets for.', children: ['nested_other_target',], },
+      },
+      target_folders: {
+        'cli/alpha_target': { crate: 'cli', folder: 'alpha_target', stands_under: 'alpha_target', why: 'The first entry of the folder the walk was handed.', what_it_holds: 'The first target folder of the fixture\'s walk folder.', },
+        'cli/beta_target': { crate: 'cli', folder: 'beta_target', stands_under: 'beta_target', why: 'The second entry of the folder the walk was handed.', what_it_holds: 'The second target folder of the fixture\'s walk folder.', },
+        'cli/nested_target': { crate: 'cli', folder: 'nested_target', stands_under: 'nested_target', why: 'The entry of the fixture\'s nested folder.', what_it_holds: 'The target folder of the fixture\'s nested folder.', },
+        'cli/nested_other_target': { crate: 'cli', folder: 'nested_other_target', stands_under: 'nested_other_target', why: 'The second entry a case gives the fixture\'s nested folder.', what_it_holds: 'The other target folder a case gives the fixture\'s nested folder.', },
+      },
+      libraries: {},
+    }, null, 2,)}\n`,
+  );
+  for (const folderName of ['parent_folder', 'parent_folder/nested_folder',]) {
+    await mkdir(
+      join(
+        folder.path,
+        'src',
+        folderName,
+      ),
+      { recursive: true, },
+    );
+  }
+  await writeFile(
+    join(
+      folder.path,
+      'src',
+      'parent_folder',
+      'mod.rs',
+    ),
+    '//! The folder the walk was handed, whose own files go to several target folders.\npub mod module_alpha;\npub mod module_beta;\n',
+  );
+  await writeFile(
+    join(
+      folder.path,
+      'src',
+      'parent_folder',
+      'module_alpha.rs',
+    ),
+    '//! The first module of the folder the walk was handed.\npub fn alpha() {}\n',
+  );
+  await writeFile(
+    join(
+      folder.path,
+      'src',
+      'parent_folder',
+      'module_beta.rs',
+    ),
+    '//! The second module of the folder the walk was handed.\npub fn beta() {}\n',
+  );
+  await writeFile(
+    join(
+      folder.path,
+      'src',
+      'parent_folder',
+      'nested_folder',
+      'mod.rs',
+    ),
+    '//! The nested folder\'s index, which names the one module beside it.\npub mod child_module;\n',
+  );
+  await writeFile(
+    join(
+      folder.path,
+      'src',
+      'parent_folder',
+      'nested_folder',
+      'child_module.rs',
+    ),
+    '//! The one module of the nested folder.\npub fn child() {}\n',
+  );
+  return {
+    root: folder.path,
+    dataPath,
+    groupPath,
+    theGroup: await readGroupRecord({ path: groupPath, },),
+  };
+}
+
 await describe({
   name: 'placeSourceFiles',
   children: [
@@ -856,6 +1055,63 @@ await describe({
     },),
 
     it({
+      name: 'answers one index for each target folder a folder\'s declared modules go to, and names the old index as removed',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/split_index_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/split_index_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The two indexes the one old index became, each with the text the splitting module answered and the folder that
+         carries it.
+         */
+        expect(answer.splitIndexes.map(function line(split): string {
+          return `${split.source} -> ${split.target}`;
+        },),).toEqual([
+          'native/split_index_folder/mod.rs -> native/other_target/mod.rs',
+          'native/split_index_folder/mod.rs -> native/target_folder/mod.rs',
+        ],);
+        expect(answer.splitIndexes.map(function folder(split): string {
+          return split.targetFolder;
+        },),).toEqual(['other_target', 'target_folder',],);
+        /**
+         The old index, which no placement names and the move removes.
+         */
+        expect(answer.removedIndexes,).toEqual(['native/split_index_folder/mod.rs',],);
+        expect(answer.placements.some(function isTheIndex(placement): boolean {
+          return placement.source.endsWith('/mod.rs',);
+        },),).toBe(false,);
+        /**
+         Each new index's text, which opens with its folder's own sentence and carries the line and the re-export that
+         folder receives.
+         */
+        const first = answer.splitIndexes[0];
+        expect(first?.text,).toContain('//! The second target folder of the fixture\'s split index.',);
+        expect(first?.text,).toContain('pub mod split_beta;');
+        expect(first?.text,).toContain('pub use split_beta::beta;');
+        expect(first?.text,).not.toContain('pub mod split_alpha;');
+        expect(first?.reexportedNames,).toEqual(['beta',],);
+        const second = answer.splitIndexes[1];
+        expect(second?.text,).toContain('//! The first target folder of the fixture\'s split index.',);
+        expect(second?.text,).toContain('pub mod split_alpha;');
+        expect(second?.reexportedNames,).toEqual([],);
+        expect(answer.refused,).toEqual([],);
+      },
+    },),
+
+    it({
       name: 'follows the folder\'s index for a `_tests.rs` file its `mod` line declares',
       fn: async () => {
         const fixture = await makeFixture();
@@ -916,11 +1172,14 @@ await describe({
         expect(sidecar?.target,).toBe('native/decided_target/both_declared_tests.rs',);
         expect(sidecar?.rule,).toContain('follows a_declaring_module (its `#[path]` line in native/both_declared_folder/a_declaring_module.rs)',);
         /**
-         The index, which no row and no rule places, so a reading that followed it would refuse the sidecar too.
+         The index, which takes the one target the folder's one decided row names, so a reading that followed it would
+         place the sidecar there rather than refuse it.
          */
-        expect(answer.refused.map(function source(refused): string {
-          return refused.source;
-        },),).toEqual(['native/both_declared_folder/mod.rs',],);
+        const index = answer.placements.find(function isTheIndex(placement): boolean {
+          return placement.module === 'mod';
+        },);
+        expect(index?.target,).toBe('native/decided_target/mod.rs',);
+        expect(answer.refused,).toEqual([],);
       },
     },),
 
@@ -1326,6 +1585,187 @@ await describe({
       },
     },),
 
+    //endregion The whole path the group file gives
+
+    //region The index of a folder the decided rows place
+
+    it({
+      name: 'gives the index of a folder whose files only decided rows place the one target those rows name',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The index of the folder whose one module the rows under `decided/` place, which no row of the planning data and no
+         `folder_placement` entry names.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'decided_folder',
+            'mod.rs',
+          ),
+          '//! The index of the folder the decided rows place.\npub mod decided_module;\n',
+        );
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/decided_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: await readEveryDecidedRow({ path: fixture.decidedPath, },),
+          folder: 'native/decided_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The index, which takes the one target folder its own decided rows name.
+         */
+        const index = answer.placements.find(function isIndex(placement): boolean {
+          return placement.module === 'mod';
+        },);
+        expect(index?.target,).toBe('native/decided_target/mod.rs',);
+        expect(index?.rule,).toBe('the one target folder its own rows name',);
+        expect(answer.refused,).toEqual([],);
+      },
+    },),
+
+    //endregion The index of a folder the decided rows place
+
+    //region The one target of the folder the file stands in
+
+    it({
+      name: 'takes the one target of the folder a file immediately stands in, and the index of that folder with it',
+      fn: async () => {
+        const fixture = await makeNestedFolderFixture({ nestedTargets: ['cli/nested_target',], },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'parent_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: '',
+          data: await readPlacementData({ path: fixture.dataPath, },),
+          decided: new Map(),
+          folder: 'parent_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The module of the nested folder, which takes the one target its own folder's entry names rather than the several
+         the folder the walk was handed places its own files into.
+         */
+        const child = answer.placements.find(function isChild(placement): boolean {
+          return placement.source === 'parent_folder/nested_folder/child_module.rs';
+        },);
+        expect(child?.target,).toBe('nested_target/child_module.rs',);
+        expect(child?.rule,).toBe('the one target of its source folder parent_folder/nested_folder',);
+        /**
+         The nested folder's index, which takes the same one target.
+         */
+        const index = answer.placements.find(function isTheIndex(placement): boolean {
+          return placement.source === 'parent_folder/nested_folder/mod.rs';
+        },);
+        expect(index?.target,).toBe('nested_target/mod.rs',);
+        expect(answer.refused,).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'keeps the refusal of a nested folder whose own entry names several targets',
+      fn: async () => {
+        const fixture = await makeNestedFolderFixture({ nestedTargets: ['cli/nested_target', 'cli/nested_other_target',], },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'parent_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: '',
+          data: await readPlacementData({ path: fixture.dataPath, },),
+          decided: new Map(),
+          folder: 'parent_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The module of a nested folder with several targets, which falls through to its row, the split rule and a decided
+         row as it did before the mend: no target of its own is one target.
+         */
+        const child = answer.placements.find(function isChild(placement): boolean {
+          return placement.source === 'parent_folder/nested_folder/child_module.rs';
+        },);
+        expect(child,).toBeUndefined();
+        const refusedChild = answer.refused.find(function isTheChild(refused): boolean {
+          return refused.source === 'parent_folder/nested_folder/child_module.rs';
+        },);
+        expect(refusedChild?.message,).toContain('has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder',);
+        /**
+         The nested folder's index, which is refused as it was before the mend.
+         */
+        const index = answer.placements.find(function isTheIndex(placement): boolean {
+          return placement.source === 'parent_folder/nested_folder/mod.rs';
+        },);
+        expect(index,).toBeUndefined();
+        const refusedIndex = answer.refused.find(function isTheIndex(refused): boolean {
+          return refused.source === 'parent_folder/nested_folder/mod.rs';
+        },);
+        expect(refusedIndex?.message,).toContain('The index of \'parent_folder/nested_folder\'',);
+      },
+    },),
+
+    it({
+      name: 'reads no nested folder\'s decided row for the index of the folder above it',
+      fn: async () => {
+        const fixture = await makeNestedFolderFixture({ nestedTargets: ['cli/nested_target',], },);
+        /**
+         The fixture's data without a row of its own, so the only row the walk reads is the decided one below: a parent
+         index that read a nested folder's row would take that one target.
+         */
+        const data: PlacementData = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'parent_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: '',
+          data: {
+            ...data,
+            placements: new Map(),
+          },
+          decided: new Map([[
+            'parent_folder/nested_folder/child_module.rs',
+            { crate: 'cli', folder: 'nested_target', file: 'child_module', },
+          ],],),
+          folder: 'parent_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The parent's index, which reads its own folder's rows alone and is refused for a folder the data gives several
+         targets, whatever a nested folder's own row names.
+         */
+        const index = answer.placements.find(function isTheIndex(placement): boolean {
+          return placement.source === 'parent_folder/mod.rs';
+        },);
+        expect(index,).toBeUndefined();
+        const refusedIndex = answer.refused.find(function isTheIndex(refused): boolean {
+          return refused.source === 'parent_folder/mod.rs';
+        },);
+        expect(refusedIndex?.message,).toContain('several targets (cli/alpha_target, cli/beta_target)',);
+      },
+    },),
+
+    //endregion The one target of the folder the file stands in
+
     //region A row keyed where the file came from, once the level has gone
 
     it({
@@ -1475,7 +1915,7 @@ await describe({
       },
     },),
 
-    //endregion The whole path the group file gives
+    //endregion A row keyed where the file came from, once the level has gone
 
     it({
       name: 'refuses a source folder the crate does not hold, naming it',

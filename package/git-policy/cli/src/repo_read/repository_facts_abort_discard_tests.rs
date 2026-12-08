@@ -26,6 +26,20 @@ use crate::command::rule_abort_operation::{
     SEQUENCER_DIRECTORY,
 };
 use crate::command::the_guarded_commands::GuardedCommand;
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran `mkfifo` with no ceiling held the whole suite when that program never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::{
     StateAnswer,
     both_listings,
@@ -46,6 +60,7 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::ffi::{
     OsStr,
     OsString,
@@ -328,10 +343,12 @@ fn two_listings_become_one_set() {
 fn a_record_that_is_no_regular_file_is_refused_without_waiting() {
     let root: PathBuf = fixture("abort-record-kinds");
     let pipe: PathBuf = root.join("orig-head");
-    let made: std::process::ExitStatus = std::process::Command::new("mkfifo")
-        .arg(pipe.as_path())
-        .status()
-        .expect("mkfifo");
+    let mut mkfifo: std::process::Command = std::process::Command::new("mkfifo");
+    mkfifo.arg(pipe.as_path());
+    // What: the pipe is made under `FIXTURE_GIT_BOUND`, so an `mkfifo` that never answers fails this control here.
+    let made: std::process::ExitStatus = output_of_within_bound(&mut mkfifo, FIXTURE_GIT_BOUND)
+        .expect("mkfifo")
+        .status;
     assert!(made.success(), "mkfifo must create {}", pipe.display());
     let read: Result<String, String> = read_the_record(pipe.as_path());
     assert!(read.is_err(), "a pipe is not a record: {read:?}");
@@ -397,10 +414,12 @@ fn only_a_path_the_worktree_still_holds_is_work() {
     let link: PathBuf = root.join("link.txt");
     std::os::unix::fs::symlink(file.as_path(), link.as_path()).expect("a link");
     let pipe: PathBuf = root.join("pipe.txt");
-    let made: std::process::ExitStatus = std::process::Command::new("mkfifo")
-        .arg(pipe.as_path())
-        .status()
-        .expect("mkfifo runs");
+    let mut mkfifo: std::process::Command = std::process::Command::new("mkfifo");
+    mkfifo.arg(pipe.as_path());
+    // What: the pipe is made under `FIXTURE_GIT_BOUND`, as the one above is.
+    let made: std::process::ExitStatus = output_of_within_bound(&mut mkfifo, FIXTURE_GIT_BOUND)
+        .expect("mkfifo runs")
+        .status;
     assert!(made.success(), "mkfifo must create {}", pipe.display());
     assert!(
         holds_an_entry(Some(root.as_path()), b"file.txt"),
