@@ -28,13 +28,14 @@
 //! await landing.run(new LandingState(), () => landTheBatch());
 //! ```
 
-/// The state a landing carries, its reader, the state a read outside a landing is given,
-/// and the task that carries it.
+/// The state a read outside a landing is given, which only a control asks for.
+#[cfg(test)]
+use crate::transaction::transaction_journal::state_of_no_landing;
+/// The state a landing carries, its reader and the task that carries it.
 use crate::transaction::transaction_journal::{
     LANDING,
     LandingState,
     on_the_landing_state,
-    state_of_no_landing,
 };
 
 /// What:

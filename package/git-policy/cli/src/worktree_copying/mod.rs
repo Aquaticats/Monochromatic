@@ -441,8 +441,6 @@ pub mod worktree_copy_other_file_systems;
 /// and the path validation every selection passes.
 pub mod worktree_copy_selection;
 
-/// The prefix every private stage container's name begins with.
-
 /// What a copy from a main checkout leaves out:
 /// caches,
 /// optionally run records,
