@@ -2,7 +2,7 @@
  The entries of one brace list of a `use` statement, read from its opening brace to the brace that closes it.
 
  An entry is a path of its own, so a list is read as the names each entry spells rather than as the module the list stands
- after: `use super::{A, b::c::B}` spells `super::A` and `super::b::c::B`. A list inside an entry is read as the entries it
+ after: `use super::{Alpha, bravo::Zulu}` spells `super::Alpha` and `super::bravo::Zulu`. A list inside an entry is read as the entries it
  holds, and a glob entry names every item of the module its own names spell, so the entry's own names are the module it
  reaches.
 
@@ -250,7 +250,7 @@ function afterAnAttribute({
 
  @example
  ```ts
- const read = braceTokensFrom({ text: '{A, b::B}', at: 0 });
+ const read = braceTokensFrom({ text: '{Alpha, bravo::Zulu}', at: 0 });
  ```
  */
 function braceTokensFrom({
@@ -360,7 +360,7 @@ function braceTokensFrom({
 
  @example
  ```ts
- const read = braceListFrom({ text: '{A, b::B}', at: 0 });
+ const read = braceListFrom({ text: '{Alpha, bravo::Zulu}', at: 0 });
  ```
  */
 export function braceListFrom({

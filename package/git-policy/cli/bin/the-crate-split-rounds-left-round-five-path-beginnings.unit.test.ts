@@ -804,5 +804,87 @@ await describe({
     },),
 
     //endregion A path into another library, and a path the reading cannot place
+
+    //region The shapes of a brace list, and a brace that is no list
+
+    it({
+      name: 'round 5 counts the entries a nested brace list writes, and no path of its heads',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file names two items of the program in a list inside a list.
+
+         The head before the brace is `crate::rolling`, a folder module no row places, and each entry is a name the plan
+         places in the program. A reading that let the outer list count the head as an entry of its own would name
+         `crate::rolling::rolling` and call the round not done for a path nothing places, which nothing wrote.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-nested-list-',
+          sources: [
+            {
+              under: 'rolling/first.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'first',
+              },),
+              text: '//! A file of the first library that names two items in a list inside a list.\n\nuse crate::rolling::{named::{ONE, TWO}};\n',
+            },
+            {
+              under: 'rolling/named.rs',
+              row: inTheProgram({ module: 'named', },),
+              text: '//! A module the plan places in the program.\n\n/// A first name.\npub const ONE: u8 = 1;\n\n/// A second name.\npub const TWO: u8 = 2;\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('2 paths in library files (crate::2, super::0, self::0)',);
+        expect(reading.reason,).toContain('2 name the program (crate::2, super::0, self::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+      },
+    },),
+
+    it({
+      name: 'round 5 reads a brace that follows a name and no separator as no list of a use',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file writes a struct literal inside a macro call, with no space between
+         the type's name and its brace.
+
+         The type is a name of the first library, so a reading that took the brace for a list would count the entries the
+         literal's fields spell as paths of that library and lose the program's name inside them.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-no-list-',
+          sources: [
+            {
+              under: 'one_module.rs',
+              row: inTheProgram({ module: 'one_module', },),
+              text: '//! A module the plan places in the program crate.\n\n/// A name the library file beside it must not reach.\npub const ONE: u8 = 1;\n',
+            },
+            {
+              under: 'first_module.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'first_module',
+              },),
+              text: '//! A module the plan places in the first library.\n\n/// A record whose field holds a name of the program.\npub struct Holder {\n    /// The name it holds.\n    pub held: u8,\n}\n',
+            },
+            {
+              under: 'first_module/literal.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'literal',
+              },),
+              text: '//! A file of the first library that writes a struct literal inside a macro call.\n\n/// What one call names.\npub fn reaches() {\n    with_a_macro(crate::first_module::Holder{held: crate::one_module::ONE});\n}\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0)',);
+      },
+    },),
+
+    //endregion The shapes of a brace list, and a brace that is no list
   ],
 },);

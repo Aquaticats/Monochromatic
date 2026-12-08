@@ -8,7 +8,7 @@
  names its module from the module of the file that holds it, so the module of a path is read from the file's own place in
  the crate as well as from the path's own names.
 
- An entry of a brace list is a path of its own: `use super::{A, b::c::B}` writes two paths, each of which names a module
+ An entry of a brace list is a path of its own: `use super::{Alpha, bravo::Zulu}` writes two paths, each of which names a module
  the file may reach, and a reading that counted the list once would count the module before the brace and not the two the
  entries name. The reading of one text, which finds the paths and their names, is
  `the-crate-split-rounds-left-paths-in-a-text.ts`.
