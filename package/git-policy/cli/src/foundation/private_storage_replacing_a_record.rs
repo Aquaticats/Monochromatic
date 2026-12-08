@@ -88,7 +88,7 @@ pub fn replace_private_file(
 ///  leaves the record as it was,
 /// which every reader of a rewritten record treats as the state before the rewrite
 ///  (`work_item_holding.rs`,
-/// `held_push_holder_and_verdict.rs`).
+/// `transaction_owner.rs`).
 ///   A record whose meaning a machine crash must keep stays on `replace_private_file`.
 ///
 /// In TS you'd write (pseudocode):
