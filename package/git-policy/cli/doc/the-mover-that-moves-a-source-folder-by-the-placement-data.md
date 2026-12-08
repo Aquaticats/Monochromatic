@@ -965,11 +965,13 @@ a Markdown page is no input of any of the checks above.
 
 No process,
 `systemd-run` scope or container of this round is left,
-and the round's one rented machine was destroyed by
-`mise run //package/git-policy/cli:native:rented:destroy -- gf-r1`,
-which answered
-`git-policy rented machine: 'gf-r1' is destroyed and nothing of it is left`
-(`rented-destroy-gf-r1.log`).
+and every machine the round made was destroyed by
+`mise run //package/git-policy/cli:native:rented:destroy -- <its name>`
+(`gf-r1`,
+`gf-r2` and `gf-r3`,
+each of which answered `git-policy rented machine: '<its name>' is destroyed and nothing of it is left`,
+in `rented-destroy-gf-r1.log`,
+`rented-destroy-gf-r2.log` and `rented-destroy-gf-r3.log`).
 
 The listing the round ends with,
 `mise exec -- mvm --backend ovh list --prefix gf-`,
