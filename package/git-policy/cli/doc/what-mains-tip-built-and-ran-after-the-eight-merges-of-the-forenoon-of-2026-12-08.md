@@ -29,7 +29,8 @@ each read by `git log --merges --first-parent origin/main --oneline --grep` on t
   (2026-12-08T08:30:59-05:00),
   the merge of the round whose two-file loop between the landing location and the repository read adapter is gone.
 
-The tip holds each of the eight merges of this crate's Rust that this brief lists.
+The tip holds each of the eight merges of this crate's Rust that this brief lists,
+and the one hand edit the brief lists beside them.
 Each line below carries the commit's own `git log --format=%cI` date,
 and each commit answered 0 to `git merge-base --is-ancestor <commit> HEAD`:
 
@@ -82,9 +83,14 @@ and 38 files:
 
 So the six runs are made twice,
 once at `af623f3e65`,
-which is the commit the eight merges first stood together at,
+which is the tip of `main` the worktree was made at,
+after `7d359cdad2`,
+the last of the eight merges,
 and once at `00ec144351`,
-which is the tip this round ends at:
+which was the round's tip when the runs were made
+and differs from the tip this round ends at,
+`92e22a8860`,
+by this page alone:
 the runs at the first commit answer this brief's item 2,
 and the runs at the second answer that commit,
 which holds `main` as of `c82ef9b872` and every merge above.
@@ -94,7 +100,9 @@ first to `1a7f5db91814ccd9ad8f044265d385e89c9cf5f5`
 and then to `2bc65285667695cd7577d94603ffde7c7225acd3`
 (2026-12-08T12:09:34-05:00),
 and `git merge-tree --write-tree origin/main HEAD` answers 0 against that tip,
-with `fd29c0ed4274fcbcc4cde5397967b500e0bc347d` as the tree the merge would make.
+with `fd29c0ed4274fcbcc4cde5397967b500e0bc347d` as the tree the merge would make from `7b2eb2eade`,
+the round's tip before its last commit,
+which changes this page alone.
 So the round merges neither,
 as the coordinating session's note of 2026-12-08 orders,
 and this page states nothing about a tip newer than `c82ef9b872`:
@@ -154,9 +162,10 @@ Its log is `clippy-every-target-warnings-denied-at-af623f3e65.log`.
 Green,
 exit 0.
 `mise run //package/git-policy/cli:format:rust -- --check` ran in the worktree,
-printed no file it would rewrite,
-and changed nothing:
-`git status --short` was empty after it.
+and printed no file it would rewrite:
+its log holds the commit,
+the line `cargo fmt --check` and the exit status,
+and no other line.
 Its log is `format-check-at-af623f3e65.log`.
 
 ### The whole library target at `af623f3e65`
@@ -227,7 +236,9 @@ Its log is `whole-executable-target-at-af623f3e65.log`.
 
 ## The six runs at the round's tip `00ec144351`
 
-Each run was made once on the same rented machine,
+Each run,
+except the format check,
+was made once on the same rented machine,
 whose build folder the runs at `af623f3e65` left standing,
 and each of these logs holds `git rev-parse HEAD` as its first line,
 `00ec144351ca9a46475660a8898c6fa4dbbc7b3d`,
@@ -438,7 +449,9 @@ this page,
 `package/git-policy/cli/doc/what-mains-tip-built-and-ran-after-the-eight-merges-of-the-forenoon-of-2026-12-08.md`.
 Its first commit is `f601871069`,
 and it stands before the merge of `c82ef9b872`,
-and the commit that follows carries the runs at `00ec144351`.
+and `dbf12d4f78`,
+which follows that merge,
+carries the runs at `00ec144351`.
 Between the runs at `00ec144351` and the tip this round ends at,
 this page is the only file that differs.
 
@@ -452,10 +465,16 @@ this page is the only file that differs.
   and the other way not taken,
   one set at `af623f3e65` alone,
   would leave the tip the round ends at with no whole run of the executable's target.
-- The `source_guard` module ran after the library's whole target on the same machine at both tips,
-  in the order the brief lists the six runs,
-  so its call compiled nothing at `af623f3e65` and says so,
-  and at `00ec144351` its sources-changed line names the merge's files.
+- The `source_guard` module ran after the library's whole target on the same machine at `af623f3e65`,
+  so its call compiled nothing there and says so.
+  At `00ec144351` the calls ran in another order:
+  the check,
+  the `source_guard` module,
+  the executable's test target,
+  clippy,
+  and the library's whole target last,
+  so the `source_guard` call names the merge's files
+  and the library's call prints `none`.
 - The round does not merge `main`'s `1a7f5db918`,
   because `git merge-tree --write-tree origin/main HEAD` answers 0 with it,
   which is what the coordinating session's note of 2026-12-08 orders.
