@@ -30,6 +30,7 @@ use std::time::Duration;
 const A_CARGO_RUN_IS_GIVEN_UP_AT: Duration = Duration::from_secs(240);
 
 use crate::repair::package_repair_cargo_clean_arguments::manual_command;
+
 /// Import the program a filling runs and its bounds.
 /// Import the command a person runs instead of a clean Cargo refuses.
 use crate::repair::package_repair_command_answers::ToolLimits;
@@ -39,6 +40,40 @@ use crate::repair::package_repair_prewarm::{
     STAGING_SUFFIX,
     TARGET_DIRECTORY_VARIABLE,
 };
+
+/// What:
+///  The bound after which a tool of these controls would be announced,
+///  which none of them is about:
+///  an hour,
+///  so no tool a control here waits for is announced while it waits.
+/// Why:
+///  A notice inside a control would put a line on the process's standard error and make a run's own output say
+///  something no control asked for;
+///  one name per value keeps a control that is about something else from carrying a figure of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_NOTICE_INSIDE_A_CONTROL = 3_600_000;
+/// ```
+const NO_NOTICE_INSIDE_A_CONTROL: std::time::Duration = std::time::Duration::from_secs(3600);
+
+/// What:
+///  The longest a tool's start is given in these controls,
+///  which none of them is about.
+/// Why:
+///  The fixture programs a control starts answer their start at once,
+///  so a bound no control reaches keeps a start's bound out of what a control measures.
+const A_START_NO_CONTROL_REACHES: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// What:
+///  The longest a notice's write is given in these controls,
+///  which none of them is about.
+/// Why:
+///  No control here stops draining a descriptor,
+///  so a write a reader could hold is a state only the notice's own control in
+///  `package_repair_command_tests.rs` builds.
+const A_NOTICE_WRITE_NO_CONTROL_REACHES: std::time::Duration =
+    std::time::Duration::from_millis(250);
 
 /// A Cargo program that is not there,
 /// so a control reaches the clean and never runs a build.
@@ -62,6 +97,9 @@ fn fill_of_nowhere() -> Fill {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         kept_in: None,
         write: the_programs_write(),
@@ -367,6 +405,9 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         kept_in: None,
         write: the_programs_write(),
@@ -644,11 +685,95 @@ fn publishing_a_staging_copy_never_replaces_a_directory() {
     remove(root.as_path());
 }
 
+/// What:
+///  The program hands every repair the four values it owns,
+///  each as the constant that owns it,
+///  and the ceiling it hands is past the quiet window,
+///  or that window would never end a tool.
+/// Why:
+///  The four values are read from the process's own values where a caller builds a request,
+///  so a figure that drifted there would leave a tool that silence can never end,
+///  or a notice that waits for a bound nobody reads:
+///  this control names the one owner of each,
+///  and the window under the ceiling it must stay below.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment = theEnvironmentOfThisProcess();
+/// expect(environment).toMatchObject({ quietWindow: TOOL_QUIET_WINDOW, ceiling: REPAIR_TOOL_CEILING, noticeAfter: REPAIR_TOOL_NOTICE_AFTER, startCeiling: REPAIR_TOOL_START_CEILING, noticeWriteCeiling: REPAIR_NOTICE_WRITE_CEILING });
+/// expect(environment.ceiling > environment.quietWindow).toBe(true);
+/// ```
+#[test]
+fn the_environment_this_process_hands_a_repair_carries_the_four_values_the_program_owns() {
+    let environment: RepairEnvironment = super::the_environment_of_this_process();
+    assert_eq!(environment.quiet_window, TOOL_QUIET_WINDOW);
+    assert_eq!(environment.ceiling, REPAIR_TOOL_CEILING);
+    assert_eq!(environment.notice_after, REPAIR_TOOL_NOTICE_AFTER);
+    assert_eq!(environment.start_ceiling, REPAIR_TOOL_START_CEILING);
+    assert_eq!(
+        environment.notice_write_ceiling,
+        REPAIR_NOTICE_WRITE_CEILING
+    );
+    assert!(
+        environment.ceiling > environment.quiet_window,
+        "the ceiling {:?} is not past the quiet window {:?}, so silence would never end a tool",
+        environment.ceiling,
+        environment.quiet_window
+    );
+}
+
+/// What:
+///  Every field of a repair environment reaches the tool's bounds through `limits()`,
+///  in the field that carries the same job,
+///  so one value cannot stand in another's place.
+/// Why:
+///  A tool's run reads one `ToolLimits`,
+///  and a mapping that put the quiet window where the ceiling belongs would end every tool at silence
+///  while every value in the request still read correctly:
+///  each field here holds a value no other holds,
+///  so a swap is a failure by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment = { quietWindow: 1s, connectedWindow: 6s, ceiling: 2s, noticeAfter: 3s, startCeiling: 4s, noticeWriteCeiling: 5s };
+/// expect(environment.limits()).toEqual({ window: 1s, connectedWindow: 6s, ceiling: 2s, noticeAfter: 3s, start: 4s, noticeWriteCeiling: 5s });
+/// ```
+#[test]
+fn every_field_of_a_repair_environment_reaches_its_own_bound() {
+    // One value per bound, each different from every other, so a swapped pair cannot pass.
+    let environment: RepairEnvironment = RepairEnvironment {
+        search_path: None,
+        quiet_window: std::time::Duration::from_secs(11),
+        connected_window: std::time::Duration::from_secs(66),
+        ceiling: std::time::Duration::from_secs(22),
+        notice_after: std::time::Duration::from_secs(33),
+        start_ceiling: std::time::Duration::from_secs(44),
+        notice_write_ceiling: std::time::Duration::from_secs(55),
+        workers: 1,
+        start_directory: Ok(PathBuf::from("/")),
+    };
+    let limits: ToolLimits = environment.limits();
+    assert_eq!(limits.window, environment.quiet_window, "the quiet window");
+    assert_eq!(
+        limits.connected_window, environment.connected_window,
+        "the window a silent open connection is stopped at"
+    );
+    assert_eq!(limits.ceiling, environment.ceiling, "the ceiling");
+    assert_eq!(
+        limits.notice_after, environment.notice_after,
+        "the notice bound"
+    );
+    assert_eq!(limits.start, environment.start_ceiling, "the start bound");
+    assert_eq!(
+        limits.notice_write_ceiling, environment.notice_write_ceiling,
+        "the notice's write bound"
+    );
+}
+
 /// The Cargo this control builds its fixture with,
 /// which the gate image provides.
 fn cargo_on_the_search_path() -> PathBuf {
-    let environment: RepairEnvironment =
-        RepairEnvironment::from_process(crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW);
+    let environment: RepairEnvironment = super::the_environment_of_this_process();
     return super::cargo_for(Path::new("/nonexistent"), &environment)
         .expect("this control needs cargo on the search path");
 }
@@ -1085,6 +1210,9 @@ fn a_lock_the_person_writes_while_a_clean_runs_is_left_exactly_as_they_wrote_it(
                 // The program's own window for a tool whose connection is open.
                 connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: std::time::Duration::from_secs(5),
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
             kept_in: Some(root.join("git-dir")),
             write: the_programs_write(),
@@ -1172,6 +1300,9 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         kept_in: Some(root.join("git-dir")),
         write: the_programs_write(),
@@ -1262,6 +1393,9 @@ fn a_directory_at_the_staging_name_that_this_job_did_not_make_is_never_removed()
                 // The program's own window for a tool whose connection is open.
                 connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: std::time::Duration::from_secs(5),
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
             kept_in: None,
             write: the_programs_write(),
@@ -1333,6 +1467,9 @@ fn a_published_filling_leaves_no_target_directory_of_its_own() {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         kept_in: None,
         write: the_programs_write(),
@@ -1415,6 +1552,9 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         kept_in: None,
         write: the_programs_write(),
@@ -1437,25 +1577,25 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
     remove(root.as_path());
 }
 
-/// An environment with nothing on its search path,
-/// as the service's own may have,
-/// and short bounds so a control never waits.
 /// What:
 ///  The environment this control's own process has,
-///  with the window a tool whose connection is open is judged at.
+///  built by the one builder the program uses.
 /// Why:
 ///  These two controls fill a copy with the real Cargo the process finds,
-///  and the repair library reads no environment itself since this round,
-///  so the environment is built here from the process and the window is stated with it.
+///  and the repair library reads no environment itself,
+///  so the value comes from the builder that reads the process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const anEnvironmentOfThisProcess = () => RepairEnvironment.fromProcess(CONNECTED_WINDOW);
+/// const anEnvironmentOfThisProcess = () => theEnvironmentOfThisProcess();
 /// ```
 fn an_environment_of_this_process() -> RepairEnvironment {
-    return RepairEnvironment::from_process(std::time::Duration::from_millis(150_000));
+    return super::the_environment_of_this_process();
 }
 
+/// An environment with nothing on its search path,
+/// as the service's own may have,
+/// and short bounds so a control never waits.
 fn an_environment_with_no_programs() -> RepairEnvironment {
     return RepairEnvironment {
         search_path: None,
@@ -1463,10 +1603,11 @@ fn an_environment_with_no_programs() -> RepairEnvironment {
         // The program's own window for a tool whose connection is open, which a control must state.
         connected_window: std::time::Duration::from_millis(150_000),
         ceiling: std::time::Duration::from_secs(5),
+        notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+        start_ceiling: A_START_NO_CONTROL_REACHES,
+        notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 1,
-        start_directory: crate::foundation::start_directory::StartDirectory::at(
-            std::path::Path::new("/"),
-        ),
+        start_directory: Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     };
 }
 
@@ -1606,6 +1747,9 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
                         // The program's own window for a tool whose connection is open.
                         connected_window: std::time::Duration::from_millis(150_000),
                         ceiling: FILLING_DEADLINE,
+                        notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                        start: A_START_NO_CONTROL_REACHES,
+                        notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
                     },
                     kept_in: None,
                     write: the_programs_write(),
@@ -1664,6 +1808,9 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: FILLING_DEADLINE,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         kept_in: None,
         write: the_programs_write(),
@@ -1849,8 +1996,11 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
         // The program's own window for a tool whose connection is open, which a control must state.
         connected_window: std::time::Duration::from_millis(150_000),
         ceiling: std::time::Duration::from_secs(5),
+        notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+        start_ceiling: A_START_NO_CONTROL_REACHES,
+        notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 1,
-        start_directory: crate::foundation::start_directory::StartDirectory::at(root),
+        start_directory: Ok(root.to_path_buf()),
     };
 }
 
