@@ -2510,6 +2510,7 @@ foundation::path_bytes_in_records fn read_path_field
 foundation::path_bytes_in_records fn read_path_list
 foundation::path_bytes_in_records fn text_in_one_line
 foundation::path_bytes_in_records fn write_field
+foundation::plain_file const GIT_FILE_LIMIT
 foundation::plain_file const MOUNT_TABLE_LIMIT
 foundation::plain_file const SMALL_FILE_LIMIT
 foundation::plain_file fn open_plain_file
@@ -9181,7 +9182,6 @@ worktree::worktree_convert_arguments struct ConvertArguments
 worktree::worktree_convert_budget const CONVERSION_MEMORY
 worktree::worktree_convert_budget const CONVERSION_STORAGE_CEILING
 worktree::worktree_convert_budget fn conversion_workers
-worktree::worktree_convert_candidate const GIT_FILE_LIMIT
 worktree::worktree_convert_candidate field Candidate::admin
 worktree::worktree_convert_candidate field Candidate::common
 worktree::worktree_convert_candidate field Candidate::git_file
