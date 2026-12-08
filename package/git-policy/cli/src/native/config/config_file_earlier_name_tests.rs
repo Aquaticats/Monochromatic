@@ -23,7 +23,7 @@ use super::{
 };
 use crate::config::config_schema::CliGitConfig;
 use crate::foundation::wrapper_names_old_and_new::SETTINGS_FILE;
-use crate::policy::policy_registry::{
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };

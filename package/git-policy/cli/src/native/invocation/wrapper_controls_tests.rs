@@ -35,7 +35,7 @@ use crate::invocation::escape_hatch::{
     WORKTREE_COPY_ESCAPE_HATCH,
     WORKTREE_ENFORCEMENT_ESCAPE_HATCH,
 };
-use crate::policy::policy_registry::{
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyId,
 };

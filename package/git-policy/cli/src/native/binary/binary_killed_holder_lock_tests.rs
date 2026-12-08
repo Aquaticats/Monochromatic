@@ -71,6 +71,14 @@ const HOLD_PATIENCE: Duration = Duration::from_secs(60);
 /// which is a file system's own tick and puts two files one Git writes at once in one bucket.
 const ONE_SECOND_TICK: Duration = Duration::from_secs(1);
 
+/// How long a control waits before writing a lock's PID file again,
+/// in milliseconds:
+/// fifty,
+/// the pause this file's another-program control measured to separate two birth stamps of this volume in twenty pairs.
+/// The volume's clock stamps two files written back to back with one nanosecond,
+/// so a control that needs one stamp after the other has to write the second file after a pause.
+const APART_ENOUGH_FOR_TWO_STAMPS: Duration = Duration::from_millis(50);
+
 /// The lock files a killed command can leave,
 /// each with the PID file Git writes beside it under `core.lockfilePid`.
 const EVERY_LOCK: &[&str] = &[
@@ -1449,6 +1457,87 @@ fn a_live_gits_lock_is_kept_where_the_births_are_equal_and_no_record_names_it() 
         after.said
     );
     the_live_commit_finishes_and_lands(&fixture, repo.as_path(), live, "no record at all");
+    super::commit::remove_settled(&fixture);
+}
+
+/// What:
+///  No line names the lock a live Git wrote for itself.
+/// Why:
+///  A Git writes its own number into the PID file beside the lock it took (`core.lockfilePid`),
+///  so a PID file that names a running process whose command name starts with `git` names the holder,
+///  and the lock is that Git's own until it ends:
+///  nothing here is a person's to hear,
+///  and no action of theirs clears it.
+///  A line here made a control of the whole executable's target red on `main`'s tip:
+///  `program_rename_guard::wrapper_processes_racing_to_move_a_kept_folder_lose_nothing` starts several wrapper
+///  commands at once,
+///  one of them met a sibling command's own transient `index.lock`,
+///  and the control failed on that line rather than on anything it is about.
+///  The pass removes nothing either way,
+///  so only the words change.
+///  This volume's clock stamps the lock and the PID file of one Git with one nanosecond,
+///  which is the state that only says nothing proves the order,
+///  so this control writes the PID file Git wrote again after a pause and states the later stamp it needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const live = aLiveCommitInItsEditor(fixture, repo); rewritePidFile(live.pidFile, live.pid); const after = afterRunning(fixture, repo, ['status', '--porcelain=v1'], 'index.lock');
+/// expect(after.code).toBe(0); expect(after.said).not.toContain(lock); expect(after.lockStands).toBe(true);
+/// ```
+#[test]
+fn no_line_names_a_live_gits_own_lock() {
+    let (fixture, repo): (Fixture, PathBuf) = staged_fixture("live-git-own-lock-is-quiet");
+    let live: LiveCommit = a_live_commit_in_its_editor(&fixture, repo.as_path());
+    let lock_named: String = live.lock.to_string_lossy().into_owned();
+    // What: the PID file Git wrote, removed and written again with the number of the Git that holds the lock.
+    // Why:  the state this control judges is a PID file born strictly after its lock, which is the only order that proves
+    //  the PID file was written for this lock; this volume stamps Git's own two writes with one nanosecond.
+    std::fs::remove_file(live.pid_file.as_path()).expect("the PID file the live commit wrote");
+    std::thread::sleep(APART_ENOUGH_FOR_TWO_STAMPS);
+    std::fs::write(
+        live.pid_file.as_path(),
+        format!("pid {}\n", live.pid()).as_bytes(),
+    )
+    .expect("the PID file naming the live commit");
+    // What: the two birth stamps of the lock and of the PID file, read by this file's one reader of them; the tick it also
+    //  takes is the equality it asks about, which this control does not use.
+    // Why:  the control states the order it judges instead of passing on a volume that does not give it.
+    let (_shares_a_tick, lock_born, pid_born) = the_two_files_share_one_birth_tick(
+        live.lock.as_path(),
+        live.pid_file.as_path(),
+        ONE_SECOND_TICK,
+    );
+    assert!(
+        matches!((lock_born, pid_born), (Some(lock_at), Some(pid_at)) if pid_at > lock_at),
+        "this control states a PID file born after its lock: the lock is {lock_born:?} and its PID file {pid_born:?}"
+    );
+    let (after, _elapsed) = after_running(
+        &fixture,
+        repo.as_path(),
+        &["status", "--porcelain=v1"],
+        "index.lock",
+    );
+    let named: Vec<&str> = after
+        .said
+        .lines()
+        .filter(|line| return line.contains(lock_named.as_str()))
+        .collect();
+    assert!(
+        named.is_empty(),
+        "a live Git's own lock is nobody else's to hear about, and these lines name it: {named:?}"
+    );
+    assert_eq!(
+        after.code,
+        Some(0),
+        "the command that meets a live Git's lock goes on: {}",
+        after.said
+    );
+    assert!(
+        after.lock_stands,
+        "the live commit's lock must stay: {}",
+        after.said
+    );
+    the_live_commit_finishes_and_lands(&fixture, repo.as_path(), live, "a live Git's own lock");
     super::commit::remove_settled(&fixture);
 }
 

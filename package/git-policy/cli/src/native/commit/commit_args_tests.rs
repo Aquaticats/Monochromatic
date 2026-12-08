@@ -118,8 +118,8 @@ fn without_all_flag_keeps_an_all_spelled_as_a_message() {
 /// ```
 #[test]
 fn a_cluster_whose_value_is_not_text_keeps_the_value_bytes() {
-    let cluster: OsString = crate::policy::path_bytes::os_from_path_bytes(b"-amnote-\xff");
-    let value: OsString = crate::policy::path_bytes::os_from_path_bytes(b"note-\xff");
+    let cluster: OsString = crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(b"-amnote-\xff");
+    let value: OsString = crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(b"note-\xff");
     assert_eq!(
         without_all_flag(&[cluster]),
         vec![OsString::from("-m"), value]

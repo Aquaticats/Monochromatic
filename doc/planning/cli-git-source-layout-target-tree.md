@@ -7453,6 +7453,83 @@ and what closes it:
 
 A brief-writing round takes the list and writes one brief for each part that shares no file with another.
 
+### Round 5's rest: five questions of the round that wrote its briefs, decided, and the rows measured
+
+Decided by the coordinating session at 2026-12-07T22:57:02-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A second read-only round wrote five briefs for 59 of the 104 paths that stand outside a test file,
+and asked five questions for 15 more.
+Of the 104,
+its own count:
+10 belong to the round on the watcher's records,
+4 to the round written for the ceilings and the program's name,
+5 to the round that removes re-exports outside index files,
+8 to a recorded decision,
+59 to the five briefs,
+2 to a placement the command's reading mis-places,
+1 to a row a written brief's file list omits,
+and 15 to a question.
+
+The questions.
+Where the round ranked a change of a placement row first,
+the session changed the row and measured the command's list before and after,
+because a file that moves into a library brings its own uses with it.
+
+- `lock_holder_records::note_child_started`,
+  2 paths:
+  the caller hands the watcher a value that takes the note,
+  beside the after-stop value the library already takes.
+  The note keeps its place before the child's id can reach a client that ends it,
+  which is the order issue 6535 fixed.
+- `proc_fd_holder_scan`,
+  1 path and two calls:
+  its row moves to `starting-and-watching-programs`,
+  folder `which_programs_are_running_and_since_when`,
+  and the row of `index_lock_holders_accounts` follows it,
+  a file that names nothing but the standard library.
+  Measured:
+  2 paths leave the list and 3 of the scan's own come onto it.
+  One of the 3 names `holder_scan_evidence`,
+  which a decided row already places in that folder and the command's reading mis-places;
+  the other two name `diagnostic_log` and `js_text`,
+  which the briefs on `tracing` and on the standard library take with the rest.
+- `path_bytes_in_records::hex_of_path`,
+  1 path:
+  the library takes the encoded name its caller builds.
+  The row is not moved.
+  Measured:
+  moving it took 1 path off the list and put 6 of its own on it,
+  so the row went back to `safe-file-saving`.
+  This replaces the clause of the section "Round 5's rest:
+  what the split's command counts,
+  and what closes each part" that gave `path_bytes_in_records` to the published calls:
+  no published call gives the hex of a path's bytes.
+- `standard_error_descriptor` and `shown_so_it_cannot_rewrite_the_line`,
+  1 path each:
+  each row moves to the one lifted library that reads it,
+  `fix-packages-after-copying-a-folder` and `starting-and-watching-programs`,
+  and the program uses it from there.
+  Measured:
+  each takes 1 path off the list and adds none.
+- The repair's files in the program folder `repairs_the_service_runs_for_a_new_worktree`,
+  9 paths:
+  the parts that do the repair's own work move into `fix-packages-after-copying-a-folder`
+  (the entries,
+  their encoding,
+  the staging job and the relink notice),
+  and the parts that speak to the service stay in the program.
+  A round splits the files and writes the new files' rows in the same commit.
+
+After the rows of this section the command's list holds 321 paths,
+104 of them outside a test file,
+in 267 library files.
+The reading that mis-places `holder_scan_evidence` takes the longest placed module name a file's name begins with over every module of the plan,
+not over the file's own source folder;
+a round on the command's reading mends it,
+and the mover's next round checks that its own placing does not do the same.
+
 ### Round 9's real size: the folder loop, and the group level the move must create
 
 Decided by the coordinating session at 2026-12-07T22:39:43-05:00,

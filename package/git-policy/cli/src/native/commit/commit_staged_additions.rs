@@ -25,7 +25,7 @@ use crate::commit::private_index_request::{
     caller_pathspec_request,
     indexed_request,
 };
-use crate::policy::path_bytes::os_from_path_bytes;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
 use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
