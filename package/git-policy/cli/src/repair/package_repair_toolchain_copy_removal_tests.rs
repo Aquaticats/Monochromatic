@@ -344,14 +344,16 @@ impl Subscriber for ARecordingSubscriber {
 }
 
 /// What:
-///  `the_one_event_of(body)` is the single event a body said,
+///  `the_one_event_of(body)` is the single event a body said that states a route,
 ///  as the level,
 ///  the tag and the route of it.
 ///  It fails by name when the body said none or more than one.
 /// Why:
-///  Each site is one line and therefore one event,
+///  Each site is one routed line and therefore one routed event,
 ///  and an event that is missing says the line was not said at all:
-///  which is what a line that took the other door would look like.
+///  which is what a line that took another door would look like.
+///  The removal also says debug lines of its own, which state no route,
+///  so the control reads the routed ones and nothing else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -369,13 +371,20 @@ fn the_one_event_of(body: impl FnOnce()) -> WhatOneEventSaid {
         .lock()
         .expect("the record of this control's events")
         .to_vec();
+    // The events that state a route, which are the lines this file routes and no debug line of the removal.
+    let routed: Vec<WhatOneEventSaid> = kept
+        .iter()
+        .filter(|said| return !said.route.is_empty())
+        .cloned()
+        .collect();
     assert_eq!(
-        kept.len(),
+        routed.len(),
         1,
-        "one line of this file said one event at level `error` carrying the tag and the route, and this control heard {}: {kept:?}",
+        "one line of this file said one event at level `error` carrying the tag and the route, and this control heard {} routed of {} said: {kept:?}",
+        routed.len(),
         kept.len()
     );
-    return kept.into_iter().next().expect("the one event");
+    return routed.into_iter().next().expect("the one routed event");
 }
 
 /// What:

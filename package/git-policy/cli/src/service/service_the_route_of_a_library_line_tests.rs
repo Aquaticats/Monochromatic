@@ -122,8 +122,8 @@ fn a_routed_line_in_a_process_that_states_the_entry_is_an_error_entry_with_the_t
         entry.fields
     );
     assert!(
-        entry.message.contains(A_LIBRARY_TAG),
-        "the entry does not carry the tag the line said: {}",
+        entry.message.contains(A_LIBRARY_LINE),
+        "the entry does not carry the words the line said, so it is no entry of that line: {}",
         entry.message
     );
 }
