@@ -958,6 +958,9 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
     }
     let fixture: Fixture = fixture("nproc-service");
     let repo: PathBuf = staged_repository(&fixture, "repo");
+    // The packs the pack directory holds complete before the limited command starts.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     // The service starts first and meets the limit while it serves: a service that cannot start a thread at all has nothing to
     //  answer with, and the manager reports it as a failed unit. `service_runtime` starts it and hands it back only once it
     //  has answered a client's greeting, which is the order the limit is lowered after.

@@ -10,8 +10,7 @@ Written 2026-12-07 by the round whose branch is
 
 A fault control that kills the commit service,
 or breaks one of its writes,
-reports a repository as
-unrecovered,
+reports a repository as unrecovered,
 and the whole of what it names is a `git count-objects -v` line above zero.
 The block here is a stand-in,
 assembled from the words a red prints and the two names the census measured,
@@ -28,16 +27,13 @@ pack directory: [..., "multi-pack-index.lock", "multi-pack-index~pid.lock"]
 
 Nothing the wrapper writes is in that directory.
 The files are Git's own,
-written while it packs a
-repository or writes a multi-pack-index,
-and a `SIGKILL` or a failed write ended it between the write and
-the rename.
+written while it packs a repository or writes a multi-pack-index,
+and a `SIGKILL` or a failed write ended it between the write and the rename.
 
 ## The shapes, and the lines of Git 2.56.1 that write them
 
 The Git this crate tests against is 2.56.1:
-`git version 2.56.1` answered on this round's rented machine and
-on the workstation,
+`git version 2.56.1` answered on this round's rented machine and on the workstation,
 and the source read is the `v2.56.1` tag of `git/git`.
 
 - `tmp_pack_XXXXXX`,
@@ -49,25 +45,18 @@ and the source read is the `v2.56.1` tag of `git/git`.
   `create_tmp_packfile`
   (`pack-write.c:537`),
   `write_idx_file` (`pack-write.c:88`),
-  `write_rev_file` (`pack-write.c:264`) and
-  `write_mtimes_file` (`pack-write.c:347`).
+  `write_rev_file` (`pack-write.c:264`) and `write_mtimes_file` (`pack-write.c:347`).
   `stage_tmp_packfiles` renames each into place
   (`pack-write.c:562` to `pack-write.c:599`).
-- `.tmp-<pid>-pack-<checksum>.{pack,idx,rev,mtimes,bitmap,promisor}` is the pack a repack wrote before it
-  installed it,
-  from `builtin/repack.c:454`'s `xstrfmt(".tmp-%d-pack", (int)getpid())` and `repack.c:350`'s
-  `"%s-%s%s"`.
+- `.tmp-<pid>-pack-<checksum>.{pack,idx,rev,mtimes,bitmap,promisor}` is the pack a repack wrote before it installed it,
+  from `builtin/repack.c:454`'s `xstrfmt(".tmp-%d-pack", (int)getpid())` and `repack.c:350`'s `"%s-%s%s"`.
 - `pack-<checksum>.{pack,idx,rev,mtimes,bitmap,promisor}`,
   one name whose pair is gone,
-  is a pack Git had
-  written but not finished installing:
-  `stage_tmp_packfiles` renames the pack before its reverse index and
-  its mtimes file,
+  is a pack Git had written but not finished installing:
+  `stage_tmp_packfiles` renames the pack before its reverse index and its mtimes file,
   and `rename_tmp_packfile_idx` renames the index last,
-  so a kill between two of those
-  renames leaves `pack-<checksum>.pack` with no `.idx` beside it.
-  `git count-objects -v` counts it as
-  `no corresponding .idx`,
+  so a kill between two of those renames leaves `pack-<checksum>.pack` with no `.idx` beside it.
+  `git count-objects -v` counts it as `no corresponding .idx`,
   which the census below measures.
 - `multi-pack-index.lock` and `multi-pack-index~pid.lock` are the lock a multi-pack-index write holds and the
   pid file beside it,
@@ -76,17 +65,14 @@ and the source read is the `v2.56.1` tag of `git/git`.
   `lockfile.h:136`).
   The infix spells the three letters `pid`;
   the number of the writing process is written inside the file,
-  not in its
-  name.
+  not in its name.
 - `pack-<checksum>.mtimes` is a finished mtimes file whose pack the same read no longer sees.
   It is counted
-  because `odb/source-packed.c`'s `report_pack_garbage` (`odb/source-packed.c:714`)
-  groups names by their stem,
+  because `odb/source-packed.c`'s `report_pack_garbage` (`odb/source-packed.c:714`) groups names by their stem,
   cut at the last dot (`odb/source-packed.c:737`),
   and a group that holds neither a `.pack` nor an `.idx` is reported.
 - `multi-pack-index.d` is the folder an incremental chain stands in,
-  exempted by name at
-  `odb/source-packed.c:771` to `odb/source-packed.c:772`,
+  exempted by name at `odb/source-packed.c:771` to `odb/source-packed.c:772`,
   and the names ending in `.idx`,
   `.rev`,
   `.pack`,
@@ -100,8 +86,7 @@ and the source read is the `v2.56.1` tag of `git/git`.
 `git count-objects -v` counts such a name and says which file it counted on standard error,
 as `garbage found: <path>`,
 `no corresponding .idx: <path>`,
-`no corresponding .pack: <path>` or
-`no corresponding .idx or .pack: <path>`.
+`no corresponding .pack: <path>` or `no corresponding .idx or .pack: <path>`.
 Measured on repositories holding one commit and one real pack,
 with `/usr/bin/git` reached through a `PATH` of its own:
 
@@ -149,8 +134,7 @@ with `/usr/bin/git` and Git 2.56.1:
   whole process group once `tmp_pack_*` stood in the pack directory.
 
 Each of the six commands ran on its own copy of the state,
-and each was followed by a fresh
-`git count-objects -v`:
+and each was followed by a fresh `git count-objects -v`:
 
 - `git repack --quiet -a -d`:
   exits 0,
@@ -175,8 +159,7 @@ and each was followed by a fresh
   exits 0,
   leaves them,
   count unchanged,
-  and that is the check the
-  wrapper's own recovery makes before it reaches the pack directory.
+  and that is the check the wrapper's own recovery makes before it reaches the pack directory.
 - `git status --porcelain`:
   exits 0,
   leaves them,
@@ -186,12 +169,9 @@ A commit made after the state lands,
 and the count is still above zero afterwards.
 
 An empty planted `.tmp-<pid>-pack-<checksum>.idx` is not the shape a kill leaves:
-`git gc` and
-`git fsck --strict --no-dangling` both refuse it with `error: index file ... is too small`,
-while the same
-name holding what a killed repack had written is passed by both.
-So the content of these files matters to a
-later command,
+`git gc` and `git fsck --strict --no-dangling` both refuse it with `error: index file ... is too small`,
+while the same name holding what a killed repack had written is passed by both.
+So the content of these files matters to a later command,
 and only the files a writer really left can be measured this way.
 
 `git prune --expire=now` is not a way forward:
@@ -205,42 +185,52 @@ and on the planted state it exited 128 here.
 `assert_nothing_left` (`package/git-policy/cli/src/native/binary/binary_commit_tests.rs`) reads
 `git count-objects -v` at the end of `verify_recovery_with`
 (`package/git-policy/cli/src/native/binary/binary_fault_support.rs:398`).
-Until 2026-12-07 it failed on any
-count above zero,
-so a kill that landed inside Git's own packing failed a control that had already proved
-the repository recovers:
+Until 2026-12-07 it failed on any count above zero,
+so a kill that landed inside Git's own packing failed a control that had already proved the repository recovers:
 the next command,
 the branch's commits,
 `git fsck`,
-a further staged file and a
-further commit all passed before that line was reached.
+a further staged file and a further commit all passed before that line was reached.
 
 The read sets aside the shapes this page lists,
 taken from Git's source,
 and reports everything else:
-the temporary pack of this wrapper's own commit writer (`commit_objects_pack.rs` writes
-`tmp-<name>` before it renames,
+the temporary pack of this wrapper's own commit writer (`commit_objects_pack.rs` writes `tmp-<name>` before it renames,
 so a kill in the middle of it leaves `tmp-pack-<checksum>.pack`),
-an entry in
-`.git/cli-git-transactions`,
+an entry in `.git/cli-git-transactions`,
 `.git/index.lock`,
 a shadow repository and a `.keep`.
-A count that names fewer
-files than it counts is itself a failure,
+A count that names fewer files than it counts is itself a failure,
 said in those words,
-so no counted file leaves the answer
-silently.
+so no counted file leaves the answer silently.
 
-A finished name without its pair is the one shape this read cannot blame on anybody.
-`commit_objects_pack.rs` renames `tmp-pack-<checksum>.pack` onto `pack-<checksum>.pack` and only then its
-index,
+A finished name without its pair is decided by the pack directory as it stood before the fault.
+`commit_objects_pack.rs` renames `tmp-pack-<checksum>.pack` onto `pack-<checksum>.pack` and only then its index,
 so a kill between those two renames leaves a pack with no `.idx`,
 under a name that is exactly the one a repack's own rename window leaves.
-The read therefore sets it aside,
-and a wrapper writer that dies in that window is not reported by it.
-The temporary name the same writer holds before the first rename stays reported,
-and that is the shape
-`a_leftover_the_wrapper_owns_is_still_reported` holds.
+The two are told apart by what stood there before the command the fault hit began,
+which each caller reads as `packs_a_directory_holds_complete`
+(`binary_commit_tests.rs`):
+
+- a pack that stood complete before the fault and lost its index after it is a pack Git's own removal or rename
+  was cut in,
+  and the read sets it aside.
+  One whole run met exactly that:
+  `fault_trace::a_service_killed_at_each_rename`,
+  case 1 of 12,
+  counted `pack-9a74….pack` with no `.idx` where   the listing had held the pack whole.
+- a pack with no index that the earlier listing never held complete is a new pack,
+  which either a repack's install or this wrapper's own commit writer leaves,
+  and the read reports it with those words.
+- a caller that passes no listing,
+  which is `assert_nothing_left` and every control that only ever lands a   commit,
+  sets nothing of that shape aside,
+  so a lone pack fails it.
+
+The sweep that kills at each `renameat2` aims at that second window,
+so `a_new_pack_with_no_index_is_reported_when_no_listing_is_given` and the fifth shape of
+`a_leftover_the_wrapper_owns_is_still_reported` hold it,
+and `a_pack_a_fault_had_installed_whole_is_left_alone_when_its_index_goes` holds the first.
 
 The limit this comes with:
 a Git whose temporary names change makes the read count them again,
