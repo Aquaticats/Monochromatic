@@ -64,6 +64,10 @@ One `c3-16-flex` machine at a time,
  each named by the call that made it through `--prefix vq-`
  (three machines in all),
  each destroyed afterwards.
+`vq-` and the machine names beside it are the samples of that day's measurements,
+ not names a later round may type:
+ a two-letter word can be a round's prefix,
+ and a destroy ends every machine of the prefix it reads from the machine's own name.
 `c3-16-flex` was out of stock in the region a create tries first,
  so the calls named `MVM_OVH_REGIONS=GRA11`,
  where the same size was in stock.
