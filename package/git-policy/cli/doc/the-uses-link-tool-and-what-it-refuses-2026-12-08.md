@@ -472,6 +472,34 @@ The brief's own words for this round are the reason:
 this round changes no Rust.
 See "What was not run" for what that leaves unverified.
 
+### The same checks once more, after the last merge of `origin/main`
+
+Every one of them ran again on the tip the round ends at,
+which is the merge of `origin/main` at `c4988cd448`,
+and each answered what it answered before:
+
+- `mise run //package/git-policy/cli:test:unit` over the whole package:
+  exit 0,
+  no `[FAIL]` line,
+  `[writeUsesLinks]` and its fifteen controls named
+  (`keep/step-6-test-unit-whole-package-after-the-last-merge.log`).
+- `mise run //package/git-policy/cli:lint:types`:
+  exit 0 (`keep/step-6-lint-types-after-the-last-merge.log`).
+- `mise run //package/git-policy/cli:lint:oxlint:paths` over the five files:
+  exit 0,
+  `Found 0 warnings and 0 errors.`
+  (`keep/step-6-lint-oxlint-paths-after-the-last-merge.log`).
+- The repository's linter over the five files and this page:
+  exit 0 (`keep/step-6-repository-linter-after-the-last-merge.log`).
+- `mise run //package/git-policy/cli:format:rust -- --check`:
+  exit 0 (`keep/step-6-format-rust-check-after-the-last-merge.log`).
+- The dry run over this crate:
+  exit 0,
+  `totals: entries read: 968, this tool's: 346, writes: 20, refusals: 326, faults: 0`
+  (`keep/step-5-dry-run-over-the-crate-after-the-last-merge.log`),
+  which is the same answer the run after the first merge gave,
+  so the second merge changed none of it.
+
 ## The files this round touched, and the size budget
 
 By `git diff --numstat origin/main...HEAD` over the branch's own commits,
@@ -612,7 +640,11 @@ the round chose three things:
   and there is nothing of this round's for them to compile.
   Nothing of a machine's label,
   address or identifier went into any file,
-  because no machine existed.
+  because no machine existed,
+  and no listing of them was asked for either:
+  the brief forbids this round every call to a provider's own interface,
+  with or without keys,
+  and a round that made no machine has none to match to its prefix or to destroy.
 - The command itself was not run as a program by a control:
   every control calls `writeUsesLinks` and reads the status it
   answers,
@@ -666,7 +698,15 @@ in the order they were made:
 - `28a1a993e3`,
   the four modules;
 - `a338401ac7`,
-  the three states the review found and four more controls.
+  the three states the review found and four more controls;
+- `26b70ffe24`,
+  this page.
+
+Two merges of `origin/main` came after that:
+the first brought the policy folder's split and a fix to the fuzz
+package's planted entries,
+and the second brought a cargo-shadow round's commit and three read-only rounds' reports.
+None of them touched this round's files.
 
 The logs every claim above names stand in the run's scratch folder under `keep/`.
 Scratch under `~/temp` expires a day after its last change,
