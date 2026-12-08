@@ -955,7 +955,7 @@ This run changes this page and nothing else.
 so no `.rs` file,
 no `Cargo.toml` and no `Cargo.lock` differs from the commit the six runs read,
 and the six runs of `5492d9d2f5` stand for this tip.
-`git merge-tree --write-tree origin/main HEAD` exits `0` at `origin/main` `ba6139ee4d`,
+`git merge-tree --write-tree origin/main HEAD` exits `0` at `origin/main` `1f537b3cc8`,
 so the branch merges without a conflict.
 No `main` was merged into the branch in this run,
 and no cargo command and no rented machine was used:
@@ -975,8 +975,9 @@ the listing taken before each machine was destroyed named that one machine of th
 gave its size and the place it stood in,
 and said that the machines of other rounds are not shown.
 The listings themselves stand in the run's `keep/` folder and are not quoted here.
-The scan after this edit exits `0`,
-and its last line reads `branch-scan: nothing of a refusing class`.
+The scan after this edit exits `0` on the pushed tip,
+reading `branch-scan: 1938 added lines, 1 new file name, 225 commit message lines` and
+`branch-scan: nothing of a refusing class`.
 
 ### The four sentences the logs contradicted
 
