@@ -4103,6 +4103,7 @@ landing::service_claim_renewal_running fn DrivenRenewal::renew
 landing::service_claim_renewal_running struct ClaimRenewal
 landing::service_claim_renewal_running struct DrivenRenewal
 service::wait_ceilings const LOOK_AGAIN_AFTER
+landing::service_claim_watch const WATCH_DIRECTORY
 landing::service_claim_watch fn ClaimWatch::a_note_that_may_be_missing
 landing::service_claim_watch fn ClaimWatch::directories
 landing::service_claim_watch fn ClaimWatch::in_memory
@@ -7498,8 +7499,6 @@ service::service_scratch_release_removal fn the_tree_of
 service::service_scratch_trees_of_queued_requests fn is_held
 service::service_scratch_trees_of_queued_requests fn note
 service::service_scratch_trees_of_queued_requests fn release
-service::service_server const WATCH_DIRECTORY
-service::service_server fn is_a_drawn_tree
 service::service_server fn serve
 service::service_server_batch_and_idle_limits const BATCH_COST_KNEE
 service::service_server_batch_and_idle_limits const IDLE_EXIT
@@ -7803,6 +7802,7 @@ shadow::shadow_drawn fn draw
 shadow::shadow_drawn fn drawn_members
 shadow::shadow_drawn fn drawn_root
 shadow::shadow_drawn fn drawn_root_for
+shadow::shadow_drawn fn is_a_drawn_tree
 shadow::shadow_drawn fn sweep_drawn
 shadow::shadow_drawn fn sweep_drawn_of
 shadow::shadow_drawn struct HandedShadow
