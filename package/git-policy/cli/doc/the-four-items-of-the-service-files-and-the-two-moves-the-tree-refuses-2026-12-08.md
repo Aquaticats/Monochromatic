@@ -262,3 +262,11 @@ The branch's second commit restores the two lines of that list which the first c
 Between the two commits the guard `source_guard/nothing_becomes_nameable_from_outside_tests` reads a name with no line,
 and a line that names nothing.
 The second commit closes that seam.
+
+The first commit of the branch did not build,
+and the rented machine said so:
+it left two imports of `notes_of` pointing at each other,
+and the code span ``error[E0603]: function import `notes_of` is private``
+at that file's line 25 closed the first check.
+Commit `b14599ea2e` removes the import,
+and its check log is `rented-check-at-b14599ea2e.log`.
