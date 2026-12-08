@@ -219,7 +219,7 @@ fn both_stops_of_a_child_s_tree_end_the_same_processes_within_the_same_grace() {
             if arm == "the program stop" {
                 stop_push(adopt(leader), grace, LockLedger::none()).await;
             } else {
-                crate::push::child_watch_clock_marks_and_stopping::stop_owned_child(
+                crate::process::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child(
                     adopt(leader),
                     None,
                 )

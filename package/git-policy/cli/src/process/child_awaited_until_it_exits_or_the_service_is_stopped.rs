@@ -13,15 +13,13 @@
 //! ```
 
 use crate::process::child_awaited_through_a_pidfd::OwnedChild;
+use crate::process::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
 use crate::process::stop_of_the_service_noticed_by_its_children::{
     StopArm,
     Unfinished,
     begin_unfinished_work,
 };
-use crate::push::child_watch_clock_marks_and_stopping::{
-    AfterTheStop,
-    stop_owned_child,
-};
+use crate::push::child_watch_clock_marks_and_stopping::AfterTheStop;
 use std::process::ExitStatus;
 use std::sync::Arc;
 

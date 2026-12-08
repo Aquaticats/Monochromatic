@@ -41,6 +41,9 @@ use crate::invocation::forwarding::{
 /// The child,
 /// held here until it is reaped.
 use crate::process::child_awaited_through_a_pidfd::OwnedChild;
+/// The library's own stop of a child this wait owns,
+/// which ends the step's tree and runs the caller's after-stop value once it is gone.
+use crate::process::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
 /// Ending what the step started,
 /// each through a descriptor opened while its number still named it,
 /// and what that came to.
@@ -70,9 +73,6 @@ use crate::process::waiting_for_a_step_the_kernel_holds::{
 /// the program hands it in,
 /// and the library runs it.
 use crate::push::child_watch_clock_marks_and_stopping::AfterTheStop;
-/// The library's own stop of a child this wait owns,
-/// which ends the step's tree and runs the caller's after-stop value once it is gone.
-use crate::push::child_watch_clock_marks_and_stopping::stop_owned_child;
 /// What one look at the step says about the kernel holding it,
 /// the look itself,
 /// the one decision this ceiling shares with the notice's thread,

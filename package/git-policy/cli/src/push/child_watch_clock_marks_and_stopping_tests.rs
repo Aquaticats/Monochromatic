@@ -22,7 +22,11 @@
 //! ```
 
 use super::*;
-use crate::process::child_awaited_through_a_pidfd::adopt;
+use crate::process::child_awaited_through_a_pidfd::{
+    OwnedChild,
+    adopt,
+};
+use crate::process::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
 use std::process::{
     Child,
     Command,
