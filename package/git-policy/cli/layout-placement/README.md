@@ -76,6 +76,73 @@ and the crate names of the placement data that fold into the program.
 A file placed under a folded name moves to the folder its row names,
 and that name is then a folder of the program.
 
+## The group of each target folder
+
+`the-group-of-each-target-folder.json` names,
+for every target folder the planning data's rows give,
+the folder it stands under after the move,
+so the mover puts the folder there in one step
+rather than sweeping the crate flat and regrouping it later.
+The file is a decision of the coordinating session,
+written under the owner's "One level of groups",
+with the owner's veto open,
+and it moves no file itself.
+It is read against the same planning data as the rows above:
+`after_the_reformat` gives the target folders and the uses between them,
+and `after_adopted_crates.program_groups` gives the group map of 2026-11-07.
+
+`target_folders` holds one row for each target folder,
+keyed `crate/folder` as the rows of the planning data write it.
+A row is an object of four strings:
+`crate` and `folder` as the rows give them,
+`stands_under`, the name of the shelf the folder stands under,
+and `why`, one sentence saying why the folder stands there.
+
+`shelves` holds every shelf, keyed by its own name.
+A shelf is an object of three members:
+`kind`, either `group` or `entry`;
+`purpose`, one sentence saying what the shelf is for;
+and `children`, the folders it holds.
+A `group` holds two or more child folders and a top doc of its own;
+an `entry` holds exactly one folder, whose name is the shelf's own name,
+and needs no group folder, so the folder sits directly in `src/`.
+
+`libraries` holds one object for each of the nine crate names the planning data places,
+keyed by its crate name,
+with `spelled_as` giving the name as a Rust folder:
+a crate name with hyphens is no folder name of a Rust module tree,
+so `linux-file-and-disk-calls` is the folder `linux_file_and_disk_calls`.
+`stands` says whether the crate is `lifted` later or `folded into the program`,
+and `holds_target_folders` says whether the planning data places a folder under it today.
+
+### How a path after the move is read
+
+- A folder of a group: `src/<the shelf's name>/<the folder's name>/`.
+- An entry of one folder: `src/<the folder's name>/`.
+- A folder of a library not yet lifted: `src/<the library's spelled folder>/<the folder's name>/`,
+  so the lift of that library moves one folder.
+- A file: `src/<that path>/<the file's name>.rs`, with the file name the rows give it.
+- `uses/` links: a child folder links the exact folder it uses,
+in its own group or in another one,
+and a group's own `uses/` folder summarizes the entries its children use.
+
+Every target folder of the planning data has a row,
+and the package's check refuses the file when one has none,
+when a row or a child names a folder the data does not hold,
+when a group holds one folder only,
+or when a name is no Rust module name.
+The check is `bin/the-group-of-each-target-folder.ts`,
+and its cases are in `bin/the-group-of-each-target-folder.unit.test.ts`,
+whose four planted faults show each refusal by name:
+`mise run //package/git-policy/cli:test:unit --`
+followed by `package/git-policy/cli/bin/the-group-of-each-target-folder.unit.test.ts`.
+
+The uses between the shelves this file makes,
+the shelves that use each other,
+and the uses that would have to go before the shelves stand in one order
+are measured in
+`package/git-policy/cli/doc/the-shelves-of-the-target-folders-and-the-uses-between-them-measured-2026-12-08.md`.
+
 ## What reads these files
 
 The tool that moves the files reads the planning data,

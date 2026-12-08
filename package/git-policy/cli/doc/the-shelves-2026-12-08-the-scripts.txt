@@ -1,0 +1,150 @@
+# The two counts the measured page starts from, and the scripts that made them.
+# Each runs from the worktree root; node strips the types, so no build comes before it:
+#   node package/git-policy/cli/doc/the-scripts-below.ts
+# They are kept as text because they are evidence and not code of the package: nothing imports them and
+# no check of the package runs them.
+
+#region The target folders of the placement data, the three ways the rows give them
+
+#!/usr/bin/env node
+// Reads the placement data and prints the target folders three ways:
+// from `placements`, from `folder_placement` and from `new_target_folders`,
+// then the differences between the three lists.
+// Command (from the worktree root):
+//   env --unset=OVH_ENDPOINT --unset=OVH_APPLICATION_KEY --unset=OVH_APPLICATION_SECRET \
+//     --unset=OVH_CONSUMER_KEY --unset=MVM_OVH_PROJECT_ID \
+//     node --input-type=module-typescript \
+//     /home/user/temp/agent/git-policy-cli-every-target-folder-of-the-placement-data-has-the-group-it-stands-under-scratch/keep/target-folders-of-the-placement-data.ts
+import { readFileSync } from 'node:fs';
+
+const DATA = 'doc/planning/cli-git-source-layout-groups.json';
+const data = JSON.parse(readFileSync(DATA, 'utf8')) as Record<string, any>;
+const rescan = data['after_the_reformat'];
+
+const placements: Record<string, [string, string, string]> = rescan['placements'];
+const folderPlacement: Record<string, { target: string; files: number }[]> = rescan['folder_placement'];
+const newTargetFolders: Record<string, string> = rescan['new_target_folders'];
+const targetFolderUses: Record<string, string[]> = rescan['target_folder_uses'];
+
+const fromPlacements = new Set<string>();
+const rootOfCrate = new Set<string>();
+for (const [, [crate, folder]] of Object.entries(placements)) {
+  if (folder === '') rootOfCrate.add(crate);
+  else fromPlacements.add(`${crate}/${folder}`);
+}
+
+const fromFolderPlacement = new Set<string>();
+for (const rows of Object.values(folderPlacement)) {
+  for (const row of rows) fromFolderPlacement.add(row.target);
+}
+
+const fromNewTargetFolders = new Set(Object.keys(newTargetFolders));
+
+const fromUses = new Set<string>();
+for (const [key, values] of Object.entries(targetFolderUses)) {
+  fromUses.add(key);
+  for (const value of values) fromUses.add(value);
+}
+
+const sortAll = (set: Set<string>): string[] => [...set].sort();
+
+const diff = (left: Set<string>, right: Set<string>): string[] =>
+  sortAll(left).filter((one) => !right.has(one));
+
+const union = new Set<string>([...fromPlacements, ...fromFolderPlacement, ...fromNewTargetFolders]);
+
+const print = (title: string, lines: string[]): void => {
+  console.log(`\n## ${title} (${lines.length})`);
+  for (const line of lines) console.log(line);
+};
+
+console.log(`placements: ${Object.keys(placements).length}`);
+console.log(`target folders from placements: ${fromPlacements.size}`);
+console.log(`crates whose root holds a file: ${[...rootOfCrate].sort().join(', ') || 'none'}`);
+console.log(`target folders from folder_placement: ${fromFolderPlacement.size}`);
+console.log(`target folders from new_target_folders: ${fromNewTargetFolders.size}`);
+console.log(`target folders the union holds: ${union.size}`);
+console.log(`keys and values of target_folder_uses: ${fromUses.size}`);
+console.log(`program target folders in the union: ${[...union].filter((one) => one.startsWith('cli/')).length}`);
+console.log(`library target folders in the union: ${[...union].filter((one) => !one.startsWith('cli/')).length}`);
+
+print('in placements and in no other list', diff(fromPlacements, new Set([...fromFolderPlacement, ...fromNewTargetFolders])));
+print('in folder_placement and in no other list', diff(fromFolderPlacement, new Set([...fromPlacements, ...fromNewTargetFolders])));
+print('in new_target_folders and in no other list', diff(fromNewTargetFolders, new Set([...fromPlacements, ...fromFolderPlacement])));
+print('in new_target_folders and in the union of the two row sources', diff(fromNewTargetFolders, new Set([...fromPlacements, ...fromFolderPlacement])));
+print('in the union of the two row sources and in new_target_folders', diff(new Set([...fromPlacements, ...fromFolderPlacement]), fromNewTargetFolders));
+print('in target_folder_uses and in no row source', diff(fromUses, union));
+print('in a row source and in no target_folder_uses line', diff(union, fromUses));
+
+console.log('\n## every target folder, sorted, with the sources that name it');
+for (const folder of sortAll(union)) {
+  const sources: string[] = [];
+  if (fromPlacements.has(folder)) sources.push('placements');
+  if (fromFolderPlacement.has(folder)) sources.push('folder_placement');
+  if (fromNewTargetFolders.has(folder)) sources.push('new_target_folders');
+  if (fromUses.has(folder)) sources.push('target_folder_uses');
+  const crate = folder.split('/')[0];
+  const leaf = folder.split('/').slice(1).join('/');
+  console.log([folder, crate, leaf, sources.join('+')].join('\t'));
+}
+
+#endregion
+The target folders of the placement data, the three ways the rows give them
+
+
+#region The folders the group map of 2026-11-07 names, against today's
+
+#!/usr/bin/env node
+// Prints, for every program target folder of the placement data, whether the
+// group map of 2026-11-07 names it and under which group; and for every folder
+// the map names, whether the placement data still holds it.
+// Command (from the worktree root):
+//   env --unset=OVH_ENDPOINT --unset=OVH_APPLICATION_KEY --unset=OVH_APPLICATION_SECRET \
+//     --unset=OVH_CONSUMER_KEY --unset=MVM_OVH_PROJECT_ID \
+//     node /home/user/temp/agent/git-policy-cli-every-target-folder-of-the-placement-data-has-the-group-it-stands-under-scratch/keep/map-of-2026-11-07-against-todays-folders.ts
+import { readFileSync } from 'node:fs';
+
+const data = JSON.parse(readFileSync('doc/planning/cli-git-source-layout-groups.json', 'utf8')) as Record<string, any>;
+const placements: Record<string, [string, string, string]> = data['after_the_reformat']['placements'];
+const groups: Record<string, string[]> = data['after_adopted_crates']['program_groups']['groups'];
+
+const today = new Set<string>();
+for (const [, [crate, folder]] of Object.entries(placements)) {
+  if (crate === 'cli' && folder !== '') today.add(folder);
+}
+
+// A group whose child list holds one folder is a one-folder entry, and the
+// folder's name is that entry's name.
+const groupOf = new Map<string, string>();
+const kindOf = new Map<string, 'group' | 'entry'>();
+for (const [entry, children] of Object.entries(groups)) {
+  for (const child of children) groupOf.set(child, entry);
+  kindOf.set(entry, children.length === 1 && children[0] === entry ? 'entry' : children.length === 1 ? 'entry' : 'group');
+}
+
+const named = [...today].filter((one) => groupOf.has(one)).sort();
+const notNamed = [...today].filter((one) => !groupOf.has(one)).sort();
+const mapFolders = new Set<string>();
+for (const children of Object.values(groups)) for (const child of children) mapFolders.add(child);
+const gone = [...mapFolders].filter((one) => !today.has(one)).sort();
+
+console.log(`program target folders of the placement data: ${today.size}`);
+console.log(`program folders the map of 2026-11-07 names: ${named.length}`);
+console.log(`program folders the map does not name: ${notNamed.length}`);
+console.log(`folders the map names: ${mapFolders.size}`);
+console.log(`folders the map names that the placement data no longer holds: ${gone.length}`);
+
+console.log('\n## program folders the map does not name');
+for (const one of notNamed) console.log(one);
+
+console.log('\n## folders the map names that the placement data no longer holds');
+for (const one of gone) console.log(one, '\tin', groupOf.get(one));
+
+console.log('\n## every program target folder, with the group the map gives it');
+for (const one of [...today].sort()) {
+  const group = groupOf.get(one);
+  console.log([one, group ?? '-', group === undefined ? '-' : kindOf.get(group) ?? '?'].join('\t'));
+}
+
+#endregion
+The folders the group map of 2026-11-07 names, against today's

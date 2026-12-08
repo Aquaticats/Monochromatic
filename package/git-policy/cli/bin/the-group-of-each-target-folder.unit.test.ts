@@ -1,0 +1,350 @@
+/**
+ The record of the shelf each target folder stands under, checked against the placement data it is written for.
+
+ One case reads this checkout's record and the plan's data, and four cases read a fixture of this test's own with one
+ fault planted in a copy of the record: a target folder the record has no row for, a row naming a folder the data does
+ not hold, a group holding one folder only, and a name that is no Rust module name. `AGENTS.md` rule `THR` keeps the
+ fixtures out of the real files, and rule `GFP` asks for a guard shown red: a run of this file with
+ `THE_GROUP_OF_EACH_TARGET_FOLDER_PLANTED` naming one of the four faults plants it in the record the first case reads,
+ so that case fails by the fault's own name.
+ */
+import {
+  mkdir,
+  mkdtempDisposable,
+  writeFile,
+} from 'node:fs/promises';
+import { homedir, } from 'node:os';
+import {
+  dirname,
+  join,
+} from 'node:path';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  THE_GROUP_FILE,
+  THE_LIFTED_LIBRARIES,
+  THE_PLACEMENT_DATA,
+  TheGroupOfEachTargetFolderError,
+  checkTheGroupOfThePlacementData,
+  findingsOfTheGroup,
+  readTheGroupOfEachTargetFolder,
+} from './the-group-of-each-target-folder.ts';
+
+/**
+ The repository root this file stands in, five folders below the file itself.
+ */
+const REPOSITORY_ROOT = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+);
+
+/**
+ Where a scratch folder may be made, which every agent run on this machine keeps to (`AGENTS.md` rule `ATH`).
+ */
+const SCRATCH_PARENT = join(
+  homedir(),
+  'temp',
+  'agent',
+);
+
+/**
+ The four faults a run of this file may plant, each with the words the record must be refused with.
+
+ The first case reads the planted record instead of this checkout's when the environment names one of these, which is how
+ each refusal is shown red in a kept log rather than asserted in a green case alone.
+ */
+const PLANTED_FAULTS: ReadonlyMap<string, string> = new Map([
+  ['a target folder with no row', 'has no row'],
+  ['a row for a folder the data does not hold', 'names a target folder the placement data does not hold'],
+  ['a group holding one folder only', 'holds one folder only'],
+  ['a name that is no Rust module name', 'is no Rust module name'],
+],);
+
+/**
+ The environment name that plants one of the four faults in the record the first case reads.
+ */
+const PLANTED_FAULT_VARIABLE = 'THE_GROUP_OF_EACH_TARGET_FOLDER_PLANTED';
+
+/**
+ The record one fixture starts from: two shelves, one group of two folders and one entry of one folder, and a row for
+ each of the three target folders the fixture's placement data names.
+ */
+const FIXTURE_RECORD = {
+  shelves: {
+    a_group_of_two_folders: {
+      kind: 'group',
+      purpose: 'Two fixture folders that do one job, and the folder a folded crate joins.',
+      children: ['the_first_folder', 'the_folded_folder', 'the_second_folder',],
+    },
+    the_entry_folder: {
+      kind: 'entry',
+      purpose: 'One fixture folder that does a job of its own.',
+      children: ['the_entry_folder',],
+    },
+  },
+  libraries: {
+    'a-fixture-library': {
+      spelled_as: 'a_fixture_library',
+      stands: 'lifted',
+      holds_target_folders: true,
+      why: 'The fixture lifts this library later and its one folder stands under its name until then.',
+    },
+    'a-folded-fixture': {
+      spelled_as: 'a_folded_fixture',
+      stands: 'folded into the program',
+      holds_target_folders: true,
+      why: 'The fixture folds this crate into the program and its one folder joins a shelf of the program.',
+    },
+  },
+  target_folders: {
+    'cli/the_first_folder': {
+      crate: 'cli',
+      folder: 'the_first_folder',
+      stands_under: 'a_group_of_two_folders',
+      why: 'The fixture places this folder in the group.',
+    },
+    'cli/the_second_folder': {
+      crate: 'cli',
+      folder: 'the_second_folder',
+      stands_under: 'a_group_of_two_folders',
+      why: 'The fixture places this folder in the group.',
+    },
+    'cli/the_entry_folder': {
+      crate: 'cli',
+      folder: 'the_entry_folder',
+      stands_under: 'the_entry_folder',
+      why: 'The fixture places this folder as an entry of one folder.',
+    },
+    'a-fixture-library/the_lifted_folder': {
+      crate: 'a-fixture-library',
+      folder: 'the_lifted_folder',
+      stands_under: 'a_fixture_library',
+      why: 'The fixture places this folder under the library it is lifted into.',
+    },
+    'a-folded-fixture/the_folded_folder': {
+      crate: 'a-folded-fixture',
+      folder: 'the_folded_folder',
+      stands_under: 'a_group_of_two_folders',
+      why: 'The fixture places this folded crate\'s folder in a shelf of the program, because a folded crate is no folder of its own.',
+    },
+  },
+};
+
+/**
+ The placement data one fixture writes, which names every target folder the fixture's record holds.
+ */
+const FIXTURE_DATA = {
+  after_the_reformat: {
+    placements: {
+      the_first_module: ['cli', 'the_first_folder', 'the_first_module',],
+      the_second_module: ['cli', 'the_second_folder', 'the_second_module',],
+      the_entry_module: ['cli', 'the_entry_folder', 'the_entry_module',],
+      the_lifted_module: ['a-fixture-library', 'the_lifted_folder', 'the_lifted_module',],
+      the_folded_module: ['a-folded-fixture', 'the_folded_folder', 'the_folded_module',],
+    },
+    folder_placement: {},
+    new_target_folders: {},
+  },
+};
+
+/**
+ The lifts file one fixture writes.
+ */
+const FIXTURE_LIFTS = {
+  'lifted, in the order of the lifts': ['a-fixture-library',],
+  'folded into the program': ['a-folded-fixture',],
+};
+
+/**
+ One fixture tree holding a placement data file, a lifts file and a record.
+
+ @param record - the record to write, which a case plants its fault in
+
+ @returns the fixture's root and its one disposable folder
+
+ @example
+ ```ts
+ const fixture = await makeFixture({ record: FIXTURE_RECORD });
+ ```
+ */
+async function makeFixture({ record, }: {
+  readonly record: unknown;
+},): Promise<{ readonly root: string; }> {
+  const folder = await mkdtempDisposable(join(
+    SCRATCH_PARENT,
+    'the-group-of-each-target-folder-',
+  ),);
+  for (const path of [THE_GROUP_FILE, THE_LIFTED_LIBRARIES, THE_PLACEMENT_DATA,]) {
+    await mkdir(
+      join(
+        folder.path,
+        dirname(path,),
+      ),
+      { recursive: true, },
+    );
+  }
+  await writeFile(
+    join(
+      folder.path,
+      THE_GROUP_FILE,
+    ),
+    `${JSON.stringify(record, null, 2,)}\n`,
+  );
+  await writeFile(
+    join(
+      folder.path,
+      THE_LIFTED_LIBRARIES,
+    ),
+    `${JSON.stringify(FIXTURE_LIFTS, null, 2,)}\n`,
+  );
+  await writeFile(
+    join(
+      folder.path,
+      THE_PLACEMENT_DATA,
+    ),
+    `${JSON.stringify(FIXTURE_DATA, null, 2,)}\n`,
+  );
+  return { root: folder.path, };
+}
+
+/**
+ A copy of the record with one fault planted in it.
+
+ @param fault - the fault's name, one of the four this file plants
+
+ @returns the record to write into a fixture
+
+ @throws Error when the name is no fault this file plants
+
+ @example
+ ```ts
+ const planted = plantedRecord({ fault: 'a group holding one folder only' });
+ ```
+ */
+function plantedRecord({ fault, }: { readonly fault: string; },): Record<string, unknown> {
+  /**
+   The record as this file writes one, which each fault then changes in one place.
+   */
+  const record = JSON.parse(JSON.stringify(FIXTURE_RECORD,),) as Record<string, any>;
+  if (fault === 'a target folder with no row') {
+    delete record.target_folders['cli/the_second_folder'];
+    return record;
+  }
+  if (fault === 'a row for a folder the data does not hold') {
+    record.target_folders['cli/a_folder_the_data_does_not_hold'] = {
+      crate: 'cli',
+      folder: 'a_folder_the_data_does_not_hold',
+      stands_under: 'a_group_of_two_folders',
+      why: 'The fixture names a folder its placement data does not hold.',
+    };
+    return record;
+  }
+  if (fault === 'a group holding one folder only') {
+    record.shelves.a_group_of_two_folders.children = ['the_first_folder',];
+    delete record.target_folders['cli/the_second_folder'];
+    delete record.target_folders['a-folded-fixture/the_folded_folder'];
+    return record;
+  }
+  if (fault === 'a name that is no Rust module name') {
+    /**
+     The row whose folder the fault renames, which moves to the key of the hyphenated name.
+     */
+    const renamed = record.target_folders['cli/the_second_folder'];
+    renamed.folder = 'the-second-folder';
+    record.target_folders['cli/the-second-folder'] = renamed;
+    delete record.target_folders['cli/the_second_folder'];
+    record.shelves.a_group_of_two_folders.children = ['the_first_folder', 'the-second-folder', 'the_folded_folder',];
+    return record;
+  }
+  throw new Error(`this file plants no fault named ${fault}`,);
+}
+
+/**
+ The record the first case reads: this checkout's, or the one a planted fault changed.
+
+ @returns the repository root the record is read from
+
+ @example
+ ```ts
+ const root = await rootOfTheFirstCase();
+ ```
+ */
+async function rootOfTheFirstCase(): Promise<string> {
+  const fault = process.env[PLANTED_FAULT_VARIABLE];
+  if (fault === undefined)
+    return REPOSITORY_ROOT;
+  const fixture = await makeFixture({ record: plantedRecord({ fault, },), },);
+  return fixture.root;
+}
+
+await describe({
+  name: '',
+  children: [
+    //region The record this checkout holds
+
+    it({
+      name: 'holds every target folder of the placement data, and names no fault',
+      fn: async () => {
+        const root = await rootOfTheFirstCase();
+        const read = await readTheGroupOfEachTargetFolder({ root, },);
+        expect(read.placement.targets.size,).toBeGreaterThan(0,);
+        const findings = findingsOfTheGroup(read,);
+        checkTheGroupOfThePlacementData(read,);
+        expect(findings,).toHaveLength(0,);
+      },
+    },),
+
+    //endregion The record this checkout holds
+
+    //region The four faults a record can hold
+
+    ...[...PLANTED_FAULTS,].map(function onePlantedFault([fault, words,]) {
+      return it({
+        name: `refuses ${fault}`,
+        fn: async () => {
+          const fixture = await makeFixture({ record: plantedRecord({ fault, },), },);
+          const read = await readTheGroupOfEachTargetFolder({ root: fixture.root, },);
+          let caught: unknown;
+          try {
+            checkTheGroupOfThePlacementData(read,);
+          }
+          catch (error) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(TheGroupOfEachTargetFolderError,);
+          expect((caught as Error).message,).toContain(words,);
+        },
+      },);
+    },),
+
+    it({
+      name: 'names the folder a group of one leaves out',
+      fn: async () => {
+        const fixture = await makeFixture({ record: plantedRecord({ fault: 'a target folder with no row', },), },);
+        const read = await readTheGroupOfEachTargetFolder({ root: fixture.root, },);
+        expect(findingsOfTheGroup(read,),).toContain(
+          'the target folder cli/the_second_folder has no row',
+        );
+      },
+    },),
+
+    it({
+      name: 'reads an untouched fixture as whole',
+      fn: async () => {
+        const fixture = await makeFixture({ record: FIXTURE_RECORD, },);
+        const read = await readTheGroupOfEachTargetFolder({ root: fixture.root, },);
+        expect(findingsOfTheGroup(read,),).toEqual([]);
+      },
+    },),
+
+    //endregion The four faults a record can hold
+  ],
+},);
