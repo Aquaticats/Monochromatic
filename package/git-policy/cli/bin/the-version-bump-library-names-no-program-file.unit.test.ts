@@ -4,7 +4,8 @@
  read the program's policy types stand in the program's folder for the version-bump check.
 
  The reading is the split command's own, not a second one: `placementDataOf`, `placementsIn` and `placementTreeOf` place
- each file, `cratePathsIn` reads every `crate::` path a file writes, `moduleNamedBy` names the module a path reaches, and
+ each file, `pathsIn` reads every `crate::`, `super::` and `self::` path a file writes (each entry of a brace list a path
+ of its own), `moduleNamedByAPath` names the module a path reaches from the module the file stands inside, and
  `isTheProgram` says whether that module's crate is the program or one of the crate names the plan folds into it. So this
  file cannot disagree with `mise run //package/git-policy/cli:split:left` about what a use is.
 
@@ -30,11 +31,16 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  cratePath,
-  cratePathsIn,
   isTheProgram,
-  moduleNamedBy,
+  moduleNamedByAPath,
 } from './the-crate-split-rounds-left-library-uses.ts';
+import {
+  type PathInText,
+  pathText,
+  pathsIn,
+} from './the-crate-split-rounds-left-paths-in-a-text.ts';
+import { CHAIN_SEPARATOR, } from './the-crate-split-rounds-left-path-characters.ts';
+import { nameInTree, } from './the-crate-split-rounds-left-lines.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
 import {
   type Placements,
@@ -43,6 +49,7 @@ import {
 } from './the-crate-split-rounds-left-placements.ts';
 import {
   isPlacedByItsOwnRow,
+  moduleChainOf,
   moduleOf,
 } from './the-crate-split-rounds-left-source-paths.ts';
 import {
@@ -110,10 +117,11 @@ interface LibraryReading {
 }
 
 /**
- Every file the placement data places in one library, and every `crate::` path of theirs that names the program.
+ Every file the placement data places in one library, and every path of theirs that names the program.
 
- The module-to-crate map is the split command's: every file placed by a row of its own gives its module the row's crate,
- so a path is answered by the crate that defines the module it reaches and never by a folder the file stands in.
+ A path's module is the split command's answer: a `crate::` path is read from the crate root, a `super::` or `self::` path
+ from the module the file stands inside, and each entry of a brace list is a path of its own. So a use is answered by the
+ crate that defines the module it reaches and never by the folder the file stands in.
 
  @param root - repository root to read
 
@@ -138,7 +146,7 @@ async function programPathsOfALibrary({
    */
   const sources = await readCrateSources({ root, },);
   /**
-   The plan's placement data, and the placing of one file it answers.
+   The plan's placement data.
    */
   const data = await placementDataOf({ root, },);
   /**
@@ -146,60 +154,91 @@ async function programPathsOfALibrary({
    */
   const sourceRoot: string = sourceRootOf({ root, },);
   /**
-   The placing of every file, in the order the placement guide gives.
+   The tree's two facts about the crate, which the module a `super::` path is read from comes from.
    */
-  const placements: Placements = placementsIn(data, placementTreeOf({
+  const tree = placementTreeOf({
     sources,
     sourceRoot,
-  },),);
+  },);
   /**
-   The crate the plan places each module in, keyed by the module's own name.
+   The placing of every file, in the order the placement guide gives.
    */
-  const moduleCrates = new Map<string, string>();
+  const placements: Placements = placementsIn(data, tree,);
   /**
-   The files the plan places in the library.
+   Each module the plan places, by the run of names the file that declares it stands inside, with the crate it is placed in.
    */
-  const libraryFiles: { under: string; absolute: string }[] = [];
+  const moduleChains = new Map<string, string>();
+  /**
+   Each module the plan places, by its own name, with the run of names it stands inside.
+   */
+  const chainsByName = new Map<string, readonly string[]>();
+  /**
+   Every module the tree holds, placed or not, by the same run of names.
+   */
+  const treeChains = new Set<string>();
+  /**
+   The files the plan places in the library, with the run of names each stands inside.
+   */
+  const libraryFiles: { under: string; absolute: string; ownChain: readonly string[] }[] = [];
   for (const file of sources.sources) {
     /**
      The file's path under the crate's `src` folder, as a row keys it.
      */
-    const under = file.startsWith(`${sourceRoot}/`,) ? file.slice(sourceRoot.length + 1,) : file;
+    const under = nameInTree({
+      root: sourceRoot,
+      path: file,
+    },);
+    /**
+     The modules this file stands inside, its own last.
+     */
+    const chain = moduleChainOf({
+      pathUnderSource: under,
+      subjects: tree.subjects,
+    },);
+    treeChains.add(chain.join(CHAIN_SEPARATOR,),);
     const { row, } = placements.rowOf(under,);
     if (row === undefined)
       continue;
-    if (
-      isPlacedByItsOwnRow({ pathUnderSource: under, },)
-      && !moduleCrates.has(moduleOf({ pathUnderSource: under, },),)
-    ) {
-      moduleCrates.set(moduleOf({ pathUnderSource: under, },), row.crate,);
-    }
     if (row.crate === library)
-      libraryFiles.push({ under, absolute: file, },);
+      libraryFiles.push({
+        under,
+        absolute: file,
+        ownChain: chain,
+      },);
+    if (!isPlacedByItsOwnRow({ pathUnderSource: under, },))
+      continue;
+    moduleChains.set(
+      chain.join(CHAIN_SEPARATOR,),
+      row.crate,
+    );
+    if (!chainsByName.has(moduleOf({ pathUnderSource: under, },),)) {
+      chainsByName.set(
+        moduleOf({ pathUnderSource: under, },),
+        chain,
+      );
+    }
   }
   /**
    The paths that name the program.
    */
   const programPaths: ProgramPath[] = [];
   for (const file of libraryFiles) {
-    for (const segments of cratePathsIn({ text: sources.texts.get(file.absolute,) ?? '', },)) {
-      const { module, } = moduleNamedBy({
-        segments,
-        moduleCrates,
-      },);
-      /**
-       The crate that defines the module the path reaches, absent when nothing places it.
-       */
-      const crate = module === undefined ? undefined : moduleCrates.get(module,);
-      if (crate === undefined)
-        continue;
-      if (isTheProgram({
-        crate,
+    /**
+     The text this file writes.
+     */
+    const text = sources.texts.get(file.absolute,) ?? '';
+    for (const path of pathsIn({ text, },)) {
+      if (namesTheProgram({
+        path,
+        ownChain: file.ownChain,
+        chainsByName,
+        moduleChains,
+        treeChains,
         folded: data.folded,
       },)) {
         programPaths.push({
           file: file.under,
-          path: cratePath({ segments, },),
+          path: pathText({ path, },),
         },);
       }
     }
@@ -208,6 +247,64 @@ async function programPathsOfALibrary({
     libraryFiles: libraryFiles.length,
     programPaths,
   };
+}
+
+/**
+ Whether one path a library's file writes names a module the plan places in the program.
+
+ @param path - the path as the reading of the file's text gives it
+
+ @param ownChain - the modules the file that holds the path stands inside, its own last
+
+ @param chainsByName - each module the plan places, by its own name
+
+ @param moduleChains - each module the plan places, by the run of names the file that declares it stands inside
+
+ @param treeChains - every module the tree holds, by the same run of names
+
+ @param folded - the crate names the plan folds into the program
+
+ @returns true when the module the path names is placed in the program
+
+ @example
+ ```ts
+ const names = namesTheProgram({ path, ownChain, chainsByName, moduleChains, treeChains, folded: [] });
+ ```
+ */
+function namesTheProgram({
+  path,
+  ownChain,
+  chainsByName,
+  moduleChains,
+  treeChains,
+  folded,
+}: {
+  readonly path: PathInText;
+  readonly ownChain: readonly string[];
+  readonly chainsByName: ReadonlyMap<string, readonly string[]>;
+  readonly moduleChains: ReadonlyMap<string, string>;
+  readonly treeChains: ReadonlySet<string>;
+  readonly folded: readonly string[];
+},): boolean {
+  const { chain, } = moduleNamedByAPath({
+    path,
+    ownChain,
+    chainsByName,
+    moduleChains,
+    treeChains,
+  },);
+  if (chain === undefined)
+    return false;
+  /**
+   The crate that module's file is placed in, absent when nothing places it.
+   */
+  const crate = moduleChains.get(chain.join(CHAIN_SEPARATOR,),);
+  if (crate === undefined)
+    return false;
+  return isTheProgram({
+    crate,
+    folded,
+  },);
 }
 
 /**
