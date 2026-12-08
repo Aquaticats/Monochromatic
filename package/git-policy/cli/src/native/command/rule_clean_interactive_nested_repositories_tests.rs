@@ -29,7 +29,7 @@ use crate::command::command_test_support::{
     os_arguments,
     remove,
 };
-use crate::policy::policy_test_support::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
     ScriptedFacts,
     linked_worktree,
     scripted_facts,

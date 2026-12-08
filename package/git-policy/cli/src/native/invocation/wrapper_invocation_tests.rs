@@ -36,7 +36,7 @@ use crate::invocation::wrapper_controls::{
     Controls,
     no_controls,
 };
-use crate::policy::policy_registry::PolicyId;
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::PolicyId;
 use std::ffi::OsString;
 
 /// Strip one invocation written as text.

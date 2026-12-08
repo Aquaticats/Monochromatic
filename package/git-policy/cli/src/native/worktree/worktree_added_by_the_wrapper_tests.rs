@@ -188,7 +188,7 @@ fn the_registration_is_read_from_a_pointer_that_ends_in_a_space() {
     std::fs::rename(administration.as_path(), spaced.as_path())
         .expect("the administrative directory is renamed");
     let mut pointer: Vec<u8> = Vec::from(b"gitdir: ".as_slice());
-    pointer.extend_from_slice(crate::policy::path_bytes::path_bytes_of(spaced.as_path()));
+    pointer.extend_from_slice(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(spaced.as_path()));
     pointer.push(b'\n');
     std::fs::write(added.worktree.join(".git"), pointer).expect("pointer file");
     record(added.common.as_path(), added.worktree.as_path())

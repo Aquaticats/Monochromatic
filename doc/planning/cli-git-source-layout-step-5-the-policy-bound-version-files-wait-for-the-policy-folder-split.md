@@ -228,6 +228,9 @@ and one loop while one folder holds both.
 
 Three ways,
 none of them this round's.
+The split this page ranks first was measured on 2026-12-07 and did not land either:
+[`cli-git-source-layout-step-7-the-policy-folder-split-grows-the-allow-list.md`](cli-git-source-layout-step-7-the-policy-folder-split-grows-the-allow-list.md)
+holds that measurement.
 
 Reordering the move order.
 Pros:

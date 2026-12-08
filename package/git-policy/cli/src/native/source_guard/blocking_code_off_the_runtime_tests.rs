@@ -843,8 +843,8 @@ fn a_file_with_braces_in_its_literals_still_splits_into_functions() {
     let root = source_root();
     let files: [&str; 4] = [
         "command/branch_delete_audit.rs",
-        "policy/diagnostics.rs",
-        "policy/policy_events.rs",
+        "running_every_check_in_order/running_policies_and_settling_their_corrections/messages_as_json_lines.rs",
+        "running_every_check_in_order/running_policies_and_settling_their_corrections/events_of_a_policy_pass.rs",
         "repo_read/repo_read_refs.rs",
     ];
     for file in files {
