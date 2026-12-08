@@ -18,6 +18,20 @@ use crate::merge::merge_isolation_carry_place_judgement::JudgedFile;
 use crate::merge::merge_isolation_carry_write_forms::FileWrite;
 use crate::merge::merge_isolation_changes::file_identity;
 use crate::merge::merge_isolation_take_aside_names::ASIDE_PREFIX;
+/// What:
+///  `wait_within` waits for a child this control started itself,
+///  for no longer than the ceiling it is given,
+///  and at that ceiling kills the child and answers an error naming what was left running.
+/// Why:
+///  A control that waited on a child with no ceiling held the whole suite when the child never ended
+///  (issue 6436),
+///  and the ceiling this helper is given is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -49,6 +63,21 @@ const A_MERGES_ID: &str = "20202020-0000-4000-8000-000000000020";
 
 /// The file's mode.
 const MODE: &str = "100644";
+
+/// What:
+///  How long a control waits for a child of its own that it has just signalled.
+/// Why:
+///  A child that has been signalled ends at once on this machine,
+///  and the crate's own window for reaping a `SIGKILL`ed child is five seconds
+///  (`REAPING`,
+///  `testing/fixture_git_query_bounds.rs`),
+///  so this ceiling is six of those windows and only stops a hang.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CEILING_OF_A_CONTROLS_WAIT = seconds(30);
+/// ```
+const THE_CEILING_OF_A_CONTROLS_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// The private names a take of `location` left in its directory.
 ///
@@ -182,8 +211,9 @@ fn a_file_a_process_holds_open_is_kept_when_a_carry_replaces_it() {
         MERGED.as_bytes(),
         "the merge's entry is at the path"
     );
+    // What: the killed holder is reaped under this control's own ceiling, so a child the kernel delays cannot hold the run.
     holding.kill().expect("the holder ends");
-    holding.wait().expect("reaped");
+    wait_within(holding, THE_CEILING_OF_A_CONTROLS_WAIT).expect("reaped");
     remove(root.as_path());
 }
 
@@ -279,6 +309,6 @@ fn a_file_a_process_holds_open_is_kept_when_a_carry_deletes_it() {
         "the bytes written through the descriptor are still readable"
     );
     holding.kill().expect("the holder ends");
-    holding.wait().expect("reaped");
+    wait_within(holding, THE_CEILING_OF_A_CONTROLS_WAIT).expect("reaped");
     remove(root.as_path());
 }

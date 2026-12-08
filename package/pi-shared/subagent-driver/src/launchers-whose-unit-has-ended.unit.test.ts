@@ -14,6 +14,7 @@ import {
   mkdir,
   mkdtemp,
   rm,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { delimiter, dirname, join, } from 'node:path';
@@ -27,6 +28,9 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   LAUNCHER_ENTRY_NAMES,
   LAUNCHER_MINIMUM_AGE_SECONDS,
+  NO_RUN_RECORD,
+  RUN_ENDED_GRACE_SECONDS,
+  SUMMARY_FILE_NAME,
   type LauncherProcess,
   STOP_SIGNAL,
   type ProcessUnderARun,
@@ -422,6 +426,81 @@ await describe({
             expect(past[0]?.unitState,).toBe('inactive',);
           },
         },),
+        it({
+          name: 'names a launcher whose run has ended, and never one whose run is still going, whose summary is younger than the grace, or whose summary is an earlier attempt\'s',
+          fn: async () => {
+            /**
+             How long the launcher of the control has been running, which is short enough that its own silence about its unit says
+             nothing: below the age the listing asks for a unit case, the run's own record decides.
+             */
+            const A_LAUNCHER_TOO_YOUNG_FOR_THE_AGE_IT_ASKS = 600;
+            /**
+             One launcher per answer the run's own record can give.
+             */
+            const launchers = ['run-ended', 'run-going', 'too-fresh', 'earlier-attempt',].map(function one(name,) {
+              return {
+                ...aLauncher({
+                  name,
+                  pid: 12,
+                },),
+                elapsedSeconds: A_LAUNCHER_TOO_YOUNG_FOR_THE_AGE_IT_ASKS,
+              };
+            },);
+            /**
+             What the runs folder answers about each launcher's newest finished run.
+             */
+            const summaries = new Map<string, { readonly runFolder: string; readonly summaryAgeSeconds: number }>([
+              // The run ended 20 minutes ago under this launcher's own unit: it is the stay this listing is here to name.
+              ['run-ended', {
+                runFolder: 'run-ended-1',
+                summaryAgeSeconds: RUN_ENDED_GRACE_SECONDS + 10,
+              },],
+              // The run's summary is younger than the grace: the launcher is still clearing up after it.
+              ['too-fresh', {
+                runFolder: 'too-fresh-1',
+                summaryAgeSeconds: RUN_ENDED_GRACE_SECONDS - 10,
+              },],
+              // The summary is older than the launcher itself, so it is an earlier attempt's and this launcher has not made its
+              // unit yet.
+              ['earlier-attempt', {
+                runFolder: 'earlier-attempt-1',
+                summaryAgeSeconds: A_LAUNCHER_TOO_YOUNG_FOR_THE_AGE_IT_ASKS + 60,
+              },],
+            ],);
+            /**
+             The launchers this names.
+             */
+            const past = await launchersPastTheirUnits({
+              launchers,
+              minimumAgeSeconds: LAUNCHER_MINIMUM_AGE_SECONDS,
+              unitStateOf: async function stateOf(unitName,) {
+                // No unit of the run that ended is active; the run that is still going has its own.
+                return unitName === 'pi-run-going.service' ? 'active' : 'inactive';
+              },
+              stateIsRunning: function isRunning(state,) {
+                return unitStateIsRunning({ state, },);
+              },
+              childrenOfParent: function noChildren() {
+                return [];
+              },
+              readSummaryOfTheNewestFinishedRun: async function summaryOf(launcher,) {
+                return summaries.get(launcher.name,) ?? NO_RUN_RECORD;
+              },
+            },);
+            expect(past.map(function nameOf(entry,) {
+              return entry.launcher.name;
+            },),).toEqual(['run-ended',],);
+            expect(past[0]?.found,).toEqual({
+              by: 'run-ended',
+              runFolder: 'run-ended-1',
+              summaryAgeSeconds: RUN_ENDED_GRACE_SECONDS + 10,
+            },);
+            // A launcher whose unit reads as running is no entry at all, whatever its run folder holds.
+            expect(past.some(function namesTheRunningOne(entry,) {
+              return entry.launcher.name === 'run-going';
+            },),).toBe(false,);
+          },
+        },),
       ],
     },),
     describe({
@@ -441,6 +520,7 @@ await describe({
                 command: '/usr/bin/systemd-run --user --wait',
                 parentPid: 12,
               },),],
+              found: { by: 'unit-ended', },
             },),).toBe(`copy-route: unit inactive, launcher 12 started ${String(Math.round((LAUNCHER_MINIMUM_AGE_SECONDS * 2) / 60,),)} min ago, children 20:systemd-run`,);
             expect(launcherLineOf({
               launcher: aLauncher({
@@ -449,7 +529,22 @@ await describe({
               },),
               unitState: 'failed',
               children: [],
+              found: { by: 'unit-ended', },
             },).endsWith('children none',),).toBe(true,);
+            // The second case says which one it found, and names the record that says the run ended.
+            expect(launcherLineOf({
+              launcher: aLauncher({
+                name: 'copy-route',
+                pid: 12,
+              },),
+              unitState: 'inactive',
+              children: [],
+              found: {
+                by: 'run-ended',
+                runFolder: 'copy-route-3',
+                summaryAgeSeconds: RUN_ENDED_GRACE_SECONDS,
+              },
+            },),).toBe(`copy-route: its run ended ${String(Math.round(RUN_ENDED_GRACE_SECONDS / 60,),)} min ago (run folder copy-route-3, whose summary was written then), and no unit of it is active (unit inactive), launcher 12 started ${String(Math.round((LAUNCHER_MINIMUM_AGE_SECONDS * 2) / 60,),)} min ago, children none`,);
           },
         },),
       ],
@@ -466,6 +561,7 @@ await describe({
                 pid: 12,
               },),
               unitState: 'inactive',
+              found: { by: 'unit-ended', },
               children: [
                 aProcess({
                   pid: 20,
@@ -508,6 +604,7 @@ await describe({
                     pid: 12,
                   },),
                   unitState: 'inactive',
+                  found: { by: 'unit-ended', },
                   children: [aProcess({
                     pid: 20,
                     command: 'systemd-run --user --wait',
@@ -520,6 +617,7 @@ await describe({
                     pid: 13,
                   },),
                   unitState: 'inactive',
+                  found: { by: 'unit-ended', },
                   children: [],
                 },
               ],
@@ -572,6 +670,125 @@ await describe({
           },
         },),
         it({
+          name: 'names a launcher of 45 minutes whose run ended 10 minutes ago, because the run\'s own record says so, and names nothing for one whose summary is younger than the grace',
+          fn: async () => {
+            await using folder = await makeFolderWithPrograms();
+            /**
+             The folder the runs live in, which holds one run folder per launcher below.
+             */
+            const runs = join(folder.path, 'pi-runs',);
+            /**
+             The launcher the day's stay looked like: a resumed round's launcher, 45 minutes old, whose run ended 10 minutes ago.
+             */
+            const A_LAUNCHER_OF_45_MINUTES = 2_700;
+            /**
+             How long ago the summary of each run folder was written, in seconds.
+             */
+            const agesOfTheSummaries = new Map<string, number>([
+              ['a-stay-1', RUN_ENDED_GRACE_SECONDS + 180,],
+              ['too-fresh-1', RUN_ENDED_GRACE_SECONDS - 60,],
+            ],);
+            /* oxlint-disable eslint/no-await-in-loop -- two run folders with their own summary, so a failure names the folder that could not be made. */
+            for (const [runFolder, ageSeconds,] of agesOfTheSummaries) {
+              await mkdir(join(runs, runFolder,), { recursive: true, },);
+              /**
+               The summary of a run that ended on its own terms.
+               */
+              const summaryPath = join(runs, runFolder, SUMMARY_FILE_NAME,);
+              await writeFile(summaryPath, '{"endReason":"idle"}',);
+              // The age of the summary is what the listing reads, and it is set to the second the case means rather than waited for.
+              await utimes(
+                summaryPath,
+                new Date(),
+                new Date(Date.now() - (ageSeconds * 1_000)),
+              );
+            }
+            /* oxlint-enable eslint/no-await-in-loop */
+            await writeProgram({
+              folder: folder.bins,
+              name: 'ps',
+              body: `printf '%s\\n' ' 12 1 ${String(A_LAUNCHER_OF_45_MINUTES,)} S - node /runs/${LAUNCHER_ENTRY_NAMES[0] ?? ''} --name=a-stay' ' 13 1 ${String(A_LAUNCHER_OF_45_MINUTES,)} S - node /runs/${LAUNCHER_ENTRY_NAMES[0] ?? ''} --name=too-fresh' ' 14 1 ${String(A_LAUNCHER_OF_45_MINUTES,)} S - node /runs/${LAUNCHER_ENTRY_NAMES[0] ?? ''} --name=no-run-record'`,
+            },);
+            await writeProgram({
+              folder: folder.bins,
+              name: 'systemctl',
+              body: `printf '%s\\n' 'inactive'`,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runTheCommand({
+              folder,
+              words: [`--runs-folder=${runs}`,],
+              environment: {},
+            },);
+            expect(ran.status,).toBe(0,);
+            // The one whose summary is older than the grace is named, and the line says which case it found.
+            expect(ran.stdout,).toContain('a-stay: its run ended');
+            expect(ran.stdout,).toContain('a-stay-1');
+            expect(ran.stdout,).toContain('no unit of it is active');
+            // The one whose summary is younger than the grace, and the one whose name has no run folder at all, are named by
+            // nothing: the first is still clearing up, and the second is a launcher that has not made its unit yet.
+            expect(ran.stdout,).not.toContain('too-fresh:');
+            expect(ran.stdout,).not.toContain('no-run-record:');
+          },
+        },),
+        it({
+          name: 'names nothing for a launcher whose newer run folder holds no summary yet, because that run is going',
+          fn: async () => {
+            await using folder = await makeFolderWithPrograms();
+            /**
+             The folder the runs live in.
+             */
+            const runs = join(folder.path, 'pi-runs',);
+            /**
+             The launcher of a round: 45 minutes old, one of its attempts ended ten minutes ago, and a newer attempt of its name going.
+             */
+            const A_LAUNCHER_OF_45_MINUTES = 2_700;
+            /**
+             How long ago the summary of the attempt that ended was written, in seconds.
+             */
+            const THE_SUMMARY_IS_THIS_OLD = 600;
+            await mkdir(join(runs, 'a-stay-1',), { recursive: true, },);
+            /**
+             The summary of the attempt that ended an hour before.
+             */
+            const summaryPath = join(runs, 'a-stay-1', SUMMARY_FILE_NAME,);
+            await writeFile(summaryPath, '{"endReason":"idle"}',);
+            await utimes(
+              summaryPath,
+              new Date(),
+              new Date(Date.now() - (THE_SUMMARY_IS_THIS_OLD * 1_000)),
+            );
+            // The attempt that is going now: a run folder of the same name, newer, with no summary in it yet.
+            await mkdir(join(runs, 'a-stay-2',), { recursive: true, },);
+            await writeFile(join(runs, 'a-stay-2', 'feed.jsonl',), '{"type":"session"}\n',);
+            await writeProgram({
+              folder: folder.bins,
+              name: 'ps',
+              body: `printf '%s\\n' ' 12 1 ${String(A_LAUNCHER_OF_45_MINUTES,)} S - node /runs/${LAUNCHER_ENTRY_NAMES[0] ?? ''} --name=a-stay'`,
+            },);
+            await writeProgram({
+              folder: folder.bins,
+              name: 'systemctl',
+              body: `printf '%s\\n' 'inactive'`,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runTheCommand({
+              folder,
+              words: [`--runs-folder=${runs}`,],
+              environment: {},
+            },);
+            expect(ran.status,).toBe(0,);
+            // A newer run folder with no summary in it is a run that is going: the launcher that started it is no launcher that
+            // outlived its run, and ending it would take that run's launcher from under it.
+            expect(ran.stdout,).not.toContain('a-stay:');
+            expect(ran.stdout.trim(),).toContain('no launcher outlived its unit or its run',);
+          },
+        },),
+        it({
           name: 'says no launcher outlived its unit when every unit still runs, and refuses an age it cannot read',
           fn: async () => {
             await using folder = await makeFolderWithPrograms();
@@ -594,7 +811,7 @@ await describe({
               environment: {},
             },);
             expect(ran.status,).toBe(0,);
-            expect(ran.stdout.trim(),).toContain('no launcher outlived its unit',);
+            expect(ran.stdout.trim(),).toContain('no launcher outlived its unit or its run',);
             /**
              What it answers for an age that is no number.
              */
