@@ -3,7 +3,8 @@
 //! one answer with its one terminator removed,
 //! a pathname from the bytes of it,
 //! the bytes of a file without the line breaks Git strips at their end,
-//! and every value of `core.hooksPath` with the scope it came from.
+//! and every value of `core.hooksPath` with the scope it came from,
+//! with the answer whether such a value is one of the wrapper's own.
 //! Why:
 //!   A pathname is a byte string,
 //! and a configured directory whose name holds a line feed or bytes that are not UTF-8
@@ -19,8 +20,29 @@
 //! const value = withoutTheTerminator(await git(args)); const dir = pathAnswer(value);
 //! ```
 
-/// Pathnames are owned and built from bytes here.
-use std::path::PathBuf;
+/// How the wrapper names its own data folder inside a Git directory,
+///  and whether an identifier is one of its transaction names.
+use crate::foundation::random_id::is_canonical_uuid;
+use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+/// The absent hooks directory the wrapper's own overrides use.
+use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
+/// The two names the wrapper's shadow hooks-off path spells.
+use crate::shadow::shadow_git::{
+    SHADOW_NO_HOOKS_NAME,
+    SHADOW_ROOT_NAME,
+};
+/// `OsStr` is operating-system text;
+/// `Path` is a borrowed filesystem path,
+/// and `PathBuf` one owned and built from bytes here.
+use std::ffi::OsStr;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// The scope of a value that reaches Git as a `-c` option or through `GIT_CONFIG_PARAMETERS`,
+/// which is the only place the wrapper's own overrides come from.
+const COMMAND_SCOPE: &str = "command";
 
 /// What:
 ///  One answer without the single line feed Git ends it with.
@@ -111,6 +133,64 @@ fn is_a_nul_byte(byte: &u8) -> bool {
 }
 
 /// What:
+///  Whether a `core.hooksPath` value is one of the wrapper's own hooks-off values.
+/// Why:
+///   Every real Git the wrapper starts carries `core.hooksPath=/dev/null/cli-git-no-hooks`,
+/// and its shadow commands carry `<git-common-dir>/monochromatic-git-policy-cli/shadow/<transaction>/no-hooks`;
+/// a Git child that reads `GIT_CONFIG_PARAMETERS` sees them as `-c` values.
+///  A command such as `git commit` run by such a child must not warn about a path the user never chose.
+///  The predicate reads a value of the key this file is about,
+/// so it stands beside the listing that asks it rather than in the file that words the warning.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// value === NO_HOOKS_DIRECTORY || /\/monochromatic-git-policy-cli\/shadow\/[0-9a-f-]{36}\/no-hooks$/.test(value)
+/// ```
+pub fn is_wrapper_hooks_path(
+    scope: &str,
+    value: &str,
+) -> bool {
+    // A value a configuration file holds is somebody's choice, whatever it spells; the wrapper writes no configuration,
+    // so only a value that reached Git as a `-c` option or through the environment is its own.
+    if scope != COMMAND_SCOPE {
+        return false;
+    }
+    if value == NO_HOOKS_DIRECTORY {
+        return true;
+    }
+    let path: &Path = Path::new(value);
+    let Some(name) = path.file_name().and_then(OsStr::to_str) else {
+        return false;
+    };
+    if name != SHADOW_NO_HOOKS_NAME {
+        return false;
+    }
+    let Some(shadow) = path.parent() else {
+        return false;
+    };
+    let Some(identifier) = shadow.file_name().and_then(OsStr::to_str) else {
+        return false;
+    };
+    if !is_canonical_uuid(identifier) {
+        return false;
+    }
+    let Some(root) = shadow.parent() else {
+        return false;
+    };
+    if root.file_name() != Some(OsStr::new(SHADOW_ROOT_NAME)) {
+        return false;
+    }
+    // The folder above `shadow` is the wrapper's own data folder inside the Git directory, whose name this build knows.
+    // A path that merely ends in `shadow/<transaction>/no-hooks` belongs to whoever made it.
+    return match root.parent().and_then(Path::file_name) {
+        Some(folder) => {
+            folder == OsStr::new(DATA_FOLDER.current) || folder == OsStr::new(DATA_FOLDER.earlier)
+        }
+        None => false,
+    };
+}
+
+/// What:
 ///  The `core.hooksPath` directory the person configured,
 /// when Git reports one that is not the wrapper's own.
 /// Why:
@@ -157,9 +237,7 @@ pub(crate) fn configured_hooks_directory(listing: &[u8]) -> Option<PathBuf> {
     while let (Some(scope), Some(value)) = (fields.next(), fields.next()) {
         let scope_text: &str = std::str::from_utf8(scope).unwrap_or_default();
         let wrapper_wrote_it: bool = match std::str::from_utf8(value) {
-            Ok(text) => {
-                crate::health::traditional_hook_warning::is_wrapper_hooks_path(scope_text, text)
-            }
+            Ok(text) => is_wrapper_hooks_path(scope_text, text),
             Err(_) => false,
         };
         if wrapper_wrote_it {

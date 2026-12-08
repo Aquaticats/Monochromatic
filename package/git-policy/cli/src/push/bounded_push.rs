@@ -200,57 +200,6 @@ fn wait_line(
 }
 
 /// What:
-///  Run a push command to its end or its deadline and capture its interleaved output,
-/// after the reference locks that a
-///  killed Git left in its repository have been cleared when their holder is proven gone.
-/// Why:
-///   Every start of the wrapper's own fetch and push,
-/// the repetitions of a push included,
-/// goes through here
-///  (`push_lock_clearing.rs`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function runBoundedPush({ command, patience, grace, environment }): Promise<PushAttempt>;
-/// ```
-pub fn run_bounded_push(
-    command: Command,
-    patience: Patience,
-    grace: Duration,
-    environment: &[(OsString, OsString)],
-) -> Result<PushAttempt, SingleFlightError> {
-    return run_bounded_push_naming(command, patience, grace, environment, None);
-}
-
-/// What:
-///  The same run,
-/// with the server a stop names when the caller already knows it.
-/// Why:
-///   An upload's plan knows the LFS server from the configuration,
-///  and a stop of the upload must name that server and not the push's destination.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// runClearingLocksNamed({ command, patience, grace, environment, server })
-/// ```
-pub fn run_bounded_push_naming(
-    command: Command,
-    patience: Patience,
-    grace: Duration,
-    environment: &[(OsString, OsString)],
-    server: Option<&str>,
-) -> Result<PushAttempt, SingleFlightError> {
-    return crate::lock::push_lock_clearing::run_clearing_locks_naming(
-        command,
-        patience,
-        grace,
-        environment,
-        &crate::lock::stale_ref_lock_judge::Judge::here(),
-        server,
-    );
-}
-
-/// What:
 ///  Run a push command to its end or its deadline and capture its interleaved output.
 /// Why:
 ///   Both streams share one anonymous file so lines keep the order Git wrote them,

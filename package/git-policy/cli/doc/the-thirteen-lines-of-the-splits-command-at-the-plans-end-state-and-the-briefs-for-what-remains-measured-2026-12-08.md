@@ -476,6 +476,12 @@ and no re-export outside an index file.
   yes.
 - Too soon:
   an entry for a wait whose file lifts away.
+
+  A note of 2026-12-08 records that the ledger is a folder of files now,
+  `source_guard/test_waits_not_yet_bounded/`,
+  one `.txt` file for each source folder,
+  and the round reads the entries of every file of it.
+  See `doc/the-ledger-of-unbounded-test-waits-is-one-file-for-each-source-folder-2026-12-08.md`.
   The recorded measurement for the first lift says 16 of the ledger's lines name a wait under `testing/`,
   and 8 of them are in files that move
   (`the-one-brief-for-lifting-the-test-folders-library...`,
