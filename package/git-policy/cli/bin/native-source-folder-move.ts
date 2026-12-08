@@ -2155,7 +2155,11 @@ function emptiedFolders({ sourceFolder, moved, }: {
 }
 
 /**
- Stages every path the plan wrote, both ends of each rename, with Git's own `add --all` on named pathspecs.
+ Stages every path the plan wrote, both ends of each rename, with Git's own `add` on named pathspecs.
+
+ The paths are named one by one and never with `--all`: this repository's wrapper refuses a bulk-staging pattern
+ because it sweeps up paths the caller did not intend to stage, and a `git add` of a path Git no longer holds records
+ its removal.
 
  @param options - the move's options and the plan
 
@@ -2192,7 +2196,7 @@ async function stageEveryPath({ options, plan, }: {
   },);
   await git({
     options,
-    args: ['add', '--all', '--', ...paths,],
+    args: ['add', '--', ...paths,],
   },);
 }
 
