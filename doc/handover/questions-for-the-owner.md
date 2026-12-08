@@ -713,6 +713,108 @@ under the section named.
   is the same family as a count that names Git's temporary pack files:
   `main`'s own,
   and no round's.
+- Recorded at 2026-12-08T09:02:44-05:00:
+  the three lifts that follow each other keep their order,
+  because the code needs it.
+  Measured on `main` at `7fe9e39d00`,
+  each release file placed in its library and the uses between libraries counted:
+  the files of `fix-packages-after-copying-a-folder` use `parallel-work-within-a-budget` 23 times
+  and `starting-and-watching-programs` 17 times,
+  and the files of `starting-and-watching-programs` use `parallel-work-within-a-budget` 11 times.
+  `dependent-version-bump-check` uses none of the other four and none of them uses it,
+  so its lift runs beside the first lift.
+- A held brief whose waits have all merged is queued by a background unit each time `main` moves,
+  and no longer only when the session looks:
+  the lift of the version-bump library had stood ready for ten minutes on 2026-12-08.
+  The unit fetches `main`,
+  runs the scanner the session ran by hand,
+  and changes nothing in the checkout.
+- The round that gives the lifted library's wait two durations was read a second time and stays held.
+  Its repair still waits 600 seconds on a silent open connection where `main` waits 150,
+  until the round on the program's ceilings has merged and it takes that round's clock,
+  as ruled before.
+  Ruled now,
+  for its next run:
+  the wait after the kill is the grace alone,
+  counted from the kill,
+  as `main`'s wait for the tree is;
+  the longer bound the round built for a process in uninterruptible sleep comes out,
+  because a move changes no wait.
+  The child the library owns is sent the polite signal as `main` sends it,
+  whatever the read of its process record answers,
+  with one control.
+- One more control fails only inside a whole run of the library's tests and is `main`'s own there:
+  `the_started_process_leaves_the_commands_session_and_writes_to_its_file`,
+  which read the started process's session before that process had made its own.
+  It failed once,
+  in a round that changes no file in its path,
+  and passes in that round's own module run.
+  A task holds the fix.
+- Thirteen rounds of round 12 had ended before the ledger's cut merged;
+  each was resumed with one note,
+  built from the words of the reader who merged the cut;
+  the round still running was sent the same words.
+- Recorded at 2026-12-08T09:21:23-05:00:
+  a round may start on the pushed branch of the round it waits for,
+  before that round has merged.
+  The lifts' preparation ran one round at a time:
+  the program's ceilings,
+  then the logging through `tracing`,
+  then the watchers,
+  then the repair's own work,
+  then the names of the lock copies,
+  and only then the lift of the repair library.
+  Six rounds were started this way at 2026-12-08T09:19:28-05:00:
+  the logging through `tracing`,
+  the three rounds that make a library's test files name no program file,
+  the cargo lock copy,
+  and the third run of the lifted library's wait.
+  Each merges its base's branch first,
+  counts its own lines against that branch,
+  and says in the first lines of its report when the base has not merged.
+  None is merged before its base;
+  one whose base changed is run once more,
+  for the merge of `main` and its runs.
+  What is given up:
+  a second run of such a round,
+  on a rented machine,
+  when its base changes after it was read.
+  A lift itself is never started this way,
+  because it moves every file its preparation rounds edit.
+- The briefs of the next wave are written while this one runs,
+  by two rounds that read and change nothing:
+  one for the 77 pairs of folders a placement row can end
+  (`split:loops` on `main` at `021eaaaff7`:
+  4 loops between files,
+  105 pairs,
+  28 that only code ends),
+  and one for the move of every source file into its target folder.
+  The move's brief marks everything it takes from a round that has not merged,
+  and its round starts only when the rounds of Rust in flight have merged.
+- The fix that makes a launcher of the Pi driver end when its run has ended was sent back for a fourth run,
+  for one state that no run has met:
+  a launcher running today,
+  woken by today's code,
+  would be continued by the new code,
+  which finds no record of when the run began,
+  and could remove the worktree under a process the run started.
+  A resumed launch that finds no such record now keeps the worktree,
+  with one control,
+  and one more control for the other direction.
+- Every running round of Rust was told at 2026-12-08T09:14:34-05:00:
+  when `main` itself does not build after a merge of it,
+  in a file the round did not change,
+  the round reports the first error and ends,
+  and does not mend `main` in its own branch.
+  Eleven rounds of Rust merged today,
+  each built on its own branch;
+  the round that builds `main`'s tip stands on a commit of 08:44.
+- A check lists every ended round that is neither merged,
+  nor at a read,
+  nor resumed,
+  each time the session is woken.
+  A round of round 12 that had ended at 06:48 was found unread at 08:59 by accident;
+  the session's notes had lost it.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
