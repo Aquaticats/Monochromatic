@@ -373,8 +373,9 @@ fn the_records_of_kept_worktrees(scene: &HeldScene) -> Vec<String> {
     // ```ts
     // const directory = keptNoticeDirectory(scene.common);
     // ```
-    let directory: PathBuf =
-        git_policy_cli::worktree::worktree_kept_notices::kept_notice_directory(scene.common.as_path());
+    let directory: PathBuf = git_policy_cli::worktree::worktree_kept_notices::kept_notice_directory(
+        scene.common.as_path(),
+    );
     // What: one text per record the folder holds, and none when the folder is not there at all.
     // Why:  a repository that recorded nothing kept no worktree, and a folder that is not there is that state.
     //
@@ -1841,7 +1842,10 @@ fn the_landing_merge_control(
             // assert(theKeptReasonNamesAProcessTheKernelHides(said, recorded), `...: ${why}`);
             // ```
             assert!(
-                the_kept_reason_names_a_process_the_kernel_hides(said.as_str(), recorded.as_slice()),
+                the_kept_reason_names_a_process_the_kernel_hides(
+                    said.as_str(),
+                    recorded.as_slice()
+                ),
                 "the worktree stood and the merge kept it for a reason this control does not accept: {why}"
             );
             assert!(
