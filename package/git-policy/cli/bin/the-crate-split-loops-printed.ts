@@ -312,8 +312,10 @@ function pairLines({
     } to the other folder of the pair, ${pair.moved
       .length
       === 0 ? 'none named' : firstFew(pair.moved,)}, and after the`
-      + ` move ${usesRunning({ count: pair.afterTheMove.firstToSecond, },)} ${pair.first} -> ${pair.second} and ${
-        usesRunning({ count: pair.afterTheMove.secondToFirst, },)
+      + ` move ${usesRunning({ count: pair.afterTheMove
+        .firstToSecond, },)} ${pair.first} -> ${pair.second} and ${
+        usesRunning({ count: pair.afterTheMove
+          .secondToFirst, },)
       } ${pair.second} -> ${pair.first}`;
   return [
     `folder pair ${String(at + 1,)} of ${String(of,)}: ${pair.first} and ${pair.second}: ${ending}`,
