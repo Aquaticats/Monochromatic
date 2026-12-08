@@ -2341,6 +2341,7 @@ foundation::diagnostic_lines_off_the_calling_thread const QUEUED_LINES
 foundation::diagnostic_lines_off_the_calling_thread fn write
 foundation::diagnostic_lines_off_the_calling_thread fn write_bytes
 foundation::diagnostic_log fn debug
+foundation::diagnostic_log fn install_the_output_layer
 foundation::diagnostic_log fn warn
 foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote fn diagnostic_line
 foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote fn verbose_enabled
