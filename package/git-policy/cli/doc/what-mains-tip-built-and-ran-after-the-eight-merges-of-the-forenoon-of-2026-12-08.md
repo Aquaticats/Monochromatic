@@ -270,9 +270,12 @@ The task ran in the worktree,
 printed no file it would rewrite,
 and changed nothing.
 Its log is `format-check-2-at-00ec144351.log`.
-The same task ran once more after this page's commit,
+The same task ran once more after this page's own commit `dbf12d4f78`,
 which changes Markdown alone,
-and the round's report holds that exit.
+and it answered exit 0 again,
+over a tree where no `.rs`,
+no `Cargo.toml` and no `Cargo.lock` file differs from the runs' commit.
+That log is `format-check-3-at-dbf12d4f78.log`.
 
 ### The whole library target at `00ec144351`
 
