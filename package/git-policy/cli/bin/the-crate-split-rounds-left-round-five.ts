@@ -18,6 +18,17 @@
  criterion is about the file a use reaches, so a `super::` path that reaches the program breaks it as a `crate::` path
  does.
 
+ A library's files are counted where they stand, which is one of two places
+ (`the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts`):
+
+ - A library file standing under `package/git-policy/cli/src` is part of the program crate, so its `crate::` path names a
+   module of that crate and its `super::` or `self::` path is read from the module of the file that holds it. This is the
+   place a library's files stand before its lift.
+ - A library file standing in the library's own package, under `package/<job>/core-rust/src`, is part of that library's
+   crate, so its `crate::` path names one of the library's own modules and names no other crate at all; it names the
+   program only by the program crate's name, `monochromatic_git_policy_cli::`, and it names a library the order puts
+   below its own by that library's crate name, `monochromatic_<job>::`.
+
  A path this reading cannot place is counted apart, and the line reads not done while any of them stands: a use nothing
  can place is a use nothing can prove safe. The line also prints the uses that name a library the order puts above the
  file's own, which the plan lets a library have, and the uses that name the file's own crate, which keep a library
@@ -33,19 +44,16 @@ import {
   nameInTree,
 } from './the-crate-split-rounds-left-lines.ts';
 import {
-  isAbove,
   isTheProgram,
-  moduleNamedByAPath,
   orderOf,
 } from './the-crate-split-rounds-left-library-uses.ts';
 import {
-  beginningText,
-  PATH_BEGINNINGS,
-  type PathBeginning,
-  type PathInText,
-  pathText,
-  pathsIn,
-} from './the-crate-split-rounds-left-paths-in-a-text.ts';
+  countedBy,
+  countedPathsOfACrateFile,
+  countedPathsOfALiftedFile,
+  noUsesFound,
+  totalOf,
+} from './the-crate-split-rounds-left-library-file-uses.ts';
 import {
   type Placements,
   placementTreeOf,
@@ -57,120 +65,24 @@ import {
   moduleOf,
 } from './the-crate-split-rounds-left-source-paths.ts';
 import { CHAIN_SEPARATOR, } from './the-crate-split-rounds-left-path-characters.ts';
+import {
+  liftedLibraryFilesOf,
+  readLiftedLibrarySources,
+} from './the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
-import type {
-  CrateSources,
-  ReadingContext,
-  RoundReading,
+import {
+  CORE_RUST_FOLDER,
+  type CrateSources,
+  PACKAGE_FOLDER,
+  type ReadingContext,
+  type RoundReading,
 } from './the-crate-split-rounds-left-reading.ts';
 import { sourceRootOf, } from './the-crate-split-rounds-left-sources.ts';
-
 /**
- What one reading found a path it counted to be: a use of the program, a use of a library below the file's own, a use of a
- library above it, a use of the file's own crate, or a path it cannot place.
+ The two places a library file stands in, as a line about the count says it read them: the program crate's own sources,
+ and the packages the libraries the plan lifts own.
  */
-type Use = 'program' | 'below' | 'above' | 'own' | 'unplaced';
-
-/**
- How many paths of each beginning were counted for one use.
-
- Every count of this reading is printed per beginning, so a reader sees which spellings a count covers and which it does
- not: a count that rose when a reading began to read `super::` paths says so in the line.
- */
-type CountsByBeginning = Record<PathBeginning, number>;
-
-/**
- A set of counts that stand at nothing yet.
-
- @returns one count of zero for each beginning a path may carry
-
- @example
- ```ts
- const counts = noPathsCounted();
- ```
- */
-function noPathsCounted(): CountsByBeginning {
-  return {
-    crate: 0,
-    self: 0,
-    super: 0,
-  };
-}
-
-/**
- Every count one reading of round 5 prints, and the names it prints them under.
-
- The names a path is counted under: the five uses one path may make, how many paths were read at all, and how many of them
- were written as an entry of a brace list.
- */
-type FoundPaths = Record<Use | 'brace' | 'all', CountsByBeginning>;
-
-/**
- A set of counts that stand at nothing yet, for every use one reading names.
-
- @returns the counts one reading adds up as it walks the library files
-
- @example
- ```ts
- const found = noUsesFound();
- ```
- */
-function noUsesFound(): FoundPaths {
-  return {
-    program: noPathsCounted(),
-    below: noPathsCounted(),
-    above: noPathsCounted(),
-    own: noPathsCounted(),
-    unplaced: noPathsCounted(),
-    brace: noPathsCounted(),
-    all: noPathsCounted(),
-  };
-}
-
-/**
- One count per beginning, as a line prints it, so a reader sees what a count covers.
-
- @param counts - how many paths of each beginning were counted
-
- @returns the count of each beginning, each named by the word its paths begin with
-
- @example
- ```ts
- const written = countedBy({ counts: noPathsCounted() });
- ```
- */
-function countedBy({ counts, }: {
-  readonly counts: CountsByBeginning;
-},): string {
-  return PATH_BEGINNINGS.map(function named(beginning) {
-    return `${beginningText({ beginning, },)}${String(counts[beginning],)}`;
-  },)
-    .join(', ',);
-}
-
-/**
- How many paths were counted for each use, added up over every beginning a path may carry.
-
- @param counts - the counts of one use, by beginning
-
- @returns the count of that use over every beginning
-
- @example
- ```ts
- const total = totalOf({ counts: noPathsCounted() });
- ```
- */
-function totalOf({ counts, }: {
-  readonly counts: CountsByBeginning;
-},): number {
-  /**
-   The count of every beginning added together.
-   */
-  let total = 0;
-  for (const beginning of PATH_BEGINNINGS)
-    total += counts[beginning];
-  return total;
-}
+const SOURCE_PLACES = `${PACKAGE_FOLDER}/src or in a lifted library's package under package/<job>/${CORE_RUST_FOLDER}/src`;
 
 /**
  Round 5, `refactor/git-policy-cli-split-libraries-stand-alone`: step 5's changes, which remove the uses that keep a
@@ -254,8 +166,10 @@ export async function roundFive({
    */
   const known = {
     files: [] as {
-      readonly under: string;
+      readonly named: string;
       readonly absolute: string;
+      readonly text: string;
+      readonly ownChain: readonly string[];
       readonly crate: string
     }[],
     moduleChains: new Map<string, string>(),
@@ -287,8 +201,12 @@ export async function roundFive({
       continue;
     known.files
       .push({
-        under,
+        named: under,
         absolute: file,
+        text: sources.texts
+          .get(file,)
+          ?? '',
+        ownChain: chain,
         crate: row.crate,
       },);
     if (!isPlacedByItsOwnRow({ pathUnderSource: under, },))
@@ -321,57 +239,82 @@ export async function roundFive({
     unplaced: [] as string[],
     libraryFiles: [] as string[],
   };
-  for (const file of known.files) {
-    if (isTheProgram({
-      crate: file.crate,
-      folded: data.folded,
-    },))
-      continue;
-    found.libraryFiles
-      .push(file.under,);
-    /**
-     This file's text.
-     */
-    const text = sources.texts
-      .get(file.absolute,)
-      ?? '';
-    /**
-     The modules this file stands inside, which a `super::` or `self::` path is read from, and the subject the tree names
-     for it when a file of its folder declares it.
-     */
-    const ownChain = moduleChainOf({
-      pathUnderSource: file.under,
-      subjects: tree.subjects,
-    },);
-    for (const path of pathsIn({ text, },)) {
-      /**
-       The use this path makes, which one of the counts above answers.
-       */
-      const use = useOfPath({
-        path,
-        ownChain,
-        chainsByName: known.chainsByName,
-        moduleChains: known.moduleChains,
-        treeChains: known.treeChains,
-        own: file.crate,
-        order,
+  /**
+   The files the crate holds that the placing gives a library, each with every path it writes and the use that path makes.
+
+   A file of this place is read as a file of the program crate, which is what it is until its library's lift: a `crate::`
+   path names a module of that crate, and a `super::` or `self::` path is read from the module of the file that holds it.
+   */
+  const filesOfTheCrate = known.files
+    .filter(function inALibrary(file) {
+      return !isTheProgram({
+        crate: file.crate,
         folded: data.folded,
       },);
+    },)
+    .map(function counted(file) {
+      return {
+        named: file.named,
+        paths: countedPathsOfACrateFile({
+          text: file.text,
+          ownChain: file.ownChain,
+          chainsByName: known.chainsByName,
+          moduleChains: known.moduleChains,
+          treeChains: known.treeChains,
+          own: file.crate,
+          order,
+          folded: data.folded,
+        },),
+      };
+    },);
+  /**
+   Every lifted library's own sources, read in the packages the plan's decision names and in no folder of the crate.
+   */
+  const libraries = await readLiftedLibrarySources({ root, },);
+  /**
+   The files those packages hold, each with every path it writes: a file of this place belongs to its library's crate, so a
+   `crate::` path names one of that library's own modules, and the only other crate it can name is a crate's own name.
+   */
+  const filesOfThePackages = liftedLibraryFilesOf({ libraries, },)
+    .map(function counted(file) {
+      return {
+        named: nameInTree({
+          root,
+          path: file.file,
+        },),
+        paths: countedPathsOfALiftedFile({
+          text: file.text,
+          own: file.library,
+          order,
+          folded: data.folded,
+        },),
+      };
+    },);
+  /**
+   Every library file the placing gives a library, wherever it stands, counted for the uses of every path it writes.
+   */
+  for (const file of [
+    ...filesOfTheCrate,
+    ...filesOfThePackages,
+  ]) {
+    found.libraryFiles
+      .push(file.named,);
+    for (const path of file.paths) {
       found.uses
         .all[path.beginning] += 1;
-      found.uses[use][path.beginning] += 1;
+      found.uses[path.use][path.beginning] += 1;
       if (path.inBraceList)
         found.uses
           .brace[path.beginning] += 1;
-      if (use === 'program')
+      if (path.use === 'program')
         found.program
-          .push(`${file.under}: ${pathText({ path, },)}`,);
-      if (use === 'below')
+          .push(`${file.named}: ${path.written}`,);
+      if (path.use === 'below')
         found.below
-          .push(`${file.under}: ${pathText({ path, },)}`,);
-      if (use === 'unplaced')
+          .push(`${file.named}: ${path.written}`,);
+      if (path.use === 'unplaced')
         found.unplaced
-          .push(`${file.under}: ${pathText({ path, },)}`,);
+          .push(`${file.named}: ${path.written}`,);
     }
   }
   /**
@@ -417,7 +360,7 @@ export async function roundFive({
     reason: found.libraryFiles
       .length
       === 0
-      ? 'no file of the crate is placed in a library, so no use of a library file was counted'
+      ? `no library file stands in ${SOURCE_PLACES}, so no use of a library file was counted`
       : `${String(totals.all,)} paths in library files (${
         countedBy({ counts: found.uses
           .all, },)
@@ -436,85 +379,8 @@ export async function roundFive({
       }), and ${String(totals.own,)} name the file's own crate, which is not counted (${
         countedBy({ counts: found.uses
           .own, },)
-      })${forbidden.length === 0 ? '' : `; first: ${firstFew(forbidden,)}`}`,
+      }); the reading looked in ${SOURCE_PLACES}${
+        forbidden.length === 0 ? '' : `; first: ${firstFew(forbidden,)}`
+      }`,
   };
-}
-
-/**
- What one path of a library file is: a use of the program, a use of a library below the file's own, a use of a library
- above it, a use of the file's own crate, or a path the reading cannot place.
-
- A path whose module is the file's own crate keeps that library standing alone, whatever else the path names, so it is
- read before the order is asked anything: a library's own files are the ones it is allowed to reach.
-
- @param path - the path the file writes
-
- @param ownChain - the modules the file that holds the path stands inside, its own last
-
- @param chainsByName - each module the plan places, by its own name
-
- @param own - the crate the plan places the file in
-
- @param order - the plan's dependency order over the crates
-
- @param folded - the crate names whose files fold into the program
-
- @returns which of the five uses the path makes
-
- @example
- ```ts
- const use = useOfPath({ path, ownChain, chainsByName, moduleChains, treeChains, own, order, folded });
- ```
- */
-function useOfPath({
-  path,
-  ownChain,
-  chainsByName,
-  moduleChains,
-  treeChains,
-  own,
-  order,
-  folded,
-}: {
-  readonly path: PathInText;
-  readonly ownChain: readonly string[];
-  readonly chainsByName: ReadonlyMap<string, readonly string[]>;
-  readonly moduleChains: ReadonlyMap<string, string>;
-  readonly treeChains: ReadonlySet<string>;
-  readonly own: string;
-  readonly order: readonly string[];
-  readonly folded: readonly string[];
-},): Use {
-  /**
-   The module this path names, as the run of names it stands under.
-   */
-  const { chain, } = moduleNamedByAPath({
-    path,
-    ownChain,
-    chainsByName,
-    moduleChains,
-    treeChains,
-  },);
-  /**
-   The crate that module's file is placed in, which the run of names answers for a module of a folder as well as for one
-   at the top of the crate.
-   */
-  const crate = chain === undefined ? undefined : moduleChains
-    .get(chain.join(CHAIN_SEPARATOR,),);
-  if (crate === undefined)
-    return 'unplaced';
-  if (crate === own)
-    return 'own';
-  if (isTheProgram({
-    crate,
-    folded,
-  },))
-    return 'program';
-  if (isAbove({
-    order,
-    user: own,
-    named: crate,
-  },))
-    return 'above';
-  return 'below';
 }
