@@ -31,9 +31,8 @@ extends = "lint"
 
 [tasks."lint:types"]
 extends = "lint:types"
-# The sources import the generated module, so the type check runs the step that writes it: a checkout
-# carries no copy, and a missing import would report a resolution failure instead of what to run.
-depends = ["generate:pi-fallback-limits"]
+# The sources import the generated module, so this check with no module there fails to resolve that import:
+# this package's `build` task writes it, and `buildAndLint:types` runs that build and then this check.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"
