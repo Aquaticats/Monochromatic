@@ -550,6 +550,46 @@ under the section named.
   round 13's reading of the manifest (six shapes of a dependency line)
   and round 6's count (a file module declared inside an inline module),
   both on 2026-12-08.
+- The lock repair keeps the fallback the owner chose on 2026-11-07 when its library is lifted:
+  the program hands the repair its exclusive write on the request
+  (the amendment of 2026-12-08T06:22:58-05:00 in the section "The repair is handed the program's copy of one file,
+  so the clone is kept").
+  A round had replaced it with a write that refuses on a disk with no hard links;
+  the session sent it back.
+- Two rounds of the split's libraries each made the package repair wait 600 seconds on a silent open connection where `main` waits 150;
+  both were sent back,
+  and the window becomes one more value the program fills on the repair's request.
+- A lifted library keeps its own small copy of a bounded file read,
+  of the test for a rename the file system does not support,
+  and of one size bound,
+  where it cannot call the program's:
+  the crate those stand in is folded into the program,
+  and within one library there is one copy.
+- `invocation/real_git.rs` loses three helpers to `real_git_candidate.rs` in the round that ended its loop,
+  which takes it under the line budget.
+- The first lifted library (the test folders) was sent back after its first read with these rulings:
+  its manifest says `publish = false` and names no documentation page,
+  because no new crate name goes to the registry on the session's decision;
+  no code line of the package spells a `CLI_GIT_` variable name or the name of a test of the program,
+  which the program's tests hand in,
+  as the plan's line on `CLI_GIT_KEEP_FIXTURES` says,
+  and one control holds that;
+  an item of the package is `pub` only where a file outside the package names it,
+  and no list or guard of the library's published names is built now;
+  a ledger line of an unbounded test wait follows its file into the package,
+  as the plan decided at 2026-12-08T02:33:03-05:00;
+  three small copies of the program's values stay,
+  held equal by one control in the program;
+  the package's line in the linter's scope of older files is debt that moved with the files,
+  and the count it names may only go down.
+  The four later lifts copy this shape.
+- Round 6's count in the split's command leaves a re-export out only when its walk is certain at every step:
+  exactly one inline module of that name,
+  and an item written in it at the end.
+  Everything else counts,
+  two inline modules of one name and a glob over a module body that declares a file module among them.
+  The round was sent back a fourth time for such a shape,
+  which no file of the tree has.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
