@@ -133,7 +133,7 @@ The ways not taken:
 - wait the second out and force the index,
   with `git update-index --force-write-index`,
   which is the recorded remedy's own route.
-  It needs a wall-clock wait inside a fixture eight controls call,
+  It needs a wall-clock wait inside a fixture twelve controls call,
   it needs a bound of its own under `source_guard::every_test_wait_is_bounded`,
   and its margin is one second where this one is a quarter of an hour.
 - put every index before its entries,
