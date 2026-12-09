@@ -2338,6 +2338,7 @@ function declaredModulesOf({ file, placements, }: {
     declared.set(module, {
       targetFolder: placement.targetFolder,
       targetModule: placement.targetModule,
+      modulePath: placement.modulePath,
     },);
   }
   /**
@@ -2362,6 +2363,7 @@ function declaredModulesOf({ file, placements, }: {
       declared.set(item.name, {
         targetFolder: folderFile.targetFolder,
         targetModule: item.name,
+        modulePath: folderFile.modulePath,
         aFolderOfItsOwn: true,
       },);
       continue;
@@ -2387,6 +2389,7 @@ function declaredModulesOf({ file, placements, }: {
     declared.set(item.name, {
       targetFolder: placement.targetFolder,
       targetModule: placement.targetModule,
+      modulePath: placement.modulePath,
     },);
   }
   return declared;
