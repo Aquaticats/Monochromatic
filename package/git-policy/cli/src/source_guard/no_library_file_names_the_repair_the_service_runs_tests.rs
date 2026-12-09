@@ -487,6 +487,10 @@ fn the_placed_release_sources() -> (
 /// The files this round moves into the library or adds there,
 /// which a green ban over a reading that places them elsewhere would not cover.
 const MOVED_INTO_THE_LIBRARY: &[&str] = &[
+    "repair/package_repair_prewarm_entry.rs",
+    "repair/package_repair_relink_here.rs",
+    "repair/package_repair_relink_words.rs",
+    "repair/package_repair_the_programs_own_part.rs",
     "repair/package_repair.rs",
     "repair/package_repair_cargo.rs",
     "repair/package_repair_cargo_one_workspace.rs",
