@@ -2366,9 +2366,18 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
     );
     let line: String = the_line_the_merge_kept_it_with(said.as_str())
         .expect("the merge printed the line it kept the worktree with");
+    // What: the merge's line names the child started first, which is the process the sweep met first.
+    // Why:  the product names one process and stops at the first one that may be working in the worktree, so with two
+    //       hidden children alive the line names the one with the lower number: that is the state the reds met, and it
+    //       is what the line owes a reader of a whole run, whether the machine's own login sessions are there or not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!line.includes(`process ${earlierChild.pid}`)) throw new Error("the merge's line names the child started first");
+    // ```
     assert!(
-        line.contains(format!("process {}", child.id()).as_str()),
-        "the merge's line names the child that kept it: {line}"
+        line.contains(format!("process {}", earlier_child.id()).as_str()),
+        "the merge's line names the child started first, which the kernel's listing hands the sweep first: {line}"
     );
     let record: String = the_process_the_merge_named(said.as_str())
         .expect("the child is alive, so `ps` answers for it");
