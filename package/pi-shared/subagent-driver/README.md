@@ -5733,6 +5733,74 @@ A `TMPDIR` the caller's own environment holds does not survive:
 rule `ATH` wants one run's files in one folder,
 and every launcher used to pass one by hand.
 
+## What a tool's `bash` command gets as its standard input
+
+A program that a command of Pi's `bash` tool starts finds the null device at its standard input,
+which is an input already at its end.
+Pi spawns the shell with this entry as the shell's standard input:
+`stdio: [commandFromStdin ? "pipe" : "ignore", "pipe", "pipe"]`,
+from `dist/core/tools/bash.js:82` of the installed `@earendil-works/pi-coding-agent` 1.8.0.
+The command goes in the shell's words on Linux,
+so `commandFromStdin` is false and the first entry is `"ignore"`
+(`getBashShellConfig` at `dist/utils/shell.js:35`).
+The pipe is for a legacy WSL `bash.exe`,
+which takes the command on its standard input,
+and has it closed at once (`dist/utils/shell.js:31`).
+
+Why the null device rather than Pi's own input:
+nothing a command starts can ever be answered by a person.
+A run's Pi reads its protocol on its own standard input,
+which the driver keeps open for the whole run,
+so a child that inherited it would wait for a line only the driver writes,
+and a program that reads its standard input to its end would never find that end.
+Here is what a shell of a call held while it ran on 2026-12-08T20:22:04-05:00,
+read from `/proc/<pid>/fd` of the shell itself:
+`0 -> /dev/null`,
+`1 -> socket:[...]`,
+`2 -> socket:[...]`.
+Node gives the standard streams different types here.
+A probe of a child started with three pipes read these three entries:
+`0 -> socket:[...]`,
+`1 -> pipe:[...]`,
+`2 -> socket:[...]`.
+That is why a stream of a call can show up as a socket in `/proc`.
+`src/a-shell-command-a-tool-starts-finds-its-input-at-its-end.unit.test.ts` reads the first entry,
+from a command that reads its own descriptor,
+for Pi's own tool and for the stand-in Pi this package's tests start.
+
+A command that feeds its own program keeps working,
+because the command's redirection runs after the shell has that input:
+a pipe (`printf x | cat`),
+a redirect (`cat < a-file`),
+a here-document,
+a command that prints after a wait,
+and a command that starts a program in the background and returns.
+Each of those is a named control in `src/a-shell-command-a-tool-starts-finds-its-input-at-its-end.unit.test.ts`.
+
+A program that finds that end and fails says so in its own words,
+and Pi keeps the standard error of a command with its standard output,
+so the call's result carries the reason to read,
+instead of sending the same command again.
+
+This package's stand-in Pi plays the same call,
+and `src/stand-in-pi-runs-a-shell-command-plays-fixture.ts` gives its shell the null device for that reason.
+Until 2026-12-08 it ran the command with an awaited `execFile`,
+whose standard input is a pipe that nothing writes to and nothing closes:
+a test that played a command reading that input never ended,
+and the shape a real call met on 2026-12-08 stayed invisible to every test here.
+
+What no input of the shell mends is a command that opens an unending input of its own,
+such as a pipeline whose producer never finishes:
+that call holds its run as long as it runs,
+and nothing in this package ends a call.
+The `process` tool a round starts long work with is another matter again:
+it keeps a running job's standard input open on purpose,
+because the tool writes to it
+(`src/utils/command-executor.ts:64`,
+`src/manager/process-runtime-controller.ts:371`,
+both of the installed `@aliou/pi-processes`),
+so a job that reads its input waits until the agent writes to it or stops it.
+
 ## Why a run is handed a short path to its temporary folder
 
 A unix socket's path holds about a hundred and eight bytes,
