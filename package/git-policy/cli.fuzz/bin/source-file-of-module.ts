@@ -45,15 +45,23 @@ async function sourceFilesOf({
    */
   const files: string[] = [];
   /**
-   Read one folder and then the folders below it, which is the whole source tree of one crate.
+   Read one folder, then the folders below it together.
 
    @param folder - absolute path of the folder to read
    */
   async function walk(folder: string,): Promise<void> {
-    for (const entry of await readdir(
+    /**
+     The folder's entries.
+     */
+    const entries = await readdir(
       folder,
       { withFileTypes: true, },
-    )) {
+    );
+    /**
+     The subfolders, read once this folder's own files are recorded.
+     */
+    const folders: string[] = [];
+    for (const entry of entries) {
       /**
        The entry's absolute path.
        */
@@ -62,13 +70,15 @@ async function sourceFilesOf({
         entry.name,
       );
       if (entry.isDirectory())
-        await walk(path,);
-      else if (entry.name.endsWith('.rs',))
+        folders.push(path,);
+      else if (entry.name
+        .endsWith('.rs',))
         files.push(relative(
           root,
           path,
         ),);
     }
+    await Promise.all(folders.map(walk),);
   }
   try {
     await walk(join(
@@ -118,7 +128,7 @@ export async function sourceFileOfModule({
     crate,
   },);
   /**
-   Those whose own name is the module's.
+   Those whose own name is the module's, in one order whatever order the folders were read in.
    */
   const matches = files.filter(function isTheModule(path,) {
     return basename(
@@ -126,7 +136,8 @@ export async function sourceFileOfModule({
       '.rs',
     )
       === module;
-  },);
+  },)
+    .toSorted();
   /**
    The one file, when the name is the crate's own.
    */
