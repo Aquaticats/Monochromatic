@@ -2141,6 +2141,116 @@ under the section named.
   each printing the reason the service recorded.
   Three of them name a process that had already ended.
   The session asked the next round on that file what removes a worktree kept for a process that is gone.
+- Recorded at 2026-12-08T21:46:46-05:00:
+  these rounds merged between 21:22 and 21:41:
+  `581147ec9f`,
+  `cdecb28e2e`,
+  `a24118dd03`,
+  `acf0f98c5b`,
+  `63e76cccf2`,
+  `2809a0f905`,
+  and `e2528af4fe`.
+  The split's command on `main` at `e2528af4fe` reads 5 of 13 rounds done.
+  The loop of target folders holds 100 of 126 folders where it held 108.
+  The command reads 40 pairs of target folders,
+  948 tolerated findings of the folder rule,
+  and 17 files over the budget of code lines.
+- A correction of what the session recorded at 20:58 about the tool call that stood for 7 hours and 36 minutes.
+  The session had read the state as a program that found an open input,
+  and briefed a mend of the driver on that reading.
+  The round found that the agent program's own shell tool already gives a command the null device as its input.
+  The open input stood only in the driver's stand-in for tests,
+  which the round mended.
+  The editor that stood was started by a round's own script with pipes of its own,
+  which no change of the driver reaches.
+  Such a call is still ended only by the session's watcher.
+  A bound inside the driver needs a measurement or the owner's word,
+  so it waits as a question for the owner until the split's command exits 0.
+- The lift of the test folders was read whole by a merge owner while its sixth run brought it up to `main`.
+  The read held it for five things of its own work.
+  The package's own tests did not compile,
+  and no run since had built them.
+  Three test waits that `main` had bounded were unbounded again,
+  lost in a merge and covered by three added ledger lines.
+  Four controls that run only inside a container would never skip outside it.
+  The session passed all five to the running sixth run in the same quarter of an hour.
+  At that tip the split's command reads 6 of 13 rounds done.
+- The session accepted the placement that ends every loop of folders and of shelves,
+  with the owner's veto open.
+  The plan's order of the shelves is kept.
+  On `main` as it stood at 21:38 the solve gives 441 files that leave their folder,
+  for 122 new folders,
+  54 of them of one file,
+  and 281 files that change shelf.
+  The arm that drops the shelves' order was not taken:
+  it leaves shelves that use each other.
+- The placement's first patch of the data was wrong and its round corrected it.
+  It had given some new folders a shelf of their own,
+  so the command read 45 shelves where the model had 36,
+  and the level of shelves did not end without a loop.
+  In the corrected patch every new folder stands under the shelf the result gives it.
+  Both levels then end without a loop once three classes of use are taken out:
+  the lifted libraries' uses of the program,
+  the re-export lines of the old index files,
+  and the uses inside the one loop between files.
+- No naming round starts before three things are measured.
+  A read-only round measures what the real move does with the re-export lines of the old index files,
+  1231 of them,
+  and how far the real sweep gets with the placement's data.
+  One shelf is named and written end to end on a branch that is not merged.
+  A new folder that can only be named by where it stands is declined,
+  and the round names the item whose move ends the need for it.
+- The last round of the split needs one thing beyond the five libraries.
+  The program's dependency line for `sysinfo` leaves with the lift of parallel work,
+  whose branch already removed it.
+  The session made that line part of that round's task by a note and started no round for it.
+  The round that makes the command read a crate's path in code and not in comments is at its read.
+  A guard on the release profile's keys waits until the split's command exits 0.
+- Of the folder rule's 950 tolerated findings that are no loop's,
+  the move ends 96,
+  and a tool the package already has writes 320 links once their folders leave the loop.
+  The session decided that no owed link is written before that:
+  the decision record's own sentence says so.
+  The four dead links are deleted today by a round.
+  The mover's refusal of a group folder whose child folder has left gets no round of its own:
+  it went to the round on the sweep as a stop of its own.
+- The round that makes the real sweep finish moves 50 of the 70 source folders.
+  Its second run ended after one failed try at the stop that is left,
+  so the session ran it a third time on that stop alone.
+- The first round of the chain that ends pairs by code merged as `2809a0f905`.
+  Its merge owner had held it for four top docs that no longer said what their files hold.
+  The session ruled for its third run that a commit of comment lines only keeps the two whole test targets,
+  shown by a script with a planted code line,
+  and that check and format and the guard module are made again.
+- The session ruled against a hold of the control on a linked worktree's index second,
+  and its merge owner merged it as `63e76cccf2`.
+  The hold was right about the words:
+  the page and one doc comment named the two shapes of the red for the wrong runs.
+  Nothing of the mend was wrong,
+  so the session corrected the four places on `main` itself in `d7154b36b8`.
+  The one real red in the kept logs reads 3 of 7 in one worktree's index.
+- The driver now continues a run whose last answer ends in a tool call written as text,
+  and the round is at its read.
+  The session decided three things in its last pass.
+  The captures in the test data hold no path under a home folder.
+  The two files are named for what they hold.
+  An argument may hold a closing tag of its own parameter,
+  because files of this repository now hold that markup.
+- A landed worktree's leftover folder stays kept and named once,
+  and its round runs again for the whole library target and a count of such folders.
+- Stated sentences with no round.
+  In the state the hand-over control's reds met,
+  no person's files are lost:
+  a second landing with the same record name is joined to the first,
+  by a reading of the code.
+  One more test fixture names an exact crate version a registry can withdraw,
+  and nobody has met it red.
+  The row that ends the newest pair of folders is not written by itself:
+  the placement decides that file.
+- The session lets no change of Rust merge while the lift's merge owner makes the lift's merge,
+  and signals that by a file each merge owner looks for right before its merge.
+  The recorded failure this prevents is the lift's seven runs lost to `main` moving under it.
+  The file has not been written yet.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
