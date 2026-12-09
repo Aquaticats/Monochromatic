@@ -352,7 +352,7 @@ impl Clock {
     /// When the stall window now being judged began,
     /// for the control that names the moment a push whose remote closed is owed a whole window from (issue 6350).
     #[cfg(any(test, feature = "test-only-switches"))]
-    pub(crate) fn window_began(&self) -> Instant {
+    pub fn window_began(&self) -> Instant {
         return self.window_began;
     }
 
@@ -544,7 +544,7 @@ impl Clock {
     /// clock.judgedAfter(elapsedMs)
     /// ```
     #[cfg(any(test, feature = "test-only-switches"))]
-    pub(crate) fn judged_after(
+    pub fn judged_after(
         &mut self,
         elapsed: Duration,
     ) -> Option<StopCause> {
@@ -608,7 +608,7 @@ thread_local! {
 ///  after the guard drops,
 /// reaches its limit by time as before.
 #[cfg(any(test, feature = "test-only-switches"))]
-pub(crate) fn hold_limit_for_an_ordering(held: LimitHeldForAnOrdering) -> LimitHoldGuard {
+pub fn hold_limit_for_an_ordering(held: LimitHeldForAnOrdering) -> LimitHoldGuard {
     LIMIT_HELD_FOR.with(|slot| {
         *slot.borrow_mut() = Some((held, Instant::now()));
     });
@@ -643,7 +643,7 @@ fn limit_is_held() -> bool {
 /// Whether `limit` has passed since the run started,
 /// on a run whose control may be holding it for an ordering.
 #[cfg(any(test, feature = "test-only-switches"))]
-pub(crate) fn limit_has_passed(
+pub fn limit_has_passed(
     elapsed: Duration,
     limit: Duration,
 ) -> bool {
@@ -652,7 +652,7 @@ pub(crate) fn limit_has_passed(
 
 /// Whether `limit` has passed since the run started.
 #[cfg(not(any(test, feature = "test-only-switches")))]
-pub(crate) fn limit_has_passed(
+pub fn limit_has_passed(
     elapsed: Duration,
     limit: Duration,
 ) -> bool {

@@ -159,7 +159,7 @@ const A_CONTROLS_BOUND: Duration = Duration::from_secs(30);
 
 /// Arm the next ceiling to hold its step until that step has ended by itself.
 #[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
-pub(crate) fn a_control_ends_the_step_here() {
+pub fn a_control_ends_the_step_here() {
     A_STEP_ENDS_BEFORE_THE_SIGNAL.with(|armed| {
         armed.set(true);
     });

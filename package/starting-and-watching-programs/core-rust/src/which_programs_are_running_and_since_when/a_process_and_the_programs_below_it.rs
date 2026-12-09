@@ -415,7 +415,7 @@ thread_local! {
 /// the read answers `started`,
 /// and every read after it finds whatever the number names then.
 #[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
-pub(crate) fn reused_after_the_next_read(
+pub fn reused_after_the_next_read(
     pid: i32,
     started: u64,
 ) {

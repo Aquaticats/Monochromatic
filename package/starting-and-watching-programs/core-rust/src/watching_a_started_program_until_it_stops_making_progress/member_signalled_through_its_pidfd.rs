@@ -124,7 +124,7 @@ thread_local! {
 
 /// Refuse the next `count` descriptors the kernel would make.
 #[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
-pub(crate) fn refuse_the_next_descriptors(count: usize) {
+pub fn refuse_the_next_descriptors(count: usize) {
     DESCRIPTOR_REFUSALS.with(|left| {
         left.set(count);
     });
