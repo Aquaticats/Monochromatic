@@ -439,15 +439,15 @@
       "crate": "cli",
       "folder": "converting_a_linked_worktree",
       "stands_under": "extra_working_folders_for_one_project",
-      "why": "Holds the worktree_convert files, converting a linked worktree so an instant copy can carry it, and the map of 2026-11-07 moved it off the btrfs shelf to this one.",
-      "what_it_holds": "Converts a linked worktree into a btrfs subvolume with a journal."
+      "why": "Holds the worktree_convert files of the command that converts a linked worktree, so an instant copy can carry it: its words, its targets and lanes, and every step from its copy to its removal, while the other seven of those files stand in the main checkout's folder (the worktree it starts from and its controls, its first look, the claim on it, the journal's text and writes, and the stage identity), and the map of 2026-11-07 moved it off the btrfs shelf to this one.",
+      "what_it_holds": "Runs the conversion of linked worktrees: the words a person types, the worktrees one run covers and how many run at once, a job per worktree through its phases, its copy, its compare and its swap, the removal of the old tree, the report, and the undo of a conversion that stopped."
     },
     "cli/converting_the_main_checkout": {
       "crate": "cli",
       "folder": "converting_the_main_checkout",
       "stands_under": "converting_the_main_checkout",
-      "why": "Holds the whole subvolume_ family, the conversion of the main checkout to a disk that copies a folder instantly, a job the map of 2026-11-07 kept as an entry of one folder.",
-      "what_it_holds": "Turns a project folder into a btrfs subvolume, which can be copied instantly, and can undo it."
+      "why": "Holds the subvolume_ files of the conversion itself, the stand-ins its controls run on, and the first look at a worktree and the journal's writes, which are the linked worktree command's own pieces standing here beside the stage identity that names them, while the lowest disk calls, the index bytes and the hashes of that family stand in folders of their own, a job the map of 2026-11-07 kept as an entry of one folder; a piece only that command names, about a first look, a journal, a stage or a claim, goes where the piece it serves stands.",
+      "what_it_holds": "Turns the main checkout into a btrfs subvolume, a kind of disk that copies a whole folder at once, and undoes it, and holds the subvolume_ files of that conversion with the pieces both conversions are made of: the disk's calls, the pass that copies a tree, the rewrite of Git's index, the stage identity, the claim one command at a time, and the journal's text."
     },
     "cli/copying_ignored_files_around_one_git_command": {
       "crate": "cli",
@@ -1133,7 +1133,7 @@
       "folder": "work_left_for_the_service_to_finish_later",
       "stands_under": "what_the_wrapper_and_the_commit_helper_say_to_each_other",
       "why": "Holds the work item, its queue and its claim names, the still-to-do note this shelf passes to the helper, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Keeps small files that say \"this landed commit still needs a push\" so a crash loses nothing."
+      "what_it_holds": "Keeps small files that say \"this landed commit still needs a push\" so a crash loses nothing, the work directory one queue of those items lives in, what a handler of one work item came to, and the lease a claim of it is held for."
     },
     "cli/working_out_what_a_typed_push_would_send": {
       "crate": "cli",
