@@ -147,7 +147,7 @@ pub struct ChildWatch {
     /// watcher),
     /// in microseconds,
     /// or zero when it waits for as long as the step lives.
-    left_running_after: Arc<AtomicU64>,
+    pub left_running_after: Arc<AtomicU64>,
     /// Whether the child was ended because the ceiling passed.
     ceiling_hit: Arc<AtomicBool>,
     /// Raised by the watcher task when it ended the child because the service was stopped.
@@ -246,7 +246,7 @@ impl ChildWatch {
             ceiling: Arc::clone(&ceiling),
             ceiling_hit: Arc::clone(&ceiling_hit),
             stopped: Arc::clone(&stopped),
-            left_running_after: Arc::clone(&left_running_after),
+            pub left_running_after: Arc::clone(&left_running_after),
         };
         let subject: String = String::from(waiting_for);
         let limit: Duration = terms.limit;

@@ -115,8 +115,8 @@ pub(crate) async fn watch_loop(
                 limit,
                 limit_note: format!(" ({window_variable} changes this)").as_str(),
                 repeat: marks.printed > 0,
-                ends_when_quiet: stoppable.load(Ordering::Acquire),
-                left_running_after: left_running_after(
+                pub ends_when_quiet: stoppable.load(Ordering::Acquire),
+                pub left_running_after: left_running_after(
                     flags.left_running_after.load(Ordering::Acquire),
                 ),
             });

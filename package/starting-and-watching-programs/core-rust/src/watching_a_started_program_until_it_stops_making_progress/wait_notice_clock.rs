@@ -321,10 +321,10 @@ pub struct ChildWaitFacts<'facts> {
     pub repeat: bool,
     /// Whether a child with no sign of work for the limit is ended;
     /// a step that may not be run twice is only waited for.
-    ends_when_quiet: bool,
+    pub ends_when_quiet: bool,
     /// How long the command waits for a step it never ends before it stops waiting and leaves it running,
     /// or nothing when it waits for as long as the step lives.
-    left_running_after: Option<Duration>,
+    pub left_running_after: Option<Duration>,
 }
 
 /// What:

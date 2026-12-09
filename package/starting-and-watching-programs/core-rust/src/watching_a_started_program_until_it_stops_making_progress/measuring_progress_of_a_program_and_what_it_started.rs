@@ -246,7 +246,7 @@ pub struct Clock {
     /// which is what the minimum rate is judged on;
     /// nothing while no connection is open,
     /// because a stretch without one is judged by silence alone.
-    carried: u64,
+    pub carried: u64,
 }
 
 impl Clock {
@@ -302,7 +302,7 @@ impl Clock {
                 } => connected,
             },
             minimum_rate: 0,
-            carried: 0,
+            pub carried: 0,
         };
     }
 
@@ -398,8 +398,8 @@ impl Clock {
             limit,
             moved: self.meter.as_ref().map_or(0, Meter::moved),
             elapsed: now.duration_since(self.started),
-            carried: self.carried,
-            minimum: self.minimum_rate,
+            pub carried: self.carried,
+            pub minimum: self.minimum_rate,
         };
     }
 
