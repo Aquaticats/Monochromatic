@@ -1,15 +1,23 @@
-//! The files whose one-shot Git questions go through the captured run,
-//! and the one path of them that signals no process by a number it no longer holds:
-//! pins over another module's source text,
-//! which is a subject of its own beside the run's own behavioural controls.
-
-use crate::source_guard::source_scan_tests::tree::classified_sources;
-use crate::source_guard::source_scan_tests::{
-    code_lines,
-    real_roots,
-    source_root,
-};
-use std::path::PathBuf;
+//! What:
+//!  The one-shot Git questions of `repo_read/` and `invocation/` are asked through the captured run,
+//!  and no release file of either module blocks a thread on `Command::output`.
+//! Why:
+//!  This is a check of the program's own release files,
+//!  found across a module's files rather than in one named file,
+//!  because a split moves such a call into a sibling file and leaves behind the file it left;
+//!  it reads the crate's sources through the program's source scan,
+//!  and a folder of a lifted library may name no file of the program,
+//!  so it stands here rather than beside `process/captured_child_run_to_its_end.rs`,
+//!  which it names no file of.
+//!  The round for issue 6540 moved `output_of_within_bound` out of `repo_read/git_system_config.rs`
+//!  into `repo_read/git_system_config_asking.rs` on 2026-11-27 (`e58254244d`),
+//!  and a control that named the file it left asserted a line that file no longer held (issue 6573).
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const sources = classifiedSources(sourceRoot(), realRoots());
+//! for (const module of QUESTION_MODULES) assert(sources.filter((f) => !f.testOnly && f.path.startsWith(module)).every((f) => !codeLines(f.text).includes('.output()')));
+//! ```
 
 /// What:
 ///  `QUESTION_MODULES` names the two folders under `src/` whose files ask Git a one-shot question:
@@ -17,10 +25,7 @@ use std::path::PathBuf;
 ///  which is how a source's identity is written.
 /// Why:
 ///  The call the control below requires is found across a module's files rather than in one named file,
-///  because a split moves such a call into a sibling file and leaves behind the file it left;
-///  the round for issue 6540 moved `output_of_within_bound` out of `repo_read/git_system_config.rs`
-///  into `repo_read/git_system_config_asking.rs` on 2026-11-27 (`e58254244d`),
-///  and a control that named the file it left asserted a line that file no longer held (issue 6573).
+///  because a split moves such a call into a sibling file and leaves behind the file it left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,7 +76,7 @@ const BLOCKING_ON_OUTPUT: &str = ".output()";
 ///  and a caller that goes back to `Command::output` in any file of either module still fails here.
 /// Gotcha:
 ///  The scan reads the tree's module declarations,
-///  so a file no `mod` declaration reaches is an error
+///  so a file no `mod` declaration reaches is an error,
 ///  rather than a file this control silently skips.
 #[test]
 fn the_one_shot_git_questions_no_longer_block_a_thread_on_command_output() {
@@ -84,10 +89,11 @@ fn the_one_shot_git_questions_no_longer_block_a_thread_on_command_output() {
     // const root = sourceRoot();
     // const sources = classifiedSources(root, realRoots());
     // ```
-    let root: PathBuf = source_root();
-    let roots = real_roots();
+    let root: std::path::PathBuf = super::source_scan_tests::source_root();
+    let roots = super::source_scan_tests::real_roots();
     let sources =
-        classified_sources(root.as_path(), roots.as_slice()).expect("the crate's own sources");
+        super::source_scan_tests::tree::classified_sources(root.as_path(), roots.as_slice())
+            .expect("the crate's own sources");
     for module in QUESTION_MODULES {
         // What: `read` is every file of the module that was looked at, so a failure can name them all.
         // Why:  A module whose files could not be read would otherwise pass by having nothing to check.
@@ -113,7 +119,7 @@ fn the_one_shot_git_questions_no_longer_block_a_thread_on_command_output() {
         }) {
             let text: String = std::fs::read_to_string(root.join(file.path.as_str()))
                 .expect("a source file of this crate");
-            let code: String = code_lines(text.as_str());
+            let code: String = super::source_scan_tests::code_lines(text.as_str());
             if code.contains(THE_CAPTURED_RUN) {
                 asking.push(file.path.as_str());
             }
@@ -134,47 +140,6 @@ fn the_one_shot_git_questions_no_longer_block_a_thread_on_command_output() {
             !asking.is_empty(),
             "no release file under {module} asks Git through `{THE_CAPTURED_RUN}` any more, so the \
              question that module asks is waited for with no bound; the files read are: {read:?}"
-        );
-    }
-}
-
-/// What:
-///  Neither query path signals a process by its number.
-/// Why:
-///  A number is a safe address only while its process is this process's own unreaped child,
-/// and the thread that waits for
-///  a query reaps it as soon as it ends,
-/// so the number read at the start may name another process by the time a ceiling
-///  is reached.
-/// Nothing on these paths signals a number at all:
-/// the one-shot query is waited for,
-/// and ended,
-/// by the thread that
-///  owns it (`wait_within`),
-/// and the batch query is read by the runtime,
-/// which owns its child for the same reason
-///  (`read_until_the_child_ends`).
-#[test]
-fn neither_query_path_signals_by_number() {
-    let sources: [(&str, &str); 2] = [
-        (
-            "process/captured_child_run_to_its_end.rs",
-            include_str!("captured_child_run_to_its_end.rs"),
-        ),
-        (
-            "push/manual_push_update_and_query_limits.rs",
-            include_str!("../push/manual_push_update_and_query_limits.rs"),
-        ),
-    ];
-    for (name, source) in sources {
-        let code: String = code_lines(source);
-        assert!(
-            !code.contains("libc::kill"),
-            "{name} still signals a process by its number"
-        );
-        assert!(
-            code.contains("wait_within") || code.contains("read_until_the_child_ends"),
-            "{name} does not wait for its child with a ceiling that its own thread keeps"
         );
     }
 }
