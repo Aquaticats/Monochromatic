@@ -15,13 +15,16 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type RepairRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: CommonDirectoryAskedAtMostOnce; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+//! type RepairRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: CommonDirectoryAskedAtMostOnce; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment; exclusiveWrite: ExclusiveWrite; encodedNameOfAPath: EncodedNameOfAPath };
 //! ```
 
 /// The one exclusive,
 /// synced write the program makes for a record this repair keeps,
 /// which the lock repair's two copies are written with.
 use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
+/// The program's own encoder of a path into the name a directory is made from,
+/// which names the directory a lock's displaced copies stand in.
+use crate::repair::package_repair_cargo_lock_names::EncodedNameOfAPath;
 /// The two bounds one tool runs under.
 use crate::repair::package_repair_command_answers::ToolLimits;
 /// Operating-system text,
@@ -394,6 +397,21 @@ pub struct RepairRequest<'a> {
     /// the repair may name no file of the program,
     /// so the write travels in on the request.
     pub exclusive_write: ExclusiveWrite,
+    /// The program's own encoding of a path into the name a directory is made from,
+    /// which every copy of a displaced lock is kept under.
+    /// The library builds no such text itself:
+    /// the plan's decision for this helper says the library takes the encoded name its caller builds
+    /// (`doc/planning/cli-git-source-layout-target-tree.md`,
+    ///  "Round 5's rest:
+    ///  five questions of the round that wrote its briefs,
+    ///  decided,
+    ///  and the rows measured"),
+    /// so the program hands its own encoder here,
+    /// as it hands the write above.
+    /// A lock belongs to one workspace and a request to a whole repair,
+    /// so this is the encoder rather than one directory:
+    /// the lane encodes each workspace's own lock with it.
+    pub encoded_name_of_a_path: EncodedNameOfAPath,
 }
 
 /// What:

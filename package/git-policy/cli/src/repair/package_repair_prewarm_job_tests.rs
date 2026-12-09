@@ -189,6 +189,13 @@ fn the_programs_write() -> crate::repair::package_repair_cargo_lock_keeping_the_
     return crate::foundation::private_storage::write_exclusive_synced;
 }
 
+/// This program's own encoder of a path into the name a directory is made from,
+/// which every fill here is handed as the program hands it,
+/// so a control's clean names the lock's copies directory the way a run of the service does.
+fn the_programs_encoder() -> crate::repair::package_repair_cargo_lock_names::EncodedNameOfAPath {
+    return crate::foundation::path_bytes_in_records::hex_of_path;
+}
+
 fn fill_of_nowhere() -> Fill {
     return Fill {
         cargo: PathBuf::from(NO_CARGO),
@@ -203,6 +210,7 @@ fn fill_of_nowhere() -> Fill {
         },
         kept_in: None,
         write: the_programs_write(),
+        encode: the_programs_encoder(),
     };
 }
 
@@ -514,6 +522,7 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         },
         kept_in: None,
         write: the_programs_write(),
+        encode: the_programs_encoder(),
     };
     let filled: Filled =
         fill_one_in_a_control(&fill, &working).expect("the staged state is cleaned and published");
@@ -1373,6 +1382,7 @@ fn a_lock_the_person_writes_while_a_clean_runs_is_left_exactly_as_they_wrote_it(
             },
             kept_in: Some(root.join("git-dir")),
             write: the_programs_write(),
+            encode: the_programs_encoder(),
         };
         let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
         assert_eq!(
@@ -1462,6 +1472,7 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
         },
         kept_in: Some(root.join("git-dir")),
         write: the_programs_write(),
+        encode: the_programs_encoder(),
     };
     let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
     assert_eq!(
@@ -1555,6 +1566,7 @@ fn a_directory_at_the_staging_name_that_this_job_did_not_make_is_never_removed()
             },
             kept_in: None,
             write: the_programs_write(),
+            encode: the_programs_encoder(),
         };
         let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
         assert_eq!(
@@ -1628,6 +1640,7 @@ fn a_published_filling_leaves_no_target_directory_of_its_own() {
         },
         kept_in: None,
         write: the_programs_write(),
+        encode: the_programs_encoder(),
     };
     let filled: Filled =
         fill_one_in_a_control(&fill, &entry).expect("the copy is cleaned and published");
@@ -1713,6 +1726,7 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
         },
         kept_in: None,
         write: the_programs_write(),
+        encode: the_programs_encoder(),
     };
     let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
     assert_eq!(
@@ -1907,6 +1921,7 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
                     },
                     kept_in: None,
                     write: the_programs_write(),
+                    encode: the_programs_encoder(),
                 };
                 return fill_one_in_a_control(&fill, &entry);
             },
@@ -1968,6 +1983,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
         },
         kept_in: None,
         write: the_programs_write(),
+        encode: the_programs_encoder(),
     };
     let filled: Result<Filled, String> = fill_one_in_a_control(&fill, &entry);
     crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {

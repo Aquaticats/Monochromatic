@@ -287,6 +287,8 @@ pub async fn repair_cargo_awaiting(
         steps: steps.clone(),
         // The write the program handed the repair, which the lock's copies are made with.
         write: request.exclusive_write,
+        // The program's own encoder, which names each workspace's own copies directory.
+        encoded_name_of_a_path: request.encoded_name_of_a_path,
     };
     let repaired: Vec<Result<Done, String>> = map_concurrent_awaiting(
         Arc::clone(&workspaces),

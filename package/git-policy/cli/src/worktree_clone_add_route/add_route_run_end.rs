@@ -123,6 +123,7 @@ pub(super) fn finish_the_add(
             switch,
             environment: &environment,
             exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
+            encoded_name_of_a_path: crate::foundation::path_bytes_in_records::hex_of_path,
         };
         let mut findings = std::io::stderr();
         // The repair measures its own steps, so each duration is noted here as the repair's own calls noted it before
