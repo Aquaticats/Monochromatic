@@ -254,8 +254,7 @@ pub fn connected_window(environment: &[(OsString, OsString)]) -> Duration {
 /// and one whose connection to a remote is open is waiting
 ///  for the remote and should wait too;
 /// one that shows nothing and holds no connection is stuck and should stop fast.
-/// A query has
-///  no transfer to measure and keeps a fixed bound.
+/// A query has no transfer to measure and keeps a fixed bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

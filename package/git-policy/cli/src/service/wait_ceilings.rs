@@ -560,11 +560,9 @@ pub const WARM_SCAN_CEILING: Duration = WARM_REQUEST_CONNECT_CEILING;
 /// before it takes the service for stopped.
 ///  Five beats:
 /// the measured lateness of a beat is a few milliseconds,
-/// so five missing beats are a stopped or frozen
-///  process and not a late timer,
+/// so five missing beats are a stopped or frozen process and not a late timer,
 /// and a wrong call costs one resend of the same request,
-/// which the service recognizes by
-///  its identity and answers without landing it twice.
+/// which the service recognizes by its identity and answers without landing it twice.
 pub const HEARTBEAT_SILENCE: Duration = Duration::from_secs(5);
 
 /// The longest one connection to the commit service is waited for before the client gives it up.

@@ -32,9 +32,11 @@ use crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin
 use crate::push::child_watch_signalling_only_the_child_that_was_started::descendants_of_a_root_that_still_runs;
 use crate::push::child_watch_signalling_only_the_child_that_was_started::send_to_the_root;
 use crate::push::child_watch_signalling_only_the_child_that_was_started::the_root_is_still_there;
-/// The patience the clock keeps, which the program's settings state.
+/// The patience the clock keeps,
+/// which the program's settings state.
 use crate::push::push_deadline_and_patience_settings::Patience;
-/// The clock of one started program, and how long its waits are.
+/// The clock of one started program,
+/// and how long its waits are.
 use crate::push::push_progress::Clock;
 use crate::push::wait_progress::{
     Cadence,

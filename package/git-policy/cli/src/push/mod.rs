@@ -33,6 +33,9 @@
 //!   as the cause its hint is chosen by.
 //! - `manual_push_porcelain.rs`:
 //!   authoritative manual-push updates discovered by a private dry-run push and confirmed with ls-remote.
+//! - `push_deadline_and_patience_settings.rs`:
+//!   the deadline a push may show nothing for,
+//!   its default and the patience a push runs under.
 //! - `child_class.rs`:
 //!   the classes of Git step a commit starts for itself,
 //!   with the bound and the notice grace of each.
@@ -144,9 +147,6 @@
 //! - `push_held_back_by_a_blocked_commit.rs`:
 //!   where the automatic push stops when a post-commit gate kept one of a branch's commits local,
 //!   and the decision a verdict makes.
-//! - `push_deadline_and_patience_settings.rs`:
-//!   the deadline a push may show nothing for,
-//!   its default and the patience a push runs under.
 //! - `push_progress.rs`:
 //!   the clock that stops a push on a stall,
 //!   over what one look at its tree finds.
@@ -462,6 +462,11 @@ pub mod child_watch;
 /// and the refusal a control arms.
 pub mod child_watch_running_task;
 
+/// The deadline a push may show nothing for,
+/// its default and the patience a push runs under,
+///  which the program reads and hands to the clock in `push_progress.rs`.
+pub mod push_deadline_and_patience_settings;
+
 /// The classes of Git step a commit starts for itself,
 /// with the bound and the notice grace of each.
 pub mod child_class;
@@ -508,11 +513,6 @@ pub mod stop_of_a_push_and_sweep_of_its_locks;
 /// its tasks' states,
 /// and the connected sockets' own counts.
 pub mod push_progress_meter;
-
-/// The deadline a push may show nothing for,
-/// its default and the patience a push runs under,
-///  which the program reads and hands to the clock in `push_progress.rs`.
-pub mod push_deadline_and_patience_settings;
 
 /// The clock that stops a push on a stall,
 /// over what one look at its tree finds.
