@@ -21,7 +21,7 @@ thread_local! {
 /// What this thread's machine ID is:
 /// the injected text (empty for a host with none),
 /// or nothing injected.
-pub(crate) fn injected() -> Option<&'static str> {
+pub fn injected() -> Option<&'static str> {
     return INJECTED.with(Cell::get);
 }
 

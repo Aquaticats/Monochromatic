@@ -100,6 +100,8 @@ pub mod descriptor_record;
 /// Test-only machine ID,
 /// a control gives its thread a machine ID in place of the host's,
 /// so the control does not depend on the host having one.
+/// A machine identifier a control gives this thread, compiled only when a control asks for one.
+#[cfg(any(test, feature = "test-only-switches"))]
 pub mod holder_identity_parts_machine_id_test_support;
 
 /// What one scan of a lock's holders reports,

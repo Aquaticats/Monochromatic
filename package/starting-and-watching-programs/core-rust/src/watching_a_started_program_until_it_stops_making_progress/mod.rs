@@ -65,8 +65,6 @@
 //!   The children this command stopped waiting for,
 //!   gathered by a thread of their own,
 //!   and what happens when the system refuses that thread.
-//! - `wait_after_the_stop_saying_the_kernel_holds_it_control_window.rs`:
-//!   A control's hold on the reap of a step past its stop.
 //! - `wait_notice_clock.rs`:
 //!   The shared clock of every wait notice,
 //!   when the first line of a wait is due,
@@ -174,6 +172,9 @@ pub mod stop_word;
 pub mod stuck_children_reaped_when_the_kernel_lets_go;
 
 /// A control's hold on the reap of a step past its stop.
+/// A control's hold on the reap of a step the kernel is said to hold,
+/// compiled only where the step's own wait reads it.
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 pub mod wait_after_the_stop_saying_the_kernel_holds_it_control_window;
 
 /// The shared clock of every wait notice,
