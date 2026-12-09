@@ -31,8 +31,11 @@ The crate makes two shapes,
 and each maker owns the test of its own shape,
 so a look asks a maker's test and types no pattern of its own.
 
-The first shape is
-`<a leading dot><the record's own name>.<tempfile's random text>.partial`.
+The first shape is a leading dot,
+then the record's own name,
+then a dot,
+then `tempfile`'s random text,
+then `.partial`.
 `foundation::private_storage::staging_beside` makes it,
 through `write_private_file`,
 `write_private_file_unsynced`,
@@ -41,8 +44,11 @@ and both replacing writers of `foundation::private_storage_replacing_a_record`.
 `foundation::private_storage::is_a_staging_name` is its test,
 and it asks that the record's part and the random part are both not empty.
 
-The second shape is
-`<the record's own name>.tmp.<the process number>.<the clock reading in nanoseconds>`.
+The second shape is the record's own name,
+then `.tmp.`,
+then the process number,
+then a dot,
+then the clock reading in nanoseconds.
 `subvolume::subvolume_file_write_steps::write_beside_then_rename` makes it.
 That file gained the maker `staging_sibling_beside`,
 the name builder `rename_staging_name`,
@@ -65,9 +71,8 @@ A look asks the test of the shape whose writer fills the folder it lists:
 
 A later round that adds a writer of the other shape to one of these folders must widen that folder's look.
 
-The looser test that stood in
-`worktree_clone_origin_cleanup::origin_cleanup_reading`
-(a leading dot and the record's suffix)
+The looser test of `worktree_clone_origin_cleanup::origin_cleanup_reading`,
+which asked for a leading dot and the record's suffix,
 answered the same question with a wider answer:
 that folder's only writer publishes through `staging_beside`.
 It is folded into the maker's test,
@@ -92,7 +97,8 @@ through `replace_private_file_unsynced`.
 The look is `prune_around_begun` in the same file,
 which removes every name whose registration folder is absent.
 It told no staging file from a record.
-**Mended**: it skips every name `is_a_staging_name` accepts,
+**Mended**:
+it skips every name `is_a_staging_name` accepts,
 before it reads or removes anything.
 
 ### `monochromatic-git-policy-cli/recorded-destroys`
@@ -108,15 +114,17 @@ and answers one it cannot read with a line for the person and `forget_destroy`,
 which removes it.
 It told no staging file from a record,
 and the test of the first shape would not have recognised this shape.
-**Mended**: it skips every name `is_a_rename_staging_name` accepts.
+**Mended**:
+it skips every name `is_a_rename_staging_name` accepts.
 
 ### `monochromatic-git-policy-cli/notices`, and `monochromatic-git-policy-cli/orphaned-notices`
 
-The writers into `notices` are `record_push_skip`,
-`record_no_remote_at_the_address` and `record_push_failure`
-of `push::push_failure_notice`,
-and `record_push_report` of `push::push_failure_notice_reports`,
-all through `replace_private_file_unsynced`.
+Four writers stage into `notices`,
+all through `replace_private_file_unsynced`:
+`record_push_skip`,
+`record_no_remote_at_the_address`,
+and `record_push_failure` of `push::push_failure_notice`,
+and `record_push_report` of `push::push_failure_notice_reports`.
 The writer into `orphaned-notices` is `record_lost_push`,
 through `write_private_file_unsynced`.
 
@@ -125,7 +133,8 @@ One look lists both folders:
 through `push_failures_for` and `orphaned_push_failures`.
 It claims every name that is no claim by renaming it,
 and it told no staging file from a record.
-**Mended**: it skips every name `is_a_staging_name` accepts,
+**Mended**:
+it skips every name `is_a_staging_name` accepts,
 before it reads or claims anything.
 
 A second look lists `notices`:
@@ -143,7 +152,8 @@ through `replace_private_file_unsynced`.
 The look is `take_notices` in the same file,
 which reads and removes every name of the folder.
 It told no staging file from a record.
-**Mended**: it skips every name `is_a_staging_name` accepts.
+**Mended**:
+it skips every name `is_a_staging_name` accepts.
 
 ### The queue's state folders, and the leavings folder
 
@@ -151,8 +161,8 @@ These were mended before this round,
 by the merge `37198d64e9`:
 `landing::work_item_state_directories_and_claim_names::entries_oldest_first`,
 which thirteen readers use,
-and `leaving_records` and `forget_the_leaving` of
-`worktree::worktree_removal_leaving_that_outlives_its_record`.
+and `leaving_records` and `forget_the_leaving`,
+which live in `worktree::worktree_removal_leaving_that_outlives_its_record`.
 Their writers stage through `staging_beside` as well,
 and both ask the maker's test.
 Nothing in this round's trace found a look over those folders that was missed.
@@ -182,7 +192,7 @@ Two other looks list state folders and were checked here:
   its writer stages as `<sequence>.tmp`,
   which is neither of the two shapes,
   and the look reads names with the held extension only.
-- the retry plan store (`push::push_retry_store`, `push::push_retry_store_loaded`):
+- the retry plan store of `push::push_retry_store` and `push::push_retry_store_loaded`:
   one look removes only what it read as this branch's plan,
   and the other reads names with the plan extension only.
 - the subvolume journal's folder:
@@ -210,15 +220,16 @@ Two other looks list state folders and were checked here:
 - the wrapper build store (`binary::binary_wrapper_store`):
   it removes names with its own partial prefix,
   which is a shape of its own.
-- the lock's claim files (`lock::single_owner_claim_files`)
+- the lock's claim files of `lock::single_owner_claim_files`,
   and the clone-mount protocol's attempt folder
   (`worktree_clone_mount_protocol::unanswered_request_names`):
   each has a third shape of its own and its own test of it,
   and neither is one of the two makers this page is about.
 - the worktree-copy journal's temporary files
   (`worktree_copying::worktree_copy_atomic_write`):
-  its shape is `<name>.<owner token>.<unique>.tmp`,
-  and its sweep asks `temporary_writer_token`, its own inverse.
+  its shape is `<name>.<owner token>.<unique>.tmp`.
+  Its sweep asks `temporary_writer_token`,
+  which is that shape's own inverse.
 - the worktree convert journal's temporary files
   (`worktree::worktree_convert_journal_writes`):
   its shape is `cli-git-convert.tmp.<pid>.<nanos>`,
@@ -280,15 +291,17 @@ with `find .git -type f \( -name '.*.partial' -o -name '*.tmp.[0-9]*' \)`,
   0 in every `monochromatic-git-policy-cli/relink-notices`;
 - 363 under `monochromatic-git-policy-cli-worktree-copy/v1`,
   each inside a `settlement.lock.<uuid>.pending` folder as `.owner.json.<uuid>.partial`;
-- 1 under `cli-git-transactions/<uuid>.pending`, as `.owner.json.<uuid>.partial`.
+- 1 under `cli-git-transactions/<uuid>.pending`,
+  as `.owner.json.<uuid>.partial`.
 
 The two families under `worktree-copy/v1` and `cli-git-transactions` are not callers of either maker this page traced,
 and no look of the two their folders that this round read takes a name for a record.
 
 ## What was not verified
 
-- No run has met any of the four losses this round mends:
-  each is read from the source, and each control makes the state a run would meet.
+- No run has met any of the four losses this round mends.
+  Each is read from the source,
+  and each control makes the state a run would meet.
 - The two shapes' tests are exercised through the makers in the controls;
   `is_a_rename_staging_name` has no control of its own beside them,
   and `is_a_staging_name` had none before this round either.
