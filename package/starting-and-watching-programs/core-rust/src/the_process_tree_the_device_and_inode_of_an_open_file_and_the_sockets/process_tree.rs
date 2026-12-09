@@ -555,6 +555,6 @@ mod tests;
 
 /// Controls for platforms without `/proc`,
 /// whose branches the Linux build does not compile.
-#[cfg(test)]
+#[cfg(all(test, not(target_os = "linux")))]
 #[path = "process_tree_other_tests.rs"]
 mod other_tests;
