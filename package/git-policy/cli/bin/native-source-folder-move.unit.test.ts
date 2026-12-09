@@ -1443,6 +1443,155 @@ async function aShelfSourceFolder({ fixture, folder, module, target, dataKey, }:
 }
 
 
+
+/**
+ One source folder of its own module and a nested folder whose two files a move sends into two target folders.
+
+ The data places the parent folder's module in the fixture's one-target folder and the nested folder's two files in the
+ fixture's first and second target folders, so a move of the parent carries the nested folder away while a line that names
+ the nested folder has to be rewritten.
+
+ @param options - the fixture to write the data and the folder into
+
+ @returns nothing, after the data and the folder stand
+
+ @example
+ ```ts
+ await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture });
+ ```
+ */
+async function aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture, }: {
+  readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
+},): Promise<void> {
+  await writeFile(
+    fixture.dataPath,
+    `${JSON.stringify({
+      after_the_reformat: {
+        placements: {
+          parent_module: ['cli', 'target_folder', 'parent_module',],
+          nested_one: ['cli', 'target_one', 'nested_one',],
+          nested_two: ['cli', 'target_two', 'nested_two',],
+        },
+        folder_placement: {
+          'native/parent_folder': [{ target: 'cli/target_folder', files: 1, },],
+          'native/parent_folder/child_folder': [
+            { target: 'cli/target_one', files: 1, },
+            { target: 'cli/target_two', files: 1, },
+          ],
+        },
+        new_target_folders: {},
+        rows_whose_file_is_gone: [],
+      },
+    }, null, 2,)}\n`,
+  );
+  const root: string = join(
+    fixture.root,
+    'src',
+    'native',
+    'parent_folder',
+  );
+  await mkdir(
+    join(
+      root,
+      'child_folder',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root,
+      'mod.rs',
+    ),
+    [
+      '//! What:',
+      '//!  The fixture\'s parent folder.',
+      '//! Why:',
+      '//!  A parent folder whose nested folder goes to two target folders.',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `parent_module.rs`:',
+      '//!   the parent folder\'s own module.',
+      '//! - `child_folder/`:',
+      '//!   the nested folder.',
+      '',
+      'pub mod parent_module;',
+      'pub mod child_folder;',
+      '',
+    ].join('\n',),
+  );
+  await writeFile(
+    join(
+      root,
+      'parent_module.rs',
+    ),
+    [
+      '//! The parent folder\'s own module.',
+      'use crate::the_notes::other::Other;',
+      '/// Uses the notes folder.',
+      'pub fn parent() { let _ = Other; }',
+      '',
+    ].join('\n',),
+  );
+  await writeFile(
+    join(
+      root,
+      'child_folder',
+      'mod.rs',
+    ),
+    [
+      '//! What:',
+      '//!  The fixture\'s nested folder.',
+      '//! Why:',
+      '//!  A nested folder whose two files go to two target folders.',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `nested_one.rs`:',
+      '//!   the first nested module.',
+      '//! - `nested_two.rs`:',
+      '//!   the second nested module.',
+      '',
+      'pub mod nested_one;',
+      'pub mod nested_two;',
+      '',
+    ].join('\n',),
+  );
+  await writeFile(
+    join(
+      root,
+      'child_folder',
+      'nested_one.rs',
+    ),
+    [
+      '//! The first nested module.',
+      'use crate::the_group::a_module::Named;',
+      'use crate::parent_folder::child_folder::nested_two::Two;',
+      '/// Uses the group and the sibling that lands in the second target folder.',
+      'pub fn one() { let _ = (Named, Two); }',
+      '',
+    ].join('\n',),
+  );
+  await writeFile(
+    join(
+      root,
+      'child_folder',
+      'nested_two.rs',
+    ),
+    [
+      '//! The second nested module.',
+      'use crate::the_group::a_module::Named;',
+      '/// The second value, which the first nested module reads.',
+      'pub struct Two;',
+      'pub fn two() { let _ = Named; }',
+      '',
+    ].join('\n',),
+  );
+}
+
+
 /**
  The fixture's group purpose, written long, which a crate root's `///` line must break at its commas.
 
@@ -4097,6 +4246,140 @@ mod tests {
             stoodBefore: ['src/native/split_folder/beta.rs',],
           },
         ],);
+      },
+    },),
+
+
+    it({
+      name: 'writes a `missing-link` line for each target folder a moved folder\'s files stand in, and leaves no line naming the moved folder',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        await appendAllowLines({
+          fixture,
+          lines: ['missing-link src/native/parent_folder -> src/native/the_group',],
+        },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/parent_folder',
+          message: 'refactor(cli): the fixture parent folder moves, and the line naming it names its targets',
+        },),);
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        expect(allowList,).not.toContain('src/native/parent_folder',);
+        expect(allowList,).toContain('missing-link src/native/target_one -> src/native/the_group',);
+        expect(allowList,).toContain('missing-link src/native/target_two -> src/native/the_group',);
+        expect(report.allowList?.renamed.filter(function fromThatLine(entry): boolean {
+          return entry.from === 'missing-link src/native/parent_folder -> src/native/the_group';
+        },),).toEqual([{
+          from: 'missing-link src/native/parent_folder -> src/native/the_group',
+          to: [
+            'missing-link src/native/target_one -> src/native/the_group',
+            'missing-link src/native/target_two -> src/native/the_group',
+          ],
+        },],);
+      },
+    },),
+
+    it({
+      name: 'rewrites a `names-group` line whose folder stands inside the moved folder, one line for each target folder, and leaves no line naming that folder',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        await appendAllowLines({
+          fixture,
+          lines: ['names-group src/native/parent_folder/child_folder src/native/the_group',],
+        },);
+        let refusal = '';
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/parent_folder',
+            message: 'refactor(cli): the fixture parent folder moves, and the line naming its nested folder names its targets',
+          },),);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        expect(refusal,).toBe('',);
+        expect(allowList,).not.toContain('src/native/parent_folder',);
+        expect(allowList,).toContain('names-group src/native/target_one src/native/the_group',);
+        expect(allowList,).toContain('names-group src/native/target_two src/native/the_group',);
+      },
+    },),
+
+    it({
+      name: 'rewrites a `names-group` line whose group end is the moved folder and whose folder end stands inside it, and leaves neither name',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        await appendAllowLines({
+          fixture,
+          lines: ['names-group src/native/parent_folder/child_folder src/native/parent_folder',],
+        },);
+        let refusal = '';
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/parent_folder',
+            message: 'refactor(cli): the fixture parent folder moves, and the group its nested folder names goes with it',
+          },),);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        expect(refusal,).toBe('',);
+        expect(allowList,).not.toContain('src/native/parent_folder',);
+      },
+    },),
+
+    it({
+      name: 'refuses a line whose group end stands inside the moved folder, naming the line and the folder it names',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        await appendAllowLines({
+          fixture,
+          lines: ['names-group src/native/parent_folder src/native/parent_folder/child_folder',],
+        },);
+        let refusal = '';
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/parent_folder',
+            message: 'refactor(cli): the fixture parent folder moves, and a line names its own nested folder as a group',
+          },),);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        expect(refusal,).toBe(
+          '\'layout-allow-list/folder-rule.txt\' holds the line '
+          + '\'names-group src/native/parent_folder src/native/parent_folder/child_folder\', '
+          + 'which names \'src/native/parent_folder/child_folder\' in a shape this tool does not rewrite',
+        );
       },
     },),
 
