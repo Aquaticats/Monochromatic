@@ -305,7 +305,9 @@ fn a_forwarded_removal_asks_for_the_removed_worktrees_units_to_be_stopped() {
     assert_eq!(stops[0].git_dir, registered);
     assert_eq!(
         stops[0].instance,
-        crate::service::service_instance::instance_of(registered.as_path())
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            registered.as_path()
+        )
     );
     remove(root.as_path());
 }

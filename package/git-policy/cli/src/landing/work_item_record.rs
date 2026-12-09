@@ -19,19 +19,28 @@
 //! const line = item.encode(); const back = WorkItem.decode(line); const id = back.id();
 //! ```
 
+use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
 use crate::foundation::path_bytes_in_records as path_bytes;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use serde_json::{
     Map,
     Value,
 };
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The record format version.
 pub const VERSION: u64 = 1;
 
 /// Directory under the worktree's own Git directory (`WorkItem::git_dir`) that holds the state directories.
 pub const WORK_DIRECTORY: &str = "monochromatic-git-policy-cli/work";
+
+/// The work directory of a repository.
+pub fn work_directory(git_dir: &Path) -> PathBuf {
+    return path_for_reading(git_dir, WORK_DIRECTORY);
+}
 
 /// What:
 ///  One work item:

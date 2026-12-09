@@ -34,10 +34,8 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::service::service_instance::{
-    instance_of,
-    socket_for,
-};
+use git_policy_cli::service::service_instance::socket_for;
+use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::ffi::{
     OsStr,
     OsString,
