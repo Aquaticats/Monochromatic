@@ -3414,7 +3414,7 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
    `crate::` paths: a `super::` rewrite writes a sibling's own crate path, and a pair read again would rewrite the segment
    it just wrote into the doubled path `crate::<shelf>::<shelf>::<folder>::<module>`.
    */
-  const pairs = function pairsOf(text: string,): string {
+  function pairsOf(text: string,): string {
     let pairs = text;
     /**
      A move of some files rewrites the pairs of the files it carries: a file that stays stands where its own crate path
@@ -3444,10 +3444,10 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
       );
     }
     return pairs;
-  };
-  if (!theFolderGoes) next = pairs(next,);
+  }
+  if (!theFolderGoes) next = pairsOf(next,);
   for (const path of [...bracedUses, ...pathAttributes, ...superRewrites, ...reexports, ...paths,]) next = next.split(path.from,).join(path.to,);
-  if (theFolderGoes) next = pairs(next,);
+  if (theFolderGoes) next = pairsOf(next,);
   const first: FilePlacement | undefined = placements[0];
   if (theFolderGoes && first !== undefined && placements.every(function oneFolder(placement): boolean {
     return placement.targetFolder === first.targetFolder && placement.shelf === first.shelf;
@@ -4164,7 +4164,7 @@ function bracedUseRewritesOf({ text, source, oldFolder, placements, theFolderGoe
    Every braced item whose path spells the old folder before its brace, with the leaves it names.
    */
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- the folder's own name is read from the row, so the pattern is built at run time; it matches one line of one file, `[^}]*` cannot cross a brace and the text is bounded by the file's size
-  const braced: RegExp = new RegExp(
+  const braced: RegExp = new RegExp( // oxlint-disable-line no-restricted-syntax/no-regex -- the disable above names this constructor, which a multi-line call puts on the next line
     `(?<prefix>crate(?:::[A-Za-z_][A-Za-z0-9_]*)*::${escapeForRegExp({ text: oldFolder, },)}::\\{)(?<leaves>[^}]*)\\}`,
     'gu',
   );
