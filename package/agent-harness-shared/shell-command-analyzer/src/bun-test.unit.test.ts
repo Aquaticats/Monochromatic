@@ -68,6 +68,16 @@ await describe({
           },
         },),
         it({
+          name: 'runs no program when command is asked for a name lookup',
+          fn: async function testCommandNameLookup() {
+            expect(invokesBunTest('command -v bun test',),).toBe(false,);
+            expect(invokesBunTest('command -V bun',),).toBe(false,);
+            expect(invokesBunTest('command -pv bun test',),).toBe(false,);
+            expect(invokesBunTest('command -v bun test "unterminated',),).toBe(false,);
+            expect(invokesBunTest('env command -v bun test',),).toBe(false,);
+          },
+        },),
+        it({
           name: 'detects bun test behind a wrapper chain that carries an assignment',
           fn: async function testBunTestBehindWrapperChain() {
             expect(invokesBunTest('env X=1 sudo nice -n 5 bun test',),).toBe(true,);
