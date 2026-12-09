@@ -471,10 +471,7 @@ fn every_process(
                 let one: WorkingProcess =
                     working_process(pid, WorkingFolder::Inside, name_of(entry.path().as_path()));
                 if keeps(&one) {
-                    return Some(WorkingProcesses {
-                        processes: vec![one],
-                        made_time_known,
-                    });
+                    processes.push(one);
                 }
             }
             Ok(_elsewhere) => {
@@ -487,10 +484,7 @@ fn every_process(
                             name_of(entry.path().as_path()),
                         );
                         if keeps(&one) {
-                            return Some(WorkingProcesses {
-                                processes: vec![one],
-                                made_time_known,
-                            });
+                            processes.push(one);
                         }
                     }
                     OpenFiles::Outside => {}
@@ -513,10 +507,7 @@ fn every_process(
                                 name_of(entry.path().as_path()),
                             );
                             if keeps(&one) {
-                                return Some(WorkingProcesses {
-                                    processes: vec![one],
-                                    made_time_known,
-                                });
+                                processes.push(one);
                             }
                         }
                     }
@@ -557,10 +548,7 @@ fn every_process(
                     let one: WorkingProcess =
                         working_process(pid, WorkingFolder::Unreadable, program);
                     if keeps(&one) {
-                        return Some(WorkingProcesses {
-                            processes: vec![one],
-                            made_time_known,
-                        });
+                        processes.push(one);
                     }
                 }
             }
