@@ -28,7 +28,10 @@
 //!  One arm holds what a lock-taking start pays as the folder grows:
 //!  the calls it lists the record folder in at 4,000 records and at 20,000,
 //!  which the reading's bound makes the same number (`lock_holder_record_reads.rs`,
-//!  `MOST_ENTRIES_READ`).
+//!  `MOST_ENTRIES_READ`),
+//!  and the opens that read a record,
+//!  which the bound holds to the same number as well
+//!  and which no writer's own record can move.
 //!  The measurement at the end reports the four commands of the issue against real Git in the same fixture,
 //!  as a ratio with its range from arms taken in turn,
 //!  because this host's load moves a single time by more than the cost measured
@@ -811,16 +814,22 @@ fn reading_listings(
 }
 
 /// What:
-///  Which opens of a record a walk of one trace counts.
+///  Which opens of a record a walk of one trace counts:
+///  the reads,
+///  which are one reading of the folder,
+///  or the writes,
+///  which are the start writing its own record.
 /// Why:
 ///  The reds of 2026-12-08 print one record opened 3 and 4 times,
 ///  and the count alone cannot say whether a reading read a record it listed once more
 ///  or the start wrote its own record one more line,
-///  so the two kinds of open are counted apart and each has a sentence of its own.
+///  so the two kinds are counted apart:
+///  the reads are what the control holds to the folder's size,
+///  and the writes are printed and named.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Opens = 'read' | 'written' | 'either';
+/// type Opens = 'read' | 'written';
 /// ```
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Opens {
@@ -830,9 +839,6 @@ enum Opens {
     /// An open that asked to write,
     ///  which is the start writing its own record.
     Written,
-    /// Either kind,
-    ///  which is the figure the four reds printed.
-    Either,
 }
 
 impl Opens {
@@ -844,13 +850,13 @@ impl Opens {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// (opens, call) => opens === 'either' ? true : opens === 'written' ? asksToWrite(call) : !asksToWrite(call);
+    /// (opens, call) => opens === 'written' ? asksToWrite(call) : !asksToWrite(call);
     /// ```
     fn accepts(
         self,
         call: &str,
     ) -> bool {
-        // What: the call's own answer about whether it writes, which both kinds but `Either` are decided by.
+        // What: the call's own answer about whether it writes, which is what tells the two kinds apart.
         // Why:  one walk serves the two questions, so the classifier is the one `asks_to_write` states.
         //
         // In TS you'd write (pseudocode):
@@ -868,7 +874,6 @@ impl Opens {
         return match self {
             Opens::Read => !writing,
             Opens::Written => writing,
-            Opens::Either => true,
         };
     }
 }
@@ -950,7 +955,8 @@ fn names_opened_more_than_once(
 ///  The sentence a failed record-opens assertion prints:
 ///  the record names each arm opened more than once.
 /// Why:
-///   It reads both traces, so it is called only from that assertion's message,
+///   It reads both traces,
+///   so it is called only from that assertion's message,
 ///  and it is one function rather than a `format!` among a message's arguments,
 ///  which the crate's lint refuses as a format inside a format.
 ///
@@ -963,20 +969,34 @@ fn repeated_names_sentence(
     small_folder: &Path,
     large_trace: &str,
     large_folder: &Path,
+    opens: Opens,
 ) -> String {
     // What: the small arm's repeated names, and the large arm's, as the sentence's two halves.
     // Why:  each half is read from its own trace, and this is the only place both are held together.
     let small: String =
-        at_most(names_opened_more_than_once(small_trace, small_folder, Opens::Either).as_slice());
+        at_most(names_opened_more_than_once(small_trace, small_folder, opens).as_slice());
     let large: String =
-        at_most(names_opened_more_than_once(large_trace, large_folder, Opens::Either).as_slice());
+        at_most(names_opened_more_than_once(large_trace, large_folder, opens).as_slice());
+    // What: the word the sentence names the kind of open with: read or written.
+    // Why:  a reader of a red has to know whether a reading read a record again or a start wrote it again,
+    //       and one word says which.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verb = opens === Opens.Read ? 'read' : 'written';
+    // ```
+    let verb: &str = match opens {
+        Opens::Read => "read",
+        Opens::Written => "written",
+    };
     return format!(
-        "the records opened more than once were, at the small folder, {small}; and at the large one, {large}"
+        "the records {verb} more than once were, at the small folder, {small}; and at the large one, {large}"
     );
 }
 
 /// What:
-///  At most eight of those names as one line, and how many were left out.
+///  At most eight of those names as one line,
+///  and how many were left out.
 /// Why:
 ///  A message holds what a reader needs and never a whole folder's listing:
 ///  a fault that opened every record twice would otherwise put the folder in the run's log.
@@ -1085,7 +1105,9 @@ fn a_start_that_takes_a_lock_lists_nothing_of_the_rerere_cache_and_lists_the_rec
 /// What:
 ///  `#[test] fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_small_one` requires
 ///  one lock-taking start to list the record folder in no more calls for a folder of `RECORDS` records
-///  than for one of `RECORDS_OF_THE_SMALL_FOLDER`.
+///  than for one of `RECORDS_OF_THE_SMALL_FOLDER`,
+///  to read no record of it more than once,
+///  and to read no more records of the large folder than of the small one.
 /// Why:
 ///  A reading that listed the folder whole to sort its names costs one call per block of entries the folder holds,
 ///  which is 3,432 calls for the 1,756,015 records of issue 6923 and grows with every record a person's repository gains.
@@ -1104,6 +1126,20 @@ fn a_start_that_takes_a_lock_lists_nothing_of_the_rerere_cache_and_lists_the_rec
 ///  the folder's name is in the walk's skip list (`SKIPPED_FOLDERS`),
 ///  so every listing of it a lock-taking start makes is the reading's
 ///  (`reading_listings` says how a run of listing calls is told from the calls around it).
+///  What the arm does NOT compare is the total of every open inside the folder.
+///  That total also holds the record the start writes about itself,
+///  which `note` opens once per line it writes
+///  (`lock_holder_records.rs`),
+///  and the start writes one line per Git it ran:
+///  how many Git children a start runs is not a figure the record folder's size decides,
+///  so two arms of one command can differ by one open with nothing about the reading changed.
+///  Four whole runs of 2026-12-08 failed on exactly that,
+///  with `517 against 516` and one record opened 3 and 4 times,
+///  and the record both times was the start's own,
+///  named by its process number and the digest of its identity.
+///  So the arm holds the reads to the small folder's,
+///  names any record read twice,
+///  and prints the writes without comparing them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1268,23 +1304,36 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
         "every open of the large folder must be the folder's own, a record read or a record written: {large:?}"
     );
     assert!(
-        small_reading > 0 && small.record_opens > 0,
-        "the small arm must list the folder and open a record, or a count of zero would prove nothing: {small:?}"
+        small_reading > 0 && small.record_reads > 0,
+        "the small arm must list the folder and read a record, or a count of zero would prove nothing: {small:?}"
     );
     assert!(
         large_reading <= small_reading,
         "one reading of a folder of {RECORDS} records must list it in no more calls than one of \
          {RECORDS_OF_THE_SMALL_FOLDER}: {large_reading} against {small_reading}"
     );
+    // What: the two arms' opens that READ a record, held to the small arm's.
+    // Why:  this is the promise the control is about: one reading opens the records it listed and no others,
+    //       so a folder five times larger is read in no more opens.
+    //       The total of every open inside the folder is printed above and is NOT this figure:
+    //       it also holds the start's own record, which `note` opens once per Git the start ran
+    //       (`lock_holder_records.rs`),
+    //       so it moves by one whenever one arm's start runs one Git more than the other's,
+    //       which is what the four reds of 2026-12-08 met.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(large.recordReads).toBeLessThanOrEqual(small.recordReads);
+    // ```
     assert!(
-        large.record_opens <= small.record_opens,
-        "one reading opens the records it listed and no others, so a folder of {RECORDS} records must open no more \
-         of them than one of {RECORDS_OF_THE_SMALL_FOLDER}: {} against {}; {}",
-        large.record_opens,
-        small.record_opens,
-        // What: the record names each arm opened more than once, read only because this assertion failed.
-        // Why:  the count above says one arm opened one record more often, and these names say which record it was;
-        //       a green run reads the traces it already holds and nothing else.
+        large.record_reads <= small.record_reads,
+        "the records a reading opens to read are the records it listed, so a folder of {RECORDS} records must be read \
+         in no more opens than one of {RECORDS_OF_THE_SMALL_FOLDER}: {} against {}; {}",
+        large.record_reads,
+        small.record_reads,
+        // What: the record names each arm read more than once, read only because this assertion failed.
+        // Why:  a count alone cannot say whether one record was read twice or one more record was read,
+        //       and these names say which record it was; a green run reads the traces it already holds and nothing else.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -1295,6 +1344,38 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
             folder_of(small_repo.join(".git").as_path()).as_path(),
             large_trace.as_str(),
             folder_of(large_repo.join(".git").as_path()).as_path(),
+            Opens::Read,
+        ),
+    );
+    // What: no record either arm read was read a second time, which is the guard of issue 6923 itself.
+    // Why:  a reading that read one listed record twice would cost a person the record's read on every start
+    //       and would show in the count above only as one open too many, with nothing saying which record;
+    //       this assertion names it, and it is the one the four reds of 2026-12-08 could not answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(namesOpenedMoreThanOnce(smallTrace, smallFolder, 'read')).toEqual([]);
+    // ```
+    assert!(
+        names_opened_more_than_once(
+            small_trace.as_str(),
+            folder_of(small_repo.join(".git").as_path()).as_path(),
+            Opens::Read,
+        )
+        .is_empty()
+            && names_opened_more_than_once(
+                large_trace.as_str(),
+                folder_of(large_repo.join(".git").as_path()).as_path(),
+                Opens::Read,
+            )
+            .is_empty(),
+        "one reading opens each record it listed exactly once; {}",
+        repeated_names_sentence(
+            small_trace.as_str(),
+            folder_of(small_repo.join(".git").as_path()).as_path(),
+            large_trace.as_str(),
+            folder_of(large_repo.join(".git").as_path()).as_path(),
+            Opens::Read,
         ),
     );
     // The fixtures go, and their records with them.
