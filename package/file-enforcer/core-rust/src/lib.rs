@@ -432,6 +432,21 @@ pub mod kind_mode_only;
 pub mod kind_mise_path_list;
 
 /// What:
+///  `kind_split_lines` implements the `split-lines` kind:
+/// split one UTF-8 text file on line boundaries into byte-bounded files under a directory,
+/// optionally skipping a leading byte prefix already covered elsewhere,
+/// and prune stale files matching the rule's prefix and suffix.
+/// Why:
+///  Tools with a per-file rule cap (such as Antigravity's 24,000-byte limit) read overflow files
+/// generated from an untouched `AGENTS.md`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export class SplitLinesRule implements Rule { plan(view: View): RulePlan }
+/// ```
+pub mod kind_split_lines;
+
+/// What:
 ///  `kind_package_licenses` implements the `package-licenses` kind:
 /// copy license texts into each package according to its manifest's license expression.
 /// Why:

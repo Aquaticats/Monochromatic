@@ -5993,5 +5993,204 @@ path = "src/native/source_folder/first_module_tests.rs"
 
     //endregion The states a real move of every folder met
 
+    //region The folder paths the two release documents name
+
+    it({
+      name: 'writes the one target folder a page names by the moved folder\'s own path, with no file after it',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        await writeFile(
+          join(
+            fixture.root,
+            'README.md',
+          ),
+          'The fixture lists the folder in `src/native/parent_folder/` for a reader.\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'SPEC.md',
+          ),
+          '  in `src/native/parent_folder/`,\n',
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/parent_folder',
+          message: 'refactor(cli): the fixture parent folder moves, and the pages name its target folder',
+        },),);
+        for (const page of ['README.md', 'SPEC.md',]) {
+          /**
+           The page the move rewrote.
+           */
+          const text: string = await readFile(
+            join(
+              fixture.root,
+              page,
+            ),
+            'utf8',
+          );
+          expect(text,).toContain('`src/native/target_folder/`',);
+          expect(text,).not.toContain('src/native/parent_folder',);
+        }
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'target_folder',
+        ),),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'writes every target folder a page names by a folder whose files went to two of them, and no old path',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        await writeFile(
+          join(
+            fixture.root,
+            'README.md',
+          ),
+          'The fixture lists the nested folder in `src/native/parent_folder/child_folder/` for a reader.\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'SPEC.md',
+          ),
+          '  in `src/native/parent_folder/child_folder/`,\n',
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/parent_folder',
+          message: 'refactor(cli): the fixture parent folder moves, and the pages name both target folders',
+        },),);
+        for (const page of ['README.md', 'SPEC.md',]) {
+          /**
+           The page the move rewrote.
+           */
+          const text: string = await readFile(
+            join(
+              fixture.root,
+              page,
+            ),
+            'utf8',
+          );
+          expect(text,).toContain('`src/native/target_one/, src/native/target_two/`',);
+          expect(text,).not.toContain('src/native/parent_folder',);
+        }
+        for (const target of ['target_one', 'target_two',]) {
+          expect(existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            target,
+          ),),).toBe(true,);
+        }
+      },
+    },),
+
+    it({
+      name: 'keeps a page\'s path that names a folder beneath the moved one, which the move carries nothing out of',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        /**
+         The folder beneath the moved one that the move carries nothing out of: its one file is no source file, so no
+         row places it and it stands where it is.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'parent_folder',
+            'fixtures',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'parent_folder',
+            'fixtures',
+            'one_fixture.json',
+          ),
+          '{}\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'README.md',
+          ),
+          [
+            'The fixture lists the folder in `src/native/parent_folder/` for a reader,',
+            'and its record in `src/native/parent_folder/fixtures/`.',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/parent_folder',
+          message: 'refactor(cli): the fixture parent folder moves, and the folder it leaves keeps its name',
+        },),);
+        /**
+         The page the move rewrote.
+         */
+        const text: string = await readFile(
+          join(
+            fixture.root,
+            'README.md',
+          ),
+          'utf8',
+        );
+        expect(text,).toContain('`src/native/target_folder/`',);
+        expect(text,).toContain('`src/native/parent_folder/fixtures/`',);
+      },
+    },),
+
+    it({
+      name: 'keeps the path a code file names as a folder of its own, which a page would name by every target folder',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        await writeFile(
+          join(
+            fixture.root,
+            'bin',
+            'fixture_paths.ts',
+          ),
+          [
+            'export const folder: string = \'src/native/parent_folder/child_folder/\';',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/parent_folder',
+          message: 'refactor(cli): the fixture parent folder moves, and the code file keeps its own sentence',
+        },),);
+        /**
+         The code file the move read, which keeps the path it wrote: a list of every target folder is a page's sentence,
+         not a program's.
+         */
+        const text: string = await readFile(
+          join(
+            fixture.root,
+            'bin',
+            'fixture_paths.ts',
+          ),
+          'utf8',
+        );
+        expect(text,).toContain('src/native/parent_folder/child_folder/',);
+        expect(text,).not.toContain('src/native/target_one/,',);
+      },
+    },),
+
+    //endregion The folder paths the two release documents name
+
   ],
 },);

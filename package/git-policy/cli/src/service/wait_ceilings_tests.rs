@@ -492,8 +492,8 @@ fn the_notice_of_a_repair_tool_gives_up_its_stream_at_the_warnings_bound() {
     // The call is read without the blanks rustfmt places when it puts each argument on a line of its own.
     let code: String = words.split_whitespace().collect();
     assert!(
-        code.contains("write_within(limits.notice_write_ceiling,StandardErrorDescriptor"),
-        "the repair's notice is written within the bound its caller hands it, through the descriptor that holds no lock"
+        code.contains("write_within(limits.notice_write_ceiling,ThePersonsStandardError"),
+        "the repair's notice is written within the bound its caller hands it, through a stream of the library's own that holds no lock"
     );
     // That bound is this file's, handed on where the program builds a repair's request.
     let request: &str = include_str!("../repair/package_repair_prewarm_job.rs");
