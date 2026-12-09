@@ -35,7 +35,7 @@
 //!  the service's lines with their times,
 //!  the stand-in's record,
 //!  and the connections the command's timing record counts.
-//!  No line of it says the machine was loaded,
+//!  No line of it names a cause no kept log shows,
 //!  and none of it accepts a commit that did not land.
 //!
 //! In TS you'd write (pseudocode):
@@ -322,8 +322,9 @@ fn start_the_units_program(
 ///  closes it at once,
 ///  and drops its listener once the program runs,
 ///  so a connection that arrives in that window is reset and the client dials again.
-///  That difference costs a client one try and never a whole start wait,
-///  and it is kept because a control cannot pass a manager's descriptor to a program it starts:
+///  By this code that costs a client one try and never a whole start wait,
+///  which no kept log of a red measures;
+///  the difference is kept because a control cannot pass a manager's descriptor to a program it starts:
 ///  the program is given the address with `--path` instead.
 ///
 /// In TS you'd write (pseudocode):
@@ -633,8 +634,10 @@ const THE_SENTENCE_AFTER_THE_SECONDS: &str = " seconds, so this commit was not m
 /// What:
 ///  Which of the product's own answers one commit gave.
 /// Why:
-///  A whole run under load can meet the product's own answer that its start wait ended with nothing answering,
-///  and an answer read as the state it is keeps that run from failing on the product's true words.
+///  An answer read as the state it is lets a failure say whether the product's start wait ran out
+///  or the commit met something else,
+///  without a reader having to guess from the prose,
+///  and the control still fails on any answer but a landing.
 ///  Success is one of the two states,
 ///  and the sentence that names the address and the number of seconds is the other.
 ///
@@ -749,16 +752,18 @@ fn what_the_first_attempt_answered(answered: &Observed) -> WhatTheFirstAttemptAn
 
 /// What:
 ///  The state between two releases a toolchain update leaves,
-///  and the commits made in it.
+///  and one commit made in it.
 /// Why:
 ///  A commit that is refused there is the defect this control is for,
 ///  and the wrapper's rule is that a commit never fails,
 ///  so this control asks one commit to land and reads what served it.
-///  A whole run under load meets the product's own answer instead now and then:
-///  its start wait ran out at the address before the service it started greeted,
-///  and then the control makes the same commit once more,
-///  because the product's own third step says that is safe,
-///  and asks that second attempt to land.
+///  One order that gives the product's answer that its start wait ran out was reproduced by a plant:
+///  a service bound and ready whose runtime is still being built,
+///  its connections unanswered.
+///  The five kept reds' own order is not measured,
+///  and no kept log of them shows that service at all.
+///  So a failure here names what each side did and never which side stalled,
+///  and a commit that does not land fails the control.
 #[test]
 fn a_commit_lands_when_the_unit_an_earlier_release_left_names_a_program_link_that_leads_nowhere() {
     let (fixture, repo, runtime): (Fixture, PathBuf, PathBuf) =
@@ -957,7 +962,7 @@ fn the_sentence_the_product_prints_is_read_as_the_start_waits_end() {
 ///  so a run in another worktree meets the same reading.
 #[test]
 fn the_same_sentence_with_another_worktrees_address_is_read_the_same_way() {
-    // What: the captured sentence with the other worktree's address in place of the captured one,
+    // What: the product's sentence with the other worktree's address in place of this control's made-up one,
     //       built by `.replace`, which returns a new owned `String`.
     // Why:  the two sentences differ in nothing but that path, which is what this control is about.
     //
@@ -1004,7 +1009,7 @@ fn a_commit_that_landed_is_not_read_as_the_start_waits_end() {
         stderr: Vec::new(),
     };
     // What: what the reader answered for a commit that landed.
-    // Why:  reading this as the start wait's end would make the control above run a second commit for nothing.
+    // Why:  reading this as the start wait's end would name the wrong state in the control's failure.
     let read: WhatTheFirstAttemptAnswered = what_the_first_attempt_answered(&answered);
     assert_eq!(
         read,
