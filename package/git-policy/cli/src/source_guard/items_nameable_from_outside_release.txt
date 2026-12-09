@@ -5846,8 +5846,6 @@ push::push_deadline_and_patience_settings const NOTICE_INTERVAL_VARIABLE
 push::push_deadline_and_patience_settings const PUSH_DEADLINE_VARIABLE
 push::push_deadline_and_patience_settings fn connected_window
 push::push_deadline_and_patience_settings fn merge_ceiling
-push::push_deadline_and_patience_settings fn positive_count
-push::push_deadline_and_patience_settings fn positive_seconds
 push::push_deadline_and_patience_settings fn push_deadline
 push::push_deadline_and_patience_settings fn strip_one_line_break
 push::push_failure_notice fn orphaned_push_failures

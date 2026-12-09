@@ -161,8 +161,9 @@ use std::path::{
 /// ```ts
 /// const THE_TWO_CONTROLS = ['process/captured_child_run_to_its_end_callers_tests.rs', 'process/holder_identity_parts_and_the_readers_own_facts_tests.rs'];
 /// ```
-pub(crate) const THE_TWO_CONTROLS: &[&str] =
-    &["process/captured_child_run_to_its_end_callers_tests.rs"];
+pub(crate) const THE_TWO_CONTROLS: &[&str] = &[
+    "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/captured_child_run_to_its_end_tests.rs",
+];
 
 /// What:
 ///  `THE_SIDECAR_IN_THE_LIBRARY` is the sidecar `THE_TWO_CONTROLS` names, at the path it stands at now:
