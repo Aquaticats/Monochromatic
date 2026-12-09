@@ -3059,7 +3059,7 @@ await describe({
     },),
 
     it({
-      name: 'round 9 counts the allow list's own data lines, and four more with the four dead lines written back',
+      name: 'round 9 counts the data lines of the allow list, and four more with the four dead lines written back',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
         /**
