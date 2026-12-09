@@ -76,7 +76,7 @@ const BLOCKING_ON_OUTPUT: &str = ".output()";
 ///  and a caller that goes back to `Command::output` in any file of either module still fails here.
 /// Gotcha:
 ///  The scan reads the tree's module declarations,
-///  so a file no `mod` declaration reaches is an error
+///  so a file no `mod` declaration reaches is an error,
 ///  rather than a file this control silently skips.
 #[test]
 fn the_one_shot_git_questions_no_longer_block_a_thread_on_command_output() {

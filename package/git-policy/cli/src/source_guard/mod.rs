@@ -336,7 +336,8 @@ mod the_one_shot_git_questions_are_asked_through_the_captured_run_tests;
 
 /// Neither query path signals a process by the number it held,
 /// read as the code of the two release files the claim is about,
-/// through the same source scan, so it stands here for the same reason;
+/// through the same source scan,
+/// so it stands here for the same reason;
 /// never in the release build.
 #[cfg(test)]
 #[path = "neither_query_path_signals_a_process_by_a_number_tests.rs"]

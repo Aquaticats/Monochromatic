@@ -14,8 +14,7 @@
 //!  Round 11 lifts this library,
 //!  so a name that grows back in either file keeps it from standing alone.
 //!  The round of 2026-12-08 closed the five paths the two files held:
-//!  `process/holder_identity_parts_and_the_readers_own_facts_tests.rs` named
-//!  `crate::testing::test_support::fixture`,
+//!  `process/holder_identity_parts_and_the_readers_own_facts_tests.rs` named `crate::testing::test_support::fixture`,
 //!  the program's fixture hub,
 //!  and `process/captured_child_run_to_its_end_callers_tests.rs` named the four source-scan helpers
 //!  `crate::source_guard::source_scan_tests::{classified_sources, code_lines, real_roots, source_root}`,
@@ -137,7 +136,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// What:
 ///  `Path` is a borrowed file-system path and `PathBuf` its owned sibling.
 /// Why:
-///  The source root outlives this reading, and a fixture's root is joined to it.
+///  The source root outlives this reading,
+///  and a fixture's root is joined to it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -271,7 +271,7 @@ fn chains_after(text: &str) -> (Vec<Vec<String>>, usize) {
     // ```ts
     // const chains: string[][] = [[name]];
     // ```
-    let mut chains: Vec<Vec<String>> = vec![vec![String::from(name)]];
+    let chains: Vec<Vec<String>> = vec![vec![String::from(name)]];
     if at + 1 < bytes.len() && bytes[at] == b':' && bytes[at + 1] == b':' {
         at += 2;
         let (rest, end) = chains_after(&text[at..]);
@@ -396,7 +396,8 @@ fn push_entries(
 ///  `identifier(text)` is the name at the start of `text`,
 ///  and how many characters of `text` it takes.
 /// Why:
-///  A Rust name is letters, digits and underscores,
+///  A Rust name is letters,
+///  digits and underscores,
 ///  and the first character that is none of them ends it.
 ///
 /// In TS you'd write (pseudocode):
@@ -618,9 +619,12 @@ fn the_two_controls_name_none_of_the_program() {
 ///
 /// What:
 ///  The library end is read through the sidecar's subject and the placement README's own rule that a sidecar
-///  follows its subject, and not through the sidecar's own name.
+///  follows its subject,
+///  and not through the sidecar's own name.
 /// Why:
-///  `ThePlan` places a file by its own row, the split rule, its folder's one target and a decided row,
+///  `ThePlan` places a file by its own row,
+///  the split rule,
+///  its folder's one target and a decided row,
 ///  and its split rule reads the planning data's rows only,
 ///  so a sidecar whose subject a decided row places is one it cannot place,
 ///  which is the case of the library file this round left.
