@@ -66,10 +66,10 @@ use git_policy_cli::commit::commit_timing::TIMING_FILE;
 use git_policy_cli::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
 use git_policy_cli::service::service_instance::{
     SOCKET_DIRECTORY,
-    instance_of,
     program_link,
     socket_path,
 };
+use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::path::{
