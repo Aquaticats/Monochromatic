@@ -605,21 +605,47 @@ fn the_two_controls_name_none_of_the_program() {
     );
 }
 
-/// The file this round left in the library is still placed there,
-///  so a data change that moves it fails here instead of passing the ban over nothing.
+/// The two ends of the ban are still what this guard was written for:
+///  the sidecar the round left stands beside a subject the data puts in `THE_LIBRARY`,
+///  and the program file the round closed is still placed in the program.
+///
+/// What:
+///  The library end is read through the sidecar's subject and the placement README's own rule that a sidecar
+///  follows its subject, and not through the sidecar's own name.
+/// Why:
+///  `ThePlan` places a file by its own row, the split rule, its folder's one target and a decided row,
+///  and its split rule reads the planning data's rows only,
+///  so a sidecar whose subject a decided row places is one it cannot place,
+///  which is the case of the library file this round left.
+///  The program end is what the guard would pass over if it were wrong:
+///  a `fixture` whose file no longer stands in the program makes every path above reach nothing.
 #[test]
-fn the_two_files_still_stand_where_this_round_read_them() {
+fn the_two_ends_of_the_ban_are_still_what_this_guard_was_written_for() {
     let (root, plan): (PathBuf, ThePlan) = read_the_placement_of_this_tree();
     let holder: &str = "process/holder_identity_parts_and_the_readers_own_facts_tests.rs";
+    let subject: &str = "process/holder_identity_parts_and_the_readers_own_facts.rs";
     assert!(
         root.join(holder).is_file(),
         "{holder} no longer stands under src, so this guard reads a file the round did not leave"
     );
     assert_eq!(
-        plan.place(holder).as_deref(),
+        plan.place(subject).as_deref(),
         Some(THE_LIBRARY),
-        "the placement data no longer puts {holder} in {THE_LIBRARY}, so the file this guard reads is no library \
-         file"
+        "the placement data no longer puts {subject} in {THE_LIBRARY}, so {holder} follows a subject that is no \
+         library file"
+    );
+    let hub: &str = "testing/test_support.rs";
+    assert!(
+        root.join(hub).is_file(),
+        "{hub} no longer stands under src, so the path this ban is about reaches no file"
+    );
+    let placed: Option<String> = plan.place(hub);
+    assert!(
+        placed
+            .as_deref()
+            .is_some_and(|crate_name| return !plan.is_lifted(crate_name)),
+        "the placement data puts {hub}, the file the closed paths named, in {placed:?}, which is no program file, \
+         so this guard would pass over a name that is no use"
     );
 }
 
