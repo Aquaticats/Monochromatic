@@ -7,10 +7,11 @@
   with the module path that names it.
  Why:
   A split moves a source folder and rewrites the `mod` lines behind it, so a test that names the folder a file stands in
-  goes red on the moved tree while the crate itself still builds: `package/git-policy/cli/src/testing/` lost forty-one
-  files to `package/disposable-test-folders/core-rust/`, and the source split of this crate moves every folder into the
-  tree the placement data names (`doc/planning/cli-git-source-layout-target-tree.md`). A name is the one part of a module
-  a move leaves alone.
+  reads nothing on the moved tree: `package/git-policy/cli/src/testing/` lost forty-one files to
+  `package/disposable-test-folders/core-rust/`, and the source split of this crate moves every folder into the tree the
+  placement data names (`doc/planning/cli-git-source-layout-target-tree.md`).
+  A name is the part of a module a move leaves alone, and a move that also renames one leaves a red naming the old name
+  here, which is the sentence this reader answers rather than a silence.
   The scan is the shared one of `@monochromatic-dev/mutation-test-cli-cargo-mutants`
   (`scanTargetModules`), which reads `#[path = "..."]` attributes, `mod name;` inside an inline module, and both forms
   Rust looks a module up in, so a module whose file is not named after it is found as well.
@@ -247,7 +248,7 @@ function refusalSentence({
 
  @param crateDirectory - absolute path of the crate's folder, which holds `Cargo.toml`
 
- @param module - the module's own name, the last segment of its module path, which is what a split leaves alone
+ @param module - the module's own name, the last segment of its module path
 
  @returns the one file that declares a module of that name, and the module path that names it
 
