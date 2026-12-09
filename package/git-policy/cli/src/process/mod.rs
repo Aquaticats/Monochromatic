@@ -62,9 +62,6 @@
 //!   made once,
 //!   pointed at the child being waited for,
 //!   and the pidfd that names that child.
-//! - `signal_relay_without_relay.rs`:
-//!   the guard of a system that has no signal relay,
-//!   which keeps the relay's name at every call site.
 //! - `signal_report.rs`:
 //!   what the kernel's own report of a signal says:
 //!   whether a process sent it,
@@ -150,7 +147,14 @@
 //! - `child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`:
 //!   an owned child awaited until it exits,
 //!   or ended and reaped here when its step's ceiling comes,
-//!   because a number is safe only while the child is this process's own unreaped child.
+//!   because a number is safe only while the child is this process's own unreaped child,
+//!   and how a child ended:
+//!   the exit code it returned or the signal that ended it,
+//!   the record the wait hands back,
+//!   and the reader of a finished status.
+//! - `signal_relay_without_relay.rs`:
+//!   the guard of a system that has no signal relay,
+//!   which keeps the relay's name at every call site.
 //! - `signal_relay_child_published_to_the_handler.rs`:
 //!   the child this process publishes to the relay's handler:
 //!   the slots a signal caught before that child exists waits in,

@@ -733,7 +733,7 @@ async function runTheCommand({ root, }: {
 }
 
 await describe({
-  name: '',
+  name: 'the split\'s loops command, read from a tree this file builds',
   concurrency: ONE_AT_A_TIME,
   timeout: CASE_TIMEOUT_MS,
   children: [

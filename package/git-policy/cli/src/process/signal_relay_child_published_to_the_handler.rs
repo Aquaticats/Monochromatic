@@ -15,8 +15,8 @@
 //! publish(child); relayPending(); // and afterwards retire(child)
 //! ```
 
-use crate::invocation::forwarding::ChildOutcome;
 use crate::process::child_awaited_through_a_pidfd::adopt;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
     CeilingStop,
     Ceilings,
@@ -284,7 +284,7 @@ pub(super) async fn run_relayed(
         )
         .await?,
         None => (
-            crate::invocation::forwarding::outcome_of(crate::process::child_awaited_until_it_exits_or_the_service_is_stopped::wait_until_exit_or_stop(owned, stop, "a Git step of a commit", duty.after_the_stop).await?),
+            crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::outcome_of(crate::process::child_awaited_until_it_exits_or_the_service_is_stopped::wait_until_exit_or_stop(owned, stop, "a Git step of a commit", duty.after_the_stop).await?),
             None,
         ),
     };

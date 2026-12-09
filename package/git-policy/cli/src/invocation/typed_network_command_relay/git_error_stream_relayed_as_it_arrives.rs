@@ -44,7 +44,7 @@ use std::process::{
     Stdio,
 };
 // What: How the child ended, with the exit-code mapping the wrapper's exit uses.
-use crate::invocation::forwarding::ChildOutcome;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 // What: The guard whose handlers a started child is published to, and the token that points them at it.
 use crate::process::signal_relay::SignalGuard;
 use crate::process::signal_relay_relayed_child::RelayedChild;
@@ -469,7 +469,8 @@ fn finish(
     // ```ts
     // const outcome = status.code() !== null ? { exited: status.code() } : { signaled: status.signal() };
     // ```
-    let outcome: ChildOutcome = crate::invocation::forwarding::outcome_of(status);
+    let outcome: ChildOutcome =
+        crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::outcome_of(status);
     // What: `Ok(..)` is the success variant of the result, carrying what the caller reads.
     // Why:  A non-zero Git status is Git's answer and not an error of this function.
     //
