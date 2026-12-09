@@ -2,6 +2,7 @@
 
 Written by the coordinating Claude Code session in the commit `c4ac798cef` (2026-12-09T03:17:17-05:00),
 when the owner's Claude quota was nearly spent and the owner chose to try another model for three days.
+The owner named Gemini 4 Neon the coordinator until the work comes back.
 Unapproved and non-final:
 only the owner declares the split finished.
 
@@ -112,7 +113,9 @@ which prints a batch name for the starter's waiting folder.
   runs on.
 - The daily cleaner of `~/temp` removes a file a day after its last change.
   The user unit `keep-the-coordinating-sessions-scratch-alive-through-the-three-day-trial-2026-12-09.service`
-  touches every file under `~/temp/agent` every six hours for seven days,
+  touches every six hours for seven days the session's own folders under `~/temp/agent`,
+  the `keep/` folder of every round's scratch,
+  and the readers' folders,
   so that the session's tools,
   briefs,
   notes and records stand when the work comes back.
