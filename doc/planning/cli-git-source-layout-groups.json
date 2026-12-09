@@ -14863,6 +14863,86 @@
         "cli",
         "copying_ignored_files_around_one_git_command",
         "worktree_copy_records_that_name_a_worktree"
+      ],
+      "direct_fix_install_records": [
+        "cli",
+        "the_records_a_correction_install_hands_between_its_steps",
+        "direct_fix_install_records"
+      ],
+      "events_of_a_policy_pass": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "events_of_a_policy_pass"
+      ],
+      "events_of_a_policy_pass_tests": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "events_of_a_policy_pass_tests"
+      ],
+      "fixed_changes_to_a_command": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "fixed_changes_to_a_command"
+      ],
+      "fixed_changes_to_a_command_tests": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "fixed_changes_to_a_command_tests"
+      ],
+      "hints_after_a_finding": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "hints_after_a_finding"
+      ],
+      "hints_after_a_finding_tests": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "hints_after_a_finding_tests"
+      ],
+      "may_a_fix_change_an_unselected_file": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "may_a_fix_change_an_unselected_file"
+      ],
+      "may_a_fix_change_an_unselected_file_tests": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "may_a_fix_change_an_unselected_file_tests"
+      ],
+      "policy_events_kinds": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "policy_events_kinds"
+      ],
+      "policy_test_support": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "policy_test_support"
+      ],
+      "policy_test_support_answers": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "policy_test_support_answers"
+      ],
+      "repeating_a_pass_until_it_settles": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "repeating_a_pass_until_it_settles"
+      ],
+      "repeating_a_pass_until_it_settles_tests": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "repeating_a_pass_until_it_settles_tests"
+      ],
+      "repository_path_in_an_event": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "repository_path_in_an_event"
+      ],
+      "repository_path_in_an_event_tests": [
+        "cli",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check",
+        "repository_path_in_an_event_tests"
       ]
     },
     "placement_rules": {
@@ -15679,6 +15759,42 @@
       "native/zfs_mounted_dataset": [
         {
           "target": "cli/reading_the_datasets_zfs_mounts",
+          "files": 3
+        }
+      ],
+      "native/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps": [
+        {
+          "target": "cli/refusing_a_worktree_move_that_would_rename_a_clone",
+          "files": 3
+        }
+      ],
+      "native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index": [
+        {
+          "target": "cli/putting_the_corrected_files_of_a_fix_into_the_worktree",
+          "files": 3
+        },
+        {
+          "target": "cli/the_records_a_correction_install_hands_between_its_steps",
+          "files": 2
+        }
+      ],
+      "native/running_every_check_in_order/running_policies_and_settling_their_corrections": [
+        {
+          "target": "cli/running_the_policies_at_one_point_and_deciding_the_outcome",
+          "files": 7
+        },
+        {
+          "target": "cli/the_repository_facts_the_transforms_and_the_events_of_a_check",
+          "files": 16
+        },
+        {
+          "target": "cli/why_the_engine_failed_and_where_a_policy_runs",
+          "files": 4
+        }
+      ],
+      "native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper": [
+        {
+          "target": "cli/the_control_words_policy_names_and_process_start_directory",
           "files": 3
         }
       ]
