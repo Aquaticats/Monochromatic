@@ -1878,7 +1878,7 @@ fn a_step_left_running_survives_the_exit_of_the_command_that_left_it() {
     let environment: [(&str, &std::ffi::OsStr); 1] = [(HELPER_DIRECTORY, directory.as_os_str())];
     let mut running = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
-            exact_test: "watching_a_started_program_until_it_stops_making_progress::watching_a_child_program::tests::left_running_helper",
+            exact_test: "the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch::tests::left_running_helper",
             environment: environment.as_slice(),
             standard_output: Stdio::null(),
             standard_error: Stdio::null(),
