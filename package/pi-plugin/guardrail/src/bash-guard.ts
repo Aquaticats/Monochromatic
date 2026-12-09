@@ -1,10 +1,12 @@
 /**
  Bash command guardrails adopted from Claude Code guardrail.
  
- Two guards run on every Bash tool call:
+ Four guards run on every Bash tool call:
  `bun test` is refused because it reads no package task,
- and a mutating Git subcommand spelled as a path to the real Git binary is refused
- because that path skips the repository's Git wrapper.
+ a command that starts an interactive editor is refused because under this tool its call would never end,
+ a mutating Git subcommand spelled as a path to the real Git binary is refused
+ because that path skips the repository's Git wrapper,
+ and a deletion whose path the shell computes is refused.
  Read-only Git probes through the same path stay allowed.
  
  @module
@@ -20,6 +22,10 @@ import {
   NOT_UNDERSTOOD_SHELL_SYNTAX_BAN_REASON,
   REAL_GIT_MUTATION_BAN_REASON,
 } from '@monochromatic-dev/agent-harness-shared-shell-command-analyzer/ts';
+import {
+  editorsACommandStarts,
+  editorThatWaitsRefusal,
+} from './editor-that-waits-in-command.ts';
 import {
   GUARDRAIL_NOT_BLOCKED,
   type GuardrailDecision,
@@ -37,7 +43,7 @@ type BashGuardCheck = {
    */
   readonly input: unknown;
   /**
-   Whether the configured `bun test` guard is active; the real-Git guard has no off switch.
+   Whether the configured `bun test` guard is active; the editor guard and the real-Git guard have no off switch.
    */
   readonly blockBunTest?: boolean;
   /**
@@ -58,7 +64,8 @@ type BashGuardCheck = {
  Applies the Bash tool guards to a pi Bash tool input.
  
  The real-Git check resolves the host's real Git executable, so the answer is asynchronous.
- Ordering is the guards' precedence: `bun test` first, then the absolute real-Git path.
+ Ordering is the guards' precedence: `bun test` first, then the editor that would wait,
+ then the absolute real-Git path, then a computed deletion path.
  
  @param input - pi Bash tool input
  
@@ -100,6 +107,17 @@ async function evaluateBashGuard({
     return {
       block: true,
       reason: BUN_TEST_BAN_REASON,
+    };
+  }
+
+  /**
+   Interactive editors this command starts, whose calls under this tool would never end.
+   */
+  const editors = editorsACommandStarts(command,);
+  if (editors.length > 0) {
+    return {
+      block: true,
+      reason: editorThatWaitsRefusal({ editors, },),
     };
   }
 
