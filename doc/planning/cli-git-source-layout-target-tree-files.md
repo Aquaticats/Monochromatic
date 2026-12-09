@@ -21,12 +21,14 @@ with a line saying so.
 Every path after `<-` is the path its file came from in the tree above,
 `main` at `aba76005c3`,
 and no sweep rewrites it:
-a move writes the file under its new folder and leaves this record of where the file came from as it stands,
+a move writes the file under its new folder
+and leaves this record of where the file came from as it stands,
 so a path after `<-` names no folder of the tree that stands after a move.
 A reader that wants the path a file stands at reads the placement data,
 or the tree itself,
 and never the half of a row after `<-`.
-The move reads each row for its new file name, its explanation and its folder's `uses/` line only,
+The move reads each row for its new file name,
+its explanation and its folder's `uses/` line only,
 which is why this record can name the tree it was written for.
 
 How to read one entry:

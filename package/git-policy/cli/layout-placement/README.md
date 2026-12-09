@@ -29,24 +29,33 @@ A file neither the rows nor these rules place has a row in `decided/`.
 
 ## Which tree a path key names
 
-A planning row is keyed by the module a file came from, and both kinds of path key, a decided row's key and a
-`folder_placement` key, name the tree the data was written for: the tree whose sources stood under `native/`, before
-the move took that level out of the crate and before a later move regrouped a folder.
-No key of either kind names the tree that stands after a move, and the move rewrites no such key.
+A planning row is keyed by the module a file came from,
+and both kinds of path key name the tree the data was written for:
+a decided row's key and a `folder_placement` key are paths under `src/`
+of the tree whose sources stood under `native/`,
+before the move took that level out of the crate
+and before a later move regrouped a folder.
+No key of either kind names the tree that stands after a move,
+and the move rewrites no such key.
 
 So a reader finds a row at either end of it.
-A decided row is found by its key, the file's path under `src/` with the data's level in front of it, and by the place
-the row sends the file to: the target folder's own name and the file name the row gives.
-Both readings are in `bin/the-crate-split-rounds-left-placement-rules.ts`, the one order the split's rounds and the
-move share.
-A row whose file a lift took out of the program crate keeps the path the file came from, which no tree of the program
-holds, and the reading names it as a row at neither end rather than deleting it.
+A decided row is found by its key,
+the file's path under `src/` with the data's level in front of it,
+and by the place the row sends the file to:
+the target folder's own name and the file name the row gives.
+Both readings are in `bin/the-crate-split-rounds-left-placement-rules.ts`,
+the one order the split's rounds and the move share.
+A row whose file a lift took out of the program crate keeps the path the file came from,
+which no tree of the program holds,
+and the reading names it as a row at neither end rather than deleting it.
 
 The rule of a source folder with one target is read from the moved tree too.
-That folder sends every file of it to its one target, so a file no row places and standing in a folder some source
-folder's one target names is placed in the folder it stands in.
-`bin/native-source-folder-placement.ts` reads the same rule for the move, which is what makes a second sweep of a moved
-tree find such a folder's files at their target instead of refusing each one.
+That folder sends every file of it to its one target,
+so a file no row places and standing in a folder some source folder's one target names
+is placed in the folder it stands in.
+`bin/native-source-folder-placement.ts` reads the same rule for the move,
+which is what makes a second sweep of a moved tree find such a folder's files at their target
+instead of refusing each one.
 
 ## The files of `decided/`
 
