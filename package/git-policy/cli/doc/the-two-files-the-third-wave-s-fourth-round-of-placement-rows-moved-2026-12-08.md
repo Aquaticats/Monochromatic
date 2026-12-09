@@ -66,16 +66,18 @@ and the record's folder is `cli/work_left_for_the_service_to_finish_later`.
 
 ## What the command read before and after
 
-`mise run //package/git-policy/cli:split:loops` read this branch's tree before the first row and after the second,
+`mise run //package/git-policy/cli:split:loops` read an export of `origin/main` at `c079f4207a` and this branch's tree
+after `origin/main` was merged into it,
+with the one command both times,
 each under its own capped scope:
 
 - pairs of target folders that use each other:
-  42 on both;
+  41 on both;
 - of those,
   pairs only a change of code can end:
   1 on both,
   and pairs a placement row can end:
-  41 on both;
+  40 on both;
 - one pair gone,
   `cli/landing_commits` with `cli/the_service_program`,
   and one pair new,
@@ -91,7 +93,7 @@ each under its own capped scope:
   the same 34 groups,
   and 1 folder of the graph is in no group of that data;
 - release files no placement covers:
-  40 on both;
+  27 on both;
 - uses the reading could not follow:
   8 on both;
 - the exit status:
@@ -104,7 +106,7 @@ and the section "What stands after this round" names the new pair and its cut.
 The brief for this round expected 89 pairs before and 88 after,
 four loops between files holding 17 files,
 and the folder loop holding 110 folders.
-This tree reads 42 pairs,
+The two arms of this round read 41 pairs,
 one loop of 4 files,
 and 108 folders,
 and the records of the rows that landed between that brief's base and this branch's base
@@ -263,23 +265,35 @@ the red run on the same row is what proves the case reads this file at all.
 ## What the mover's dry run reads
 
 `mise run //package/git-policy/cli:native:move:every-source-folder -- --dry-run`,
-read on this branch's tree before the rows and after them,
-places 4562 files of 70 folders on both arms,
+read on this branch's tree after the rows,
+places 4562 files of 70 folders,
 with 7 refused and 4 folders of another crate,
-and exactly three of its placement lines differ:
+and names the planning data's row for each of the two files:
 
 - `service/service_server_land_group_owed_pushes.rs`,
-  from `the_background_commit_helper/the_service_program/` to `the_background_commit_helper/landing_commits/`;
+  to `the_background_commit_helper/landing_commits/`;
 - `landing/push_record_waiting_for_its_programs.rs`,
-  from `pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/` to
-  `what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/`;
-- `landing/push_record_waiting_for_its_programs_tests.rs`,
-  which follows it there by the sidecar rule.
+  to `what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/`,
+  with `landing/push_record_waiting_for_its_programs_tests.rs` following it there by the sidecar rule.
+
+Read on this branch's tree before the rows,
+with the same tool on both arms,
+exactly three of its placement lines differ between the two arms,
+and those three are the ones above:
+the first stood at `the_background_commit_helper/the_service_program/`,
+by the planning data's row for this module,
+and the second and its sidecar stood at
+`pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/`,
+by "the decided row of another folder,
+which sends this file here already".
 
 ## What `split:left` reads
 
-`mise run //package/git-policy/cli:split:left` prints its thirteen lines word for word the same before the rows and
-after them,
+`mise run //package/git-policy/cli:split:left` prints the same thirteen lines on an export of `origin/main` at
+`c079f4207a` and on this branch's tree,
+and the closing line saying 5 rounds read done and 8 not done is equal on both:
+twelve of the thirteen lines are byte for byte the same,
+and round 2's differs only in the path spelling the export arm reads,
 so no count of the split's thirteen rounds moved with these rows.
 Round 7's line reads the same 2628 of 2691 release files at another path than their placement names,
 the same 1794 sidecars with 1 that names no subject and 1753 at another folder than their placement names,
@@ -292,7 +306,7 @@ on both arms.
 The new pair is this round's own doing and needs a decision the two rows do not make:
 the work item's folder now reads one message of the protocol the wrapper and the service speak,
 and the protocol folder reads two files of the work item's folder.
-The pair's one-file cut is named below with the other 41.
+The pair's one-file cut is named below with the other 40.
 
 Every pair the command prints after the change,
 with the files its cut names and why this round did not take it:
@@ -332,6 +346,11 @@ with the files its cut names and why this round did not take it:
   and the two directions read 3 and 1 uses.
   No part of this round:
   its cut is a file the decision did not name.
+- `cli/copying_ignored_files_around_one_git_command` with `cli/making_a_worktree_quickly`,
+  a placement row's cut of `worktree_copying/worktree_copy.rs`,
+  and the two directions read 14 and 17 uses.
+  No part of this round:
+  its cut is a file the decision did not name.
 - `cli/copying_ignored_files_into_a_stage` with `cli/the_trash_a_worktree_removal_sets_aside`,
   a placement row's cut of `worktree_copying/worktree_copy_stage_prefix.rs`,
   and the two directions read 2 and 1 uses.
@@ -360,11 +379,6 @@ with the files its cut names and why this round did not take it:
 - `cli/how_long_the_program_waits_for_git_steps` with `cli/running_git_for_a_transaction`,
   a placement row's cut of `transaction/transaction_git_step_words.rs`,
   and the two directions read 1 and 15 uses.
-  No part of this round:
-  its cut is a file the decision did not name.
-- `cli/making_a_clone_of_a_worktree_with_zfs` with `cli/making_a_worktree_quickly`,
-  a placement row's cut of `worktree_clone_add_route/mod.rs`,
-  and the two directions read 14 and 42 uses.
   No part of this round:
   its cut is a file the decision did not name.
 - `cli/making_a_clone_of_a_worktree_with_zfs` with `cli/what_happens_when_you_type_a_command`,
@@ -430,13 +444,6 @@ with the files its cut names and why this round did not take it:
   `landing/service_claim_watch.rs`,
   `landing/service_claim_watch_reading_the_store.rs`,
   and the two directions read 103 and 9 uses.
-  No part of this round:
-  its cut is a file the decision did not name.
-- `cli/copying_ignored_files_around_one_git_command` with `cli/making_a_worktree_quickly`,
-  a placement row's cut of:
-  `worktree_clone_add_route/the_removals_cancelling.rs`,
-  `worktree_copying/worktree_copy.rs`,
-  and the two directions read 14 and 18 uses.
   No part of this round:
   its cut is a file the decision did not name.
 - `cli/copying_ignored_files_into_a_stage` with `cli/planning_a_worktree_add_and_what_git_made`,
@@ -509,10 +516,11 @@ with the files its cut names and why this round did not take it:
   its cut is a file the decision did not name.
 - `cli/cleaning_up_the_origin_of_a_zfs_clone` with `cli/proving_a_zfs_clone_may_be_removed`,
   a placement row's cut of:
+  `worktree_clone_origin_cleanup/mod.rs`,
   `worktree_clone_origin_cleanup/origin_cleanup_look.rs`,
   `worktree_clone_removal_proof_and_plan/canonical_decimal.rs`,
   `worktree_clone_removal_proof_and_plan/started_moment.rs`,
-  and the two directions read 6 and 20 uses.
+  and the two directions read 9 and 20 uses.
   No part of this round:
   its cut is a file the decision did not name.
 - `cli/naming_the_service_of_one_worktree` with `cli/the_service_program`,
