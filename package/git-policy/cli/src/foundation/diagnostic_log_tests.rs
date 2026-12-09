@@ -533,6 +533,9 @@ fn child_says_many_routed_lines_and_reports_when_it_has_said_them() {
         return;
     }
     let filler: String = "x".repeat(MANY_LINE_FILLER_BYTES);
+    // The layer, which this process states once: an event said before it reaches no output at all, and the queue this
+    //  body waits on at its end is started by the first line that reaches it.
+    install_the_output_layer();
     // Each event asks for the service log's route and states no function for it, so each becomes the plain
     //  diagnostic line.
     for _line in 0..MANY_LINES {
@@ -638,8 +641,12 @@ fn every_routed_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_
         .filter(|line| return line.starts_with("[error] "))
         .count();
     assert_eq!(
-        read, MANY_LINES,
-        "every routed line the child said is in its stream before it ends: {read} of {MANY_LINES} were read"
+        read,
+        MANY_LINES,
+        "every routed line the child said is in its stream before it ends: {read} of {MANY_LINES} were read, \
+         from {} bytes of standard error, and its standard output held {} bytes",
+        lines.len(),
+        output.stdout.len(),
     );
 }
 
