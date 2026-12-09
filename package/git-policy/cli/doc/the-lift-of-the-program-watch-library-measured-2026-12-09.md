@@ -337,6 +337,18 @@ Against the merge of the two base branches (`584da09ef9...HEAD`,
 `0352c2f209`,
 and the commit holding this page.
 
+### Two commit messages of this round are wrong, and here is what they said
+
+`3486548d40`'s message lost four backticked names to the shell: it reads "a  in
+a file whose folder changed ... was used in four files whose import now names ;
+... the program target's  paths". The names are
+`super::the_file_a_descriptor_holds_open`, `quiet_ledger::note`,
+`longest_quiet_gaps` and `git_policy_cli::<folder>::<module>`.
+
+`1893d16804`'s message is this page itself: the commit was made with the report
+as its message by mistake. The page it adds is the report, and this paragraph
+is the message that commit should have carried.
+
 ## Every file touched, and why
 
 - `package/starting-and-watching-programs/core-rust/**`: the new package: its
