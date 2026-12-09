@@ -253,7 +253,9 @@ so that plant was replaced by the one above.
 
 ## What was run on the merged tip
 
-The whole unit suite of the package on the tip this page's last merge makes:
+The whole unit suite of the package,
+run once on the round's last source commit `52550ba01f`,
+after a merge of `origin/main`:
 exit 0,
 532 PASS lines,
 no FAIL line,
