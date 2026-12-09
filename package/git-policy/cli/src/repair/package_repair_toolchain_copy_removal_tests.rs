@@ -639,19 +639,3 @@ fn the_program_that_refuses_the_write() -> std::sync::Arc<
         notice: AnAnswerAboutTheNotice::Refused,
     });
 }
-
-/// What:
-///  The program's part of one repair, as a control of this file hands it to the library.
-/// Why:
-///  The value is a shared pointer because a repair's waits run on the runtime and one of them is a job of the blocking
-///  pool; the stand-in is a unit value, so one per call is enough.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theProgram = () => new AStandInForTheProgramsPart();
-/// ```
-fn the_program() -> std::sync::Arc<
-    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-> {
-    return std::sync::Arc::new(AStandInForTheProgramsPart::default());
-}
