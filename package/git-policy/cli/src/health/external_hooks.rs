@@ -30,7 +30,7 @@ use crate::config::config_snapshot::{
 use crate::foundation::diagnostic_log::debug;
 /// The line given to the stream on a thread of its own,
 /// awaited no longer than that ceiling.
-use crate::foundation::work_awaited_within_a_ceiling::write_within;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within;
 /// The warning's JSONL rendering,
 /// shared with the other configuration warnings.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::render_configuration_warning;

@@ -64,12 +64,12 @@ pub(crate) fn feed_standard_input(
     let written: Result<std::thread::JoinHandle<()>, std::io::Error> = match pipe {
         // No input was asked of the command, so there is nothing to write and its standard input is not piped.
         None => {
-            crate::foundation::scoped_start::spawn_named("cli-git-second-pass-input", move || {
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::spawn_named("cli-git-second-pass-input", move || {
                 let _finished = finished.send(());
             })
         }
         Some(open) => {
-            crate::foundation::scoped_start::spawn_named("cli-git-second-pass-input", move || {
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::spawn_named("cli-git-second-pass-input", move || {
                 write_within_the_window(open, bytes.as_slice(), window, reported, hold);
                 // The count is published by now, so a reader that waits for this reads the writer's own finished result.
                 let _finished = finished.send(());
@@ -82,7 +82,7 @@ pub(crate) fn feed_standard_input(
             progress,
             completion,
         }),
-        Err(error) => Err(crate::foundation::scoped_start::refused_thread_sentence(
+        Err(error) => Err(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::refused_thread_sentence(
             "give the command its input",
             &error,
         )),

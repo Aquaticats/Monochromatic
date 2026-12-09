@@ -3810,7 +3810,7 @@ impl RemovalUnmount for TheUnmountWhoseWaitRunsOnTheRuntime {
         // ```ts
         // const noReceipt = runOnRuntime(waitForAnswer(folder, request, deadline));
         // ```
-        let _no_receipt = crate::foundation::lazy_runtime::run_on_runtime(
+        let _no_receipt = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             crate::worktree_clone_mount_protocol::mount_request_wait::wait_for_answer(
                 &self.folder,
                 &request,
@@ -4094,7 +4094,7 @@ fn the_threads_at_the_fork_in_both_arms() -> (TheThreadsOfOneArm, TheThreadsOfOn
 /// ```
 #[test]
 fn a_fork_after_the_removals_own_unmount_is_a_fork_of_a_process_with_more_threads() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_fork_after_the_removals_own_unmount_is_a_fork_of_a_process_with_more_threads",
         || {
@@ -4139,7 +4139,7 @@ fn a_fork_after_the_removals_own_unmount_is_a_fork_of_a_process_with_more_thread
 /// ```
 #[test]
 fn a_fork_before_the_first_runtime_names_no_thread_the_removal_added() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_fork_before_the_first_runtime_names_no_thread_the_removal_added",
         || {
@@ -4177,7 +4177,7 @@ fn a_fork_before_the_first_runtime_names_no_thread_the_removal_added() {
 #[ignore = "a measurement for the record, not a control"]
 #[test]
 fn the_threads_at_the_hand_over_fork() {
-    crate::testing::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
         module_path!(),
         "the_threads_at_the_hand_over_fork",
         || {
@@ -4210,12 +4210,12 @@ fn the_threads_at_the_hand_over_fork() {
                 with_the_runtime.at_the_fork.len(),
                 with_the_runtime.at_the_fork
             );
-            let built: Option<crate::foundation::what_a_built_runtime_is::BuiltFlavor> =
-                crate::foundation::lazy_runtime::built_flavor();
+            let built: Option<monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::BuiltFlavor> =
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::built_flavor();
             println!(
                 "the-runtime-this-process-built {}",
                 match built {
-                    Some(flavor) => crate::foundation::lazy_runtime::flavor_words(flavor),
+                    Some(flavor) => monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::flavor_words(flavor),
                     None => String::from("no runtime at all"),
                 }
             );

@@ -230,24 +230,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the waiting notice writes from a thread of its own until the commit ends; the notice's own task replaces it when the commit path is a task",
     },
     Allowed {
-        file: "foundation/the_build_of_the_process_runtime.rs",
-        rule: "thread-start",
-        why: "the bounded build of the multi-thread runtime on a helper thread, which the plan's open choice 9 requires so a refused build cannot hang the process",
-    },
-    Allowed {
-        file: "foundation/the_build_of_the_process_runtime.rs",
-        rule: "blocking-sleep",
-        why: "the fault injector's pause on that same helper thread, which runs before any runtime exists, so `tokio::time::sleep` \
-              cannot end it; the entry goes when the injector does",
-    },
-    Allowed {
-        file: "foundation/lazy_runtime.rs",
-        rule: "blocking-sleep",
-        why: "`await_a_worker_within` waits for a build on the service's own start thread because a task cannot run before that \
-              build arrives; `tokio::time::sleep` needs a runtime, so it is not a wait the runtime can end, and the entry goes \
-              when that start is a task that awaits the build",
-    },
-    Allowed {
         file: "commit/commit_objects_pack.rs",
         rule: "thread-start",
         why: "the deflates of one commit's staged blobs, which share nothing and run on as many threads as the machine \
@@ -271,11 +253,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
               a bounded write without a thread removes it",
     },
     Allowed {
-        file: "foundation/scoped_start.rs",
-        rule: "thread-start",
-        why: "the helper that starts a thread and runs the work in turn where no thread can start; this is the one thread the runtime step replaces last",
-    },
-    Allowed {
         file: "foundation/the_queue_and_its_thread.rs",
         rule: "thread-start",
         why: "the one thread that writes the service's log lines, and it exists because a caller must never wait for the stream: a landing was held 7.35 s by a full FIFO, and the journal's own disk held commits for 56 to 199 s (the audit of 0.6.1-alpha.14). Its job never returns while the process runs, which a job of the blocking pool cannot be, so nothing of that pool replaces it; the entry goes when the process's log is a stream a write cannot wait on, where a caller writes its own line",
@@ -284,16 +261,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
         file: "foundation/scratch_entry_removal.rs",
         rule: "thread-start",
         why: "the removal of a scratch entry on a thread it starts, awaited under a ceiling",
-    },
-    Allowed {
-        file: "foundation/side_by_side_threads.rs",
-        rule: "thread-start",
-        why: "the scoped runner of the blocking rounds; the runtime's runner replaces it with the last converted call site",
-    },
-    Allowed {
-        file: "foundation/work_awaited_within_a_ceiling.rs",
-        rule: "thread-start",
-        why: "a call that can wait in the kernel with no end, on a thread awaited under a ceiling",
     },
     Allowed {
         file: "landing/service_scratch_renewal.rs",

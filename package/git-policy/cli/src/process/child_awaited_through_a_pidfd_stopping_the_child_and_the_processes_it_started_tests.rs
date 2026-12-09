@@ -136,7 +136,7 @@ fn a_stop_of_a_child_that_ended_by_itself_ends_at_once_and_runs_the_value_once()
     });
     let handed: Option<Arc<dyn AfterTheStop>> = Some(after.clone());
     let began: Instant = Instant::now();
-    crate::foundation::lazy_runtime::run_on_runtime(async move {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
         stop_owned_child(owned, handed).await;
     })
     .expect("the runtime runs the stop");
@@ -209,7 +209,7 @@ fn a_child_whose_record_stops_answering_is_still_asked_to_end() {
     // ```
     crate::process::process_tree::unreadable_after_the_next_reads(number, 1);
     let began: Instant = Instant::now();
-    crate::foundation::lazy_runtime::run_on_runtime(async move {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
         stop_owned_child(owned, None).await;
     })
     .expect("the runtime runs the stop");

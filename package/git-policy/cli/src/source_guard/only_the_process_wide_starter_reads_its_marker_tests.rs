@@ -40,16 +40,10 @@ const THE_MARKER: &str = "TEST_ONLY_PROCESS_WIDE_STATE_CHILD";
 /// this check names it in the text it searches for and in the fixture it plants.
 /// An entry here that matches no source of this crate is reported,
 /// so a file that moves or stops naming the marker shrinks this list.
-const NAMES_THE_MARKER_WITHOUT_READING_IT: &[(&str, &str)] = &[
-    (
-        "testing/process_wide_state_child_test_support.rs",
-        "defines the marker, sets it on the child, and reads it for the child's own answer and the setters' refusal",
-    ),
-    (
-        "source_guard/only_the_process_wide_starter_reads_its_marker_tests.rs",
-        "this check names the marker and plants it in a fixture, and never reads it",
-    ),
-];
+const NAMES_THE_MARKER_WITHOUT_READING_IT: &[(&str, &str)] = &[(
+    "source_guard/only_the_process_wide_starter_reads_its_marker_tests.rs",
+    "this check names the marker and plants it in a fixture, and never reads it",
+)];
 
 /// What:
 ///  The lines of one file that name the marker,

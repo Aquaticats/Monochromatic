@@ -36,7 +36,7 @@
 //! ```ts
 //! for (const group of coalesce(await claimAll(workDir, ['push', 'maintenance']))) settle(group, await handler(group));
 //! ```
-use crate::foundation::parallel_budget::TheHostOfABatch;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
 use crate::landing::claim_time::CLAIM_LEASE;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_claim_renewal_running::Renewal;
@@ -168,7 +168,7 @@ pub fn drain_planned_with(
     renewal: Renewal<'_>,
     retrying: &Retrying,
 ) -> Drained {
-    return match crate::foundation::lazy_runtime::run_on_runtime(drain_planned_with_awaiting(
+    return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(drain_planned_with_awaiting(
         git_dir,
         handlers,
         now,
@@ -261,7 +261,7 @@ pub fn drain_common_records_planned(
     lease: Duration,
     retrying: &Retrying,
 ) -> Drained {
-    return match crate::foundation::lazy_runtime::run_on_runtime(
+    return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         drain_common_records_planned_awaiting(
             git_dir,
             handlers,

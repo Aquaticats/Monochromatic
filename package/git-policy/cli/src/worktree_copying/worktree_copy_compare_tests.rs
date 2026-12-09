@@ -176,7 +176,7 @@ fn unchanged_source_passes_final_check() {
 /// issue 6477).
 #[test]
 fn the_source_walk_takes_a_place_of_the_processs_bound() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_source_walk_takes_a_place_of_the_processs_bound",
         || {
@@ -188,7 +188,7 @@ fn the_source_walk_takes_a_place_of_the_processs_bound() {
             let (given_back, wanted): (
                 std::sync::Arc<AtomicBool>,
                 std::sync::mpsc::Receiver<bool>,
-            ) = crate::testing::parallel_test_support::hold_the_only_place();
+            ) = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::hold_the_only_place();
             let root: PathBuf = fixture("compare-the-bound");
             let source: PathBuf = root.join("source");
             std::fs::create_dir_all(source.join("cache")).expect("cache");
@@ -210,7 +210,7 @@ fn the_source_walk_takes_a_place_of_the_processs_bound() {
             .expect("unchanged");
             // The holder gives its place back when a job of the work asks for one, so this answer is the proof that the
             //  source's walk reached the process's bound instead of starting at once.
-            match wanted.recv_timeout(crate::testing::parallel_test_support::PATIENCE) {
+            match wanted.recv_timeout(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE) {
                 Ok(true) => {}
                 Ok(false) => panic!(
                     "the job that holds the only place saw no ask, so the source's walk took no place of the process's bound"
@@ -591,8 +591,8 @@ fn a_pipe_that_replaces_a_source_file_is_a_difference_not_a_wait() {
     let compared_stage: PathBuf = stage.clone();
     let compared_entry: WorktreeCopyEntry = staged.clone();
     let answered: Option<Result<bool, WorktreeCopyError>> =
-        crate::testing::parallel_test_support::finished_within_at(
-            crate::testing::parallel_test_support::PATIENCE,
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::finished_within_at(
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE,
             move || {
                 return entry_matches(
                     compared_source.as_path(),

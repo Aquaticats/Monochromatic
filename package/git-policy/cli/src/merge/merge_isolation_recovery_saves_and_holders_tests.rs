@@ -455,7 +455,7 @@ fn a_copy_a_merge_that_still_runs_names_is_left_alone() {
 /// ```
 #[test]
 fn a_copy_a_program_still_holds_open_is_not_removed() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_copy_a_program_still_holds_open_is_not_removed",
         || {
@@ -656,7 +656,7 @@ fn a_pipe_beside_a_path_does_not_hold_the_command() {
     //  within the deadline is left to its wait and the control fails with what it has, because joining it here would hold this
     //  test on the very wait it forbids (`parallel_test_support::finished_within_at`).
     let answered: Option<Vec<u8>> =
-        crate::testing::parallel_test_support::finished_within_at(deadline, move || {
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::finished_within_at(deadline, move || {
             let mut said: Vec<u8> = Vec::new();
             let _outcomes =
                 recover_interrupted_merges(&recovery_place, git_dir.as_path(), &mut said)

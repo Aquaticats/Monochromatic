@@ -32,14 +32,14 @@ use crate::account_companion::companion_test_switch::{
     TEST_SWITCH_VARIABLE as COMPANION_SWITCH_VARIABLE,
     from_environment as the_companion_switch_from_environment,
 };
-use crate::foundation::runtime_probe::is_requested;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::runtime_probe::is_requested;
 use crate::foundation::session_runtime_directory_and_bus_address::{
     BUS_ADDRESS_SWITCH,
     RUNTIME_DIRECTORY_SWITCH,
     bus_address,
     runtime_directory,
 };
-use crate::foundation::the_build_of_the_process_runtime::the_pause_a_control_asks_for;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::the_pause_a_control_asks_for;
 use crate::invocation::entry::RUNTIME_BUILD_PAUSE_VARIABLE;
 use crate::invocation::entry::RUNTIME_PROBE_VARIABLE;
 use crate::lock::lock_birth_times::{

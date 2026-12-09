@@ -56,7 +56,7 @@
 
 /// The watcher task,
 /// started on the process's runtime.
-use crate::foundation::lazy_runtime::spawn_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 /// The longest quiet gap of each step,
 /// kept for the timing records.
 use crate::process::quiet_ledger;
@@ -200,7 +200,7 @@ impl ChildWatch {
             terms,
             after_the_stop,
             stop,
-            crate::foundation::lazy_runtime::tasks_can_run(),
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::tasks_can_run(),
         );
     }
 

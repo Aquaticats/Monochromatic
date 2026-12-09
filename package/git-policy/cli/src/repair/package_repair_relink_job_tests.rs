@@ -222,7 +222,7 @@ fn relink(
     scene: &Scene,
     item: &WorkItem,
 ) -> Verdict {
-    return crate::foundation::lazy_runtime::run_on_runtime(relink_with(item, &scene.environment))
+    return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(relink_with(item, &scene.environment))
         .expect("the relinking runs");
 }
 
@@ -475,7 +475,7 @@ fn the_service_starts_the_program_the_add_resolved() {
         ..scene.environment.clone()
     };
     let verdict: Verdict =
-        crate::foundation::lazy_runtime::run_on_runtime(relink_with(&item, &service_environment))
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(relink_with(&item, &service_environment))
             .expect("the relinking runs");
     assert_eq!(
         verdict,
@@ -571,7 +571,7 @@ fn a_pointer_that_is_a_named_pipe_is_refused_without_waiting() {
     let environment: RepairEnvironment = scene.environment.clone();
     let worker_item: WorkItem = item.clone();
     let worker: std::thread::JoinHandle<()> = std::thread::spawn(move || {
-        let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(relink_with(
+        let verdict: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(relink_with(
             &worker_item,
             &environment,
         ))
@@ -692,7 +692,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
         ..scene.environment.clone()
     };
     let needed: crate::repair::package_repair_toolchain::install::ToolchainNeed =
-        crate::foundation::lazy_runtime::run_on_runtime(
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             crate::repair::package_repair_toolchain::install::need_within_the_budget(
                 scene.worktree.as_path(),
                 &add_environment,
@@ -725,7 +725,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
         ..scene.environment.clone()
     };
     let verdict: Verdict =
-        crate::foundation::lazy_runtime::run_on_runtime(relink_with(&item, &service_environment))
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(relink_with(&item, &service_environment))
             .expect("the relinking runs");
     let named: String = starts(&scene);
     assert!(
