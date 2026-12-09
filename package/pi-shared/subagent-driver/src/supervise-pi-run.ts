@@ -148,7 +148,7 @@ export async function supervisePiRun(
     },
     values: secretValues,
     maskingArguments,
-    standardErrorPipeArguments,
+    standardErrorFileArguments,
     sessionForPi,
     copyOfResumedSession,
   } = await whatPiIsHandedForARun({
@@ -178,7 +178,7 @@ export async function supervisePiRun(
     secretValues,
     maskingArguments,
     mainCheckoutGuardArguments: guardArguments,
-    standardErrorPipeArguments,
+    standardErrorFileArguments,
     standardErrorFile,
     ...(sessionForPi === undefined ? {} : { sessionFile: sessionForPi, }),
     mask: writeMasking.masking,

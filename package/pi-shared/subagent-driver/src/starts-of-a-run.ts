@@ -160,7 +160,7 @@ function stopReasonOf({
 
  @param mainCheckoutGuardArguments - the words that load the extension refusing a change of the main checkout
 
- @param standardErrorPipeArguments - the words that load the extension at a shell command's standard error
+ @param standardErrorFileArguments - the words that load the extension giving a command's standard error a file
 
  @param standardErrorFile - the file Pi's standard error is kept in, for every start
 
@@ -182,7 +182,7 @@ export async function startsOfARun({
   secretValues,
   maskingArguments,
   mainCheckoutGuardArguments,
-  standardErrorPipeArguments,
+  standardErrorFileArguments,
   standardErrorFile,
   sessionFile,
   mask,
@@ -195,7 +195,7 @@ export async function startsOfARun({
   readonly secretValues: readonly SecretValue[];
   readonly maskingArguments: readonly string[];
   readonly mainCheckoutGuardArguments: readonly string[];
-  readonly standardErrorPipeArguments: readonly string[];
+  readonly standardErrorFileArguments: readonly string[];
   readonly standardErrorFile: string;
 
   /**
@@ -270,7 +270,7 @@ export async function startsOfARun({
         options,
         maskingArguments,
         mainCheckoutGuardArguments,
-        standardErrorPipeArguments,
+        standardErrorFileArguments,
         ...(sessionFile === undefined ? {} : { sessionFile, }),
       },),
       workingFolder: options.workingFolder,

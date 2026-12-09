@@ -129,10 +129,32 @@ after the terminal mode is put back:
 
 Under the tool the first read of descriptor 0 finds `/dev/null` at its end,
 which is `len == 0` and not an error,
-so the editor closes descriptor 0 and reads descriptor 2 instead.
+so the editor closes descriptor 0 and puts descriptor 2 where its input was.
 That descriptor is the socket pair's child end,
-the tool holds the other end and writes nothing to it,
-and the read never returns.
+and the tool holds the other end and writes nothing to it.
+
+It does not read it yet,
+and that is the part the first reading of this page got wrong.
+`read_from_input_buf` calls `fill_input_buf` only when the input buffer is empty,
+and the shell's terminal loop asks `select(2)` whether the descriptor has answered before it reads
+(`mch_inchar` in `src/os_unix.c`,
+`inchar_loop` in `src/ui.c` with `wtime == -1`,
+which blocks).
+Nothing is ever written to the socket,
+so it never answers,
+`select` never returns,
+and the editor never reaches the `read(2)` that would meet the bad descriptor.
+Measured on 2026-12-08 at 2.5 s of the call,
+from the editor's own `/proc`:
+`wchan` was `do_select`,
+and descriptor 0 and descriptor 2 were the same `socket:[...]` opened `O_RDWR`,
+which is what the duplicate left behind.
+
+That is why what a program needs from this state is not a read that fails but a descriptor that answers:
+a regular file answers at once,
+and so does a descriptor at its end,
+where a write-only pipe end and a socket nothing writes to answer never.
+
 Nothing in the tool,
 in `@monochromatic-dev/pi-shared-subagent-driver` or in this repository's plugins ended that call:
 the tool's own timeout is only armed when the caller passes one,
@@ -141,204 +163,227 @@ and no bound on a tool call exists in this project.
 ## Verification
 
 Version under test:
-`@earendil-works/pi-coding-agent` 1.8.0 (the installed copy in this worktree),
+`@earendil-works/pi-coding-agent` 1.8.0 (the installed copy in this branch),
 Node 26.14.0,
-libuv as shipped with it,
 Vim 9.2 with patches 1 to 1178,
-and `@monochromatic-dev/pi-shared-subagent-driver` at the commit of this page.
+on the branch of 2026-12-08 merged with `origin/main` at 2026-12-08T23:36:22-05:00.
 
 ### The harness
 
-The probe of a merge owner of 2026-12-08 ran the installed tool's own definition of `bash`
-(`createBashToolDefinition(...).execute`) on two commands,
-read the descriptors of the editor it started at 3 s of each call,
-aborted the call,
-and listed the editor again.
-Its file is quoted here whole,
-with one edit a scratch path needs:
-the installed package's path is written as `<the package>`.
+A real Pi agent session:
+Pi's own agent loop,
+its own extension runner,
+and its own `bash` tool,
+with Pi's own faux provider scripted to make a list of `bash` calls one after another,
+so nothing reaches a network.
+The extension under test is loaded the way the driver loads it,
+as an explicitly named extension,
+and every arm alternates with a control session that loads nothing.
 
-```js
-// Probe: Pi's own installed bash tool (createBashToolDefinition) runs a command that starts vim with no vimrc, no viminfo, no swap file.
-// While the call runs, read /proc/<vim pid>/fd/0..2 from outside, then abort the call (Pi's tool kills the process tree) and list vim again.
-import { pathToFileURL } from 'node:url';
-import { readlinkSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { setTimeout as wait } from 'node:timers/promises';
+### The editor itself, which is what the incident was
 
-const PI = '<the package>/node_modules/@earendil-works/pi-coding-agent/dist/index.js';
-const { createBashToolDefinition } = await import(pathToFileURL(PI).href);
-const folder = process.cwd();
+`vim -u NONE -i NONE -n --not-a-term` through that session,
+its own `/proc` read at 2.5 s of the call,
+and the call aborted at 8 s because nothing else ends it.
 
-function vimProcesses() {
-  const rows = execFileSync('ps', ['-eo', 'pid=,ppid=,etimes=,stat=,comm='], { encoding: 'utf8' }).split('\n');
-  return rows.map((r) => r.trim().split(/\s+/)).filter((c) => c[4] === 'vim');
-}
-
-for (const command of ['vim -u NONE -i NONE -n --not-a-term', 'x=$(vim -u NONE -i NONE -n --not-a-term); echo "$x"']) {
-  const tool = createBashToolDefinition(folder, { exposeSessionEnvironment: false });
-  const abort = new AbortController();
-  const call = tool.execute('probe', { command }, abort.signal, undefined, { cwd: folder }).then(
-    (answer) => ({ answered: JSON.stringify(answer.content).slice(0, 200) }),
-    (error) => ({ rejected: String(error.message).slice(0, 200) }),
-  );
-  await wait(3000);
-  console.log('command:', command);
-  for (const [pid, ppid, etimes, stat] of vimProcesses()) {
-    const links = [0, 1, 2].map((n) => readlinkSync(`/proc/${pid}/fd/${n}`));
-    console.log(`  vim pid ${pid} age ${etimes}s state ${stat}: fd0=${links[0]} fd1=${links[1]} fd2=${links[2]}`);
-    console.log(`  fd0 equals fd2: ${links[0] === links[2]}; fd1 is a ${links[1].split(':')[0]}`);
-  }
-  abort.abort();
-  console.log('  the call after the abort:', JSON.stringify(await call));
-  await wait(1000);
-  console.log('  vim processes left after the abort:', vimProcesses().length);
-}
-```
-
-Its output,
-in the order the two commands ran:
+The control session:
 
 ```text
-command: vim -u NONE -i NONE -n --not-a-term
-  vim pid 153580 age 3s state S<sl: fd0=socket:[1808256416] fd1=socket:[1808256414] fd2=socket:[1808256416]
-  fd0 equals fd2: true; fd1 is a socket
-  the call after the abort: {"rejected":"\u001b[?1049h...\u001b[2;1H\u001b[94m~   ...
-  vim processes left after the abort: 0
-command: x=$(vim -u NONE -i NONE -n --not-a-term); echo "$x"
-  vim pid 154404 age 3s state S<l: fd0=socket:[1808263522] fd1=pipe:[1808248807] fd2=socket:[1808263522]
-  fd0 equals fd2: true; fd1 is a pipe
-  the call after the abort: {"rejected":"Command aborted"}
-  vim processes left after the abort: 0
+editor at 2.5 s ["S<sl wchan=do_select fd0=socket:/O_RDWR fd1=socket: fd2=socket:/O_RDWR"]
+result "… Running in Vi compatible mode … Command aborted"
 ```
 
-### The program without an editor
+Both descriptors are the same socket and already carry `O_RDWR`,
+which says the fallback of `fill_input_buf` has run:
+the editor closed descriptor 0,
+duplicated descriptor 2 onto it,
+and it waits in `do_select` for that socket to become readable.
+Nothing writes to the socket,
+so it never does,
+and the editor never calls `read(2)` at all.
 
-A shell program of six lines does what `fill_input_buf` does and nothing else,
-and shows the same state without an editor:
-it reads its own standard input to its end,
+The same call with the pipe this round carried first (`exec 2> >(cat >&2)`):
+
+```text
+editor at 2.5 s ["S<sl wchan=do_select fd0=pipe:/O_WRONLY fd1=socket: fd2=pipe:/O_WRONLY"]
+result "… Running in Vi compatible mode … Command aborted"
+```
+
+Descriptor 0 and descriptor 2 are the write-only end of a pipe the `cat` reads.
+A write-only pipe end never becomes readable,
+so the editor waits exactly as it did on the socket and the call had to be aborted.
+That is what held the round's first attempt at this state.
+
+The same call with a regular file at the command's standard error:
+
+```text
+editor at 2.5 s []
+result "… Vim: Error reading input, exiting... Vim: Finished. … Command exited with code 1"
+```
+
+A regular file is readable at once,
+so the wait ends,
+the read meets a bad descriptor,
+and the editor exits with its own words and status 1
+before the probe's 8 s bound.
+`vim a-file-of-the-round` ends the same way,
+and so does `edit`.
+
+### A program that waits the way the editor does
+
+No editor runs in a test of this package,
+so the stand-in is a program that waits for its input to become readable before it reads:
+its first version waits with `select(2)` itself,
+and the test suite's version asks with a shell's `read -t` a bounded number of times and then reads.
+Each reads its own standard input to its end,
 closes descriptor 0,
-duplicates descriptor 2 onto it and reads:
+duplicates descriptor 2 onto it,
+and only then reads.
 
-```sh
-#!/bin/sh
-cat >/dev/null
-exec 0<&2
-dd bs=1 count=1 of=/dev/null
-echo "the read after the duplicate ended with status $?" >&2
-exit 7
-```
-
-Through the tool,
-with a 4 s bound of the probe's own because nothing else ends it:
+The `select(2)` version through Pi's own tool:
 
 ```text
-arm: red
-command: "./reads-its-standard-error-once-its-input-has-ended.sh"
-the call after 4077 ms: {"ended":false,"afterMs":4077}
-stand-in processes at that moment: 1
-  ps: 306462  306356       4 S<s  /bin/sh ./reads-its-standard-error-once-its-input-has-ended.sh
-  fd0=socket:[1809533776] fd1=socket:[1809533774] fd2=socket:[1809533776]
-  fd0 equals fd2: true; kinds: socket socket socket
-the call did not end by itself; this probe now ends it, as the control of this measurement
-the call's own answer: {"ended":true,"rejected":true,"afterMs":4161,"text":"Command aborted"}
-stand-in processes left after the call: 0
+control, nothing loaded:    "Command timed out after 4 seconds"
+the pipe line:              "Command aborted"      (its call was aborted by the probe at 8 s)
+a regular file at its error: "the wait ended, the read said [Errno 9] Bad file descriptor … Command exited with code 4"
 ```
 
-The same program through the same tool,
-behind the line the driver now puts in front of every command,
-answers in 51 ms with the read's own error and the program's own status 7:
+The suite's version reads the same difference:
+`Bad file descriptor` and status 4 behind the file,
+and the tool's own deadline ending the call when the socket is left in place.
+
+### The words a command wrote
+
+300 lines on each stream,
+in turn,
+then `exit 7`,
+through the session:
+
+- the control session kept 300 and 300,
+  each stream in order,
+  status 7 last;
+- the session with the file kept 300 and 300,
+  each stream in order,
+  status 7 last,
+  with the command's standard error as one block above the status line;
+- an aborted call kept the words written before the abort in both sessions;
+- a program the command left running and that wrote two seconds later lost its line in both sessions,
+  because the tool ends a call 100 ms after its shell exits (`EXIT_STDIO_GRACE_MS` in `dist/utils/child-process.js`).
+
+### A `tool_result` handler runs for a call that was aborted
+
+That is what makes the words recoverable at all.
+Four shapes through the session,
+each with the handler reading the file the call wrote:
 
 ```text
-arm: green
-command: "exec 2> >(cat >&2)\n./reads-its-standard-error-once-its-input-has-ended.sh"
-the call after 51 ms: {"ended":true,"afterMs":51,"isError":true,"text":"dd: error reading 'standard input': Bad file descriptor\n0+0 records in\n0+0 records out\n0 bytes copied, 3.514e-05 s, 0.0 kB/s\nthe read after the duplicate ended with status 1\n\n\nCommand exited with code 7","exitCode":7}
-stand-in processes left after the call: 0
+aborted at 2 s:            result "Command aborted [the file held] before-the-abort"
+command called exit 7:     result "(no output) … Command exited with code 7 [the file held] words-before-the-exit"
+command replaced the shell with exec: result "(no output) [the file held] words-before-the-exec"
+command ended normally:    result "(no output) [the file held] normal-words"
 ```
 
-A real Pi session,
-its own agent loop and its own `bash` tool,
-with the driver's extension loaded and without it
-(the scripted provider is Pi's faux provider,
-so nothing reaches a network):
+Each `tool_result` line in the handler's own log names the call,
+its error flag,
+and the bytes the file held.
 
-```text
-toolResult isError=true text="dd: error reading 'standard input': Bad file descriptor\n0+0 records in\n0+0 records out\n0 bytes copied, 3.637e-05 s, 0.0 kB/s\nthe read after the duplicate ended with status 1\n\n\nCommand exited with code 7"
-toolResult isError=true text="(no output)\n\nCommand exited with code 124"
-```
+### The two rules this repository's guardrails put on a command
 
-The second arm ended only because its command was `timeout 2 sh ./...`:
-the tool itself ends nothing.
-
-### What works, and what fails
-
-Works:
-a command that reads its own standard input (`cat`) finds `/dev/null`,
-so `cat` at the end of a call answers at once;
-a command that reads its standard error behind the driver's line fails at once with `Bad file descriptor`;
-a program that writes to its standard error behind that line has every byte carried to the tool.
-
-Fails,
-with no bound of its own:
-every program that puts its standard error where its input was,
-Vim above all;
-and a command whose own program reads the socket for any other reason,
-which waits the same way.
+The configured guardrail plugin judges the command the tool is handed,
+which now begins with the line that opens the file.
+Six commands,
+the same verdicts in both arms:
+`bun test` refused,
+a deletion whose target the shell computes refused,
+and the allowed commands ran.
+The driver's own guard still refuses a shell command that writes into this repository's main checkout,
+and allows a read of it,
+in both arms.
 
 ## Verified workarounds
 
-### A pipe at every command's standard error (what the driver does now)
+### A regular file at every command's standard error, with the words read back (what the driver does now)
 
-One shell line in front of the command:
+Two handlers in one extension Pi loads with `--extension` in every run the driver starts:
 
-```sh
-exec 2> >(cat >&2)
-```
+- a `tool_call` handler puts `exec 2>>"<the run's temporary folder>/a-commands-standard-error-<call>"` in front of every `bash`
+  call's command;
+- a `tool_result` handler reads that file,
+  removes it,
+  and puts its words into the call's result,
+  in one block above the line Pi adds for the command's status.
 
-The shell replaces its descriptor 2 with the write end of a pipe it makes with `pipe(2)`,
-and the process substitution's `cat` copies that pipe onto the descriptor the tool gave the shell.
+Verified on the editor itself and on a program that waits with `select(2)`,
+as the section above shows,
+and in `package/pi-shared/subagent-driver/src/a-commands-standard-error-goes-to-a-file.unit.test.ts`
+through Pi's own installed tool,
+in both states,
+for the wait,
+the words,
+their order,
+and the command's own status.
 
-Verified through the tool in both states,
-in `package/pi-shared/subagent-driver/src/a-shell-commands-standard-error-is-a-write-only-pipe.unit.test.ts`:
-the state above ends in 51 ms with the read's error and the program's own status;
-each stream keeps its own order under 800 lines on each;
-a failing command's status is the command's;
-a here-document,
-a pipe of the command's own and a program left in the background still work;
-an aborted call leaves no process of the command's tree behind.
+Trade,
+measured:
 
-Trade:
-one `cat` process and one pipe per call,
-read from `/proc` during a call of `sleep 1`
-(four processes without the line,
-five behind it);
-a median of 12 calls of `true`,
-the two states alternating in one round:
-3.1 ms without the pipe (2.4 to 5.7) and 3.8 ms behind it (3.0 to 24.7).
-The ranges overlap,
-so what it adds is one process and not a measurable delay;
-a command's line numbers shift by one;
-and it needs bash's process substitution,
-so a Pi whose shell is not bash gets nothing from it.
+- the two streams are no longer interleaved:
+  of 600 alternating lines,
+  380 stood out of their written place without the extension and 598 with it
+  (median of five calls in each state);
+- a file per call in the run's temporary folder for the call's life,
+  removed once its words are read (none was left behind in the probe's folder);
+- a standard error with no backpressure,
+  so a command that writes without end writes a file without end;
+- a command that reads its own standard error sees a regular file rather than the socket Pi gives it;
+- nothing is started per call:
+  a redirection is the shell's own work,
+  and the file is read by Pi's process.
 
-### A wrapper that redirects the descriptor to a file
+### A wrapper that copies the file back inside the shell, which is not enough
 
-`command > out 2> err` and a reader of the files afterwards:
-every byte still reaches the tool,
-but the merged order of the two streams is lost,
-and the files outlive the call.
+`exec 9>&2 2>>file …; cat file >&9; exit $status` was measured first and rejected:
+a command that calls `exit` ends the shell before the copy-back runs,
+and then every word it wrote is lost.
+Measured:
+300 lines written and `exit 7` gave 1 line in the result,
+and a 1,500-line write gave 1 line,
+where the control gave 300 and 1,500.
+That is why the words are read by a `tool_result` handler and not by the command's own shell.
 
 ### What a caller can do instead
 
 Pass the tool's own `timeout` option,
 which kills the command's process tree when it passes.
 That is a bound of the caller's,
-not a mend of the state:
-the call still holds until it passes,
+not a mend of the state,
 and the project's owner has made no decision about a bound on a tool call.
 
 ## What does not work
 
+- A pipe at the command's standard error (`exec 2> >(cat >&2)`),
+  which this round built first and the merge owner held:
+  a write-only pipe end never becomes readable,
+  so a program that waits for readability waits for ever,
+  as the editor's `/proc` above shows.
+  It also put a process between the command and the tool's own rule for ending a call:
+  with the `cat` stopped for half a second,
+  the armed arm returned 1 of 100 lines in 20 of 20 calls
+  and the control 100 of 100 (the merge owner's probe,
+  induced,
+  not natural),
+  and a job a command left running left one orphaned `cat` for the job's life.
+- Handing a run's shell `GIT_EDITOR`,
+  `GIT_SEQUENCE_EDITOR`,
+  `VISUAL` and `EDITOR` set to a program that returns at once:
+  it ends only the commands that open an editor without being asked for one,
+  and on this machine it ends none of them.
+  The profile that confines the Git wrapper (`/etc/apparmor.d/local/git`) allows it a listed set of tools and no editor,
+  so a Git command that would open one ends at once by itself:
+  `fatal: cannot exec 'vi': Permission denied … Please supply the message using either -m or -F option.`,
+  and a program this package would hand it fails the same way
+  (`fatal: cannot exec '<path>': Permission denied`).
+  A command that names an editor outright (`vim a-file`) is untouched by any environment,
+  and it is what this page's state is.
 - Letting the command inherit the tool's own standard error as a pipe:
   Pi offers no hook for it.
   `spawnHook` receives the command,
@@ -400,9 +445,9 @@ and filing anything is that owner's decision alone.
 
 ## The state this page answers, in this package
 
-`package/pi-shared/subagent-driver/src/a-shell-commands-standard-error-is-a-write-only-pipe-extension.ts`
-arms the line through Pi's own `tool_call` hook,
-`package/pi-shared/subagent-driver/src/a-shell-commands-standard-error-is-a-write-only-pipe-in-pi.ts`
+`package/pi-shared/subagent-driver/src/a-commands-standard-error-goes-to-a-file-extension.ts`
+puts a regular file at every shell command's standard error and reads the command's words back into the call's result,
+`package/pi-shared/subagent-driver/src/a-commands-standard-error-goes-to-a-file-in-pi.ts`
 loads it with `--extension` in every Pi the driver starts,
 and `README.md` of that package,
 "A command cannot read its own standard error",
@@ -410,6 +455,10 @@ says what the driver does about it.
 This page is the cause,
 the measurement and the trade;
 the package's README keeps only what that package does.
+
+The probes behind this page were written by this round of the Pi runner on 2026-12-08
+and by the merge owner of lane E the same evening,
+and each of their outputs is named by the section that uses it.
 
 Unapproved and non-final:
 written by a round of the Pi runner on 2026-12-08,

@@ -11,8 +11,8 @@
 
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
+import { aCommandsStandardErrorGoesToAFileArguments, } from './a-commands-standard-error-goes-to-a-file-in-pi.ts';
 import { noteTheSessionThatCannotBeMasked, } from './a-start-that-ended-before-pi.ts';
-import { pipeAtACommandsStandardErrorArguments, } from './a-shell-commands-standard-error-is-a-write-only-pipe-in-pi.ts';
 import type {
   DriverOptions,
   RecordOfPiRun,
@@ -59,9 +59,9 @@ export type WhatPiIsHanded = {
   readonly maskingArguments: readonly string[];
 
   /**
-   The words that load the extension at a shell command's standard error, which sits beside the driver's own entry too.
+   The words that load the extension giving a command's standard error a file, which sits beside the driver's own entry too.
    */
-  readonly standardErrorPipeArguments: readonly string[];
+  readonly standardErrorFileArguments: readonly string[];
 
   /**
    The session Pi resumes: the run's masked copy of the session it was told to resume, absent when the run resumes none.
@@ -246,10 +246,10 @@ export async function whatPiIsHandedForARun(
    */
   const maskingArguments = await maskingExtensionArguments({ folder: import.meta.dirname, },);
   /**
-   The words that load the extension at a shell command's standard error, which every run and no session of the owner's is
-   started with: a program of a call that reads its standard error once its input has ended must get an error instead of a wait.
+   The words that load the extension giving a command's standard error a file, which every run is started with: a program that waits
+   for its standard error to become readable waits for ever on the socket Pi's tool gives it.
    */
-  const standardErrorPipeArguments = await pipeAtACommandsStandardErrorArguments({ folder: import.meta.dirname, },);
+  const standardErrorFileArguments = await aCommandsStandardErrorGoesToAFileArguments({ folder: import.meta.dirname, },);
 
   /**
    The copy this run made of the session it was given, which is the only file of that session this run may rewrite later; absent when
@@ -277,7 +277,7 @@ export async function whatPiIsHandedForARun(
     started,
     values,
     maskingArguments,
-    standardErrorPipeArguments,
+    standardErrorFileArguments,
     ...(sessionForPi === undefined ? {} : { sessionForPi, }),
     copyOfResumedSession,
   };

@@ -5820,12 +5820,14 @@ both of the installed `@aliou/pi-processes`),
 so a job that reads its input waits until the agent writes to it or stops it.
 
 A third state is not about that input at all:
-a program that reads its standard error,
-once its input has ended,
-was given a stream it can read and nothing will ever write to,
+a program that reaches the end of its input,
+puts its standard error where its input was,
+and waits for that descriptor to become readable,
+was given a socket nothing will ever write to,
 and it waits there for good.
 That is the state the tool call of 2026-12-08 was in,
-and the pipe this package's extension now puts at every command's standard error ends it.
+and the regular file this package's extension now puts at every command's standard error ends it:
+a regular file answers at once.
 The cause,
 the measurement and what it costs are on
 [the page about this state](../../../doc/troubleshooting/a-program-that-reads-its-standard-error-once-its-input-has-ended-waits-for-ever.md).
@@ -5835,61 +5837,73 @@ the measurement and what it costs are on
 On 2026-12-08 one tool call of a round stood for seven hours and thirty-six minutes:
 the command had started an editor,
 the editor reached the end of its input,
-put its standard error where its input had been and read,
-and nothing in the driver,
-the tool or this repository's plugins ended the call.
+put its standard error where its input had been,
+and waited for that descriptor to become readable,
+which a socket nothing writes to never becomes.
 The cause,
 the measurement in `/proc`,
+the programs it was shown on,
 what works and what does not are in
 [`doc/troubleshooting/a-program-that-reads-its-standard-error-once-its-input-has-ended-waits-for-ever.md`](../../../doc/troubleshooting/a-program-that-reads-its-standard-error-once-its-input-has-ended-waits-for-ever.md).
 This section says only what this package does about it.
 
 A third extension is loaded with `--extension` in every Pi the driver starts,
 beside the one masking secret values and the one refusing a change of the main checkout
-(`src/a-shell-commands-standard-error-is-a-write-only-pipe-extension.ts`,
-`src/a-shell-commands-standard-error-is-a-write-only-pipe-in-pi.ts`).
-It registers one `tool_call` handler,
-which Pi runs with the arguments the tool is then run with
-("To modify arguments,
-mutate `event.input` in place instead",
-`dist/core/extensions/types.d.ts:1117-1126`),
-and that handler puts one shell line in front of every `bash` call's command:
+(`src/a-commands-standard-error-goes-to-a-file-extension.ts`,
+`src/a-commands-standard-error-goes-to-a-file-in-pi.ts`).
+It registers two handlers:
 
-```sh
-# the line, and then the command the agent wrote
-exec 2> >(cat >&2)
-```
+- a `tool_call` handler,
+  which Pi runs with the arguments the tool is then run with
+  ("To modify arguments,
+  mutate `event.input` in place instead",
+  `dist/core/extensions/types.d.ts:1117-1126`),
+  puts one line in front of every `bash` call's command,
+  so the command's standard error is a regular file named for the call,
+  in the run's temporary folder;
+- a `tool_result` handler,
+  which Pi runs for every call including one that was aborted,
+  reads that file,
+  removes it,
+  and puts the words the command wrote there into the call's result,
+  in one block above the line Pi adds for the command's status.
 
-The shell's descriptor 2 becomes the write end of a pipe the shell makes with `pipe(2)`,
-so a read of it fails at once with a bad file descriptor,
-and the `cat` of the process substitution copies every byte onto the descriptor the tool gave the shell,
-unchanged and in the order the command wrote it.
-Measured through Pi's own tool on the branch of 2026-12-08:
-the command ended in 51 ms,
-its result carried `dd: error reading 'standard input': Bad file descriptor` and the program's own words,
-and the status the call reported was the program's own 7.
+A regular file becomes readable at once,
+so a program that waits for its standard error to become readable reads it,
+meets a bad file descriptor,
+and ends.
+Measured through Pi's own tool in a real Pi session loading this extension:
+
+- the editor of 2026-12-08 (`vim -u NONE -i NONE -n --not-a-term`) was gone at 2.5 s of the call,
+  where the control session's editor was still in `do_select`,
+  and the call answered `Vim: Error reading input, exiting...` with status 1;
+- a program that waits with `select(2)` and then reads answered
+  `the wait ended, the read said [Errno 9] Bad file descriptor` with status 4,
+  where the control session's call ran into the tool's own 4 s deadline;
+- 300 lines on each stream stayed whole and in order,
+  the command's own status was the last line,
+  and an aborted call still gave up the words it had written.
 
 What it costs every command of every round:
 
-- One `cat` process and one pipe per call,
-  for as long as the call's shell lives.
-  Read from `/proc` during a call of `sleep 1` in each state:
-  four processes without the pipe and five behind it,
-  the fifth being the `cat`.
-- A median of 12 calls of `true`,
-  the two states alternating in one round:
-  3.1 ms without the pipe (2.4 to 5.7) and 3.8 ms behind it (3.0 to 24.7).
-  The ranges overlap,
-  so what this adds is one process,
-  not a measurable delay.
-- A command's line numbers shift by one,
-  and each stream keeps its own order.
-- The command's own exit status stays the command's,
-  and a signal the tool sends still reaches the command's whole process tree:
-  the `cat` is in the shell's process group,
-  which the tool kills.
-- It needs the bash Pi already runs,
-  because `>(...)` is bash's process substitution.
+- A file in the run's temporary folder for the call's life,
+  removed once its words are read.
+- The two streams are no longer interleaved:
+  a command's standard error reaches the result as one block above its status,
+  so of 600 alternating lines,
+  380 stood out of their written place without this extension and 598 with it
+  (median of five calls in each state).
+- A standard error with no backpressure:
+  a command that writes without end writes a file without end,
+  where the tool's socket used to push back.
+- A command that reads its own standard error sees a regular file,
+  not the socket Pi gives it.
+- A program the command leaves running still loses the words it writes after the call ends,
+  in this state and without it:
+  the tool ends a call 100 ms after its shell exits
+  (`EXIT_STDIO_GRACE_MS` in `dist/utils/child-process.js`).
+- Nothing is started per call:
+  a redirection is the shell's own work and the file is read by Pi's process.
 
 It is a workaround at this package's boundary,
 never a mend in the tool that owns the state,
@@ -5898,10 +5912,22 @@ the agent program's `bash` tool giving a command a standard error that cannot be
 Nothing here is a bound on a tool call:
 a command that opens an unending input of its own still holds its call as long as it runs.
 
-`src/a-shell-commands-standard-error-is-a-write-only-pipe.unit.test.ts` reads this state and every control
-through Pi's own installed tool in both states,
-and through this package's stand-in Pi,
-whose play puts the same line in front of the command.
+What this round measured and did not build,
+on the page named above:
+a pipe in place of the socket ends nothing for a program that waits for readability before it reads
+(a write-only pipe end never becomes readable),
+and it loses the lines a slow `cat` has not delivered when the tool ends a call;
+and handing a run's shell `GIT_EDITOR`,
+`GIT_SEQUENCE_EDITOR`,
+`VISUAL` and `EDITOR` set to a program that returns at once ends
+only the commands that open an editor without being asked for one,
+which on this machine is none of them:
+the profile that confines the Git wrapper lets it run a listed set of tools and not an editor,
+so a Git command here ends with `fatal: cannot exec 'vi': Permission denied` instead of waiting.
+
+`src/a-commands-standard-error-goes-to-a-file.unit.test.ts` reads the state and every half of this extension
+through Pi's own installed tool,
+and the page reads the editor itself in a real Pi session.
 
 ## Why a run is handed a short path to its temporary folder
 

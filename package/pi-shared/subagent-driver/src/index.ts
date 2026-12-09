@@ -126,10 +126,10 @@ export * from './index-of-secret-value-masking.ts';
 export * from './index-of-the-main-checkout-guard.ts';
 
 /**
- The pipe at a shell command's standard error: the line every command of a run now runs behind, the extension Pi loads with it, and
- the words that load that extension. Kept in a file of its own for the same reason as the two above.
+ The file a shell command's standard error goes to: the command every call runs, the words it wrote, the text a result carries them
+ in, and the extension Pi loads with it. Kept in a file of its own for the same reason as the two above.
  */
-export * from './index-of-the-pipe-at-a-shell-commands-standard-error.ts';
+export * from './index-of-the-file-at-a-shell-commands-standard-error.ts';
 
 /**
  What the watch for runs that should have come back reads, and the lines it answers with. The command is

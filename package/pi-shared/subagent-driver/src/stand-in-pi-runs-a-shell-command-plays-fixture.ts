@@ -12,7 +12,6 @@
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { env, } from 'node:process';
-import { commandBehindThePipe, } from '../dist/final/node/index.mjs';
 import {
   answer,
   emit,
@@ -63,19 +62,13 @@ function commandToRun(): string {
 }
 
 /**
- Runs one command the guard allowed, in the folder this session works in, with the standard input Pi's own bash tool gives it and
- behind the line the driver's extension puts in front of every command of a run.
+ Runs one command the guard allowed, in the folder this session works in, with the standard input Pi's own bash tool gives it.
 
  Pi's bash tool spawns its shell with `stdio: [commandFromStdin ? "pipe" : "ignore", "pipe", "pipe"]`
  (`dist/core/tools/bash.js:82` of the installed `@earendil-works/pi-coding-agent` 1.8.0), so a command that reads its standard
  input to its end finds the null device there. An awaited `execFile` gives it a pipe that nothing writes to and nothing closes
  instead, and a program that reads such a pipe waits for good, which is a state Pi's own tool never makes. So this play hands
  the command what Pi hands it, and a test of a command that reads its input sees Pi's state.
-
- The second half of what a run's Pi does to a command is this driver's, not Pi's: `armThePipeAtACommandsStandardError` puts
- {@link PIPE_AT_A_COMMANDS_STANDARD_ERROR} in front of every command through Pi's `tool_call` hook, and that line is what turns the
- socket Pi gives a command into a pipe whose read fails at once. This play puts the same line in front of the same command, because a
- test that played only Pi would show a state no round of this driver is in.
 
  @param command - the shell command
 
@@ -86,14 +79,13 @@ async function runTheCommand(command: string,): Promise<{
   readonly output: string;
 }> {
   /**
-   The shell's process, whose input is the null device, which runs the command behind the pipe at its standard error, and whose
-   output this play keeps the way Pi keeps it.
+   The shell's process, whose input is the null device and whose output this play keeps the way Pi keeps it.
    */
   const child = spawn(
     SHELL_PATH,
     [
       '-c',
-      commandBehindThePipe({ command, },),
+      command,
     ],
     {
       stdio: [
