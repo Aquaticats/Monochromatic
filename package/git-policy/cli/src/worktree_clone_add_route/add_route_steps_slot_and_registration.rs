@@ -21,9 +21,9 @@ use super::add_route_steps_facts_and_refusal::{
     write_the_record,
 };
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::invocation::forwarding::exit_code;
 use crate::invocation::forwarding::run_real_git;
 use crate::invocation::hooks_off::StartOwner;
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use crate::worktree_clone_add_route::add_git_words::the_locked_add_words;
 use crate::worktree_clone_add_route::add_registration::{
     Registration,
@@ -258,12 +258,15 @@ fn run_the_git_add(
 ) -> Result<(), StepRefusal> {
     let words: Vec<OsString> = the_locked_add_words(steps.arguments, steps.plan.insert_at, nonce)
         .map_err(StepRefusal::refused)?;
-    let ran: ChildOutcome = run_real_git(steps.real_git, words.as_slice(), steps.overlay, StartOwner::Person).map_err(|error| {
+    let ran = run_real_git(steps.real_git, words.as_slice(), steps.overlay, StartOwner::Person).map_err(|error| {
         return StepRefusal::refused(format!("Git's own add could not be started ({error}); the claim, the slot and the records stand, and running the add again resumes them"));
     })?;
-    return match ran {
-        ChildOutcome::Exited(0) => Ok(()),
-        ChildOutcome::Exited(code) => Err(StepRefusal::git(code)),
-        ChildOutcome::Signaled(signal) => Err(StepRefusal::git(128 + signal)),
-    };
+    // What: `exit_code` turns how Git ended into the number this program's own exit uses: the code, or 128 plus the
+    // signal that ended it.
+    // Why:  Zero is the one ending that is no refusal, and every other ending is a refusal that carries that number.
+    let code: i32 = exit_code(ran);
+    if code == 0 {
+        return Ok(());
+    }
+    return Err(StepRefusal::git(code));
 }
