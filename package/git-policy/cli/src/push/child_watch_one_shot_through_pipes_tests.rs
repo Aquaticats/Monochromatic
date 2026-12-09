@@ -404,7 +404,7 @@ fn the_note_of_a_started_step_is_written_before_its_child_is_published() {
         "a step whose start is noted",
         long_window_terms(),
         true,
-        StepBound::EndAt(OBJECT_STEP_CEILING),
+        StepBound::EndAt(A_CEILING),
         false,
         None,
         Some(note),
