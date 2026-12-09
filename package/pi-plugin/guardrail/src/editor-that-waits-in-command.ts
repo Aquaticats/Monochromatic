@@ -5,9 +5,12 @@
  Once an interactive editor's input has ended it reads its standard error instead,
  and nothing ever writes there, so the call never ends:
  one such call stood for seven hours and thirty-six minutes on 2026-12-08
- (`doc/troubleshooting/a-program-that-reads-its-standard-error-once-its-input-has-ended-waits-for-ever.md`).
+ (`package/pi-shared/subagent-driver/README.md`,
+ "What a tool's `bash` command gets as its standard input").
  So a command that starts one of the editors measured in that state is refused,
  and the refusal says what to use instead.
+ The editors were measured on 2026-12-09 through Pi's own `bash` tool,
+ and the package README's table says what each name did.
 
  The command is read through the shared shell analysis,
  never by a search for a word:
