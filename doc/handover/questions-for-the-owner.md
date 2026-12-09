@@ -2372,6 +2372,93 @@ under the section named.
   Two of its four searches are pinned by no control.
   The round runs again for those two controls,
   and for one paragraph on what the reader does not see.
+- Recorded at 2026-12-08T22:29:54-05:00:
+  the third split of a file over the budget merged as `38adc3c7a5` at 22:20.
+  Its merge owner reads 15 files over the budget on the merged tree.
+- The rehearsal of one shelf of the placement ended.
+  Of its four new folders it named one and declined three.
+  Each decline came with a small move of items that would end the need for the folder.
+  At that rate round 9 of the split would wait for dozens of rounds of code.
+  So the session decided how a new folder is named,
+  with the owner's veto open:
+  every new folder gets a name and a sentence.
+  A folder of one file is named for what that file does.
+  A folder whose files share no job gets the best name they allow,
+  and its round marks the name as forced and says why.
+  The move of items that would end the need for such a folder is written as a brief.
+  Those briefs are not on the split's path,
+  and none is queued before the names are in.
+- The placement was solved again on `main` at `38adc3c7a5` and did not change.
+  It gives 122 new folders for 441 files,
+  and every key of the accepted result stands.
+  Twenty-two rounds that only read have been naming 118 of the folders since 22:27.
+  Each row belongs to exactly one round,
+  and every piece of one folder is named by the same round.
+  The rehearsal's round names its own four rows again under the same decision.
+  Each round runs one check on its names before it ends.
+  The session showed that check clean on the rehearsal's result and red on seven planted faults.
+  A later round writes the shelves' sentences,
+  and one more writes everything into the data.
+- The rehearsal met ten things its hand-over lacked.
+  Three are in every naming round's brief.
+  One round is queued and a second waits behind it for three more,
+  which the round that writes the data rests on:
+  the check of the group data accepts a placeholder as a sentence,
+  two readers of that data disagree when a group's child keeps the shelf's name,
+  and some unit test files of the tools print no line when they pass.
+  One is a message of the wrapper that waits until after the split:
+  a push printed the remote's rejection and then said that it succeeded,
+  while the remote already held the commit.
+- The session ran the driver's whole unit suite once on `main` with both of the evening's driver merges.
+  It printed 532 lines of passing tests and none of a failing one.
+- The mover widens an item's reach when another file only holds the same word in a comment.
+  A merge owner met it for one function of the service's start.
+  It makes one item wider than it needs and loses nothing.
+  It is stated here and gets no round of its own.
+- Recorded at 2026-12-08T22:49:44-05:00:
+  the mover's mends merged as `3e4c77f79d` at 22:33.
+  Its merge owner made a real sweep of its own on a clone of the merged tree.
+  It moved 66 folders and placed 4430 files with no refusal.
+  The moved tree does not compile yet,
+  and the round that builds it has the four modules that break it.
+  The round that moves single files after a row changes runs again on `main`,
+  to show its command on a fully moved tree.
+- The session holds every merge of Rust since 22:49,
+  until the lift of the test folders has merged.
+  The lift's tip holds the tip of `main` with a clean dry merge.
+  It was brought up to `main` six times,
+  and each time it ran its checks again on a very large change.
+  A round that waits behind it pays one short run after it.
+  That is the smaller price,
+  and the lift is what four of the eight rounds not done wait for.
+  Commits that hold no Rust still land,
+  and they oblige the lift to nothing.
+- The merge owner of the fix to round 13's reader held it a second time,
+  for a state of today's tree.
+  The reader finds a crate's name as plain text,
+  so it finds `bytes::` inside `path_bytes::`.
+  152 files keep the `bytes` line of the manifest,
+  and 151 of them keep it only by such a match.
+  Its one real use stands in a file that is to leave the crate.
+  After that the split's command would read round 13 done with one line left over.
+  The round runs a third time:
+  a crate is read as named only where its name begins a word,
+  with a control that is red first.
+- A unit test of the package's tools was red on `main` and on no list.
+  It reads a constant from a Rust file by a fixed path,
+  and a merge of the afternoon moved the constant to another file.
+  Nothing before a merge starts those tests.
+  A round is queued that makes the test find the constant wherever the crate declares it.
+- The real move changes the path of about 4,400 files at once,
+  and nobody had looked at what outside the source folder names them.
+  A round that only reads measures it on a moved clone since 22:46:
+  the tools' unit tests on a moved and an unmoved tree,
+  every old path in tasks and lists and pages,
+  what the mover rewrites by itself,
+  and what the placement data must look like after the move.
+- One naming round ended on a provider's error after 77 turns.
+  The loop that resumes such rounds takes it.
+  The other naming rounds that have started run.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
