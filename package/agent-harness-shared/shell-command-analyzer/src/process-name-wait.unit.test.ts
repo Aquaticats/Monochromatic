@@ -63,6 +63,15 @@ await describe({
           },
         },),
         it({
+          name: 'runs no program when command is asked for a name lookup',
+          fn: async function testCommandNameLookup() {
+            expect(waitsOnProcessName('while command -v pgrep; do sleep 1; done',),).toBe(false,);
+            expect(waitsOnProcessName('until ! command -V pidof; do sleep 1; done',),).toBe(false,);
+            expect(waitsOnProcessName('while command -v pgrep; do sleep 1; done "unterminated',),)
+              .toBe(false,);
+          },
+        },),
+        it({
           name: 'allows straight-line pgrep',
           fn: async function testStraightLinePgrep() {
             expect(waitsOnProcessName('pgrep --list-full --full build',),).toBe(false,);

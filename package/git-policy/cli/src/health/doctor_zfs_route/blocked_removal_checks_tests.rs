@@ -23,7 +23,7 @@ use super::{
     BlockedRemovalFacts,
     check_blocked_removal,
 };
-use crate::health::doctor_zfs_route::CheckOutcome;
+use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use crate::health::doctor_zfs_route::holder_checks::{
     HolderFacts,
     NamespaceHold,

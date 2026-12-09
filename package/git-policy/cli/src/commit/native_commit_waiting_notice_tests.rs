@@ -1275,8 +1275,8 @@ fn the_ceiling_that_stood_aside_prints_no_line_of_its_own() {
 /// // a program control: the program's notice, the library's wait
 /// ```
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use crate::invocation::forwarding::ChildOutcome;
 use crate::process::child_awaited_through_a_pidfd::adopt;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
     Ceilings,
     WhatTheCeilingIsTold,

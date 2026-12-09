@@ -450,6 +450,23 @@ interface PathRewrite {
   readonly from: string;
   /** The new path it stands for. */
   readonly to: string;
+  /**
+   Whether the old path is a folder's own path, which stands only where the path ends.
+
+   A longer path beneath the folder names another folder, which this move may carry nowhere: a line naming
+   `src/merge/word_merge_corpus/` names a folder that stays when `merge/`'s own files leave, so rewriting it there
+   writes a path nothing stands at.
+   */
+  readonly aWholePath?: boolean | undefined;
+  /**
+   Whether the new path is every target folder the folder's files stand in, which is a reader's sentence and no
+   program's.
+
+   A page says where a reader finds a folder's files, so it names each of them. A program's own source, a task's file and
+   a ledger name a folder as a place, and a list of them is no path a program or a person can use, so each keeps the path
+   it wrote.
+   */
+  readonly aListOfEveryTargetFolder?: boolean | undefined;
 }
 
 /**
@@ -2496,6 +2513,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
         theFolderGoes,
       },),
       bareFolder: !path.endsWith('.ts',),
+      namesEveryTargetFolder: path.endsWith('.md',),
       pathAttributes: pathAttributeRewritesOf({
         source: pathUnderCrate,
         placements,
@@ -2638,6 +2656,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
     sourceFolder,
     placements,
     links,
+    removed,
     oldSourceText,
     newSourceText,
     folderPaths,
@@ -3384,8 +3403,8 @@ function productionTextOf({ text, path }: {
 /**
  The rewritten text of one file, with every module path and source path the moved folder's names stand for.
 
- @param options - the file's text, the old folder's name, the placements, the path rewrites, the re-export rewrites and
- whether the bare name is rewritten
+ @param options - the file's text, the old folder's name, the placements, the path rewrites, the re-export rewrites,
+ whether the bare name is rewritten, and whether the file is a page that names every target folder
 
  @returns the text with every path rewritten
 
@@ -3394,7 +3413,7 @@ function productionTextOf({ text, path }: {
  const next = rewriteText({ text, folder: 'lock', placements, paths, bareFolder: true });
  ```
  */
-export function rewriteText({ text, folder, sourceFolder = folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], includes = new Map(), bracedUses = [], bareFolder, theFolderGoes = true, }: {
+export function rewriteText({ text, folder, sourceFolder = folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], includes = new Map(), bracedUses = [], bareFolder, theFolderGoes = true, namesEveryTargetFolder = false, }: {
   readonly text: string;
   readonly folder: string;
   readonly sourceFolder?: string | undefined;
@@ -3407,6 +3426,7 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
   readonly bracedUses?: readonly PathRewrite[] | undefined;
   readonly bareFolder: boolean;
   readonly theFolderGoes?: boolean | undefined;
+  readonly namesEveryTargetFolder?: boolean | undefined;
 },): string {
   /**
    The text as each `super::` path, each `#[path]` value, each re-exported name and each source path rewrites it, longest
@@ -3453,7 +3473,20 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
     return pairs;
   }
   if (!theFolderGoes) next = pairsOf(next,);
-  for (const path of [...bracedUses, ...pathAttributes, ...superRewrites, ...reexports, ...paths,]) next = next.split(path.from,).join(path.to,);
+  for (const path of [...bracedUses, ...pathAttributes, ...superRewrites, ...reexports, ...paths,]) {
+    if (path.aListOfEveryTargetFolder === true && !namesEveryTargetFolder) continue;
+    next = path.aWholePath === true
+      ? next.replace(
+        new RegExp(
+          `(?<![A-Za-z0-9_-])${escapeForRegExp({ text: path.from, },)}(?![A-Za-z0-9_*-])`,
+          'gu',
+        ),
+        function standsFor(): string {
+          return path.to;
+        },
+      )
+      : next.split(path.from,).join(path.to,);
+  }
   if (theFolderGoes) next = pairsOf(next,);
   const first: FilePlacement | undefined = placements[0];
   if (theFolderGoes && first !== undefined && placements.every(function oneFolder(placement): boolean {
@@ -3958,8 +3991,9 @@ function escapeForRegExp({ text, }: {
 
  A line may name a file with the package's `src/` in front of it, with the source root's `native/` in front of it, or
  with neither, as a ledger under `source_guard/` writes it, so each placement's old path is written with both prefixes.
- The folder's own path is rewritten whole when its files go to one target folder, and the source root's own level is
- rewritten whole when this move takes it.
+ Each source folder's own path is rewritten to the target folders its files land in, one path when they share one and one
+ path each when they do not, and only where the path ends, so no longer path beneath a folder the move does not carry is
+ rewritten. The source root's own level is rewritten whole when this move takes it.
 
  @param options - the placements, the old folder's name, the folder's path under `src/`, the source root and whether
  this move takes the level
@@ -4002,30 +4036,61 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
     }
   }
   /**
-   The one directory the placements' files land in, when they share it.
+   The target folders each source folder's own files land in, keyed by the folder's path under `src/`.
+
+   A folder is where its files stand, so a line that names the folder names the folders its files stand in: one path when
+   they share one target folder, and one path for each of them when they do not, because no single path then says where
+   every file of it went. A group folder's move carries every file under it, so each folder beneath it is read here too.
    */
-  const directories: readonly string[] = [...new Set(placements.map(function directoryOf(placement): string {
-    return dirname(placement.target,);
-  },),),];
-  const only: string | undefined = directories[0];
-  if (theFolderGoes && directories.length === 1 && only !== undefined && only !== '.') {
+  const homes: Map<string, string[]> = new Map();
+  for (const placement of placements) {
     /**
-     The folder as a line names it without the crate's `src/` and without the source root's own level: a note that says
-     `<folder>/` names the folder, not the path a file of it stands at.
+     The folder the file stands in before the move and the one it lands in.
      */
-    const bare: string = sourceRoot !== '' && only.startsWith(`${sourceRoot}/`,)
-      ? only.slice(sourceRoot.length + 1,)
-      : only;
-    paths.push(
-      {
-        from: `src/${sourceFolder}/`,
-        to: `src/${only}/`,
-      },
-      {
+    const from: string = dirname(placement.source,);
+    const to: string = dirname(placement.target,);
+    /**
+     The target folders this folder's files land in, which a second file of the folder adds nothing to.
+     */
+    const targets: string[] | undefined = homes.get(from,);
+    if (targets === undefined) homes.set(from, [to,],);
+    else if (!targets.includes(to,)) targets.push(to,);
+  }
+  if (theFolderGoes) {
+    for (const [folder, targets,] of homes) {
+      if (targets.includes('.',)) continue;
+      /**
+       The folders this folder's files stand in, each as a line writes it.
+       */
+      const written: readonly string[] = targets.toSorted().map(function underSource(target): string {
+        return `src/${target}/`;
+      },);
+      paths.push({
+        from: `src/${folder}/`,
+        to: written.join(', ',),
+        aWholePath: true,
+        ...(written.length > 1 ? { aListOfEveryTargetFolder: true, } : {}),
+      },);
+    }
+    /**
+     The moved folder's own files' one target folder, which a note that names the folder rather than the path a file of
+     it stands at is rewritten to.
+     */
+    const own: readonly string[] | undefined = homes.get(sourceFolder,);
+    const only: string | undefined = own?.length === 1 && !own.includes('.',) ? own[0] : undefined;
+    if (only !== undefined) {
+      /**
+       The folder as a note names it without the crate's `src/` and without the source root's own level.
+       */
+      const bare: string = sourceRoot !== '' && only.startsWith(`${sourceRoot}/`,)
+        ? only.slice(sourceRoot.length + 1,)
+        : only;
+      paths.push({
         from: `${oldFolder}/`,
         to: `${bare}/`,
-      },
-    );
+        aWholePath: true,
+      },);
+    }
   }
   if (levelTake) {
     /**
@@ -4763,12 +4828,13 @@ async function linksOfTheFilesLeaving({ crateRoot, sourceFolder, oldFolder, plac
  const allowList = await planAllowList({ crateRoot, oldFolder, answer, links, oldSourceText, newSourceText });
  ```
  */
-async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, links, oldSourceText, newSourceText, folderPaths, modulePaths, levelTake, sourceRoot, group, splitIndexes, }: {
+async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, links, removed, oldSourceText, newSourceText, folderPaths, modulePaths, levelTake, sourceRoot, group, splitIndexes, }: {
   readonly crateRoot: string;
   readonly oldFolder: string;
   readonly sourceFolder: string;
   readonly placements: readonly FilePlacement[];
   readonly links: readonly MovedPath[];
+  readonly removed: readonly string[];
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly newSourceText: ReadonlyMap<string, string>;
   readonly folderPaths: ReadonlyMap<string, string>;
@@ -4885,6 +4951,7 @@ async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, l
       newSourceText,
       levelTake,
       sourceRoot,
+      unlinked: new Set(removed,),
     },),
     targetPaths,
     linkPaths,
@@ -4892,6 +4959,29 @@ async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, l
   const usedLines: readonly string[] = reconciled.lines;
   added.push(...reconciled.added,);
   emptied.push(...reconciled.deleted,);
+  /**
+   The line of the list each line the move writes in place of one stands on, which a refusal names: a reader finds the
+   line the list holds now, not one the refused move would have written.
+   */
+  const stoodOn: ReadonlyMap<string, string> = new Map(renamed.flatMap(function eachLine(entry): readonly (readonly [string, string])[] {
+    return entry.to.map(function standsOn(line): readonly [string, string] {
+      return [withoutTheLevel(line,), withoutTheLevel(entry.from,),];
+    },);
+  },),);
+  refuseLinesNamingAFolderTheMoveTookAway({
+    lines: usedLines,
+    stoodOn,
+    placements,
+    removed,
+    oldSourceText,
+    oldPath: folderAfterTheMove({
+      path: `src/${sourceFolder}`,
+      levelTake,
+      sourceRoot,
+    },),
+    levelTake,
+    sourceRoot,
+  },);
   /**
    The lines the list holds after the move, each once: a list that names one finding twice is not a list the reader of
    an allow list accepts, and two old lines may empty into one new line, or into a line the list already holds.
@@ -4963,20 +5053,22 @@ async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, l
  dependency at all. A move needs the same graph to know which of its lines a use still needs: a `uses` line tolerates a
  use only inside a loop, and a pair with a use and no `uses/` link needs a `missing-link` line.
 
- @param options - the crate's root, the placements, every source file's text after the move and the source root's level
+ @param options - the crate's root, the placements, every source file's text after the move, the source root's level
+ and the paths the move removes
 
  @returns the folder of each file, each folder's uses, and the file that makes each use
 
  @example
  ```ts
- const graph = postMoveFolderGraph({ crateRoot, placements, newSourceText, levelTake, sourceRoot });
+ const graph = postMoveFolderGraph({ crateRoot, placements, newSourceText, levelTake, sourceRoot, unlinked });
  ```
  */
-function postMoveFolderGraph({ placements, newSourceText, levelTake, sourceRoot, }: {
+function postMoveFolderGraph({ placements, newSourceText, levelTake, sourceRoot, unlinked, }: {
   readonly placements: readonly FilePlacement[];
   readonly newSourceText: ReadonlyMap<string, string>;
   readonly levelTake: boolean;
   readonly sourceRoot: string;
+  readonly unlinked: ReadonlySet<string>;
 }): {
   readonly folderOfFile: ReadonlyMap<string, string>;
   readonly edges: ReadonlyMap<string, ReadonlySet<string>>;
@@ -4994,6 +5086,11 @@ function postMoveFolderGraph({ placements, newSourceText, levelTake, sourceRoot,
    */
   const folderOfFile: Map<string, string> = new Map();
   for (const path of newSourceText.keys()) {
+    /**
+     A file the move removes stands nowhere after it, so it makes no folder and no use: an index a split reads away would
+     otherwise keep the folder the move empties in the graph.
+     */
+    if (unlinked.has(path,)) continue;
     const here: string | undefined = placed.get(path,);
     if (here !== undefined) {
       folderOfFile.set(path, here,);
@@ -5170,6 +5267,271 @@ async function linkPathsNow({ crateRoot, }: {
     ), },)) links.push(`src/${path}`,);
   }
   return links;
+}
+
+/**
+ The shelves one move's target folders stand under, each once, which is what a group folder the move carries away
+ becomes.
+
+ @param options - the move's placement and the path of each target folder
+
+ @returns each shelf's path under `src/`, in code unit order
+
+ @example
+ ```ts
+ shelvesOfTheMove({ placements, folderPaths }); // ['a_group_of_two_folders']
+ ```
+ */
+function shelvesOfTheMove({ placements, folderPaths, }: {
+  readonly placements: readonly FilePlacement[];
+  readonly folderPaths: ReadonlyMap<string, string>;
+},): readonly string[] {
+  /**
+   The folder each target folder stands in, which is the shelf, or no shelf when it stands directly under `src/`.
+   */
+  const shelves: ReadonlySet<string> = new Set(targetsOf({ placements, },).map(function shelfOf(target): string {
+    return dirname(folderPaths.get(target,) ?? target,);
+  },),);
+  return [...shelves,].filter(function isAShelf(path): boolean {
+    return path !== '.' && path !== '';
+  },).toSorted();
+}
+
+/**
+ The lines a `names-group` line becomes when the folder it names stands inside the folder the move carries away.
+
+ A line `names-group <moved>/<nested> <group>` names a folder the move empties at its folder end, so the line is written
+ for the target folders the nested folder's files land in, and only where a file that lands there names the group after the
+ move: a line tolerates a finding that stands, and a target folder whose files name no group carries no line. When the
+ line's group end names the moved folder too, that folder is gone with the group it stood for, so the groups the line can
+ name are the shelves the move's target folders stand under.
+
+ @param options - the line's words, the moved folder, the source folder's path, the placement, the rewritten sources, the
+ target folders' paths, the crate's root, the source root and whether the move takes that root's own level
+
+ @returns the lines the move writes, each beyond the first with the file pair that proves it
+
+ @example
+ ```ts
+ const next = namesGroupOfAFolderInsideTheMovedOne({ words, oldPath, sourceFolder: 'native/parent_folder', ... });
+ ```
+ */
+function namesGroupOfAFolderInsideTheMovedOne({ words, oldPath, sourceFolder, placements, newSourceText, folderPaths, crateRoot, sourceRoot, levelTake, }: {
+  readonly words: readonly string[];
+  readonly oldPath: string;
+  readonly sourceFolder: string;
+  readonly placements: readonly FilePlacement[];
+  readonly newSourceText: ReadonlyMap<string, string>;
+  readonly folderPaths: ReadonlyMap<string, string>;
+  readonly crateRoot: string;
+  readonly sourceRoot: string;
+  readonly levelTake: boolean;
+},): { readonly lines: readonly string[]; readonly added: readonly AddedAllowLine[]; } | undefined {
+  /**
+   The nested folder the line's first end names, as its path under `src/`.
+   */
+  const named: string = wordOf({ words, position: 1, },);
+  /**
+   The nested folder's own path under the source folder, which its files' paths begin with.
+   */
+  const inside: string = named.slice(oldPath.length + 1,);
+  /**
+   This move's placements of the nested folder's files, which are the ones whose new folder the line is written for.
+   */
+  const moved: readonly FilePlacement[] = placements.filter(function isInTheNestedFolder(placement): boolean {
+    return placement.source.startsWith(`${sourceFolder}/${inside}/`,);
+  },);
+  if (moved.length === 0) return undefined;
+  /**
+   The group the line names at its second end, and its path after the move.
+   */
+  const group: string = wordOf({ words, position: 2, },);
+  const groupAfter: string = folderAfterTheMove({
+    path: group,
+    levelTake,
+    sourceRoot,
+  },);
+  /**
+   Whether this move carries the group folder away, which leaves only the shelves its children land under. A move of some
+   of a folder's files leaves the folder standing with the files it keeps, and then the group the line names stands as it
+   is.
+   */
+  const theGroupGoes: boolean = (group === oldPath || group.startsWith(`${oldPath}/`,))
+    && !placements.some(function keepsAFileThere(placement): boolean {
+      return `src/${placement.target}`.startsWith(`${groupAfter}/`,);
+    },);
+  /**
+   The groups the line can name after the move: the group it names where that folder stands, and otherwise each shelf this
+   move's target folders stand under, because the group folder's own children are the folders that land there.
+   */
+  const groups: readonly string[] = theGroupGoes
+    ? shelvesOfTheMove({
+      placements,
+      folderPaths,
+    },).map(function underSrc(shelf): string {
+      return `src/${shelf}`;
+    },)
+    : [folderAfterTheMove({
+      path: group,
+      levelTake,
+      sourceRoot,
+    },),];
+  const lines: string[] = [];
+  const added: AddedAllowLine[] = [];
+  for (const target of targetsOf({ placements: moved, },)) {
+    /**
+     The path the target folder stands at after the move, which the line's folder end names.
+     */
+    const folder: string = `src/${folderPaths.get(target,) ?? target}`;
+    for (const oneGroup of groups) {
+      /**
+       The files that land in that target folder and name the group after the move, which are the line's proof.
+       */
+      const proof: readonly string[] = filesNamingTheFolderAfterTheMove({
+        placements: moved,
+        target,
+        folder: oneGroup,
+        newSourceText,
+        crateRoot,
+        folderPaths,
+        sourceRoot,
+      },);
+      if (proof.length === 0) continue;
+      const line: string = `names-group ${folder} ${oneGroup}`;
+      const first: boolean = lines.length === 0;
+      lines.push(line,);
+      if (first) continue;
+      added.push({
+        line,
+        usedBy: proof,
+        stoodBefore: proof,
+      },);
+    }
+  }
+  return {
+    lines,
+    added,
+  };
+}
+
+/**
+ The files of one target folder whose text after the move names a folder.
+
+ @param options - the nested folder's placement, the target folder, the folder the line names and the rewritten sources
+
+ @returns each file's path as the tree held it, in code unit order
+
+ @example
+ ```ts
+ const files = filesNamingTheFolderAfterTheMove({ placements: moved, target: 'the_lock', folder: 'src/the_group', ... });
+ ```
+ */
+function filesNamingTheFolderAfterTheMove({ placements, target, folder, newSourceText, crateRoot, folderPaths, sourceRoot, }: {
+  readonly placements: readonly FilePlacement[];
+  readonly target: string;
+  readonly folder: string;
+  readonly newSourceText: ReadonlyMap<string, string>;
+  readonly crateRoot: string;
+  readonly folderPaths: ReadonlyMap<string, string>;
+  readonly sourceRoot: string;
+},): readonly string[] {
+  const files: string[] = [];
+  for (const placement of placements) {
+    if (placement.targetFolder !== target) continue;
+    const standing: string = `src/${placement.source}`;
+    if (!textNamesFolder({
+      text: productionTextOf({
+        text: newSourceText.get(standing,) ?? '',
+        path: standing,
+      },),
+      folder: folder.replace(/^src\//u, '',),
+      sourceRoot,
+      crateRoot,
+      folderPaths,
+    },)) continue;
+    files.push(standing,);
+  }
+  return files.toSorted();
+}
+
+/**
+ Refuses every line the list would hold that names a path under the folder this move carries away and that no file stands
+ under after the move.
+
+ A line of the list may name a folder, a file or a link, and every word of it names something the tree holds: a word that
+ names the folder the move empties is a line whose finding no longer stands, and a shape the tool cannot write. The move
+ refuses it with the line's own text before its first write, so a later sweep stops on it rather than leaving it.
+
+ @param options - the lines the list would hold, the line of the list each of them stands on, the move's placement, the
+ paths it removes, both readings of the sources, the folder the move carries away and whether it takes the source root's
+ own level
+
+ @returns nothing
+
+ @throws SourceFolderMoveRefusal when a line names a path under the moved folder that no file stands under after the move
+
+ @example
+ ```ts
+ refuseLinesNamingAFolderTheMoveTookAway({ lines, stoodOn, placements, removed, oldSourceText, oldPath: 'src/native/parent_folder', levelTake: false, sourceRoot: 'native' });
+ ```
+ */
+function refuseLinesNamingAFolderTheMoveTookAway({ lines, stoodOn, placements, removed, oldSourceText, oldPath, levelTake, sourceRoot, }: {
+  readonly lines: readonly string[];
+  readonly stoodOn: ReadonlyMap<string, string>;
+  readonly placements: readonly FilePlacement[];
+  readonly removed: readonly string[];
+  readonly oldSourceText: ReadonlyMap<string, string>;
+  readonly oldPath: string;
+  readonly levelTake: boolean;
+  readonly sourceRoot: string;
+},): void {
+  /**
+   The files this move carries to another path or removes, each by the path it stands at now.
+   */
+  const carried: ReadonlySet<string> = new Set([
+    ...placements.filter(function anotherPath(placement): boolean {
+      return placement.source !== placement.target;
+    },).map(function underCrate(placement): string {
+      return `src/${placement.source}`;
+    },),
+    ...removed,
+  ],);
+  /**
+   Every path a file of the crate stands at after the move: a placed file at its target, and every other file where the
+   move leaves it.
+   */
+  const standing: readonly string[] = [
+    ...[...oldSourceText.keys(),].filter(function keepsItsPath(path): boolean {
+      return !carried.has(path,);
+    },).map(function afterTheMove(path): string {
+      return levelTake ? withoutLevel({ path, sourceRoot, },) : path;
+    },),
+    ...placements.map(function atItsTarget(placement): string {
+      return `src/${placement.target}`;
+    },),
+  ];
+  for (const line of lines) {
+    /**
+     A `group-file` line records a file a group folder may not hold, and the branch that reads it keeps the line while the
+     file stays, so its group word is left as that branch writes it.
+     */
+    if (line.startsWith('group-file ',)) continue;
+    for (const word of line.split(' ',)) {
+      if (word !== oldPath && !word.startsWith(`${oldPath}/`,)) continue;
+      /**
+       A link's own path, and a file's, are written by the line's own branch: what no branch rewrote is a folder.
+       */
+      const segments: readonly string[] = word.split('/',);
+      if (segments.includes('uses',)) continue;
+      if (segments.at(-1,)?.includes('.',) === true) continue;
+      if (standing.some(function underIt(path): boolean {
+        return path.startsWith(`${word}/`,);
+      },)) continue;
+      throw new SourceFolderMoveRefusal(
+        `'layout-allow-list/folder-rule.txt' holds the line '${stoodOn.get(line,) ?? line}', which names '${word}' in a shape this tool does not rewrite`,
+      );
+    }
+  }
 }
 
 /**
@@ -5721,6 +6083,19 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       levelTake,
     },);
   }
+  if (words[0] === 'names-group' && second.startsWith(`${oldPath}/`,)) {
+    return namesGroupOfAFolderInsideTheMovedOne({
+      words,
+      oldPath,
+      sourceFolder,
+      placements,
+      newSourceText,
+      folderPaths,
+      crateRoot,
+      sourceRoot,
+      levelTake,
+    },);
+  }
   if (words[0] === 'names-group' && second === oldPath) {
     /**
      The group the line's folder names, as its path under `src/`.
@@ -5773,12 +6148,10 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
      The one folder each target folder this move writes stands under, which is a shelf the group folder becomes. A group
      folder whose files land under several shelves becomes each of them, so the line becomes one per shelf.
      */
-    const shelves: ReadonlySet<string> = new Set(targetsOf({ placements, },).map(function shelfOf(target): string {
-      return dirname(folderPaths.get(target,) ?? target,);
-    },),);
-    const groupShelves: readonly string[] = [...shelves,].filter(function isAShelf(path): boolean {
-      return path !== '.' && path !== '';
-    },).toSorted();
+    const groupShelves: readonly string[] = shelvesOfTheMove({
+      placements,
+      folderPaths,
+    },);
     if (groupShelves.length > 0) {
       /**
        The line's other end, which follows the source root's level as every other folder line does.
@@ -5801,11 +6174,10 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
      The shelves the group folder becomes, which is one line each: the summary of a shelf that took the group's files owes
      its own link, and a group whose files land under two shelves leaves two summaries.
      */
-    const shelves: readonly string[] = [...new Set(targetsOf({ placements, },).map(function shelfOf(target): string {
-      return dirname(folderPaths.get(target,) ?? target,);
-    },),),].filter(function isAShelf(path): boolean {
-      return path !== '.' && path !== '';
-    },).toSorted();
+    const shelves: readonly string[] = shelvesOfTheMove({
+      placements,
+      folderPaths,
+    },);
     if (shelves.length > 0) {
       return {
         lines: shelves.map(function each(shelf): string {

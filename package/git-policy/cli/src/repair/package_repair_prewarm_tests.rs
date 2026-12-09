@@ -6,17 +6,12 @@
 use super::{
     PREWARM_REFERENCE,
     Reach,
-    encode,
     hand_over_with,
     item_of,
     object_name_of,
 };
 use crate::landing::service_route::Route;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_names_a_writer_writes::{
-    PrewarmEntry,
-    decode,
-};
 use crate::landing::work_item_record::WorkItem;
 use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
@@ -24,6 +19,10 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     PENDING,
     state_directory,
+};
+use crate::repair::package_repair_prewarm_entry::{
+    PrewarmEntry,
+    decode,
 };
 use crate::service::service_host_of_a_worktree::ServiceHost;
 use crate::service::service_server_socket_binding::Bind;
@@ -84,63 +83,6 @@ fn no_reach() -> Reach<'static> {
         starter: &nothing_to_set_up,
         start_wait: std::time::Duration::from_millis(200),
     };
-}
-
-/// What:
-///  A payload with two workspaces round-trips,
-/// and the entries come back in the order the add made them.
-/// Why:
-///   The record is the only thing the service reads,
-/// so what it carries must survive being written and read back.
-#[test]
-fn two_entries_round_trip_through_the_payload() {
-    let entries: Vec<PrewarmEntry> = vec![
-        entry(
-            "/w/package/linter/rust",
-            "/var/mnt/encrypted/cargo-build/ae/b0b48f8399eb6a",
-            "/var/mnt/encrypted/cargo-build/6f/0123456789abcd",
-        ),
-        entry(
-            "/w/package/git-policy/cli",
-            "/var/mnt/encrypted/cargo-build/2b/89abcdef012345",
-            "/var/mnt/encrypted/cargo-build/7c/ba9876543210fe",
-        ),
-    ];
-    let text: String = encode(entries.as_slice()).expect("the payload");
-    assert_eq!(decode(text.as_str()).expect("the entries"), entries);
-}
-
-/// What:
-///  An entry with no member is refused.
-/// Why:
-///   A clean with nothing to clean would publish the source's own artifacts under the worktree's
-/// name,
-/// which is exactly what the repair exists to prevent.
-#[test]
-fn a_payload_that_names_no_member_is_refused() {
-    let text: &str = "[{\"root\":\"/w\",\"from\":\"/a\",\"to\":\"/b\",\"members\":[]}]";
-    let refused: Result<Vec<PrewarmEntry>, String> = decode(text);
-    assert!(refused.is_err(), "{refused:?}");
-}
-
-/// What:
-///  A payload of no workspace,
-/// or of text that is not the array,
-/// is refused.
-/// Why:
-///   A record a person or another release wrote must be reported rather than acted on.
-#[test]
-fn a_payload_of_nothing_is_refused() {
-    for text in [
-        "[]",
-        "not json",
-        "{}",
-        "[{\"root\":\"/w\",\"from\":\"/a\",\"to\":\"/b\",\"members\":[\"x\"]",
-        "{\"root\":\"/w\"}",
-    ] {
-        let refused: Result<Vec<PrewarmEntry>, String> = decode(text);
-        assert!(refused.is_err(), "{text} was accepted as {refused:?}");
-    }
 }
 
 /// What:

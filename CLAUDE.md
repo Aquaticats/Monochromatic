@@ -454,6 +454,30 @@ SZ4:
  a decided change that fits a few sentences is noted in its plan by hand and built,
  never given a planning round or a page of its own.
 
+BG1:
+ Spend tokens,
+ runs,
+ reviews and agents by what a change can break,
+ never by habit or by its size:
+ name what a step finds that a cheaper one cannot;
+ none named:
+ take the cheaper one.
+
+BG2:
+ Rerun,
+ re-review or send work back only for its own failing check,
+ a broken base,
+ lost work or an unmet goal:
+ a moved base alone earns nothing;
+ everything else gets one stated sentence.
+
+BG3:
+ Use the cheapest hand that can do the work:
+ a script for mechanical work,
+ your own hand for a fix one command verifies,
+ the agent that holds the context before a fresh one,
+ a short brief.
+
 XIC:
  Similar or concurrent symptoms stay separate incidents until user-visible boundaries match.
 Component removal,
