@@ -132,8 +132,18 @@ pub(super) fn finish_the_add(
         //  answered nothing, so `note_work` keeps nothing here and a control of that record cannot read this call. The
         //  call stays because the repair measures the steps whatever route serves the add, and a recording begun here
         //  one day would then hold the names it always did.
+        // What: the program's own part of the repair, which the commit service's hand-over and the notice of a given-up
+        //       relink are asked of.
+        // Why:  one repair has one program's part, and the library names no file of the program.
+        let the_program: std::sync::Arc<
+            dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+        > = crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
         crate::worktree_copying::worktree_copy_after_lock::note_the_steps_the_repair_measured(
-            crate::repair::package_repair::repair_copied_folder(&request, &mut findings),
+            crate::repair::package_repair::repair_copied_folder(
+                &request,
+                &mut findings,
+                &the_program,
+            ),
         );
     }
     // What:
