@@ -31,6 +31,14 @@ use std::path::{
 /// Tag used for diagnostics from this module.
 pub(super) const TAG: &str = "packageRepairPrewarmJob";
 
+// What a control writes at the marker's name between this run's look at it and this run's own claim of it,
+// taken out when it runs so it runs once, and absent in a release build.
+#[cfg(test)]
+thread_local! {
+    /// The writer a control stands in the window between the look at the marker's name and the claim of it.
+    pub(crate) static WHEN_THE_MARKER_IS_CLAIMED: std::cell::RefCell<Option<Box<dyn FnOnce() -> std::io::Result<()>>>> = const { std::cell::RefCell::new(None) };
+}
+
 /// The suffix the service clones into beside a workspace's build directory,
 /// which the add's own move of the copied state uses too.
 pub const STAGING_SUFFIX: &str = ".monochromatic-prewarm";
@@ -161,6 +169,13 @@ fn write_a_private_file_exclusively(
     let mut staged: std::fs::File = options.open(staging.as_path())?;
     staged.write_all(bytes)?;
     drop(staged);
+    // A control's own writer, at the one instruction this run's claim waits for: whatever it writes at the name is
+    //  another command's file, and the publish below must leave it whole. Taken out, so it runs once; only a control
+    //  build has it.
+    #[cfg(test)]
+    if let Some(write) = WHEN_THE_MARKER_IS_CLAIMED.with(|slot| return slot.borrow_mut().take()) {
+        write()?;
+    }
     let published: std::io::Result<()> = publish_a_file_without_replacing(staging.as_path(), path);
     // The staging name is this run's own, so it goes whether the publish took or not.
     let _removed = std::fs::remove_file(staging.as_path());
