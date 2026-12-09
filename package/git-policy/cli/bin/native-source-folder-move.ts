@@ -4571,9 +4571,10 @@ function spellingsOfAFolderIn({ text, name, sourceRoot, childFolders, }: {
  How many runs of quoted path segments write one folder's own name.
 
  A run is the quoted strings a line writes beside each other with commas between them, which is how a path is written as
- the segments it joins. A command's argument array is written the same way, so a run is a path's only where one of its
- segments names a part of a path: the crate's `src`, the source root's own name, a folder written with a slash in it, the
- folder above a name (`.` or `..`), or a file the move reads.
+ the segments it joins. A command's argument array is written the same way, so a run is a path's only where the folder's
+ own name stands beside a part of a path: the crate's `src`, the source root's own name, a folder written with a slash in
+ it, the folder above a name (`.` or `..`), or a file the move reads. A run whose only part of a path stands elsewhere in it
+ (`&["-C", "/nonexistent/repository", "--no-pager", "push", "origin", "main"]`) names a folder in no path.
 
  @param options - the text, the folder's own name and the crate's source root
 
@@ -4608,10 +4609,18 @@ function quotedPathRunsIn({ text, name, sourceRoot, }: {
         return segment[0].slice(1, -1,);
       },);
     if (segments.length < 2) continue;
-    if (!segments.includes(name,)) continue;
-    if (!segments.some(function isAPath(segment): boolean {
-      return isAPartOfAPath({ segment, sourceRoot, },);
-    },)) continue;
+    /**
+     Whether one of the folder's own names in this run stands beside a part of a path, which is what makes the run one
+     path's folders: a command's argument array holds a folder's name beside a flag or another word.
+     */
+    const besideAPath: boolean = segments.some(function isTheFolderBesideAPath(segment, position): boolean {
+      if (segment !== name) return false;
+      return [segments[position - 1], segments[position + 1],].some(function isAPart(neighbour): boolean {
+        if (neighbour === undefined) return false;
+        return isAPartOfAPath({ segment: neighbour, sourceRoot, },);
+      },);
+    },);
+    if (!besideAPath) continue;
     runs++;
   }
   return runs;

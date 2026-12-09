@@ -2952,6 +2952,50 @@ await describe({
     },),
 
     it({
+      name: 'reads no command\'s argument array as a path\'s folders, though one word of it is an absolute path',
+      fn: async () => {
+        /**
+         The file's text before the move and after it: the path the move rewrites is rewritten, and the argument array a
+         control hands its stand-in Git holds an absolute path beside the moved folder's own name, which the array joins
+         into no path of the crate.
+         */
+        const before: string = [
+          'export const ONE_LITERAL = \'src/push/push_start.rs\';',
+          'export const ARGUMENTS = &[',
+          '  "-C",',
+          '  "/nonexistent/repository",',
+          '  "--no-pager",',
+          '  "push",',
+          '  "origin",',
+          '  "main",',
+          '];',
+          '',
+        ].join('\n',);
+        const after: string = before.replace('src/push/push_start.rs', 'src/working_out_what_a_typed_push_would_send/push_start.rs',);
+        expect(spellingsThatDisagree({
+          path: 'bin/a_git_stand_in.ts',
+          before,
+          after,
+          carried: [
+            {
+              from: 'push',
+              to: ['src/working_out_what_a_typed_push_would_send/',],
+              under: ['src/push',],
+            },
+          ],
+          rewrites: [
+            {
+              from: 'src/push/push_start.rs',
+              to: 'src/working_out_what_a_typed_push_would_send/push_start.rs',
+            },
+          ],
+          sourceRoot: '',
+          childFolders: new Set(),
+        },),).toEqual([],);
+      },
+    },),
+
+    it({
       name: 'reads no crate path of a source folder standing inside the folder this move carries',
       fn: async () => {
         /**
