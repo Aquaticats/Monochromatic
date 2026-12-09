@@ -1,17 +1,23 @@
 //! What:
-//!  How one forwarded run ended,
+//!  The facts the runs of this folder share,
+//!  and the one start they all report:
 //!  the words a stopped step is named with,
 //!  the repository directories every query of this route reads,
-//!  and the plain start of real Git that reports that ending.
+//!  and the plain start of real Git that reports how the run ended.
 //! Why:
 //!  Each of these is a fact the runs of this folder share,
-//!  so every one of them is written once at the bottom of the route.
+//!  so every one of them is written once at the bottom of the route,
+//!  and no two files of it say the same thing twice.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type ForwardedRun = { kind: 'ran'; code: number } | { kind: 'killed'; signal: number } | { kind: 'failed'; stderr: string; code: number };
+//! function commonDirectory(identity: WorktreeIdentity): string | undefined
+//! function queryDirectory(identity: WorktreeIdentity): string
+//! function wordsOf(arguments: string[]): string
+//! function runPlainOf(owner: StartOwner, realGit: string, arguments: string[], overlay: [string, string][]): ForwardedRun
 //! ```
 
+use crate::foundation::a_finished_command::ForwardedRun;
 use crate::invocation::forwarding::{
     ChildOutcome,
     run_real_git,
@@ -24,40 +30,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// What:
-///  How one forwarded run ended.
-/// Why:
-///   Only a run that failed before or after Git needs its own text;
-/// otherwise the status is Git's,
-/// and a Git that
-///  was ended by a signal is this process's to end by (`Killed`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ForwardedRun = { exitCode: number } | { signal: number } | { stderr: string; exitCode: number };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum ForwardedRun {
-    /// Git ran (and the copy,
-    /// when one applied,
-    /// finished);
-    /// this is the exit status.
-    Ran(i32),
-    /// Git was ended by this signal,
-    /// so this process ends by it too;
-    /// a wrapper cannot always die of the same signal,
-    /// but [`crate::invocation::forwarding::end_as_git_ended`] does where it can.
-    Killed(i32),
-    /// The run could not start or settle;
-    /// the standard error text and exit status.
-    Failed {
-        /// Text for standard error.
-        stderr: String,
-        /// Exit status.
-        code: i32,
-    },
-}
 
 /// What:
 ///  The repository's common Git directory,

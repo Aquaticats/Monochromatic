@@ -3,6 +3,7 @@
 //! and how a settled run ends.
 
 use super::*;
+use crate::foundation::a_finished_command::ForwardedRun;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a shell that never answers fails this control instead of holding the run.
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
@@ -23,7 +24,6 @@ use crate::worktree::worktree_command_facts::{
 };
 /// The two plans a settled run's facts may carry.
 use crate::worktree_clone_removal_proof_and_plan::removal_command_path::REMOVED_EXIT_CODE;
-use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 /// The words a failed step is named with,
 /// written in the file that reports every run's ending.
 use crate::worktree_copying::worktree_copy_forward_outcome::words_of;
