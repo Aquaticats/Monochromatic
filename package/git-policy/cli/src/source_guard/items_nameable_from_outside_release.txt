@@ -40,7 +40,7 @@
 #       `foundation::wrapper_names_old_and_new`, because a library file may not write the program's own name, and
 #       reaches the sweep as a value: `ScratchPlaceNames` gained the field `commit_tree_prefix`, which the program
 #       fills from that prefix, so the sweep reads the name the program states and spells none of its own. The
-#       commit that moved the code is `5f042a2df8`, and the commit that hands the prefix in is `<the second commit>`.
+#       commit that moved the code is `5f042a2df8`, and the commit that hands the prefix in is `046510d295`.
 foundation::scratch_location field ScratchPlaceNames::commit_tree_prefix
 # What changed on 2026-12-08, in the round that ends the loop between the landing location and the repository read
 #       adapter: one line moved between modules and none joined or left the list. `landing_of` turned a layout into
