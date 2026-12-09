@@ -7314,7 +7314,6 @@ service::service_protocol_encode_the_commit_line fn commit_line
 service::service_protocol_encode_the_commit_line fn commit_request_fits
 service::service_protocol_messages_and_name_checks const ALLOWED_MODES
 service::service_protocol_messages_and_name_checks const HEARTBEAT_EVERY
-service::service_protocol_messages_and_name_checks const HEARTBEAT_SILENCE
 service::service_protocol_messages_and_name_checks const MAX_CHANGES
 service::service_protocol_messages_and_name_checks const MAX_FORGOTTEN_RECORDS
 service::service_protocol_messages_and_name_checks const MAX_ID_BYTES
@@ -7584,6 +7583,7 @@ service::wait_ceilings const A_FINISHED_RECORD_IS_READ
 service::wait_ceilings const CONNECTED_PUSH_QUIET_WINDOW
 service::wait_ceilings const CONNECT_CEILING
 service::wait_ceilings const HAND_OVER_GREETING_WAIT
+service::wait_ceilings const HEARTBEAT_SILENCE
 service::wait_ceilings const LADDER_CHECKOUT_CEILING
 service::wait_ceilings const LADDER_READ_TREE_CEILING
 service::wait_ceilings const LANDING_LOCK_CEILING
@@ -13444,10 +13444,10 @@ push::child_watch_clock_marks_and_stopping const STOP_GRACE
 #   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
 #   publishes what ends a push's wait, which the program's push wait and its bounded query read
 #       (`3bb1d77071` published it at `push::push_deadline_and_patience_settings`)
-push::push_progress enum Patience
 #   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
 #   publishes the patience the environment asks for, which the program's push wait and the LFS upload read
 #       (`3bb1d77071` published it at `push::push_deadline_and_patience_settings`)
+push::push_deadline_and_patience_settings enum Patience
 #   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
 #   publishes the ceiling a repair tool is ended at, which the program's wait-ceiling control compares a repair
 #       notice bound against (`95c46239e7` published it at `service::wait_ceilings`)
