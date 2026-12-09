@@ -93,6 +93,14 @@ the plan's rule for a test that needs the program holds,
 and the test moves to the program's folder for that subject.
 A test-only module has a row like any other,
 and its `why` says that it is test-only.
+A row whose file a lift moved out of the program crate stands at neither end the crate's own `src` holds:
+its key is the path the file came from and its place is the one it was sent to,
+and the file now stands in a package of its own.
+`bin/the-crate-split-rounds-left-placement-faults.ts` reads such a row as one at neither end,
+and no line of the split's command prints that list yet,
+so a library lifted by round 10 keeps its rows as the record of the move they name and the fault list holds
+them until a round widens that reading to the packages.
+Round 10's own report names the thirty-two rows it left that way.
 
 ## Which crate names are lifted
 

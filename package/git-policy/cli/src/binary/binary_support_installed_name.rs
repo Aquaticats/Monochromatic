@@ -53,7 +53,7 @@ pub const BUILT_WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli
 /// const link = installedName('sweep');
 /// ```
 pub fn installed_name(what: &str) -> PathBuf {
-    let folder: PathBuf = crate::fixture_support_shared_by_both_test_targets::fixture_root()
+    let folder: PathBuf = crate::support_fixture_directories::fixture_root()
         .join("installed-name")
         .join(what);
     std::fs::create_dir_all(folder.as_path()).expect("the installed name's folder");

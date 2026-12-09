@@ -51,16 +51,16 @@ fn action_of(signal: std::os::raw::c_int) -> libc::sigaction {
 #[test]
 fn the_first_signal_is_noted_and_the_command_goes_on() {
     if let Some(directory) =
-        crate::testing::helper_process_test_support::helper_directory(FIRST_SIGNAL_CHILD)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::helper_directory(FIRST_SIGNAL_CHILD)
     {
         std::process::exit(
-            crate::testing::helper_process_test_support::verdict_in_a_helper(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::verdict_in_a_helper(
                 directory.as_path(),
                 the_first_signal_verdict(),
             ),
         );
     }
-    let failures: Vec<String> = crate::testing::helper_process_test_support::in_a_helper(
+    let failures: Vec<String> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::in_a_helper(
         FIRST_SIGNAL_CHILD,
         "service-interrupted-first-signal",
         "service::service_client_interrupted::tests::the_first_signal_is_noted_and_the_command_goes_on",
@@ -118,23 +118,23 @@ fn the_first_signal_verdict() -> Vec<String> {
 #[test]
 fn a_stop_wakes_the_read_the_wait_is_inside() {
     if let Some(directory) =
-        crate::testing::helper_process_test_support::helper_directory(WAKING_READ_CHILD)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::helper_directory(WAKING_READ_CHILD)
     {
         // What: `exit` ends this helper with the verdict as its status, so the parent reads either the file or the status.
         // Why:  A helper that exited 0 without measuring would pass a parent that only read the status.
         std::process::exit(
-            crate::testing::helper_process_test_support::verdict_in_a_helper(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::verdict_in_a_helper(
                 directory.as_path(),
                 waking_read_verdict(directory.as_path()),
             ),
         );
     }
-    let failures: Vec<String> = crate::testing::helper_process_test_support::in_a_helper_then(
+    let failures: Vec<String> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::in_a_helper_then(
         WAKING_READ_CHILD,
         "service-interrupted-waking-read",
         "service::service_client_interrupted::tests::a_stop_wakes_the_read_the_wait_is_inside",
         |root, helper| {
-            crate::testing::helper_process_test_support::wait_for_file_while_a_helper_runs(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::wait_for_file_while_a_helper_runs(
                 root.join(READING_MARKER).as_path(),
                 helper,
             );
@@ -311,16 +311,16 @@ fn a_stop_that_names_its_sender_is_kept() {
 #[test]
 fn the_wait_answers_a_hangup_and_a_quit_too() {
     if let Some(directory) =
-        crate::testing::helper_process_test_support::helper_directory(HANGUP_CHILD)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::helper_directory(HANGUP_CHILD)
     {
         std::process::exit(
-            crate::testing::helper_process_test_support::verdict_in_a_helper(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::verdict_in_a_helper(
                 directory.as_path(),
                 the_hangup_verdict(),
             ),
         );
     }
-    let failures: Vec<String> = crate::testing::helper_process_test_support::in_a_helper(
+    let failures: Vec<String> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::in_a_helper(
         HANGUP_CHILD,
         "service-interrupted-hangup",
         "service::service_client_interrupted::tests::the_wait_answers_a_hangup_and_a_quit_too",
@@ -388,10 +388,10 @@ fn a_second_signal_ends_the_process_by_it() {
     // The death by signal is the assertion, so this asks for the raw ending rather than for a passing test.
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(SECOND_SIGNAL_CHILD, std::ffi::OsStr::new("1"))];
-    let output: std::process::Output = crate::testing::child_test_process::finished(crate::testing::child_test_process::ChildTest {
+    let output: std::process::Output = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "service::service_client_interrupted::tests::a_second_signal_ends_the_process_by_it",
         environment: environment.as_slice(),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     })
     .expect("the child ends within the deadline");
     assert_eq!(
@@ -420,16 +420,16 @@ fn a_second_signal_ends_the_process_by_it() {
 #[test]
 fn the_actions_in_place_come_back_when_the_watch_ends() {
     if let Some(directory) =
-        crate::testing::helper_process_test_support::helper_directory(DISPOSITION_CHILD)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::helper_directory(DISPOSITION_CHILD)
     {
         std::process::exit(
-            crate::testing::helper_process_test_support::verdict_in_a_helper(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::verdict_in_a_helper(
                 directory.as_path(),
                 the_actions_come_back_verdict(),
             ),
         );
     }
-    let failures: Vec<String> = crate::testing::helper_process_test_support::in_a_helper(
+    let failures: Vec<String> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::in_a_helper(
         DISPOSITION_CHILD,
         "service-interrupted-disposition",
         "service::service_client_interrupted::tests::the_actions_in_place_come_back_when_the_watch_ends",
@@ -481,16 +481,16 @@ fn the_actions_come_back_verdict() -> Vec<String> {
 #[test]
 fn a_signal_the_caller_ignored_stays_ignored_and_is_never_a_stop() {
     if let Some(directory) =
-        crate::testing::helper_process_test_support::helper_directory(IGNORE_CHILD)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::helper_directory(IGNORE_CHILD)
     {
         std::process::exit(
-            crate::testing::helper_process_test_support::verdict_in_a_helper(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::verdict_in_a_helper(
                 directory.as_path(),
                 the_ignored_signal_verdict(),
             ),
         );
     }
-    let failures: Vec<String> = crate::testing::helper_process_test_support::in_a_helper(
+    let failures: Vec<String> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::in_a_helper(
         IGNORE_CHILD,
         "service-interrupted-ignored",
         "service::service_client_interrupted::tests::a_signal_the_caller_ignored_stays_ignored_and_is_never_a_stop",

@@ -1134,7 +1134,7 @@ fn every_listed_file_is_a_release_source() {
 #[test]
 fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("source-guard-command-operands");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-command-operands");
     crate::source_guard::source_scan_tests::write_tree(
         root.as_path(),
         &[
@@ -1171,7 +1171,7 @@ fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
         )],
         "one command is planted bare, one builds its operand and one writes the mark itself"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// A command that prints its program from a name is read too,
@@ -1180,7 +1180,7 @@ fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
 #[test]
 fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("source-guard-command-program-word");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-command-program-word");
     crate::source_guard::source_scan_tests::write_tree(
         root.as_path(),
         &[
@@ -1213,7 +1213,7 @@ fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
         )],
         "the program printed from a name is read, and the one the quoter spelled is not a finding"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// A file that prints one more placeholder than the list gives it is a finding,
@@ -1221,7 +1221,7 @@ fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
 #[test]
 fn a_file_that_prints_more_than_the_list_gives_is_a_finding() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("source-guard-command-operands-count");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-command-operands-count");
     crate::source_guard::source_scan_tests::write_tree(
         root.as_path(),
         &[(
@@ -1247,7 +1247,7 @@ fn a_file_that_prints_more_than_the_list_gives_is_a_finding() {
         )],
         "both commands of one file are counted"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// A listed file that prints no such placeholder any more is a finding,
