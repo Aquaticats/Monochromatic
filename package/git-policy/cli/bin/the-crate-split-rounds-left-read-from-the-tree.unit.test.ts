@@ -2411,10 +2411,10 @@ const THE_FOUR_DEAD_ALLOW_LIST_LINES = [
  */
 function findingsStillTolerated({ reason, }: { readonly reason: string },): number {
   /**
-   The count the sentence's first clause printed, when it printed one.
+   The count the sentence's first word spells, which is `no` for a list with no entry.
    */
-  const said = /(\d+) findings are still tolerated/.exec(reason,);
-  return said === null ? 0 : Number(said[1],);
+  const said = Math.trunc(Number(reason.split(' ',)[0],),);
+  return Number.isNaN(said,) ? 0 : said;
 }
 
 await describe({
@@ -3016,19 +3016,19 @@ await describe({
       timeout: CASE_TIMEOUT_MS,
       async fn() {
         /**
-         What stands at those four paths, which is the fault this case is about: each of them is absent once the round
-         that deletes the link has run.
+         What stands at those four paths, one answer each, read without following a link: an empty answer is the absence
+         the round that deletes the link leaves, and any other names what still stands.
          */
-        const stillStanding: string[] = [];
-        for (const link of THE_FOUR_DEAD_LINKS) {
+        const standing = await Promise.all(THE_FOUR_DEAD_LINKS.map(async function looksAt(link) {
           /**
-           What the file system holds at that path, read without following a link.
+           What the file system holds at that path.
            */
           const found = await standingAt(join(REPOSITORY_ROOT, link,),);
-          if (found.kind !== 'absent')
-            stillStanding.push(`${link} stands as ${found.kind}`,);
-        }
-        expect(stillStanding.join('\n',),).toBe('',);
+          return found.kind === 'absent' ? '' : `${link} stands as ${found.kind}`;
+        },),);
+        expect(standing.filter(function stands(said) {
+          return said !== '';
+        },).join('\n',),).toBe('',);
         /**
          The allow list's entry lines, as round 9 reads them.
          */
