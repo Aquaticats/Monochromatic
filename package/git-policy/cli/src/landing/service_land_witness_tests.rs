@@ -19,7 +19,7 @@ use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
@@ -382,7 +382,7 @@ fn conflicted_autostash(
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
     let mut child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("update-index");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("update-index");
     child
         .stdin
         .take()
@@ -463,7 +463,7 @@ fn a_session_that_stages_between_the_stale_lock_and_the_restart_is_kept() {
     land_with_failed_index(&world, 1, &[landed]);
     // The killed service's lock, as it stays after a kill: its marker names a process that is gone.
     let child =
-        crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
             .expect("a short process");
     let dead: u32 = child.id();
     wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");

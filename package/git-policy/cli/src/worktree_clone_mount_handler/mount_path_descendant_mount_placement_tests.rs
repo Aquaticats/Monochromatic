@@ -19,8 +19,8 @@
 //! const answer = placeTheMount(plan); // { kind: 'mount-failed' } | { kind: 'mountpoint-unusable'; because }
 //! ```
 
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use std::os::unix::fs::MetadataExt;

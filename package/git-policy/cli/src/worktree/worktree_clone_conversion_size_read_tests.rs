@@ -8,7 +8,7 @@ use super::*;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
@@ -64,8 +64,8 @@ use std::path::{
 /// const root = mkdtemp(join(fixtureRoot(), 'size-read-settled'));
 /// ```
 fn fixture(name: &str) -> PathBuf {
-    let root: PathBuf = crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
-        .join(format!("size-read-{name}"));
+    let root: PathBuf =
+        crate::testing::test_support::fixture_root().join(format!("size-read-{name}"));
     let _gone = std::fs::remove_dir_all(root.as_path());
     std::fs::create_dir_all(root.as_path()).expect("the fixture root");
     return root;
@@ -677,7 +677,7 @@ fn age_every_file(root: &Path) {
             }
             continue;
         }
-        crate::testing::disposable_test_folders::age(path.as_path());
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(path.as_path());
     }
 }
 
@@ -1471,7 +1471,7 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
             .expect("an executable");
             // The positive control: this test starts the fake itself, and the probe finds it alive. The fake is owned
             //  like every other helper, so a failing assertion before the kill leaves nothing holding the run's output.
-            let mut held = crate::testing::test_process_owner::spawn_owned(
+            let mut held = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
                 std::process::Command::new(fake.as_path()).args(["ls-tree", "HEAD"]),
             )
             .expect("the fake starts");

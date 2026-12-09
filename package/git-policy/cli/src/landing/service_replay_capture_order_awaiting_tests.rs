@@ -20,7 +20,7 @@ use crate::landing::service_replay_the_captured_change::{
 };
 use crate::shadow::replay_capture_order::CaptureOrderDecision;
 use crate::shadow::replay_shared_paths::SharedPath;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::{
     git_context,
     git_text,

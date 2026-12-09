@@ -16,7 +16,7 @@
 #![cfg(unix)]
 
 use crate::lock::stale_ref_lock_stage::Stage;
-use crate::testing::test_support::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::io::{
     BufRead,
@@ -194,7 +194,7 @@ pub fn hold_fetch(stage: &Stage) -> Held {
         .args(["fetch", "--prune", "--quiet", "origin"])
         .env("STALE_LOCK_READY", stage.ready.as_os_str());
     let child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start git fetch");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start git fetch");
     let mut held: Held = Held {
         child: Some(child),
         _input: None,
@@ -224,7 +224,7 @@ pub fn hold_transaction(
         .args(["update-ref", "--stdin"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped());
-    let mut child: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+    let mut child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
         .expect("start git update-ref");
     let mut input: ChildStdin = child.stdin.take().expect("the input");
     let output = child.stdout.take().expect("the output");
@@ -259,7 +259,7 @@ pub fn idle_git(stage: &Stage) -> Held {
     command
         .args(["update-ref", "--stdin"])
         .stdin(Stdio::piped());
-    let mut child: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+    let mut child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
         .expect("start git update-ref");
     let input: ChildStdin = child.stdin.take().expect("the input");
     return Held {
@@ -357,7 +357,7 @@ pub fn hold_push(stage: &Stage) -> Held {
         .args(["push", "--quiet", "origin", "main"])
         .env("STALE_LOCK_READY", stage.ready.as_os_str());
     let child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start git push");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start git push");
     let mut held: Held = Held {
         child: Some(child),
         _input: None,

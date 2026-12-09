@@ -11,7 +11,7 @@ use super::support::{
     wrapper_first_path,
 };
 use super::support_observation_bound::line_bound_of;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,
     remove,
