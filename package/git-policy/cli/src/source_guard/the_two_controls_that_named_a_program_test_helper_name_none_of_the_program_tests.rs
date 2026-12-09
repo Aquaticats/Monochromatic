@@ -573,15 +573,22 @@ fn the_two_controls_name_none_of_the_program() {
     let mut read: Vec<&str> = Vec::new();
     let mut findings: Vec<String> = Vec::new();
     for relative in THE_TWO_CONTROLS {
-        let relative: &str = relative;
-        let path: PathBuf = root.join(relative);
+        // What: the name of the file this turn of the loop reads, borrowed from the list.
+        // Why:  the file's name is what a finding names, and it is no second list of paths.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const named: string = relative;
+        // ```
+        let named: &str = relative;
+        let path: PathBuf = root.join(named);
         if !path.is_file() {
             continue;
         }
         let text: String =
             std::fs::read_to_string(path.as_path()).expect("a control file of this crate");
-        read.push(relative);
-        findings.extend(findings_in(root.as_path(), &plan, relative, text.as_str()));
+        read.push(named);
+        findings.extend(findings_in(root.as_path(), &plan, named, text.as_str()));
     }
     // The one line this check prints, so a passing run says what it read and not only that it passed.
     println!(
