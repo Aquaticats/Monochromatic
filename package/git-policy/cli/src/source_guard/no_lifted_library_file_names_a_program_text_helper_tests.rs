@@ -315,7 +315,11 @@ impl ThePlan {
     ///  the owned `String` being the library's own name.
     /// Why:
     ///  This is the whole question the guards ask of the data,
-    ///  in the one order the mover uses,
+    ///  in the one order the mover uses:
+    ///  a row of the planning data,
+    ///  then the split rule,
+    ///  then the one target of its source folder,
+    ///  then a row of `decided/`,
     ///  so a file this answer leaves unplaced is a file the mover would refuse,
     ///  and a caller that must name a file the plan places nowhere reads nothing here rather than a library.
     ///
@@ -330,11 +334,6 @@ impl ThePlan {
         // The path the placement data and its decided rows spell this file by: a key keeps the level the mover took,
         // because the rows are the record of the move and no round re-keys them.
         let named: String = format!("native/{relative}");
-        // The row a round decided for this exact file comes first in that order's reading of the file's own name.
-        if let Some(library) = self.decided.get(named.as_str()) {
-            // The decided row's library, which is the one the mover would move the file into.
-            return Some(library.clone());
-        }
         let stem: String = stem_of(relative);
         // The planning data's own row for this module.
         if let Some(library) = self.placements.get(stem.as_str()) {
@@ -368,7 +367,12 @@ impl ThePlan {
         if let Some(library) = self.one_target.get(folder.as_str()) {
             return Some(library.clone());
         }
-        // The decided row whose file already stands where this one stands, which is where a placement comes from last.
+        // A row a round decided for this exact file, which the mover reads last of all.
+        if let Some(library) = self.decided.get(named.as_str()) {
+            return Some(library.clone());
+        }
+        // The decided row whose file already stands where this one stands, which is the last place a placement comes
+        //  from.
         return self
             .decided_at_their_destination
             .get(standing.as_str())
