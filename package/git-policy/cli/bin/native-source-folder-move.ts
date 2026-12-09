@@ -591,7 +591,11 @@ async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPat
 }
 
 /**
- Every source file of one crate under `src/`, as a path under the crate's root, read once for a run.
+ Every source file of one crate under `src/`, as a path under the crate's root.
+
+ A move changes the tree, and a sweep is one process that moves folder after folder: the walk is made at every reading, so
+ a row proved after one move is proved against the files where the tree holds them then, never against the tree the sweep
+ met.
 
  @param options - the crate's root
 
@@ -602,15 +606,9 @@ async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPat
  const files = await sourceFilesOf({ crateRoot: '/repo/package/git-policy/cli' });
  ```
  */
-const SOURCE_FILES: Map<string, readonly string[]> = new Map();
 async function sourceFilesOf({ crateRoot, }: {
   readonly crateRoot: string;
 },): Promise<readonly string[]> {
-  /**
-   The tree already read for this crate's root.
-   */
-  const held: readonly string[] | undefined = SOURCE_FILES.get(crateRoot,);
-  if (held !== undefined) return held;
   /**
    Each source file's path under the crate's root.
    */
@@ -628,10 +626,6 @@ async function sourceFilesOf({ crateRoot, }: {
       path,
     )}`,);
   }
-  SOURCE_FILES.set(
-    crateRoot,
-    files,
-  );
   return files;
 }
 
@@ -979,6 +973,77 @@ function refuseCollisions({ crateRoot, answer, }: {
       );
     }
   }
+}
+
+/**
+ Every link a move would write whose name already holds a link pointing where the move would point it.
+
+ Two source folders' files can land in one target folder, and the earlier move writes the folder's `uses/` link for the
+ pair; the later move then finds the name taken by a link that already says what it would say. Keeping it writes nothing
+ and loses nothing, and the later folder still moves.
+
+ @param options - the crate's root, the links the move would write, the moved folder and the facts a link's new target is
+ read from
+
+ @returns the old path of each link the move keeps as it stands
+
+ @example
+ ```ts
+ const kept = await linksAlreadyAimed({ crateRoot, links, sourceFolder: 'conflict', sourceRoot: '', levelTake: false, folderPaths });
+ ```
+ */
+async function linksAlreadyAimed({ crateRoot, links, sourceFolder, sourceRoot, levelTake, folderPaths, }: {
+  readonly crateRoot: string;
+  readonly links: readonly MovedPath[];
+  readonly sourceFolder: string;
+  readonly sourceRoot: string;
+  readonly levelTake: boolean;
+  readonly folderPaths: ReadonlyMap<string, string>;
+},): Promise<ReadonlySet<string>> {
+  /**
+   The old path of each link the move finds already aimed where it would write it.
+   */
+  const kept: Set<string> = new Set();
+  for (const link of links) {
+    const from: string = join(
+      crateRoot,
+      link.from,
+    );
+    const to: string = join(
+      crateRoot,
+      link.to,
+    );
+    /**
+     A link re-aimed at the name it already holds is written in place, so it is no link to keep.
+     */
+    if (from === to) continue;
+    if (!await isALink({ path: from, },)) continue;
+    if (!await isALink({ path: to, },)) continue;
+    /**
+     The target the move would write at the standing link's own name, read as `applyPlan` reads it.
+     */
+    const newTarget: string | undefined = linkTargetAfterTheMove({
+      oldTarget: resolve(
+        dirname(from,),
+        await readlink(from,),
+      ),
+      newLink: to,
+      crateRoot,
+      sourceFolder,
+      sourceRoot,
+      levelTake,
+      folderPaths,
+    },);
+    if (newTarget === undefined) continue;
+    if (resolve(
+      dirname(to,),
+      await readlink(to,),
+    ) === resolve(
+      dirname(to,),
+      newTarget,
+    )) kept.add(link.from,);
+  }
+  return kept;
 }
 
 /**
@@ -1736,15 +1801,40 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       return `src/${placement.source}` === pathUnderCrate;
     },);
     /**
+     The path the text is written at: a placed file's own target, and every other entry of the source root moved up one
+     level when this move takes the level.
+     */
+    const writtenAt: string = newPathOf.get(pathUnderCrate,)
+      ?? (levelTake
+        ? withoutLevel({
+          path: pathUnderCrate,
+          sourceRoot,
+        },)
+        : pathUnderCrate);
+    /**
+     Each relative `include_str!`, `include_bytes!` or `include!` path this file writes that names a file the move carries
+     elsewhere: the path is read from the file's own folder, which the move changes.
+     */
+    const includeRewrites: ReadonlyMap<string, string> = pathUnderCrate.endsWith('.rs',)
+      ? includeRewritesOf({
+        source: pathUnderCrate,
+        newSource: writtenAt,
+        text,
+        movedPaths: newPathOf,
+      },)
+      : new Map();
+    /**
      Whether this move can change the file's text at all: a level take changes every path, a file naming the moved folder
      has its paths rewritten, a file holding a `#[path]` attribute or a `super::` path can change without naming the
-     folder, because its sibling lands in another target folder, and a file this move places can be widened.
+     folder, because its sibling lands in another target folder, a file this move places can be widened, and a file whose
+     `include!` path names a moved file changes with both ends.
      */
     const mayChange: boolean = levelTake
       || text.includes(oldFolder,)
       || text.includes('#[path =',)
       || text.includes('super::',)
-      || placedHere !== undefined;
+      || placedHere !== undefined
+      || includeRewrites.size > 0;
     if (!mayChange) {
       if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, text,);
       continue;
@@ -1755,6 +1845,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     let next: string = rewriteText({
       text,
       folder: oldFolder,
+      sourceFolder: options.sourceFolder,
       placements,
       paths,
       reexports,
@@ -1767,6 +1858,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
         source: pathUnderCrate,
         placements,
       },),
+      includes: includeRewrites,
     },);
     /**
      The narrowing this move widens: an item a user reaches from another target folder after the move, which the move
@@ -1803,16 +1895,14 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       continue;
     }
     /**
-     The path the text is written at: a placed file's own target, and every other entry of the source root moved up one
-     level when this move takes the level.
+     Whether this move removes the file it rewrote: a split folder's old index is carried into the indexes it becomes, so
+     neither its rewritten text nor the formatter's list may name a path the same move unlinks.
      */
-    const writtenAt: string = newPathOf.get(pathUnderCrate,)
-      ?? (levelTake
-        ? withoutLevel({
-          path: pathUnderCrate,
-          sourceRoot,
-        },)
-        : pathUnderCrate);
+    const removedHere: boolean = removed.includes(pathUnderCrate,);
+    if (removedHere) {
+      if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, next,);
+      continue;
+    }
     texts.set(writtenAt, next,);
     if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, next,);
     if (!placementMoved.some(function isMoved(path): boolean {
@@ -1842,6 +1932,18 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     levelTake,
   },);
   /**
+   Every link this move would write whose name already holds a link pointing where the move would point it: an earlier
+   move of another folder that lands in the same target folder wrote it, so the move keeps it and writes nothing.
+   */
+  const alreadyAimed: ReadonlySet<string> = await linksAlreadyAimed({
+    crateRoot,
+    links,
+    sourceFolder,
+    sourceRoot,
+    levelTake,
+    folderPaths,
+  },);
+  /**
    Every path this move renames: the placed files, the links, and, when the level goes, every other entry of the source
    root's folder. The level's own list leaves out every path a placement or a link already carries, so nothing is renamed
    twice.
@@ -1856,7 +1958,9 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       },).concat(removed,),),
     },) : [],
     ...links,
-  ];
+  ].filter(function notAlreadyAimed(path): boolean {
+    return !alreadyAimed.has(path.from,);
+  },);
   await refuseTakenLinkNames({
     crateRoot,
     moved,
@@ -1882,6 +1986,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
   if (allowList.report.added.some(function unproven(line): boolean {
     return line.usedBy.length === 0 || line.stoodBefore.length === 0;
   },)) {
+    for (const entry of allowList.report.added) if (entry.usedBy.length === 0 || entry.stoodBefore.length === 0) console.error('DBG unproven', JSON.stringify(entry,),);
     throw new SourceFolderMoveRefusal(
       `'${allowList.path}' would gain a line for a use no file pair of the tree proves: ${allowList.report.added.map(function named(line): string {
         return line.line;
@@ -1899,6 +2004,18 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     newPathOf,
     levelTake,
   },);
+  /**
+   The planning data's own rows for single items, whose key names the module of a file this move renames: a row keyed
+   `<module>::<item>` would otherwise name a module the tree no longer holds, which the next folder's reading refuses.
+   */
+  const itemRows: string | undefined = await rewrittenItemRows({
+    options,
+    placements,
+  },);
+  if (itemRows !== undefined) texts.set(relative(
+    crateRoot,
+    options.dataPath,
+  ), itemRows,);
   /**
    The shelf's own index file, whose child line the move writes when it places a folder under that shelf.
    */
@@ -2600,14 +2717,16 @@ function productionTextOf({ text, path }: {
  const next = rewriteText({ text, folder: 'lock', placements, paths, bareFolder: true });
  ```
  */
-export function rewriteText({ text, folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], bareFolder, }: {
+export function rewriteText({ text, folder, sourceFolder = folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], includes = new Map(), bareFolder, }: {
   readonly text: string;
   readonly folder: string;
+  readonly sourceFolder?: string | undefined;
   readonly placements: readonly FilePlacement[];
   readonly paths: readonly PathRewrite[];
   readonly reexports?: readonly PathRewrite[] | undefined;
   readonly superRewrites?: readonly PathRewrite[] | undefined;
   readonly pathAttributes?: readonly PathRewrite[] | undefined;
+  readonly includes?: ReadonlyMap<string, string> | undefined;
   readonly bareFolder: boolean;
 },): string {
   /**
@@ -2615,11 +2734,26 @@ export function rewriteText({ text, folder, placements, paths, reexports = [], s
    old path first.
    */
   let next: string = text;
+  for (const [named, rewritten] of includes) {
+    for (const macro of ['include_str!', 'include_bytes!', 'include!',]) next = next.replaceAll(`${macro}("${named}")`, `${macro}("${rewritten}")`);
+  }
   for (const path of [...pathAttributes, ...superRewrites, ...reexports, ...paths,]) next = next.split(path.from,).join(path.to,);
   for (const placement of placements) {
+    /**
+     The folders between the moved folder and the file, which a file of a nested folder carries in its crate path: a
+     module of `health/doctor_zfs_route` is named `health::doctor_zfs_route::<module>`, not `health::<module>`.
+     */
+    const nested: string = relative(
+      sourceFolder,
+      dirname(placement.source,),
+    );
+    const named: string = [
+      ...nested === '' ? [] : nested.split('/',),
+      placement.module,
+    ].join('::',);
     next = next.replaceAll(
       new RegExp(
-        `(?<![A-Za-z0-9_])${escapeForRegExp({ text: folder, },)}::${escapeForRegExp({ text: placement.module, },)}(?![A-Za-z0-9_])`,
+        `(?<![A-Za-z0-9_])${escapeForRegExp({ text: `${folder}::${named}`, },)}(?![A-Za-z0-9_])`,
         'gu',
       ),
       modulePathOf({ placement, },),
@@ -3197,6 +3331,53 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
 }
 
 /**
+ The relative `include_str!`, `include_bytes!` and `include!` paths one file needs rewritten.
+
+ Each of those macros reads its path from the folder the file stands in, and a move changes that folder: a file that
+ includes a sibling by name, or another folder's file by a relative path, names the wrong file once either end moves. The
+ path is read again from the folder the file lands in, and written relative to it.
+
+ @param options - the file's path under the crate's root before the move, the path it is written at, its text, and the old
+ path of each file this move places
+
+ @returns each literal with the literal it becomes, keyed by the literal the file writes now
+
+ @example
+ ```ts
+ const rewrites = includeRewritesOf({ source: 'src/subvolume/subvolume_sha_tests.rs', newSource: 'src/sha/subvolume_sha_tests.rs', text, movedPaths });
+ ```
+ */
+export function includeRewritesOf({ source, newSource, text, movedPaths, }: {
+  readonly source: string;
+  readonly newSource: string;
+  readonly text: string;
+  readonly movedPaths: ReadonlyMap<string, string>;
+},): ReadonlyMap<string, string> {
+  /**
+   Every include the file writes, and the path each names.
+   */
+  const rewrites: Map<string, string> = new Map();
+  for (const found of text.matchAll(/(?<name>include_str!|include_bytes!|include!)\s*\(\s*"(?<path>[^"]+)"\s*\)/gu,)) {
+    /**
+     The literal the file writes, which a path absolute on the filesystem is no subject of a move.
+     */
+    const named: string = found.groups?.['path'] ?? '';
+    if (named === '' || named.startsWith('/',)) continue;
+    /**
+     The file the literal names as the tree holds it now, which this move carries when it places that file.
+     */
+    const target: string = join(dirname(source,), named,);
+    const after: string = movedPaths.get(target,) ?? target;
+    /**
+     The literal that names the same file from the folder this file lands in.
+     */
+    const rewritten: string = relative(dirname(newSource,), after,).replaceAll('\\', '/',);
+    if (rewritten !== named) rewrites.set(named, rewritten,);
+  }
+  return rewrites;
+}
+
+/**
  The `#[path]` values one moved file needs rewritten, because the file each names ends in another folder after the move.
 
  An attribute names a sibling by its bare file name, which resolves inside the folder the attribute's file stands in. A
@@ -3512,6 +3693,11 @@ async function linkMoves({ crateRoot, sourceFolder, oldFolder, placements, newSo
   );
   if (existsSync(oldUsesFolder,)) {
     for (const entry of await entryNamesOf({ folder: oldUsesFolder, },)) {
+      /**
+       An entry named for one of this move's own target folders is the folder's link to the folder it becomes: an earlier
+       move wrote it into this folder's `uses/`, and copying it into that target folder would make the folder use itself.
+       */
+      if (targets.includes(entry,)) continue;
       for (const target of targets) {
         if (usedByTarget.get(target,)?.has(entry,) !== true) continue;
         links.push({
@@ -4344,25 +4530,21 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
     const lines: readonly string[] = open.map(function one(target): string {
       return `missing-link ${other} -> src/${folderPaths.get(target,) ?? target}`;
     },);
-    return {
+    return provedAllowLines({
       lines,
-      added: addedBeyondTheFirst({
-        lines,
-        proofs: open.map(function proofOf(target: string) {
-          return useProof({
-            placements,
-            oldSourceText,
-            folder,
-            target,
-            movedEnd: 'right',
-            sourceFolder,
-            crateRoot,
-            splitIndexes,
-            sourceRoot,
-          },);
-        },),
+      proofs: open.map(function proofOf(target: string) {
+        return useProof({
+          placements,
+          oldSourceText,
+          folder,
+          target,
+          movedEnd: 'right',
+          crateRoot,
+          splitIndexes,
+          sourceRoot,
+        },);
       },),
-    };
+    },);
   }
   if (words[0] === 'missing-link' && words[2] === '->' && words[1] === oldPath) {
     /**
@@ -4398,29 +4580,22 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
         return link.to === `src/${folderPaths.get(target,) ?? target}/uses/${folder}`;
       },);
     },);
-    return {
-      lines: open.map(function one(target): string {
+    const lines: readonly string[] = open.map(function one(target): string {
         return `missing-link src/${folderPaths.get(target,) ?? target} -> ${other}`;
-      },),
-      added: addedBeyondTheFirst({
-        lines: open.map(function one(target): string {
-          return `missing-link src/${folderPaths.get(target,) ?? target} -> ${other}`;
-        },),
-        proofs: open.map(function proofOf(target: string) {
+      },);
+      const proofs: readonly { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }[] = open.map(function proofOf(target: string) {
           return useProof({
             placements,
             oldSourceText,
             folder,
             target,
             movedEnd: 'left',
-            sourceFolder,
             crateRoot,
             splitIndexes,
             sourceRoot,
           },);
-        },),
-      },),
-    };
+        },);
+      return provedAllowLines({ lines, proofs });
   }
   if (words[0] === 'missing-link' && words[2] === oldPath) {
     const folder: string = wordOf({ words, position: 1, },).replace(/^src\//u, '',);
@@ -4446,29 +4621,22 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       },);
     },);
     if (open.length === 0) return { lines: [], added: [], };
-    return {
-      lines: open.map(function one(target): string {
+    const lines: readonly string[] = open.map(function one(target): string {
         return `missing-link ${words[1]} -> src/${folderPaths.get(target,) ?? target}`;
-      },),
-      added: addedBeyondTheFirst({
-        lines: open.map(function one(target): string {
-          return `missing-link ${words[1]} -> src/${folderPaths.get(target,) ?? target}`;
-        },),
-        proofs: open.map(function proofOf(target: string) {
+      },);
+      const proofs: readonly { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }[] = open.map(function proofOf(target: string) {
           return useProof({
             placements,
             oldSourceText,
             folder,
             target,
             movedEnd: 'left',
-            sourceFolder,
             crateRoot,
             splitIndexes,
             sourceRoot,
           },);
-        },),
-      },),
-    };
+        },);
+      return provedAllowLines({ lines, proofs });
   }
   const second: string = words.length > 1 ? wordOf({ words, position: 1, },) : '';
   if (words[0] === 'link' && second.startsWith(`${oldPath}/uses/`,)) {
@@ -4480,29 +4648,22 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
         oldFolder,
       },).get(target,)?.has(entry,) === true;
     },);
-    return {
-      lines: targets.map(function one(target): string {
+    const lines: readonly string[] = targets.map(function one(target): string {
         return [`link`, `src/${folderPaths.get(target,) ?? target}/uses/${entry}`, ...words.slice(2,),].join(' ',);
-      },),
-      added: addedBeyondTheFirst({
-        lines: targets.map(function one(target): string {
-          return [`link`, `src/${folderPaths.get(target,) ?? target}/uses/${entry}`, ...words.slice(2,),].join(' ',);
-        },),
-        proofs: targets.map(function proofOf(target: string) {
+      },);
+      const proofs: readonly { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }[] = targets.map(function proofOf(target: string) {
           return useProof({
             placements,
             oldSourceText,
             folder: entry,
             target,
             movedEnd: 'left',
-            sourceFolder,
             crateRoot,
             splitIndexes,
             sourceRoot,
           },);
-        },),
-      },),
-    };
+        },);
+      return provedAllowLines({ lines, proofs });
   }
   if (words[0] === 'link' && second.endsWith(`/uses/${oldFolder}`,)) {
     /**
@@ -4520,29 +4681,22 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
           },) ?? '',
         };
       },);
-    return {
-      lines: renamed.map(function one(link): string {
+    const lines: readonly string[] = renamed.map(function one(link): string {
         return link.line;
-      },),
-      added: addedBeyondTheFirst({
-        lines: renamed.map(function one(link): string {
-          return link.line;
-        },),
-        proofs: renamed.map(function proofOf(link: { readonly line: string; readonly target: string; }) {
+      },);
+      const proofs: readonly { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }[] = renamed.map(function proofOf(link: { readonly line: string; readonly target: string; }) {
           return useProof({
             placements,
             oldSourceText,
             folder: second.slice(0, -`/uses/${oldFolder}`.length,),
             target: link.target,
             movedEnd: 'right',
-            sourceFolder,
             crateRoot,
             splitIndexes,
             sourceRoot,
           },);
-        },),
-      },),
-    };
+        },);
+      return provedAllowLines({ lines, proofs });
   }
   if (words[0] === 'uses' && words.length === 4
     && wordOf({ words, position: 2, },) === '->' && wordOf({ words, position: 3, },) === oldPath) {
@@ -4552,7 +4706,6 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       oldSourceText,
       movedEnd: 'right',
       folderPaths,
-      sourceFolder,
       crateRoot,
       splitIndexes,
       sourceRoot,
@@ -4567,7 +4720,6 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       oldSourceText,
       movedEnd: 'left',
       folderPaths,
-      sourceFolder,
       crateRoot,
       splitIndexes,
       sourceRoot,
@@ -4621,11 +4773,57 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       added: proofs,
     };
   }
+  if (words[0] === 'names-group' && wordOf({ words, position: 2, },) === oldPath) {
+    /**
+     The one folder each target folder this move writes stands under, which is a shelf the group folder becomes. A group
+     folder whose files land under several shelves becomes each of them, so the line becomes one per shelf.
+     */
+    const shelves: ReadonlySet<string> = new Set(targetsOf({ placements, },).map(function shelfOf(target): string {
+      return dirname(folderPaths.get(target,) ?? target,);
+    },),);
+    const groupShelves: readonly string[] = [...shelves,].filter(function isAShelf(path): boolean {
+      return path !== '.' && path !== '';
+    },).toSorted();
+    if (groupShelves.length > 0) {
+      /**
+       The line's other end, which follows the source root's level as every other folder line does.
+       */
+      const otherAfter: string = folderAfterTheMove({
+        path: wordOf({ words, position: 1, },),
+        levelTake,
+        sourceRoot,
+      },);
+      return {
+        lines: groupShelves.map(function each(shelf): string {
+          return ['names-group', otherAfter, `src/${shelf}`, ...words.slice(3,),].join(' ',);
+        },),
+        added: [],
+      };
+    }
+  }
+  if (words[0] === 'summary-missing' && second === oldPath) {
+    /**
+     The shelves the group folder becomes, which is one line each: the summary of a shelf that took the group's files owes
+     its own link, and a group whose files land under two shelves leaves two summaries.
+     */
+    const shelves: readonly string[] = [...new Set(targetsOf({ placements, },).map(function shelfOf(target): string {
+      return dirname(folderPaths.get(target,) ?? target,);
+    },),),].filter(function isAShelf(path): boolean {
+      return path !== '.' && path !== '';
+    },).toSorted();
+    if (shelves.length > 0) {
+      return {
+        lines: shelves.map(function each(shelf): string {
+          return ['summary-missing', `src/${shelf}`, ...words.slice(2,),].join(' ',);
+        },),
+        added: [],
+      };
+    }
+  }
   if (words[0] === 'summary-missing' && words[2] === oldPath) {
     return summaryMissingLines({
       words,
       group: words[1] ?? '',
-      sourceFolder,
       placements,
       oldSourceText,
       folderPaths,
@@ -4679,45 +4877,117 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       added: [],
     };
   }
+  if ((words[0] === 'uses' || words[0] === 'missing-link') && words[2] === '->' && words.length === 4) {
+    /**
+     Each end of the line, as the line writes it: a word spelling the moved folder or a folder inside it is an end this
+     move carries.
+     */
+    const left: string = words[1] ?? '';
+    const right: string = words[3] ?? '';
+    const leftIsInside: boolean = left.startsWith(`${oldPath}/`,);
+    const rightIsInside: boolean = right.startsWith(`${oldPath}/`,);
+    if (leftIsInside || rightIsInside) {
+      /**
+       One end names a folder inside the moved one, which this move carries with the folder that holds it, and the other
+       stands where it is: the line becomes one for each target folder the nested folder's files take, and the
+       reconciliation writes the final pair from the folder graph.
+       */
+      const movedEnd: 'left' | 'right' = leftIsInside ? 'left' : 'right';
+      const nested: string = (leftIsInside ? left : right).slice(oldPath.length + 1,);
+      const nestedPlacements: readonly FilePlacement[] = placements.filter(function isInTheNestedFolder(placement): boolean {
+        return placement.source.startsWith(`${sourceFolder}/${nested}/`,);
+      },);
+      const other: string = leftIsInside ? right : left;
+      const folder: string = other.replace(/^src\//u, '',);
+      /**
+       The line each target folder the nested folder's files take needs, the first taking the old line's place and the
+       rest reported as added with the pair that proves them.
+       */
+      const written: string[] = [];
+      const added: AddedAllowLine[] = [];
+      for (const target of targetsOf({ placements: nestedPlacements, },)) {
+        const named: string = `src/${folderPaths.get(target,) ?? target}`;
+        const proof: { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; } = useProof({
+          placements: nestedPlacements,
+          oldSourceText,
+          folder,
+          target,
+          movedEnd,
+          crateRoot,
+          splitIndexes,
+          sourceRoot,
+        },);
+        if (proof.usedBy.length === 0) continue;
+        const next: string = movedEnd === 'right' ? `${words[0]} ${other} -> ${named}` : `${words[0]} ${named} -> ${other}`;
+        if (written.length === 0) {
+          written.push(next,);
+          continue;
+        }
+        written.push(next,);
+        added.push({
+          line: next,
+          usedBy: proof.usedBy,
+          stoodBefore: proof.stoodBefore,
+        },);
+      }
+      if (written.length > 0) {
+        return {
+          lines: written,
+          added,
+        };
+      }
+    }
+  }
   throw new SourceFolderMoveRefusal(
     `'layout-allow-list/folder-rule.txt' holds the line '${line}', which names '${oldPath}' in a shape this tool does not rewrite`,
   );
 }
 
 /**
- The added lines a fan-out writes beyond the first, each with the file pair that proves the use it records.
+ One fan-out's lines, with the file pair that proves each line beyond the first.
 
-The first line of a fan-out takes the old line's place and is reported under `renamed`, so this reading gives it no
-`added` entry, exactly as `splitUseLine` does for a `uses` line. Every line after it is a line the move adds, and the plan
-refuses a line it adds with no pair, so a line no reading proves is reported with an empty pair rather than dropped.
+ The first line takes the old line's place, so its finding is answered where it stands: the link or the use it records is the
+ one the move wrote. Each line beyond the first is a line the list gains, and the list takes no line for a use the tree did
+ not hold: a fan-out whose pair stands only in a test file or under `#[cfg(test)]` proves nothing, and that line is dropped
+ rather than written without a pair.
 
- @param options - the lines the fan-out writes, and the proof of each of them, in the same order
+ @param options - the lines the fan-out wrote, and the proof of each in the same order
 
- @returns one `added` entry for each line after the first, with its own proof
+ @returns the lines the list keeps, and each line beyond the first with its proof
 
  @example
  ```ts
- addedBeyondTheFirst({ lines: ['missing-link a -> b', 'missing-link c -> d'], proofs });
+ const proved = provedAllowLines({ lines, proofs });
  ```
  */
-function addedBeyondTheFirst({ lines, proofs, }: {
+function provedAllowLines({ lines, proofs, }: {
   readonly lines: readonly string[];
   readonly proofs: readonly { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }[];
-},): readonly AddedAllowLine[] {
-  return lines.slice(1,).map(function entry(line, position): AddedAllowLine {
-    /**
-     The proof of this line, and an empty pair for a line no reading proved.
-     */
-    const proof = proofs[position + 1] ?? {
-      usedBy: [],
-      stoodBefore: [],
-    };
-    return {
-      line,
-      usedBy: proof.usedBy,
-      stoodBefore: proof.stoodBefore,
-    };
+},): { readonly lines: readonly string[]; readonly added: readonly AddedAllowLine[]; } {
+  /**
+   The line that takes the old line's place, and nothing when the fan-out wrote none.
+   */
+  const first: string | undefined = lines[0];
+  /**
+   Each line beyond the first whose pair proves it, with that pair.
+   */
+  const proved: readonly { readonly line: string; readonly proof: { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }; }[] = lines.slice(1,).flatMap(function one(line, position): readonly { readonly line: string; readonly proof: { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }; }[] {
+    const proof = proofs[position + 1];
+    if (proof === undefined || proof.usedBy.length === 0) return [];
+    return [{ line, proof, },];
   },);
+  return {
+    lines: first === undefined ? [] : [first, ...proved.map(function line(one): string {
+      return one.line;
+    },),],
+    added: proved.map(function added(one): AddedAllowLine {
+      return {
+        line: one.line,
+        usedBy: one.proof.usedBy,
+        stoodBefore: one.proof.stoodBefore,
+      };
+    },),
+  };
 }
 
 /**
@@ -4732,13 +5002,12 @@ function addedBeyondTheFirst({ lines, proofs, }: {
  const next = splitUseLine({ other, answer, oldSourceText, movedEnd: 'right', sourceRoot });
  ```
  */
-function splitUseLine({ other, placements, oldSourceText, movedEnd, folderPaths, sourceFolder, crateRoot, splitIndexes, sourceRoot, levelTake, }: {
+function splitUseLine({ other, placements, oldSourceText, movedEnd, folderPaths, crateRoot, splitIndexes, sourceRoot, levelTake, }: {
   readonly other: string;
   readonly placements: readonly FilePlacement[];
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly movedEnd: 'left' | 'right';
   readonly folderPaths: ReadonlyMap<string, string>;
-  readonly sourceFolder: string;
   readonly crateRoot: string;
   readonly splitIndexes: readonly SplitIndexPlacement[];
   readonly sourceRoot: string;
@@ -4774,7 +5043,6 @@ function splitUseLine({ other, placements, oldSourceText, movedEnd, folderPaths,
       folder,
       target,
       movedEnd,
-      sourceFolder,
       crateRoot,
       splitIndexes,
       sourceRoot,
@@ -4815,13 +5083,12 @@ function splitUseLine({ other, placements, oldSourceText, movedEnd, folderPaths,
  const proof = useProof({ answer, oldSourceText, folder, target, movedEnd: 'right' });
  ```
  */
-function useProof({ placements, oldSourceText, folder, target, movedEnd, sourceFolder, crateRoot, splitIndexes, sourceRoot, belowOnly = false, }: {
+function useProof({ placements, oldSourceText, folder, target, movedEnd, crateRoot, splitIndexes, sourceRoot, belowOnly = false, }: {
   readonly placements: readonly FilePlacement[];
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly folder: string;
   readonly target: string;
   readonly movedEnd: 'left' | 'right';
-  readonly sourceFolder: string;
   readonly crateRoot: string;
   readonly splitIndexes: readonly SplitIndexPlacement[];
   readonly sourceRoot: string;
@@ -4844,11 +5111,16 @@ function useProof({ placements, oldSourceText, folder, target, movedEnd, sourceF
      */
     const movedNames: readonly { readonly name: string; readonly stoodAt: string; }[] = [
       ...movedModules.map(function modulePath(placement): { readonly name: string; readonly stoodAt: string; } {
+        /**
+         The folder chain the file stands behind, which a `mod.rs` is its folder's own module for and every other file
+         adds its own segment to.
+         */
+        const chain: string = modulePathOfFolder({
+          path: dirname(placement.source,),
+          sourceRoot,
+        },).split('/',).join('::',);
         return {
-          name: `${modulePathOfFolder({
-            path: sourceFolder,
-            sourceRoot,
-          },).split('/',).join('::',)}::${placement.module}`,
+          name: placement.module === 'mod' ? chain : `${chain}::${placement.module}`,
           stoodAt: `src/${placement.source}`,
         };
       },),
@@ -4858,7 +5130,7 @@ function useProof({ placements, oldSourceText, folder, target, movedEnd, sourceF
         return split.reexportedNames.map(function each(name): { readonly name: string; readonly stoodAt: string; } {
           return {
             name: `${modulePathOfFolder({
-              path: sourceFolder,
+              path: dirname(split.source,),
               sourceRoot,
             },).split('/',).join('::',)}::${name}`,
             stoodAt: `src/${split.source}`,
@@ -5106,10 +5378,9 @@ function isFolderInside({ folder, name, crateRoot, folderPaths, }: {
  const next = summaryMissingLines({ words, group: 'src/invocation', sourceFolder: 'command', placements, oldSourceText, folderPaths, crateRoot, sourceRoot: '', groupRecord: group, splitIndexes });
  ```
  */
-function summaryMissingLines({ words, group, sourceFolder, placements, oldSourceText, folderPaths, crateRoot, sourceRoot, groupRecord, splitIndexes, levelTake, }: {
+function summaryMissingLines({ words, group, placements, oldSourceText, folderPaths, crateRoot, sourceRoot, groupRecord, splitIndexes, levelTake, }: {
   readonly words: readonly string[];
   readonly group: string;
-  readonly sourceFolder: string;
   readonly placements: readonly FilePlacement[];
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly folderPaths: ReadonlyMap<string, string>;
@@ -5145,7 +5416,6 @@ function summaryMissingLines({ words, group, sourceFolder, placements, oldSource
       folder: groupFolder,
       target,
       movedEnd: 'right',
-      sourceFolder,
       crateRoot,
       splitIndexes,
       sourceRoot,
@@ -5420,6 +5690,47 @@ async function planItemList({ crateRoot, oldFolder, placements, sourceRoot, newP
 }
 
 /**
+ The planning data's own text with each item row renamed for a module this move renames, and nothing when no key changes.
+
+ The data keys one row of a single item `<module>::<item>`, and a move that carries a module's file to another name leaves
+ that key naming a module the tree no longer holds: the next folder's reading refuses such a row by name. A row is a
+ decision about where one item goes, so it is renamed rather than deleted.
+
+ @param options - the move's options, which name the data file, and the files the move places
+
+ @returns the data's text with every row of a renamed module renamed, and nothing when it holds none
+
+ @example
+ ```ts
+ const rows = await rewrittenItemRows({ options, placements });
+ ```
+ */
+async function rewrittenItemRows({ options, placements, }: {
+  readonly options: MoveOptions;
+  readonly placements: readonly FilePlacement[];
+},): Promise<string | undefined> {
+  /**
+   The data file's text before the move.
+   */
+  const before: string = await readFile(
+    options.dataPath,
+    'utf8',
+  );
+  let next: string = before;
+  for (const placement of placements) {
+    if (placement.module === placement.targetModule) continue;
+    /**
+     Each key of the module's own items, whose `"` in front of it is what keeps a target folder's own name untouched.
+     */
+    next = next.replaceAll(
+      `"${placement.module}::`,
+      `"${placement.targetModule}::`,
+    );
+  }
+  return next === before ? undefined : next;
+}
+
+/**
  Each target folder's index, with the file list the move writes there and the order both readings give.
 
  The moved index keeps its hand-written top doc. Its list is written only where it names a file the target folder does not
@@ -5571,11 +5882,11 @@ async function planIndexes({
         const one: SplitIndexPlacement | undefined = split.indexes.find(function isHere(here): boolean {
           return here.targetFolder === target;
         },);
-        if (one === undefined) {
-          throw new SourceFolderMoveRefusal(
-            `the index of '${dirname(each.source,)}' lands in the target folder '${target}', and the splitting module placed no index there`,
-          );
-        }
+        /**
+         An index whose every line belongs to a folder of the target folder itself contributes no line here: the folder's
+         own index is the target's, and a group folder's index is merged into it with nothing added.
+         */
+        if (one === undefined) continue;
         carried.push(one,);
       }
       /**
@@ -7125,12 +7436,18 @@ async function applyPlan({ options, plan, undo, }: {
         to: moved.to,
         target: target ?? '',
       },);
+      /**
+       Whether the link is re-aimed at the name it already holds, which a target folder named as the source folder is: a
+       link cannot be written over itself, so the standing one goes first and a stop puts it back through the undo record.
+       */
+      const inPlace: boolean = from === to;
+      if (inPlace) await unlink(from,);
       await symlink(
         newTarget,
         to,
         'dir',
       );
-      await unlink(from,);
+      if (!inPlace) await unlink(from,);
       renamed.add(moved.from,);
       continue;
     }

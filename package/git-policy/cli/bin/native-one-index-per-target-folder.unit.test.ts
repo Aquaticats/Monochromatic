@@ -449,6 +449,119 @@ await describe({
     },),
 
     it({
+      name: 'leaves out a list entry that names a folder of the index\'s own folder, and refuses nothing',
+      fn: async () => {
+        await using scratch = await makeScratch({ name: 'folder-entry', },);
+        const text = await writeIndex({
+          scratch,
+          name: 'folder-entry',
+          index: [
+            '//! What:',
+            '//!  The fixture folder whose only list is its child folder list.',
+            '//!',
+            '//! Child folders,',
+            '//! each using only child folders listed before it:',
+            '//!',
+            '//! - `a_child_folder/`',
+            '',
+            'pub mod a_file;',
+            '',
+            'pub mod a_child_folder;',
+            '',
+          ].join('\n',),
+        },);
+        /**
+         The answer the index gives, whose list names one file and one folder.
+         */
+        const answer = oneIndexPerTargetFolder({
+          text,
+          folder: 'folder-entry',
+          placements: new Map([
+            ['a_file', { targetFolder: 'the_folder', targetModule: 'a_file', },],
+            ['a_child_folder', { targetFolder: 'the_folder', targetModule: 'a_child_folder', aFolderOfItsOwn: true, },],
+          ],),
+          preambles: new Map([
+            ['the_folder', [sentenceFor({ targetFolder: 'the_folder', },),],],
+          ],),
+        },);
+        expect(answer.unsplit,).toEqual([],);
+        const [index] = answer.indexes;
+        if (index === undefined) throw new Error('the fixture owes one index',);
+        expect(index.text,).toContain('pub mod a_file;');
+        expect(index.text,).not.toContain('a_child_folder/');
+      },
+    },),
+
+    it({
+      name: 'carries a use item whose whole path names another folder unchanged, in each index, and refuses nothing',
+      fn: async () => {
+        await using scratch = await makeScratch({ name: 'foreign-use', },);
+        const text = await writeIndex({
+          scratch,
+          name: 'foreign-use',
+          index: [
+            'pub mod first;',
+            '',
+            'pub mod second;',
+            '',
+            'pub use crate::another_folder::some_module::Item;',
+            '',
+          ].join('\n',),
+        },);
+        /**
+         The answer the index gives, whose one `use` item names a folder this move does not carry.
+         */
+        const answer = oneIndexPerTargetFolder({
+          text,
+          folder: 'foreign-use',
+          placements: new Map([
+            ['first', { targetFolder: 'a_folder', targetModule: 'first', },],
+            ['second', { targetFolder: 'b_folder', targetModule: 'second', },],
+          ],),
+          preambles: new Map([
+            ['a_folder', [sentenceFor({ targetFolder: 'a_folder', },),],],
+            ['b_folder', [sentenceFor({ targetFolder: 'b_folder', },),],],
+          ],),
+        },);
+        expect(answer.unsplit,).toEqual([],);
+        for (const index of answer.indexes) expect(index.text,).toContain('pub use crate::another_folder::some_module::Item;',);
+        expect(answer.indexes,).toHaveLength(2,);
+      },
+    },),
+
+    it({
+      name: 'carries a use item whose path names the crate and the folder before its module, and refuses nothing',
+      fn: async () => {
+        await using scratch = await makeScratch({ name: 'crate-path-use', },);
+        const text = await writeIndex({
+          scratch,
+          name: 'crate-path-use',
+          index: [
+            'pub use crate::crate_path_use::module_placed::Item;',
+            '',
+          ].join('\n',),
+        },);
+        /**
+         The answer the module gives, whose one `use` item names the crate and the folder before the module it re-exports.
+         */
+        const answer = oneIndexPerTargetFolder({
+          text,
+          folder: 'crate_path_use',
+          placements: new Map([
+            ['module_placed', { targetFolder: 'the_folder', targetModule: 'module_placed', },],
+          ],),
+          preambles: new Map([
+            ['the_folder', [sentenceFor({ targetFolder: 'the_folder', },),],],
+          ],),
+        },);
+        expect(answer.unsplit,).toEqual([],);
+        const [index] = answer.indexes;
+        if (index === undefined) throw new Error('the fixture owes one index',);
+        expect(index.text,).toContain('module_placed::Item',);
+      },
+    },),
+
+    it({
       name: 'carries a use item across lines to its module\'s folder, renamed, with its alias and its names',
       fn: async () => {
         /**
