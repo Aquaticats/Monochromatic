@@ -76,4 +76,4 @@ pub mod launcher_records;
 pub(crate) mod names_and_bounds;
 /// The objects a launcher record names.
 #[path = "package_repair_toolchain_object_identity.rs"]
-mod object_identity;
+pub(crate) mod object_identity;

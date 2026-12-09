@@ -10,7 +10,6 @@
 //! (`doc/planning/cli-git-source-layout-target-tree.md`,
 //! section "Tests that name a higher crate").
 
-use crate::foundation::start_directory::StartDirectory;
 use crate::repair::package_repair_command_finding_the_program::find_program;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
@@ -36,7 +35,7 @@ fn finds_the_first_executable_in_search_order() {
         find_program(
             "tool",
             Some(search.as_os_str()),
-            &StartDirectory::at(std::path::Path::new("/"))
+            &Ok(PathBuf::from("/"))
         ),
         Some(first.join("tool"))
     );
@@ -60,7 +59,7 @@ fn a_relative_search_entry_names_the_file_the_lookup_found() {
     let found: Option<PathBuf> = find_program(
         "tool",
         Some(std::ffi::OsStr::new("bin")),
-        &StartDirectory::at(root.as_path()),
+        &Ok(root.to_path_buf()),
     );
     let named: PathBuf = found.expect("the program the relative entry names");
     assert!(
@@ -83,7 +82,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "absent",
             Some(search.as_os_str()),
-            &StartDirectory::at(std::path::Path::new("/"))
+            &Ok(PathBuf::from("/"))
         ),
         None
     );
@@ -91,7 +90,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "plain",
             Some(search.as_os_str()),
-            &StartDirectory::at(std::path::Path::new("/"))
+            &Ok(PathBuf::from("/"))
         ),
         None
     );
@@ -99,7 +98,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "plain",
             None,
-            &StartDirectory::at(std::path::Path::new("/"))
+            &Ok(PathBuf::from("/"))
         ),
         None
     );

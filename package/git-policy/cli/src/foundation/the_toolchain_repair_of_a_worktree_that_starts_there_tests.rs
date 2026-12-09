@@ -38,7 +38,7 @@ use crate::repair::package_repair_toolchain::names_and_bounds::{
 };
 /// Import the one bounded read both readers of the launcher directory take,
 /// and the same read refused when its bytes are not text.
-use super::object_identity::{
+use crate::repair::package_repair_toolchain::object_identity::{
     read_at_most,
     read_text_at_most,
 };

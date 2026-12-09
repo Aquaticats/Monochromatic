@@ -68,7 +68,13 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
         program: cargo,
         limits: ToolLimits {
             window: std::time::Duration::from_secs(60),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_secs(150),
             ceiling: std::time::Duration::from_secs(60),
+            // No notice is printed inside this control, so its bound is the longest one a control here gives.
+            notice_after: std::time::Duration::from_secs(3600),
+            start: std::time::Duration::from_secs(60),
+            notice_write_ceiling: std::time::Duration::from_millis(250),
         },
     };
     let workspace: Workspace = Workspace {
@@ -88,6 +94,7 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
         source.as_path(),
         Some(git_directory.as_path()),
         &steps,
+        crate::foundation::private_storage::write_exclusive_synced,
     ))
     .expect("this process's runtime starts");
     let recorded: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();
