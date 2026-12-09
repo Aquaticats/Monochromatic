@@ -39,6 +39,9 @@
 /// The one job of the blocking pool that makes a step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime.
 use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+/// The proof that no program can write into a file,
+/// which the lock folder gathers.
+use crate::lock::abandoned_lock_proving::ProofNothingCanWrite;
 /// The person's own work a merge captured,
 /// which holds the bytes of a path the take of a carry moved aside.
 use crate::merge::merge_isolation_carry_parts::Capture;
@@ -83,11 +86,9 @@ use crate::merge::merge_isolation_kept_copies_words::{
 /// The private names a take leaves,
 /// which say whether an unfinished merge names one.
 use crate::merge::merge_isolation_take_aside_names::Aside;
-/// The proof that no program can write into a file whose last name is about to go,
-/// and the last look a kept copy's removal is decided by.
+/// The last look a kept copy's removal is decided by.
 use crate::merge::merge_isolation_take_asides_proof::{
     CopyRemoval,
-    ProofNothingCanWrite,
     may_remove_the_copy_awaiting,
 };
 /// Real Git.
