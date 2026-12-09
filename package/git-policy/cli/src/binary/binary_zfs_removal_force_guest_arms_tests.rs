@@ -45,11 +45,9 @@ use git_policy_cli::worktree_clone_mount_protocol::DatasetGuid;
 use git_policy_cli::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
 use git_policy_cli::worktree_clone_unmount::staged_folder_record::write_record;
 use git_policy_cli::worktree_clone_unmount::staged_folder_record_text::StagedFolderRecord;
-use git_policy_cli::worktree_clone_unmount::staging_calls::{
-    BOOT_ID_PATH,
-    LiveStagingCalls,
-};
+use git_policy_cli::worktree_clone_unmount::staging_calls::LiveStagingCalls;
 use git_policy_cli::worktree_clone_unmount::staging_calls_contract::StagingCalls;
+use git_policy_cli::worktree_clone_unmount::staging_calls_the_handles::BOOT_ID_PATH;
 use git_policy_cli::worktree_clone_unmount::staging_folder_name::staging_folder_name;
 use git_policy_cli::worktree_clone_unmount::user_cache_pin_home_and_cache::open_cache;
 use std::ffi::OsStr;
