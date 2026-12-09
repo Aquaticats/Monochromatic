@@ -82,7 +82,7 @@ fn words(values: &[&str]) -> Vec<OsString> {
 /// ```ts
 /// const namedRecords = (text: string): string[] => text.split(/[^0-9a-f]+/).filter((run) => run.length === 40);
 /// ```
-fn named_records(text: &str) -> Vec<String> {
+pub(crate) fn named_records(text: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let mut run: String = String::new();
     for character in text.chars() {
@@ -189,7 +189,7 @@ fn reads_no_switch_after_end_of_options() {
 /// A destination holding a lockfile and a `node_modules`,
 /// a source beside it,
 /// and a search path of one fixture directory.
-struct Scene {
+pub(crate) struct Scene {
     /// The fixture root,
     /// removed at the end.
     root: PathBuf,
@@ -207,7 +207,7 @@ struct Scene {
 }
 
 /// Build a scene whose destination has pnpm state and no Cargo manifest.
-fn scene(name: &str) -> Scene {
+pub(crate) fn scene(name: &str) -> Scene {
     let root: PathBuf = fixture(name);
     let source: PathBuf = root.join("source");
     let destination: PathBuf = root.join("destination");
@@ -244,7 +244,7 @@ fn scene(name: &str) -> Scene {
 }
 
 /// A fixture `pnpm` that records its start and exits with `status`.
-fn fake_pnpm(
+pub(crate) fn fake_pnpm(
     scene: &Scene,
     status: i32,
 ) {
@@ -326,7 +326,7 @@ fn the_repair_of(
 /// ```ts
 /// const theRepairOfWith = (scene, switch, sink, theProgram) => repairCopiedFolder(requestOf(scene, switch), sink, theProgram);
 /// ```
-fn the_repair_of_with(
+pub(crate) fn the_repair_of_with(
     scene: &Scene,
     switch: RepairSwitch,
     sink: &mut SharedSink,
@@ -640,60 +640,10 @@ fn the_workers_are_what_the_host_offers() {
 /// in the order the report has always named them,
 /// and the record that hand-over wrote is taken back.
 ///
-/// A worktree whose copy was never relinked would hold the source's links for the person's next command,
-/// so the add does that work itself;
-/// a record left queued names only a path,
-/// and a service draining it later would start the install in whatever directory holds that path by then.
-#[test]
-fn a_repair_no_service_took_runs_here_and_leaves_no_record() {
-    let scene: Scene = scene("repair-relink-record");
-    a_repository_at(&scene);
-    with_a_recording_stale_launcher(&scene);
-    fake_pnpm(&scene, 0);
-    let (findings, printed) = repair(&scene, RepairSwitch::default());
-    assert_eq!(findings.len(), 2, "{findings:?} {printed}");
-    for finding in &findings {
-        assert!(
-            matches!(finding.outcome, Outcome::Repaired { .. }),
-            "{finding:?} {printed}"
-        );
-    }
-    let started: String =
-        std::fs::read_to_string(scene.record.as_path()).expect("the tools the add started");
-    assert!(
-        started.contains("pnpm") && started.contains("mpm-shadow"),
-        "{started}"
-    );
-    let common: PathBuf = scene.destination.join(".git");
-    let pending: PathBuf = state_directory(work_directory(common.as_path()).as_path(), PENDING);
-    let mut queued: Vec<String> = std::fs::read_dir(pending.as_path())
-        .expect("the queue the hand-over wrote")
-        .flatten()
-        .map(|item| return item.file_name().to_string_lossy().into_owned())
-        .collect();
-    queued.sort();
-    assert_eq!(
-        queued,
-        Vec::<String>::new(),
-        "the record the add did the work for is still queued: {findings:?} {printed}"
-    );
-    // The line names the add's own work and nothing of a record, because the record it wrote was taken back.
-    let work: PathBuf = work_directory(common.as_path());
-    assert!(
-        !printed.contains(work.to_str().expect("utf8")),
-        "a line of a hand-over that left no record names the queue: {printed}"
-    );
-    assert_eq!(
-        named_records(printed.as_str()),
-        Vec::<String>::new(),
-        "a line of a hand-over that left no record names one: {printed}"
-    );
-    remove(&scene.root);
-}
 
 /// Make the scene's destination a Git repository,
 /// so the add can name the common directory a record lives in.
-fn a_repository_at(scene: &Scene) {
+pub(crate) fn a_repository_at(scene: &Scene) {
     let made: std::process::Output =
         std::process::Command::new(crate::testing::test_support::REAL_GIT)
             .args(["init", "--quiet", "--initial-branch=main"])
@@ -710,7 +660,7 @@ fn a_repository_at(scene: &Scene) {
 /// Give the scene's destination a launcher record that names another checkout's lock,
 /// which is what a copy leaves behind,
 /// and a fixture mpm-shadow that names every start in the scene's record and then rewrites the record as an install does.
-fn with_a_recording_stale_launcher(scene: &Scene) {
+pub(crate) fn with_a_recording_stale_launcher(scene: &Scene) {
     let launchers: PathBuf = scene.destination.join(".cache/toolchain-launchers");
     std::fs::create_dir_all(&launchers).expect("launchers");
     std::fs::write(
@@ -882,21 +832,24 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
 }
 
 /// What:
-///  The program's own part of a repair,
-///  as the two faces of the repair take it,
-///  so a control calls the same call the program's own callers make.
+///  The program's own part of a repair, as a stand-in for the controls of this file:
+///  it hands nothing of the relink, so the add runs the tools here,
+///  and it says every notice was written.
 /// Why:
-///  The value is what the library cannot do itself,
-///  and a control that built one of its own would test a program nobody runs.
+///  The library takes the program's part as a value its caller hands it,
+///  and a file of the library may name no file of the program,
+///  so the library's own test files hand this stand-in
+///  and the control whose subject is the program's part stands beside that file
+///  (`package_repair_relink_hand_over_tests.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theProgram = () => theRepairServedByThisProgram();
+/// const theProgram = () => new AStandInForTheProgramsPart();
 /// ```
-fn the_program() -> std::sync::Arc<
+pub(crate) fn the_program() -> std::sync::Arc<
     dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
 > {
-    return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
+    return std::sync::Arc::new(AServiceThatTakesNothing::default());
 }
 
 /// What:

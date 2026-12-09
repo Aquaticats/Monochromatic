@@ -395,3 +395,8 @@ impl TakingBackTheRecord for WrittenRecord {
 pub(crate) fn the_repair_served_by_this_program() -> Arc<dyn TheProgramsOwnPartOfARepair> {
     return Arc::new(TheRepairServedByThisProgram);
 }
+
+/// The controls of the program's own part of a relink stay out of the release executable.
+#[cfg(test)]
+#[path = "package_repair_relink_hand_over_tests.rs"]
+pub(crate) mod tests;
