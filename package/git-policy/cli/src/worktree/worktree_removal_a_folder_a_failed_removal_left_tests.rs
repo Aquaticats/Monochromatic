@@ -26,9 +26,10 @@ use crate::worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_NAMES_THE_FOLDER_HELD = ['cache-ignored-folder', 'claude-ignored-folder', 'idea-ignored-folder', 'slopo-ignored-folder', 'tracked.md', 'first.local.md', 'second.local.md'];
+/// // A slice, so an entry added or removed edits no count beside it (`source_guard::no_constant_list_of_text_carries_a_hand_counted_length`).
+/// const THE_NAMES_THE_FOLDER_HELD: readonly string[] = ['cache-ignored-folder', 'claude-ignored-folder', 'idea-ignored-folder', 'slopo-ignored-folder', 'tracked.md', 'first.local.md', 'second.local.md'];
 /// ```
-const THE_NAMES_THE_FOLDER_HELD: [&str; 7] = [
+const THE_NAMES_THE_FOLDER_HELD: &[&str] = &[
     ".cache",
     ".claude",
     ".idea",
