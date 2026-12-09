@@ -90,6 +90,9 @@ monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/
 # sidecar that makes a fixture child needs it whenever the switch that compiles the sidecar is on.
 [dev-dependencies]
 monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }
+# The parallel library's own test hooks: the sidecars here make a child of a whole-process control and run a task
+# beside a refusal, and those modules compile only when that library's switch is on.
+monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).

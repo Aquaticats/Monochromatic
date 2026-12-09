@@ -102,11 +102,11 @@ fn positive_safe_integer(text: &str) -> Option<i64> {
 pub struct LsofProcess {
     /// Process ID as `Number` reads it;
     ///  `None` when it is not a number.
-    pid: Option<i64>,
+    pub(crate) pid: Option<i64>,
     /// Command name.
-    command: Option<String>,
+    pub(crate) command: Option<String>,
     /// Device and inode of each listed file.
-    files: Vec<(Option<u128>, Option<u128>)>,
+    pub(crate) files: Vec<(Option<u128>, Option<u128>)>,
 }
 
 /// What:

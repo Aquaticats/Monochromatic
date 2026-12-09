@@ -72,6 +72,7 @@ name = "monochromatic-parallel-work-within-a-budget"
 version = "0.1.0-alpha.1"
 dependencies = [
  "libc",
+ "monochromatic-disposable-test-folders",
  "rustix",
  "sysinfo",
  "tokio",
