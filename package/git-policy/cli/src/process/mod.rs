@@ -147,7 +147,9 @@
 //! - `child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`:
 //!   an owned child awaited until it exits,
 //!   or ended and reaped here when its step's ceiling comes,
-//!   because a number is safe only while the child is this process's own unreaped child.
+//!   because a number is safe only while the child is this process's own unreaped child,
+//!   and how a child ended, as the exit code it returned or the signal that ended it:
+//!   the record the wait hands back and the reader of a finished status.
 //! - `signal_relay_without_relay.rs`:
 //!   the guard of a system that has no signal relay,
 //!   which keeps the relay's name at every call site.
