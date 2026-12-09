@@ -1036,3 +1036,22 @@ await describe({
     },),
   ],
 },);
+
+await describe({
+  name: 'the source file of a module',
+  children: [
+    it({
+      name: 'refuses a module name that no tracked source file of the wrapper carries',
+      fn: async () => {
+        expect(() => sourceFileOfModule('a_module_name_no_file_of_the_crate_carries',),)
+          .toThrow('tracked source files named a_module_name_no_file_of_the_crate_carries.rs',);
+      },
+    },),
+    it({
+      name: 'refuses a module name that several tracked source files of the wrapper carry',
+      fn: async () => {
+        expect(() => sourceFileOfModule('mod',),).toThrow('tracked source files named mod.rs',);
+      },
+    },),
+  ],
+},);
