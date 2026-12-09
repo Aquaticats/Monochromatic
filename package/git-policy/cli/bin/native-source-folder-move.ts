@@ -470,6 +470,22 @@ interface PathRewrite {
 }
 
 /**
+ One folder a move carries away, and the paths its files' folders stand at after the move.
+
+ A folder's own name is what a file writes as a path segment (`testing/`), as a module segment (`crate::testing::x`) or as
+ a quoted word (`'testing'`), and a move rewrites the paths it knows. A file that writes two of those spellings names two
+ places for one folder, which the move refuses rather than half rewrites (`spellingsThatDisagree`).
+ */
+export interface CarriedFolder {
+  /** The folder's own name before the move, as in `lock`. */
+  readonly from: string;
+  /** Every path its files' folders stand at after the move, each from the crate's root, as in `src/locks/lock_index/`. */
+  readonly to: readonly string[];
+  /** Every old path the move rewrites that stands under this folder, which is how a file is read as naming it. */
+  readonly under: readonly string[];
+}
+
+/**
  One `uses/` link a move writes at a path no link stood at, pointing at one folder of the crate.
  */
 export interface MadeLink {
@@ -536,6 +552,13 @@ export interface WritePlan {
    nothing when this move replaces no index.
    */
   readonly oldTopDocs: { readonly path: string; readonly text: string; readonly paragraphs: number; } | undefined;
+  /**
+   Every folder this move carries away, which every file it writes is asked about before the write: a file that names
+   one of them two ways is refused rather than written half rewritten.
+   */
+  readonly carried: readonly CarriedFolder[];
+  /** The path pairs this move rewrites, which a file that writes one of them another way is refused over. */
+  readonly rewrites: readonly PathRewrite[];
 }
 
 /**
@@ -2382,6 +2405,10 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
     return `src/${path}`;
   },);
   /**
+   Every folder this move carries away, which every file it writes is asked about before the write.
+   */
+  const carried: readonly CarriedFolder[] = carriedFoldersOf({ paths, },);
+  /**
    The path each target folder has after the move, which a line naming a folder is rewritten to.
    */
   const folderPaths: ReadonlyMap<string, string> = targetFolderPaths({ placements, },);
@@ -2579,6 +2606,19 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
       if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, next,);
       continue;
     }
+    /**
+     The file's own two halves, which must name one place for every folder this move carries: a file that writes one
+     folder's name as a path the move rewrites and as a spelling it does not is refused before anything is written.
+     */
+    const disagreements: readonly string[] = spellingsThatDisagree({
+      path: writtenAt,
+      before: text,
+      after: next,
+      carried,
+      rewrites: paths,
+      sourceRoot,
+    },);
+    if (disagreements.length > 0) throw new SourceFolderMoveRefusal(disagreements.join(' ',),);
     texts.set(writtenAt, next,);
     if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, next,);
     if (!placementMoved.some(function isMoved(path): boolean {
@@ -2770,6 +2810,8 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
       widenedFields,
     },),
     oldTopDocs,
+    carried,
+    rewrites: paths,
   };
 }
 
@@ -4104,6 +4146,221 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
   return paths.toSorted(function longestFirst(left, right): number {
     return right.from.length - left.from.length;
   },);
+}
+
+/**
+ Every folder one move carries away, read from the whole-path rewrites it makes.
+
+ A folder's own path stands in the rewrite list twice, once from the crate's root and once as a note names it, and a folder
+ whose files land in several target folders is written as a list of them: both are folded into the one folder here. The
+ old paths that stand under the folder are kept beside it, because a file that writes one of them names the folder.
+
+ @param options - the path rewrites the move makes, longest old path first
+
+ @returns each carried folder once, in the order the rewrites name them
+
+ @example
+ ```ts
+ const carried = carriedFoldersOf({ paths });
+ ```
+ */
+function carriedFoldersOf({ paths, }: {
+  readonly paths: readonly PathRewrite[];
+},): readonly CarriedFolder[] {
+  /**
+   Each carried folder's own name, in the order the rewrites name it.
+   */
+  const names: string[] = [];
+  /**
+   The paths each folder's files stand under after the move, keyed by the folder's own name.
+   */
+  const after: Map<string, Set<string>> = new Map();
+  for (const path of paths) {
+    if (path.aWholePath !== true) continue;
+    /**
+     The folder path without the slash a whole path ends in, whose last segment is the folder's own name.
+     */
+    const folder: string = path.from.endsWith('/',) ? path.from.slice(0, -1,) : path.from;
+    const name: string = lastSegment({ path: folder, },);
+    if (name === '') continue;
+    if (!names.includes(name,)) names.push(name,);
+    const targets: Set<string> = after.get(name,) ?? new Set();
+    for (const target of path.to.split(', ',)) {
+      const under: string = target.endsWith('/',) ? target.slice(0, -1,) : target;
+      targets.add(under.startsWith('src/',) ? `${under}/` : `src/${under}/`,);
+    }
+    after.set(name, targets,);
+  }
+  /**
+   Every old path the move rewrites, without the slash a folder's own path ends in.
+   */
+  const oldPaths: readonly string[] = paths.map(function oldPath(path): string {
+    return path.from.endsWith('/',) ? path.from.slice(0, -1,) : path.from;
+  },);
+  return names.map(function carriedFolder(name): CarriedFolder {
+    return {
+      from: name,
+      to: [...after.get(name,) ?? [],],
+      under: oldPaths.filter(function underTheFolder(path): boolean {
+        return path === name || path.startsWith(`${name}/`,) || path.includes(`/${name}/`,);
+      },),
+    };
+  },);
+}
+
+/**
+ The shapes a text writes one folder's own name in, besides the paths a move rewrites: a path segment, a module segment
+ and an element of a run of quoted path segments.
+
+ A path segment is read with the boundaries the move's own whole-path rewrite uses, so a longer path beneath the folder
+ names another folder and is no spelling of this one: `merge/word_merge_corpus/` stays when `merge/`'s files leave. A word
+ is counted only where it stands as one element of a run of two or more quoted path segments, which is how a fixture writes
+ a path as its folders: a lone quoted word names no path this move carries.
+
+ @param options - the text and the folder's own name
+
+ @returns how many times the text writes each spelling, keyed by the spelling
+
+ @example
+ ```ts
+ spellingsOfAFolderIn({ text: "join(root, 'src', 'native', 'lock')", name: 'lock' }); // new Map([["run of 'lock'", 1]])
+ ```
+ */
+function spellingsOfAFolderIn({ text, name, }: {
+  readonly text: string;
+  readonly name: string;
+},): ReadonlyMap<string, number> {
+  /**
+   How many times the text writes each spelling.
+   */
+  const found: Map<string, number> = new Map();
+  /**
+   The quoted folder's own name, which a run of path segments writes between two quote marks.
+   */
+  const quoted: string = `['"]${escapeForRegExp({ text: name, },)}['"]`;
+  /**
+   Each spelling with the pattern that finds it, read with its own boundaries.
+   */
+  const patterns: readonly { readonly spelling: string; readonly pattern: RegExp; }[] = [
+    {
+      spelling: `${name}/`,
+      pattern: new RegExp(`(?<![A-Za-z0-9_-])${escapeForRegExp({ text: name, },)}/(?![A-Za-z0-9_*-])`, 'gu',),
+    },
+    { spelling: `${name}::`, pattern: new RegExp(`(?<![A-Za-z0-9_])${escapeForRegExp({ text: name, },)}::`, 'gu',), },
+    { spelling: `a run's '${name}'`, pattern: new RegExp(`${quoted},\\s*['"]`, 'gu',), },
+    { spelling: `a run's '${name}'`, pattern: new RegExp(`['"],\\s*${quoted}`, 'gu',), },
+  ];
+  for (const { spelling, pattern, } of patterns) {
+    const count: number = text.match(pattern,)?.length ?? 0;
+    if (count > 0) found.set(spelling, (found.get(spelling,) ?? 0) + count,);
+  }
+  return found;
+}
+
+/**
+ Every moved path one file writes two ways, in the words the refusal names them by.
+
+ A move rewrites the spellings of a path it knows: the path from the crate's root, the path as the source root spells it,
+ and, for one file, the folders written beside each other as quoted segments. A file that writes one of those spellings and
+ another the move does not reach names two places for one path, so the move refuses the file and writes nothing.
+
+ A folder whose target folder keeps its own name is no disagreement: the name stands after the move by design, and the file
+ names one place.
+
+ @param options - the file's path, its text before the rewrite and after it, the folders the move carries, the path pairs
+ it rewrites and the crate's source root
+
+ @returns one sentence for each path the file writes two ways after the rewrite, naming the file and both spellings
+
+ @example
+ ```ts
+ const refused = spellingsThatDisagree({ path: 'bin/x.ts', before, after, carried, rewrites: paths, sourceRoot: 'native' });
+ ```
+ */
+export function spellingsThatDisagree({ path, before, after, carried, rewrites, sourceRoot, }: {
+  readonly path: string;
+  readonly before: string;
+  readonly after: string;
+  readonly carried: readonly CarriedFolder[];
+  readonly rewrites: readonly PathRewrite[];
+  readonly sourceRoot: string;
+},): readonly string[] {
+  /**
+   One sentence per path the file writes two ways, which is what the refusal names.
+   */
+  const answer: string[] = [];
+  for (const folder of carried) {
+    /**
+     Whether the folder's own name stands after the move, which a target folder that keeps the name does by design.
+     */
+    const keepsItsName: boolean = folder.to.some(function sameName(target): boolean {
+      return lastSegment({
+        path: target.endsWith('/',) ? target.slice(0, -1,) : target,
+      },) === folder.from;
+    },);
+    if (keepsItsName) continue;
+    /**
+     Whether the move rewrote one of the folder's own paths in this file, which is what makes the folder this file's to
+     agree about.
+     */
+    const rewroteOne: boolean = folder.under.some(function fewer(from): boolean {
+      return before.split(from,).length > after.split(from,).length;
+    },);
+    if (!rewroteOne) continue;
+    /**
+     How many times the file wrote each spelling before the rewrite and after it.
+     */
+    const was: ReadonlyMap<string, number> = spellingsOfAFolderIn({ text: before, name: folder.from, },);
+    const now: ReadonlyMap<string, number> = spellingsOfAFolderIn({ text: after, name: folder.from, },);
+    if (was.size === 0 || now.size === 0) continue;
+    answer.push([
+      `'${path}' writes the folder '${folder.from}' two ways: this move rewrote its path`,
+      `and left ${[...now.keys(),].join(', ',)} standing, where the folder's files stand at ${folder.to.join(', ',)} after this move;`,
+      'a file that names one folder as two paths is refused, so nothing of this move is written.',
+    ].join(' ',),);
+  }
+  /**
+   The source root's own level, which a path from the crate's root carries and the source root's folders do not.
+   */
+  const level: string = sourceRoot === '' ? '' : `${sourceRoot}/`;
+  for (const rewrite of rewrites) {
+    if (!rewrite.from.startsWith('src/',)) continue;
+    /**
+     Whether the move rewrote this path in this file, which it did where the file wrote it and the rewrite took it away.
+     */
+    if (before.split(rewrite.from,).length <= after.split(rewrite.from,).length) continue;
+    /**
+     The path's text under `src/`, and the four spellings of the same path the pair list reaches only some of: with the
+     source root's level taken off, with it doubled, and each of those without the crate's `src/`.
+     */
+    const rest: string = rewrite.from.slice('src/'.length,);
+    const withoutTheLevel: string = rest.startsWith(level,) ? rest.slice(level.length,) : rest;
+    const others: readonly string[] = [...new Set([
+      `src/${withoutTheLevel}`,
+      withoutTheLevel,
+      `src/${level}${rest}`,
+      `${level}${rest}`,
+    ],),].filter(function another(spelling): boolean {
+      if (spelling === rewrite.from) return false;
+      /**
+       The spelling read with the boundaries the move's own whole-path rewrite uses, so a longer path beneath it names
+       another folder and is no spelling of this one.
+       */
+      return new RegExp(
+        `(?<![A-Za-z0-9_-])${escapeForRegExp({ text: spelling, },)}(?![A-Za-z0-9_*-])`,
+        'u',
+      ).test(after,);
+    },);
+    if (others.length === 0) continue;
+    answer.push([
+      `'${path}' writes one moved path two ways: this move rewrote '${rewrite.from}'`,
+      `and left ${others.map(function quoted(spelling): string {
+        return `'${spelling}'`;
+      },).join(', ',)} standing, which name the same file;`,
+      'a file left naming one path two ways is refused, so nothing of this move is written.',
+    ].join(' ',),);
+  }
+  return answer;
 }
 
 /**
@@ -9283,12 +9540,31 @@ async function applyPlan({ options, plan, undo, }: {
     renamed.add(moved.from,);
   }
   for (const [path, text] of plan.texts) {
+    /**
+     The file's own text as it stands now, read again: the plan was worked out over the whole tree, and a file that
+     changed under it is not the file the rewrite was proved against.
+     */
+    const before: string | null = await textOrNothing({ path: join(
+      crateRoot,
+      path,
+    ), },);
+    if (before !== null) {
+      /**
+       The folder spellings this file writes two ways on disk, which no half rewrite may be written over.
+       */
+      const disagreements: readonly string[] = spellingsThatDisagree({
+        path,
+        before,
+        after: text,
+        carried: plan.carried,
+        rewrites: plan.rewrites,
+        sourceRoot: plan.sourceRoot,
+      },);
+      if (disagreements.length > 0) throw new SourceFolderMoveRefusal(disagreements.join(' ',),);
+    }
     undo.write({
       path,
-      before: await textOrNothing({ path: join(
-        crateRoot,
-        path,
-      ), },),
+      before,
     },);
     await writeFile(
       join(
