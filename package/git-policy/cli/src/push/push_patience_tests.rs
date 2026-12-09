@@ -362,20 +362,6 @@ const PROBE_THEN_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_THEN";
 /// without it the probe announces nothing.
 const PROBE_ANNOUNCE_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_ANNOUNCE_PATH";
 
-/// What:
-///  The window this control's own clock gives a run whose connection to a remote is open.
-/// Why:
-///   The window is the program's figure,
-///  so a control states one of its own rather than naming the program's constant:
-///   a control that passed the program's value could not tell a clock that reads the caller's field
-///   from one that holds the program's number itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const A_CONNECTED_WINDOW = 90_000;
-/// ```
-const A_CONNECTED_WINDOW: Duration = Duration::from_secs(90);
-
 /// What the vfork child of a disk wait is told:
 /// how long to sleep,
 /// when to announce,
