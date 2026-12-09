@@ -32,7 +32,7 @@ use std::process::Command;
 fn through_a_shell(printed: &str) -> std::process::Output {
     let mut command: Command = Command::new("bash");
     command.arg("-c").arg(printed);
-    return crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    return monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         WORDS_CEILING,
     )
