@@ -261,6 +261,11 @@ export function startRecordOfPiRun({
     asksToGoOn: AskToGoOn[];
 
     /**
+     How many times the run was sent the line that asks for a call written as text to be made again as a call.
+     */
+    callContinuations: number;
+
+    /**
      How many model errors named a rate limit or a quota.
      */
     rateLimitErrors: number;
@@ -274,6 +279,7 @@ export function startRecordOfPiRun({
     retriesSinceAnswer: 0,
     answers: 0,
     asksToGoOn: [],
+    callContinuations: 0,
     rateLimitErrors: 0,
     tookPrompt: false,
   };
@@ -338,6 +344,13 @@ export function startRecordOfPiRun({
     settledCount: observed.settledCount,
     turnCount: observed.turnCount,
     lastAnswerWasEmpty: observed.lastAnswerWasEmpty,
+    lastAnswerEndedInACallWrittenAsText: observed.lastAnswerEndedInACallWrittenAsText,
+    continuationsAfterACallWrittenAsText: function continuationsAfterACallWrittenAsText(): number {
+      return state.callContinuations;
+    },
+    countContinuationAfterACallWrittenAsText: function countContinuationAfterACallWrittenAsText(): void {
+      state.callContinuations += 1;
+    },
     millisecondsSoFar,
     openCalls: observed.openCalls,
     silentMilliseconds: function silentMilliseconds(): number {
