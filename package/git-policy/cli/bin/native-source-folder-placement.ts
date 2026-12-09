@@ -2421,7 +2421,7 @@ function declaredModulesOf({ file, placements, }: {
  const preambles = preamblesOf({ placements, group });
  ```
  */
-function preamblesOf({ placements, group, }: {
+export function preamblesOf({ placements, group, }: {
   readonly placements: readonly FilePlacement[];
   readonly group: TheGroupOfEachTargetFolder;
 },): ReadonlyMap<string, readonly string[]> {
