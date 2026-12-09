@@ -1,4 +1,7 @@
-import { join } from 'node:path';
+import {
+  join,
+  relative,
+} from 'node:path';
 
 import {
   describe,
@@ -12,6 +15,7 @@ import {
   passOneFor,
   slowTestTargets,
 } from './native-pass-one.ts';
+import { rustSourceFileOfModule } from './rust-source-file-of-module.ts';
 
 /**
  The crate under test: this package.
@@ -49,31 +53,72 @@ const measuredKillers: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- The source folder of each module above. The library's top-level modules are the folders, so pass 1 selects the tests
- of the mutated file's folder and of every folder that imports it, which contains the tests that killed the measured
- mutants.
+ What:
+  The file each module this file mutates or names as a killer stands in, and the module path that names it.
+ Why:
+  The crate's source split moves every folder into the tree the placement data names, and a table of folders goes stale
+  behind it while the modules keep their names. The reader finds each module through the crate's own `mod` declarations,
+  which the split rewrites, so the scope a campaign mutates follows the file (`bin/rust-source-file-of-module.ts`).
+ A module named here twice is read once.
  */
-const folderOfModule: Readonly<Record<string, string>> = {
-  repo_read_query: 'repo_read',
-  repo_read_hook: 'repo_read',
-  candidate_known_content: 'candidate',
-  commit_convergence: 'commit',
-  config_snapshot: 'config',
-  repo_read_config_typed: 'repo_read',
-  object_abbreviation: 'repo_read',
-  landed_summary: 'landing',
-  repo_read_layout: 'repo_read',
-  git_system_config: 'repo_read',
-  capture_invocation: 'commit',
-  lfs_object_plan: 'lfs',
-};
+const modulesByName = new Map(
+  await Promise.all([
+    ...Object.keys(measuredKillers),
+    ...Object.values(measuredKillers)
+      .flat(),
+  ]
+    .map(async function read(name: string) {
+      return [name, await rustSourceFileOfModule({
+        crateDirectory,
+        module: name,
+      })] as const;
+    })),
+);
 
 /**
- The folder of a module in the table above.
+ The module path that names a module this file names.
 
  @param module - module name
 
- @returns the folder that holds the module's file
+ @returns the module's path from the crate's root, whose first segment is the top-level module that holds its file
+ */
+function modulePathOf(module: string): readonly string[] {
+  const read = modulesByName.get(module);
+  if (read === undefined)
+    throw new Error(`No reading stands for module ${module}.`);
+  return read.path;
+}
+
+/**
+ The file of a module this file names, as the campaign's `--file` scope.
+
+ @param module - module name
+
+ @returns the file's path from the crate's own folder
+
+ @example
+ ```ts
+ fileOf('repo_read_layout'); // 'src/a_folder/repo_read_layout.rs'
+ ```
+ */
+function fileOf(module: string): string {
+  const read = modulesByName.get(module);
+  if (read === undefined)
+    throw new Error(`No reading stands for module ${module}.`);
+  return relative(
+    crateDirectory,
+    read.file,
+  );
+}
+
+/**
+ The top-level module that holds a module this file names, which is the folder its file stands in.
+ The library's top-level modules are the folders a split gives, so pass 1 selects the tests of the mutated file's
+ folder and of every folder that imports it, which contains the tests that killed the measured mutants.
+
+ @param module - module name
+
+ @returns the first segment of the module's own path
 
  @example
  ```ts
@@ -81,10 +126,10 @@ const folderOfModule: Readonly<Record<string, string>> = {
  ```
  */
 function folderOf(module: string): string {
-  const folder = folderOfModule[module];
-  if (folder === undefined)
-    throw new Error(`No folder is listed for module ${module}.`);
-  return folder;
+  const [top] = modulePathOf(module);
+  if (top === undefined)
+    throw new Error(`Module ${module} is a target root, so no folder holds it.`);
+  return top;
 }
 
 await describe({
@@ -100,7 +145,7 @@ await describe({
              */
             const passOne = await passOneFor({
               crateDirectory,
-              scopes: [`src/${folderOf(module)}/${module}.rs`],
+              scopes: [fileOf(module)],
               command,
             });
             expect(passOne.scope.mutatedModules).toEqual([folderOf(module)]);
@@ -119,7 +164,7 @@ await describe({
          */
         const passOne = await passOneFor({
           crateDirectory,
-          scopes: ['src/repo_read/repo_read_layout.rs'],
+          scopes: [fileOf('repo_read_layout')],
           command,
         });
         for (const target of slowTestTargets) {
@@ -137,7 +182,7 @@ await describe({
          */
         const passOne = await passOneFor({
           crateDirectory,
-          scopes: ['src/repo_read/object_abbreviation.rs'],
+          scopes: [fileOf('object_abbreviation')],
           command,
         });
         expect(passOne.command.slice(0, 2)).toEqual(['cargo', 'mutants']);
