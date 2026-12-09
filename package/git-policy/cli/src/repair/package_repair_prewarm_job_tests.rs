@@ -5,7 +5,8 @@
 //! what it refuses,
 //! and what it never replaces.
 //! The filling's own controls stand here rather than beside their subject,
-//! because they need the program: its exclusive synced write is the one every fill is handed,
+//! because they need the program:
+//! its exclusive synced write is the one every fill is handed,
 //! and the drain is what drives them.
 //! The plan's rule for that case is the same:
 //! a test whose subject moves into a lifted library and whose tests need the program does not follow it.

@@ -61,7 +61,8 @@ pub const BUILD_DIRECTORY_VARIABLE: &str = "CARGO_BUILD_BUILD_DIR";
 ///  so the filling deletes nothing from the worktree's own.
 /// Why:
 ///  `cargo clean --package` removes final artifacts from the target directory as well as intermediates from the build
-///  directory, and the worktree's target directory may hold what a build made.
+///  directory,
+///  and the worktree's target directory may hold what a build made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,7 +99,8 @@ fn a_name_of_this_runs_own(usual: &Path) -> PathBuf {
 ///  never through a final link,
 ///  and never waiting for a writer when the name holds a named pipe.
 ///  `Result<Vec<u8>, std::io::Error>` is the bytes or the operating system's own reason,
-///  and the sibling a reader might expect is a reason type of the program's own, which a library file may not name.
+///  and the sibling a reader might expect is a reason type of the program's own,
+///  which a library file may not name.
 /// Why:
 ///   The marker's name is a convention anyone can type,
 ///   so only the text this job wrote proves anything,
@@ -237,7 +239,9 @@ pub(super) fn rename_only_where_the_name_is_free(
 }
 
 /// What:
-///  Whether a refused rename says the filesystem knows no rename that never replaces (`EINVAL`, `ENOSYS`, `EOPNOTSUPP`),
+///  Whether a refused rename says the filesystem knows no rename that never replaces (`EINVAL`,
+///  `ENOSYS`,
+///  `EOPNOTSUPP`),
 ///  and not that the name was taken or that the storage failed.
 /// Why:
 ///   Such a filesystem takes the second call a caller keeps for it rather than reporting a repair the wrapper cannot make,

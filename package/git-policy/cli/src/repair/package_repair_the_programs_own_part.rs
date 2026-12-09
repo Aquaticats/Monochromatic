@@ -11,10 +11,14 @@
 //!  five questions of the round that wrote its briefs,
 //!  decided,
 //!  and the rows measured").
-//!  The rule the split follows is the plan's own: a library takes what it needs from the program as a value its caller
-//!  hands it, hands back what happened, and takes no closure.
+//!  The rule the split follows is the plan's own:
+//!  a library takes what it needs from the program as a value its caller
+//!  hands it,
+//!  hands back what happened,
+//!  and takes no closure.
 //!  The value is one trait rather than two because the program builds one thing:
-//!  the two questions are what the library needs of the program, and one trait is one answer.
+//!  the two questions are what the library needs of the program,
+//!  and one trait is one answer.
 //!  A value the library is handed must survive a job of the blocking pool,
 //!  so the trait is `Send` and `Sync` and the caller hands it as a shared pointer.
 //!
@@ -40,9 +44,12 @@
 /// ```
 use crate::repair::package_repair_report::Finding;
 /// What:
-///  `RepairRequest` is what one repair reads and is asked, lent by its caller.
+///  `RepairRequest` is what one repair reads and is asked,
+///  lent by its caller.
 /// Why:
-///  The program's hand-over needs the worktree, the Git program, the common directory's ask and the environment,
+///  The program's hand-over needs the worktree,
+///  the Git program,
+///  the common directory's ask and the environment,
 ///  which are the request's own fields,
 ///  so the request travels to it rather than a copy of each.
 ///
@@ -75,7 +82,8 @@ use crate::repair::package_repair_step_times::StepTimesMeasured;
 /// ```
 use std::future::Future;
 /// What:
-///  `Path` is a borrowed filesystem path, whose owned sibling is `PathBuf`.
+///  `Path` is a borrowed filesystem path,
+///  whose owned sibling is `PathBuf`.
 /// Why:
 ///  The worktree a notice is written in is borrowed for the length of one call.
 ///
@@ -101,7 +109,8 @@ use std::pin::Pin;
 ///  in the two shapes the repair acts on:
 ///  the service holds the record,
 ///  or the add relinks the worktree here.
-///  The sibling a reader might expect is a `Result`, which would make "no service took it" an error;
+///  The sibling a reader might expect is a `Result`,
+///  which would make "no service took it" an error;
 ///  it is no error,
 ///  because the add does the work itself and the worktree is whole either way.
 /// Why:
@@ -164,7 +173,8 @@ pub trait TakingBackTheRecord: Send {
 ///  `TheProgramsOwnPartOfARepair` is the program's own part of one repair,
 ///  handed to the repair as one value.
 ///  `Send` and `Sync` because a repair's waits run on the process's runtime and one of them is a job of the blocking
-///  pool, whose state must be shared with the thread that runs it.
+///  pool,
+///  whose state must be shared with the thread that runs it.
 /// Why:
 ///  The library cannot reach the commit service and cannot find or write a notice in a worktree's Git directory,
 ///  so both are asked of the value its caller built,
@@ -182,7 +192,8 @@ pub trait TheProgramsOwnPartOfARepair: Send + Sync {
     ///  Hand the relinking of one worktree's copied package state to the commit service,
     ///  and say what became of the record.
     /// Why:
-    ///  The record, its wake and the line the person reads for a record the service holds are the program's work,
+    ///  The record,
+    ///  its wake and the line the person reads for a record the service holds are the program's work,
     ///  and the tools a worktree needs are the library's,
     ///  so the library hands over the tool names it decided on and gets back what happened.
     ///
@@ -199,7 +210,8 @@ pub trait TheProgramsOwnPartOfARepair: Send + Sync {
 
     /// What:
     ///  Write the words about one record a killed pass kept aside where a command run in `worktree` shows them once.
-    ///  `Ok(true)` says they were written, `Ok(false)` says the worktree holds no Git directory this release can read,
+    ///  `Ok(true)` says they were written,
+    ///  `Ok(false)` says the worktree holds no Git directory this release can read,
     ///  and `Err` says what stopped the write.
     /// Why:
     ///   The place the words wait in is the worktree's own Git directory,

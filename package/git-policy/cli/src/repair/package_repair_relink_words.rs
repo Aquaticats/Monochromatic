@@ -13,7 +13,9 @@
 //!  which only the round that ran the tool saw (`package_repair_relink_failure.rs`),
 //!  and the commands the record asked for,
 //!  so the person reads why the wrapper stopped and what is left to do about it.
-//!  Where the words wait in the worktree, and how a later command shows them once, is the program's work,
+//!  Where the words wait in the worktree,
+//!  and how a later command shows them once,
+//!  is the program's work,
 //!  which is why only the words stand in this library file.
 //!
 //! In TS you'd write (pseudocode):
@@ -55,7 +57,8 @@ use crate::repair::package_repair_relink_here::RelinkTool;
 /// ```
 use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// What:
-///  A path quoted for a shell, whose sibling is the bare path a person copies by hand.
+///  A path quoted for a shell,
+///  whose sibling is the bare path a person copies by hand.
 /// Why:
 ///  A worktree's path may hold a space or a quote,
 ///  and the command a person pastes must name that path exactly.
@@ -66,7 +69,8 @@ use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// ```
 use crate::worktree::shell_quote::shell_quote;
 /// What:
-///  `Path` is a borrowed filesystem path, whose owned sibling is `PathBuf`.
+///  `Path` is a borrowed filesystem path,
+///  whose owned sibling is `PathBuf`.
 /// Why:
 ///  The worktree whose words these are is borrowed for the length of one call.
 ///

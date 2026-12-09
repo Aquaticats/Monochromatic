@@ -32,22 +32,6 @@
 //!   and the marker that proves them this job's,
 //! - `package_repair_prewarm_job_staged_state.rs`:
 //!   the answers package repair prewarm job staged state holds.
-//! - `package_repair_relink_record.rs`:
-//!   the record one worktree's relink is queued as,
-//!   and the tools it may ask for.
-//! - `package_repair_relink_work_item.rs`:
-//!   the work item that record becomes,
-//!   its object name,
-//!   and the add's own directories a relative search path is read from.
-//! - `package_repair_relink.rs`:
-//!   the hand-over of a new worktree's copied package state to the commit service,
-//!   so the add does not wait for pnpm's relink or the toolchain install.
-//! - `package_repair_relink_failure.rs`:
-//!   why a relink's last try failed,
-//!   kept until the record settles or the notice quotes it.
-//! - `package_repair_relink_job_worktree_proof.rs`:
-//!   what a delayed relink proves about the worktree its record names,
-//!   before that record's first tool and before every tool after it.
 //! - `package_repair_start_gate.rs`:
 //!   the gate a started child waits at before its own `exec`,
 //!   its report,
@@ -107,9 +91,6 @@
 //!   for the build state Cargo keeps outside a worktree.
 //! - `package_repair_prewarm_job_filling.rs`:
 //!   the answers package repair prewarm job filling holds.
-//! - `package_repair_prewarm_job_filling.rs`:
-//!   the clone,
-//!   the clean and the publish of one workspace's build directory.
 //! - `package_repair_prewarm_job.rs`:
 //!   the service's drain of one filling record:
 //!   the workspaces it names,
@@ -150,15 +131,6 @@
 //!   the part of a repair that only the program can do:
 //!   the commit service's hand-over of a relink record,
 //!   and the notice a given-up relink leaves.
-//! - `package_repair_relink_here.rs`:
-//!   the relink of a worktree's copied package state as the add itself runs it.
-//! - `package_repair_relink_words.rs`:
-//!   the words a person reads about a relink that was given up on,
-//!   and the commands that finish the job by hand.
-//! - `package_repair_relink_notice.rs`:
-//!   where the notice a relink given up on leaves waits,
-//!   how it is written,
-//!   and the lines a later command in that worktree shows of it.
 //! - `package_repair_toolchain_copy_removal.rs`:
 //!   the removal of the launcher records,
 //!   and the launchers beside them,
@@ -167,17 +139,43 @@
 //! - `package_repair_toolchain.rs`:
 //!   the toolchain repair of a new worktree:
 //!   rebuild the links and launchers that name another checkout's lock.
+//! - `package_repair_relink_here.rs`:
+//!   the relink of a worktree's copied package state as the add itself runs it.
+//! - `package_repair_relink_words.rs`:
+//!   the words a person reads about a relink that was given up on,
+//!   and the commands that finish the job by hand.
+//! - `package_repair_relink_record.rs`:
+//!   the record one worktree's relink is queued as,
+//!   and the tools it may ask for.
+//! - `package_repair_relink_work_item.rs`:
+//!   the work item that record becomes,
+//!   its object name,
+//!   and the add's own directories a relative search path is read from.
+//! - `package_repair_relink.rs`:
+//!   the hand-over of a new worktree's copied package state to the commit service,
+//!   so the add does not wait for pnpm's relink or the toolchain install.
+//! - `package_repair_relink_failure.rs`:
+//!   why a relink's last try failed,
+//!   kept until the record settles or the notice quotes it.
+//! - `package_repair_relink_job_worktree_proof.rs`:
+//!   what a delayed relink proves about the worktree its record names,
+//!   before that record's first tool and before every tool after it.
+//! - `package_repair_relink_notice.rs`:
+//!   where the notice a relink given up on leaves waits,
+//!   how it is written,
+//!   and the lines a later command in that worktree shows of it.
 //! - `package_repair_relink_hand_over.rs`:
 //!   the program's own part of a worktree's relink:
 //!   the record and its wake,
 //!   the line for a record the service took,
 //!   and the value the library asks it through.
-//! - `package_repair.rs`:
-//!   the repair of a new worktree's package-manager state after a rung filled it and the ignored files were copied.
 //! - `package_repair_relink_job.rs`:
 //!   the service's relinking of that state:
 //!   each tool's own frozen install in the worktree,
 //!   run after the add returned.
+//!
+//! - `package_repair.rs`:
+//!   the repair of a new worktree's package-manager state after a rung filled it and the ignored files were copied.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

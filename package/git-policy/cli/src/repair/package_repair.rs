@@ -78,7 +78,9 @@ use crate::repair::package_repair_request::RepairSwitch;
 /// which travel back in the report the repair answers with.
 use crate::repair::package_repair_step_times::StepTimesMeasured;
 /// Import the program's own part of the repair,
-/// which its caller hands it: the commit service's hand-over, and the notice a given-up relink leaves.
+/// which its caller hands it:
+/// the commit service's hand-over,
+/// and the notice a given-up relink leaves.
 use crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 /// Import the toolchain repair,
 /// both faces of it.

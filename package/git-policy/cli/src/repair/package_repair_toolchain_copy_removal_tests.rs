@@ -352,7 +352,8 @@ impl Subscriber for ARecordingSubscriber {
 ///  Each site is one routed line and therefore one routed event,
 ///  and an event that is missing says the line was not said at all:
 ///  which is what a line that took another door would look like.
-///  The removal also says debug lines of its own, which state no route,
+///  The removal also says debug lines of its own,
+///  which state no route,
 ///  so the control reads the routed ones and nothing else.
 ///
 /// In TS you'd write (pseudocode):

@@ -29,7 +29,8 @@ use crate::repair::package_repair_relink_record::{
     RelinkEntry,
     decode,
 };
-/// Import the directory a notice waits in, and the words of one notice,
+/// Import the directory a notice waits in,
+/// and the words of one notice,
 /// which the library the split gives the repair owns.
 use crate::repair::package_repair_relink_words::{
     NOTICE_DIRECTORY,

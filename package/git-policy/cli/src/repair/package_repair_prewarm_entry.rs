@@ -29,7 +29,8 @@
 ///  `Path` is a borrowed filesystem path and `PathBuf` the owned one that outlives the frame it was built in.
 /// Why:
 ///  An entry keeps its three paths after the metadata read that found them,
-///  so they are owned here, and a function that only reads one borrows it.
+///  so they are owned here,
+///  and a function that only reads one borrows it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

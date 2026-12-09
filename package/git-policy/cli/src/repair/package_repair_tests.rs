@@ -953,7 +953,8 @@ impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfAR
         return Box::pin(async move { answer });
     }
 
-    /// Say that the words were written, which no control of this file asks for.
+    /// Say that the words were written,
+    /// which no control of this file asks for.
     fn record_a_notice(
         &self,
         _worktree: &std::path::Path,

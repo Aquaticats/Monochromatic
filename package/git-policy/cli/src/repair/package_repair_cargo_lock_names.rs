@@ -20,11 +20,13 @@
 //! ```
 
 /// What:
-///  `OsStrExt` gives a path's own bytes, which is the spelling a displaced copy's name is made from.
+///  `OsStrExt` gives a path's own bytes,
+///  which is the spelling a displaced copy's name is made from.
 /// Why:
 ///  The name must keep every byte the filesystem accepts,
 ///  and a path is not text:
-///  the bytes are what is written out, never a lossy reading of them.
+///  the bytes are what is written out,
+///  never a lossy reading of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -37,7 +39,8 @@ use std::path::{
     PathBuf,
 };
 /// What:
-///  The path's own bytes as lowercase hexadecimal digits, two digits per byte.
+///  The path's own bytes as lowercase hexadecimal digits,
+///  two digits per byte.
 /// Why:
 ///   A copy's directory is named after the workspace's lock file,
 ///   and only the bytes spell a path that is not text,

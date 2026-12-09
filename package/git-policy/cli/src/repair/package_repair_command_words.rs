@@ -37,7 +37,8 @@ use std::path::Path;
 /// What:
 ///  This process's standard error as a stream whose every write is one system call to descriptor 2,
 ///  holding no lock that another writer of this process waits for.
-///  A unit value, because the descriptor is the process's own and nothing is shared between threads.
+///  A unit value,
+///  because the descriptor is the process's own and nothing is shared between threads.
 /// Why:
 ///  `std::io::stderr()` is one handle behind one lock for the whole process,
 ///  and this notice is written on a thread of its own and given up at a ceiling,
@@ -58,7 +59,8 @@ impl std::io::Write for ThePersonsStandardError {
     /// Why:
     ///  One call is one system call,
     ///  so a write that waits in the kernel holds nothing but its own thread.
-    ///  An interrupted write answers `Interrupted`, which `.write_all` retries.
+    ///  An interrupted write answers `Interrupted`,
+    ///  which `.write_all` retries.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

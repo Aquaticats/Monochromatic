@@ -38,7 +38,9 @@ pub const RELINK_REFERENCE: &str = "refs/monochromatic/relink";
 ///  which the library the split gives the repair owns and this record carries by name.
 /// Why:
 ///  The record asks for the tools the worktree needs,
-///  and which tools those are, and how each is run here, is the repair's own work.
+///  and which tools those are,
+///  and how each is run here,
+///  is the repair's own work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

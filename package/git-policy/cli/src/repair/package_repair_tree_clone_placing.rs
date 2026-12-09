@@ -52,7 +52,8 @@ use std::sync::Arc;
 /// Why:
 ///   Exclusive creation never overwrites a file the destination already holds,
 ///   and a build directory is copied file by file:
-///   a clone of each file is what keeps the copy cheap, and a plain copy is the answer every other filesystem gets.
+///   a clone of each file is what keeps the copy cheap,
+///  and a plain copy is the answer every other filesystem gets.
 ///   The program's own copy is `worktree_copying/worktree_copy_stage_file_copying.rs`,
 ///   which this library may not name,
 ///   so the two calls stand here.

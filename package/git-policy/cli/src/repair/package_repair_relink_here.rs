@@ -25,7 +25,8 @@
 //! ```
 
 /// What:
-///  The pnpm repair, whether the worktree needs it and the repair itself.
+///  The pnpm repair,
+///  whether the worktree needs it and the repair itself.
 /// Why:
 ///  One tool's need is decided by the same module that runs it,
 ///  so a worktree whose links are already right pays for no run.
@@ -55,9 +56,11 @@ use crate::repair::package_repair_report::{
     Tool,
 };
 /// What:
-///  What a repair reads and is asked, lent by its caller.
+///  What a repair reads and is asked,
+///  lent by its caller.
 /// Why:
-///  The worktree, the search path and the environment are the request's own fields,
+///  The worktree,
+///  the search path and the environment are the request's own fields,
 ///  so the record and each tool's run read them from there.
 ///
 /// In TS you'd write (pseudocode):
@@ -66,7 +69,8 @@ use crate::repair::package_repair_report::{
 /// ```
 use crate::repair::package_repair_request::RepairRequest;
 /// What:
-///  The steps one repair measures, which its caller records in the add's timing record.
+///  The steps one repair measures,
+///  which its caller records in the add's timing record.
 /// Why:
 ///  Each tool's run is one step of the add,
 ///  and its duration is noted under the name the record always held.
@@ -111,10 +115,14 @@ use crate::repair::package_repair_toolchain::install::repair_toolchain_awaiting;
 use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND as TOOLCHAIN_MANUAL_COMMAND;
 /// What:
 ///  `Arc` is a value two threads share and the last of them frees,
-///  whose siblings are `Rc`, which no thread may share, and `Box`, which one owner holds.
+///  whose siblings are `Rc`,
+///  which no thread may share,
+///  and `Box`,
+///  which one owner holds.
 /// Why:
 ///  The program's own part of the repair is handed to this file and then to jobs of the blocking pool,
-///  which must outlive the frame that started them, so it travels as a shared pointer.
+///  which must outlive the frame that started them,
+///  so it travels as a shared pointer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

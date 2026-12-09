@@ -33,12 +33,17 @@
 //!  which the check counts and prints.
 //!  A program file is a file the reading places in `cli` or under a crate name the plan folds into the program.
 //!  A finding is a code line that writes a module path reaching such a file:
-//!  `crate::a::b`, the program crate's own name, or `super::b` and `self::b` read from the writing file's own place,
+//!  `crate::a::b`,
+//!  the program crate's own name,
+//!  or `super::b` and `self::b` read from the writing file's own place,
 //!  each resolved through the `mod` declarations the compiler follows,
 //!  so a file declared under another name is reached by the name it is declared with and a bare name is no path at all.
-//!  A `#[path = "..."]` declaration is a module declaration and not a use, so it is not read here.
-//!  Missed, and named here so a reader knows what a green line covers:
-//!  a path through a re-export or a `use ... as` rename, which is why these files name no such alias,
+//!  A `#[path = "..."]` declaration is a module declaration and not a use,
+//!  so it is not read here.
+//!  Missed,
+//!  and named here so a reader knows what a green line covers:
+//!  a path through a re-export or a `use ... as` rename,
+//!  which is why these files name no such alias,
 //!  a name a glob import brings into scope,
 //!  and a use a macro expands to.
 //! Excuses:
@@ -119,7 +124,8 @@ pub(crate) const THE_PROGRAM: &str = "cli";
 /// What:
 ///  `is_a_program_file` answers whether the reading placed one file in the program,
 ///  by the program's own crate name or by a folded one.
-///  `Option<&str>` is the placement, and its sibling is the empty answer a file the data places nowhere has.
+///  `Option<&str>` is the placement,
+///  and its sibling is the empty answer a file the data places nowhere has.
 /// Why:
 ///  The two spellings of "the program" are one question,
 ///  and a guard that asked only about `cli` would read the four folded crates as somebody else's files.
@@ -145,7 +151,8 @@ pub(crate) fn is_a_program_file(placed: Option<&str>) -> bool {
 ///  each file the `mod` declarations reach,
 ///  with the module names that reach it from the crate root.
 ///  The siblings a reader might expect are the file paths alone;
-///  a chain is what a `crate::` path names, and a file declared through a `#[path]` attribute is reached by the name it is
+///  a chain is what a `crate::` path names,
+///  and a file declared through a `#[path]` attribute is reached by the name it is
 ///  declared with rather than by its own file name.
 /// Why:
 ///  `package_repair_prewarm_job_staged_state.rs` was declared as `mod staged_state`,
@@ -156,9 +163,12 @@ pub(crate) fn is_a_program_file(placed: Option<&str>) -> bool {
 /// type TheTree = { chainOf: Map<string, string> }; // 'repair::package_repair_prewarm_job::staged_state' -> its file
 /// ```
 pub(crate) struct TheTree {
-    /// Each module chain, joined by `::`, mapped to the file it reaches.
+    /// Each module chain,
+    /// joined by `::`,
+    /// mapped to the file it reaches.
     chain_of: std::collections::BTreeMap<String, String>,
-    /// Each file's own module chain, which a `super::` or `self::` path is read from.
+    /// Each file's own module chain,
+    /// which a `super::` or `self::` path is read from.
     chain_at: std::collections::BTreeMap<String, Vec<String>>,
 }
 
@@ -271,7 +281,8 @@ impl TheTree {
 /// the parent of the file that writes it,
 /// and the file's own module.
 enum Beginning {
-    /// `crate::`, or the program crate's own name.
+    /// `crate::`,
+    /// or the program crate's own name.
     Root,
     /// `super::`.
     Super,
@@ -281,12 +292,14 @@ enum Beginning {
 
 /// What:
 ///  `EXCUSED` is the one line this guard does not count:
-///  the file that writes it, and the chain its finding names.
+///  the file that writes it,
+///  and the chain its finding names.
 /// Why:
 ///  The plan places `package_repair_cargo_hand_over.rs` in the program while the crate declares it a `#[path]`
 ///  submodule of the library file `package_repair_cargo.rs`,
 ///  so the line that uses it is a use of a program file the crate itself puts in the library.
-///  The row is not this round's to mend, and the excuse is one line so a second cannot hide behind it.
+///  The row is not this round's to mend,
+///  and the excuse is one line so a second cannot hide behind it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -304,8 +317,10 @@ pub(crate) const EXCUSED: &[(&str, &str)] = &[(
 ///  A path is what a use is:
 ///  the beginning says where it is read from and the segments name a module the crate declares,
 ///  so a chain that reaches a program file is a use the lift cannot carry,
-///  and a bare name (`entry` as a variable, `start_directory` as a field) is no module of the crate at all.
-///  A comment line is the file's own words about a module and never a use, so it is cut here.
+///  and a bare name (`entry` as a variable,
+///  `start_directory` as a field) is no module of the crate at all.
+///  A comment line is the file's own words about a module and never a use,
+///  so it is cut here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -611,7 +626,8 @@ fn the_excused_line_is_still_the_one_the_crate_declares() {
 }
 
 /// A planted use is a finding only where the path reaches a file the plan places in the program,
-/// and a comment line, a bare name and a path to the library are none.
+/// and a comment line,
+/// a bare name and a path to the library are none.
 #[test]
 fn a_planted_use_is_a_finding_only_where_its_path_reaches_the_program() {
     let root: std::path::PathBuf = super::source_scan_tests::source_root();

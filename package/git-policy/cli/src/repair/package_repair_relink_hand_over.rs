@@ -7,7 +7,9 @@
 //!  Both tools rewrite link layouts in place,
 //!  and a traced add spent 49.6 s in pnpm's relink and 11.8 s in mpm-shadow's install,
 //!  so they are the service's work exactly as the Cargo build-state clone is.
-//!  Which tools a worktree needs, and the run of each of them here, stand in the library the split gives the repair
+//!  Which tools a worktree needs,
+//!  and the run of each of them here,
+//!  stand in the library the split gives the repair
 //!  (`package_repair_relink_here.rs`);
 //!  this file is what only the program can do,
 //!  and the library asks for it through the value its caller hands it
@@ -70,7 +72,8 @@ use crate::repair::package_repair_the_programs_own_part::{
 /// the pointer that keeps it where it was put,
 /// and the shared pointer the program's part travels as.
 use std::future::Future;
-/// Import the borrowed and owned filesystem paths a record, a line and a notice name.
+/// Import the borrowed and owned filesystem paths a record,
+/// a line and a notice name.
 use std::path::{
     Path,
     PathBuf,
@@ -249,7 +252,8 @@ async fn hand_over_the_record(
 ///  as the value the library takes from its caller:
 ///  the record and its wake,
 ///  and the notice a record a killed pass kept aside leaves.
-///  A unit value, because the two asks read the request and the environment their caller hands them,
+///  A unit value,
+///  because the two asks read the request and the environment their caller hands them,
 ///  so nothing of one repair outlives it here.
 /// Why:
 ///  The library may name no file of the program,
@@ -356,7 +360,8 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
 }
 
 /// What:
-///  The record a hand-over wrote, as the library's value that takes it back,
+///  The record a hand-over wrote,
+///  as the library's value that takes it back,
 ///  so the add can take the record back after its own run has finished.
 /// Why:
 ///   The library names no type of the program,
@@ -380,7 +385,8 @@ impl TakingBackTheRecord for WrittenRecord {
 /// Why:
 ///   One repair has one program's part,
 ///   and a fresh value at each call site would be the same unit value twice;
-///   the shared pointer is what a job of the pool must own, so it is built once here.
+///   the shared pointer is what a job of the pool must own,
+///  so it is built once here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

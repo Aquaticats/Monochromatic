@@ -39,11 +39,12 @@
 //! await prewarmAwaiting(item); // for each entry: clone to the staging name, clean it, publish it unless the destination exists
 //! ```
 //!
-//! The names a filling works in, the add's own move of the copied state and the three steps of one workspace's
+//! The names a filling works in,
+//! the add's own move of the copied state and the three steps of one workspace's
 //! filling are the repair's own work,
 //! and they stand in library files of this folder beside this one
-//! (`package_repair_prewarm_job_names.rs`, `package_repair_prewarm_job_staged_state.rs` and
-//! `package_repair_prewarm_job_filling.rs`),
+//! (`package_repair_prewarm_job_names.rs`,
+//! `package_repair_prewarm_job_staged_state.rs` and `package_repair_prewarm_job_filling.rs`),
 //! so what stands here is the one part of the filling that speaks to the commit service:
 //! the record's drain and the environment a repair is handed.
 
@@ -80,7 +81,8 @@ use crate::repair::package_repair_request::{
     workers_for,
 };
 /// Import the six bounds a tool of a repair runs under;
-/// this module reads four of them from here, the window a silent open connection is stopped at among them.
+/// this module reads four of them from here,
+/// the window a silent open connection is stopped at among them.
 use crate::service::wait_ceilings::{
     CONNECTED_PUSH_QUIET_WINDOW,
     REPAIR_NOTICE_WRITE_CEILING,
