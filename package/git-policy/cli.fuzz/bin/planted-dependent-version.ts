@@ -5,12 +5,19 @@
 import type { Plant } from './planted-table.ts';
 
 /**
+ The package folder of the crate that declares every file this table edits: the file is named by the crate
+ that declares it and by the module its own name carries, never by the folder it stands in.
+ */
+const DEPENDENT_VERSION_CRATE = 'package/dependent-version-bump-check/core-rust';
+
+/**
  A nested key is rewritten, a subpath import is missed, and an escaped quote ends a string literal.
  */
 export const dependentVersionPlants: readonly Plant[] = [
   {
     name: 'a nested version key is rewritten',
-    file: 'package/dependent-version-bump-check/core-rust/src/planning_version_bumps_of_dependents/dependent_version_text.rs',
+    crate: DEPENDENT_VERSION_CRATE,
+    module: 'dependent_version_text',
     edits: [{
       from: 'if depth == 1',
       to: 'if depth >= 1'
@@ -18,7 +25,8 @@ export const dependentVersionPlants: readonly Plant[] = [
   },
   {
     name: 'a subpath import is missed',
-    file: 'package/dependent-version-bump-check/core-rust/src/planning_version_bumps_of_dependents/dependent_version_imports.rs',
+    crate: DEPENDENT_VERSION_CRATE,
+    module: 'dependent_version_imports',
     edits: [{
       from: "(following == Some(&quote) || following == Some(&b'/'))",
       to: '(following == Some(&quote))'
@@ -26,7 +34,8 @@ export const dependentVersionPlants: readonly Plant[] = [
   },
   {
     name: 'an escaped quote ends a string literal',
-    file: 'package/dependent-version-bump-check/core-rust/src/planning_version_bumps_of_dependents/dependent_version_text.rs',
+    crate: DEPENDENT_VERSION_CRATE,
+    module: 'dependent_version_text',
     edits: [{
       from: 'escaped = true;',
       to: 'escaped = false;'
