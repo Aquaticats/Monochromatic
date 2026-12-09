@@ -176,7 +176,8 @@ fn the_line_the_merge_kept_it_with(said: &str) -> Option<String> {
 ///  or nothing when the process had gone by then.
 /// Why:
 ///   A kept worktree's reason names each process that keeps it,
-///  and `ps` adds the parent, the start and the whole command line that neither the merge's line nor the record says.
+///  and `ps` adds the parent,
+///  the start and the whole command line that neither the merge's line nor the record says.
 ///  `ps` names a process that has ended by answering nonzero,
 ///  which is why an empty answer is not a failure here.
 ///
@@ -242,7 +243,8 @@ fn the_record_of_a_process(pid: &str) -> Option<String> {
 ///   A kept worktree's reason names each process that keeps it as `process <number> (<program>)`,
 ///  and a control of the line reads the numbers back to compare them with the children it started.
 ///  Only the word `process` introduces a number the reason means:
-///  the `ps --pid <number>` command beside each name is a number for a person to run, not a process the reason names,
+///  the `ps --pid <number>` command beside each name is a number for a person to run,
+///  not a process the reason names,
 ///  so a reading of every number in the text would take it for one.
 ///
 /// In TS you'd write (pseudocode):
@@ -334,7 +336,8 @@ fn the_process_numbers_named_in(text: &str) -> Vec<u32> {
 ///  and a removal keeps the worktree then because nothing proves the process is elsewhere.
 ///  The words are singular for one such process and plural for several,
 ///  so both forms stand here:
-///  a control of a whole run's table accepts either, whichever the line happened to meet.
+///  a control of a whole run's table accepts either,
+/// whichever the line happened to meet.
 ///  The table of processes a whole run shares holds every other control's children,
 ///  so this control accepts exactly that decision and no other reason to keep a worktree.
 const KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE: &[&str] = &[
@@ -2504,7 +2507,8 @@ fn end_a_hidden_child(mut child: Child) {
 ///  so its line names both children whatever order the listing hands them in.
 ///  The line may also name a process this control did not start:
 ///  a whole run of 2026-12-08 was red three times because a login session of this account started between the
-///  fixture and the control's own child, and the line named that session and not the child.
+///  fixture and the control's own child,
+///  and the line named that session and not the child.
 ///  So this control asserts nothing about which process comes first,
 ///  and nothing about a process that is not one of its own:
 ///  what it requires is that each of its children stands on the line by its number,

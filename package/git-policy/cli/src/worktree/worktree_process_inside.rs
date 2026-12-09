@@ -125,8 +125,7 @@
 //!  This command's own process is read like every other one:
 //!  a wrapper started with a worktree as its working folder
 //!  (a program that spawns `git -C <another worktree> merge <branch>` there,
-//!  which is what a tool driving this wrapper does)
-//!  does not work in the worktree `-C` names,
+//!  which is what a tool driving this wrapper does) does not work in the worktree `-C` names,
 //!  and skipping it removed the folder the command itself was started in,
 //!  which a cross-vendor audit of the landed sweep reproduced:
 //!  `/proc/<pid>/cwd` of the wrapper was the landed worktree,
@@ -431,7 +430,9 @@ const PROCESS_NAME_FILE_LIMIT: u64 = 64;
 ///  and a caller that named one would make them run the command once for each.
 ///  What that costs is paid only when the walk finds one:
 ///  it read the listing to its end before as well when nothing kept the worktree,
-///  and now, on a walk that finds one, it reads the working folder of every process after that one,
+///  and now,
+///  on a walk that finds one,
+///  it reads the working folder of every process after that one,
 ///  and the descriptor table of each of them whose folder is elsewhere.
 ///  That is the whole walk the module doc measured at 95.5 to 137.7 ms with 1,567 processes on this host.
 ///  `past` collects the name the kernel shows for each program on this module's list that the walk went past,

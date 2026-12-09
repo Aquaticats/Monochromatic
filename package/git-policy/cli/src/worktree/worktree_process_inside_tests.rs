@@ -135,7 +135,8 @@ impl WorkingProcesses {
     /// What:
     ///  The answer for one process this account's read found.
     /// Why:
-    ///  Most controls write a table with one entry, and their answer holds that one process.
+    ///  Most controls write a table with one entry,
+    ///  and their answer holds that one process.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -153,7 +154,8 @@ impl WorkingProcesses {
     /// What:
     ///  The answer for the processes a control names itself.
     /// Why:
-    ///  A control of the walk that gathers every process writes several, and the answer keeps their order.
+    ///  A control of the walk that gathers every process writes several,
+    ///  and the answer keeps their order.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1768,7 +1770,8 @@ fn a_table_with_two_processes(
 }
 
 /// What:
-///  The numbers the kernel's listing of `table` gives, in its own order.
+///  The numbers the kernel's listing of `table` gives,
+///  in its own order.
 /// Why:
 ///  A control compares the walk's answer with the order the listing gave,
 ///  and never with the order its own fixture calls made the entries in.
@@ -1858,8 +1861,8 @@ fn a_table_with_two_processes_is_answered_with_both_in_the_listings_order() {
 ///  A reason for two processes of this account that hide their working folders
 ///  names both and says the sentence they share once.
 /// Why:
-///  A person has to end both, and a reason that said the shared sentence twice would bury the
-///  command the notice adds after it;
+///  A person has to end both,
+///  and a reason that said the shared sentence twice would bury the command the notice adds after it;
 ///  a reason that named one would leave the other to be found by hand.
 #[test]
 fn a_reason_names_both_processes_that_hide_their_folders() {
@@ -1935,10 +1938,11 @@ fn a_reason_names_both_processes_that_hide_their_folders() {
 
 /// What:
 ///  A reason for five processes hides nothing behind a count:
-///  every one of them is named, and the sentence they share is still said once.
+///  every one of them is named,
+///  and the sentence they share is still said once.
 /// Why:
-///  The reason has no bound on its length, and the state a rented machine meets is more than two
-///  hidden processes;
+///  The reason has no bound on its length,
+///  and the state a rented machine meets is more than two hidden processes;
 ///  a shape that folded five into a count would leave four numbers for a person to find with `ps`.
 #[test]
 fn a_reason_names_all_five_processes_that_hide_their_folders() {

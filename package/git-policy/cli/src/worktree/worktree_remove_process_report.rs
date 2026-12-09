@@ -6,8 +6,7 @@
 //!  a removal typed from inside the worktree keeps that worktree too,
 //!  because this release reads the command's own process like every other one
 //!  (`worktree_process_inside.rs`).
-//!  It lives apart from the other reports because that file reached the repository's line ceiling
-//!  with it in.
+//!  It lives apart from the other reports because that file reached the repository's line ceiling with it in.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,7 +26,8 @@ use std::path::Path;
 ///  (`worktree_process_inside.rs`).
 ///   The words around the reason agree with the number of processes the reason names,
 ///  which is why `how_many` is a parameter:
-///  `why` already names each of them, and a singular sentence beside five numbers would read as one program.
+///  `why` already names each of them,
+///  and a singular sentence beside five numbers would read as one program.
 ///   The way on names the force,
 ///  which is the same decision a person makes when they pass it to real Git.
 ///

@@ -99,7 +99,8 @@ impl WorkingProcess {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WorkingProcesses {
-    /// The processes that keep it, in the order the kernel's listing gave them.
+    /// The processes that keep it,
+    /// in the order the kernel's listing gave them.
     pub(super) processes: Vec<WorkingProcess>,
     /// Whether the records name when the worktree was made,
     /// which decides the words of the two answers about a process this account could not see into.
@@ -647,7 +648,8 @@ impl WorkingProcesses {
     /// Why:
     ///  The clause is the second fact that decides a process this account could not see into,
     ///  and it says a different thing when no record names the worktree's making:
-    ///  that is not the same fact as a process younger than it, and a person reading it knows what to look at.
+    ///  that is not the same fact as a process younger than it,
+    ///  and a person reading it knows what to look at.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -667,7 +669,11 @@ impl WorkingProcesses {
 
 /// What:
 ///  The processes named by their numbers,
-///  as a person reads a list: "process 1", "process 1 and process 2", or "process 1, process 2 and process 3".
+///  as a person reads a list:
+///  "process 1",
+///  "process 1 and process 2",
+///  or "process 1,
+///  process 2 and process 3".
 /// Why:
 ///  A number is what a person takes to `ps` or to the command that ends a program,
 ///  and one sentence names every process of its kind.
@@ -700,7 +706,8 @@ fn named_by_number(of_this_folder: &[&WorkingProcess]) -> String {
 
 /// What:
 ///  The processes named by their numbers and the programs the kernel shows for them,
-///  as "process 1 (a), process 2 (b) and process 3 (c)".
+///  as "process 1 (a),
+///  process 2 (b) and process 3 (c)".
 /// Why:
 ///  A number alone says nothing about whether a program could have been working in a worktree,
 ///  and the kernel's name for it is the one thing it still answers about a process that hides the rest.
@@ -769,7 +776,10 @@ fn the_ps_commands(of_this_folder: &[&WorkingProcess]) -> String {
 
 /// What:
 ///  A list of names joined the way a person reads one:
-///  "a", "a and b", or "a, b and c".
+///  "a",
+///  "a and b",
+///  or "a,
+///  b and c".
 /// Why:
 ///  Every sentence of a reason that names several processes joins them,
 ///  and one function keeps that in one place.
