@@ -29,7 +29,7 @@ use crate::invocation::typed_network_command_relay::the_relayed_bytes::KEPT_TAIL
 // ```ts
 // import { ChildTest, passed } from '../../child-test-process';
 // ```
-use crate::invocation::forwarding::ChildOutcome;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use crate::testing::child_test_process::{
     ChildTest,
     passed,

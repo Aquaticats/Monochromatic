@@ -19,11 +19,9 @@
 //! ```
 
 use crate::invocation::forwarding::ChildStarted;
-use crate::invocation::forwarding::{
-    ChildOutcome,
-    run_real_git_naming,
-};
+use crate::invocation::forwarding::run_real_git_naming;
 use crate::invocation::hooks_off::StartOwner;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStatus,
