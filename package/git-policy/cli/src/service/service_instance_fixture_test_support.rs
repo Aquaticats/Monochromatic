@@ -188,7 +188,7 @@ pub fn a_short_runtime_directory() -> PathBuf {
     assert!(
         runtime.as_os_str().len()
             <= crate::service::service_instance::longest_runtime_directory(
-                "0".repeat(crate::service::service_instance::INSTANCE_LENGTH)
+                "0".repeat(crate::service::the_name_a_worktrees_service_instance_answers_to::INSTANCE_LENGTH)
                     .as_str()
             ),
         "the runtime directory {} is too long for a path address, so this machine would test an abstract name",

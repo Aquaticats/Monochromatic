@@ -230,10 +230,7 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
         RUNTIME_DIRECTORY_SWITCH,
     };
     use crate::service::service_address_of_a_worktree::socket_address_of;
-    use crate::service::service_instance::{
-        longest_runtime_directory,
-        try_instance_of,
-    };
+    use crate::service::service_instance::longest_runtime_directory;
     use crate::service::service_protocol_decode_lines_to_messages::decode_client;
     use crate::service::service_protocol_encode_service_messages::encode_service;
     use crate::service::service_protocol_messages_and_name_checks::{
@@ -243,6 +240,7 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
         ServiceMessage,
     };
     use crate::service::service_server_socket_binding::bind;
+    use crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
     use crate::testing::disposable_test_folders::{
         fixture,
         remove,
