@@ -27,7 +27,7 @@
 //! ```
 
 use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::service::service_review_key::{
     KEY_VARIABLES,
