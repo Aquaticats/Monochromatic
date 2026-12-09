@@ -248,7 +248,7 @@ impl TheTree {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// tree.fileOf(['repair', 'package_repair']) // 'repair/package_repair.rs'
+    /// tree.fileOf('repair::package_repair'.split('::')) // 'repair/package_repair.rs'
     /// ```
     pub(crate) fn file_of(
         &self,
