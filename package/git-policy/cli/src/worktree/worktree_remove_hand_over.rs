@@ -54,7 +54,7 @@ use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::subvolume::fs_beneath_entries::rename_at;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

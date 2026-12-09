@@ -63,7 +63,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
 };
 use crate::process::process_identity::current_birth_identity;
 use crate::push::push_failure_notice_record_text::notice_directory;
-use crate::service::service_instance::instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::worktree::worktree_removal_snapshot_promotion::{
     NOTICES,
     WORK,
