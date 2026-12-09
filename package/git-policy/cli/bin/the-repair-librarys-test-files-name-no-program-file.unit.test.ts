@@ -68,13 +68,15 @@ const THE_PROGRAM = 'cli';
 
 /**
  The test files the placement data places in the library once the controls that need the program have gone: the four
- whose controls make no fixture and read no program helper.
+ this round left, and two the round that moved the repair's own work into the library brought with it.
 
  A case asserts the reading reached exactly these, so a tree whose placement stopped placing them, or a move that took one
  of them out by accident, fails here instead of passing as a tree with no use.
  */
 const THE_LIBRARYS_TEST_FILES: readonly string[] = [
   'package_repair_cargo_concurrent_tests',
+  'package_repair_prewarm_entry_tests',
+  'package_repair_relink_words_tests',
   'package_repair_report_tests',
   'package_repair_toolchain_copy_removal_tests',
   'shell_quote_tests',
