@@ -639,6 +639,7 @@ dependencies = [
  "monochromatic-git-policy-cli",
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
+ "monochromatic-starting-and-watching-programs",
 ]
 
 [[package]]
