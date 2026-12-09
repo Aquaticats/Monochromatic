@@ -449,6 +449,43 @@ await describe({
     },),
 
     it({
+      name: 'carries a use item whose whole path names another folder unchanged, in each index, and refuses nothing',
+      fn: async () => {
+        await using scratch = await makeScratch({ name: 'foreign-use', },);
+        const text = await writeIndex({
+          scratch,
+          name: 'foreign-use',
+          index: [
+            'pub mod first;',
+            '',
+            'pub mod second;',
+            '',
+            'pub use crate::another_folder::some_module::Item;',
+            '',
+          ].join('\n',),
+        },);
+        /**
+         The answer the index gives, whose one `use` item names a folder this move does not carry.
+         */
+        const answer = oneIndexPerTargetFolder({
+          text,
+          folder: 'foreign-use',
+          placements: new Map([
+            ['first', { targetFolder: 'a_folder', targetModule: 'first', },],
+            ['second', { targetFolder: 'b_folder', targetModule: 'second', },],
+          ],),
+          preambles: new Map([
+            ['a_folder', [sentenceFor({ targetFolder: 'a_folder', },),],],
+            ['b_folder', [sentenceFor({ targetFolder: 'b_folder', },),],],
+          ],),
+        },);
+        expect(answer.unsplit,).toEqual([],);
+        for (const index of answer.indexes) expect(index.text,).toContain('pub use crate::another_folder::some_module::Item;',);
+        expect(answer.indexes,).toHaveLength(2,);
+      },
+    },),
+
+    it({
       name: 'carries a use item whose path names the crate and the folder before its module, and refuses nothing',
       fn: async () => {
         await using scratch = await makeScratch({ name: 'crate-path-use', },);
