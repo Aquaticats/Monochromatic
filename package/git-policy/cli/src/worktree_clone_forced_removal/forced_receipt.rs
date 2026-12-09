@@ -47,7 +47,7 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
 };
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
-use crate::worktree_clone_unmount::staging_calls::BOOT_ID_PATH;
+use crate::worktree_clone_unmount::staging_calls_the_handles::BOOT_ID_PATH;
 
 /// What:
 ///  What one forced act answers,
