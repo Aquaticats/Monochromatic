@@ -324,6 +324,25 @@ mod standards_review_boundary_tests;
 #[cfg(test)]
 pub(crate) mod source_scan_tests;
 
+/// The one-shot Git questions of `repo_read/` and `invocation/` are asked through the captured run,
+/// and no release file of either blocks a thread on `Command::output`;
+/// it reads the crate's sources through `source_scan_tests`,
+/// which a folder of a lifted library may not name,
+/// so it stands here with the program's own scans;
+/// never in the release build.
+#[cfg(test)]
+#[path = "the_one_shot_git_questions_are_asked_through_the_captured_run_tests.rs"]
+mod the_one_shot_git_questions_are_asked_through_the_captured_run_tests;
+
+/// Neither query path signals a process by the number it held,
+/// read as the code of the two release files the claim is about,
+/// through the same source scan,
+/// so it stands here for the same reason;
+/// never in the release build.
+#[cfg(test)]
+#[path = "neither_query_path_signals_a_process_by_a_number_tests.rs"]
+mod neither_query_path_signals_a_process_by_a_number_tests;
+
 /// Which bytes of a Rust source are code and which sit in a comment or a text literal,
 /// read once so every scan of this module reads the same answer;
 /// never in the release build.
@@ -592,6 +611,14 @@ pub(crate) mod no_lifted_library_file_names_a_program_folder_saving_helper_tests
 #[cfg(test)]
 #[path = "no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests.rs"]
 pub(crate) mod no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests;
+
+/// The ban on either of the two control files split round 5 leaves in
+/// `starting-and-watching-programs` naming a file the placement data puts in the program,
+/// which that library's lift cannot carry;
+/// never in the release build.
+#[cfg(test)]
+#[path = "the_two_controls_that_named_a_program_test_helper_name_none_of_the_program_tests.rs"]
+pub(crate) mod the_two_controls_that_named_a_program_test_helper_name_none_of_the_program_tests;
 
 /// The ban on a file of the library target outside an index file re-exporting a name by name,
 /// with the two statements it still excuses;
