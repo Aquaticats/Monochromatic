@@ -30,18 +30,18 @@ import {
 
 import {
   type PlacementAnswer,
+  placeSourceFiles,
   readEveryDecidedRow,
+  readPathDeclarations,
   readPlacementData,
+  readSourceFiles,
   targetFolderPath,
 } from './native-source-folder-placement.ts';
 import {
   type TheGroupOfEachTargetFolder,
   readGroupRecord,
 } from './the-group-of-each-target-folder.ts';
-import {
-  readLayout,
-  readPlacement,
-} from './native-source-folder-move.ts';
+import { readLayout, } from './native-source-folder-move.ts';
 import {
   foldersHoldingPlacedRust,
   foldersPlaced,
@@ -350,16 +350,30 @@ async function theMoversPlacingOfEveryFile(): Promise<{
    Each file's answer.
    */
   const answers = new Map<string, OnePlacingsAnswer>();
+  /**
+   Every `#[path]` line of the crate's sources, which the mover's rule names a sidecar's subject by.
+   */
+  const declarations = theLastDeclarerOfEachName(await readPathDeclarations({ crateRoot, },),);
   for (const folder of queued) {
     let answer: PlacementAnswer;
     try {
-      // oxlint-disable-next-line no-await-in-loop -- the mover's dry run asks one folder at a time
-      answer = await readPlacement({
+      /**
+       The folder's files, read by the mover's own walk of one folder.
+       */
+      const read = await readSourceFiles({
         crateRoot,
-        sourceFolder: folder,
-        dataPath,
-        decidedPath,
-        groupPath,
+        folder,
+      },);
+      // oxlint-disable-next-line no-await-in-loop -- the mover's dry run asks one folder at a time
+      answer = placeSourceFiles({
+        data,
+        decided,
+        folder,
+        files: read.files,
+        declarations,
+        group,
+        programCrate: layout.programCrate,
+        sourceFolder: layout.sourceFolder,
       },);
     }
     catch (error) {
@@ -402,6 +416,32 @@ async function theMoversPlacingOfEveryFile(): Promise<{
     queuedFolders: queued.length,
     targetFolders: targetFolders.size,
   };
+}
+
+/**
+ The file that declares each name, by that name, which is the last of the files that declare it.
+
+ The reading is the mover's own, `theLastDeclarerOfEachName` in `bin/native-source-folder-placement.ts`, written here so
+ this file reads the mover's rule through functions that stood before it: a case of this file then runs against a tree
+ whose mover has no such export, and its red names the files rather than the import.
+
+ @param declarers - every file whose `#[path]` line names each name, in the tree's walk order
+
+ @returns the declaring file of each name
+
+ @example
+ ```ts
+ const declarations = theLastDeclarerOfEachName(new Map([['a_tests.rs', ['lock/a.rs']]]));
+ ```
+ */
+function theLastDeclarerOfEachName(declarers: ReadonlyMap<string, readonly string[]>,): ReadonlyMap<string, string> {
+  return new Map([...declarers,].map(function theLastOf([name, declaring]): [string, string] {
+    return [
+      name,
+      declaring.at(-1,)
+        ?? '',
+    ];
+  },),);
 }
 
 /**
