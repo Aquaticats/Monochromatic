@@ -18,7 +18,8 @@
 //! A body written without that wait is no theory:
 //! whole library runs of 2026-12-08 lost a line that way three times,
 //! once in each of the two bodies `44c763b158` mended,
-//! and three times in the fall-back's own body, which that commit did not touch.
+//! and three times in the fall-back's own body,
+//! which that commit did not touch.
 //! No whole run lost many lines at once,
 //! which is why the loss control below makes that loss happen on purpose.
 
@@ -365,17 +366,20 @@ const MANY_ROUTED_LINES_REPORT_TAG: &str = "manyRoutedLinesSaid";
 ///  The body both controls of the fall-back start:
 ///  it installs the layer and says error events that ask for the service log's route,
 ///  in a process that states no function for that route,
-///  and then ends as the program ends, by writing what waits.
+///  and then ends as the program ends,
+///  by writing what waits.
 ///  With `MANY_ROUTED_LINES_CHILD_VARIABLE` set it says `MANY_LINES` of them and reports on its standard output
 ///  when it has said them all;
-///  without it, it says one.
+///  without it,
+///  it says one.
 /// Why:
 ///  The stated function is the program's,
 ///  and this child's start is no `main`;
 ///  a routed line must not be lost there,
 ///  it must be said as the plain diagnostic line.
 ///  The many-line arm is the same loss made common:
-///  one short line fits a pipe whole, so only a body that says more than a stream holds can be shown to lose
+///  one short line fits a pipe whole,
+///  so only a body that says more than a stream holds can be shown to lose
 ///  what its thread had not written when it returned,
 ///  and that is why the wait at the end of this body is guarded by a control at all.
 /// Run without the child's variable it returns at once and checks nothing.
