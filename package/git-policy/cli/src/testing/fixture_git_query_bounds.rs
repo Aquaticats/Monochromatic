@@ -19,15 +19,24 @@
 //! const REAPING = 5_000;                     // ms, a killed query being reaped
 //! ```
 
-/// How long one real-Git query of a control may run before this helper ends it.
-/// Why sixty:
-///  The same bound the binary-level controls give one fixture Git run
-/// (`NATIVE_GIT_BOUND_SECONDS`),
-/// and for the same measurement:
-/// the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
-/// (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
-/// so sixty is more than ten times it.
-pub(crate) const FIXTURE_GIT_BOUND: std::time::Duration = std::time::Duration::from_secs(60);
+/// What:
+///  `FIXTURE_GIT_BOUND`,
+///  the span this crate gives one command a control builds,
+///  named from the constant the test-folders library holds,
+///  so the number stands in one place.
+/// Why:
+///  A test file the placement data gives a library may name that library and no part of the program,
+///  so the number lives where every one of those files may take it,
+///  and the program's own controls keep the path they know and change nothing else.
+///  It is a constant rather than a re-export because this file is no index,
+///  and round 6 of the split counts the re-export lines that stand outside one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIXTURE_GIT_BOUND = DISPOSABLE_TEST_FOLDERS.FIXTURE_GIT_BOUND;
+/// ```
+pub(crate) const FIXTURE_GIT_BOUND: std::time::Duration =
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::FIXTURE_GIT_BOUND;
 
 /// How long the answer gives one of the query's pipes to reach its end once the query is gone,
 /// before it says that something outside the query still holds that pipe.
