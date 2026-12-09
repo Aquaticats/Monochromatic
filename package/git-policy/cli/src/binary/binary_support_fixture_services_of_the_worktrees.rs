@@ -75,7 +75,8 @@ fn address_of_a_worktree(
     runtime: &Path,
     key: &Path,
 ) -> Bind {
-    let instance: String = git_policy_cli::service::service_instance::instance_of(key);
+    let instance: String =
+        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(key);
     return git_policy_cli::service::service_address_of_a_worktree::socket_address_of(
         runtime,
         instance.as_str(),
@@ -131,7 +132,9 @@ impl FixtureService {
             return;
         }
         let instance: String =
-            git_policy_cli::service::service_instance::instance_of(key.as_path());
+            git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+                key.as_path(),
+            );
         let address: Bind =
             git_policy_cli::service::service_address_of_a_worktree::socket_address_of(
                 self.runtime.as_path(),

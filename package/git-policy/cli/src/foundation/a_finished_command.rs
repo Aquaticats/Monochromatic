@@ -1,19 +1,28 @@
 //! What:
-//!  What a command that only finishes hands back:
-//!  the exit status and the bytes of each stream.
+//!  What a command hands back when it runs:
+//!  the exit status and the bytes of each stream of a command that only finishes,
+//!  how one forwarded run ended,
+//!  the facts a forward that stays alive around Git carries,
+//!  and how that forward ended.
 //! Why:
-//!  A command that plans nothing and forwards nothing prints a report and ends,
-//!  so its answer is a status and two streams and nothing else.
-//!  Returning that answer as a value keeps the one place that writes a report
+//!  Returning the answer of a command that only finishes as a value keeps the one place that writes a report
 //!  (`invocation::exit_report_written::write_exit`),
 //!  so a later sweep over every exit still sees these commands,
 //!  and it lets three folders stop naming the one that decides what a command ends in
 //!  (`doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
 //!  "Commands that only finish").
+//!  The three records of a forwarded run stand beside it because they are one run's answer at the other level:
+//!  a run the wrapper handed to Git says how it ended,
+//!  and a forward that stays alive around Git says what it carries and how it ended,
+//!  so the file that runs a command and the files that read what it left never use each other in a loop
+//!  (`AGENTS.md` rule `LYF`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type Finished = { code: number; standardOutput: Uint8Array; standardError: Uint8Array };
+//! type ForwardedRun = { kind: 'ran'; code: number } | { kind: 'killed'; signal: number } | { kind: 'failed'; stderr: string; code: number };
+//! type CoordinatedForward = { realGit: string; arguments: string[]; overlay: [string, string][]; identity: WorktreeIdentity; command: ResolvedCommand; environment: [string, string][]; copy?: CopyFacts };
+//! type CoordinatedRun = 'not-coordinated' | { ran: number } | { killed: number } | { failed: { stderr: string; code: number } };
 //! ```
 
 /// The command after alias expansion,

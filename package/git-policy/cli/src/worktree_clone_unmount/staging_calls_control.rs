@@ -180,7 +180,7 @@ impl StagingCalls for RecordingCalls {
     ) -> Result<(), StagingCallRefusal> {
         self.note(
             StagingCall::Unmount,
-            super::staging_calls::descriptor_path(held)
+            super::staging_calls_the_handles::descriptor_path(held)
                 .to_string_lossy()
                 .to_string(),
         );

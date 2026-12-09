@@ -58,10 +58,7 @@ fn a_held_push_is_said_with_no_notice_directory() {
     let repo: PathBuf =
         crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
-    let work_dir: PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(
-            git_dir.as_path(),
-        );
+    let work_dir: PathBuf = crate::landing::work_item_record::work_directory(git_dir.as_path());
     let oid: String = String::from("1".repeat(40));
     let item: WorkItem = WorkItem {
         kind: WorkKind::Push,
@@ -165,10 +162,7 @@ fn a_released_push_is_not_said() {
     let repo: PathBuf =
         crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
-    let work_dir: PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(
-            git_dir.as_path(),
-        );
+    let work_dir: PathBuf = crate::landing::work_item_record::work_directory(git_dir.as_path());
     let item: WorkItem = WorkItem {
         kind: WorkKind::Push,
         repository: repo.clone(),
@@ -219,10 +213,7 @@ fn a_blocked_push_is_not_said() {
     let repo: PathBuf =
         crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
-    let work_dir: PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(
-            git_dir.as_path(),
-        );
+    let work_dir: PathBuf = crate::landing::work_item_record::work_directory(git_dir.as_path());
     let item: WorkItem = WorkItem {
         kind: WorkKind::Push,
         repository: repo.clone(),

@@ -64,9 +64,9 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     stderr_of,
 };
-use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
 use git_policy_cli::landing::work_item_record::WorkItem;
+use git_policy_cli::landing::work_item_record::work_directory;
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     HELD,
     PENDING,

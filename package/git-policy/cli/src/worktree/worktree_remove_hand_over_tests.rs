@@ -20,12 +20,12 @@
 //! fails when a removal of this file writes into the places its child was given or into that account place.
 
 use super::*;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
 #[cfg(test)]
 use crate::landing::service_work_worktree_upkeep::delete_subvolume_of;
 use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
@@ -974,6 +974,45 @@ fn registration_change_time(registration: &Path) -> (i64, i64) {
 }
 
 /// What:
+///  Whether the status-change time a registration was read at two moments moved between the two readings.
+/// Why:
+///  A write inside a registration moves its status-change time only when the filesystem's clock has ticked since the
+///  last write there,
+///  so a control that needs a second name for one worktree reads the stamp and compares the two readings,
+///  and never assumes that its own write moved it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theStatusChangeStampMoved = (before, after) => before[0] !== after[0] || before[1] !== after[1];
+/// ```
+fn the_status_change_stamp_moved(
+    before: (i64, i64),
+    after: (i64, i64),
+) -> bool {
+    return before != after;
+}
+
+/// How long this control lets the filesystem's clock take to show a write inside the registration.
+/// Why:
+///  `clock_getres` of the coarse real-time clock reports the kernel's own timer tick,
+///  fixed when the kernel is built,
+///  and the kernel's documentation says a coarse time value is "updated every jiffy",
+///  so any change inside one jiffy ends up with the same timestamp.
+///  What no interface reports is a filesystem's own step of a stored time:
+///  the kernel truncates the stamp to the granularity the filesystem declared (`timestamp_truncate`, `sb->s_time_gran`),
+///  and no call answers that step,
+///  so this control reads the stamp and waits for it to have moved instead of asking for a number.
+///  The wait between two passes is therefore taken from the readings themselves,
+///  and this is only the end of that loop:
+///  a probe of 200 writes on another machine's filesystem (this workstation's ZFS, kernel 7.3.6, and not the rented guest
+///  the two reds ran on) left the stamp still in 187 of 200 writes with no pause,
+///  in 73 of 200 with a 0.5 ms pause,
+///  and in none of 200 from 1 ms on,
+///  so one second holds between a hundred and a thousand of the guest's one-millisecond tick in hand,
+///  and a clock that cannot move the stamp inside it is reported with both readings instead of waited on.
+const THE_STAMP_HAS_THIS_LONG_TO_MOVE: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// What:
 ///  Every record one repository's queue holds that asks for the removal of one worktree,
 ///  read from the records' own words.
 /// Why:
@@ -989,8 +1028,7 @@ fn removal_records_for(
     common: &Path,
     target: &Path,
 ) -> Vec<WorkItem> {
-    let work: PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(common);
+    let work: PathBuf = crate::landing::work_item_record::work_directory(common);
     // What: `Vec::new()` makes an empty growable array, whose sibling is the fixed-length `[T; N]`.
     // Why: The caller counts the records and reads each one, so they are collected rather than answered one at a time.
     let mut found: Vec<WorkItem> = Vec::new();
@@ -1878,7 +1916,7 @@ fn a_record_of_a_removal_whose_worktree_is_gone_removes_nothing_at_the_path_it_n
 
 /// The work directory of one repository's queue.
 fn work_of(common: &Path) -> PathBuf {
-    return crate::landing::service_work_acceptable_records_and_claims::work_directory(common);
+    return crate::landing::work_item_record::work_directory(common);
 }
 
 /// Write a record into one state of the queue,
@@ -1899,6 +1937,38 @@ fn put_a_record(
 }
 
 /// What:
+///  Two equal readings of one registration's status-change time are one stamp,
+///  and two readings that differ in the nanoseconds alone or in the seconds alone are a moved stamp.
+/// Why:
+///  A removal record's name is built from that stamp,
+///  so a control that needs a second name asks this question of two readings.
+///  It asks it of made-up readings only,
+///  because the real reds it answers are two logs of 2026-12-08 whose panic prints two equal queue names and never the two
+///  readings of the time:
+///  what happened there is read from the name's own inputs and from the kernel's documented clock,
+///  and this control is the one deterministic statement made about the comparison.
+#[test]
+fn a_status_change_time_that_reads_the_same_has_not_moved_and_one_that_differs_has() {
+    // What: One made-up status change, in the two parts the kernel keeps it in.
+    // Why: This control is about the comparison alone, so the value stands for no machine's clock and no file's stamp.
+    let stamp: (i64, i64) = (1_700_000_000, 500_000_000);
+    assert!(
+        !the_status_change_stamp_moved(stamp, stamp),
+        "one reading twice is one stamp, which is what a write inside one tick of the clock gives: {stamp:?}"
+    );
+    let later_nanoseconds: (i64, i64) = (stamp.0, stamp.1 + 1);
+    assert!(
+        the_status_change_stamp_moved(stamp, later_nanoseconds),
+        "a reading whose nanoseconds differ alone is a moved stamp: {stamp:?} then {later_nanoseconds:?}"
+    );
+    let later_seconds: (i64, i64) = (stamp.0 + 1, stamp.1);
+    assert!(
+        the_status_change_stamp_moved(stamp, later_seconds),
+        "a reading whose seconds differ alone is a moved stamp: {stamp:?} then {later_seconds:?}"
+    );
+}
+
+/// What:
 ///  A record of a worktree removal whose name the hand-over did not compute still removes the worktree it names,
 ///  which is what makes the second record a look and no harm.
 /// Why:
@@ -1913,10 +1983,48 @@ fn a_record_named_by_another_computation_still_removes_its_worktree() {
     let linked: Linked = a_repository_with_a_linked_worktree("worktree-removal-another-name");
     let handed: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
     let registration: PathBuf = linked.common.join("worktrees").join("topic");
-    // A file made inside the registration stands for the status-change time it had at another moment: this control needs
-    // a name the hand-over's own computation did not give, and nothing else of the state moves that stamp.
-    std::fs::write(registration.join("a-note-of-another-moment").as_path(), b"")
+    // What: The registration's status-change time as the hand-over's own computation read it, taken here before this
+    //       control writes anything inside the registration.
+    // Why: The record's name was built from that reading, so it is the one every later reading is compared with, and the
+    //      assertion below proves this reading is that one instead of assuming it.
+    let named_from: (i64, i64) = registration_change_time(registration.as_path());
+    assert_eq!(
+        crate::worktree::worktree_remove_hand_over_records_beside_the_registration::removal_named_by(
+            linked.worktree.as_path(),
+            registration.as_path(),
+        ),
+        handed.oid,
+        "the registration's status-change time read here ({named_from:?}) is the one the hand-over named the record from"
+    );
+    // What: A file made inside the registration stands for the status-change time it had at another moment, and the
+    //       filesystem stamps that change from a clock the kernel documents as one that advances every jiffy, so a write
+    //       landing in the tick of the hand-over's own last write there would leave the stamp as it was.
+    // Why: This control needs a name the hand-over's own computation did not give. Two runs of 2026-12-08 printed two equal
+    //      queue names, and a landing inside one tick is the reading of the key's own inputs that would explain it, which
+    //      no kept line of either log shows. So it writes and reads, and while a reading is still the one the name was
+    //      built from it waits the time the clock has already held that stamp still, which doubles with each pass, and
+    //      writes again.
+    let mut written: usize = 0;
+    let mut moved_to: (i64, i64) = named_from;
+    let begin: std::time::Instant = std::time::Instant::now();
+    let mut pause: std::time::Duration = std::time::Duration::ZERO;
+    while !the_status_change_stamp_moved(named_from, moved_to) {
+        assert!(
+            begin.elapsed() < THE_STAMP_HAS_THIS_LONG_TO_MOVE,
+            "the registration's status-change time reads {moved_to:?} after {written} writes inside it, which is the reading the hand-over named the record from ({named_from:?}), so two computations would give one name; {THE_STAMP_HAS_THIS_LONG_TO_MOVE:?} passed without a reading that differs"
+        );
+        std::thread::sleep(pause);
+        written += 1;
+        std::fs::write(
+            registration
+                .join(format!("a-note-of-another-moment-{written}"))
+                .as_path(),
+            b"",
+        )
         .expect("a file inside the registration moves its status-change time");
+        moved_to = registration_change_time(registration.as_path());
+        pause = begin.elapsed();
+    }
     // What: `use ... as _` puts the `MetadataExt` methods in scope under no name of their own, so only the calls below use it.
     // Why: The device, the inode and the two status-change stamps are read here off the trait, not off `Metadata`.
     use std::os::unix::fs::MetadataExt as _;

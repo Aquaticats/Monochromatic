@@ -21,8 +21,9 @@ use super::{
 use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
-use crate::worktree_clone_unmount::staging_claim::{
-    StagingClaim,
+use crate::worktree_clone_unmount::staging_claim::StagingClaim;
+use crate::worktree_clone_unmount::staging_claim_file::{
+    read_claim,
     write_claim,
 };
 use crate::worktree_clone_unmount::staging_folder_name::{
@@ -176,13 +177,11 @@ fn a_folder_whose_identity_moved_is_kept() {
     let fixture = fixture("cleanup-identity");
     let claims: std::fs::File =
         std::fs::File::open(fixture.claims_path.as_path()).expect("the claim folder opens again");
-    let mut claim: StagingClaim =
-        crate::worktree_clone_unmount::staging_claim::read_claim(&claims, guid())
-            .expect("the claim is read")
-            .expect("the claim is there");
+    let mut claim: StagingClaim = read_claim(&claims, guid())
+        .expect("the claim is read")
+        .expect("the claim is there");
     claim.identity.inode += 1;
-    crate::worktree_clone_unmount::staging_claim::write_claim(&claims, &claim)
-        .expect("the moved claim is written");
+    write_claim(&claims, &claim).expect("the moved claim is written");
     let no_mounts = || return Vec::new();
     let outcome: CleanupOutcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
     assert!(
