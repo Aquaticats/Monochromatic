@@ -44,6 +44,7 @@ import {
 } from '../dist/final/node/index.mjs';
 import {
   ALREADY_PROCESSING_TEXT,
+  assistantReply,
   CORE_ALREADY_PROCESSING_TEXT,
   compactionStart,
   failedCompaction,
@@ -405,6 +406,51 @@ async function startRunThatSettled(now?: () => number,): Promise<RunUnderTest> {
     declineDialog: refuseDialog,
   },);
   return run;
+}
+
+/**
+ Starts a run whose Pi answered with a text and then settled, which is the state a run whose answer is the question ends from.
+
+ @param text - what the answer said
+
+ @returns the run, and the folder that goes with it
+
+ @example
+ ```ts
+ await using run = await startRunThatAnswered('the report',);
+ ```
+ */
+async function startRunThatAnswered(text: string,): Promise<RunUnderTest> {
+  const run = await startRunAtWork();
+  observeAnAnswer({
+    record: run.record,
+    text,
+  },);
+  return run;
+}
+
+/**
+ Observes one assistant message that said the text, and the settle after it, which is what an agent's turn ends with.
+
+ @param record - the run's record
+
+ @param text - what the message said
+ */
+function observeAnAnswer({
+  record,
+  text,
+}: {
+  readonly record: RecordOfPiRun;
+  readonly text: string
+},): void {
+  record.observe({
+    event: assistantReply(text,),
+    declineDialog: refuseDialog,
+  },);
+  record.observe({
+    event: { type: 'agent_settled', },
+    declineDialog: refuseDialog,
+  },);
 }
 
 /**
