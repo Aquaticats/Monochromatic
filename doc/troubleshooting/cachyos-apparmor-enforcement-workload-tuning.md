@@ -4719,3 +4719,72 @@ Unapproved and non-final.
   and DNS (`resolvectl query example.com` in 13.0 ms),
   and `/var/log/audit/audit.log` held 0 `profile="iwd"` denials.
 - A cold boot with `iwd (enforce)` has not been watched yet.
+
+## Media profiles read `/mnt/encrypted/low` and `ffmpegthumbnailer` writes Dolphin thumbnails (2026-12-09T13:20:52-05:00)
+
+Applied after the owner approved both recommended AppArmor changes on 2026-12-09.
+Unapproved and non-final.
+The full diagnosis and upstream audit are in
+[`apparmor-d-denies-videos-under-mnt-encrypted-low-and-dolphin-thumbnails.md`](apparmor-d-denies-videos-under-mnt-encrypted-low-and-dolphin-thumbnails.md).
+
+### What was denied
+
+Opening videos under `/mnt/encrypted/low` failed across enforcing media profiles (`mpv`, 6 `open` denials; `vlc`, 72
+`open` denials; reproduction `ffprobe` on `/mnt/encrypted/low/Rick/rickroll_av1_under1M.webm`, 1 `open` denial).
+`@{MOUNTS}` already includes `/mnt/*/`,
+but media profiles and `abstractions/user-read-strict` allow only named XDG subdirectories such as `Videos`,
+not `/mnt/encrypted/low`.
+
+Separately,
+while Dolphin browsed `/mnt/encrypted/low/Rick/`,
+`ffmpegthumbnailer` (enforce) was denied writing `/tmp/dolphin-<6>/<6>.png` (`open`, `wc`, 6 denials) and receiving
+`SIGKILL` from `dolphin` (1 denial).
+
+### What was applied
+
+```text
+# /etc/apparmor.d/tunables/xdg-user-dirs.d/apparmor.d.d/local (appended)
+@{user_videos_dirs}+=/mnt/encrypted/low
+```
+
+```text
+# /etc/apparmor.d/local/ffmpegthumbnailer (new; the file did not exist)
+owner @{tmp}/dolphin-@{rand6}/@{rand6}.{jpg,png} rw,
+signal (receive) set=(term, kill) peer=dolphin,
+```
+
+All 27 loaded profiles referencing `@{user_videos_dirs}` (directly or through `abstractions/user-read-strict`,
+`abstractions/user-write-strict`,
+or `abstractions/app/chromium`) plus `/etc/apparmor.d/ffmpegthumbnailer` were reloaded with
+`sudo --non-interactive apparmor_parser --replace --skip-read-cache`,
+rewriting their early-policy caches under `/etc/apparmor/earlypolicy/201bfc12.0/`.
+
+### Proof
+
+At 2026-12-09T13:21 to 13:23-05:00,
+with every enforcing profile still in `enforce` mode and zero unintended AppArmor denials in
+`/var/log/audit/audit.log`:
+
+- `ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm`
+  exited 0 (`duration=213.000000`, `size=1041873`).
+- `mpv --no-config --vo=null --ao=null --frames=1 --msg-level=all=error /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm`
+  exited 0.
+- `vlc --intf dummy --vout dummy --aout dummy --run-time=1 --play-and-exit /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm`
+  held open fd `20 -> /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm` under `vlc (enforce)` with zero denials.
+- `ffmpeg -v error -i /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm -t 0.1 -f null -` exited 0.
+- `ffmpegthumbnailer -i /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm -o /tmp/dolphin-AbCdEf/GhIjKl.png` exited 0
+  and produced a 12,103-byte PNG (`128 x 72`).
+- Negative controls stayed denied:
+  `ffprobe -v error /mnt/encrypted/Archive.sqfs` exited 1 (`Permission denied`, `open` AVC) and
+  `ffmpegthumbnailer` to `/home/user/temp/agent/thumb-neg-control-2026-12-09.png` exited 255 (`mknod` AVC).
+
+### What it leaves
+
+Media profiles and `user-read-strict` apps can access `/mnt/encrypted/low` while `/mnt/encrypted/Backup`,
+`/mnt/encrypted/repository`,
+`/mnt/encrypted/pcloud`,
+and `/mnt/encrypted/Archive.sqfs` stay denied to them.
+Not yet exercised:
+live Dolphin cancellation firing `signal (receive) set=(term, kill) peer=dolphin`,
+browser playback in `firefox` or `helium`,
+and a cold boot loading the rebuilt early-policy cache.
