@@ -166,7 +166,8 @@ because the scan a merge owner runs refuses a branch that adds a path under a re
 It is the only change of a text,
 and a script showed it:
 undoing it on each fixture text gives the text the task printed
-(and, for the first two,
+(and,
+for the first two,
 the run's own `summary.json` text),
 and the third's own `summary.json` text equals one newline and the printed text.
 
