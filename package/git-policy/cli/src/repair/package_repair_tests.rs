@@ -7,10 +7,6 @@
 
 use super::*;
 use crate::landing::work_item_record::work_directory;
-use crate::landing::work_item_state_directories_and_claim_names::{
-    PENDING,
-    state_directory,
-};
 use crate::repair::package_repair_report::{
     Outcome,
     Tool,
@@ -635,11 +631,6 @@ fn the_workers_are_what_the_host_offers() {
         "a host that reports nothing still runs one worker"
     );
 }
-
-/// The pnpm and the toolchain repairs a session no service answers are the add's own,
-/// in the order the report has always named them,
-/// and the record that hand-over wrote is taken back.
-///
 
 /// Make the scene's destination a Git repository,
 /// so the add can name the common directory a record lives in.
