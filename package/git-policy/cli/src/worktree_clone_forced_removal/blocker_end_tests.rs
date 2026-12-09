@@ -10,6 +10,11 @@
 //!  and the pin names the process rather than its number,
 //!  which a child test holds in a PID namespace of its own,
 //!  where another task is created holding a pinned child's ended number.
+use crate::testing::the_statements_of_the_run::{
+    THE_PIN_CONTROL,
+    THE_SIGNAL_CONTROL,
+    the_run_states_this_control_ran_elsewhere,
+};
 
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::member_signalled_through_its_pidfd::{
@@ -23,11 +28,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     PAUSE_BEFORE_ANOTHER_TRY,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::{
-    THE_PIN_CONTROL,
-    THE_SIGNAL_CONTROL,
-    the_run_states_this_control_ran_elsewhere,
-};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::blocker_end::*;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
