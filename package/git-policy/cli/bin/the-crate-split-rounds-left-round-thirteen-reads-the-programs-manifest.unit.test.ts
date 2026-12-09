@@ -640,10 +640,12 @@ pub fn memory() -> ${crate}::System {
 }
 
 /**
- The program file's text with one crate written in a comment alone, which is no use of that crate.
+ One file's text with one crate written in a comment alone, which is no use of that crate.
 
  A comment names nothing: the reader of a manifest ignores one for that reason, and the readers of a Rust file that ask
  which crate it writes read the file's code with its comments and its literals blanked.
+
+ @param file - the file's own text, which the comment is written after
 
  @param written - the crate path the comment spells, as a file writes it, `sysinfo::` or a library's own path
 
@@ -651,13 +653,14 @@ pub fn memory() -> ${crate}::System {
 
  @example
  ```ts
- const text = programFileNamingInAComment({ written: 'sysinfo::' });
+ const text = fileNamingInAComment({ file: PROGRAM_FILE, written: 'sysinfo::' });
  ```
  */
-function programFileNamingInAComment({ written, }: {
+function fileNamingInAComment({ file, written, }: {
+  readonly file: string;
   readonly written: string;
 },): string {
-  return `${PROGRAM_FILE}
+  return `${file}
 // The reader of this module used to ask ${written}System for the memory of the machine, and it is gone now.
 `;
 }
@@ -927,7 +930,10 @@ await describe({
             await writeFixtureFile({
               root,
               path: PROGRAM_FILE_PATH,
-              text: programFileNamingInAComment({ written: 'sysinfo::', },),
+              text: fileNamingInAComment({
+                file: PROGRAM_FILE,
+                written: 'sysinfo::',
+              },),
             },);
             await writeFixtureFile({
               root,
@@ -963,7 +969,8 @@ await describe({
             await writeFixtureFile({
               root,
               path: PROGRAM_FILE_PATH,
-              text: programFileNamingInAComment({
+              text: fileNamingInAComment({
+                file: PROGRAM_FILE,
                 written: cratePathOfLibrary({ library: NAMED_LIBRARY, },),
               },),
             },);
@@ -972,6 +979,78 @@ await describe({
         expect(answered.thirteen.done,).toBe(true,);
         expect(answered.thirteen.reason,).toContain('holds a line for every library one of the',);
         expect(answered.thirteen.reason,).not.toContain(`holds no line for monochromatic-${NAMED_LIBRARY}`,);
+      },
+    },),
+
+    it({
+      name: 'round 13 reads done when a lifted library\'s file names a crate only in a comment, and no line is named as '
+        + 'one the library took',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-comment-taker-', },);
+        /**
+         Both lines of a tree whose only mention of `sysinfo` on the library's side stands in a comment of the library's
+         own file, while no file of the program names the crate and the manifest holds the line.
+
+         This is the control of the mirror the first two controls leave open: the search that decides which crates a
+         lifted library took reads the file's code too, so a comment of a library's file names no crate the library took.
+         */
+        const answered = await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          plant: async function plant(root) {
+            await writeFixtureFile({
+              root,
+              path: `package/${NAMED_LIBRARY}/core-rust/src/lib.rs`,
+              text: fileNamingInAComment({
+                file: LIBRARY_FILE,
+                written: 'sysinfo::',
+              },),
+            },);
+          },
+        },),);
+        expect(answered.thirteen.done,).toBe(true,);
+        expect(answered.thirteen.reason,).toContain('holds a line for every library one of the',);
+        expect(answered.thirteen.reason,).not.toContain('sysinfo',);
+      },
+    },),
+
+    it({
+      name: 'round 13 does not read done when a program file names a lifted library\'s crate only in a comment, and the '
+        + 'line names the library as one no file of the program names',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-comment-library-line-', },);
+        /**
+         Both lines of a tree whose manifest holds the library's own line while the only mention of its crate stands in a
+         comment of the program's file.
+
+         This is the control of the first branch of the search that reads a manifest line for a library a file of the
+         program names: a comment names no crate, so the line is one no file of the program names.
+         */
+        const answered = await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          manifest: programManifest({ lines: [dependencyLineOf({ library: NAMED_LIBRARY, },)], },),
+          plant: async function plant(root) {
+            await writeFixtureFile({
+              root,
+              path: PROGRAM_FILE_PATH,
+              text: fileNamingInAComment({
+                file: PROGRAM_FILE,
+                written: cratePathOfLibrary({ library: NAMED_LIBRARY, },),
+              },),
+            },);
+          },
+        },),);
+        expect(answered.thirteen.done,).toBe(false,);
+        expect(answered.thirteen.reason,).toContain(
+          `${PROGRAM_MANIFEST_PATH} still names monochromatic-${NAMED_LIBRARY}, which no file of the program names`,
+        );
       },
     },),
 
