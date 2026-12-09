@@ -5758,12 +5758,11 @@ read from `/proc/<pid>/fd` of the shell itself:
 `0 -> /dev/null`,
 `1 -> socket:[...]`,
 `2 -> socket:[...]`.
-Node gives the standard streams different types here.
-A probe of a child started with three pipes read these three entries:
-`0 -> socket:[...]`,
-`1 -> pipe:[...]`,
-`2 -> socket:[...]`.
-That is why a stream of a call can show up as a socket in `/proc`.
+A command's standard output and standard error show up as sockets in `/proc`,
+because Node hands a child a socket for each stream it pipes:
+a child started with three pipes reads as three sockets there.
+A pipe at a program's standard output is the command's own doing,
+such as a command substitution.
 `src/a-shell-command-a-tool-starts-finds-its-input-at-its-end.unit.test.ts` reads the first entry,
 from a command that reads its own descriptor,
 for Pi's own tool and for the stand-in Pi this package's tests start.
@@ -5787,9 +5786,25 @@ and `src/stand-in-pi-runs-a-shell-command-plays-fixture.ts` gives its shell the 
 Until 2026-12-08 it ran the command with an awaited `execFile`,
 whose standard input is a pipe that nothing writes to and nothing closes:
 a test that played a command reading that input never ended,
-and the shape a real call met on 2026-12-08 stayed invisible to every test here.
+so the stand-in showed a state Pi's own tool never makes.
 
-What no input of the shell mends is a command that opens an unending input of its own,
+What the null device does not mend is a program that reads its standard error once its input has ended.
+That is what held one tool call for 7 hours and 36 minutes on 2026-12-08:
+the shell ran an editor,
+the editor read the null device to its end,
+put its standard error in the place of its standard input,
+and waited on a socket that nothing writes to.
+Vim does this by design
+(`fill_input_buf` in its `src/ui.c`,
+whose comment reads `If reading stdin results in an error, continue reading stderr.`).
+Measured through Pi's own tool on 2026-12-08,
+with an editor started by a command:
+its descriptors 0 and 2 were one socket,
+its standard output was a pipe under a command substitution,
+and the call did not end by itself.
+Nothing in this package ends such a call.
+
+Nor does the shell's input mend a command that opens an unending input of its own,
 such as a pipeline whose producer never finishes:
 that call holds its run as long as it runs,
 and nothing in this package ends a call.
