@@ -3439,7 +3439,6 @@ invocation::forwarded_command fn resolve_forwarded_command
 invocation::forwarded_command struct ResolvedCommand
 invocation::forwarding const SIGNAL_EXIT_BASE
 invocation::forwarding const SIGNAL_TO_END_BY
-invocation::forwarding enum ChildOutcome
 invocation::forwarding fn end_as_git_ended
 invocation::forwarding fn exit_code
 invocation::forwarding fn git_command
@@ -5826,6 +5825,7 @@ process::child_awaited_through_a_pidfd fn adopt_with
 process::child_awaited_through_a_pidfd struct OwnedChild
 process::child_awaited_until_it_exits_or_the_service_is_stopped fn begin_an_awaited_child
 process::child_awaited_until_it_exits_or_the_service_is_stopped fn wait_until_exit_or_stop
+process::child_awaited_until_it_exits_the_stop_or_the_ceiling enum ChildOutcome
 process::child_awaited_until_it_exits_the_stop_or_the_ceiling field CeilingStop::below_listed
 process::child_awaited_until_it_exits_the_stop_or_the_ceiling field CeilingStop::below_unended
 process::child_awaited_until_it_exits_the_stop_or_the_ceiling field CeilingStop::stall
