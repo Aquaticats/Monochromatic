@@ -34,44 +34,19 @@ use std::path::PathBuf;
 pub const RELINK_REFERENCE: &str = "refs/monochromatic/relink";
 
 /// What:
-///  One tool whose copied state the service relinks in the worktree.
+///  `RelinkTool` is one tool whose copied state is relinked,
+///  which the library the split gives the repair owns and this record carries by name.
 /// Why:
-///   The record says which tools the worktree needs,
-/// so a worktree with only a pnpm layout pays for no toolchain run,
-/// and the name is what a record carries,
-/// so a record another release wrote cannot ask for a tool this one does not know.
+///  The record asks for the tools the worktree needs,
+///  and which tools those are,
+///  and how each is run here,
+///  is the repair's own work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RelinkTool = 'pnpm' | 'toolchain';
+/// import { RelinkTool } from './package_repair_relink_here';
 /// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum RelinkTool {
-    /// pnpm relinks the copied `node_modules` for the new depth.
-    Pnpm,
-    /// mpm-shadow rebuilds the toolchain links and launchers for the new checkout.
-    Toolchain,
-}
-
-impl RelinkTool {
-    /// The name a record carries for this tool.
-    pub fn name(self) -> &'static str {
-        return match self {
-            RelinkTool::Pnpm => "pnpm",
-            RelinkTool::Toolchain => "toolchain",
-        };
-    }
-
-    /// The tool a name spells,
-    /// or nothing for a name this release does not know.
-    pub fn from_name(name: &str) -> Option<RelinkTool> {
-        return match name {
-            "pnpm" => Some(RelinkTool::Pnpm),
-            "toolchain" => Some(RelinkTool::Toolchain),
-            _ => None,
-        };
-    }
-}
+use crate::repair::package_repair_relink_here::RelinkTool;
 
 /// What:
 ///  The search path a record carries.

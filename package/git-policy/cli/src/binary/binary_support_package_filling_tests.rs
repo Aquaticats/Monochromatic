@@ -138,7 +138,7 @@ fn run_cargo(
         .env("HOME", fixture.root.join("home"));
     if let Some(staging) = build_directory {
         command.env(
-            git_policy_cli::repair::package_repair_prewarm::BUILD_DIRECTORY_VARIABLE,
+            git_policy_cli::repair::package_repair_prewarm_job_names::BUILD_DIRECTORY_VARIABLE,
             staging,
         );
     }
@@ -212,7 +212,7 @@ fn a_fillings_clean_ends_with_the_signal_and_every_other_run_reaches_the_real_pr
     // The filling's clean is the one that ends by the signal, which is the ending the runner words `stopped by signal 9`.
     let staging: PathBuf = fixture.root.join("deeper/stale").join(format!(
         "target{}",
-        git_policy_cli::repair::package_repair_prewarm::STAGING_SUFFIX
+        git_policy_cli::repair::package_repair_prewarm_job_names::STAGING_SUFFIX
     ));
     let killed: std::process::Output = run_cargo(
         &fixture,
