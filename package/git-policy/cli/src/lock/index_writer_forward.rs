@@ -17,7 +17,7 @@
 //! A command that needs neither replaces the process with Git.
 //!  The two records it hands around,
 //!  what a coordinated forward carries and how it ended,
-//!  stand in `index_writer_forward_run_types.rs`,
+//!  stand in `foundation/a_finished_command.rs`,
 //!  which this file and the files that read what a command left all use.
 //!
 //! In TS you'd write (pseudocode):
