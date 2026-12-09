@@ -1,5 +1,6 @@
 //! What:
-//!  The facts the runs of this folder share, and the one start they all report:
+//!  The facts the runs of this folder share,
+//!  and the one start they all report:
 //!  the words a stopped step is named with,
 //!  the repository directories every query of this route reads,
 //!  and the plain start of real Git that reports how the run ended.
