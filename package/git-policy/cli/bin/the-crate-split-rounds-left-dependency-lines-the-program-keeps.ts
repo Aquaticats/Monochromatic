@@ -39,8 +39,8 @@
  */
 import { join, } from 'node:path';
 
-import { isTheProgram, } from './the-crate-split-rounds-left-library-uses.ts';
 import { textOutsideItsCommentsAndLiterals, } from './the-crate-split-rounds-left-code-scans.ts';
+import { isTheProgram, } from './the-crate-split-rounds-left-library-uses.ts';
 import {
   linesOf,
   nameInTree,
