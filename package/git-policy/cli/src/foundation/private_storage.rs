@@ -161,9 +161,7 @@ pub(crate) fn staging_beside(path: &Path) -> std::io::Result<tempfile::NamedTemp
             format!("{} names no file", path.display()),
         ));
     };
-    let mut prefix: OsString = OsString::from(".");
-    prefix.push(name);
-    prefix.push(".");
+    let prefix: OsString = staging_prefix(name);
     // A bare file name has an empty parent; the staging file then goes in the current directory like the record.
     let directory: &Path = match path.parent() {
         Some(parent) if !parent.as_os_str().is_empty() => parent,
@@ -173,8 +171,67 @@ pub(crate) fn staging_beside(path: &Path) -> std::io::Result<tempfile::NamedTemp
     //  it when dropped; the crate's own file-making call wraps the system error with the staging path, which hides the error code.
     return tempfile::Builder::new()
         .prefix(prefix.as_os_str())
-        .suffix(".partial")
+        .suffix(STAGING_SUFFIX)
         .make_in(directory, open_exclusively);
+}
+
+/// The dot a staging file's name starts with,
+/// which stands before the record's own name.
+const STAGING_LEADING_DOT: &str = ".";
+
+/// The dot that separates the record's own name from the random text `tempfile` fills in.
+const STAGING_RANDOM_SEPARATOR: &str = ".";
+
+/// The suffix every staging file's name ends with.
+const STAGING_SUFFIX: &str = ".partial";
+
+/// What:
+///  The start of the name `staging_beside` gives a record's staging file,
+///  before `tempfile` adds its random text and the suffix.
+/// Why:
+///   The maker and the reader of a staging name build it from one function,
+///  so a record's own name cannot be read as one part here and another there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stagingPrefix = (name) => LEADING_DOT + name + RANDOM_SEPARATOR;
+/// ```
+fn staging_prefix(name: &std::ffi::OsStr) -> OsString {
+    let mut prefix: OsString = OsString::from(STAGING_LEADING_DOT);
+    prefix.push(name);
+    prefix.push(STAGING_RANDOM_SEPARATOR);
+    return prefix;
+}
+
+/// What:
+///  Whether one name is the staging name `staging_beside` makes for some record of the folder that holds it.
+/// Why:
+///   A staging file is not a record:
+///  a look that lists a folder while another command fills one must leave it where it stands,
+///  and a remover must not take it from the command that publishes it.
+///  The dot, the record's own name, the separator and the suffix are the parts `staging_beside` builds from,
+///  so this test and the maker cannot drift apart;
+///  only the random text between the separator and the suffix is `tempfile`'s,
+///  so this asks that it is not empty rather than typing its width or its alphabet.
+///  The limit that leaves:
+///  a name made with no random text at all is read as a record again,
+///  and `staging_beside` is the only maker of a staging name here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isStagingName = (name) => name.startsWith(LEADING_DOT) && name.endsWith(SUFFIX) && name.slice(1, -SUFFIX.length).includes(RANDOM_SEPARATOR);
+/// ```
+pub(crate) fn is_a_staging_name(name: &str) -> bool {
+    let Some(body) = name.strip_prefix(STAGING_LEADING_DOT) else {
+        return false;
+    };
+    let Some(stem) = body.strip_suffix(STAGING_SUFFIX) else {
+        return false;
+    };
+    let Some((record, random)) = stem.rsplit_once(STAGING_RANDOM_SEPARATOR) else {
+        return false;
+    };
+    return !record.is_empty() && !random.is_empty();
 }
 
 /// What:

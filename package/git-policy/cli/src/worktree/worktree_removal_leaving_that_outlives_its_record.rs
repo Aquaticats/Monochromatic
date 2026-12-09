@@ -44,10 +44,8 @@
 use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::diagnostic_log::{
-    debug,
-    warn,
-};
+use crate::foundation::diagnostic_log::warn;
+use crate::foundation::private_storage::is_a_staging_name;
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::requeue_after_giving_up;
 use crate::landing::work_item_record::WorkItem;
@@ -271,6 +269,11 @@ pub fn forget_the_leaving(
     common_dir: &Path,
     id: &str,
 ) {
+    // A staging file is the command writing a record's own, which publishes it over the record's name or
+    //  removes it when that write failed. A remover that took it would publish nothing and lose the write.
+    if is_a_staging_name(id) {
+        return;
+    }
     let path: PathBuf = record_path(common_dir, id);
     match std::fs::remove_file(path.as_path()) {
         Ok(()) => {}
@@ -310,10 +313,13 @@ pub(crate) fn leaving_records(common_dir: &Path) -> Vec<(String, PathBuf)> {
     };
     let mut found: Vec<(String, PathBuf)> = Vec::new();
     for entry in listing.flatten() {
-        found.push((
-            entry.file_name().to_string_lossy().into_owned(),
-            entry.path(),
-        ));
+        let name: String = entry.file_name().to_string_lossy().into_owned();
+        // A record is staged beside its own name and published over it, so a look that runs while another command
+        //  writes one meets that staging file. It is no record: the writer publishes it or removes it.
+        if is_a_staging_name(name.as_str()) {
+            continue;
+        }
+        found.push((name, entry.path()));
     }
     return found;
 }
@@ -467,6 +473,9 @@ pub fn queue_the_delete_again(
 ///  (`worktree_removal_leavings_a_command_queues_again.rs`).
 ///   A count that cannot be written costs one more attempt and nothing else,
 ///  which is why the queueing stands whether this write does.
+///   A failed write of a record is said where a run keeps it, at the warning channel,
+///  as the crate says every other record it could not write: at the debug channel nothing a person
+///  or a later run keeps would name the attempt that went uncounted.
 ///  Only the command that created the queue record counts its queueing,
 ///  so two commands at once no longer spend one attempt twice over (issue 6428's finding 15).
 ///  The limit this leaves is one sentence:
@@ -486,7 +495,7 @@ fn note_the_attempt(
     if let Err(reason) =
         write_the_leaving(common_dir, &leaving.item, leaving.owner.as_deref(), tries)
     {
-        debug(
+        warn(
             TAG,
             format!(
                 "{reason}; the delete of {} is queued, and the count of its attempts is not",
