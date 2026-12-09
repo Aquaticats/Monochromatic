@@ -20,7 +20,7 @@
 //! and the binary target includes this file by path
 //!  (`src/binary/binary_tests.rs`),
 //! the way it includes
-//! `testing/test_alive.rs`.
+//! `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/test_alive.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

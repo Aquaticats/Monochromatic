@@ -30,7 +30,7 @@
 //! ```
 
 use super::support::bounded_for;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,
     remove,
@@ -45,7 +45,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 /// The crate's command wait that keeps a ceiling.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
@@ -1407,8 +1407,8 @@ fn finished_within(
             // ```
             return Output {
                 status,
-                stdout: super::child_test_process::what_the_pipe_holds(child.stdout.take()),
-                stderr: super::child_test_process::what_the_pipe_holds(child.stderr.take()),
+                stdout: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(child.stdout.take()),
+                stderr: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(child.stderr.take()),
             };
         }
         // What: the bound is spent, so the child is ended and the control fails with what it said.
@@ -1420,7 +1420,7 @@ fn finished_within(
         // ```
         if began.elapsed() >= bound {
             let _killed: std::io::Result<()> = child.kill();
-            let said: Vec<u8> = super::child_test_process::what_the_pipe_holds(child.stderr.take());
+            let said: Vec<u8> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(child.stderr.take());
             panic!(
                 "the wrapper did not end within {bound:?} and was killed; it said: {}",
                 String::from_utf8_lossy(said.as_slice())

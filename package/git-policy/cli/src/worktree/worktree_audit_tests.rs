@@ -29,9 +29,9 @@ use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `mkfifo` this file starts.
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
@@ -350,7 +350,7 @@ fn a_git_whose_status_is_late(
         "#!/bin/sh\nfor word in \"$@\"; do\n  if [ \"$word\" = status ]; then sleep {seconds}; fi\ndone\nexec {} \"$@\"\n",
         crate::testing::test_support::REAL_GIT
     );
-    crate::testing::test_support::fixture_executable::executable(shim.as_path(), script.as_bytes());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(shim.as_path(), script.as_bytes());
     return GitContext {
         real_git: shim,
         // The in-process readers are off, so the read this control times is the Git process the person waits on.
@@ -497,7 +497,7 @@ fn a_git_whose_status_ignores_the_request_to_end(root: &Path) -> GitContext {
         "#!/bin/sh\nfor word in \"$@\"; do\n  if [ \"$word\" = status ]; then\n    sh -c 'trap \"\" TERM; exec sleep 60' &\n    sleep 60\n  fi\ndone\nexec {} \"$@\"\n",
         crate::testing::test_support::REAL_GIT
     );
-    crate::testing::test_support::fixture_executable::executable(shim.as_path(), script.as_bytes());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(shim.as_path(), script.as_bytes());
     return GitContext {
         real_git: shim,
         // The in-process readers are off, so the read this control times is the Git process the person waits on.
