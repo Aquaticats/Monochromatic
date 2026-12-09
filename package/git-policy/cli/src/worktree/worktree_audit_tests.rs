@@ -30,8 +30,8 @@ use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `mkfifo` this file starts.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
