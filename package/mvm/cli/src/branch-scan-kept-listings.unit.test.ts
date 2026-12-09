@@ -1513,14 +1513,16 @@ await describe({
           }
         }
         /**
-         A label and one of the words main knows and no printer writes, followed by a
-         sentence and by nothing a printer's row carries: the line this rule lets
-         through when it holds no size clause and no place clause at all.
+         A label and one of the words main knows and no printer writes, behind one
+         space and followed by a sentence: the line this rule lets through when it
+         holds no size clause and no place clause at all. The label is unpadded here,
+         because the printer's own padding would stand as the two spaces a lowercase
+         word needs to be read as a region.
          */
         const statesNoPrinterWrites: string[] = [];
         for (const state of MAIN_ONLY_STATE_WORDS) {
           for (const words of ['in the plan', 'in the root of the tree', 'and it stopped',]) {
-            statesNoPrinterWrites.push(`${'zz-ov-01'.padEnd(24,)} ${state} ${words}`,);
+            statesNoPrinterWrites.push(`zz-ov-01 ${state} ${words}`,);
           }
         }
         /**

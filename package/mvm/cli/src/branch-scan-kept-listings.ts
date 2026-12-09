@@ -23,11 +23,12 @@
  Two nets refuse a line. The first reads the printer's own shape, clause by clause,
  and it is the one the round's controls ask about every row, cut and join. The
  second reads the matcher this package carried before this round
- (`./branch-scan-kept-listings-on-main.ts`) behind two guards, so that no line that
- matcher refused can pass: a shape found one at a time cannot leave the next one
- open. The guards are the only two reasons such a line is let through, and both are
- the round's named exceptions: a state word no printer writes, and prose after the
- state in place of a size or a place a printer writes.
+ (`./branch-scan-kept-listings-on-main.ts`) and refuses a line that carries a
+ printer's size clause or a printer's place clause anywhere after its label, behind
+ any whitespace and whatever words stand between: a shape found one at a time cannot
+ leave the next one open. A line that matcher refused passes here only when it
+ carries neither clause, which is prose, a row with no clause, and a size a person
+ typed in words.
 
  @module
  */
@@ -826,120 +827,152 @@ function isASizeClauseBeginning(text: string,): boolean {
 }
 
 /**
- Whether a printer's clause begins at one offset of a text: a parenthesis and a
- size, or the word `in` and its space.
+ Whether a printer's size clause stands anywhere in a text: a parenthesis behind
+ whitespace, then a number, then ` vCPUs` or ` GiB`.
 
- The size must hold its unit, because a parenthesis alone is no clause a person
- would write; the place need hold only the printer's own `in `, because a row cut
- short right after it is still the printer's row.
+ The whitespace before the parenthesis may be one space, two or a tab: a listing that
+ went through an echo, `tr -s` or a copy out of a rendered page keeps the clause and
+ writes the printer's two spaces as one. The unit must be there, because a lone
+ parenthesis is no clause a person would write.
 
- @param text - the text the clause is read at
+ @param text - what stands after a label, as the line wrote it
 
- @param at - offset the clause's first character stands at
-
- @returns whether a size or a place clause begins there
-
- @example
- ```ts
- aPrinterClauseBegins({ at: 0, text: '(2 vCPUs, 8 GiB)' }); // true
- aPrinterClauseBegins({ at: 0, text: 'in BHS5' });           // true
- aPrinterClauseBegins({ at: 0, text: 'in ' });               // true
- ```
- */
-function aPrinterClauseBegins({
-  at,
-  text,
-}: {
-  readonly at: number;
-  readonly text: string;
-},): boolean {
-  /**
-   The text from the clause's first character.
-   */
-  const rest = text.slice(at,);
-  if (rest.startsWith('(',)) return isASizeClauseBeginning(rest.slice(1,),);
-  // The place clause's beginning is the printer's own word and its space: a row cut
-  // short right after it, or right before the region's first character, holds it.
-  return rest.startsWith(`${PLACE_WORD} `,);
-}
-
-/**
- Whether a text holds a printer's clause behind the printer's own separator, which
- is two spaces.
-
- This is the second net's second guard. A printer writes `  (2 vCPUs, 8 GiB)` and
- `  in BHS5`, and a row a person shortened keeps both spaces before the clause it
- cut; a sentence writes its ` in ` behind one space, so prose is left to the first
- net, which refuses none of it.
-
- @param text - what stands after the state word, as the line wrote it
-
- @returns whether a size or a place clause begins behind two spaces somewhere after
- the state
+ @returns whether a printer's size clause stands somewhere in the text
 
  @example
  ```ts
- holdsAPrinterClauseBehindItsSeparator('  (2 vCPUs, 8 G...'); // true
- holdsAPrinterClauseBehindItsSeparator(' in the plan');       // false
+ holdsAPrinterSizeClause(' active (2 vCPUs, 8 GiB)');   // true
+ holdsAPrinterSizeClause(' active zz-02 no state (8 GiB)'); // true
+ holdsAPrinterSizeClause(' and it took 2 vCPUs, 8 GiB'); // false, no parenthesis
  ```
  */
-function holdsAPrinterClauseBehindItsSeparator(text: string,): boolean {
+function holdsAPrinterSizeClause(text: string,): boolean {
   /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
      function's root is what `no-function-root-let` refuses. */
   return (function scan(): boolean {
     /**
-     Offset of the next two spaces, and -1 once none follows.
+     Offset of the next parenthesis, and -1 once none follows.
      */
-    let at = text.indexOf(CLAUSE_SEPARATOR,);
+    let at = text.indexOf('(',);
     while (at !== (-1)) {
-      if (aPrinterClauseBegins({
-        at: at + CLAUSE_SEPARATOR.length,
-        text,
-      },)) return true;
-      at = text.indexOf(
-        CLAUSE_SEPARATOR,
-        at + 1,
-      );
+      /**
+       Whether the space before it is the separation a line writes before a clause.
+       */
+      const behindWhitespace = (at > 0) && isAWhitespaceCharacter(text.charAt(at - 1,),);
+      if (behindWhitespace && isASizeClauseBeginning(text.slice(at + 1,),)) return true;
+      at = text.indexOf('(', at + 1,);
     }
     return false;
   })();
 }
 
 /**
- Whether the matcher this package carried before this round refused the line, behind
- the two guards that keep the round's named exceptions and nothing else.
+ Whether a printer's place clause stands at one offset of a text: the word `in`, a
+ space, and a region's name behind whitespace.
 
- The guards are the round's two named kinds. A line whose state word is none a
- printer writes is let through, because no listing names it: `main`'s matcher knew
- `in`, `dying`, `queued` and `shut`, and no printer writes one of those alone. A line
- whose text after the state holds no printer clause behind the printer's separator
- is prose, and prose that uses a state word as English is what this round exists to
- leave alone.
+ A name that has a mark of a region's own, an uppercase letter, a digit or a hyphen,
+ is a region's name behind any whitespace, so a collapsed `in BHS5` is one clause. A
+ name that has none, letters only, is also a region's name when the printer's own two
+ spaces stand before the word, which is what keeps a sentence's single-space
+ ` in the` prose; and a row cut short, whose name is empty or ends at a hyphen, is one
+ there too.
 
- @param line - one line of the branch's text
+ @param text - the text the clause is read at
 
- @returns whether the matcher on `main` refused the line and neither guard lets it by
+ @param at - offset the word `in` stands at
+
+ @returns whether a printer's place clause stands there
 
  @example
  ```ts
- refusesTheRuleOnMain('yd-01 active  (2 vCPUs, 8 G...');  // true
- refusesTheRuleOnMain('re-export in the root of it');     // false, no printer state
+ aPlaceClauseAt({ at: 0, text: 'in BHS5 ' });        // true
+ aPlaceClauseAt({ at: 0, text: ' in the root' });    // false, one space and no mark
+ aPlaceClauseAt({ at: 0, text: '  in the root' });   // true, the printer's two spaces
+ ```
+ */
+function aPlaceClauseAt({
+  at,
+  text,
+}: {
+  readonly at: number;
+  readonly text: string;
+},): boolean {
+  if ((at === 0) || (!isAWhitespaceCharacter(text.charAt(at - 1,),))) return false;
+  if (!text.startsWith(`${PLACE_WORD} `, at,)) return false;
+  /**
+   Offset the region's name stands at.
+   */
+  const nameStart = at + PLACE_WORD.length + 1;
+  if (placeWordLengthAtStartOf(text.slice(nameStart,),) > 0) return true;
+  return text.slice(Math.max(at - 2, 0,), at,) === CLAUSE_SEPARATOR;
+}
+
+/**
+ Whether a printer's place clause stands anywhere in a text.
+
+ @param text - what stands after a label, as the line wrote it
+
+ @returns whether a printer's place clause stands somewhere in the text
+
+ @example
+ ```ts
+ holdsAPrinterPlaceClause(' active  in BHS5'); // true
+ holdsAPrinterPlaceClause(' active in the plan'); // false
+ ```
+ */
+function holdsAPrinterPlaceClause(text: string,): boolean {
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function scan(): boolean {
+    /**
+     The text a place clause opens with.
+     */
+    const marker = `${PLACE_WORD} `;
+    /**
+     Offset of the next marker, and -1 once none follows.
+     */
+    let at = text.indexOf(marker,);
+    while (at !== (-1)) {
+      if (aPlaceClauseAt({
+        at,
+        text,
+      },)) return true;
+      at = text.indexOf(marker, at + 1,);
+    }
+    return false;
+  })();
+}
+
+/**
+ Whether the matcher this package carried before this round refused the line, and the
+ line holds a printer's size clause or a printer's place clause anywhere after its
+ label.
+
+ Those two clauses are the whole of what a listing's row carries besides its label:
+ so a line the matcher refused passes here only when it carries neither, which is
+ prose, a row with no clause, or a size a person typed in words. Whatever whitespace
+ stands before the clause and whatever words stand between the label and it, the line
+ is refused.
+
+ @param line - one line of the branch's text
+
+ @returns whether the matcher on `main` refused the line and the line carries a
+ printer's size or place clause
+
+ @example
+ ```ts
+ refusesTheRuleOnMain('yd-01 active zz-02 no state (2 vCPUs, 8 GiB)'); // true
+ refusesTheRuleOnMain('yd-01 in the root of the tree');                // false
  ```
  */
 function refusesTheRuleOnMain(line: string,): boolean {
   if (!isAListingLineAsMainReadsIt(line,)) return false;
   /**
-   What stands after the label, which begins with the machine's state.
+   What stands after the label, which is where a listing's state and clauses stand.
    */
-  const afterLabel = line.slice(labelLengthAtStartOf(line,),)
-    .trimStart();
-  /**
-   How many characters the state takes, and 0 when no printer state opens the text,
-   which is the first of the two kinds this rule lets through.
-   */
-  const stateLength = stateLengthAtStartOf(afterLabel,);
-  if (stateLength === 0) return false;
-  return holdsAPrinterClauseBehindItsSeparator(afterLabel.slice(stateLength,),);
+  const afterLabel = line.slice(labelLengthAtStartOf(line,),);
+  return holdsAPrinterSizeClause(afterLabel,)
+    || holdsAPrinterPlaceClause(afterLabel,);
 }
 
 //endregion The second net: the matcher this package carried before this round
