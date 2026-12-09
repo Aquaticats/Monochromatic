@@ -543,7 +543,7 @@ fn namespace_word_elsewhere_is_an_ordinary_argument() {
 fn doctor_lists_traditional_hooks_and_exits_by_what_it_finds() {
     let fixture: Fixture = fixture("management-doctor");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
-    crate::support_fixture_directories::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         repo.join(".git/hooks/pre-commit.sample").as_path(),
         b"#!/bin/sh\n",
     );
@@ -559,12 +559,12 @@ fn doctor_lists_traditional_hooks_and_exits_by_what_it_finds() {
         git_policy_cli::health::doctor_fsmonitor::render_fsmonitor(&[]),
         "only the fsmonitor line and the informational filesystem section may be on standard error"
     );
-    crate::support_fixture_directories::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         repo.join(".git/hooks/commit-msg").as_path(),
         b"#!/bin/sh\n",
     );
     std::fs::create_dir(repo.join("custom")).expect("custom hooks");
-    crate::support_fixture_directories::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         repo.join("custom/pre-commit").as_path(),
         b"#!/bin/sh\n",
     );

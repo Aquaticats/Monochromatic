@@ -111,7 +111,7 @@ fn an_empty_or_damaged_line_decodes_to_no_message() {
 #[test]
 fn a_read_only_failure_is_the_frozen_move_one_only_when_the_move_record_covers_the_repository() {
     let state: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("client-read-only-freeze");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("client-read-only-freeze");
     assert_eq!(
         read_only_failure("/work/repo", None),
         ClientFailure::RepositoryReadOnly(String::from("/work/repo")),
@@ -132,7 +132,7 @@ fn a_read_only_failure_is_the_frozen_move_one_only_when_the_move_record_covers_t
         ClientFailure::RepositoryReadOnly(String::from("/work/other")),
         "a repository the move did not freeze"
     );
-    crate::testing::disposable_test_folders::remove(state.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(state.as_path());
 }
 
 /// What:

@@ -38,13 +38,13 @@ use super::worktree_snapshot::{
     subvolume_repository,
 };
 use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,
     remove,
 };
 use crate::support_fixture_service::Fixture;
-use crate::support_fixture_service::test_alive::while_test_lives;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
 use crate::support_observation::{
     Observed,
     observe,

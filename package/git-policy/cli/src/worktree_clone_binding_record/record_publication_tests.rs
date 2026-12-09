@@ -78,7 +78,7 @@ fn claimed() -> BindingRecord {
 
 /// The home folder of one control.
 fn home(name: &str) -> (PathBuf, PathBuf) {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
     let common: PathBuf = root.join(".git");
     std::fs::create_dir(common.as_path()).expect("the common directory is made");
     let folder: PathBuf =
@@ -99,7 +99,7 @@ fn a_binding_round_trips_through_its_replaced_write() {
     let read: BindingRecord =
         read_binding(folder.as_path(), "add-cache-layer").expect("the binding reads");
     assert_eq!(read, record);
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// A rewritten binding replaces its own bytes,
@@ -125,7 +125,7 @@ fn a_rewritten_binding_replaces_the_record() {
         .filter(|name| return name.ends_with(".partial"))
         .collect();
     assert!(left.is_empty(), "staging names left: {left:?}");
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// The second publication of one inventory refuses,
@@ -162,7 +162,7 @@ fn an_inventory_is_published_once() {
             .expect("the inventory reads"),
         record
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// A record another account could write refuses,
@@ -202,5 +202,5 @@ fn a_widened_record_and_an_oversized_one_refuse() {
         "{}",
         size_refusal.message(path.as_path())
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }

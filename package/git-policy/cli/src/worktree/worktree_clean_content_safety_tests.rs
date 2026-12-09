@@ -15,7 +15,7 @@ use crate::subvolume::subvolume_test_support_fixtures::{
     backdate,
     checkout_with_worktree,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
     remove,
 };
@@ -811,10 +811,10 @@ fn a_content_proof_answers_under_each_variable_a_command_names() {
         // `passed` is the whole assertion: the child proves this worktree's own files under the variable this arm names.
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(THE_VARIABLE_CHILD, std::ffi::OsStr::new(variable))];
-        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "worktree::worktree_clean_content::safety_tests::a_content_proof_answers_under_each_variable_a_command_names",
             environment: environment.as_slice(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         });
     }
 }
