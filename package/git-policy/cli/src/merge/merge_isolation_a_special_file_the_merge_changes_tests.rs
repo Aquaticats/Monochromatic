@@ -15,7 +15,7 @@ use super::*;
 /// ```ts
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

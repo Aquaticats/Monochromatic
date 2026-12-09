@@ -48,12 +48,12 @@ use git_policy_cli::lock::lock_holder_records::{
     record_text,
 };
 /// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// The crate's one way to wait for a child within a ceiling of its own.
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 /// The grace the crate gives a child it has just killed to be reaped,
 /// which is the bound every reap of this file carries.
-use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 use std::os::unix::process::CommandExt as _;
 use std::path::{
     Path,

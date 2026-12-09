@@ -27,7 +27,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     stderr_of,
 };
-use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 use git_policy_cli::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
 use std::ffi::OsStr;
 use std::path::{

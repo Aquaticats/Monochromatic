@@ -204,36 +204,6 @@ fn the_twenty_files_this_round_cleared_are_still_placed_in_a_library() {
             "parallel-work-within-a-budget",
         ),
         (
-            "process/signal_relay_child_published_to_the_handler.rs",
-            "starting-and-watching-programs",
-        ),
-        (
-            "process/step_output_read_whole_through_pipes.rs",
-            "starting-and-watching-programs",
-        ),
-        ("push/child_watch.rs", "starting-and-watching-programs"),
-        (
-            "push/child_watch_clock_marks_and_stopping.rs",
-            "starting-and-watching-programs",
-        ),
-        (
-            "push/child_watch_one_shot_run.rs",
-            "starting-and-watching-programs",
-        ),
-        (
-            "push/child_watch_signalling_only_the_child_that_was_started.rs",
-            "starting-and-watching-programs",
-        ),
-        (
-            "push/child_watch_task_loop_and_notice.rs",
-            "starting-and-watching-programs",
-        ),
-        ("push/start_retry.rs", "starting-and-watching-programs"),
-        (
-            "lock/proc_fd_holder_scan.rs",
-            "starting-and-watching-programs",
-        ),
-        (
             "repair/package_repair.rs",
             "fix-packages-after-copying-a-folder",
         ),

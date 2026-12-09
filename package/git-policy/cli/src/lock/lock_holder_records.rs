@@ -43,13 +43,13 @@ use crate::landing::service_index_identity::{
 /// its birth,
 /// the boot,
 /// the PID namespace and the machine.
-use crate::process::holder_identity_parts_and_the_readers_own_facts::{
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::{
     current_boot_id,
     current_machine_id,
     is_machine_id,
 };
 /// The birth identity the platform reports for a process.
-use crate::process::process_identity::process_birth_identity;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

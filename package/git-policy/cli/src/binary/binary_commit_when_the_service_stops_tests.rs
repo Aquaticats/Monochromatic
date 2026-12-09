@@ -56,7 +56,7 @@ use git_policy_cli::landing::the_names_of_the_index_lock::{
     NOTICE_EVERY,
     NOTICE_VARIABLE as HOLDER_NOTICE_VARIABLE,
 };
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_client_listen_and_ask_to_retire::START_WAIT;
 use git_policy_cli::service::service_instance::socket_for;
 use git_policy_cli::service::service_protocol_encode_service_messages::encode_service;

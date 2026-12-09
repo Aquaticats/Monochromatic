@@ -28,9 +28,9 @@ use crate::lock::push_lock_clearing::run_bounded_push;
 use crate::push::auto_push_single_flight::PushGit;
 use crate::push::one_push_attempt_and_its_failure::PushAttempt;
 use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
-use crate::push::push_progress::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
 use crate::push::push_wait_until_done::WAIT_NOTE_PHRASE;
-use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

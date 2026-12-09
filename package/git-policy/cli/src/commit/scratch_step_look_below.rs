@@ -19,26 +19,26 @@
 
 /// The kernel's name,
 /// state and processor time of one process.
-use crate::process::process_tree::ProcessUse;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::ProcessUse;
 /// One process of a tree.
-use crate::process::process_tree::TreeMember;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::TreeMember;
 /// The processes below a process,
 /// read from `/proc` where the kernel has no child lists.
-use crate::process::process_tree::descendants_of_read;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::descendants_of_read;
 /// What:
 ///   one process's name,
 /// state and processor time,
 /// from one `/proc/<pid>/stat`.
-use crate::process::process_tree::use_of;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::use_of;
 /// What:
 ///   the process numbers below this one,
 /// from the kernel's per-thread child lists.
-use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
 /// What one look at a step answered about the kernel holding it,
 /// the look a caller makes,
 /// and the process the kernel is holding,
 /// which a look names when it finds one.
-use crate::push::child_watch_step_bounds_and_errors::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::{
     ALookAtTheStep,
     TheProgramTheKernelHolds,
     WhatTheLookSays,

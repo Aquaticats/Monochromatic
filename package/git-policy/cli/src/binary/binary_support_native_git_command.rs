@@ -32,7 +32,7 @@ use crate::support_program_names_and_time_bound::{
     NATIVE_GIT_BOUND_SECONDS,
     REAL_GIT,
 };
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::OsStr;
 use std::io::{
     Read,

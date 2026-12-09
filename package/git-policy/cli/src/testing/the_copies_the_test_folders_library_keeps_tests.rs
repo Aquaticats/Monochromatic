@@ -24,8 +24,8 @@
 //! expect(library.parseActivity(line)).toEqual(here.parseActivity(line));
 //! ```
 
-use crate::process::thread_quiet::current_thread_id as this_programs_thread_number;
-use crate::push::push_progress_meter::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::current_thread_id as this_programs_thread_number;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::push_progress_meter::{
     SAMPLE_INTERVAL as THIS_PROGRAMS_INTERVAL,
     is_working as this_program_calls_it_work,
     parse_activity as this_program_reads_a_line,

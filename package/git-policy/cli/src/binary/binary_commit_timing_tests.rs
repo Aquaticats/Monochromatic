@@ -66,7 +66,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use git_policy_cli::commit::commit_timing::TIMING_FILE;
 use git_policy_cli::landing::service_index_prestage::MARKERS_MADE_AHEAD;
 /// A command run to its end under a ceiling of its own.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_client_listen_and_ask_to_retire::START_WAIT;
 use git_policy_cli::service::service_client_listen_and_ask_to_retire::ask_to_retire;
 use git_policy_cli::service::service_instance::socket_for;
@@ -1702,7 +1702,7 @@ fn attributes_the_wait_for_a_foreign_index_holder(
     // const status = waitWithin(holder, PATIENCE);
     // ```
     let status: std::process::ExitStatus =
-        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
+        monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
             .expect("the foreign commit ends within the patience of this file");
     assert!(
         status.success(),
@@ -2414,7 +2414,7 @@ fn a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service() {
     let status: std::process::ExitStatus = exit_of(&mut service, PATIENCE);
     let took: Duration = stopped_at.elapsed();
     let last_resort: Duration =
-        git_policy_cli::process::stop_of_the_service_noticed_by_its_children::LAST_RESORT;
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::LAST_RESORT;
     let log: String = std::fs::read_to_string(&places.log).expect("service log");
     println!("SERVICE LOG (removal given up): {log}");
     assert_eq!(
@@ -5070,7 +5070,7 @@ fn a_commit_whose_client_is_killed_while_it_waits_is_not_made() {
     // const status = waitWithin(holder, PATIENCE);
     // ```
     let status: std::process::ExitStatus =
-        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
+        monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
             .expect("the foreign commit ends within the patience of this file");
     assert!(
         status.success(),

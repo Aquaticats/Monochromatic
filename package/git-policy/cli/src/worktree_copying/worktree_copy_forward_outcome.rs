@@ -20,7 +20,7 @@
 use crate::foundation::a_finished_command::ForwardedRun;
 use crate::invocation::forwarding::run_real_git;
 use crate::invocation::hooks_off::StartOwner;
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;

@@ -18,13 +18,13 @@ const THE_SIGNAL_CONTROL: &str =
 const THE_PIN_CONTROL: &str =
     crate::testing::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS[1];
 
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::process::member_signalled_through_its_pidfd::{
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::{
     Delivered,
     Pinned,
     PinnedMember,
 };
-use crate::process::process_tree::TreeMember;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::TreeMember;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_task_of_a_number_the_control_asks_for::{
     ATaskOfANumber,
     PAUSE_BEFORE_ANOTHER_TRY,
@@ -664,9 +664,9 @@ fn a_task_that_is_still_there_at_the_wait_s_end_is_survived() {
         requester: the_one_that_asks(),
         holders: &holders,
     };
-    crate::process::member_signalled_through_its_pidfd::state_the_task_has_not_ended();
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::state_the_task_has_not_ended();
     let served = end_the_holders_the_request_names(&request, a_short_window(), std::thread::sleep);
-    crate::process::member_signalled_through_its_pidfd::let_the_task_end_be_noticed();
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::let_the_task_end_be_noticed();
     let stage: SignalStage = served.expect("the request is served");
     assert_eq!(stage.endings, vec![(holder, EndResult::Survived)]);
     let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
@@ -976,7 +976,7 @@ fn the_stage_ends_nothing_whose_number_another_task_took() {
     // ```ts
     // stateTheTaskHasNotEnded();
     // ```
-    crate::process::member_signalled_through_its_pidfd::state_the_task_has_not_ended();
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::state_the_task_has_not_ended();
     let child_held: std::cell::RefCell<Option<Child>> = std::cell::RefCell::new(Some(child));
     let taker: std::cell::RefCell<Option<ATaskOfANumber>> = std::cell::RefCell::new(None);
     let waited: std::cell::Cell<bool> = std::cell::Cell::new(false);
@@ -1042,7 +1042,7 @@ fn the_stage_ends_nothing_whose_number_another_task_took() {
             return true;
         },
     );
-    crate::process::member_signalled_through_its_pidfd::let_the_task_end_be_noticed();
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::let_the_task_end_be_noticed();
     let ending: &str = stage
         .endings
         .first()

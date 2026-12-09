@@ -60,15 +60,15 @@
 
 /// The longest quiet gap of each tool,
 /// kept for the timing records.
-use crate::process::quiet_ledger;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps;
 /// The thread's own number,
 /// and the clock that says when a thread has been quiet for a window.
-use crate::process::thread_quiet::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::{
     ThreadClock,
     current_thread_id,
 };
 /// When a long wait prints its notices.
-use crate::push::wait_progress::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::{
     Cadence,
     Ticker,
 };
@@ -463,7 +463,7 @@ pub fn run_guarded<T: Send + 'static>(
         waiting_for,
         notices,
     );
-    quiet_ledger::note(
+    longest_quiet_gaps::note(
         "monochromatic-lint",
         longest,
         matches!(result, Err(GuardFailure::Quiet(_))),

@@ -409,13 +409,13 @@ pub fn dead_copy_owner() -> git_policy_cli::worktree_copying::worktree_copy_owne
         .stderr(Stdio::null());
     let mut child: Child = spawn_owned(&mut command).expect("sleep starts");
     let pid: i64 = i64::from(child.id());
-    let birth: String = git_policy_cli::process::process_identity::process_birth_identity(pid)
+    let birth: String = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(pid)
         .expect("identity readable")
         .expect("the child runs");
     child.kill().expect("child is killed");
     // What: `wait_within` reaps the child this control killed under `REAPING`, the window a killed command gets.
     // Why:  a child that is not reaped in that window fails this control by name instead of holding it.
-    let _reaped = git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(
+    let _reaped = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
         child,
         crate::support_observation_bound::REAPING,
     )

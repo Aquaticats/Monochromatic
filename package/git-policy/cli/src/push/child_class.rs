@@ -36,7 +36,7 @@
 //! ```
 
 /// Positive-seconds parsing shared with the lock wait limits.
-use crate::push::push_deadline_and_patience_settings::positive_seconds;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::positive_seconds;
 /// The name of the subcommand a request runs.
 use crate::transaction::transaction_git_step_words::subcommand_of;
 /// Operating-system text of the arguments and of the environment value.

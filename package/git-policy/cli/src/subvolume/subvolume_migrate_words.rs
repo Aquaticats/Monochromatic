@@ -18,12 +18,12 @@ use super::subvolume_migrate_options::MigrateOptions;
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the parentheses that line puts around it.
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::process::process_use::processes_using;
-use crate::process::process_use_targets_and_answers::UseTarget;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::processes_using;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::UseTarget;
 use crate::subvolume::subvolume_preflight_paths::Layout;
 use crate::subvolume::subvolume_registered_worktrees::linked_worktrees_inside;
 use crate::subvolume::subvolume_run::Run;

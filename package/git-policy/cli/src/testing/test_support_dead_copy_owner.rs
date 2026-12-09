@@ -16,8 +16,8 @@
 //! const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 //! ```
 
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use std::process::Command;
 
@@ -46,7 +46,7 @@ pub(crate) fn dead_copy_owner() -> crate::worktree_copying::worktree_copy_owner:
     )
     .expect("sleep starts");
     let pid: i64 = i64::from(child.id());
-    let birth: String = crate::process::process_identity::process_birth_identity(pid)
+    let birth: String = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(pid)
         .expect("identity readable")
         .expect("the child runs");
     child.kill().expect("child is killed");

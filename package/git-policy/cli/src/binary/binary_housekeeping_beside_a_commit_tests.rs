@@ -47,7 +47,7 @@ use git_policy_cli::landing::work_item_record::WorkItem;
 use git_policy_cli::landing::work_item_record::work_directory;
 /// A command run to its end under a ceiling of its own,
 /// which is how every wait of this file is bounded.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::Output;

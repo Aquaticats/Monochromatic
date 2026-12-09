@@ -132,7 +132,7 @@ fn version_of(shell: &str) -> Option<String> {
     // ```
     let mut command: Command = Command::new(shell);
     command.arg("--version");
-    let answer = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    let answer = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         WORDS_CEILING,
     );
@@ -237,7 +237,7 @@ fn bytes_a_shell_hands_a_program(
     } else {
         command.arg("-c").arg(script.as_str());
     }
-    return crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    return monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         WORDS_CEILING,
     );

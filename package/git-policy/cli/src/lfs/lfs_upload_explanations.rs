@@ -54,8 +54,8 @@ use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
 /// which is how a person on a slower line gets through.
 use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 /// What a stop says the connection carried.
-use crate::push::stop_cause_and_words::traffic_clause;
-use crate::push::stop_cause_and_words::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::traffic_clause;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::{
     STOPPED_EXIT_CODE,
     StopCause,
     StopReport,

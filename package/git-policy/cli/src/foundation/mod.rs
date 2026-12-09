@@ -42,10 +42,6 @@
 //! - `an_engine_failure_exit_code.rs`:
 //!   the status a usage,
 //!   configuration or wrapper failure ends with.
-//! - `shown_so_it_cannot_rewrite_the_line.rs`:
-//!   a name another program chose,
-//!   shown so that no byte of it can move a terminal's cursor,
-//!   end the line or speak as this program.
 //! - `file_only_root_may_write.rs`:
 //!   reading a file only the account this program runs as may write.
 //!   Linux only,
@@ -521,11 +517,6 @@ pub mod session_runtime_directory_and_bus_address;
 
 /// The in-memory claim on a file name that one thread of this process is publishing by the checked rename.
 pub mod name_held_while_one_thread_publishes_it;
-
-/// A name another program chose,
-/// shown so that no byte of it can move a terminal's cursor,
-/// end the line or speak as this program.
-pub mod shown_so_it_cannot_rewrite_the_line;
 
 /// The process's own standard error descriptor,
 /// written without the lock the standard library's shared handle takes.

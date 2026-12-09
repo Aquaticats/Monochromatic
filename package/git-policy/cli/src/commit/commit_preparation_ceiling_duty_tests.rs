@@ -19,7 +19,7 @@
 use super::*;
 /// The cadence a notice is given,
 /// which a control states long enough that no line comes due.
-use crate::push::wait_progress::Cadence;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 
 /// What:
 ///  A notice for a commit step,

@@ -71,7 +71,7 @@ use super::slot_identity_store_publication::{
     publish_parent_identity_under_root_control,
     publish_slot_identity_under_root_control,
 };
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
 use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount::clone_slot_walk_after_the_attach::{

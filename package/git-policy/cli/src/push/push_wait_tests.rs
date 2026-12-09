@@ -20,13 +20,13 @@
 //! ```
 #![cfg(unix)]
 
-use crate::push::push_progress::Clock;
-use crate::push::push_progress::Patience;
-use crate::push::push_progress_meter::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Clock;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::push_progress_meter::{
     Meter,
     SAMPLE_INTERVAL,
 };
-use crate::push::stop_cause_and_words::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::{
     StopCause,
     StopWindow,
 };

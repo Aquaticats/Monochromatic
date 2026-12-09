@@ -14,7 +14,7 @@ use super::*;
 /// ```ts
 /// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
 /// ```
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 
 /// What:
 ///  How long a control waits for a child of its own that it has just signalled.
@@ -130,7 +130,7 @@ fn dead_owners_are_dead() {
     )
     .expect("sleeper");
     let pid: i64 = i64::from(child.id());
-    let identity: String = crate::process::process_identity::process_birth_identity(pid)
+    let identity: String = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(pid)
         .expect("probe")
         .expect("alive");
     assert_eq!(

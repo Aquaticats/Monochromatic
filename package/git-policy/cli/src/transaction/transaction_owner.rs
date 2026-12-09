@@ -27,7 +27,7 @@ use crate::foundation::json_record::{
 };
 /// The boot a holder text names,
 /// which tells a live command from one of an earlier boot.
-use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
 /// The namespace an owner record names and the rule for an owner of another one.
 use crate::process::pid_namespace::{
     ForeignStanding,
@@ -35,7 +35,7 @@ use crate::process::pid_namespace::{
     foreign_owner_standing,
 };
 /// Birth identities and the existence probe.
-use crate::process::process_identity::{
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::{
     ProcessIdentityError,
     current_birth_identity,
     process_birth_identity,
@@ -229,7 +229,7 @@ pub fn parse_transaction_owner(bytes: &[u8]) -> Option<TransactionOwner> {
 fn process_exists(pid: i64) -> Result<bool, OwnerLivenessError> {
     #[cfg(unix)]
     {
-        return crate::process::process_identity::signal_probe(pid)
+        return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::signal_probe(pid)
             .map_err(OwnerLivenessError::Probe);
     }
     // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).

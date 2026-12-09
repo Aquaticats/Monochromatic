@@ -20,7 +20,7 @@
 
 use super::zfs_step_21_guest_fixture::Fixture;
 use super::zfs_step_21_guest_layout::WRAPPER;
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_instance::socket_path;
 use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::path::{

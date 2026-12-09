@@ -164,8 +164,8 @@ fn the_classes_have_different_labels() {
 ///  so they are the program's
 ///  (`doc/planning/cli-git-source-layout-target-tree.md`,
 ///  "Tests that name a higher crate").
-use crate::push::child_watch_clock_marks_and_stopping::grace_for;
-use crate::push::child_watch_step_bounds_and_errors::watched_timeout_text;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::grace_for;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::watched_timeout_text;
 use crate::transaction::transaction_git::{
     reader_subject,
     watch_terms_of,
@@ -183,7 +183,7 @@ use crate::transaction::transaction_git::{
 /// ```ts
 /// import type { WatchTerms } from '../child-watch'
 /// ```
-use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
 
 /// The sentence for a stopped wait names it,
 /// the window,

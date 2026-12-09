@@ -43,7 +43,7 @@ use crate::push::auto_push_single_flight::{
 };
 use crate::push::bounded_push::run_bounded_push_awaiting;
 use crate::push::bounded_query_run_of_one_command::QueryOutput;
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::push::one_push_attempt_and_its_failure::{
     PushAttempt,
     SingleFlightError,
@@ -295,7 +295,7 @@ pub(crate) fn process_is_alive(pid: u64) -> bool {
     let Ok(number) = i64::try_from(pid) else {
         return false;
     };
-    return crate::process::process_identity::signal_probe(number).unwrap_or(true);
+    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::signal_probe(number).unwrap_or(true);
 }
 
 /// What:

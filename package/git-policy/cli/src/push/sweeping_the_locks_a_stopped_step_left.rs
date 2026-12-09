@@ -21,7 +21,7 @@
 use crate::lock::stopped_git_locks::LockLedger;
 /// The value a caller hands the watch,
 /// and what it runs.
-use crate::push::child_watch_clock_marks_and_stopping::AfterTheStop;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::AfterTheStop;
 /// A path to a file the sweep judges.
 use std::path::PathBuf;
 /// The command whose child may leave locks.

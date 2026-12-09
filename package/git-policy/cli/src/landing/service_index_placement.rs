@@ -29,7 +29,7 @@ use crate::landing::service_index_ownership::{
     inspect_ownership,
 };
 use crate::landing::service_index_watch::Watch;
-use crate::process::process_identity::ProcessIdentityError;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::ProcessIdentityError;
 use crate::subvolume::fs_mount_options::read_mount_facts;
 use std::path::Path;
 
@@ -77,7 +77,7 @@ pub struct Platform<'a> {
     pub watch: &'a dyn Fn(&Path) -> Option<Watch>,
     /// The scan for the processes that have the lock open,
     /// which decides whether a lock nothing is known to hold is removed.
-    pub scan: fn(&Path, u64, u64) -> crate::lock::holder_scan_evidence::HolderEvidence,
+    pub scan: fn(&Path, u64, u64) -> monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence,
     /// The flush of the staged marker to storage,
     /// before it becomes the lock.
     pub sync: &'a dyn Fn(&std::fs::File) -> std::io::Result<()>,

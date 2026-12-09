@@ -9,8 +9,8 @@
 //! run in the named directory with the added variables.
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use crate::process::output_capture::Capture;
-use crate::push::push_progress::Patience;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::Capture;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
 use crate::repair::package_repair_command::patience_of;
 use crate::repair::package_repair_command::run_tool;
 use crate::repair::package_repair_command::run_tool_reaping;
@@ -823,7 +823,7 @@ fn a_leader_that_ends_is_reaped_within_the_budget() {
 fn output_past_the_snapshot_is_disclosed_to_the_person() {
     let root: PathBuf = fixture("runs-output-past-the-limit");
     let program: PathBuf = root.join("tool");
-    let too_much: usize = crate::process::output_capture::STEP_OUTPUT_LIMIT + 1024;
+    let too_much: usize = monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT + 1024;
     executable(program.as_path(), format!("#!/bin/sh\nhead --bytes={too_much} /dev/zero | tr '\\0' 'x'\necho the-reason >&2\nexit {FAILING_STATUS}\n").as_bytes());
     let command: ToolCommand = ToolCommand {
         arguments: Vec::new(),
