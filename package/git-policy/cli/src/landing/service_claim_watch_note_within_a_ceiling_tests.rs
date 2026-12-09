@@ -67,7 +67,7 @@ fn git_dir_with_work(
 /// so "while a write has not ended" is a state and not a duration.
 #[test]
 fn a_second_note_is_not_handed_over_while_the_first_has_not_ended() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_second_note_is_not_handed_over_while_the_first_has_not_ended",
         || {
@@ -160,15 +160,15 @@ fn a_second_note_is_not_handed_over_while_the_first_has_not_ended() {
 /// so the control cannot be starved of threads by whatever else runs on the machine.
 #[test]
 fn a_note_whose_thread_was_refused_leaves_the_place_free_for_the_next_landing() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_note_whose_thread_was_refused_leaves_the_place_free_for_the_next_landing",
         || {
             let root: PathBuf = scratch("refused-thread");
             let git_dir: PathBuf = git_dir_with_work(root.as_path(), "repo.git");
             let store: PathBuf = root.join("journal").join(WATCH_DIRECTORY);
-            let refused: crate::foundation::work_awaited_within_a_ceiling::ThreadsRefusedForTheControl =
-                crate::foundation::work_awaited_within_a_ceiling::a_control_refuses_every_thread();
+            let refused: monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::ThreadsRefusedForTheControl =
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::a_control_refuses_every_thread();
             let refused_answer: NoteForTheNextService = note_for_the_next_service_within(
                 A_HELD_NOTES_CEILING,
                 store.as_path(),

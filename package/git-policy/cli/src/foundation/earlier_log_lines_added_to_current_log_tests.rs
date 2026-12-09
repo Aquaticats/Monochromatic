@@ -26,7 +26,7 @@ use crate::foundation::the_lines_of_a_log_compared_and_appended::LogFold;
 use crate::foundation::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
 /// Starting a control's body in a child of its own,
 /// for the controls whose subject is the one lock of a fold.
-use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 /// Writing the lines a straggling program adds to a log.
 use std::io::Write;
 use std::path::PathBuf;

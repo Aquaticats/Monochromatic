@@ -151,7 +151,7 @@ fn hold_before_a_batch_is_synced() -> (tokio::sync::oneshot::Sender<()>, Arc<Ato
     // ```ts
     // spawn(async () => { await reachedWait; told.value = true; });
     // ```
-    let _watching = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+    let _watching = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
         let _said = reached_wait.await;
         told.store(true, Ordering::SeqCst);
     })
@@ -245,7 +245,7 @@ fn ends_within(
 ///  `retire_service`).
 #[test]
 fn a_service_asked_to_retire_leaves_with_the_syncs_of_its_answers_still_waiting() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_service_asked_to_retire_leaves_with_the_syncs_of_its_answers_still_waiting",
         || {

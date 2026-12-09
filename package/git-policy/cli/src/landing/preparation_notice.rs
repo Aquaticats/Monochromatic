@@ -29,7 +29,7 @@ use crate::foundation::diagnostic_log::debug;
 use crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
 /// The line,
 /// given to the descriptor on a thread of its own.
-use crate::foundation::work_awaited_within_a_ceiling::write_within;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within;
 /// The longest such a line may take to reach the person.
 use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 

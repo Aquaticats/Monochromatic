@@ -18,7 +18,7 @@
 //! const { ended, relayed } = await runWithCapturedStderr(command);
 //! ```
 
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The anonymous file the captured standard error goes to.
 use crate::foundation::scratch_location::scratch_file;
 /// The process's runtime,

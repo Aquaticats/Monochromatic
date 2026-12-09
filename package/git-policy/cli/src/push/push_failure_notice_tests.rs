@@ -1514,7 +1514,7 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
 ///  which is what a reader that had gone cost before the answer was read.
 #[test]
 fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command",
         || {

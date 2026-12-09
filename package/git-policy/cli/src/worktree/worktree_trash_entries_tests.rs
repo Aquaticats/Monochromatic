@@ -12,7 +12,7 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::parallel_test_support::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,
     Rendezvous,
@@ -51,7 +51,7 @@ const ONE_PLACE_FOR_A_CLIENT: usize = 1;
 fn a_place_over(n: usize) -> usize {
     return n.saturating_add(
         ONE_PLACE_FOR_A_CLIENT
-            .max(crate::foundation::blocking_jobs_within_the_budget::SLOW_WORK_RESERVE),
+            .max(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::SLOW_WORK_RESERVE),
     );
 }
 
@@ -131,7 +131,7 @@ fn remove_with(
 ///  parallel work.
 #[test]
 fn the_entries_are_removed_side_by_side() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_entries_are_removed_side_by_side",
         || {
@@ -172,7 +172,7 @@ fn the_entries_are_removed_side_by_side() {
 /// and the others are removed.
 #[test]
 fn the_reasons_of_entries_that_stay_come_in_entry_order_and_the_others_go() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_reasons_of_entries_that_stay_come_in_entry_order_and_the_others_go",
         || {
@@ -226,7 +226,7 @@ fn the_reasons_of_entries_that_stay_come_in_entry_order_and_the_others_go() {
 /// The host's budget bounds the overlap.
 #[test]
 fn the_budget_of_the_host_bounds_the_overlap() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_budget_of_the_host_bounds_the_overlap",
         || {
@@ -326,7 +326,7 @@ fn the_removals_run_on_the_processs_runtime() {
 /// so the hold leaves a removal a place to start in (issue 6534).
 #[test]
 fn the_removals_take_places_of_the_processs_bound_on_blocking_jobs() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_removals_take_places_of_the_processs_bound_on_blocking_jobs",
         || {
@@ -334,7 +334,7 @@ fn the_removals_take_places_of_the_processs_bound_on_blocking_jobs() {
             let (given_back, finished) = hold_the_only_place();
             // The hold reaches a bound only this process has yet to make, so the child is the process whose place it is.
             let allowed: usize =
-                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs();
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs();
             assert_eq!(
                 allowed, ONE_PLACE,
                 "this process's bound on blocking jobs has {allowed} places, and the control holds one of them, so a removal takes another and starts at once: the body needs a process of its own, whose bound is the one place it holds"
@@ -466,7 +466,7 @@ impl Gate {
 /// ```
 #[test]
 fn a_trash_removal_leaves_one_place_for_a_step_that_answers_a_client() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_trash_removal_leaves_one_place_for_a_step_that_answers_a_client",
         || {
@@ -507,8 +507,8 @@ fn a_trash_removal_leaves_one_place_for_a_step_that_answers_a_client() {
             );
             // The client's own step asks for a place with a plain blocking job, which takes no place of the round's bound.
             let asked = finished_within_at(PATIENCE, || {
-                return crate::foundation::lazy_runtime::run_on_runtime(
-                    crate::foundation::blocking_job::run_blocking_job(|| {
+                return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+                    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job(|| {
                         return 0;
                     }),
                 );

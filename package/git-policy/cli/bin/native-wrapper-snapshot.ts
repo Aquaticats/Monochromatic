@@ -42,6 +42,9 @@ export const pathCrates = [
   // Round 11 lifted the dependent-version bump planner out of the subject's own crate, so the subject links it as a
   // path crate like the others and the control below reads its manifest too.
   'dependent-version-bump-check/core-rust',
+  // Round 11 lifted the job budget library out of the subject's own crate, so the subject links it as a path crate
+  // like the others and the control below reads its manifest too.
+  'parallel-work-within-a-budget/core-rust',
   'forbidden-strings/cli',
   'forbidden-strings/core',
   'linter/monochromatic-lint',
@@ -105,6 +108,11 @@ const crateEntryNames = {
     'fixtures',
   ],
   'dependent-version-bump-check/core-rust': [
+    'Cargo.toml',
+    'Cargo.lock',
+    'src',
+  ],
+  'parallel-work-within-a-budget/core-rust': [
     'Cargo.toml',
     'Cargo.lock',
     'src',

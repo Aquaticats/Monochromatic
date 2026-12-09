@@ -8,7 +8,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     age,
     remove,
 };
-use crate::testing::parallel_test_support::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::{
     PATIENCE,
     hold_the_only_place,
 };
@@ -43,7 +43,7 @@ use crate::worktree::worktree_snapshot_source_changed_paths::changed_paths;
 ///  issue 6477).
 #[test]
 fn btrfs_the_checks_of_the_source_take_a_place_of_the_processs_bound() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "btrfs_the_checks_of_the_source_take_a_place_of_the_processs_bound",
         || {

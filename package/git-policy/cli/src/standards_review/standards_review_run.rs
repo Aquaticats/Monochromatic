@@ -251,7 +251,7 @@ pub fn run_contained_in<T: Send + 'static>(
         });
     if let Err(error) = worker {
         let _released: bool = runner.change(generation, RUNNING, IDLE);
-        return Contained::NoThread(crate::foundation::scoped_start::refused_thread_sentence(
+        return Contained::NoThread(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::refused_thread_sentence(
             "run the review of a commit",
             &error,
         ));
@@ -321,7 +321,7 @@ pub async fn run_contained_in_awaiting<T: Send + 'static>(
         });
     if let Err(error) = worker {
         let _released: bool = runner.change(generation, RUNNING, IDLE);
-        return Contained::NoThread(crate::foundation::scoped_start::refused_thread_sentence(
+        return Contained::NoThread(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::refused_thread_sentence(
             "run the review of a commit",
             &error,
         ));

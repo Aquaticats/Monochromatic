@@ -200,7 +200,7 @@ fn a_full_pipe_on_standard_error() -> (std::io::PipeReader, usize) {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_held_commit_s_answer_returns_while_nobody_drains_its_standard_error() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_held_commit_s_answer_returns_while_nobody_drains_its_standard_error",
         || {

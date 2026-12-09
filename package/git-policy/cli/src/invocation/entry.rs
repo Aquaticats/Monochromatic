@@ -28,7 +28,7 @@ use crate::foundation::a_command_to_run_next::NextCommand;
 /// configuration or wrapper failure ends with.
 use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// What a test-only probe of the runtime asks for.
-use crate::foundation::runtime_probe;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::runtime_probe;
 /// The seam a removal carrying two forces hands its holders over through,
 /// which the crate root builds the arm for and this file carries down.
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;

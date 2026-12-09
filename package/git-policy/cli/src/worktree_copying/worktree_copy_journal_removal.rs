@@ -11,12 +11,12 @@
 //! await removePendingJournal(pending); // removes the stage, then the journal and its unfinished writes
 //! ```
 
-use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
-use crate::foundation::parallel_budget::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     HostResources,
     sliced_workers,
 };
-use crate::foundation::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
@@ -246,7 +246,7 @@ async fn remove_subtrees_awaiting(
     {
         outcomes.push(match answer {
             Ok(outcome) => outcome,
-            Err(crate::foundation::blocking_job::BlockingJobError::Panicked) => {
+            Err(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError::Panicked) => {
                 Err(std::io::Error::other("a removal worker panicked"))
             }
             Err(refused) => Err(std::io::Error::other(format!(
@@ -281,7 +281,7 @@ async fn remove_subtrees_awaiting(
 /// await removeTreeSplit(path); // rm -r, with the subtrees removed concurrently
 /// ```
 pub fn remove_tree_split(path: &Path) -> std::io::Result<()> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(remove_tree_split_awaiting(path)) {
+    return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(remove_tree_split_awaiting(path)) {
         Ok(outcome) => outcome,
         // Nothing was removed, and the reason the runtime could not run the workers is why.
         Err(refusal) => Err(std::io::Error::other(format!(

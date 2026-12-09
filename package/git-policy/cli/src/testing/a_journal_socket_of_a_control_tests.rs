@@ -28,7 +28,7 @@ use super::{
 use crate::service::journald_native::CLIENT_IDENTIFIER;
 use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
 use crate::service::journald_native_the_words_of_one_entry::Priority;
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
 

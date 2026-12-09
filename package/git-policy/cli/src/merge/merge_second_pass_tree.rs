@@ -40,7 +40,7 @@
 //! const resolved = await resolveTree(runner, { commonDir, tree, conflicts }); // { tree, merged } | undefined
 //! ```
 
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::random_id::random_uuid;
 use crate::foundation::scratch_location::prepare_repository_scratch;
@@ -259,7 +259,7 @@ pub fn resolve_tree_on_the_runtime(
     conflicts: &[Conflict],
     probe: &AttributeProbe<'_>,
 ) -> Option<Resolved> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(resolve_tree(
+    return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(resolve_tree(
         runner, common_dir, tree, conflicts, probe,
     )) {
         Ok(found) => found,

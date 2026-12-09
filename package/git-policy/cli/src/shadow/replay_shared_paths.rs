@@ -268,7 +268,7 @@ pub fn list_shared_paths(
     let mut mine_by_path: std::collections::HashMap<&[u8], &RawChange> =
         std::collections::HashMap::new();
     for candidate in &mine {
-        crate::foundation::collected_elements_looked_at::note_looked_at(1);
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
         mine_by_path
             .entry(candidate.path.as_slice())
             .or_insert(candidate);
@@ -276,7 +276,7 @@ pub fn list_shared_paths(
     let mut shared: Vec<SharedPath> = Vec::new();
     for change in landed {
         // A landed change counts only when the prepared side changed the same path.
-        crate::foundation::collected_elements_looked_at::note_looked_at(1);
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
         let Some(own_change) = mine_by_path.get(change.path.as_slice()) else {
             continue;
         };
