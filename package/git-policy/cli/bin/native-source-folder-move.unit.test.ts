@@ -3709,6 +3709,91 @@ mod tests {
     },),
 
     it({
+      name: 'carries the gate the crate root put on a folder onto the declaration the move writes in its place',
+      fn: async () => {
+        const fixture = await makeSmallMoveFixture({
+          declarations: ['the_folder',],
+          placements: {
+            the_reader: ['cli', 'the_moved', 'the_reader',],
+          },
+          folderPlacement: {
+            'native/the_folder': [{ target: 'cli/the_moved', files: 2, },],
+          },
+          targetFolders: {
+            the_moved: 'The small fixture\'s folder a test-only folder lands in.',
+          },
+          files: new Map([
+            ['the_folder/mod.rs', [
+              '//! The small fixture\'s folder whose root declaration is gated.',
+              'pub mod the_reader;',
+              '',
+            ].join('\n',),],
+            ['the_folder/the_reader.rs', '//! The module of the gated folder.\npub fn read() {}\n',],
+          ],),
+        },);
+        /**
+         The crate root as this crate writes a test-only folder: a doc line, the gate, and the declaration.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'lib.rs',
+          ),
+          [
+            '//! The small fixture\'s crate root.',
+            '/// The folder whose code only tests compile.',
+            '#[cfg(test)]',
+            'pub mod the_folder;',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/the_folder',
+          message: 'refactor(cli): the small fixture\'s gated folder moves whole',
+        },),);
+        const root: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'lib.rs',
+          ),
+          'utf8',
+        );
+        /**
+         The declaration the move writes carries the gate: without it the folder's test-only modules compile into the
+         release build, where the items they hold stand nowhere.
+         */
+        expect(root,).toContain('#[cfg(test)]\npub mod the_moved;',);
+        expect(root,).not.toContain('pub mod the_folder;',);
+      },
+    },),
+
+    it({
+      name: 'leaves a super:: path alone where a second super:: stands before it',
+      fn: async () => {
+        /**
+         A file that names a module of another folder through `super::super::<module>`, which a rewrite of `super::<module>`
+         must not meet at its second `super::`: the path it would write is one super in front of a crate path.
+         */
+        expect(rewriteText({
+          text: 'let inside = super::super::the_module::stands();\n',
+          folder: 'the_folder',
+          placements: [],
+          paths: [],
+          superRewrites: [{
+            from: 'super::the_module',
+            to: 'crate::the_shelf::the_target::the_module',
+          },],
+          bareFolder: true,
+        },),).toBe('let inside = super::super::the_module::stands();\n',);
+      },
+    },),
+
+    it({
       name: 'keeps the name a renamed module was written under, so no body naming it changes',
       fn: async () => {
         const fixture = await makeSmallMoveFixture({
@@ -4203,7 +4288,11 @@ mod tests {
           'utf8',
         );
         expect(root,).not.toContain('mod source_folder;',);
-        expect(root,).not.toContain('target_os = "linux"',);
+        /**
+         The gate the old declaration carried rides with the new one: a folder the root gates is gated wherever its files
+         land, or its test-only modules compile into the release build.
+         */
+        expect(root,).toContain('#[cfg(target_os = "linux")]\npub mod target_folder;',);
         expect(root,).toContain('pub mod grouped_source;',);
       },
     },),

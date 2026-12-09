@@ -4376,7 +4376,13 @@ function replaceWholePath({ text, from, to }: {
    met it there would rename the module's own name. A module path that already carries the target's own segments stands
    under them once, and the crate root's own `crate::` in front of it is written by the rule below instead.
    */
-  const guardBefore: string = isAModulePath ? '(?<![A-Za-z0-9_:])' : '(?<![A-Za-z0-9_])';
+  /**
+   Whether the old path names a module beside its file, which a `super::` or `self::` path writes. Such a path stands
+   nowhere a colon stands before it: the second `super::` of a `super::super::<module>` path would otherwise be read as the
+   beginning of the module's own path, and the rewrite would write one `super::` in front of a `crate::` path.
+   */
+  const isAModuleBesideItsFile: boolean = from.startsWith('super::',) || from.startsWith('self::',);
+  const guardBefore: string = isAModulePath || isAModuleBesideItsFile ? '(?<![A-Za-z0-9_:])' : '(?<![A-Za-z0-9_])';
   const pattern: RegExp = new RegExp(
     `${guardBefore}${escapeForRegExp({ text: from, },)}${endsAtASeparator ? '' : '(?![A-Za-z0-9_])'}`,
     'gu',
@@ -8638,6 +8644,17 @@ function crateRootText({ text, oldFolder, placements, group, }: {
     start -= 1;
   }
   /**
+   The attributes the old declaration carried, which the new one carries too: a folder the root gates with `#[cfg(test)]`
+   is test-only code wherever its files land, and a declaration left ungated compiles its test-only modules into the
+   release build, where the items they hold stand nowhere.
+   */
+  const carried: readonly string[] = lines.slice(
+    start,
+    at,
+  ).filter(function isAnAttribute(line): boolean {
+    return line.trimStart().startsWith('#[',);
+  },);
+  /**
    Each level the root declares in the folder's place: a shelf, or the folder itself when it lands in the source root.
    */
   const declarations: string[] = [];
@@ -8657,7 +8674,7 @@ function crateRootText({ text, oldFolder, placements, group, }: {
     if (sentence !== undefined) {
       for (const part of docLinesOf({ sentence, },)) declarations.push(`/// ${part}`,);
     }
-    declarations.push(`pub mod ${name};`,);
+    declarations.push(...carried, `pub mod ${name};`,);
   }
   return [...lines.slice(
     0,
