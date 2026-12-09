@@ -27,6 +27,27 @@ Its `placement_rules` place a file that has no row of its own:
 
 A file neither the rows nor these rules place has a row in `decided/`.
 
+## Which tree a path key names
+
+A planning row is keyed by the module a file came from, and both kinds of path key, a decided row's key and a
+`folder_placement` key, name the tree the data was written for: the tree whose sources stood under `native/`, before
+the move took that level out of the crate and before a later move regrouped a folder.
+No key of either kind names the tree that stands after a move, and the move rewrites no such key.
+
+So a reader finds a row at either end of it.
+A decided row is found by its key, the file's path under `src/` with the data's level in front of it, and by the place
+the row sends the file to: the target folder's own name and the file name the row gives.
+Both readings are in `bin/the-crate-split-rounds-left-placement-rules.ts`, the one order the split's rounds and the
+move share.
+A row whose file a lift took out of the program crate keeps the path the file came from, which no tree of the program
+holds, and the reading names it as a row at neither end rather than deleting it.
+
+The rule of a source folder with one target is read from the moved tree too.
+That folder sends every file of it to its one target, so a file no row places and standing in a folder some source
+folder's one target names is placed in the folder it stands in.
+`bin/native-source-folder-placement.ts` reads the same rule for the move, which is what makes a second sweep of a moved
+tree find such a folder's files at their target instead of refusing each one.
+
 ## The files of `decided/`
 
 One JSON file for each source folder,
@@ -265,6 +286,8 @@ The tool that moves the files reads the planning data,
 the rules and these rows,
 refuses a file that none of them places,
 and writes each target folder's new index with that folder's `what_it_holds` as the first line of its top doc.
+Every target folder a decided row names is a folder of that walk like any target the planning data names,
+so a sweep of a moved tree does not print a folder only such a row names as a folder nothing visits.
 It reads `the-group-of-each-target-folder.json` for the shelf a target folder stands under,
 and `the-libraries-the-split-lifts.json` for the crate names it may place a file under,
 and it writes the path each file takes from those two files:

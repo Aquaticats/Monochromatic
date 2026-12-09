@@ -2011,7 +2011,84 @@ function rowByItsOwnModule({
         : 'the decided row of another folder, which sends this file here already',
     };
   }
+  /**
+   The row of a source folder the data places whole, when this file stands in the folder that row's one target names: a
+   file of a folder the move already wrote stands where its source folder's one target sent it, and the data says that
+   folder is the whole of where the source folder's files go.
+   */
+  const whole: { readonly crate: string; readonly folder: string; } | undefined = theWholeFolderTheFileStandsIn({
+    data,
+    group,
+    folder: own.folder,
+    sourceFolder,
+  },);
+  if (whole !== undefined) {
+    return {
+      row: {
+        crate: whole.crate,
+        folder: whole.folder,
+        file: file.module,
+      },
+      rule: `the one target of the folder the move already wrote, ${own.folder}`,
+    };
+  }
   return { refusal: refusalSentence({ source: file.path, },), };
+}
+
+/**
+ The source folder the data places whole into the folder a file stands in, and nothing when no row does.
+
+ A source folder the data gives one target sends every file of it to that one folder, so the folder's own path is the
+ whole of what the data says about those files. A source folder the data sends to several target folders stands for no
+ one folder, and a target the group file holds no row for has no path a reading can compare, so neither names a folder
+ here.
+
+ @param options - the data, the group file, the folder the file stands in and the source root
+
+ @returns the crate and folder of the row that places the whole source folder, and nothing when no row does
+
+ @example
+ ```ts
+ const whole = theWholeFolderTheFileStandsIn({ data, group, folder: 'native/target_folder', sourceFolder: 'native' });
+ ```
+ */
+function theWholeFolderTheFileStandsIn({ data, group, folder, sourceFolder, }: {
+  readonly data: PlacementData;
+  readonly group: TheGroupOfEachTargetFolder | undefined;
+  readonly folder: string;
+  readonly sourceFolder: string;
+},): { readonly crate: string; readonly folder: string; } | undefined {
+  if (group === undefined) return undefined;
+  for (const targets of data.folderPlacement.values()) {
+    if (targets.length !== 1) continue;
+    /**
+     The one target this source folder's files stand in, written `crate/folder`.
+     */
+    const target = targets[0]?.target;
+    if (target === undefined) continue;
+    /**
+     Where the crate and the folder meet, which a target written `crate/folder` puts at its first slash.
+     */
+    const slash = target.indexOf('/',);
+    if (slash <= 0) continue;
+    /**
+     The target row's own crate and folder.
+     */
+    const row: { readonly crate: string; readonly folder: string; } = {
+      crate: target.slice(
+        0,
+        slash,
+      ),
+      folder: target.slice(slash + 1,),
+    };
+    if (row.folder === '') continue;
+    if (targetFolderPath({
+      group,
+      ...row,
+      sourceFolder,
+    },).path === folder) return row;
+  }
+  return undefined;
 }
 
 /**

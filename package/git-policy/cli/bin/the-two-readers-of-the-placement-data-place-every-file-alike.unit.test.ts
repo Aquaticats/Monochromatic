@@ -301,6 +301,7 @@ async function theMoversPlacingOfEveryFile(): Promise<{
     data,
     group,
     sourceRoot: layout.sourceFolder,
+    decided,
   },);
   const standing = await foldersStanding({
     crateRoot,
