@@ -3081,17 +3081,17 @@ await describe({
       name: 'reads no folder name that stands under a slash inside another folder\'s path',
       fn: async () => {
         /**
-         The file's text before the move and after it: the moved folder's own path is rewritten, and a path under another
-         group holds a folder of the moved folder's name, which no part of this move carries.
+         The file's text before the move and after it: one path of the moved folder is rewritten, and a page names a folder
+         of the moved folder's own name that stands under another group, which no part of this move carries.
          */
         const before: string = [
           'export const ONE_LITERAL = \'src/lock/index_lock.rs\';',
-          'export const ANOTHER_GROUP = \'src/another_group/lock/lock_policy.rs\';',
+          'export const ANOTHER_GROUP = \'src/another_group/lock/\';',
           '',
         ].join('\n',);
         const after: string = [
           'export const ONE_LITERAL = \'src/waiting_your_turn_to_change_git_files/index_lock.rs\';',
-          'export const ANOTHER_GROUP = \'src/another_group/lock/lock_policy.rs\';',
+          'export const ANOTHER_GROUP = \'src/another_group/lock/\';',
           '',
         ].join('\n',);
         expect(spellingsThatDisagree({
