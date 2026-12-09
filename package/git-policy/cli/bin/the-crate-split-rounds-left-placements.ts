@@ -450,7 +450,7 @@ export function placementsIn(data: PlacementDataWithTheFacts, tree?: PlacementTr
        decide.
        */
       const answer: OneFilesPlacement = facts === undefined || mover === undefined || files === undefined
-        ? undefined
+        ? { byItsOwnRules: true, }
         : placementRowOfOneFile({
           data: mover.data,
           decided: mover.decided,
@@ -471,14 +471,14 @@ export function placementsIn(data: PlacementDataWithTheFacts, tree?: PlacementTr
             declaredBy: facts.declarers.get(`${moduleOfFile({ file: pathUnderSource, },)}.rs`,)
               ?? [],
           },
-          group: mover.group,
+          ...(mover.group === undefined ? {} : { group: mover.group, }),
           programCrate: mover.programCrate,
           sourceFolder: mover.sourceFolder,
           /**
            The command's own order for a sidecar's subject: a file that already stands where a row sends it stands there,
            which is a fact the move never asks about and this reading does.
            */
-          placeTheSubject: function placeTheSubject(subject): PlacementRowAnswer | undefined {
+          placeTheSubject: function placeTheSubject(subject): { readonly row?: PlacementRowAnswer; } {
             const { row, } = placementIn({
               data,
               index,
@@ -486,9 +486,11 @@ export function placementsIn(data: PlacementDataWithTheFacts, tree?: PlacementTr
               standing: facts?.standing
                 .get(folderOf({ pathUnderSource: subject.path, },),),
             },);
-            return row === undefined ? undefined : {
-              row,
-              rule: 'the rules of its own module',
+            return row === undefined ? {} : {
+              row: {
+                row,
+                rule: 'the rules of its own module',
+              },
             };
           },
         },);

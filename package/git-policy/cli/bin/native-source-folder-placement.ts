@@ -93,6 +93,33 @@ export interface FolderTarget {
 }
 
 /**
+ The folder one file of a walk stands in, and the targets the data gives that folder.
+ */
+export type TheFolderAFileStandsIn = {
+  /**
+   The folder's path under the crate's `src` folder.
+   */
+  readonly folder: string;
+  /**
+   The targets `folder_placement` names for that folder, each written `crate/folder`.
+   */
+  readonly targets: readonly FolderTarget[];
+};
+
+/**
+ A caller's own order for a sidecar's subject, which a reading that knows a fact the move never asks hands over.
+
+ The row a caller's order names for the subject, and nothing when that order places the subject nowhere: the mover's own
+ rules then place it.
+ */
+export type TheCallersOrderForASubject = (subject: SourceFile,) => {
+  /**
+   The row the caller's order names for the subject, absent when that order places it nowhere.
+   */
+  readonly row?: PlacementRowAnswer;
+};
+
+/**
  Everything this module reads from the planning data.
  */
 export interface PlacementData {
@@ -1026,26 +1053,34 @@ export async function readPathDeclarations({ crateRoot, }: {
     ),
   },);
   /**
-   Each source's text, keyed by the path the declaration reader names it by.
+   The sources, which are the files this reading asks for a `#[path]` line.
    */
-  const files: { readonly path: string; readonly text: string; }[] = [];
-  for (const path of allPaths) {
-    if (!path.endsWith('.rs',)) continue;
-    files.push({
-      path: relative(
-        join(
-          crateRoot,
-          'src',
+  const sources: readonly string[] = allPaths.filter(function isRust(path): boolean {
+    return path.endsWith('.rs',);
+  },);
+  /**
+   Each source's text, read together so one instruction waits on the kernel once rather than once per file.
+   */
+  const texts: readonly string[] = await Promise.all(sources.map(async function textOf(path): Promise<string> {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  },),);
+  return pathDeclarationsIn({
+    files: sources.map(function oneSource(path, at): { readonly path: string; readonly text: string; } {
+      return {
+        path: relative(
+          join(
+            crateRoot,
+            'src',
+          ),
+          path,
         ),
-        path,
-      ),
-      text: await readFile(
-        path,
-        'utf8',
-      ),
-    },);
-  }
-  return pathDeclarationsIn({ files, },);
+        text: texts[at] ?? '',
+      };
+    },),
+  },);
 }
 
 /**
@@ -1071,9 +1106,7 @@ export function pathDeclarationsIn({ files, }: {
    */
   const declarers = new Map<string, string[]>();
   for (const file of files) {
-    for (const declared of file.text.matchAll(/#\[path = "([^"]+)"\]/gu,)) {
-      const name: string | undefined = declared[1];
-      if (name === undefined) continue;
+    for (const name of pathNamesIn({ text: file.text, },)) {
       /**
        The declaring files already read of that name.
        */
@@ -1087,6 +1120,59 @@ export function pathDeclarationsIn({ files, }: {
     }
   }
   return declarers;
+}
+
+/**
+ Every name a text's `#[path = "..."]` lines give, in the order the text writes them.
+
+ The attribute is read as the pieces it is written with - its own name, a quote, the name, a quote and the bracket that
+ closes it - so no regular expression stands here and the reading finds exactly the strings the attribute writes.
+
+ @param text - one source's whole text
+
+ @returns the name of each `#[path]` line, in the order the text writes them
+
+ @example
+ ```ts
+ const names = pathNamesIn({ text: '#[path = "a_tests.rs"]' }); // ['a_tests.rs']
+ ```
+ */
+function pathNamesIn({ text, }: {
+  readonly text: string;
+},): readonly string[] {
+  /**
+   The words the attribute opens with, which no other line of a Rust source writes.
+   */
+  const opens = '#[path = "';
+  /**
+   The names found so far.
+   */
+  const names: string[] = [];
+  /**
+   Where the last name was found, and where the search for the next one begins.
+   */
+  const found = { at: text.indexOf(opens,), };
+  while (found.at !== (-1)) {
+    /**
+     Where the name begins, and where its quote closes it.
+     */
+    const from = found.at + opens.length;
+    const closes = text.indexOf(
+      '"',
+      from,
+    );
+    if ((closes !== (-1)) && (text.charAt(closes + 1,) === ']') && (closes > from)) {
+      names.push(text.slice(
+        from,
+        closes,
+      ),);
+    }
+    found.at = text.indexOf(
+      opens,
+      from,
+    );
+  }
+  return names;
 }
 
 /**
@@ -1526,15 +1612,17 @@ export type PlacementRowAnswer = {
  Where the mover places one file, as one row, as several, or as the sentence that refuses it.
 
  `splitsInto` is an old folder index of a folder the data places into several target folders: the move replaces it with one
- index for each of them, so no reading of one file's place can name it as one file of one folder. `undefined` is a sidecar
- no subject places, and a file that is no index, no test target's root and no sidecar: those take the placement their own
- module's rules name.
+ index for each of them, so no reading of one file's place can name it as one file of one folder.
+
+ `byItsOwnRules` is a sidecar no subject places, and a file that is no index, no test target's root and no sidecar: those
+ take the placement their own module's rules name, which every caller reads with the order
+ `layout-placement/README.md` gives.
  */
 export type OneFilesPlacement =
   | PlacementRowAnswer
   | { readonly refusal: string; }
   | { readonly splitsInto: readonly string[]; }
-  | undefined;
+  | { readonly byItsOwnRules: true; };
 
 /**
  Where the mover places one file, as the row of the plan it goes by, or the sentence that refuses it.
@@ -1574,14 +1662,14 @@ export function placementRowOfOneFile({
   readonly decided: ReadonlyMap<string, PlacementRow>;
   readonly folder: string;
   readonly files: readonly SourceFile[];
-  readonly declarations?: ReadonlyMap<string, string> | undefined;
+  readonly declarations?: ReadonlyMap<string, string>;
   readonly file: SourceFile;
-  readonly group?: TheGroupOfEachTargetFolder | undefined;
+  readonly group?: TheGroupOfEachTargetFolder;
   readonly programCrate: string;
   readonly sourceFolder: string;
-  readonly chain?: ReadonlySet<string> | undefined;
-  readonly own?: { readonly folder: string; readonly targets: readonly FolderTarget[]; } | undefined;
-  readonly placeTheSubject?: ((subject: SourceFile,) => PlacementRowAnswer | undefined) | undefined;
+  readonly chain?: ReadonlySet<string>;
+  readonly own?: TheFolderAFileStandsIn;
+  readonly placeTheSubject?: TheCallersOrderForASubject;
 },): OneFilesPlacement {
   /**
    The folder the file immediately stands in, and the targets the data gives that folder: a file of a nested folder takes
@@ -1630,7 +1718,7 @@ export function placementRowOfOneFile({
       file,
       decided,
       data,
-      group,
+      ...(group === undefined ? {} : { group, }),
       programCrate,
       sourceFolder,
     },);
@@ -1656,12 +1744,12 @@ export function placementRowOfOneFile({
       files,
       declarations: declarations ?? new Map(),
       file,
-      group,
+      ...(group === undefined ? {} : { group, }),
       programCrate,
       sourceFolder,
       own: standingHere,
-      chain,
-      placeTheSubject,
+      ...(chain === undefined ? {} : { chain, }),
+      ...(placeTheSubject === undefined ? {} : { placeTheSubject, }),
     },);
   }
   return rowByItsOwnModule({
@@ -1670,7 +1758,7 @@ export function placementRowOfOneFile({
     folder,
     files,
     file,
-    group,
+    ...(group === undefined ? {} : { group, }),
     programCrate,
     sourceFolder,
     own: standingHere,
@@ -1719,10 +1807,11 @@ function placeOne({ data, decided, folder, files, declarations, file, group, pro
    The sentence a folder's index gives when the data places the folder into several target folders and the file that
    follows that index has no one of them to go with.
    */
-  if (answer !== undefined && 'splitsInto' in answer) {
-    return `'${file.path}' is the index of a folder the data places into ${String(answer.splitsInto.length,)} target folders (${answer.splitsInto.join(', ')}), so the file that follows it goes with no one of them: each target folder owes an index of its own, and the index's lines are split among them`;
+  if ('splitsInto' in answer) {
+    const into: readonly string[] = answer.splitsInto;
+    return `'${file.path}' is the index of a folder the data places into ${String(into.length,)} target folders (${into.join(', ')}), so the file that follows it goes with no one of them: each target folder owes an index of its own, and the index's lines are split among them`;
   }
-  if (answer === undefined) {
+  if ('byItsOwnRules' in answer) {
     return placeByItsOwnModule({
       data,
       decided,
@@ -1786,7 +1875,7 @@ function placeByItsOwnModule({
   readonly group: TheGroupOfEachTargetFolder;
   readonly programCrate: string;
   readonly sourceFolder: string;
-  readonly own: { readonly folder: string; readonly targets: readonly FolderTarget[]; };
+  readonly own: TheFolderAFileStandsIn;
 },): FilePlacement | string {
   /**
    The row the rules of the file's own module name, or the sentence that refuses it.
@@ -1845,10 +1934,10 @@ function rowByItsOwnModule({
   readonly folder: string;
   readonly files: readonly SourceFile[];
   readonly file: SourceFile;
-  readonly group?: TheGroupOfEachTargetFolder | undefined;
+  readonly group?: TheGroupOfEachTargetFolder;
   readonly programCrate: string;
   readonly sourceFolder: string;
-  readonly own: { readonly folder: string; readonly targets: readonly FolderTarget[]; };
+  readonly own: TheFolderAFileStandsIn;
 },): PlacementRowAnswer | { readonly refusal: string; } {
   /**
    The one target the data gives the folder the file stands in, and nothing when it gives that folder none or several.
@@ -1910,7 +1999,7 @@ function rowByItsOwnModule({
     file,
     decided,
     data,
-    group,
+    ...(group === undefined ? {} : { group, }),
     programCrate,
     sourceFolder,
   },);
@@ -2000,10 +2089,10 @@ function placeIndexFile({
     programCrate,
     sourceFolder,
   },);
-  if (answer === undefined) {
+  if ('byItsOwnRules' in answer) {
     return {
       refusals: [
-        `'${file.path}' is an index, and the mover's rules place an index by its folder's one target or by the indexes it is split into, so this reading cannot say where it goes`,
+        `'${file.path}' is an index, and the rules of its own module place an index nowhere it could be split from, so this reading cannot say where it goes`,
       ],
     };
   }
@@ -2481,7 +2570,7 @@ function decidedRowOf({ file, decided, data, group, programCrate, sourceFolder, 
   readonly file: SourceFile;
   readonly decided: ReadonlyMap<string, PlacementRow>;
   readonly data: PlacementData;
-  readonly group?: TheGroupOfEachTargetFolder | undefined;
+  readonly group?: TheGroupOfEachTargetFolder;
   readonly programCrate: string;
   readonly sourceFolder: string;
 },): { readonly row: PlacementRow; readonly byKey: boolean; } | undefined {
@@ -2581,7 +2670,7 @@ function theFolderTheFileStandsIn({ data, file, folder, }: {
   readonly data: PlacementData;
   readonly file: SourceFile;
   readonly folder: string;
-},): { readonly folder: string; readonly targets: readonly FolderTarget[]; } {
+},): TheFolderAFileStandsIn {
   /**
    The folder the file's path names, which is `.` for a file that stands at the source root's own level.
    */
@@ -2712,9 +2801,9 @@ function theRowOfASidecar({
   readonly group?: TheGroupOfEachTargetFolder | undefined;
   readonly programCrate: string;
   readonly sourceFolder: string;
-  readonly own: { readonly folder: string; readonly targets: readonly FolderTarget[]; };
-  readonly chain?: ReadonlySet<string> | undefined;
-  readonly placeTheSubject?: ((subject: SourceFile,) => PlacementRowAnswer | undefined) | undefined;
+  readonly own: TheFolderAFileStandsIn;
+  readonly chain?: ReadonlySet<string>;
+  readonly placeTheSubject?: TheCallersOrderForASubject;
 }): OneFilesPlacement {
   /**
    The sidecar's subject and how the reading found it.
@@ -2724,7 +2813,7 @@ function theRowOfASidecar({
     files,
     declarations,
   },);
-  if (subject !== undefined && 'refusal' in subject) return { refusal: subject.refusal, };
+  if ((subject !== undefined) && ('refusal' in subject)) return { refusal: subject.refusal, };
   /**
    The subject's file, which the sidecar takes the folder and the file name of, and nothing when no file of the folder is
    the module the reading named.
@@ -2780,7 +2869,10 @@ function theRowOfASidecar({
       rule: `the sidecar rule, which follows ${subject.module} (${subject.how})`,
     };
   }
-  if (subject === undefined || subjectFile === undefined || subjectOwn === undefined || subjectIsAnIndexOfSeveralTargets) return undefined;
+  if ((subject === undefined) || (subjectFile === undefined) || (subjectOwn === undefined)
+    || subjectIsAnIndexOfSeveralTargets) {
+    return { byItsOwnRules: true, };
+  }
   /**
    The sidecars this chain has followed so far, which is none at its first step.
    */
@@ -2798,14 +2890,17 @@ function theRowOfASidecar({
       declarations,
       file,
       subjectFile,
-      group,
+      ...(group === undefined ? {} : { group, }),
       programCrate,
       sourceFolder,
       own,
       followed,
-      placeTheSubject,
+      ...(placeTheSubject === undefined ? {} : { placeTheSubject, }),
     },)
-    : (placeTheSubject?.(subjectFile,)
+    : (theSubjectByTheCallersOrder({
+      ...(placeTheSubject === undefined ? {} : { ask: placeTheSubject, }),
+      subject: subjectFile,
+    },).row
       ?? placementRowOfOneFile({
         data,
         decided,
@@ -2816,22 +2911,22 @@ function theRowOfASidecar({
           ...subjectFile,
           sidecar: false,
         },
-        group,
+        ...(group === undefined ? {} : { group, }),
         programCrate,
         sourceFolder,
       },));
   /**
    A subject whose own place is several files, or none, gives the sidecar no one folder to follow.
    */
-  if ((placed === undefined) || ('refusal' in placed) || ('splitsInto' in placed)) {
-    return (placed !== undefined) && ('refusal' in placed) ? placed : undefined;
-  }
+  if ('refusal' in placed) return placed;
+  if (('byItsOwnRules' in placed) || ('splitsInto' in placed)) return { byItsOwnRules: true, };
   /**
    The sidecar's new name. A sidecar whose name is its subject's with `_tests` on it follows the subject's new name, and
    its `#[path]` line follows with it. Every other sidecar keeps the name its own `#[path]` line gives, because 370 of
    this crate's `#[path]`-declared sidecars are declared by a file whose name is not their own prefix.
    */
-  const followsTheName: boolean = file.module === `${subject.module}_tests` && !isIndex({ module: subjectFile.module, },);
+  const followsTheName: boolean = (file.module === `${subject.module}_tests`)
+    && (!isIndex({ module: subjectFile.module, },));
   return {
     row: {
       crate: placed.row.crate,
@@ -2840,6 +2935,29 @@ function theRowOfASidecar({
     },
     rule: `the sidecar rule, which follows ${subject.module} (${subject.how})`,
   };
+}
+
+/**
+ The row a caller's own order names for a sidecar's subject, and nothing when the caller handed no order.
+
+ @param options - the caller's order and the subject it is asked about
+
+ @returns the row that order names, and nothing when it names none
+
+ @example
+ ```ts
+ const named = theSubjectByTheCallersOrder({ ask: placeTheSubject, subject });
+ ```
+ */
+function theSubjectByTheCallersOrder({
+  ask,
+  subject,
+}: {
+  readonly ask?: TheCallersOrderForASubject;
+  readonly subject: SourceFile;
+},): { readonly row?: PlacementRowAnswer; } {
+  if (ask === undefined) return {};
+  return ask(subject,);
 }
 
 /**
@@ -2905,9 +3023,9 @@ function theRowOfASubjectSidecar({
   readonly group?: TheGroupOfEachTargetFolder | undefined;
   readonly programCrate: string;
   readonly sourceFolder: string;
-  readonly own: { readonly folder: string; readonly targets: readonly FolderTarget[]; };
+  readonly own: TheFolderAFileStandsIn;
   readonly followed: ReadonlySet<string>;
-  readonly placeTheSubject?: ((subject: SourceFile,) => PlacementRowAnswer | undefined) | undefined;
+  readonly placeTheSubject?: TheCallersOrderForASubject;
 }): OneFilesPlacement {
   if (followed.has(subjectFile.module,)) {
     return {
@@ -2929,7 +3047,7 @@ function theRowOfASubjectSidecar({
     files,
     declarations,
     file: subjectFile,
-    group,
+    ...(group === undefined ? {} : { group, }),
     programCrate,
     sourceFolder,
     own,
@@ -2937,22 +3055,25 @@ function theRowOfASubjectSidecar({
       ...followed,
       subjectFile.module,
     ],),
-    placeTheSubject,
+    ...(placeTheSubject === undefined ? {} : { placeTheSubject, }),
   },);
-  if ((placed === undefined) || ('splitsInto' in placed)) {
+  if (('byItsOwnRules' in placed) || ('splitsInto' in placed)) {
     /**
      The caller's own order for the end of the chain, when it reads a file's place differently: a reading that knows a
      file already standing where a row sends it places the subject where it stands.
      */
-    const byTheCallersOrder: PlacementRowAnswer | undefined = placeTheSubject?.(subjectFile,);
-    if (byTheCallersOrder !== undefined) return byTheCallersOrder;
+    const byTheCallersOrder: { readonly row?: PlacementRowAnswer; } = theSubjectByTheCallersOrder({
+      ...(placeTheSubject === undefined ? {} : { ask: placeTheSubject, }),
+      subject: subjectFile,
+    },);
+    if (byTheCallersOrder.row !== undefined) return byTheCallersOrder.row;
     return rowByItsOwnModule({
       data,
       decided,
       folder,
       files,
       file: subjectFile,
-      group,
+      ...(group === undefined ? {} : { group, }),
       programCrate,
       sourceFolder,
       own: own ?? theFolderTheFileStandsIn({

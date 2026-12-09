@@ -20,15 +20,19 @@ import {
   readPlacementData,
 } from './native-source-folder-placement.ts';
 import { readLayout, } from './native-source-folder-move.ts';
-import type { TheGroupOfEachTargetFolder, } from './the-group-of-each-target-folder.ts';
-import type { PlacementData, } from './the-crate-split-rounds-left-data-shapes.ts';
-import { readGroupRecord, } from './the-group-of-each-target-folder.ts';
+import {
+  type TheGroupOfEachTargetFolder,
+  readGroupRecord,
+} from './the-group-of-each-target-folder.ts';
+import type {
+  PlacementData,
+  PlacementRow,
+} from './the-crate-split-rounds-left-data-shapes.ts';
 import type { ModulesStandingInFolders, } from './the-crate-split-rounds-left-modules-standing-in-each-folder.ts';
 import {
   PROGRAM_CRATE,
   type CrateSources,
 } from './the-crate-split-rounds-left-reading.ts';
-import type { PlacementRow, } from './the-crate-split-rounds-left-data-shapes.ts';
 import type { Declaration, } from './the-crate-split-rounds-left-source-paths.ts';
 
 /**
@@ -50,7 +54,7 @@ export type TheMoversReading = {
    The group file, which names the shelf of each target folder and each lifted library's spelled folder, and nothing when
    the tree holds no such file: a row of such a tree is read without the whole path it stands at.
    */
-  readonly group?: TheGroupOfEachTargetFolder | undefined;
+  readonly group?: TheGroupOfEachTargetFolder;
   /**
    The program crate's name, which the placement data spells `cli`.
    */
@@ -105,22 +109,26 @@ export type PlacementDataWithTheFacts = PlacementData & {
   /**
    The tree's facts, read by the data's own reader from the repository's root.
    */
-  readonly tree?: PlacementTree | undefined;
+  readonly tree?: PlacementTree;
   /**
    The mover's own reading of the data, which the one rule of a file's placement is asked with.
    */
-  readonly mover?: TheMoversReading | undefined;
+  readonly mover?: TheMoversReading;
+  /**
+   Why the mover's own reading of the data is absent, absent when it stands: a tree the move refuses is one a reading
+   names a placement for by its own order, and never one it refuses whole.
+   */
+  readonly moverProblem?: string;
 };
 
 /**
  The mover's own reading of the plan's data, read from the four files it is written in.
 
  The three files are the planning data, the rows under `layout-placement/decided/` and the group file, and the two names
- are the program crate's and the source root's. A fixture tree of a reading's own holds the data and no manifest of the
- program, and such a tree has no group file either: the reading goes on with the program's own name and a source root at
- `src/` rather than refusing the whole tree, which is where this crate's sources stand today.
+ are the program crate's and the source root's.
 
- @param options - the crate's root, the planning data's file and the folder the decided rows stand in
+ @param options - the crate's root, the planning data's file, the folder the decided rows stand in and the group file's
+ path
 
  @returns the mover's own reading of the data, the decided rows and the group file when the tree holds one
 
@@ -129,46 +137,116 @@ export type PlacementDataWithTheFacts = PlacementData & {
  const mover = await theMoversReadingOf({ crateRoot: '/repo/package/git-policy/cli', dataPath: '/repo/doc/planning/cli-git-source-layout-groups.json', decidedPath: '/repo/package/git-policy/cli/layout-placement/decided', groupPath: '/repo/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json' });
  ```
  */
-export async function theMoversReadingOf({ crateRoot, dataPath, decidedPath, groupPath, }: {
+export async function theMoversReadingOf({
+  crateRoot,
+  dataPath,
+  decidedPath,
+  groupPath,
+}: {
   readonly crateRoot: string;
   readonly dataPath: string;
   readonly decidedPath: string;
   readonly groupPath: string;
 }): Promise<TheMoversReading> {
   /**
-   The two names a move must not type, read from the manifest and the lifts file, and the program's own name and a
-   source root at `src/` when the tree holds no manifest.
+   The group file, and nothing when the tree holds no such file: a fixture of a reading's own holds the data and no group
+   record, and its rows are then read without the whole path they stand at.
    */
-  let names: { readonly programCrate: string; readonly sourceFolder: string; } = {
-    programCrate: PROGRAM_CRATE,
-    sourceFolder: '',
+  const group: { readonly record?: TheGroupOfEachTargetFolder; } = await theGroupOrNothing({ groupPath, },);
+  return {
+    data: await readPlacementData({ path: dataPath, },),
+    decided: await readEveryDecidedRow({ path: decidedPath, },),
+    ...(group.record === undefined ? {} : { group: group.record, }),
+    ...await theNamesOfTheMove({
+      crateRoot,
+      dataPath,
+    },),
   };
+}
+
+/**
+ The group file's record, and nothing when the tree holds none.
+
+ @param options - the group file's path
+
+ @returns the record, and nothing when no file stands there
+
+ @throws TheGroupOfEachTargetFolderError when a file stands there and this reading cannot read it
+
+ @example
+ ```ts
+ const group = await theGroupOrNothing({ groupPath: 'layout-placement/the-group-of-each-target-folder.json' });
+ ```
+ */
+async function theGroupOrNothing({ groupPath, }: {
+  readonly groupPath: string;
+}): Promise<{ readonly record?: TheGroupOfEachTargetFolder; }> {
   try {
-    const layout = await readLayout({ crateRoot, dataPath, },);
-    names = {
+    return { record: await readGroupRecord({ path: groupPath, },), };
+  }
+  catch (error) {
+    /**
+     Whether no file stands at the path, which is the one answer this reading goes on without.
+     */
+    const missing: boolean = (error instanceof Error) && (error.message
+      .includes('ENOENT',));
+    if (missing) return {};
+    throw error;
+  }
+}
+
+/**
+ The two names a move must not type: the program crate's own and the path its sources start at.
+
+ A fixture tree of a reading's own holds the placement data and no manifest of the program, so it names no source root;
+ the crate's own sources stand at `src/` and its rows name `cli`, which is the answer a tree with neither would give.
+
+ @param options - the crate's root and the planning data's file
+
+ @returns the program crate's name and the source root's path under `src/`
+
+ @throws SourceLayoutError when the manifest, the data or the lifts file stands and this reading cannot read it
+
+ @example
+ ```ts
+ const names = await theNamesOfTheMove({ crateRoot: '/repo/package/git-policy/cli', dataPath: '/repo/doc/planning/cli-git-source-layout-groups.json' });
+ ```
+ */
+async function theNamesOfTheMove({
+  crateRoot,
+  dataPath,
+}: {
+  readonly crateRoot: string;
+  readonly dataPath: string;
+}): Promise<{
+  readonly programCrate: string;
+  readonly sourceFolder: string
+}> {
+  try {
+    /**
+     The two names the manifest, the data and the lifts file give.
+     */
+    const layout = await readLayout({
+      crateRoot,
+      dataPath,
+    },);
+    return {
       programCrate: layout.programCrate,
       sourceFolder: layout.sourceFolder,
     };
   }
-  catch {
-    // A fixture tree of a reading's own holds the placement data and no manifest of the program, so it names no source
-    // root; the crate's own sources stand at `src/` and its rows name `cli`, which is the answer a tree with neither
-    // would give.
+  catch (error) {
+    /**
+     Whether no manifest stands in the tree at all, which is what a fixture of a reading's own holds.
+     */
+    const noManifest: boolean = (error instanceof Error)
+      && ((error as { readonly code?: unknown; }).code === 'ENOENT');
+    if (noManifest) {
+      return {
+        programCrate: PROGRAM_CRATE,
+        sourceFolder: '',
+      };
+    }
+    throw error;
   }
-  /**
-   The group file, which a tree the move has not begun may hold no row for.
-   */
-  let group: TheGroupOfEachTargetFolder | undefined;
-  try {
-    group = await readGroupRecord({ path: groupPath, },);
-  }
-  catch {
-    group = undefined;
-  }
-  return {
-    data: await readPlacementData({ path: dataPath, },),
-    decided: await readEveryDecidedRow({ path: decidedPath, },),
-    ...(group === undefined ? {} : { group, }),
-    ...names,
-  };
 }

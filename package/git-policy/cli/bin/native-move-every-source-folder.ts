@@ -98,61 +98,67 @@ const repositoryRoot = resolve(
  as its own.
  */
 function optionsOf(): { readonly values: TheWordsThisCommandReads; } {
+  /**
+   Every word this command reads, each with the type `parseArgs` gives it.
+   */
   const parsed = parseArgs({
     options: {
-    'crate-root': { type: 'string', default: crateRoot, },
-    'repository-root': { type: 'string', default: repositoryRoot, },
-    'data': {
-      type: 'string',
-      default: join(
-        repositoryRoot,
-        'doc',
-        'planning',
-        'cli-git-source-layout-groups.json',
-      ),
-    },
-    'decided': {
-      type: 'string',
-      default: join(
-        crateRoot,
-        'layout-placement',
-        'decided',
-      ),
-    },
-    'target-tree-files': {
-      type: 'string',
-      default: join(
-        repositoryRoot,
-        'doc',
-        'planning',
-        'cli-git-source-layout-target-tree-files.md',
-      ),
-    },
-    'lifts': { type: 'string', },
-    'group': { type: 'string', },
-    'beside-the-crate': { type: 'string', multiple: true, default: [], },
-    'dry-run': { type: 'boolean', default: false, },
-    'check-command': { type: 'string', },
-    'message-prefix': { type: 'string', default: 'refactor', },
+      'crate-root': { type: 'string', default: crateRoot, },
+      'repository-root': { type: 'string', default: repositoryRoot, },
+      'data': {
+        type: 'string',
+        default: join(
+          repositoryRoot,
+          'doc',
+          'planning',
+          'cli-git-source-layout-groups.json',
+        ),
+      },
+      'decided': {
+        type: 'string',
+        default: join(
+          crateRoot,
+          'layout-placement',
+          'decided',
+        ),
+      },
+      'target-tree-files': {
+        type: 'string',
+        default: join(
+          repositoryRoot,
+          'doc',
+          'planning',
+          'cli-git-source-layout-target-tree-files.md',
+        ),
+      },
+      'lifts': { type: 'string', },
+      'group': { type: 'string', },
+      'beside-the-crate': { type: 'string', multiple: true, default: [], },
+      'dry-run': { type: 'boolean', default: false, },
+      'check-command': { type: 'string', },
+      'message-prefix': { type: 'string', default: 'refactor', },
     },
     allowPositionals: false,
   },);
+  /**
+   The words a run is given, each one either read or absent: a word no run writes stays out of the answer, so no field
+   carries a type that says both.
+   */
   return {
     values: {
-      'crate-root': String(parsed.values['crate-root'],),
-      'repository-root': String(parsed.values['repository-root'],),
-      data: String(parsed.values.data,),
-      decided: String(parsed.values.decided,),
-      'target-tree-files': String(parsed.values['target-tree-files'],),
-      lifts: parsed.values.lifts === undefined ? undefined : String(parsed.values.lifts,),
-      group: parsed.values.group === undefined ? undefined : String(parsed.values.group,),
-      'beside-the-crate': (parsed.values['beside-the-crate'] as readonly string[] | undefined)
-        ?? [],
-      'dry-run': parsed.values['dry-run'] === true,
-      'check-command': parsed.values['check-command'] === undefined
-        ? undefined
-        : String(parsed.values['check-command'],),
-      'message-prefix': String(parsed.values['message-prefix'],),
+      'crate-root': parsed.values['crate-root'],
+      'repository-root': parsed.values['repository-root'],
+      data: parsed.values.data,
+      decided: parsed.values.decided,
+      'target-tree-files': parsed.values['target-tree-files'],
+      'beside-the-crate': parsed.values['beside-the-crate'],
+      'dry-run': parsed.values['dry-run'],
+      'message-prefix': parsed.values['message-prefix'],
+      ...(parsed.values.lifts === undefined ? {} : { lifts: parsed.values.lifts, }),
+      ...(parsed.values.group === undefined ? {} : { group: parsed.values.group, }),
+      ...(parsed.values['check-command'] === undefined
+        ? {}
+        : { 'check-command': parsed.values['check-command'], }),
     },
   };
 }
@@ -160,27 +166,64 @@ function optionsOf(): { readonly values: TheWordsThisCommandReads; } {
 /**
  The words one run of this command reads.
  */
-interface TheWordsThisCommandReads {
+type TheWordsThisCommandReads = {
+  /**
+   The crate's root, which this command's `bin/` sits in.
+   */
   readonly 'crate-root': string;
+  /**
+   The repository's root, three folders above the crate's own.
+   */
   readonly 'repository-root': string;
+  /**
+   The planning data's file.
+   */
   readonly 'data': string;
+  /**
+   The folder the rows under `layout-placement/decided/` stand in.
+   */
   readonly 'decided': string;
+  /**
+   The page the plan's target tree is read from.
+   */
   readonly 'target-tree-files': string;
-  readonly 'lifts': string | undefined;
-  readonly 'group': string | undefined;
+  /**
+   The list of libraries the split lifts, when a run names one.
+   */
+  readonly 'lifts'?: string;
+  /**
+   The group file, when a run names one.
+   */
+  readonly 'group'?: string;
+  /**
+   The folders beside the crate whose TypeScript and `mise.toml` name source paths.
+   */
   readonly 'beside-the-crate': readonly string[];
+  /**
+   Whether the run writes nothing.
+   */
   readonly 'dry-run': boolean;
-  readonly 'check-command': string | undefined;
+  /**
+   The check each folder's move runs, when a run names one.
+   */
+  readonly 'check-command'?: string;
+  /**
+   The words each folder's commit message begins with.
+   */
   readonly 'message-prefix': string;
-}
+};
 
 /**
  One folder this run attempts, with where its files go.
  */
 interface AttemptedFolder {
-  /** The folder's path under `src/`, as in `lock`. */
+  /**
+   The folder's path under `src/`, as in `lock`.
+   */
   readonly folder: string;
-  /** What the move answered. */
+  /**
+   What the move answered.
+   */
   readonly report: MoveReport;
 }
 

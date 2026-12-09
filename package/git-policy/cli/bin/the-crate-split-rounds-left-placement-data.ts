@@ -23,6 +23,13 @@
  */
 import { join, } from 'node:path';
 
+import {
+  PlacementDataError,
+  type PlacementData as TheMoversData,
+} from './native-source-folder-placement.ts';
+import { SourceFolderMoveRefusal, } from './native-source-folder-move.ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { oneLine, } from './the-crate-split-rounds-left-lines.ts';
 import { decidedRowsOf, } from './the-crate-split-rounds-left-decided-rows.ts';
 import {
   type PlacementData,
@@ -234,31 +241,29 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
     PACKAGE_FOLDER,
   );
   /**
-   The mover's own reading of the same data, and nothing when the mover's reader refuses a tree the reading was handed.
+   The mover's own reading of the same data, which the one rule of a file's placement is asked with.
+
+   A tree whose data the mover's reader refuses - a fixture of a reading's own holds a folder row without the counts the
+   mover keeps beside each target - leaves this out, and a reading of one file's place then falls back to its own order
+   rather than refusing the whole tree.
    */
-  let mover: TheMoversReading | undefined;
-  try {
-    mover = await theMoversReadingOf({
+  const mover: { readonly reading?: TheMoversReading; readonly problem?: string; } = await theMoversReadingOrNothing({
+    crateRoot,
+    dataPath: join(
+      context.root,
+      PLACEMENT_DATA,
+    ),
+    decidedPath: join(
       crateRoot,
-      dataPath: join(
-        context.root,
-        PLACEMENT_DATA,
-      ),
-      decidedPath: join(
-        crateRoot,
-        'layout-placement',
-        'decided',
-      ),
-      groupPath: join(
-        crateRoot,
-        'layout-placement',
-        'the-group-of-each-target-folder.json',
-      ),
-    },);
-  }
-  catch {
-    mover = undefined;
-  }
+      'layout-placement',
+      'decided',
+    ),
+    groupPath: join(
+      crateRoot,
+      'layout-placement',
+      'the-group-of-each-target-folder.json',
+    ),
+  },);
   return {
     placements: rowsIn({
       holder: after,
@@ -278,13 +283,54 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
       sources: await readCrateSources(context,),
       sourceRoot: sourceRootOf(context,),
     },),
-    /**
-     The mover's own reading of the same data, which the one rule of a file's placement is asked with.
-
-     A tree whose data the mover's reader refuses - a fixture of a reading's own holds a folder row without the counts the
-     mover keeps beside each target - leaves this out, and a reading of one file's place then falls back to its own order
-     rather than refusing the whole tree.
-     */
-    ...(mover === undefined ? {} : { mover, }),
+    ...(mover.reading === undefined ? {} : { mover: mover.reading, }),
+    ...(mover.problem === undefined ? {} : { moverProblem: mover.problem, }),
   };
+}
+
+/**
+ The mover's own reading of the plan's data, and nothing when the mover's reader refuses the tree it is handed.
+
+ @param options - the four files the mover reads a placement from
+
+ @returns the mover's reading, and nothing when the data is one the move itself refuses
+
+ @example
+ ```ts
+ const mover = await theMoversReadingOrNothing({ crateRoot, dataPath, decidedPath, groupPath });
+ ```
+ */
+async function theMoversReadingOrNothing({
+  crateRoot,
+  dataPath,
+  decidedPath,
+  groupPath,
+}: {
+  readonly crateRoot: string;
+  readonly dataPath: string;
+  readonly decidedPath: string;
+  readonly groupPath: string;
+}): Promise<{ readonly reading?: TheMoversReading; readonly problem?: string; }> {
+  try {
+    return {
+      reading: await theMoversReadingOf({
+        crateRoot,
+        dataPath,
+        decidedPath,
+        groupPath,
+      },),
+    };
+  }
+  catch (error) {
+    /**
+     The sentence saying what the mover's reader answered, which goes on the data as the reading goes on without it: a
+     tree the move itself refuses is one this reading names a placement for by its own order and never refuses whole.
+     */
+    const problem: string = error instanceof PlacementDataError
+      ? error.message
+      : error instanceof SourceFolderMoveRefusal
+      ? error.message
+      : oneLine({ text: caughtValueText(error,), },);
+    return { problem, };
+  }
 }
