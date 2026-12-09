@@ -201,31 +201,99 @@ pub(crate) fn record_what_the_service_compares(
 
 /// What:
 ///  Write one record beside a registration,
-///  unless it already holds those bytes.
+///  unless it already holds a reading,
+///  which then stands.
 /// Why:
 ///  A sweep that runs twice writes the same facts,
 ///  and a file left as it is costs no write and no change of anything the record is keyed by.
+///  Two commands of one repository may hand the removal of one worktree over at once,
+///  each having proved the worktree against its own checkout,
+///  and the record names the checkout the proof was made from:
+///  the second command's write lands on a file the first one published,
+///  and a publish is exclusive,
+///  so the second one read `File exists (os error 17)`.
+///  That refusal threw the whole hand-over away,
+///  and the worktree was kept with a reason that names a file rather than the worktree:
+///  on 2026-12-08 the wrapper printed exactly that about another round's landed worktree
+///  (round `git-policy-cli-four-items-leave-the-merge-and-lock-files-that-the-other-folder-reads-and-two-pairs-end`,
+///  its kept `merge-origin-main-2.log`,
+///  line 48).
+///  The record beside a registration is the worktree's own,
+///  so the first command that wrote it decided what the proof is compared with,
+///  and a later command keeps that reading rather than replacing it:
+///  one worktree has one comparison,
+///  and the service that destroys the worktree reads it.
+///  Nothing is lost by keeping the first:
+///  the command that wrote it proved every ignored file of the worktree against that checkout
+///  (`worktree_removal_second_look.rs`,
+///  `why_the_worktree_stays_and_the_programs_it_went_past`),
+///  and a comparison whose checkout has gone since refuses the removal rather than guessing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await writeBeside(registration, name, bytes);
+/// await writeBeside(registration, name, bytes); // the first reading of one worktree stands
 /// ```
 fn write_beside_the_registration(
     registration: &Path,
     name: &str,
     bytes: &[u8],
 ) -> Result<(), String> {
+    // What:     the file one record is published at, beside the registration.
+    // Why:      the registration is the worktree's own directory, and the removal takes both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = path.join(registration, name);
+    // ```
     let record: PathBuf = registration.join(name);
-    if let Ok(standing) =
-        read_record_here(record.as_path(), "a record of what the service compares")
-        && standing == bytes
-    {
-        return Ok(());
+    // What:     the reading the file already holds, when it holds one.
+    // Why:      a record that stands decides what the proof is compared with, and this command may not
+    //           replace it with its own checkout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standing = readRecordHere(record); // undefined when nothing stands there
+    // ```
+    match read_record_here(record.as_path(), "a record of what the service compares") {
+        // What:     the standing reading, which is this worktree's own: the first one stands.
+        // Why:      the same bytes are no write, and another command's reading is the proof that removal
+        //           was handed over with.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Ok(standing) => { if (standing !== bytes) log(`the first reading of ${record} stands`); return; }
+        // ```
+        Ok(standing) => {
+            if standing != bytes {
+                crate::foundation::diagnostic_log::debug(
+                    "worktreeRemovalRecords",
+                    format!(
+                        "the record {} already holds the reading another command of this repository wrote, and that one stands",
+                        record.display()
+                    )
+                    .as_str(),
+                );
+            }
+            return Ok(());
+        }
+        // What:     nothing stands there, so this command publishes the first reading, or keeps the one a
+        //           command that raced it published in the window between the read and the write.
+        // Why:      a publish is exclusive, and `File exists` is the second command of a pair,
+        //           whose reading stands exactly as a standing record's does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Err => { try { publishExclusive(record, bytes); } catch (e) { if (e.code !== 'EEXIST') throw e; } }
+        // ```
+        Err(_nothing_stands_there) => {
+            return match write_private_file_unsynced(record.as_path(), bytes) {
+                Ok(()) => Ok(()),
+                // The other command of the pair published between this one's read and its write, and its reading stands.
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+                Err(error) => Err(format!("{} cannot be written ({error})", record.display())),
+            };
+        }
     }
-    return match write_private_file_unsynced(record.as_path(), bytes) {
-        Ok(()) => Ok(()),
-        Err(error) => Err(format!("{} cannot be written ({error})", record.display())),
-    };
 }
 
 /// What:
@@ -321,3 +389,8 @@ pub(crate) fn why_this_is_another_worktree(
 pub fn path_bytes(path: &Path) -> Vec<u8> {
     return path.as_os_str().as_bytes().to_vec();
 }
+
+/// Controls of the records a hand-over writes stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_remove_hand_over_records_beside_the_registration_tests.rs"]
+mod tests;
