@@ -318,12 +318,12 @@ fn brace_entries(text: &str) -> (Vec<Vec<String>>, usize) {
             b'}' => {
                 depth -= 1;
                 if depth == 0 {
-                    push_entries(&mut entries, &text[start..at]);
+                    entries_of(&mut entries, text, start, at);
                     return (entries, at + 1);
                 }
             }
             b',' if depth == 1 => {
-                push_entries(&mut entries, &text[start..at]);
+                entries_of(&mut entries, text, start, at);
                 start = at + 1;
             }
             _ => {}
@@ -337,8 +337,30 @@ fn brace_entries(text: &str) -> (Vec<Vec<String>>, usize) {
     // ```ts
     // pushEntries(entries, text.slice(start));
     // ```
-    push_entries(&mut entries, &text[start..at]);
+    entries_of(&mut entries, text, start, at);
     return (entries, at);
+}
+
+/// What:
+///  `entries_of(entries, text, start, end)` adds the chains one brace entry between two byte positions writes,
+///  and adds nothing when those positions do not cut the text on a character boundary.
+/// Why:
+///  A byte position inside a character is no place to cut text,
+///  and an entry this reading cannot cut is no path a source file writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entriesOf(entries: string[][], text: string, start: number, end: number): void { const entry = text.slice(start, end); if (entry !== undefined) pushEntries(entries, entry); }
+/// ```
+fn entries_of(
+    entries: &mut Vec<Vec<String>>,
+    text: &str,
+    start: usize,
+    end: usize,
+) {
+    if let Some(entry) = text.get(start..end) {
+        push_entries(entries, entry);
+    }
 }
 
 /// What:
@@ -540,6 +562,7 @@ fn the_two_controls_name_none_of_the_program() {
     let mut read: Vec<&str> = Vec::new();
     let mut findings: Vec<String> = Vec::new();
     for relative in THE_TWO_CONTROLS {
+        let relative: &str = relative;
         let path: PathBuf = root.join(relative);
         if !path.is_file() {
             continue;
