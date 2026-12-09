@@ -236,6 +236,7 @@
         "landing_commits",
         "repairs_the_service_runs_for_a_new_worktree",
         "talking_to_the_systemd_user_manager",
+        "the_name_a_worktrees_service_instance_answers_to",
         "the_service_program"
       ]
     },
@@ -979,6 +980,13 @@
       "stands_under": "running_every_check_in_order",
       "why": "Holds direct_fix, policy_checks and policy_pass, the list of checks this shelf runs in order, as the map of 2026-11-07 had it.",
       "what_it_holds": "The one pass that runs every shipped policy."
+    },
+    "cli/the_name_a_worktrees_service_instance_answers_to": {
+      "crate": "cli",
+      "folder": "the_name_a_worktrees_service_instance_answers_to",
+      "stands_under": "the_background_commit_helper",
+      "why": "Four of the target folders that read the name stand under this shelf, and a name given to an instance belongs beside the service program itself.",
+      "what_it_holds": "Makes the name one worktree's commit service instance answers to, from that worktree's own Git directory, and the error a Git directory that cannot be reached gives."
     },
     "cli/the_pointer_a_prune_keeps": {
       "crate": "cli",
