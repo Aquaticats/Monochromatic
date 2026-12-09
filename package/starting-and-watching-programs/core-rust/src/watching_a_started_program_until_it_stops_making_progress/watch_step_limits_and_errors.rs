@@ -685,7 +685,7 @@ pub struct TheStallTheWordsName<'a> {
 /// and the words it writes,
 /// all of them the control's own and none of them the program's.
 #[cfg(any(test, feature = "test-only-switches"))]
-#[path = "../the_watch_a_caller_starts_and_the_runs_that_use_it/child_watch_step_bounds_and_errors_values_a_control_hands.rs"]
+#[path = "child_watch_step_bounds_and_errors_values_a_control_hands.rs"]
 pub mod values_a_control_hands;
 
 /// What:
