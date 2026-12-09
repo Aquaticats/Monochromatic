@@ -1986,6 +1986,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
   if (allowList.report.added.some(function unproven(line): boolean {
     return line.usedBy.length === 0 || line.stoodBefore.length === 0;
   },)) {
+    for (const entry of allowList.report.added) if (entry.usedBy.length === 0 || entry.stoodBefore.length === 0) console.error('DBG unproven', JSON.stringify(entry,),);
     throw new SourceFolderMoveRefusal(
       `'${allowList.path}' would gain a line for a use no file pair of the tree proves: ${allowList.report.added.map(function named(line): string {
         return line.line;
@@ -4524,25 +4525,21 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
     const lines: readonly string[] = open.map(function one(target): string {
       return `missing-link ${other} -> src/${folderPaths.get(target,) ?? target}`;
     },);
-    return {
+    return provedAllowLines({
       lines,
-      added: addedBeyondTheFirst({
-        lines,
-        proofs: open.map(function proofOf(target: string) {
-          return useProof({
-            placements,
-            oldSourceText,
-            folder,
-            target,
-            movedEnd: 'right',
-            sourceFolder,
-            crateRoot,
-            splitIndexes,
-            sourceRoot,
-          },);
-        },),
+      proofs: open.map(function proofOf(target: string) {
+        return useProof({
+          placements,
+          oldSourceText,
+          folder,
+          target,
+          movedEnd: 'right',
+          crateRoot,
+          splitIndexes,
+          sourceRoot,
+        },);
       },),
-    };
+    },);
   }
   if (words[0] === 'missing-link' && words[2] === '->' && words[1] === oldPath) {
     /**
@@ -4578,29 +4575,22 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
         return link.to === `src/${folderPaths.get(target,) ?? target}/uses/${folder}`;
       },);
     },);
-    return {
-      lines: open.map(function one(target): string {
+    const lines: readonly string[] = open.map(function one(target): string {
         return `missing-link src/${folderPaths.get(target,) ?? target} -> ${other}`;
-      },),
-      added: addedBeyondTheFirst({
-        lines: open.map(function one(target): string {
-          return `missing-link src/${folderPaths.get(target,) ?? target} -> ${other}`;
-        },),
-        proofs: open.map(function proofOf(target: string) {
+      },);
+      const proofs: readonly { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }[] = open.map(function proofOf(target: string) {
           return useProof({
             placements,
             oldSourceText,
             folder,
             target,
             movedEnd: 'left',
-            sourceFolder,
             crateRoot,
             splitIndexes,
             sourceRoot,
           },);
-        },),
-      },),
-    };
+        },);
+      return provedAllowLines({ lines, proofs });
   }
   if (words[0] === 'missing-link' && words[2] === oldPath) {
     const folder: string = wordOf({ words, position: 1, },).replace(/^src\//u, '',);
@@ -4626,29 +4616,22 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       },);
     },);
     if (open.length === 0) return { lines: [], added: [], };
-    return {
-      lines: open.map(function one(target): string {
+    const lines: readonly string[] = open.map(function one(target): string {
         return `missing-link ${words[1]} -> src/${folderPaths.get(target,) ?? target}`;
-      },),
-      added: addedBeyondTheFirst({
-        lines: open.map(function one(target): string {
-          return `missing-link ${words[1]} -> src/${folderPaths.get(target,) ?? target}`;
-        },),
-        proofs: open.map(function proofOf(target: string) {
+      },);
+      const proofs: readonly { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }[] = open.map(function proofOf(target: string) {
           return useProof({
             placements,
             oldSourceText,
             folder,
             target,
             movedEnd: 'left',
-            sourceFolder,
             crateRoot,
             splitIndexes,
             sourceRoot,
           },);
-        },),
-      },),
-    };
+        },);
+      return provedAllowLines({ lines, proofs });
   }
   const second: string = words.length > 1 ? wordOf({ words, position: 1, },) : '';
   if (words[0] === 'link' && second.startsWith(`${oldPath}/uses/`,)) {
@@ -4660,29 +4643,22 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
         oldFolder,
       },).get(target,)?.has(entry,) === true;
     },);
-    return {
-      lines: targets.map(function one(target): string {
+    const lines: readonly string[] = targets.map(function one(target): string {
         return [`link`, `src/${folderPaths.get(target,) ?? target}/uses/${entry}`, ...words.slice(2,),].join(' ',);
-      },),
-      added: addedBeyondTheFirst({
-        lines: targets.map(function one(target): string {
-          return [`link`, `src/${folderPaths.get(target,) ?? target}/uses/${entry}`, ...words.slice(2,),].join(' ',);
-        },),
-        proofs: targets.map(function proofOf(target: string) {
+      },);
+      const proofs: readonly { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }[] = targets.map(function proofOf(target: string) {
           return useProof({
             placements,
             oldSourceText,
             folder: entry,
             target,
             movedEnd: 'left',
-            sourceFolder,
             crateRoot,
             splitIndexes,
             sourceRoot,
           },);
-        },),
-      },),
-    };
+        },);
+      return provedAllowLines({ lines, proofs });
   }
   if (words[0] === 'link' && second.endsWith(`/uses/${oldFolder}`,)) {
     /**
@@ -4700,29 +4676,22 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
           },) ?? '',
         };
       },);
-    return {
-      lines: renamed.map(function one(link): string {
+    const lines: readonly string[] = renamed.map(function one(link): string {
         return link.line;
-      },),
-      added: addedBeyondTheFirst({
-        lines: renamed.map(function one(link): string {
-          return link.line;
-        },),
-        proofs: renamed.map(function proofOf(link: { readonly line: string; readonly target: string; }) {
+      },);
+      const proofs: readonly { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }[] = renamed.map(function proofOf(link: { readonly line: string; readonly target: string; }) {
           return useProof({
             placements,
             oldSourceText,
             folder: second.slice(0, -`/uses/${oldFolder}`.length,),
             target: link.target,
             movedEnd: 'right',
-            sourceFolder,
             crateRoot,
             splitIndexes,
             sourceRoot,
           },);
-        },),
-      },),
-    };
+        },);
+      return provedAllowLines({ lines, proofs });
   }
   if (words[0] === 'uses' && words.length === 4
     && wordOf({ words, position: 2, },) === '->' && wordOf({ words, position: 3, },) === oldPath) {
@@ -4732,7 +4701,6 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       oldSourceText,
       movedEnd: 'right',
       folderPaths,
-      sourceFolder,
       crateRoot,
       splitIndexes,
       sourceRoot,
@@ -4747,7 +4715,6 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       oldSourceText,
       movedEnd: 'left',
       folderPaths,
-      sourceFolder,
       crateRoot,
       splitIndexes,
       sourceRoot,
@@ -4852,7 +4819,6 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
     return summaryMissingLines({
       words,
       group: words[1] ?? '',
-      sourceFolder,
       placements,
       oldSourceText,
       folderPaths,
@@ -4942,7 +4908,6 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
           folder,
           target,
           movedEnd,
-          sourceFolder,
           crateRoot,
           splitIndexes,
           sourceRoot,
@@ -4974,39 +4939,50 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
 }
 
 /**
- The added lines a fan-out writes beyond the first, each with the file pair that proves the use it records.
+ One fan-out's lines, with the file pair that proves each line beyond the first.
 
-The first line of a fan-out takes the old line's place and is reported under `renamed`, so this reading gives it no
-`added` entry, exactly as `splitUseLine` does for a `uses` line. Every line after it is a line the move adds, and the plan
-refuses a line it adds with no pair, so a line no reading proves is reported with an empty pair rather than dropped.
+ The first line takes the old line's place, so its finding is answered where it stands: the link or the use it records is the
+ one the move wrote. Each line beyond the first is a line the list gains, and the list takes no line for a use the tree did
+ not hold: a fan-out whose pair stands only in a test file or under `#[cfg(test)]` proves nothing, and that line is dropped
+ rather than written without a pair.
 
- @param options - the lines the fan-out writes, and the proof of each of them, in the same order
+ @param options - the lines the fan-out wrote, and the proof of each in the same order
 
- @returns one `added` entry for each line after the first, with its own proof
+ @returns the lines the list keeps, and each line beyond the first with its proof
 
  @example
  ```ts
- addedBeyondTheFirst({ lines: ['missing-link a -> b', 'missing-link c -> d'], proofs });
+ const proved = provedAllowLines({ lines, proofs });
  ```
  */
-function addedBeyondTheFirst({ lines, proofs, }: {
+function provedAllowLines({ lines, proofs, }: {
   readonly lines: readonly string[];
   readonly proofs: readonly { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }[];
-},): readonly AddedAllowLine[] {
-  return lines.slice(1,).map(function entry(line, position): AddedAllowLine {
-    /**
-     The proof of this line, and an empty pair for a line no reading proved.
-     */
-    const proof = proofs[position + 1] ?? {
-      usedBy: [],
-      stoodBefore: [],
-    };
-    return {
-      line,
-      usedBy: proof.usedBy,
-      stoodBefore: proof.stoodBefore,
-    };
+},): { readonly lines: readonly string[]; readonly added: readonly AddedAllowLine[]; } {
+  /**
+   The line that takes the old line's place, and nothing when the fan-out wrote none.
+   */
+  const first: string | undefined = lines[0];
+  /**
+   Each line beyond the first whose pair proves it, with that pair.
+   */
+  const proved: readonly { readonly line: string; readonly proof: { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }; }[] = lines.slice(1,).flatMap(function one(line, position): readonly { readonly line: string; readonly proof: { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }; }[] {
+    const proof = proofs[position + 1];
+    if (proof === undefined || proof.usedBy.length === 0) return [];
+    return [{ line, proof, },];
   },);
+  return {
+    lines: first === undefined ? [] : [first, ...proved.map(function line(one): string {
+      return one.line;
+    },),],
+    added: proved.map(function added(one): AddedAllowLine {
+      return {
+        line: one.line,
+        usedBy: one.proof.usedBy,
+        stoodBefore: one.proof.stoodBefore,
+      };
+    },),
+  };
 }
 
 /**
@@ -5021,13 +4997,12 @@ function addedBeyondTheFirst({ lines, proofs, }: {
  const next = splitUseLine({ other, answer, oldSourceText, movedEnd: 'right', sourceRoot });
  ```
  */
-function splitUseLine({ other, placements, oldSourceText, movedEnd, folderPaths, sourceFolder, crateRoot, splitIndexes, sourceRoot, levelTake, }: {
+function splitUseLine({ other, placements, oldSourceText, movedEnd, folderPaths, crateRoot, splitIndexes, sourceRoot, levelTake, }: {
   readonly other: string;
   readonly placements: readonly FilePlacement[];
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly movedEnd: 'left' | 'right';
   readonly folderPaths: ReadonlyMap<string, string>;
-  readonly sourceFolder: string;
   readonly crateRoot: string;
   readonly splitIndexes: readonly SplitIndexPlacement[];
   readonly sourceRoot: string;
@@ -5063,7 +5038,6 @@ function splitUseLine({ other, placements, oldSourceText, movedEnd, folderPaths,
       folder,
       target,
       movedEnd,
-      sourceFolder,
       crateRoot,
       splitIndexes,
       sourceRoot,
@@ -5104,13 +5078,12 @@ function splitUseLine({ other, placements, oldSourceText, movedEnd, folderPaths,
  const proof = useProof({ answer, oldSourceText, folder, target, movedEnd: 'right' });
  ```
  */
-function useProof({ placements, oldSourceText, folder, target, movedEnd, sourceFolder, crateRoot, splitIndexes, sourceRoot, belowOnly = false, }: {
+function useProof({ placements, oldSourceText, folder, target, movedEnd, crateRoot, splitIndexes, sourceRoot, belowOnly = false, }: {
   readonly placements: readonly FilePlacement[];
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly folder: string;
   readonly target: string;
   readonly movedEnd: 'left' | 'right';
-  readonly sourceFolder: string;
   readonly crateRoot: string;
   readonly splitIndexes: readonly SplitIndexPlacement[];
   readonly sourceRoot: string;
@@ -5400,10 +5373,9 @@ function isFolderInside({ folder, name, crateRoot, folderPaths, }: {
  const next = summaryMissingLines({ words, group: 'src/invocation', sourceFolder: 'command', placements, oldSourceText, folderPaths, crateRoot, sourceRoot: '', groupRecord: group, splitIndexes });
  ```
  */
-function summaryMissingLines({ words, group, sourceFolder, placements, oldSourceText, folderPaths, crateRoot, sourceRoot, groupRecord, splitIndexes, levelTake, }: {
+function summaryMissingLines({ words, group, placements, oldSourceText, folderPaths, crateRoot, sourceRoot, groupRecord, splitIndexes, levelTake, }: {
   readonly words: readonly string[];
   readonly group: string;
-  readonly sourceFolder: string;
   readonly placements: readonly FilePlacement[];
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly folderPaths: ReadonlyMap<string, string>;
@@ -5439,7 +5411,6 @@ function summaryMissingLines({ words, group, sourceFolder, placements, oldSource
       folder: groupFolder,
       target,
       movedEnd: 'right',
-      sourceFolder,
       crateRoot,
       splitIndexes,
       sourceRoot,
