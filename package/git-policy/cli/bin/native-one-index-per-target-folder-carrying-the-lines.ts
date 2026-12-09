@@ -466,6 +466,11 @@ export function carriedEntriesOf({
       continue;
     }
     /**
+     An entry whose name ends with `/` names a folder of the index's own folder, which lists its files in its own index:
+     the list holds files, so the entry is left out and nothing is refused.
+     */
+    if (file.endsWith('/',)) continue;
+    /**
      The module the file is declared by in this index, and empty when no `mod` line declares it.
      */
     const declared = moduleOfFile.get(file,) ?? '';
