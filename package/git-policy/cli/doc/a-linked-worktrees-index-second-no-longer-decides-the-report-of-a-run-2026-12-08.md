@@ -20,7 +20,8 @@ the owner declares completion.
 A whole library run at tip `2e84212f35` failed it with
 `worktrees/w2/index: 3 of 7 entries refreshed` against the recorded `0 of 7`,
 at the assertion whose message is "the report of a run is no longer the one recorded before this step".
-Another round's whole library run at commit `ecb93e193a` read a `w1` index as `6 of 7`.
+Another round reported a whole library run at commit `ecb93e193a` that read a `w1` index as `6 of 7`;
+no kept log of that run stands.
 The session's survey of this machine's kept logs counted 136 runs that pass the control,
 and 2 that fail it,
 both of them whole runs.
@@ -63,8 +64,9 @@ the entries written before it are strictly older,
 and a refresh counts them:
 `6 of 7` when every countable file fell before it,
 and `3 of 7` when three did.
-A whole library run on a loaded machine crosses that boundary often;
-a module run alone on a quiet machine does not.
+A whole library run on a loaded machine can cross that boundary:
+a merge owner's search of the kept logs found one real red of this control in 412 whole library runs;
+the 15 kept runs of the module alone pass it.
 
 The fixture module already knew this state,
 and its remedy,
@@ -95,11 +97,13 @@ On one workstation it read:
 - the whole-add boundary,
   planted:
   `6 of 7`,
-  the shape a whole run met at `2e84212f35`;
+  the shape another round reported at `ecb93e193a`,
+  of which no kept log stands;
 - the three-file boundary,
   planted:
   `3 of 7`,
-  the shape another whole run met at `ecb93e193a`;
+  the count the whole run at `2e84212f35` met in one worktree,
+  `w2`;
 - the fixture's own state,
   three rounds a second apart:
   `6 of 7` each time.
