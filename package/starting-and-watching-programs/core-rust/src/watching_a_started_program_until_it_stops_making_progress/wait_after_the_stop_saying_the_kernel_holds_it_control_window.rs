@@ -46,7 +46,7 @@ const LOOK_PAUSE: Duration = Duration::from_millis(5);
 ///  as every control that needs them does,
 ///  because two orders in one process hold each other for ever in a threaded run
 /// (`doc/troubleshooting/git-policy-cli-control-windows-taken-in-two-orders.md`).
-pub(crate) fn take_the_window() -> MutexGuard<'static, ()> {
+pub fn take_the_window() -> MutexGuard<'static, ()> {
     let taken: MutexGuard<'static, ()> = WINDOW
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -55,12 +55,12 @@ pub(crate) fn take_the_window() -> MutexGuard<'static, ()> {
 }
 
 /// State that the step's end has not been collected.
-pub(crate) fn hold_the_reap() {
+pub fn hold_the_reap() {
     HELD.store(true, Ordering::SeqCst);
 }
 
 /// Let the reap return.
-pub(crate) fn let_the_reap_go() {
+pub fn let_the_reap_go() {
     HELD.store(false, Ordering::SeqCst);
 }
 

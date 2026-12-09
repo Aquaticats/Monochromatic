@@ -88,7 +88,7 @@ impl ALookAControlStates {
     /// ```ts
     /// ALookAControlStates.holding(pid, 'git');
     /// ```
-    pub(crate) fn holding(
+    pub fn holding(
         number: i32,
         name: &str,
     ) -> Self {
@@ -164,7 +164,7 @@ impl ALookWhoseFirstLookFails {
     /// ```ts
     /// new ALookWhoseFirstLookFails({ then: { held: { number: pid, name: 'git' } } });
     /// ```
-    pub(crate) fn then_holding(
+    pub fn then_holding(
         number: i32,
         name: &str,
     ) -> Self {
@@ -314,7 +314,7 @@ impl TheWordsAControlWrites {
     /// ```ts
     /// TheWordsAControlWrites.of('a held line', 'a stall line');
     /// ```
-    pub(crate) fn of(
+    pub fn of(
         held_step: &str,
         stall: &str,
     ) -> Self {
@@ -336,7 +336,7 @@ impl TheWordsAControlWrites {
     /// ```ts
     /// words.theHeldProcessItWasTold(); // { number, name } | undefined
     /// ```
-    pub(crate) fn the_held_process_it_was_told(&self) -> Option<(i32, String)> {
+    pub fn the_held_process_it_was_told(&self) -> Option<(i32, String)> {
         return self
             .told_the_held
             .lock()

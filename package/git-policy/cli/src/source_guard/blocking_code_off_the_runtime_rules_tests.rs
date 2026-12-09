@@ -302,21 +302,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
               removal's order is polled as a task, where the paused thread would be a worker",
     },
     Allowed {
-        rule: "thread-start",
-        why: "the one reaper of a child the kernel has not released, whether its starter still holds a `Child` or only the number a \
-              raw fork left, whose wait may never end: no job of the blocking pool can carry it, because the pool's threads are \
-              bounded and such a job never returns. The child outlives the command that started it, so nothing of the pool \
-              replaces the thread",
-    },
-    Allowed {
-        rule: "thread-start",
-        why: "the sampler of a thread's own signs of work, whose /proc reads are what the quiet window is judged on",
-    },
-    Allowed {
-        rule: "thread-start",
-        why: "a step left running is watched by a thread of its own",
-    },
-    Allowed {
         file: "push/manual_push_update_and_query_limits.rs",
         rule: "thread-start",
         why: "the thread that feeds a batch query the request list of a push range",
@@ -424,18 +409,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the pause between asks for the removal's own exclusive `flock` of the lock file, which keeps two commands from removing one stale lock, bounded by `REMOVAL_CLAIM_WAIT` (2 s) and ended at once when the claim is the caller's. No `async fn` encloses it: the removal runs on the service's landing thread and on a command's own thread, so it pauses a thread no runtime owns, and the kernel's `flock` has no timeout on Linux, so a retried ask is what bounds it. The entry goes when the removal is a task, where `tokio::time::sleep` ends the pause",
     },
     Allowed {
-        rule: "blocking-sleep",
-        why: "the pause of the pidfd look loop, for the caller that has no runtime",
-    },
-    Allowed {
-        rule: "blocking-sleep",
-        why: "the pause between looks at a child on the synchronous face",
-    },
-    Allowed {
-        rule: "blocking-sleep",
-        why: "the sampler's own pause between its /proc reads",
-    },
-    Allowed {
         file: "push/push_tracking_ref_repair.rs",
         rule: "blocking-sleep",
         why: "the same pause between attempts at a reference lock, on the push a command outside the runtime makes; the \
@@ -446,10 +419,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
         file: "push/bounded_query_input.rs",
         rule: "blocking-sleep",
         why: "the pause between feeds of a query's standard input",
-    },
-    Allowed {
-        rule: "blocking-sleep",
-        why: "the one pause the plan keeps: the start retry of the forwarded command, which builds no runtime",
     },
     Allowed {
         file: "repair/package_repair_start.rs",
