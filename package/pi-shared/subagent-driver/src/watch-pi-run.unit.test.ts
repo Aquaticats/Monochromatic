@@ -25,6 +25,9 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   answerModelError,
+  CALL_WRITTEN_AS_TEXT_LINE_KIND,
+  CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,
+  LINE_THAT_ASKS_FOR_THE_CALL_AGAIN,
   type CommandRequest,
   type ConnectionToPi,
   COMMAND_ANSWER_MILLISECONDS,
@@ -235,12 +238,6 @@ const LOOKS_BEFORE_THE_FAILED_ATTEMPT = 2;
  one out: the span is counted on a clock the control moves, so the length is spent in the count alone.
  */
 const UNREADABLE_WORK_SPAN_MILLISECONDS = 4 * POLL_MILLISECONDS;
-
-/**
- The `kind` of the feed line the watch notes when it sends the line that asks for a call written as text to be made again as a
- call, and what Pi answered to it.
- */
-const CALL_WRITTEN_AS_TEXT_LINE_KIND = 'call_written_as_text';
 
 /**
  The last answers a run ended on in the runs the record page `doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md`
@@ -2752,12 +2749,15 @@ await describe({
             deadline: Date.now() + WALL_CLOCK_AFTER_THE_LINE_MILLISECONDS,
           },);
           // The one line went, and the run stayed up for its reply instead of ending as the idle of a run that finished.
-          expect(sent.length,).toBe(1,);
+          expect(sent.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
+          expect(sent[0],).toBe(LINE_THAT_ASKS_FOR_THE_CALL_AGAIN,);
+          // The line says in words that no call was made and asks for the call again as a call.
           expect(sent[0],).toContain('no call was made',);
           expect(sent[0],).toContain('as a real tool call',);
           // The line names no call markup of its own: the model that wrote one is shown the words, never the characters again.
           expect(sent[0],).not.toContain('｜',);
           expect(endReason,).toBe('wall-clock',);
+          expect(run.record.continuationsAfterACallWrittenAsText(),).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
           /**
            The lines the feed holds for that line.
            */
@@ -2791,7 +2791,7 @@ await describe({
           deadline: Date.now() + bound,
         },);
         // A continuation cannot hold a run to its wall clock: the answer it got is a real one, so the run ends as any answer does.
-        expect(sent.length,).toBe(1,);
+        expect(sent.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
         expect(endReason,).toBe('idle',);
         /**
          What the run's summary says, which names the answer the line got.
@@ -2829,7 +2829,7 @@ await describe({
           deadline: Date.now() + bound,
         },);
         // The run answered the same way again, so nothing in it says its task was done: it is no run that came back.
-        expect(sent.length,).toBe(1,);
+        expect(sent.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
         expect(endReason,).toBe('empty-answer',);
         expect((await wholeFeedOf(run,)).filter((entry,) => entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND).length,).toBe(1,);
       },
@@ -2857,7 +2857,7 @@ await describe({
           deadline: Date.now() + bound,
         },);
         // Nothing was started, so nothing is owed a reply: waiting for one would keep the run up to its wall clock for no reason.
-        expect(sent.length,).toBe(1,);
+        expect(sent.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
         expect(endReason,).toBe('empty-answer',);
         /**
          The line the feed holds for it, which carries what Pi did with the prompt.
@@ -2890,7 +2890,7 @@ await describe({
           deadline: Date.now() + bound,
         },);
         // The agent was never asked for its call again, so the run is no run that came back with a report.
-        expect(sent.length,).toBe(1,);
+        expect(sent.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
         expect(endReason,).toBe('prompt-rejected',);
         expect((await wholeFeedOf(run,)).find((entry,) => entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND)?.success,).toBe(false,);
       },
@@ -2920,7 +2920,7 @@ await describe({
           deadline: Date.now() + bound,
         },);
         // The line went, and the run ended after the turn the agent had already started, never as one Pi refused a prompt.
-        expect(sent.length,).toBe(1,);
+        expect(sent.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
         expect(endReason,).toBe('idle',);
         /**
          What the run's feed holds.
@@ -2928,6 +2928,8 @@ await describe({
         const feed = await wholeFeedOf(run,);
         expect(feed.find((entry,) => entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND)?.success,).toBe(false,);
         expect(String(feed.find((entry,) => entry.kind === 'problem')?.problem,),).toContain('already in a turn',);
+        // A line that met the agent's own turn was taken by nobody, so it spent nothing of the bound.
+        expect(run.record.continuationsAfterACallWrittenAsText(),).toBe(0,);
       },
     },),
     it({
@@ -2976,6 +2978,53 @@ await describe({
         },);
         expect(sent,).toEqual([],);
         expect(endReason,).toBe('empty-answer',);
+      },
+    },),
+    it({
+      name: 'reads the last assistant message for a call written as text and no earlier one, and no message that made a call',
+      fn: async () => {
+        await using run = await startRun();
+        observeAnAnswer({
+          record: run.record,
+          text: THE_BASH_CALL_WRITTEN_AS_TEXT,
+        },);
+        expect(run.record.lastAnswerWasOnlyACallWrittenAsText(),).toBe(true,);
+        // The message held words, so it is not the empty answer the same record tells apart.
+        expect(run.record.lastAnswerWasEmpty(),).toBe(false,);
+        observeAnAnswer({
+          record: run.record,
+          text: RECOVERED_REPLY_TEXT,
+        },);
+        expect(run.record.lastAnswerWasOnlyACallWrittenAsText(),).toBe(false,);
+        observeAnAnswer({
+          record: run.record,
+          text: THE_EDIT_CALL_WRITTEN_AS_TEXT,
+        },);
+        expect(run.record.lastAnswerWasOnlyACallWrittenAsText(),).toBe(true,);
+        // The same text beside a call the message made is a call that was made, which nothing is sent for.
+        run.record.observe({
+          event: {
+            type: 'message_end',
+            message: {
+              role: 'assistant',
+              content: [
+                {
+                  type: 'text',
+                  text: THE_EDIT_CALL_WRITTEN_AS_TEXT,
+                },
+                {
+                  type: 'toolCall',
+                  id: 'call_1',
+                  name: 'bash',
+                  arguments: { command: 'ls', },
+                },
+              ],
+              stopReason: 'toolUse',
+            },
+          },
+          declineDialog: refuseDialog,
+        },);
+        expect(run.record.lastAnswerWasOnlyACallWrittenAsText(),).toBe(false,);
       },
     },),
 
