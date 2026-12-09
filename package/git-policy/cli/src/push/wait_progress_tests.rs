@@ -20,6 +20,16 @@ const STANDARD: Cadence = Cadence {
     interval: Duration::from_secs(10),
 };
 
+/// The name of the variable the notices are configured by,
+/// written here as this file's own text.
+/// Why this file writes it rather than the program's own constant:
+///  the crate split counts every path a release file of a library writes to a file of the program,
+///  and a test file of a library counts too,
+///  so this file's own case names no program path.
+///  The clock reads no name at all any more,
+/// `Cadence::from_value`'s second parameter stands for the caller's sake and is not read.
+const NOTICE_INTERVAL_VARIABLE_NAME: &str = "CLI_GIT_WAIT_NOTICE_SECONDS";
+
 /// The variable's value sets the interval and an unusable value falls back to the standard cadence.
 #[test]
 fn the_cadence_follows_the_variable_or_the_standard() {
@@ -62,11 +72,17 @@ fn the_cadence_follows_the_variable_or_the_standard() {
         // What: `b"\xff"` is a byte literal, one byte that is no valid text of its own.
         // Why:  it is the value no variable can be set to from a text editor, which is the input this case adds.
         let no_text: &OsStr = OsStr::from_bytes(b"\xff");
+        // What: `NOTICE_INTERVAL_VARIABLE_NAME` is this file's own constant holding the variable's name, so the case names
+        //       no path of the program.
+        // Why:  the split counts a library's test files against the program too, and this case's only need is a name the
+        //       clock does not read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const NOTICE_INTERVAL_VARIABLE_NAME = 'CLI_GIT_WAIT_NOTICE_SECONDS';
+        // ```
         assert_eq!(
-            Cadence::from_value(
-                Some(no_text),
-                crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
-            ),
+            Cadence::from_value(Some(no_text), NOTICE_INTERVAL_VARIABLE_NAME),
             Cadence::standard()
         );
     }
