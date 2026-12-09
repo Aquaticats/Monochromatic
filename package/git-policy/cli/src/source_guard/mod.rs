@@ -324,6 +324,24 @@ mod standards_review_boundary_tests;
 #[cfg(test)]
 pub(crate) mod source_scan_tests;
 
+/// The one-shot Git questions of `repo_read/` and `invocation/` are asked through the captured run,
+/// and no release file of either blocks a thread on `Command::output`;
+/// it reads the crate's sources through `source_scan_tests`,
+/// which a folder of a lifted library may not name,
+/// so it stands here with the program's own scans;
+/// never in the release build.
+#[cfg(test)]
+#[path = "the_one_shot_git_questions_are_asked_through_the_captured_run_tests.rs"]
+mod the_one_shot_git_questions_are_asked_through_the_captured_run_tests;
+
+/// Neither query path signals a process by the number it held,
+/// read as the code of the two release files the claim is about,
+/// through the same source scan, so it stands here for the same reason;
+/// never in the release build.
+#[cfg(test)]
+#[path = "neither_query_path_signals_a_process_by_a_number_tests.rs"]
+mod neither_query_path_signals_a_process_by_a_number_tests;
+
 /// Which bytes of a Rust source are code and which sit in a comment or a text literal,
 /// read once so every scan of this module reads the same answer;
 /// never in the release build.
