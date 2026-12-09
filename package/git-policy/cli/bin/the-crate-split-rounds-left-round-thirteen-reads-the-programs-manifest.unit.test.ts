@@ -640,6 +640,29 @@ pub fn memory() -> ${crate}::System {
 }
 
 /**
+ The program file's text with one crate written in a comment alone, which is no use of that crate.
+
+ A comment names nothing: the reader of a manifest ignores one for that reason, and the readers of a Rust file that ask
+ which crate it writes read the file's code with its comments and its literals blanked.
+
+ @param written - the crate path the comment spells, as a file writes it, `sysinfo::` or a library's own path
+
+ @returns the file's whole text
+
+ @example
+ ```ts
+ const text = programFileNamingInAComment({ written: 'sysinfo::' });
+ ```
+ */
+function programFileNamingInAComment({ written, }: {
+  readonly written: string;
+},): string {
+  return `${PROGRAM_FILE}
+// The reader of this module used to ask ${written}System for the memory of the machine, and it is gone now.
+`;
+}
+
+/**
  One shape a manifest writes a dependency line in, with the tables that write it.
 
  A shape is the whole dependency area of the manifest, so a case reads exactly the tables it names.
@@ -882,6 +905,77 @@ await describe({
     },),
 
     //endregion A line for every library a file of the program names
+
+    //region A comment names nothing
+
+    it({
+      name: 'round 13 reads done when a program file names the crate a lifted library took only in a comment, and must '
+        + 'read not done naming the crate',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-comment-kept-', },);
+        /**
+         Both lines of a tree whose only mention of `sysinfo` on the program's side stands in a comment, while the
+         library that left the crate writes `sysinfo::` in its code and the manifest holds the line.
+         */
+        const answered = await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          plant: async function plant(root) {
+            await writeFixtureFile({
+              root,
+              path: PROGRAM_FILE_PATH,
+              text: programFileNamingInAComment({ written: 'sysinfo::', },),
+            },);
+            await writeFixtureFile({
+              root,
+              path: `package/${NAMED_LIBRARY}/core-rust/src/lib.rs`,
+              text: libraryFileNaming({ crate: 'sysinfo', },),
+            },);
+          },
+        },),);
+        expect(answered.thirteen.done,).toBe(false,);
+        expect(answered.thirteen.reason,).toContain(
+          `${PROGRAM_MANIFEST_PATH} still names sysinfo, which ${NAMED_LIBRARY} took: no file the program crate holds `
+            + 'names it',
+        );
+      },
+    },),
+
+    it({
+      name: 'round 13 reads done when a program file\'s comment alone names a lifted library\'s crate and the manifest '
+        + 'holds no line for it',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-comment-owed-', },);
+        /**
+         Both lines of a tree whose only mention of the library's crate stands in a comment of the program's file, which
+         is no use of the crate and so no line for the manifest to hold.
+         */
+        const answered = await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          plant: async function plant(root) {
+            await writeFixtureFile({
+              root,
+              path: PROGRAM_FILE_PATH,
+              text: programFileNamingInAComment({
+                written: cratePathOfLibrary({ library: NAMED_LIBRARY, },),
+              },),
+            },);
+          },
+        },),);
+        expect(answered.thirteen.done,).toBe(true,);
+        expect(answered.thirteen.reason,).toContain('holds a line for every library one of the',);
+        expect(answered.thirteen.reason,).not.toContain(`holds no line for monochromatic-${NAMED_LIBRARY}`,);
+      },
+    },),
+
+    //endregion A comment names nothing
 
     //region No line for a crate the libraries took
 
