@@ -19,6 +19,14 @@ export {
   type RetryWaiting,
 } from './answer-a-model-error.ts';
 export {
+  endsInACallWrittenAsText,
+  endsInCallMarkup,
+} from './an-answer-that-ends-in-a-call-written-as-text.ts';
+export {
+  CALL_WRITTEN_AS_TEXT_LINE_KIND,
+  LINE_THAT_ASKS_FOR_THE_CALL_AGAIN,
+} from './what-a-settled-run-ends-with.ts';
+export {
   COMMAND_ANSWER_MILLISECONDS,
   FEED_PREVIEW_CHARACTERS,
   MILLISECONDS_PER_SECOND,
