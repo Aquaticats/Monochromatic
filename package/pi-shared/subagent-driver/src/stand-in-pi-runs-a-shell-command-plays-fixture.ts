@@ -98,15 +98,15 @@ async function runTheCommand(command: string,): Promise<{
   /**
    What the command printed, which a landed call leaves in the record.
    */
-  let output = '';
+  const printed: string[] = [];
   child.stdout
     ?.setEncoding('utf8',);
   child.stdout
     ?.on(
-      'data',
-      function keepWhatWasPrinted(chunk: string,) {
-        output += chunk;
-      },
+    'data',
+    function keepWhatWasPrinted(chunk: string,) {
+      printed.push(chunk,);
+    },
     );
   // The standard error is drained and dropped, which is what this play kept of it before too: a command's own words on that
   // stream reach no record here, and Pi's own tool keeps them.
@@ -115,10 +115,17 @@ async function runTheCommand(command: string,): Promise<{
   /**
    What the process reported when it closed, which is its status or the signal that ended it.
    */
-  const [status,] = await once(child, 'close',) as readonly unknown[];
+  const closed: readonly unknown[] = await once(
+    child,
+    'close',
+  );
+  /**
+   The status the shell left, which is nothing when a signal ended it.
+   */
+  const [status,] = closed;
   return {
     status: ((typeof status) === 'number') ? status : STATUS_A_COMMAND_REPORTS_WITHOUT_ONE,
-    output,
+    output: printed.join('',),
   };
 }
 

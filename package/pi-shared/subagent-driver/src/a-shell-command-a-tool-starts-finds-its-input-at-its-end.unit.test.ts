@@ -14,7 +14,10 @@
  @module
  */
 
-import { spawn, } from 'node:child_process';
+import {
+  type ChildProcess,
+  spawn,
+} from 'node:child_process';
 import {
   mkdtemp,
   writeFile,
@@ -34,6 +37,8 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import type { PiRecord, } from '../dist/final/node/index.mjs';
 import { RUNS_A_SHELL_COMMAND_SCENARIO, } from './stand-in-pi-runs-a-shell-command-plays-fixture.ts';
 
+//region What every test of this file reads
+
 /**
  The stand-in Pi this package's tests start instead of a real one, which calls no model.
  */
@@ -48,18 +53,22 @@ const STAND_IN = new URL('stand-in-pi-for-tests.ts', import.meta.url,).pathname;
 const THE_PLAYS_OWN_WAIT_MILLISECONDS = 30_000;
 
 /**
- Milliseconds between looks at what the play has written.
- */
-const LOOK_MILLISECONDS = 20;
-
-/**
  Milliseconds the program a command starts in the background lives, so a test that returns before it ends leaves nothing running
  for long.
  */
 const BACKGROUND_SECONDS = 2;
 
 /**
- What one play of the stand-in Pi answered with.
+ The record a call ends with, which both Pi and the stand-in write.
+ */
+const THE_END_OF_A_CALL = 'tool_execution_end';
+
+//endregion What every test of this file reads
+
+//region Types
+
+/**
+ What one call answered with.
  */
 type PlayedCall = {
   /**
@@ -74,87 +83,124 @@ type PlayedCall = {
 };
 
 /**
- The records one stand-in wrote, as the lines it printed.
+ Something a call's record was read for, which says whether it was there rather than carrying a nullish union.
  */
-type StandIn = {
-  /**
-   The lines carrying a whole JSON record, in the order they were written.
-   */
-  readonly records: PiRecord[];
-
-  /**
-   The standard error the stand-in wrote, which no play of these tests may fill.
-   */
-  readonly standardError: string;
-};
+type Held<Value> = { readonly held: true; readonly value: Value } | { readonly held: false };
 
 /**
- Finds the one record of a type the play wrote.
-
- @param records - the records read so far
-
- @param type - the record's type
-
- @returns the record, or nothing while the play has written none
-
- @example
- ```ts
- const ended = recordOfType({ records, type: 'tool_execution_end', },);
- ```
+ What one play of the stand-in Pi was told and wrote.
  */
-function recordOfType({
-  records,
-  type,
-}: {
-  readonly records: readonly PiRecord[];
-  readonly type: string;
-},): PiRecord | undefined {
-  return records.find(function isThatType(one,) {
-    return one['type'] === type;
-  },);
+type PlayOfAShellCommand = {
+  /**
+   The command the call runs.
+   */
+  readonly command: string;
+
+  /**
+   Files written into the folder before the play, which a command may read.
+   */
+  readonly files?: Readonly<Record<string, string>>;
+};
+
+//endregion Types
+
+//region Reading what Pi keeps of a call
+
+/**
+ Reads the text Pi keeps of a call's answer, which is the first block of the record's content.
+
+ @param answer - the record's `result`, whose shape this reads before it is used
+
+ @returns the text, or that the answer held no text block
+ */
+function textOfACallAnswer(answer: unknown,): Held<string> {
+  if ((typeof answer) !== 'object') {
+    return { held: false, };
+  }
+  if (answer === null) {
+    return { held: false, };
+  }
+  /**
+   The content blocks of the answer, which every call of Pi's bash tool writes.
+   */
+  const blocks: unknown = (answer as { readonly content?: unknown }).content;
+  if (!Array.isArray(blocks,)) {
+    return { held: false, };
+  }
+  /**
+   The first block, which is where both Pi and the stand-in keep a call's answer.
+   */
+  const first: unknown = blocks[0];
+  if ((typeof first) !== 'object') {
+    return { held: false, };
+  }
+  if (first === null) {
+    return { held: false, };
+  }
+  /**
+   What that block says.
+   */
+  const text: unknown = (first as { readonly text?: unknown }).text;
+  if ((typeof text) !== 'string') {
+    return { held: false, };
+  }
+  return { held: true, value: text, };
 }
 
 /**
- Reads what Pi keeps of the call off the play's end record.
+ Reads what Pi kept of the call off the record the call ended with.
 
- @param ended - the `tool_execution_end` record
+ @param ended - the call's end record
 
- @returns the text and the failure Pi recorded, which every play of these tests writes
+ @returns the text and whether Pi recorded a failure
 
  @throws Error when the record carries no text, which is a shape neither Pi nor the stand-in writes
  */
 function keptOfTheCall(ended: PiRecord,): PlayedCall {
   /**
-   The one content block Pi keeps a call's answer in.
+   The text of the answer, if the record holds one.
    */
-  const content = ended['result'];
-  if ((typeof content) !== 'object') {
-    throw new Error('the play ended the call with no result',);
-  }
-  /**
-   The blocks of that result.
-   */
-  const blocks = (content as { readonly content?: unknown }).content;
-  if (!Array.isArray(blocks,)) {
-    throw new Error('the play ended the call with a result holding no content',);
-  }
-  /**
-   The text of the first block, which is where both Pi and the stand-in keep a call's answer.
-   */
-  const first: unknown = blocks[0];
-  /**
-   What that block says.
-   */
-  const text = (typeof first === 'object') && (first !== null)
-    ? (first as { readonly text?: unknown }).text
-    : undefined;
-  if ((typeof text) !== 'string') {
-    throw new Error('the play ended the call with a content block holding no text',);
+  const text = textOfACallAnswer(ended.result,);
+  if (!text.held) {
+    throw new Error('the call ended with a result holding no text block',);
   }
   return {
-    text,
-    isError: ended['isError'] === true,
+    text: text.value,
+    isError: ended.isError === true,
   };
+}
+
+//endregion Reading what Pi keeps of a call
+
+//region One play of the stand-in Pi
+
+/**
+ Waits out the bound the red names, then ends the stand-in and says what its play left, so a state that never ends fails the test
+ instead of holding the suite.
+
+ @param state - the stand-in's process, the records it wrote and the standard error it wrote
+
+ @returns never, because this arm exists to end the call the play never ended
+
+ @throws Error naming the records and the standard error the play wrote
+ */
+async function giveUpAfterTheBound({
+  standIn,
+  records,
+  standardError,
+}: {
+  readonly standIn: ChildProcess;
+  readonly records: readonly PiRecord[];
+  readonly standardError: string;
+},): Promise<never> {
+  await wait(THE_PLAYS_OWN_WAIT_MILLISECONDS,);
+  standIn.kill('SIGKILL',);
+  throw new Error(
+    `the stand-in Pi's bash call never ended within ${String(THE_PLAYS_OWN_WAIT_MILLISECONDS,)} ms: the command's standard input is not at its end, so a program reading it waits for good. Records written: ${records.map(function typeOf(one,) {
+      return String(one.type,);
+    },)
+      .join(', ',)}; standard error: ${standardError}`,
+  );
 }
 
 /**
@@ -164,31 +210,24 @@ function keptOfTheCall(ended: PiRecord,): PlayedCall {
  ends its standard input as soon as the prompt is written, so nothing of this process can feed the command, and the play returns
  only what the command itself found.
 
- @param command - the shell command the call runs
-
- @param files - files written into the folder before the play, which a command may read
+ @param play - the command the call runs, and the files the folder holds before it
 
  @returns what Pi kept of the call
 
  @throws Error when the play wrote no end within `THE_PLAYS_OWN_WAIT_MILLISECONDS`, naming the state the play never left
  */
-async function playOneShellCommand({
-  command,
-  files = {},
-}: {
-  readonly command: string;
-  readonly files?: Readonly<Record<string, string>>;
-},): Promise<PlayedCall> {
+async function playOneShellCommand({ command, files = {}, }: PlayOfAShellCommand,): Promise<PlayedCall> {
   /**
    The folder this play works in, which is its own and which the test harness removes with the run.
    */
   const folder = await mkdtemp(join(scratchRoot(), 'pi-shell-input-',),);
-  for (const [name, text,] of Object.entries(files,)) {
-    await writeFile(
-      join(folder, name,),
-      text,
-    );
-  }
+  await Promise.all(Object.entries(files,)
+    .map(async function writeOneFile([name, text,],) {
+      await writeFile(
+        join(folder, name,),
+        text,
+      );
+    },),);
   /**
    The stand-in's Pi.
    */
@@ -218,75 +257,70 @@ async function playOneShellCommand({
     },
   );
   /**
-   Every record the stand-in printed so far.
+   Every record the stand-in printed so far, in the order it wrote them.
    */
   const records: PiRecord[] = [];
   /**
-   Text of a line that is not a record yet, which the next chunk completes.
+   The part of the standard output that is not a whole record yet, which the next chunk completes.
    */
-  let pending = '';
-  standIn.stdout
-    ?.setEncoding('utf8',);
-  standIn.stdout
-    ?.on(
-      'data',
-      function keepRecords(chunk: string,) {
-        pending += chunk;
-        /**
-         The lines this chunk completed.
-         */
-        const lines = pending.split('\n',);
-        pending = lines.pop() ?? '';
-        for (const line of lines) {
-          if (line === '') {
-            continue;
-          }
-          records.push(JSON.parse(line,) as PiRecord,);
-        }
-      },
-    );
+  const unread = { text: '', };
   /**
-   What the stand-in wrote on its standard error, which no play of these tests may fill.
+   The standard error the stand-in wrote, which no play of these tests may fill.
    */
-  let standardError = '';
+  const standardError = { text: '', };
+  /**
+   The record the call ends with, which arrives once however long the command runs.
+   */
+  const arrival = Promise.withResolvers<PiRecord>();
+  standIn.stdout
+    ?.setEncoding('utf8',);
+  standIn.stdout
+    ?.on(
+    'data',
+    function keepRecords(chunk: string,) {
+      unread.text += chunk;
+      /**
+       The lines this chunk completed.
+       */
+      const lines = unread.text.split('\n',);
+      unread.text = lines.pop() ?? '';
+      for (const line of lines) {
+        if (line === '') {
+          continue;
+        }
+        /**
+         One record the stand-in wrote.
+         */
+        const record = JSON.parse(line,) as PiRecord;
+        records.push(record,);
+        if (record.type === THE_END_OF_A_CALL) {
+          arrival.resolve(record,);
+        }
+      }
+    },
+    );
   standIn.stderr
     ?.setEncoding('utf8',);
   standIn.stderr
     ?.on(
-      'data',
-      function keepStandardError(chunk: string,) {
-        standardError += chunk;
-      },
+    'data',
+    function keepStandardError(chunk: string,) {
+      standardError.text += chunk;
+    },
     );
-  try {
-    standIn.stdin
-      ?.end(`${JSON.stringify({ type: 'prompt', id: 'prompt-1', message: 'go', },)}\n`,);
-    /**
-     The moment this wait gives up at, which the bound above sets and nothing the play writes moves.
-     */
-    const deadline = Date.now() + THE_PLAYS_OWN_WAIT_MILLISECONDS;
-    /**
-     The record the play ended its call with, while it has written none.
-     */
-    let ended = recordOfType({ records, type: 'tool_execution_end', },);
-    while ((ended === undefined) && (Date.now() < deadline)) {
-      await wait(LOOK_MILLISECONDS,);
-      ended = recordOfType({ records, type: 'tool_execution_end', },);
-    }
-    if (ended === undefined) {
-      throw new Error(
-        `the stand-in Pi's bash call never ended within ${String(THE_PLAYS_OWN_WAIT_MILLISECONDS,)} ms: the command's standard input is not at its end, so a program reading it waits for good. Records written: ${records.map(function typeOf(one,) {
-          return String(one['type'],);
-        },)
-          .join(', ',)}; standard error: ${standardError}`,
-      );
-    }
-    return keptOfTheCall(ended,);
-  }
-  finally {
-    standIn.kill('SIGKILL',);
-  }
+  standIn.stdin
+    ?.end(`${JSON.stringify({ type: 'prompt', id: 'prompt-1', message: 'go', },)}\n`,);
+  /**
+   The record the call ended with, which the arrival carries or the bound ends.
+   */
+  const ended = await Promise.race([arrival.promise, giveUpAfterTheBound({ standIn, records, standardError: standardError.text, },),],);
+  standIn.kill('SIGKILL',);
+  return keptOfTheCall(ended,);
 }
+
+//endregion One play of the stand-in Pi
+
+//region Pi's own bash tool
 
 /**
  Runs one command through Pi's own bash tool, as a run meets it, in a folder of its own.
@@ -294,29 +328,22 @@ async function playOneShellCommand({
  Pi's tool is called through the installed package rather than through a stand-in, so what a command finds at its input here is
  what a round's command finds, and the words it prints come back to the caller the way they reach an agent.
 
- @param command - the shell command the call runs
-
- @param files - files written into the folder before the call, which a command may read
+ @param play - the command the call runs, and the files the folder holds before it
 
  @returns what Pi's tool answered, and whether it recorded the command as failed
  */
-async function whatPisOwnToolAnswers({
-  command,
-  files = {},
-}: {
-  readonly command: string;
-  readonly files?: Readonly<Record<string, string>>;
-},): Promise<PlayedCall> {
+async function whatPisOwnToolAnswers({ command, files = {}, }: PlayOfAShellCommand,): Promise<PlayedCall> {
   /**
    The folder this call works in.
    */
   const folder = await mkdtemp(join(scratchRoot(), 'pi-own-shell-input-',),);
-  for (const [name, text,] of Object.entries(files,)) {
-    await writeFile(
-      join(folder, name,),
-      text,
-    );
-  }
+  await Promise.all(Object.entries(files,)
+    .map(async function writeOneFile([name, text,],) {
+      await writeFile(
+        join(folder, name,),
+        text,
+      );
+    },),);
   /**
    Pi's bash tool, as Pi builds it for a session working in that folder.
    The session's own environment is left off: a real call's context carries a session, its model and the tools it may call,
@@ -338,21 +365,12 @@ async function whatPisOwnToolAnswers({
     undefined,
     context,
   );
-  /**
-   The first block of the answer, which is a text block for every call of the bash tool.
-   */
-  const first: unknown = answered.content[0];
-  /**
-   What that block says.
-   */
-  const text = (typeof first === 'object') && (first !== null)
-    ? (first as { readonly text?: unknown }).text
-    : undefined;
-  return {
-    text: (typeof text === 'string') ? text : '',
-    isError: answered.isError === true,
-  };
+  return keptOfTheCall({ result: { content: answered.content, }, isError: answered.isError, },);
 }
+
+//endregion Pi's own bash tool
+
+//region The program that finds its input at its end
 
 /**
  A program written for these tests, and for no other use: it reads its standard input, and says in its own words that there was
@@ -364,13 +382,20 @@ async function whatPisOwnToolAnswers({
 const SAYS_ITS_INPUT_IS_AT_ITS_END = [
   '#!/bin/sh',
   'if read -r line; then',
-  '  printf \'%s\\n\' "$line"',
+  '  echo "$line"',
   '  exit 0',
   'fi',
-  'printf \'%s\\n\' \'says-its-input-is-at-its-end: nothing to read on standard input\' >&2',
+  'echo "says-its-input-is-at-its-end: nothing to read on standard input" >&2',
   'exit 3',
   '',
 ].join('\n',);
+
+/**
+ The words that program says, which a test reads in the call's result.
+ */
+const ITS_OWN_WORDS = 'says-its-input-is-at-its-end: nothing to read on standard input';
+
+//endregion The program that finds its input at its end
 
 await describe({
   name: '',
@@ -441,7 +466,7 @@ await describe({
             },);
 
             expect(kept.isError,).toBe(true,);
-            expect(kept.text,).toContain('says-its-input-is-at-its-end: nothing to read on standard input',);
+            expect(kept.text,).toContain(ITS_OWN_WORDS,);
             expect(kept.text,).toContain('Command exited with code 3',);
           },
         }),
@@ -503,7 +528,7 @@ await describe({
             /**
              What the play kept of the command.
              */
-            const kept = await playOneShellCommand({ command: 'sleep 0.3; printf \'printed after a wait\\n\'', },);
+            const kept = await playOneShellCommand({ command: 'sleep 0.3; echo printed after a wait', },);
 
             expect(kept.text,).toBe('printed after a wait\n',);
           },
@@ -515,7 +540,7 @@ await describe({
              What the play kept of the command.
              */
             const kept = await playOneShellCommand({
-              command: `sleep ${String(BACKGROUND_SECONDS,)} >/dev/null 2>&1 & printf 'started\\n'`,
+              command: `sleep ${String(BACKGROUND_SECONDS,)} >/dev/null 2>&1 & echo started`,
             },);
 
             expect(kept.text,).toBe('started\n',);
