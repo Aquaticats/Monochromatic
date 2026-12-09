@@ -15,7 +15,7 @@ use crate::repair::package_repair_cargo_workspaces::Workspace;
 use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::metadata_of;
 use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::recording_cargo;
 use crate::repair::package_repair_command_answers::ToolLimits;
-use crate::repair::package_repair_prewarm_job::names::staging_of;
+use crate::repair::package_repair_prewarm_job_names::staging_of;
 use crate::repair::package_repair_step_times::StepTimesMeasured;
 use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::A_NOTICE_WRITE_NO_CONTROL_REACHES;
 use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::A_START_NO_CONTROL_REACHES;

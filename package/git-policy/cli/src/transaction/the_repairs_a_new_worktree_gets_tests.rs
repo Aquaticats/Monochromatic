@@ -332,6 +332,17 @@ fn the_common_directory_ask(
 /// ```ts
 /// function theRepairOf(scene: Scene, switch: RepairSwitch, sink: SharedSink): WhatTheRepairDid;
 /// ```
+/// What:
+///  The program's own part of a repair,
+///  which the library takes from its caller and never builds.
+/// Why:
+///  A control whose subject is the program's part must exercise the program's own value.
+fn the_program() -> std::sync::Arc<
+    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+> {
+    return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
+}
+
 pub(crate) fn the_repair_of(
     scene: &Scene,
     switch: RepairSwitch,
