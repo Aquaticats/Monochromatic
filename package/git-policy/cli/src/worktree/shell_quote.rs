@@ -512,4 +512,4 @@ pub fn operand_under_a_dot_slash(value: &[u8]) -> String {
 /// Shell quoting controls stay out of the release executable.
 #[cfg(test)]
 #[path = "shell_quote_tests.rs"]
-mod tests;
+pub(crate) mod tests;

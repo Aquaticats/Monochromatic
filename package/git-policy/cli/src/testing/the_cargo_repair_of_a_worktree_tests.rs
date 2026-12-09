@@ -4,7 +4,6 @@
 //! the plan for each layout,
 //! and the clean arguments.
 
-use super::*;
 use crate::repair::package_repair_cargo_build_state_plan::BuildStatePlan;
 use crate::repair::package_repair_cargo_build_state_plan::StateFacts;
 use crate::repair::package_repair_cargo_build_state_plan::plan_build_state;
@@ -12,24 +11,14 @@ use crate::repair::package_repair_cargo_clean_arguments::clean_arguments;
 use crate::repair::package_repair_cargo_one_workspace::CargoTool;
 use crate::repair::package_repair_cargo_one_workspace::Done;
 use crate::repair::package_repair_cargo_one_workspace::repair_workspace_awaiting;
+use crate::repair::package_repair_cargo_workspaces::Workspace;
 use crate::repair::package_repair_cargo_workspaces::{
-    MANIFEST,
     distinct_workspaces,
     parse_metadata,
     read_workspace,
 };
 use crate::repair::package_repair_command_answers::ToolLimits;
 use crate::repair::package_repair_step_times::StepTimesMeasured;
-use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::{
-    git_context,
-    git_text,
-};
-use crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting;
 use std::path::{
     Path,
     PathBuf,
@@ -49,7 +38,8 @@ use std::path::{
 /// ```ts
 /// const NO_NOTICE_INSIDE_A_CONTROL = 3_600_000;
 /// ```
-const NO_NOTICE_INSIDE_A_CONTROL: std::time::Duration = std::time::Duration::from_secs(3600);
+pub(crate) const NO_NOTICE_INSIDE_A_CONTROL: std::time::Duration =
+    std::time::Duration::from_secs(3600);
 
 /// What:
 ///  The longest a tool's start is given in these controls,
@@ -57,7 +47,8 @@ const NO_NOTICE_INSIDE_A_CONTROL: std::time::Duration = std::time::Duration::fro
 /// Why:
 ///  The fixture programs a control starts answer their start at once,
 ///  so a bound no control reaches keeps a start's bound out of what a control measures.
-const A_START_NO_CONTROL_REACHES: std::time::Duration = std::time::Duration::from_secs(60);
+pub(crate) const A_START_NO_CONTROL_REACHES: std::time::Duration =
+    std::time::Duration::from_secs(60);
 
 /// What:
 ///  The longest a notice's write is given in these controls,
@@ -65,8 +56,8 @@ const A_START_NO_CONTROL_REACHES: std::time::Duration = std::time::Duration::fro
 /// Why:
 ///  No control here stops draining a descriptor,
 ///  so a write a reader could hold is a state only the notice's own control in
-///  `package_repair_command_tests.rs` builds.
-const A_NOTICE_WRITE_NO_CONTROL_REACHES: std::time::Duration =
+///  `testing/the_tool_a_repair_runs_tests.rs` builds.
+pub(crate) const A_NOTICE_WRITE_NO_CONTROL_REACHES: std::time::Duration =
     std::time::Duration::from_millis(250);
 
 /// The `cargo metadata --no-deps` text of a workspace,
@@ -340,7 +331,7 @@ fn a_worktree_with_no_build_state_of_its_own_is_never_cleaned() {
 
 /// A stand-in `cargo` that records the arguments and the directory of every run it is given,
 /// and answers `metadata` with one workspace.
-fn recording_cargo(
+pub(crate) fn recording_cargo(
     root: &Path,
     metadata: &str,
 ) -> (PathBuf, PathBuf) {
@@ -369,7 +360,7 @@ fn recording_cargo(
 /// ```ts
 /// const metadataOf = ({ root, build, target }) => JSON.stringify({ packages: [{ name: 'tiny' }], workspace_root: root, build_directory: build, target_directory: target });
 /// ```
-fn metadata_of(
+pub(crate) fn metadata_of(
     root: &Path,
     build: &Path,
     target: &Path,
@@ -473,120 +464,6 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
 }
 
 /// What:
-///  A build directory inside the worktree that the copy carried is moved aside before the add answers,
-/// in one rename and with no Cargo run at all,
-/// and the workspace is handed over as an entry whose own state is staged.
-/// Why:
-///   This is the positive control of the test above:
-/// the same stand-in records a Cargo run for the worktree whose build directory is absent,
-/// and records none at all where the copy carried state a build could trust.
-/// Cargo would treat that state as fresh,
-///  so it must be out of the way before the add returns,
-/// and the rename is what puts it there without a `cargo clean` the add would have to wait for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const done = await repairWorkspaceAwaiting(tool, workspace, worktree, source, undefined); expect(done.staged).toBe(true); expect(existsSync(staging)).toBe(true); expect(recorded).not.toContain('clean')
-/// ```
-#[test]
-fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
-    let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("cargo-repair-carried-state");
-    let worktree: PathBuf = root.join("worktree");
-    let package: PathBuf = worktree.join("package/tiny");
-    let source: PathBuf = root.join("source");
-    std::fs::create_dir_all(package.join("target/debug")).expect("the copied build state");
-    std::fs::write(package.join("target/debug/copied"), b"the copy's state\n")
-        .expect("a file of the copy");
-    std::fs::create_dir_all(source.join("package/tiny"))
-        .expect("the source's counterpart workspace");
-    std::fs::write(
-        source.join("package/tiny/Cargo.toml"),
-        b"[package]\nname = \"tiny\"\n",
-    )
-    .expect("the source's manifest");
-    let (cargo, calls): (PathBuf, PathBuf) = recording_cargo(
-        root.as_path(),
-        metadata_of(
-            source.as_path(),
-            package.join("target").as_path(),
-            package.join("target").as_path(),
-        )
-        .as_str(),
-    );
-    let tool: CargoTool = CargoTool {
-        program: cargo,
-        limits: ToolLimits {
-            window: A_START_NO_CONTROL_REACHES,
-            // The program's own window for a tool whose connection is open.
-            connected_window: std::time::Duration::from_millis(150_000),
-            ceiling: A_START_NO_CONTROL_REACHES,
-            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
-            start: A_START_NO_CONTROL_REACHES,
-            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
-        },
-    };
-    let workspace: Workspace = Workspace {
-        root: package.clone(),
-        build_directory: package.join("target"),
-        target_directory: package.join("target"),
-        members: vec![String::from("tiny")],
-    };
-    // The repository's Git directory of this fixture, whose exclude file names the staging patterns.
-    let git_directory: PathBuf = root.join("git-directory");
-    std::fs::create_dir_all(git_directory.as_path()).expect("the fixture's Git directory");
-    let steps: StepTimesMeasured = StepTimesMeasured::default();
-    let done: Done = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
-        &tool,
-        &workspace,
-        worktree.as_path(),
-        source.as_path(),
-        Some(git_directory.as_path()),
-        &steps,
-        crate::foundation::private_storage::write_exclusive_synced,
-    ))
-    .expect("this process's runtime starts");
-    let recorded: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();
-    let cleaned: Vec<&str> = recorded
-        .lines()
-        .filter(|line: &&str| return line.starts_with("clean "))
-        .collect();
-    assert!(
-        cleaned.is_empty(),
-        "the add runs no clean for state it moved aside: {recorded}"
-    );
-    let Done::HandedOver(entry) = done else {
-        panic!("the workspace is handed over to the filling");
-    };
-    let staged: PathBuf = entry
-        .staged_in
-        .clone()
-        .expect("the entry says where the worktree's own state waits");
-    assert_eq!(entry.to, package.join("target"));
-    assert!(
-        !entry.to.exists(),
-        "the copied state is out of the worktree's build directory before the add answers"
-    );
-    assert_eq!(
-        staged,
-        crate::repair::package_repair_prewarm_job_names::staging_of(entry.to.as_path()),
-        "the state waits beside the build directory it was taken from"
-    );
-    let exclude: String = std::fs::read_to_string(git_directory.join("info/exclude"))
-        .expect("the repository's exclude file names the staging patterns");
-    assert!(
-        exclude.contains("*.monochromatic-prewarm/"),
-        "the staging name is kept out of the person's `git status`: {exclude}"
-    );
-    assert!(
-        staged.join("debug/copied").is_file(),
-        "the copy's state sits at the staging name: {}",
-        staged.display()
-    );
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
-}
-
-/// What:
 ///  A copied `target` that is a link into somebody else's directory is never cleaned,
 /// even where Cargo keeps its build directory outside the worktree.
 /// Why:
@@ -681,115 +558,4 @@ fn metadata_that_was_cut_is_not_parsed() {
         read_workspace(cargo.as_path(), root.as_path(), limits).expect_err("cut output is refused");
     assert!(refused.contains("could not be taken whole"), "{refused}");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
-}
-
-/// The tracked manifests are named from the top of the worktree and found whatever pathspec modes the caller set:
-/// a caller whose `-C` moved Git into a subdirectory must still be answered with `sub/Cargo.toml`,
-/// because every name is joined to the destination root.
-#[test]
-fn the_manifest_listing_answers_from_the_top_under_the_callers_prefix_and_modes() {
-    let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("cargo-manifests-nested-c");
-    let destination: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
-        root.as_path(),
-        "destination",
-    );
-    std::fs::create_dir(destination.join("sub")).expect("sub directory");
-    std::fs::write(
-        destination.join("sub/Cargo.toml"),
-        b"[package]\nname = \"sub\"\n",
-    )
-    .expect("manifest");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
-        destination.as_path(),
-        &["add", "--", "sub/Cargo.toml"],
-    );
-    // The caller wrote `-C <destination>/sub`, and two glob modes that disagree in its environment.
-    let mut context = crate::testing::test_support::git_context();
-    context.global_prefix = vec![
-        std::ffi::OsString::from("-C"),
-        destination.join("sub").into_os_string(),
-    ];
-    context.overlay.push((
-        std::ffi::OsString::from("GIT_GLOB_PATHSPECS"),
-        std::ffi::OsString::from("1"),
-    ));
-    context.overlay.push((
-        std::ffi::OsString::from("GIT_NOGLOB_PATHSPECS"),
-        std::ffi::OsString::from("1"),
-    ));
-    let directories: Vec<PathBuf> = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-        crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting(
-            &context,
-            destination.as_path(),
-        ),
-    )
-    .expect("this process's runtime starts")
-    .expect("the tracked manifests are listed");
-    assert_eq!(
-        directories,
-        vec![destination.join("sub")],
-        "the manifest below the top is found by its repository-relative name"
-    );
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
-}
-
-/// What:
-///  The tracked manifests are read as a job of the process's blocking pool,
-///  never on the task that polls the three repairs.
-/// Why:
-///  Whether a listed path is a regular file is a storage question,
-/// and this reading shares its task with the pnpm repair's quiet window and ceiling:
-/// a filesystem that stops answering would then stop those limits with it
-/// (`package_repair_cargo_workspaces.rs`,
-/// `directories_of_the_listing`).
-///  A control holds the process's only place,
-/// so it proves the reading reached the bound by asking for it.
-///  The bound belongs to the whole process and is made once,
-///  by whichever job asks first,
-///  so the body runs in a child of this test binary where this control is that job:
-///  in the run's own process another test may have made the budget already,
-///  and then the bound this control states changes nothing (issue 6477).
-#[test]
-fn the_manifest_directories_are_read_as_a_job_of_the_pool() {
-    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
-        module_path!(),
-        "the_manifest_directories_are_read_as_a_job_of_the_pool",
-        || {
-            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::hold_the_blocking_jobs_to(1);
-            assert_eq!(
-                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
-                1,
-                "this control is the first to ask for the process's places, so the bound is the one it states"
-            );
-            let root: PathBuf = fixture("cargo-manifest-place");
-            let worktree: PathBuf = repository(root.as_path(), "worktree");
-            std::fs::write(worktree.join(MANIFEST), b"").expect("manifest");
-            std::fs::create_dir_all(worktree.join("member")).expect("member directory");
-            std::fs::write(worktree.join("member").join(MANIFEST), b"").expect("member manifest");
-            let _staged: String = git_text(
-                worktree.as_path(),
-                &["add", "--", MANIFEST, "member/Cargo.toml"],
-            );
-            let (_given_back, finished) =
-                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::hold_the_only_place();
-            let git = git_context();
-            let destination: PathBuf = worktree.clone();
-            let reading = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
-                return manifest_directories_awaiting(&git, destination.as_path()).await;
-            });
-            assert!(
-                reading.is_some(),
-                "this process's runtime has a worker of its own"
-            );
-            let asked: bool = finished
-                .recv_timeout(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE)
-                .expect("the control that holds the only place answered");
-            remove(&root);
-            assert!(
-                asked,
-                "the tracked manifests were read without asking for a place of the process's bound on blocking jobs, so the reading ran on the task that polls the repairs"
-            );
-        },
-    );
 }

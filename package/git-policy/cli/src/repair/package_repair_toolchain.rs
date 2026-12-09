@@ -73,12 +73,7 @@ pub mod install;
 pub mod launcher_records;
 /// The words and bounds this module reads and prints with.
 #[path = "package_repair_toolchain_names_and_bounds.rs"]
-mod names_and_bounds;
+pub(crate) mod names_and_bounds;
 /// The objects a launcher record names.
 #[path = "package_repair_toolchain_object_identity.rs"]
-mod object_identity;
-
-/// Toolchain repair controls stay out of the release executable.
-#[cfg(test)]
-#[path = "package_repair_toolchain_tests.rs"]
-mod tests;
+pub(crate) mod object_identity;
