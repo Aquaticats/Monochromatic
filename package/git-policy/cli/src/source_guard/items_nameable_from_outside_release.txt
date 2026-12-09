@@ -13669,3 +13669,10 @@ lock::index_lock_evidence fn the_holder_scan
 lock::index_lock_holders const THE_TARGET_PLACEHOLDER
 repair::package_repair_command_answers field ToolLimits::connected_window
 repair::package_repair_request field RepairEnvironment::connected_window
+# New code of the round `git-policy-cli-the-watchers-take-a-value-that-notes-the-child-they-start-beside-the-after-stop-value`,
+# published because the round's own code is, one reason per name:
+#   publishes the value a caller hands a watched run, so that the note of the child it started is written between the
+#   start and the publication of that child's number, which is where the record of started children needs it; the faces
+#   of the watched run take that value. `TheNoteOfAStartedChild`, the program's own value, takes `pub(crate)`, because
+#   nothing outside this crate writes a note.
+push::child_watch_clock_marks_and_stopping trait NoteTheChildStarted

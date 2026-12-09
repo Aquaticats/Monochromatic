@@ -101,8 +101,26 @@ pub fn output_watched(
     waiting_for: &str,
     terms: WatchTerms,
     bound: StepBound,
+    // What:     the note of the started child this run writes, or nothing.
+    // Why:      every face that starts a child can be handed the note, so no caller of this library loses it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteTheChildStarted: ((pid: number) => void) | undefined
+    // ```
+    note_the_child_started: Option<
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
+    >,
 ) -> std::io::Result<Output> {
-    return output_watched_stopping(command, waiting_for, waiting_for, terms, true, bound);
+    return output_watched_stopping(
+        command,
+        waiting_for,
+        waiting_for,
+        terms,
+        true,
+        bound,
+        note_the_child_started,
+    );
 }
 
 /// What:
@@ -126,8 +144,26 @@ pub fn output_watched_stopping(
     terms: WatchTerms,
     stoppable: bool,
     bound: StepBound,
+    // What:     the note of the started child this run writes, or nothing.
+    // Why:      every face that starts a child can be handed the note, so no caller of this library loses it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteTheChildStarted: ((pid: number) => void) | undefined
+    // ```
+    note_the_child_started: Option<
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
+    >,
 ) -> std::io::Result<Output> {
-    return output_watched_within(command, waiting_for, ledger_step, terms, stoppable, bound);
+    return output_watched_within(
+        command,
+        waiting_for,
+        ledger_step,
+        terms,
+        stoppable,
+        bound,
+        note_the_child_started,
+    );
 }
 
 /// What:
@@ -159,6 +195,17 @@ pub fn output_watched_within(
     terms: WatchTerms,
     stoppable: bool,
     bound: StepBound,
+    // What:     the note of the started child this run writes, or nothing.
+    // Why:      the run writes it between the child's start and the publication of its number, and only its caller
+    //           knows where a note is written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteTheChildStarted: ((pid: number) => void) | undefined
+    // ```
+    note_the_child_started: Option<
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
+    >,
 ) -> std::io::Result<Output> {
     return output_watched_within_for_a_stop(
         command,
@@ -169,6 +216,7 @@ pub fn output_watched_within(
         bound,
         false,
         None,
+        note_the_child_started,
         None,
     );
 }
@@ -199,6 +247,17 @@ pub fn output_watched_within_for_a_stop(
     a_stop_lets_it_finish: bool,
     after_the_stop: Option<
         std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
+    >,
+    // What:     the note of the started child this run writes, or nothing, beside the after-stop value.
+    // Why:      the run writes it between the child's start and the publication of its number, and only its caller
+    //           knows where a note is written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteTheChildStarted: ((pid: number) => void) | undefined
+    // ```
+    note_the_child_started: Option<
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
     >,
     started_child: Option<TheChildACallerWatches<'_>>,
 ) -> std::io::Result<Output> {
@@ -240,11 +299,11 @@ pub fn output_watched_within_for_a_stop(
         release_write_ends(command);
     }
     let child: Child = spawned?;
-    // The repository's record names this Git before the cell below can hand its id to a client that ends it: an abandon
+    // The caller's note names this Git before the cell below can hand its id to a client that ends it: an abandon
     //  signals the id it finds there, and a note written after that signal names a process that has already exited, for
     //  which the platform reports no birth identity, so the note is dropped and the record holds nothing that explains a
     //  lock this child took (issue 6535).
-    crate::lock::lock_holder_records::note_child_started(child.id());
+    note_the_child_started.inspect(|note| note.note_the_child_started(child.id()));
     let published_child: Option<i32> = match started_child.as_ref() {
         Some(cell) => {
             let published: i32 = child.id().try_into().unwrap_or(i32::MAX);
