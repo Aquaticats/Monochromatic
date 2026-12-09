@@ -19,7 +19,7 @@ use super::{
     common_directory_of,
 };
 use crate::command::command_test_support::fixture;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// What:
 ///  `std::ffi::OsStr` is a borrowed piece of an operating system's own text,
 /// the type a path is made of,
@@ -163,7 +163,7 @@ fn a_commondir_that_is_a_named_pipe_names_nothing_at_once() {
         .expect("a named pipe where a commondir goes");
     let inside: PathBuf = own.clone();
     let answered =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return (
                 common_directory_of(inside.as_path()),
                 common_directory_named_by(inside.as_path()),
@@ -188,7 +188,7 @@ fn a_commondir_that_is_a_named_pipe_names_nothing_at_once() {
     // The read this module made before, on the same fixture under the same bound, so the bound above is shown to see a wait.
     let pointer: PathBuf = own.join("commondir");
     let waited =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return std::fs::read_to_string(pointer).ok();
         });
     assert!(

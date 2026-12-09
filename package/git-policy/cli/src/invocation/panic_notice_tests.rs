@@ -108,11 +108,11 @@ fn a_caught_panic_shows_only_the_notice_in_its_own_process() {
         // The child's pass is this control's assertion; what this reads is the standard error of each hook.
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(CHILD_VARIABLE, std::ffi::OsStr::new(mode))];
-        let output: Output = crate::testing::child_test_process::passed(
-            crate::testing::child_test_process::ChildTest {
+        let output: Output = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
                 exact_test: "invocation::panic_notice::tests::a_caught_panic_shows_only_the_notice_in_its_own_process",
                 environment: environment.as_slice(),
-                ..crate::testing::child_test_process::ChildTest::default()
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
             },
         );
         stderr_by_mode.push(String::from_utf8_lossy(&output.stderr).into_owned());

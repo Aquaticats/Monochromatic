@@ -39,7 +39,7 @@ use crate::support_fixture_service_start::{
     short_runtime_directory,
 };
 use crate::support_running_a_command_and_reading_the_answer::repository;
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::path::{
     Path,
@@ -92,8 +92,8 @@ fn finished(mut child: Child) -> Output {
         // const status = child.tryWait(); if (status !== undefined) return { status, stdout: whatThePipeHolds(out), stderr: whatThePipeHolds(err) };
         // ```
         if let Some(status) = child.try_wait().expect("the child's state") {
-            let stdout: Vec<u8> = crate::child_test_process::what_the_pipe_holds(out);
-            let stderr: Vec<u8> = crate::child_test_process::what_the_pipe_holds(err);
+            let stdout: Vec<u8> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(out);
+            let stderr: Vec<u8> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(err);
             return Output {
                 status,
                 stdout,

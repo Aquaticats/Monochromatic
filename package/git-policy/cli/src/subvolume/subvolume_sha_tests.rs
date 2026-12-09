@@ -3,7 +3,7 @@
 //! and the block boundaries.
 
 use super::*;
-use crate::testing::test_support::test_support_wait_bounds::finished_within;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within;
 
 /// Lowercase hexadecimal text of a digest.
 fn hex(bytes: &[u8]) -> String {
@@ -120,7 +120,7 @@ fn reference_sha1(bytes: Vec<u8>) -> String {
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped());
     let mut child: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start sha1sum");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start sha1sum");
     let mut input = child.stdin.take().expect("piped input");
     // The writer runs beside the reader so a large input cannot fill the pipe and stop both.
     let writer = std::thread::spawn(move || {

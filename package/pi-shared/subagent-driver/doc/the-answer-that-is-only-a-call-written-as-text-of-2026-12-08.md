@@ -2,7 +2,8 @@
 
 Recorded 2026-12-08T12:03:22-05:00,
 extended 2026-12-08T12:09:12-05:00 with the second run that met the same state,
-and extended 2026-12-08T20:58:51-05:00 with the third and fourth.
+and extended 2026-12-08T20:58:51-05:00 with the third and fourth,
+and extended 2026-12-08T22:47:16-05:00 with the way out the line gives a run whose work is finished.
 This record holds the first two runs' last assistant messages whole,
 and names the third and fourth with what is known of them,
 so a fixture can copy the shapes after the run folders expire:
@@ -188,8 +189,14 @@ and both texts are longer than a thousand characters
 ## What the driver does with it
 
 The driver reads each assistant message for this shape,
-and a run whose last message ends in a call written as text is sent one line that says no call was made and asks for it again as a call,
-instead of ending `idle`.
+and a run whose last message ends in a call written as text is sent one line instead of ending `idle`:
+that no call was made and nothing ran,
+that the call is to be made again if the agent meant to make it,
+and where a run only quoted the call and its work is finished,
+that it makes no call and answers in words that it is finished.
+That last clause is what the false reading below costs a run at worst:
+if a model is told only to make the call again it could run a call nobody meant to run,
+and any answer in words already ends a run `idle`.
 The package's README says it in its section "How a run ends",
 and `src/an-answer-that-ends-in-a-call-written-as-text.ts` holds the reading,
 which is true for all four texts above,
@@ -198,7 +205,8 @@ and false for a report that quotes the same markup and goes on with words after 
 The session decided on 2026-12-08 that a last answer which ends in a call written as text is a call that was not made,
 whatever prose stands before it,
 because the second run of this round ended on exactly such an answer;
-its price is that a true report which ends by quoting a call is sent the line once and ends `idle` one turn later.
+its price is that a true report which ends by quoting a call is sent the line once and ends `idle` one turn later,
+and the line tells such a run it may answer in words that its work is finished and make no call.
 This record is what that reading's definition was taken from:
 it covers the marker `｜DSML｜`,
 the element names `invoke`,
@@ -206,6 +214,74 @@ the element names `invoke`,
 and a message whose text ends in a call made of them.
 It does not cover another model's way of writing a call as text,
 because no run has shown one.
+
+## The controls that hold the line
+
+Four controls stand in the region "A last answer that is only a call written as text" of
+`src/watch-pi-run.unit.test.ts`,
+each of them sending the line to a run whose last answer ends in a call written as text:
+
+- The way-out control answers the line in words that the work is finished,
+  reads the end as `idle`,
+  and reads the sentence the line ends with out of `LINE_THAT_ASKS_FOR_THE_CALL_AGAIN`:
+  that sentence must say the run makes no call and that its work is finished.
+- The silence control lets Pi answer nothing after the line,
+  and reads `empty-answer` at the next look.
+- The deadline control lets the run's own deadline pass while the line's turn has not settled,
+  and reads `wall-clock`.
+- The exit control lets the agent program leave while the line waits,
+  and reads `pi-exited`.
+
+Each of the last three reads the line as sent once and counted once,
+and each refuses `idle`.
+They passed on the code as it stood before the way out was written,
+which is what makes them guards of behaviour that code already had;
+each was shown able to fail by one plant,
+taken out again:
+
+- For the silence control,
+  the idle arm answered `idle` where `whatASettledRunEndsWith` answered `empty-answer`.
+- For the deadline control,
+  the deadline arm answered `idle` where `progressAgainstLimits` answered `wall-clock`.
+- For the exit control,
+  the exit arm answered `still-running` where `progressAgainstLimits` answered `pi-exited`.
+
+The deadline plant first answered `still-running`,
+and a run that no bound the watch reads can end never ends:
+the scope that ran the suite ended it with SIGTERM after 1795.88 s,
+and its unit reported a bound of thirty minutes and `Result=timeout`,
+so that plant was replaced by the one above.
+Why the unit's bound read thirty minutes where the command named fifteen is not established.
+
+## What was run on the merged tip
+
+The whole unit suite of the package,
+on the tips the round's last merges of `origin/main` made:
+`52550ba01f`,
+`d926119f68`,
+and `f8d0fe119a`.
+Each ended exit 0,
+with 532 PASS lines,
+no FAIL line,
+and took 467.51 s,
+488.50 s,
+and 470.51 s.
+One earlier run on `f8d0fe119a` ended red:
+the guard-copy fixture's removal met a maintenance work item that the git wrapper wrote into the `.git` folder after the walk had passed,
+so the removal answered `ENOTEMPTY`,
+and the case that refuses a copy of a folder lacking a file of the guard failed.
+That file alone passes,
+and so does the whole suite again on the same tip,
+so the red reads as the fixture's race with the wrapper,
+not as the line.
+Its type check exits 0 on those tips,
+and exits 1 with `error TS2322: Type 'string' is not assignable to type 'number'.` on a line planted for it.
+Its oxlint run reads 0 warnings and 0 errors,
+beside one parse warning about `task.ts`,
+which this round did not touch.
+The check that a round still starts after a merge to the driver's source exits 0,
+printing a round that started with `endReason` `idle` over one turn.
+No real model read the line.
 
 ## The searches that found no issue
 

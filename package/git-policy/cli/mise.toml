@@ -447,6 +447,17 @@ run = "node bin/native-move-source-folder.ts"
 description = "Move every source folder the placement data places, one folder and one commit at a time, in the order the plan's \"Move order\" gives (each folder after the folders it uses, the bottom of the tree first), and stop at the first refusal or failed check naming the folder, what was moved and what is left: `-- [--dry-run] [--check-command <words>]`; `--dry-run` lists every folder with its files, targets and refusals and writes nothing"
 run = "node bin/native-move-every-source-folder.ts"
 
+# A placement row changes after the folder it names was moved, and a folder-keyed move cannot carry it: this tool is keyed
+# by the file, and reads the target folder from the file's row. `--file` names the files of one folder, and `--every-file`
+# moves every file that does not stand in the folder its row names, which is what a person runs after rows merge.
+[tasks."native:move:source-file"]
+description = "Move the files one folder leaves into the folders their rows name now, whole or undone: `-- [--dry-run] [--check-command <words>] [--message <text> | --message-file <path>] --file <path under src/>...`; every file named stands in one folder, the move refuses a path that holds an uncommitted change before its first write, puts every path it wrote back to the starting commit when it stops, formats every Rust file it rewrote, and makes the folder's one commit"
+run = "node bin/native-move-source-file.ts"
+
+[tasks."native:move:every-source-file"]
+description = "Move every file that does not stand in the folder its row names, one folder and one commit at a time, and make a target folder no move has made yet as a folder's first move makes it: `-- [--dry-run] [--check-command <words>] [--message <text> | --message-file <path>] --every-file`; `--dry-run` lists every file with its target and its rule and writes nothing"
+run = "node bin/native-move-source-file.ts --every-file"
+
 # The order's thirteen rounds are read from the tree, never from a merge, a branch name or a document's sentence
 # (doc/planning/cli-git-source-layout-target-tree.md, section "Next", and
 # doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md, "One command says whether

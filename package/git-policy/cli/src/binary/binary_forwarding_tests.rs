@@ -25,7 +25,7 @@ use super::support::{
     bounded,
     wrapped,
 };
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
 use crate::support_fixture_directories::{
     fixture,
@@ -43,7 +43,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use std::ffi::{
     OsStr,
     OsString,

@@ -58,7 +58,7 @@ fn the_least_of_two_figures_ignores_an_unlimited_one() {
 /// and a hierarchy with no `pids.max` has none.
 #[test]
 fn the_least_thread_room_up_the_hierarchy_wins() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("runtime-limits-groups");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("runtime-limits-groups");
     let outer: PathBuf = root.join("outer");
     let inner: PathBuf = outer.join("inner");
     std::fs::create_dir_all(&inner).expect("directories");
@@ -70,7 +70,7 @@ fn the_least_thread_room_up_the_hierarchy_wins() {
     assert_eq!(group_threads_left(root.as_path(), "/outer/inner"), Some(70));
     std::fs::write(inner.join("pids.max"), "50\n").expect("inner limit");
     assert_eq!(group_threads_left(root.as_path(), "/outer/inner"), Some(40));
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// The real process reports an address-space figure no larger than its own limit,

@@ -21,7 +21,6 @@
 use crate::invocation::forwarding::ChildStarted;
 use crate::invocation::forwarding::run_real_git_naming;
 use crate::invocation::hooks_off::StartOwner;
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStatus,
@@ -68,7 +67,7 @@ impl GitRunner for RouteGit<'_> {
         };
         let mut variables: Vec<(OsString, OsString)> = self.overlay.to_vec();
         variables.extend(environment.iter().cloned());
-        let ran: ChildOutcome = run_real_git_naming(
+        let ran = run_real_git_naming(
             self.real_git,
             arguments,
             variables.as_slice(),
@@ -76,14 +75,10 @@ impl GitRunner for RouteGit<'_> {
             StartOwner::Wrapper,
         )
         .map_err(|error| return WorktreeCopyError(format!("Git could not be started ({error})")))?;
-        return Ok(match ran {
-            ChildOutcome::Exited(code) => GitStatus {
-                code: Some(code),
-            },
-            ChildOutcome::Signaled(_signal) => GitStatus {
-                code: None,
-            },
-        });
+        // What: `GitStatus::of_an_ending` reads how Git ended into the status this step's caller judges.
+        // Why:  That status keeps no code when a signal ended Git, and this runner hands its caller a status and not an
+        // ending.
+        return Ok(GitStatus::of_an_ending(ran));
     }
 }
 

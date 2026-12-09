@@ -7,7 +7,7 @@ use crate::push::stop_cause_and_words::PUSH_QUEUED_LINE;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
 use crate::testing::test_support::scratch_environment;
-use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside;
 
 /// A shell command running `script`.
 #[cfg(unix)]
@@ -76,7 +76,7 @@ fn the_stop_of_a_push_that_ignores_the_request_lets_other_tasks_run() {
     command.stdout(Stdio::piped());
     let locks: LockLedger = LockLedger::before_start(&command);
     let mut started: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the push");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start the push");
     // The request is sent only once the shell ignores it, so the stop has the whole grace to wait through.
     let mut ready: String = String::new();
     std::io::BufReader::new(started.stdout.take().expect("the piped output"))
@@ -188,8 +188,7 @@ fn a_push_that_would_begin_after_the_stop_is_not_started_and_is_queued() {
             prepare_to_notice().expect("the wake pipe");
             assert!(record_from_a_signal_handler(libc::SIGTERM));
             let marker: std::path::PathBuf =
-                crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
-                    .join("refused-push-ran");
+                crate::testing::test_support::fixture_root().join("refused-push-ran");
             let attempt: Result<PushAttempt, SingleFlightError> =
                 crate::foundation::lazy_runtime::run_on_runtime(run_bounded_push_awaiting(
                     shell(format!("touch '{}'", marker.display()).as_str()),
