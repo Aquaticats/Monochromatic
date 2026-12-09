@@ -27,7 +27,6 @@
 /// ```ts
 /// // import { THE_INNER_HALF_S_REPORT, THE_NUMBER_THE_WRITER_IS_GIVEN } from './a_writer_a_nested_namespace_gives_its_number';
 /// ```
-use super::THE_INNER_HALF_S_REPORT;
 /// The task of a number the kernel is asked for,
 /// and the one way a control mounts the procfs of the namespace it made.
 /// Why:

@@ -30,8 +30,8 @@ use crate::candidate::candidate_object::{
     parse_object_id,
 };
 use crate::repo_read::git_metadata::strip_git_line;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
 use crate::testing::test_support::REAL_GIT;

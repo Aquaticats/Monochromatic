@@ -976,6 +976,7 @@ fn watched_step(
         "git update-ref --stdin",
         terms,
         StepBound::EndAt(OBJECT_STEP_CEILING),
+        None,
     );
     assert_eq!(
         ended.expect_err("the step is stopped at its bound").kind(),
@@ -1226,6 +1227,7 @@ fn a_watched_stop_gives_a_catchable_signal_first() {
         "a trapping shell",
         terms,
         StepBound::EndAt(OBJECT_STEP_CEILING),
+        None,
     );
     assert_eq!(
         ended.expect_err("stopped for being quiet").kind(),
@@ -1266,5 +1268,5 @@ fn a_stop_without_grace_sweeps_on_a_thread_of_its_own() {
     );
     remove(stage.root.as_path());
 }
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;

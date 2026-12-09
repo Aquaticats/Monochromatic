@@ -39,7 +39,7 @@ use crate::checkout_propagation::propagation_words::{
     PropagationStep,
 };
 use crate::subvolume::fs_mount_options::MountFacts;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 use std::cell::RefCell;
 use std::path::{
     Path,

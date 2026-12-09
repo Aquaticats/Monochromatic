@@ -697,7 +697,7 @@ fn a_stale_snapshot_is_deleted_by_the_path_the_service_is_given() {
     assert_eq!(item.parent, root.join(&name).display().to_string());
     assert_eq!(
         item.branch_ref,
-        crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE
+        crate::worktree::worktree_snapshot_ahead_asks::DELETE_REFERENCE
     );
     assert_eq!(item.oid.len(), 64);
     let again: WorkItem = deletion_item(

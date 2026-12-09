@@ -37,15 +37,6 @@ const NAMESPACE_SWITCHES: &[&str] = &[
     "private",
 ];
 
-/// The variable a run sets to state that this host lets no unprivileged user namespace,
-/// which is the one acknowledgement that lets these controls skip instead of failing.
-///
-/// Why:
-///  A control that needs a namespace and quietly returns passes a run in which it never ran,
-///  and the gate's verdict then says nothing about it;
-///  the repository's btrfs controls fail unless the run acknowledges the missing capability,
-///  and this is the same rule for the kernel's namespaces.
-
 /// The one request for a child of this test binary,
 /// the program that runs it,
 /// and the check on its one test.

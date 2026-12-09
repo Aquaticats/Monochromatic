@@ -24,9 +24,9 @@ use crate::commit::commit_preparation::{
 };
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::shadow::shadow_create::create_shadow_repository;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
-    fixture,
     remove,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;

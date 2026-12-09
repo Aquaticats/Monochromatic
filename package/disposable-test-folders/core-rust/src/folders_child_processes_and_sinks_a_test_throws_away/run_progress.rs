@@ -98,7 +98,7 @@ pub mod one_look;
 /// // import { Ending } from './run_progress_ending'
 /// ```
 #[path = "run_progress_ending.rs"]
-mod ending;
+pub mod ending;
 
 /// What:
 ///  The clock that compares each look with the one before it.
@@ -111,7 +111,7 @@ mod ending;
 /// // import { Judge } from './run_progress_judge'
 /// ```
 #[path = "run_progress_judge.rs"]
-pub(crate) mod judge;
+pub mod judge;
 
 /// What:
 ///  The watchdog thread,
@@ -131,46 +131,37 @@ pub mod watchdog;
 /// What one look found of each task,
 /// and the two numbers that name a task.
 #[path = "run_progress_look_figures.rs"]
-mod look_figures;
+pub mod look_figures;
 
 /// What:
 ///  The figure one task is named by.
 /// Why:
 ///  The controls of the look name a task the way a look does.
-pub use look_figures::task_number;
 /// What:
 ///  The look the judge compares,
 ///  and the figures of one task it holds.
 /// Why:
 ///  Callers and controls hand a look to the judge.
-pub use look_figures::{
-    Look,
-    TaskFigures,
-};
 
 /// What:
 ///  A thread registered as a reader of this run,
 ///  for as long as the value lives.
 /// Why:
 ///  A wait registers once and every look taken meanwhile leaves its readings out.
-pub use readers::Reading;
 /// What:
 ///  The threads a look leaves out.
 /// Why:
 ///  The controls check that every reader of the process is left out.
-pub use readers::reading_threads;
 
 /// What:
 ///  Why one run was ended.
 /// Why:
 ///  Callers and controls both read it.
-pub use ending::Ending;
 
 /// What:
 ///  The clock of the run.
 /// Why:
 ///  Callers and controls both drive it.
-pub use judge::Judge;
 
 /// What:
 ///  The watchdog,
@@ -179,11 +170,6 @@ pub use judge::Judge;
 /// Why:
 ///  The fixtures arm the watchdog,
 /// and a control measures its own wait by the looks it took.
-pub use watchdog::{
-    look_now,
-    looks_taken_by_this_thread,
-    watch,
-};
 
 /// Controls for the judgment,
 /// the look and the ending.

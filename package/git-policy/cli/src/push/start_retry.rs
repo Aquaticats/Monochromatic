@@ -18,8 +18,6 @@
 //! for (let delay = 10; ; delay = Math.min(delay * 2, 500)) { try { return start(); } catch (error) { if (!isEagain(error) || waited > 5000) throw error; await wait(delay); } }
 //! ```
 
-/// Diagnostic output to standard error for each refused start.
-use crate::foundation::diagnostic_log::warn;
 /// Error kinds,
 /// and the result type of a start.
 use std::io::{
@@ -125,9 +123,7 @@ impl RefusalSchedule {
                 ),
             ));
         }
-        warn(
-            TAG,
-            format!(
+        tracing::warn!(tag = TAG, message = format!(
                 "starting {what} was refused for lack of processes ({error}); trying again in {} ms",
                 self.delay.as_millis()
             )

@@ -32,8 +32,8 @@ use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 use crate::push::push_progress::Patience;
 use crate::push::push_progress::tests::disk_wait_command;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;

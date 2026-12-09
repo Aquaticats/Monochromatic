@@ -20,8 +20,8 @@ use crate::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     ServiceMessage,
 };
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
     spawn_owned_quiet,
 };

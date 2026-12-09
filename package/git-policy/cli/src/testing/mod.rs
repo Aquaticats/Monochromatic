@@ -15,22 +15,6 @@
 #[cfg(unix)]
 pub(crate) mod smart_http_support;
 
-/// What:
-///  The two variable names this program's run states a btrfs fixture root through,
-///  and the one call a control that needs one makes.
-/// Why:
-///  The library that asks for a btrfs fixture root takes the names as a value,
-///  so the program's side of that stands in a file of its own here,
-///  beside the fixture root's name in the file above.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // the-btrfs-fixture-root-a-run-states.ts: btrfsFixture(name), BTRFS_ABSENT_ACKNOWLEDGED_VARIABLE
-/// ```
-#[cfg(test)]
-#[cfg(unix)]
-pub(crate) mod the_btrfs_fixture_root_a_run_states;
-
 /// Disposable fixtures shared by unit tests;
 ///  never part of the release executable.
 #[cfg(test)]
@@ -226,3 +210,19 @@ pub(crate) mod the_copies_the_test_folders_library_keeps_tests;
 /// which reads the same six names.
 #[cfg(test)]
 pub(crate) mod the_statements_of_the_run;
+
+/// What:
+///  The btrfs fixture root a run states,
+///  and the name it states the absence by,
+///  shared by the controls that need a btrfs fixture.
+/// Why:
+///  A control that needs a btrfs file system and quietly returns passes a run in which it never ran,
+///  so one file decides whether this host has one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the-btrfs-fixture-root-a-run-states.ts: btrfsFixture(name), BTRFS_ABSENT_ACKNOWLEDGED_VARIABLE
+/// ```
+#[cfg(test)]
+#[cfg(unix)]
+pub(crate) mod the_btrfs_fixture_root_a_run_states;

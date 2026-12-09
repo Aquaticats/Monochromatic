@@ -36,7 +36,7 @@ use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
 /// What a pool read answered.
 use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// One fixture folder of this call's own.
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 /// The three names a layout holds.
 use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
 /// One dataset's facts,

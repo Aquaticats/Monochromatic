@@ -378,4 +378,4 @@ fn the_boot_and_the_time_are_the_callers_and_not_read_again() {
     assert_eq!(receipt.time, "2026-11-25T00:00:00.000-05:00");
     assert_eq!(receipt.outcome, ReceiptOutcome::Failed);
 }
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;

@@ -566,6 +566,7 @@ fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
             message_prefix: "monochromatic-git-policy-cli",
         },
         StepBound::EndAt(A_CEILING),
+        None,
     )
     .expect("finished");
     assert_eq!(
@@ -596,6 +597,7 @@ fn a_command_past_the_bound_is_stopped_and_reported() {
         "git rev-parse HEAD",
         terms(Duration::from_millis(400), &sink),
         StepBound::EndAt(A_CEILING),
+        None,
     )
     .expect_err("stopped at the bound");
     assert_eq!(failure.kind(), std::io::ErrorKind::TimedOut);
@@ -717,6 +719,7 @@ fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
         "a step with a helper",
         terms(Duration::from_millis(600), &sink),
         StepBound::EndAt(A_CEILING),
+        None,
     )
     .expect_err("stopped at the bound");
     let waited: Duration = started.elapsed();
@@ -940,6 +943,7 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
         terms(Duration::from_secs(3600), &sink),
         true,
         StepBound::EndAt(Duration::from_secs(60)),
+        None,
     )
     .expect_err("the output a program held open is not the step's answer");
     let waited: Duration = began.elapsed();
@@ -1017,6 +1021,7 @@ fn a_step_whose_standard_error_is_held_open_returns_its_answer() {
         terms(Duration::from_secs(3600), &sink),
         true,
         StepBound::EndAt(Duration::from_secs(60)),
+        None,
     )
     .expect("the step's exit status and standard output are its answer");
     let waited: Duration = began.elapsed();
@@ -1084,6 +1089,7 @@ fn a_step_whose_watch_had_no_task_ends_at_its_ceiling_and_says_so() {
                 terms(Duration::from_secs(3600), &sink),
                 true,
                 StepBound::EndAt(Duration::from_millis(700)),
+                None,
             )
             .expect_err("the ceiling ended it");
             let waited: Duration = began.elapsed();
@@ -1099,6 +1105,7 @@ fn a_step_whose_watch_had_no_task_ends_at_its_ceiling_and_says_so() {
                 terms(Duration::from_secs(3600), &sink),
                 true,
                 StepBound::EndAt(Duration::from_millis(700)),
+                None,
             )
             .expect_err("the ceiling ended it");
             let waited_watched: Duration = began_watched.elapsed();
@@ -1359,6 +1366,7 @@ fn a_command_that_finishes_at_once_prints_nothing() {
             message_prefix: "monochromatic-git-policy-cli",
         },
         StepBound::EndAt(A_CEILING),
+        None,
     )
     .expect("finished");
     assert!(output.status.success());
@@ -1405,6 +1413,7 @@ fn a_child_that_keeps_working_is_never_ended_however_long_it_runs() {
         "a working step",
         terms(WORKING_WINDOW, &sink),
         StepBound::EndAt(A_CEILING),
+        None,
     )
     .expect("a step that keeps working is never ended");
     assert!(
@@ -1437,6 +1446,7 @@ fn a_silent_child_is_ended_after_the_quiet_window_and_a_sibling_is_left_alone() 
         "a silent step",
         terms(WORKING_WINDOW, &sink),
         StepBound::EndAt(A_CEILING),
+        None,
     )
     .expect_err("a silent step is ended");
     let sibling_ended: bool = sibling.try_wait().expect("look at the sibling").is_some();
@@ -1478,6 +1488,7 @@ fn a_step_that_keeps_working_is_ended_at_its_ceiling() {
         terms(Duration::from_secs(3600), &sink),
         true,
         StepBound::EndAt(Duration::from_millis(700)),
+        None,
     )
     .expect_err("the ceiling ended it");
     assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
@@ -1508,6 +1519,7 @@ fn a_step_that_is_never_ended_for_being_quiet_is_ended_at_its_ceiling() {
         terms(Duration::from_millis(200), &sink),
         false,
         StepBound::EndAt(Duration::from_millis(700)),
+        None,
     )
     .expect_err("the ceiling ended it");
     assert!(is_ceiling(&error), "{error}");
@@ -1641,6 +1653,7 @@ fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
                 watch_terms,
                 true,
                 StepBound::EndAt(Duration::from_millis(700)),
+                None,
             ));
         });
     held.recv_timeout(Duration::from_secs(30))
@@ -1686,6 +1699,7 @@ fn a_step_with_no_ceiling_is_waited_for_until_it_ends_by_itself() {
         terms(Duration::from_millis(300), &sink),
         false,
         StepBound::Unbounded,
+        None,
     )
     .expect("waited for");
     assert!(String::from_utf8_lossy(output.stdout.as_slice()).contains("done"));
@@ -1719,6 +1733,7 @@ fn a_step_that_outlasts_its_bound_and_the_extra_wait_is_left_running() {
         terms(Duration::from_secs(3600), &sink),
         false,
         bound,
+        None,
     )
     .expect_err("the command stopped waiting");
     let waited: Duration = began.elapsed();
@@ -1764,6 +1779,7 @@ fn a_step_that_ends_within_the_extra_wait_returns_its_output() {
         terms(Duration::from_secs(3600), &sink),
         false,
         bound,
+        None,
     )
     .expect("finished within the extra wait");
     assert!(String::from_utf8_lossy(output.stdout.as_slice()).contains("done"));
@@ -1783,6 +1799,7 @@ fn a_quiet_step_is_not_reported_as_the_ceiling() {
         terms(Duration::from_millis(300), &sink),
         true,
         StepBound::EndAt(Duration::from_secs(600)),
+        None,
     )
     .expect_err("the quiet window ended it");
     assert!(!is_ceiling(&error), "{error}");
@@ -1818,6 +1835,7 @@ fn left_running_helper() {
         terms(Duration::from_secs(3600), &sink),
         false,
         bound,
+        None,
     )
     .expect_err("the command stopped waiting");
     assert!(is_not_known(&error), "{error}");
@@ -2070,6 +2088,7 @@ fn a_step_the_watch_cannot_end_is_ended_at_its_ceiling() {
                 terms(ceiling, &sink),
                 true,
                 StepBound::EndAt(ceiling),
+                None,
             ));
         })
         .expect("the control's thread");
@@ -2236,6 +2255,7 @@ fn a_step_that_finishes_inside_its_ceiling_is_answered() {
                 terms(Duration::from_secs(3600), &sink),
                 true,
                 StepBound::EndAt(Duration::from_millis(500)),
+                None,
             )
             .expect("the step's exit status and standard output are its answer");
             let waited: Duration = began.elapsed();
@@ -2297,6 +2317,7 @@ fn a_watched_step_that_finished_inside_its_ceiling_is_answered() {
         true,
         // Below the one second the read of a held stream may go on after the step ended: the ceiling passes during that drain.
         StepBound::EndAt(Duration::from_millis(300)),
+        None,
     )
     .expect("the step's exit status and standard output are its answer");
     let waited: Duration = began.elapsed();
@@ -2606,6 +2627,7 @@ fn a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_w
                 terms(Duration::from_secs(3600), &sink),
                 true,
                 StepBound::EndAt(Duration::from_millis(400)),
+                None,
             )
             .expect_err("the ceiling ended the step");
             drop(refused);
@@ -2689,6 +2711,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
         terms(Duration::from_secs(3600), &sink),
         false,
         bound,
+        None,
     )
     .expect_err("no thread could be started to wait for the step");
     // The step was started before the thread was refused, and it writes its number as it begins.
@@ -2792,6 +2815,7 @@ fn a_step_left_running_whose_waiter_is_refused_names_the_limit() {
         terms(Duration::from_secs(3600), &sink),
         false,
         bound,
+        None,
     );
     let waited_for_the_number: Instant = Instant::now();
     let mut recorded: Option<i32> = recorded_step_number(pid_file.as_path());

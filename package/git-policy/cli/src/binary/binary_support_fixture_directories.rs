@@ -60,6 +60,13 @@ use std::process::Command;
 use std::time::Duration;
 
 /// What:
+///  The shared fixture helpers this file used to define,
+///  named here so every `crate::support_fixture_directories::name` and `support::name` path stays the same.
+/// Why:
+///  Both test targets now read one copy of the helpers
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_support_shared_by_both_test_targets.rs`),
+///  and a caller that named one of them through this module goes on working.
+/// What:
 ///  Read the fixture's wrapper once per test process,
 /// so its pages are in the page cache before any bounded command
 ///  starts it,

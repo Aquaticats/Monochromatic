@@ -820,13 +820,13 @@ fn finishes<T: Send + 'static>(
     std::thread::spawn(move || {
         let _sent = sender.send(work());
     });
-    let mut judge: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::Judge = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::Judge::new(
+    let mut judge: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::judge::Judge = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::judge::Judge::new(
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::STILL_WORKING_WINDOW,
     );
     let began: std::time::Instant = std::time::Instant::now();
     // This thread's own looks are not the run's work, and neither are another reader's.
-    let _reading: Option<monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::Reading> =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::Reading::begin();
+    let _reading: Option<monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::readers::Reading> =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::readers::Reading::begin();
     loop {
         match receiver
             .recv_timeout(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::WAIT_LOOK_EVERY)
@@ -834,7 +834,7 @@ fn finishes<T: Send + 'static>(
             Ok(answer) => return answer,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 if let Some(ending) =
-                    judge.observe(began.elapsed(), monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::look_now())
+                    judge.observe(began.elapsed(), monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::watchdog::look_now())
                 {
                     panic!("{what} did not finish: the run {ending}");
                 }

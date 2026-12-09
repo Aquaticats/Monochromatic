@@ -47,7 +47,7 @@ use crate::testing::a_journal_socket_of_a_control::{
     the_pairs_of_a_blocker_line,
     the_socket_of_the_entry,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;

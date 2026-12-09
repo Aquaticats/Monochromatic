@@ -333,8 +333,7 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
         .current_dir(directory.as_path())
         .stdout(out)
         .stderr(err);
-    let child =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the child");
     let began: std::time::Instant = std::time::Instant::now();
     while capture.snapshot(1024).stdout != b"first\n" {
         assert!(

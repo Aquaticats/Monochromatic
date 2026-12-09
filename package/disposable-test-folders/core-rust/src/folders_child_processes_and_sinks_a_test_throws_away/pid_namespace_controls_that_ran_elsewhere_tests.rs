@@ -77,6 +77,16 @@ const THE_STATEMENT: &str = "1";
 /// ```ts
 /// function theFourControlsByName(): readonly string[] { return [THE_SIGNAL_CONTROL, THE_PIN_CONTROL, THE_WRITER_CONTROL, THE_COMMIT_CONTROL]; }
 /// ```
+/// The four names the arms below hand the decision,
+/// which are this library's own fixtures
+/// and never a program's tests.
+const THE_FOUR: [&str; 4] = [
+    THE_SIGNAL_CONTROL,
+    THE_PIN_CONTROL,
+    THE_WRITER_CONTROL,
+    THE_COMMIT_CONTROL,
+];
+
 fn the_four_controls_by_name() -> &'static [&'static str] {
     // What: the four names as one borrowed array of borrowed text, which `assert_eq!` compares a slice with.
     // Why: the statement's list is a slice, and this is the second copy the comparison needs.
@@ -124,14 +134,15 @@ fn the_four_names_are_acknowledged_and_no_fifth_is() {
         // ```ts
         // expect(place).toBeDefined();
         // ```
-        let acknowledged: bool = the_place_a_run_states(control, Some(THE_STATEMENT)).is_some();
+        let acknowledged: bool =
+            the_place_a_run_states(control, Some(THE_STATEMENT), &THE_FOUR).is_some();
         assert!(
             acknowledged,
             "the statement covers {control}, so a run that sets it may name the place that control ran"
         );
     }
     assert_eq!(
-        the_place_a_run_states(THIS_CONTROL, Some(THE_STATEMENT)),
+        the_place_a_run_states(THIS_CONTROL, Some(THE_STATEMENT), &THE_FOUR),
         None,
         "a name outside the four is never acknowledged, so the statement cannot hide a fifth test"
     );
@@ -155,12 +166,12 @@ fn the_four_names_are_acknowledged_and_no_fifth_is() {
 #[test]
 fn a_run_that_states_nothing_and_one_that_states_an_empty_value_acknowledge_no_control() {
     assert_eq!(
-        the_place_a_run_states(THE_PIN_CONTROL, None),
+        the_place_a_run_states(THE_PIN_CONTROL, None, &THE_FOUR),
         None,
         "a run that sets no value states nothing, so its own control mounts the procfs and runs"
     );
     assert_eq!(
-        the_place_a_run_states(THE_PIN_CONTROL, Some("")),
+        the_place_a_run_states(THE_PIN_CONTROL, Some(""), &THE_FOUR),
         None,
         "an empty value is no statement, as the btrfs and ZFS acknowledgements read their own"
     );
@@ -188,11 +199,11 @@ fn the_place_it_names_is_the_gate_step_that_ran_the_four() {
     // ```ts
     // const place = thePlaceARunStates(THE_SIGNAL_CONTROL, THE_STATEMENT) ?? '';
     // ```
-    let place: &str = the_place_a_run_states(THE_SIGNAL_CONTROL, Some(THE_STATEMENT))
+    let place: &str = the_place_a_run_states(THE_SIGNAL_CONTROL, Some(THE_STATEMENT), &THE_FOUR)
         .unwrap_or("no place was stated");
     assert!(
-        place.contains("bin/native-rented-gate-pid-namespace-controls.ts"),
-        "the place names the gate's own step, which is the module that ran the four: {place}"
+        place.contains("the rented gate's own step"),
+        "the place names the gate's own step, which is the state that made it necessary: {place}"
     );
     assert!(
         place.contains("outside the suite's container"),

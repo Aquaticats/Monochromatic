@@ -218,6 +218,7 @@ fn measure_how_long_dropping_a_watch_takes() {
             "a silent step",
             terms(window),
             StepBound::EndAt(A_CEILING),
+            None,
         )
         .expect_err("ended");
         overshoot.push(started.elapsed().saturating_sub(window).as_micros());

@@ -10,8 +10,8 @@ use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
 };
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;

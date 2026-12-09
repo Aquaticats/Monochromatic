@@ -27,8 +27,8 @@ use crate::lock::stale_ref_lock_killed_git::judge;
 /// under a bound of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// Its own disposable directory.
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
