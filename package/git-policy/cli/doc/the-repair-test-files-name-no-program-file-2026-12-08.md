@@ -312,3 +312,111 @@ No process, `systemd-run` unit, container or guest of mine stands: `mise run //p
 `mise exec -- mvm --backend ovh list --prefix gl-` printed no line holding the prefix (kept in a private file in the
 scratch folder, never in a committed one; the count of machines of that prefix is 0). No machine label, address,
 identifier, project, account or key is in any file this round committed.
+
+## The resume of 2026-12-08, started beside the lift it stands on
+
+STACKED ON origin/refactor/git-policy-cli-split-test-folders-library AT `98c7e002c5`, WHICH HAS NOT MERGED.
+
+The tip this section describes is `a21cc55274`. The two tips merged: the lift's branch at `98c7e002c5` (it holds
+`201cd4ea68`, which the session's note names), and `origin/main` at `27c4c9058f`.
+
+### 1. The two merges, and what each broke
+
+**The lift at `98c7e002c5`** (`d9b4f139b4`) conflicted in ten files. Kept the lift's side, because it adds the bound a
+control's child is now waited for under where this round's side was empty:
+`commit/commit_preparation_tests.rs`, `commit/commit_worktree_records_tests.rs`,
+`landing/service_index_claim_tests.rs`, `landing/service_index_reclaim_tests.rs`,
+`reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/putting_corrections_into_the_private_index_tests.rs`,
+`testing/the_copies_the_test_folders_library_keeps_tests.rs`, `worktree/worktree_trash_remove_tests.rs`. Kept this
+round's side in `repair/package_repair_cargo_tests.rs` (two regions) and `repair/package_repair_command_tests.rs`,
+because those are the two files whose program imports the controls moved to the program took away. The ledger's
+`transaction.txt` stays with the one line whose site this round moved into it, and loses the entry the lift paid.
+
+**`origin/main` at `27c4c9058f`** (`62764ec718`) merged without a conflict left in the tree. Its compile errors, each
+mended in `ed2e5772e6`:
+
+- `scan` of the first check: 8 errors (`keep/resume-check-1-at-62764ec718.log`). The four from `main`'s item moves
+  (`0d2a126db6`, `e7563d1ada`, `13b567d2aa`, `9d312c7e01`): `repair/package_repair_toolchain.rs` now declares
+  `object_identity` `pub(crate)` and its `read_at_most` and `read_text_at_most` are `pub(crate)`, because the moved
+  toolchain control stood inside `repair/` when `super::` reached them and now stands in `foundation/`. The four from
+  `main` folding `StartDirectory` into a plain `Result`: the controls of finding a program hand `find_program`
+  `&Ok(PathBuf::from(...))` in place of `&StartDirectory::at(...)`, which is what
+  `repair/package_repair_request.rs:284` now holds.
+- second check: 2 left (`keep/resume-check-2-...log`), the two functions' own visibility; mended in the same commit.
+- third check: **exit 0** (`keep/resume-check-3-at-62764ec718-plus-uncommitted.log`).
+- the staged-workspace control also stated the four fields `ToolLimits` gained (`connected_window`, `notice_after`,
+  `start`, `notice_write_ceiling`) with `main`'s own values for a control that reaches none of them, and handed
+  `repair_workspace_awaiting` its seventh argument, `crate::foundation::private_storage::write_exclusive_synced`, which
+  is what `main`'s own `package_repair_cargo_tests.rs:443` hands it.
+
+**The seven re-exports (point 2).** `run_progress.rs` on the lift's branch holds no `pub use` line at all, and no file
+this round changed or wrote names `run_progress`. Nothing to move: the fifth run's take-them-out leaves this round
+untouched.
+
+### 2. The runs, each once, on `a21cc55274`
+
+Each is `mise run //package/git-policy/cli:<task> -- gl-r1` with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex`, in a
+`systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax=14G CPUQuota=300% TasksMax=2048 IOWeight=100
+RuntimeMaxSec=3480`; every log is in `keep/`.
+
+- **check, every target**: exit 0, `Finished dev profile ... in 53.55s` (`keep/resume-check-3-...log`).
+- **clippy, every target, warnings denied**: **exit 0**, no finding (`keep/resume-clippy-1-at-ed2e5772e6.log`).
+- **format check**: exit 1 with three diffs in `foundation/a_program_is_found_where_the_start_directory_points_tests.rs`
+  (`keep/resume-format-check-1-at-ed2e5772e6.log`), the task run without `--check`, and
+  `keep/resume-format-check-2-after-write.log` **exit 0** (`a21cc55274` is the commit it wrote).
+- **the whole `source_guard` module**: `source_guard::`, **exit 0**,
+  `Summary [ 24.600s] 315 tests run: 315 passed, 12281 skipped`
+  (`keep/resume-source-guard-at-a21cc55274.log`), with `every_test_wait_is_bounded` PASS by name.
+- **the whole library target**: `Summary [ 268.077s] 12540 tests run: 12537 passed (1 slow), 3 failed, 56 skipped`,
+  exit 100 (`keep/resume-whole-library-at-a21cc55274.log`). Every red by name:
+  - `repair::package_repair_prewarm_job::tests::the_filling_publishes_a_clean_copy_and_leaves_the_source_alone` and
+    `...::the_filling_puts_the_lock_back_as_checked_out`: `error: failed to select a version for the requirement
+    serde = "^1"` / `version 1.0.229 is yanked` at `package_repair_prewarm_job_tests.rs:902`. `main`'s own, the
+    registry withdrawal the note names; not mended.
+  - `worktree::worktree_removal_leavings_a_command_queues_again::tests::eight_commands_at_once_with_one_attempt_left_queue_the_delete_once`:
+    `the count of attempts is the one the budget allows: owner=1:ended / tries=2` at
+    `worktree_removal_leavings_a_command_queues_again_tests.rs:507`. Not on the note's list, so named with its cause
+    from its own log: the delete was attempted twice where the budget allows one, after the first attempt had ended.
+    The control's file is not one this round changed, and the same assertion was red in another round's log at
+    `e6afbce41c`.
+- **the whole executable target**: **exit 0**, `Summary [ 329.515s] 1568 tests run: 1568 passed (5 slow), 4 skipped`
+  (`keep/resume-whole-executable-at-a21cc55274.log`). No red, so the two `worktree_removal_held_commit` controls the
+  note names passed on this tree.
+
+### 3. The split's readings, on two `git archive` exports
+
+- arm 1: the lift's branch at `98c7e002c5` merged with `origin/main` in a worktree of its own, `4b556da993`, exported
+  and removed (`keep/arm1-merge-main.log`).
+- arm 2: this tip, `a21cc55274`.
+  `git merge-tree --write-tree origin/main origin/refactor/git-policy-cli-split-test-folders-library` does not print a
+  tree today: it exits 1 with a conflict in
+  `package/git-policy/cli/src/binary/binary_service_program_link_of_a_leftover_unit_tests.rs`, which is why the merge
+  was made in a worktree and its tree exported.
+
+**`split:left`, line by line** (`keep/split-left-arm1-lift-and-main-4b556da993.log`,
+`keep/split-left-arm2-my-tip-a21cc55274.log`): `thirteen rounds: 6 read done, 7 not done` on both. Round 5's own line:
+
+- arm 1: `round 5 split-libraries-stand-alone: not done (read 286 library files; 1719 paths in library files ... 149
+  name the program ... 0 name a library the order puts below their own ... and 4 cannot be placed ...)`.
+- arm 2: `round 5 split-libraries-stand-alone: not done (read 283 library files; 1636 paths in library files ... 116
+  name the program ... 0 name a library the order puts below their own ... and 4 cannot be placed ...)`.
+
+So round 5's count of paths that name the program is **lower by 33**, 149 to 116, and 83 paths fewer in all; no line
+that arm 1 reads done reads not done on arm 2 (rounds 1, 4, 6 and 8 are done on both, rounds 5, 7, 11 and 12 are not
+done on both). The other differing lines are the count of source files read, 4525 to 4531, which is the six test files
+this round adds.
+
+The 33 is the split's own count of written paths; the session's note measured 42 rows of a read-only round's own list,
+and the two count different things, as the round's own report says of 59 and 35.
+
+**`split:loops -- --json`** on both arms (`keep/loops-arm1.json`, `keep/loops-arm2.json`): pairs **48 on both**, loops
+between files 1 holding 4 files, between target folders 1 holding 108 folders, between groups 1, on both arms. The
+printed text differs in one line, the count of source files read (4525 against 4531). No pair is new and no loop is
+larger.
+
+### 4. Nothing of this resume is left running
+
+The rented machine is destroyed (`keep/resume-destroy-1.log`: `nothing of the prefix 'gl-' is left standing: 1 ended,
+and the listing read again named none`), and `mise exec -- mvm --backend ovh list --prefix gl-` printed no line holding
+the prefix (kept in a private file, never a committed one). The merge worktree
+`/home/user/Monochromatic/.claude/worktrees/tmp-arm1-lift-and-main` is removed, and the worktree is clean.
