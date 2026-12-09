@@ -100,6 +100,7 @@ import {
 } from './the-group-of-each-target-folder.ts';
 
 export type { SourceLayout, } from './native-source-layout.ts';
+import { reexportedItemsOf, } from './native-one-index-per-target-folder-carrying-the-lines.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 
 /**
@@ -1700,15 +1701,59 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
   /**
    The rewrites a line naming an item through the old index's re-exports needs, which names the folder that now carries the
    re-export in the old folder's place.
+
+   The path a user writes names the folder whose own index re-exports the item, which is the index's folder and not the
+   folder this move was handed: a nested folder's index re-exports an item at `<outer>::<nested>::<item>`, and a rewrite
+   keyed by the outer folder's name alone reaches no such path.
    */
-  const reexports: readonly PathRewrite[] = answer.splitIndexes.flatMap(function ofOne(split): readonly PathRewrite[] {
-    return split.reexportedNames.map(function named(reexported): PathRewrite {
-      return {
-        from: `${oldFolder}::${reexported}`,
+  const reexports: PathRewrite[] = [];
+  for (const placement of placements) {
+    if (!placement.target.endsWith('/mod.rs',)) continue;
+    /**
+     The old index's own text, which a file already at its target needs no rewrite of.
+     */
+    const stood: string | null = await textOrNothing({ path: join(
+      crateRoot,
+      'src',
+      placement.source,
+    ), },);
+    if (stood === null) continue;
+    /**
+     The segments a user's path names the index's own folder by, before and after the move: the folder's path under the
+     source root, which a `crate::` path never carries the source root's own level in.
+     */
+    const indexFolder: string = modulePathOfFolder({
+      path: dirname(placement.source,),
+      sourceRoot,
+    },).split('/',).join('::',);
+    const targetFolder: string = modulePathOfFolder({
+      path: dirname(placement.target,),
+      sourceRoot,
+    },).split('/',).join('::',);
+    for (const item of reexportedItemsOf({ text: stood, },)) {
+      for (const reexported of item.names) {
+        reexports.push({
+          from: `${indexFolder}::${reexported}`,
+          to: `${targetFolder}::${reexported}`,
+        },);
+      }
+    }
+  }
+  for (const split of answer.splitIndexes) {
+    /**
+     The segments a user's path names the index's own folder by, which its file path under the source root gives.
+     */
+    const indexFolder: string = modulePathOfFolder({
+      path: dirname(split.source,),
+      sourceRoot,
+    },).split('/',).join('::',);
+    for (const reexported of split.reexportedNames) {
+      reexports.push({
+        from: `${indexFolder}::${reexported}`,
         to: `${split.modulePath}::${reexported}`,
-      };
-    },);
-  },);
+      },);
+    }
+  }
   /**
    Each index the folder's own index was split into, with the target path this move writes it at.
    */
@@ -2734,8 +2779,18 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
    old path first.
    */
   let next: string = text;
+  /**
+   Every include rewrites its literal wherever the macro writes it, on one line or on the three lines a formatter lays a
+   long call out over: the literal stands in a group of whitespace after the macro's name, and the whitespace the file
+   wrote stays as it is, so a call formatted across lines stays formatted that way.
+   */
   for (const [named, rewritten] of includes) {
-    for (const macro of ['include_str!', 'include_bytes!', 'include!',]) next = next.replaceAll(`${macro}("${named}")`, `${macro}("${rewritten}")`);
+    for (const macro of ['include_str!', 'include_bytes!', 'include!',]) {
+      next = next.replaceAll(
+        new RegExp(`(${macro}\\(\\s*)"${escapeForRegExp({ text: named, },)}"`, 'gu',),
+        `$1"${rewritten}"`,
+      );
+    }
   }
   for (const path of [...pathAttributes, ...superRewrites, ...reexports, ...paths,]) next = next.split(path.from,).join(path.to,);
   for (const placement of placements) {
@@ -2764,17 +2819,25 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
     return placement.targetFolder === first.targetFolder && placement.shelf === first.shelf;
   },)) {
     /**
+     The segments the folder is named by after the move.
+     */
+    const targetPath: string = folderPathOfPlacement({ placement: first, },);
+    /**
      The folder itself, named as a path: `use crate::<folder>::{ A, B };` puts the path on one line and its items on the
      lines below, and `use crate::<folder>::<item>;` names an item the folder re-exports, so neither is a
      `folder::module` pair this move's other rewrite reaches. A path left as it was names a folder the crate no longer
      holds.
+
+     The segments this target folder is named by are written in front of the folder once: the module rewrites above may
+     already have put them there, and a folder named under its own new segments takes no second one.
      */
+    next = next.replaceAll(`crate::${folder}::`, `crate::${targetPath}::`,);
     next = next.replaceAll(
       new RegExp(
-        `(?<![A-Za-z0-9_])${escapeForRegExp({ text: folder, },)}::`,
+        `(?<![A-Za-z0-9_:])${escapeForRegExp({ text: folder, },)}::`,
         'gu',
       ),
-      `${folderPathOfPlacement({ placement: first, },)}::`,
+      `${targetPath}::`,
     );
     if (bareFolder) next = next.replaceAll(
       `\`${folder}\``,

@@ -17,6 +17,7 @@ import type {
   UnsplitReason,
 } from './native-one-index-per-target-folder-parts.ts';
 import { pathValueIn, } from './native-one-index-per-target-folder-reading-the-lines.ts';
+import { parseOldIndex, } from './native-one-index-per-target-folder-reading-an-old-index.ts';
 import { reexportedNamesOf, } from './native-one-index-per-target-folder-reading-the-reexports.ts';
 import {
   declarationRenamed,
@@ -24,6 +25,51 @@ import {
   pathRenamed,
   useRenamed,
 } from './native-one-index-per-target-folder-renaming-a-carried-line.ts';
+
+//region The names one old index re-exports
+
+/**
+ Every name an old index's `pub use` items re-export, each with the module its item names first.
+
+ A folder's index re-exports an item a user may name through the folder's own path, and a nested folder's index does the
+ same at its own path: `<outer>::<nested>::<item>`. The names answer which path a move must rewrite, and the module answers
+ the first segment the item's own line writes.
+
+ @param text - the old index's whole text
+
+ @returns each `use` item that re-exports at least one name, in the order the index writes it
+
+ @example
+ ```ts
+ reexportedItemsOf({ text: 'pub use check::Check;\n' }); // [{ module: 'check', names: ['Check'] }]
+ ```
+ */
+export function reexportedItemsOf({ text, }: {
+  readonly text: string;
+},): readonly { readonly module: string; readonly names: readonly string[]; }[] {
+  /**
+   The names each `use` item of the index makes available.
+   */
+  const items: { readonly module: string; readonly names: readonly string[]; }[] = [];
+  for (const item of parseOldIndex({ text, },).items) {
+    if (item.kind !== 'use') continue;
+    /**
+     The names this item re-exports, and nothing when it re-exports none.
+     */
+    const names = reexportedNamesOf({
+      lines: item.lines,
+      module: item.module,
+    },);
+    if (names.length === 0) continue;
+    items.push({
+      module: item.module,
+      names,
+    },);
+  }
+  return items;
+}
+
+//endregion
 
 //region The words one carried line is walked by
 
@@ -263,6 +309,13 @@ export function carriedItemsOf({
        */
       const path = pathOfBlock({ block: item.block, },);
       /**
+       The module name this line declares after the move: the placement's own name for a file the placement names by its
+       module, and the name this declaration gives for a file a `#[path]` mounts. A module a `#[path]` declares is named
+       by that line alone, so the file it reads may take another name while the module keeps this one; a user's
+       `crate::<folder>::<name>` path names the module, and renaming it would break every such path.
+       */
+      const targetModule: string = path === '' ? placement.targetModule : item.name;
+      /**
        The block above the declaration, with a `#[path]` value following the file's new name.
        */
       const blockLines = item.block;
@@ -284,7 +337,7 @@ export function carriedItemsOf({
           declarationRenamed({
             declaration: item.declaration,
             name: item.name,
-            targetModule: placement.targetModule,
+            targetModule,
           },),
         ],
       },);

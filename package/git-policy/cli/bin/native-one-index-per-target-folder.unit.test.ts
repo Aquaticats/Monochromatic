@@ -439,11 +439,15 @@ await describe({
          */
         const [index] = answer.indexes;
         if (index === undefined) throw new Error('the fixture owes one index',);
+        /**
+         The declaration keeps the name the old index gave it and its `#[path]` follows the file: the module a `#[path]`
+         declares is named by that line alone, so a user path naming it keeps naming it.
+         */
         expect(index.text,).toContain([
           '/// The fixture\'s own words about the module.',
           '#[cfg(test)]',
           '#[path = "the_new_name.rs"]',
-          'pub(crate) mod the_new_name;',
+          'pub(crate) mod the_old_name;',
         ].join('\n',),);
       },
     },),

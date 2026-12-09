@@ -2177,11 +2177,21 @@ function indexTargetOf({
    */
   const fromTheRow: FolderTarget | undefined = folderTargets.length === 1 ? folderTargets[0] : undefined;
   /**
-   The `crate/folder` the index's own target is read from: the folder's own entry, and otherwise its one row target.
+   Every `crate/folder` the folder's files are placed in: the target its own row names, and each target a file's own row
+   names. A folder whose own row names one target can still send one of its files elsewhere, by that file's own row under
+   `layout-placement/decided/`, and its index then owes one index to each of those targets rather than one whole index in
+   the folder its own row names.
    */
-  const name: string | undefined = fromTheRow === undefined
-    ? (rows.length === 1 ? rows[0] : undefined)
-    : fromTheRow.target;
+  const named: readonly string[] = [...new Set([
+    ...fromTheRow === undefined ? [] : [fromTheRow.target],
+    ...rows,
+  ],),].toSorted();
+  /**
+   The one `crate/folder` the index's own target is read from, and nothing when the folder's files land in more than one
+   folder: a move splits that folder's index, and each target folder's index carries the lines its own files' modules are
+   declared by.
+   */
+  const name: string | undefined = named.length === 1 ? named[0] : undefined;
   /**
    The one target folder, and the folder's own name where there is none.
    */
@@ -2193,7 +2203,7 @@ function indexTargetOf({
     crate: chosen?.crate ?? '',
     folder: chosen?.folder ?? '',
     fromTheRow: fromTheRow !== undefined,
-    rows,
+    rows: named,
     everyTarget: folderTargets,
   };
 }
