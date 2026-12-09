@@ -447,6 +447,22 @@ fn run_a_metadata_read(
                     &command,
                 ),
             ));
+            // What:     the note of the child this read starts, written into this process's record of the children it
+            //           started, which explains a lock a killed Git leaves behind.
+            // Why:      this read starts a Git of its own, and the record answers at once and writes nothing when no
+            //           repository is remembered, so the same rule is handed in here as at the two step callers.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const note = new TheNoteOfAStartedChild();
+            // ```
+            let note: Option<
+                std::sync::Arc<
+                    dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted,
+                >,
+            > = Some(std::sync::Arc::new(
+                crate::push::bounded_push::TheNoteOfAStartedChild,
+            ));
             output_watched_within_for_a_stop(
                 &mut command,
                 subject.as_str(),
@@ -456,6 +472,7 @@ fn run_a_metadata_read(
                 StepBound::EndAt(ceiling),
                 false,
                 after,
+                note,
                 None,
             )
         }
