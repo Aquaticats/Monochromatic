@@ -33,7 +33,7 @@
 /// ```ts
 /// const SOURCES = [['process/captured_child_run_to_its_end.rs', captured], ['push/manual_push_update_and_query_limits.rs', push]];
 /// ```
-const SOURCES: [(&str, &str); 2] = [
+const SOURCES: &[(&str, &str)] = &[
     (
         "process/captured_child_run_to_its_end.rs",
         include_str!("../process/captured_child_run_to_its_end.rs"),
@@ -47,7 +47,7 @@ const SOURCES: [(&str, &str); 2] = [
 /// Neither query path signals a process by its number.
 #[test]
 fn neither_query_path_signals_a_process_by_its_number() {
-    for (name, source) in SOURCES {
+    for (name, source) in SOURCES.iter().copied() {
         let code: String = super::source_scan_tests::code_lines(source);
         assert!(
             !code.contains("libc::kill"),
