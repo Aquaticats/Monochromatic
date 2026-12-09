@@ -129,7 +129,10 @@ and 117 tool calls.
 Its last message is 3672 characters,
 and prose stands before the markup:
 one sentence,
-"Now I'll add the imports, the prose constant, the answering connection, and the two controls.",
+"Now I'll add the imports,
+the prose constant,
+the answering connection,
+and the two controls.",
 and then an `edit` call written out as characters to the last character of the message.
 The driver took it for a finished run after 38 turns,
 and the reading as first built here,
