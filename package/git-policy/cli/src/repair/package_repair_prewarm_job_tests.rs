@@ -780,15 +780,16 @@ fn cargo_on_the_search_path() -> PathBuf {
 
 /// What:
 ///  The folder a fixture's own Cargo keeps its caches in:
-/// a folder of the fixture's own, made empty,
+/// a folder of the fixture's own,
+/// made empty,
 /// which holds no registry's index.
 /// Why:
 ///   A Cargo left with this process's own home reads the crates.io index it cached there,
 /// and a resolution then answers with whatever that registry held the day the index was fetched,
-/// which made these two controls red on 2026-12-08 with `version 1.0.229 is yanked`
+/// which made these two controls red on 2026-12-08 with `version 1.0.229 is yanked`,
 /// for a crate no line of the fixture names (`--offline` reaches that cached index too).
-/// `cargo(1)` says a registry's cached index and the crates downloaded from it stand under
-/// `$CARGO_HOME/registry/`,
+///  `cargo(1)` says `$CARGO_HOME/registry/` holds a registry's cached index,
+/// and the crates downloaded from it,
 /// so a Cargo handed an empty home has no registry to ask,
 /// and one that still named a registry dependency would fail by that dependency's name.
 ///
@@ -834,7 +835,8 @@ const MEMBER: &str = "own";
 const DEPENDENCY: &str = "carried_dependency";
 
 /// What:
-///  The crate the fixture's workspace depends on, written beside that workspace,
+///  The crate the fixture's workspace depends on,
+/// written beside that workspace,
 /// and the manifest line that names it by the path it stands at.
 /// Why:
 ///   A path dependency is built from bytes the fixture writes,
