@@ -1,5 +1,29 @@
 # The workstation moves from NetworkManager to iwd alone: the rehearsal, the switch, and the way back
 
+Status at 2026-12-09T07:02:31-05:00:
+incomplete and non-final;
+the switch (list 1) is staged on this workstation for the next boot,
+and the reboot,
+the post-reboot read-backs,
+the per-network `main.conf` swap,
+and the second moment remain open until the owner runs or approves them.
+After the owner said "Do it." at 2026-12-09T07:01:14-05:00,
+the session extracted the page's files into `/root/iwd-alone` (mode `0700`)
+and ran `sh /root/iwd-alone/the-switch` as root,
+which exited 0 at 2026-12-09T07:02:31-05:00.
+Verified before and after the run:
+the `iwd` AppArmor profile is in complain mode,
+no rule under `/etc/opensnitchd/rules/` matches `iwd`,
+`NetworkManager.service`,
+`NetworkManager-wait-online.service`,
+and `NetworkManager-dispatcher.service` are masked,
+`iwd.service` is enabled for the next boot and runtime-masked for this boot,
+`iwd-wait-online.service` and `iwd-alone-way-back.timer` are enabled,
+`/etc/resolv.conf` links to `/run/systemd/resolve/stub-resolv.conf`,
+`/etc/iwd/main.conf` and the Wi-Fi network file (root,
+mode `0600`) are written,
+and `NetworkManager.service` stayed active carrying `wlan0`.
+
 Status at 2026-11-30T21:10:56-05:00:
 agent-written,
 unapproved and non-final;
