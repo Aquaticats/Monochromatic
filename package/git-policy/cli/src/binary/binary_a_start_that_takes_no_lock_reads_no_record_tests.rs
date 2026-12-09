@@ -173,14 +173,60 @@ struct Counts {
     record_folder_listings: usize,
     /// How many `getdents64` calls read any directory of the rerere cache or the cache itself.
     rerere_listings: usize,
-    /// How many opens named a path inside the record folder.
+    /// How many opens named a path inside the record folder,
+    ///  which holds the folder's own open,
+    ///  every record a reader read and every record a writer wrote.
     record_opens: usize,
+    /// How many opens named the record folder itself,
+    ///  which is the one call that reads its names.
+    folder_opens: usize,
+    /// How many opens named a record and asked for no write,
+    ///  which is a reader opening the record it listed,
+    ///  and is the figure one reading of the folder is held to.
+    record_reads: usize,
+    /// How many opens named a record and asked to write it,
+    ///  which is `note` writing the start's own record:
+    ///  one exclusive create for its first line,
+    ///  and one append for each line after that
+    ///  (`lock_holder_records.rs`).
+    ///  It is the figure no reading of the folder decides,
+    ///  and the one the four reds of 2026-12-08 moved by one.
+    record_writes: usize,
     /// How many opens named a path inside the Git directory,
     ///  which includes the record folder's own and is printed with a failure to show the whole of it.
     git_opens: usize,
     /// How many opens created a path ending in `.lock`,
     ///  which is how a command takes a lock of the repository.
     locks_created: usize,
+}
+
+/// What:
+///  Whether an open call asked to write the name it opened,
+///  by any of the flags that say so.
+/// Why:
+///  One reading of the record folder opens a record to read it and nothing else,
+///  and the writer of the start's own record opens that record to write it,
+///  so the two are told apart by the flags the call itself carries
+///  and no name is guessed at.
+///  `O_RDONLY` alone is a read,
+///  whether or not `O_NONBLOCK`,
+///  `O_CLOEXEC`,
+///  `O_NOFOLLOW` or `O_DIRECTORY` stands beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// asksToWrite('openat(AT_FDCWD, "/r/.git/x", O_WRONLY|O_APPEND|O_CLOEXEC) = 3') // true
+/// asksToWrite('openat(AT_FDCWD, "/r/.git/x", O_RDONLY|O_NOFOLLOW) = 3')         // false
+/// ```
+fn asks_to_write(call: &str) -> bool {
+    // The flags that mean the caller wants to change what it opened, which no reader of a record asks for.
+    const WRITING_FLAGS: &[&str] = &["O_WRONLY", "O_RDWR", "O_CREAT", "O_APPEND", "O_TRUNC"];
+    for flag in WRITING_FLAGS {
+        if call.contains(flag) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -282,6 +328,23 @@ fn counted(
         };
         if path.starts_with(record_folder_text) {
             counts.record_opens += 1;
+            // What: the folder's own open and a record's open are counted apart, by the path being the folder itself.
+            // Why:  the folder's open is the listing's, and only a record's opens say what a reading read and what a
+            //       writer wrote, so the two figures the control compares are read from the paths.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (path === recordFolderText) counts.folderOpens += 1;
+            // else if (asksToWrite(call)) counts.recordWrites += 1;
+            // else counts.recordReads += 1;
+            // ```
+            if path == record_folder_text {
+                counts.folder_opens += 1;
+            } else if asks_to_write(call) {
+                counts.record_writes += 1;
+            } else {
+                counts.record_reads += 1;
+            }
         }
         if path.starts_with(git_text) {
             counts.git_opens += 1;
@@ -748,22 +811,88 @@ fn reading_listings(
 }
 
 /// What:
-///  The record names one trace opened more than once,
+///  Which opens of a record a walk of one trace counts.
+/// Why:
+///  The reds of 2026-12-08 print one record opened 3 and 4 times,
+///  and the count alone cannot say whether a reading read a record it listed once more
+///  or the start wrote its own record one more line,
+///  so the two kinds of open are counted apart and each has a sentence of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Opens = 'read' | 'written' | 'either';
+/// ```
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Opens {
+    /// An open that asked for no write,
+    ///  which is a reader opening a record.
+    Read,
+    /// An open that asked to write,
+    ///  which is the start writing its own record.
+    Written,
+    /// Either kind,
+    ///  which is the figure the four reds printed.
+    Either,
+}
+
+impl Opens {
+    /// What:
+    ///  Whether one open call is of the kind this value names.
+    /// Why:
+    ///  The walk asks this of each call,
+    ///  and the flags the call carries decide and no name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// (opens, call) => opens === 'either' ? true : opens === 'written' ? asksToWrite(call) : !asksToWrite(call);
+    /// ```
+    fn accepts(
+        self,
+        call: &str,
+    ) -> bool {
+        // What: the call's own answer about whether it writes, which both kinds but `Either` are decided by.
+        // Why:  one walk serves the two questions, so the classifier is the one `asks_to_write` states.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const writing = asksToWrite(call);
+        // ```
+        let writing: bool = asks_to_write(call);
+        // What: the kind this value names, as a plain three-way answer.
+        // Why:  `match` on the enum is exhaustive, so a kind added later cannot be counted as another.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return self === 'either' ? true : self === 'written' ? writing : !writing;
+        // ```
+        return match self {
+            Opens::Read => !writing,
+            Opens::Written => writing,
+            Opens::Either => true,
+        };
+    }
+}
+
+/// What:
+///  The record names one trace opened more than once in the way `opens` names,
 ///  each with how many times it opened it,
 ///  in the folder's own order of names.
 /// Why:
 ///  A red of the control below printed 516 record opens at the small folder and 517 at the large one,
 ///  and a count alone cannot say whether one record was opened twice or one more record was opened:
 ///  the names are what tells those two apart,
-///  and each is a name this control's own fixture wrote.
+///  and each is a name this control's own fixture wrote,
+///  or else the start's own record,
+///  which the printed name itself says by its process number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const repeated = namesOpenedMoreThanOnce(largeTrace, folder); // [['record-0001', 2]]
+/// const repeated = namesOpenedMoreThanOnce(largeTrace, folder, 'read'); // [['record-0001', 2]]
 /// ```
 fn names_opened_more_than_once(
     trace: &str,
     record_folder: &Path,
+    opens: Opens,
 ) -> Vec<(String, usize)> {
     // The record folder as text, with the separator that makes a path inside it instead of the folder itself.
     let folder_text: &str = record_folder.to_str().expect("a UTF-8 fixture path");
@@ -789,6 +918,17 @@ fn names_opened_more_than_once(
         let Some(path) = first_quoted(call) else {
             continue;
         };
+        // What: an open of the other kind than the one this walk counts is skipped here.
+        // Why:  a reading's opens and the writer's opens are asked for apart, so a record opened once by each is not read
+        //       as a record opened twice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!opens.accepts(call)) continue;
+        // ```
+        if !opens.accepts(call) {
+            continue;
+        }
         let Some(below) = path.strip_prefix(inside.as_str()) else {
             continue;
         };
@@ -826,8 +966,10 @@ fn repeated_names_sentence(
 ) -> String {
     // What: the small arm's repeated names, and the large arm's, as the sentence's two halves.
     // Why:  each half is read from its own trace, and this is the only place both are held together.
-    let small: String = at_most(names_opened_more_than_once(small_trace, small_folder).as_slice());
-    let large: String = at_most(names_opened_more_than_once(large_trace, large_folder).as_slice());
+    let small: String =
+        at_most(names_opened_more_than_once(small_trace, small_folder, Opens::Either).as_slice());
+    let large: String =
+        at_most(names_opened_more_than_once(large_trace, large_folder, Opens::Either).as_slice());
     return format!(
         "the records opened more than once were, at the small folder, {small}; and at the large one, {large}"
     );
@@ -983,6 +1125,57 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
         );
     let (large_fixture, large_repo): (Fixture, PathBuf) =
         fixture_holding_records_and_a_rerere_cache(label, RECORDS);
+    // What: this control's own plant, which makes one arm's start run one Git child fewer than the other's.
+    // Why:  the four reds of 2026-12-08 printed 517 opens at the large folder and 516 at the small one,
+    //       with ONE record of each arm opened 3 and 4 times,
+    //       and that record is the start's own: `note` opens it once per line, one line per Git the start ran.
+    //       So a start that runs one Git fewer opens that record once fewer,
+    //       and the totals the assertion below compares move by one while both arms read the same 512 records.
+    //       The version cache is warmed in a repository of the fixture's own BESIDE the one the arm reads,
+    //       so neither arm's record folder gains a record this control did not write,
+    //       and nothing here waits, retries or adds load.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const warmed = repository(smallFixture, 'the-cache-is-warmed-beside'); write(warmed, 'a.txt');
+    // expect(runWrapped(smallFixture, warmed, ['add', 'a.txt']).code).toBe(0);
+    // ```
+    let warmed_repo: PathBuf = repository(&small_fixture, OsStr::new("the-cache-is-warmed-beside"));
+    // What: a file for that start to stage, because a start that stages nothing reaches no Git.
+    // Why:  `git add` is the command every arm of this file reads, and it is an index writer, so it asks Git's version.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(warmed, 'a.txt'), 'a change to stage\n');
+    // ```
+    std::fs::write(warmed_repo.join("a.txt"), b"a change to stage\n").expect("a change to stage");
+    // What: the start that fills the fixture's version cache, run in that other repository and not traced.
+    // Why:  the traced start of the small arm then answers `git version` from the cache
+    //       (`ask_git_version_cached`, `git_version.rs`) and starts no Git for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const warmed = observe(wrapped(smallFixture).currentDir(warmed).args(['add', 'a.txt']), '');
+    // ```
+    let warmed: Observed = observe(
+        wrapped(&small_fixture)
+            .current_dir(warmed_repo.as_path())
+            .args(["add", "a.txt"]),
+        b"",
+    );
+    // What: the start that warms the cache must have run, or the small arm would run this plant's opposite.
+    // Why:  a failed start writes no cache entry, and the arm would then be the same as the large one's case.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(warmed.code).toBe(0);
+    // ```
+    assert_eq!(
+        warmed.code,
+        Some(0),
+        "the start that fills the version cache failed: {}",
+        stderr_of(&warmed)
+    );
     // The small arm first, then the large one, so each trace holds one arm's own calls.
     let small_trace: String =
         lock_taking_starts_trace(&small_fixture, small_repo.as_path(), "small-trace.txt");
@@ -1008,15 +1201,71 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
         folder_of(large_repo.join(".git").as_path()).as_path(),
         large_repo.join(".git").as_path(),
     );
+    // What: the record names each arm's start wrote more than once, which is its own record and nothing a fixture wrote.
+    // Why:  the start writes its own record once per Git it ran, so printing that name says which record the extra
+    //       opens were, and the next red of this control answers the question its own numbers raise.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const writtenSmall = atMost(namesOpenedMoreThanOnce(smallTrace, smallFolder, 'written'));
+    // ```
+    let small_written: String = at_most(
+        names_opened_more_than_once(
+            small_trace.as_str(),
+            folder_of(small_repo.join(".git").as_path()).as_path(),
+            Opens::Written,
+        )
+        .as_slice(),
+    );
+    // What: the same names of the large arm.
+    // Why:  a red names both arms, so which record moved is readable without either trace.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const writtenLarge = atMost(namesOpenedMoreThanOnce(largeTrace, largeFolder, 'written'));
+    // ```
+    let large_written: String = at_most(
+        names_opened_more_than_once(
+            large_trace.as_str(),
+            folder_of(large_repo.join(".git").as_path()).as_path(),
+            Opens::Written,
+        )
+        .as_slice(),
+    );
     eprintln!(
         "record folder listings: the reading made {small_reading} at {} records and {large_reading} at {} records; \
-         every listing of the folder: {} and {}; record opens: {} and {}",
+         every listing of the folder: {} and {}; opens of a record: {} and {}; of the records read: {} and {}; \
+         of the start's own record written: {} and {}; the records written more than once were, at the small folder, \
+         {small_written}; and at the large one, {large_written}",
         RECORDS_OF_THE_SMALL_FOLDER,
         RECORDS,
         small.record_folder_listings,
         large.record_folder_listings,
         small.record_opens,
         large.record_opens,
+        small.record_reads,
+        large.record_reads,
+        small.record_writes,
+        large.record_writes,
+    );
+    // What: every open under the folder is the folder's own, a record read, or a record written,
+    //       so the figures above account for the whole trace.
+    // Why:  a flag `strace` printed in a shape this file does not read would otherwise shrink the reads
+    //       and the control would hold a count that left opens out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(small.recordOpens).toBe(small.folderOpens + small.recordReads + small.recordWrites);
+    // ```
+    assert_eq!(
+        small.record_opens,
+        small.folder_opens + small.record_reads + small.record_writes,
+        "every open of the small folder must be the folder's own, a record read or a record written: {small:?}"
+    );
+    assert_eq!(
+        large.record_opens,
+        large.folder_opens + large.record_reads + large.record_writes,
+        "every open of the large folder must be the folder's own, a record read or a record written: {large:?}"
     );
     assert!(
         small_reading > 0 && small.record_opens > 0,
