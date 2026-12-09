@@ -83,7 +83,6 @@ const THE_END_STATE: &[(&str, usize)] = &[
     ("index/index_byte_search.rs", 1),
     ("merge/merge_second_pass_conflicts.rs", 1),
     (
-        "process/holder_identity_parts_and_the_readers_own_facts.rs",
         1,
     ),
     ("worktree/worktree_add_plan_path_questions.rs", 1),

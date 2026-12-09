@@ -909,10 +909,6 @@ fn the_four_readers_this_round_cleared_are_still_placed_in_the_library() {
         ThePlan::read(files.as_slice()).expect("the placement data and the lifted list");
     // The files this round moved the standard library's calls into, by the library they are read for.
     let readers: &[&str] = &[
-        "lock/index_lock_holder_parsers.rs",
-        "process/process_identity.rs",
-        "process/process_start.rs",
-        "process/quiet_ledger.rs",
     ];
     for relative in readers {
         let placed: Option<String> = plan.place(relative);

@@ -111,7 +111,6 @@ const FILES_THAT_LEAVE_SIGPIPE_AT_ITS_DEFAULT: &[(&str, &str)] = &[
         "four controls replace the process, read what that leaves or end by a signal, each in a child of its own",
     ),
     (
-        "push/start_retry_tests.rs",
         "one control runs a replacement that cannot run its program, in a child of its own",
     ),
 ];

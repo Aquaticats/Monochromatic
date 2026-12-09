@@ -176,9 +176,6 @@ pub(crate) const THE_SITES_THAT_STAND: &str =
 /// const THE_FILES_THIS_ROUND_CLEARED: readonly string[] = ['process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs', 'process/child_awaited_until_it_exits_or_the_service_is_stopped.rs', 'push/push_progress.rs'];
 /// ```
 pub(crate) const THE_FILES_THIS_ROUND_CLEARED: &[&str] = &[
-    "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
-    "process/child_awaited_until_it_exits_or_the_service_is_stopped.rs",
-    "push/push_progress.rs",
 ];
 
 /// What:

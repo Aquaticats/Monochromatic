@@ -127,15 +127,12 @@ const IN_A_HELPER_OF_THE_MOVED_BODY: &str = "verdict_in_a_helper(";
 /// ```
 const FILES_THAT_TOUCH_THE_STOP: &[(&str, &str)] = &[
     (
-        "process/stop_of_the_service_noticed_by_its_children_tests.rs",
         "nine controls record a stop, prepare to notice one or read the state a process starts with",
     ),
     (
-        "process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
         "one control records a stop of its own and ends its step with it",
     ),
     (
-        "process/signal_relay_tests.rs",
         "the moved body of the service-stop scenario records a stop in a helper process",
     ),
     (

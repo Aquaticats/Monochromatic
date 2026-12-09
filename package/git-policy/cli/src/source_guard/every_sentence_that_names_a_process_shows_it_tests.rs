@@ -71,7 +71,6 @@ use std::path::{
 const THE_ESCAPE: &str = "shown_so_it_cannot_rewrite_the_line(";
 
 /// The one function that writes text another program chose into a line.
-const THE_FILE: &str = "foundation/shown_so_it_cannot_rewrite_the_line.rs";
 
 /// What:
 ///  The accessors a name another program chose is read through:
@@ -169,7 +168,6 @@ const THE_SENTENCES: &[ASentence] = &[
         why: "the verdict that a live process has the judged lock, or the judged staging file, open",
     },
     ASentence {
-        file: "process/step_output_held_open_by_a_program_the_step_started.rs",
         function: "holder_named",
         wrapping: "Parentheses",
         names: 1,

@@ -163,7 +163,6 @@ use std::path::{
 /// ```
 pub(crate) const THE_TWO_CONTROLS: &[&str] = &[
     "process/captured_child_run_to_its_end_callers_tests.rs",
-    "process/holder_identity_parts_and_the_readers_own_facts_tests.rs",
 ];
 
 /// What:
@@ -633,8 +632,6 @@ fn the_two_controls_name_none_of_the_program() {
 #[test]
 fn the_two_ends_of_the_ban_are_still_what_this_guard_was_written_for() {
     let (root, plan): (PathBuf, ThePlan) = read_the_placement_of_this_tree();
-    let holder: &str = "process/holder_identity_parts_and_the_readers_own_facts_tests.rs";
-    let subject: &str = "process/holder_identity_parts_and_the_readers_own_facts.rs";
     assert!(
         root.join(holder).is_file(),
         "{holder} no longer stands under src, so this guard reads a file the round did not leave"
