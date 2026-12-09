@@ -2263,6 +2263,7 @@ fn a_write_that_publishes_by_a_checked_rename(
     path: &Path,
     bytes: &[u8],
 ) -> std::io::Result<()> {
+    THE_CALLERS_WRITE_WAS_ASKED.store(true, std::sync::atomic::Ordering::SeqCst);
     use std::io::Write as _;
     use std::os::unix::fs::OpenOptionsExt as _;
     let staged: PathBuf = PathBuf::from(format!("{}.staged", path.display()));
@@ -2279,6 +2280,13 @@ fn a_write_that_publishes_by_a_checked_rename(
     let _removed = std::fs::remove_file(staged.as_path());
     return published;
 }
+
+/// Whether the write this control hands in was the one the marker was published with.
+/// Why:
+///  A marker written by a copy of the library's own would leave this false,
+///  and the control's subject is that the library asks its caller's write.
+static THE_CALLERS_WRITE_WAS_ASKED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 /// What:
 ///  A file system that refuses both of the program's first two ways of publishing is answered by the third,
@@ -2313,6 +2321,10 @@ fn a_marker_is_written_by_the_write_its_caller_hands_in() {
     assert!(
         crate::repair::package_repair_prewarm_job_names::marker_claims(marker.as_path()),
         "the marker a third-way write published is this job's own"
+    );
+    assert!(
+        THE_CALLERS_WRITE_WAS_ASKED.load(std::sync::atomic::Ordering::SeqCst),
+        "the marker is published by the write this control handed in, not by a copy of the library's own"
     );
     remove(root.as_path());
 }
