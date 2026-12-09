@@ -63,7 +63,7 @@ fn the_submission_file_text() -> String {
     // ```ts
     // const found = releaseSourcesNamed([THE_SUBMISSION_MODULE]);
     // ```
-    let found: Vec<(String, String)> =
+    let mut found: Vec<(String, String)> =
         release_sources_named(&[THE_SUBMISSION_MODULE]).expect("the crate's release sources");
     assert_eq!(
         found.len(),
