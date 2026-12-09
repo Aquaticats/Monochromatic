@@ -994,17 +994,21 @@ fn the_status_change_stamp_moved(
 
 /// How long this control lets the filesystem's clock take to show a write inside the registration.
 /// Why:
-///  No interface reports that clock's step at run time:
-///  it is the kernel's own timer tick,
+///  `clock_getres` of the coarse real-time clock reports the kernel's own timer tick,
 ///  fixed when the kernel is built,
 ///  and the kernel's documentation says a coarse time value is "updated every jiffy",
 ///  so any change inside one jiffy ends up with the same timestamp.
+///  What no interface reports is a filesystem's own step of a stored time:
+///  the kernel truncates the stamp to the granularity the filesystem declared (`timestamp_truncate`, `sb->s_time_gran`),
+///  and no call answers that step,
+///  so this control reads the stamp and waits for it to have moved instead of asking for a number.
 ///  The wait between two passes is therefore taken from the readings themselves,
 ///  and this is only the end of that loop:
-///  the merge owner's probe of 2026-12-08 left the stamp still in 187 of 200 writes with no pause,
+///  a probe of 200 writes on another machine's filesystem (this workstation's ZFS, kernel 7.3.6, and not the rented guest
+///  the two reds ran on) left the stamp still in 187 of 200 writes with no pause,
 ///  in 73 of 200 with a 0.5 ms pause,
 ///  and in none of 200 from 1 ms on,
-///  so one second holds between a hundred and a thousand of that step in hand,
+///  so one second holds between a hundred and a thousand of the guest's one-millisecond tick in hand,
 ///  and a clock that cannot move the stamp inside it is reported with both readings instead of waited on.
 const THE_STAMP_HAS_THIS_LONG_TO_MOVE: std::time::Duration = std::time::Duration::from_secs(1);
 
@@ -1938,9 +1942,12 @@ fn put_a_record(
 ///  and two readings that differ in the nanoseconds alone or in the seconds alone are a moved stamp.
 /// Why:
 ///  A removal record's name is built from that stamp,
-///  so a control that needs a second name asks this question of two readings;
-///  an answer of "moved" whatever the readings say is what let a whole run of this library meet two names that were one
-///  (2026-12-08).
+///  so a control that needs a second name asks this question of two readings.
+///  It asks it of made-up readings only,
+///  because the real reds it answers are two logs of 2026-12-08 whose panic prints two equal queue names and never the two
+///  readings of the time:
+///  what happened there is read from the name's own inputs and from the kernel's documented clock,
+///  and this control is the one deterministic statement made about the comparison.
 #[test]
 fn a_status_change_time_that_reads_the_same_has_not_moved_and_one_that_differs_has() {
     // What: One made-up status change, in the two parts the kernel keeps it in.
@@ -1991,12 +1998,13 @@ fn a_record_named_by_another_computation_still_removes_its_worktree() {
         "the registration's status-change time read here ({named_from:?}) is the one the hand-over named the record from"
     );
     // What: A file made inside the registration stands for the status-change time it had at another moment, and the
-    //       filesystem stamps that change from a coarse clock that advances once per timer tick, so a write landing in
-    //       the tick the hand-over's own last write landed in leaves the stamp exactly as it was.
-    // Why: This control needs a name the hand-over's own computation did not give, and one whole run of this library met
-    //      two names that were one because its first form assumed that one write moved the stamp (2026-12-08). So it
-    //      writes and reads, and while a reading is still the one the name was built from it waits the time the clock
-    //      has already held that stamp still, which doubles with each pass, and writes again.
+    //       filesystem stamps that change from a clock the kernel documents as one that advances every jiffy, so a write
+    //       landing in the tick of the hand-over's own last write there would leave the stamp as it was.
+    // Why: This control needs a name the hand-over's own computation did not give. Two runs of 2026-12-08 printed two equal
+    //      queue names, and a landing inside one tick is the reading of the key's own inputs that would explain it, which
+    //      no kept line of either log shows. So it writes and reads, and while a reading is still the one the name was
+    //      built from it waits the time the clock has already held that stamp still, which doubles with each pass, and
+    //      writes again.
     let mut written: usize = 0;
     let mut moved_to: (i64, i64) = named_from;
     let begin: std::time::Instant = std::time::Instant::now();

@@ -30,11 +30,40 @@ inode,
 status-change seconds and status-change nanoseconds.
 The control wrote a file inside the registration,
 and its own comment and its `expect` text said that the write moves that status-change time.
-The write does move it,
-unless it lands in the same tick of the filesystem's clock as the hand-over's own last write there:
-then the stamp is equal,
-the digest is equal,
-and the two computations give one name.
+
+What is known is the two reds themselves,
+and they print no time at all:
+`resume9-whole-library.log` and `hand-over-arm-tip-1.log`,
+both kept by the round that met them,
+on commit `e32fc9f933`,
+both panic at `src/worktree/worktree_remove_hand_over_tests.rs:1908:5`,
+and the sentence the assertion prints,
+over two equal queue names,
+is ``assertion `left != right` failed: the two computations are two queue entries``:
+
+```text
+    thread 'worktree::worktree_remove_hand_over::tests::a_record_named_by_another_computation_still_removes_its_worktree' (288236) panicked at src/worktree/worktree_remove_hand_over_tests.rs:1908:5:
+    assertion `left != right` failed: the two computations are two queue entries
+      left: "subvolume-delete-5bf14cc03adeaa8aca4e98632aa7741f9490e797-b17299f80abaacce"
+     right: "subvolume-delete-5bf14cc03adeaa8aca4e98632aa7741f9490e797-b17299f80abaacce"
+     Summary [ 269.613s] 12614 tests run: 12613 passed (1 slow), 1 failed, 61 skipped
+```
+
+```text
+    thread 'worktree::worktree_remove_hand_over::tests::a_record_named_by_another_computation_still_removes_its_worktree' (579224) panicked at src/worktree/worktree_remove_hand_over_tests.rs:1908:5:
+    assertion `left != right` failed: the two computations are two queue entries
+      left: "subvolume-delete-ba0847ab804717a5d19a0a37074c6ff874db7e1a-8300ec30d8d28afb"
+     right: "subvolume-delete-ba0847ab804717a5d19a0a37074c6ff874db7e1a-8300ec30d8d28afb"
+     Summary [   0.052s] 1 test run: 0 passed, 1 failed, 12674 skipped
+```
+
+The two names are equal in all 56 hex digits,
+so the sha1 input was equal,
+and of the key's five parts the four that name the worktree were the same worktree's;
+the stamps are the only part that can differ between two reads of one directory.
+That the write landed inside one tick of the clock is therefore a reading of the key's inputs together with the kernel's
+documented clock (the sentence quoted in the section on the wait below),
+and no kept line of either red shows it.
 
 The program needs no change:
 the doc of `removal_key` says two landings are one record only while nothing moved the registration's change time,
@@ -143,18 +172,74 @@ The source of the kernel the rented machine runs says the same of its inode stam
 and that coarse value is built from `tk->xtime_sec` and `tk->tkr_mono.xtime_nsec` (`tk_xtime()`,
 `kernel/time/timekeeping.c`),
 which the timer tick's `update_wall_time()` advances.
-`sysconf(_SC_CLK_TCK)` reports `USER_HZ` (100) and is not that step,
-so nothing hands it to a program.
+An interface does report that tick:
+`clock_getres` of `CLOCK_REALTIME_COARSE` answers it
+(`posix_get_coarse_res` hands back `KTIME_LOW_RES`,
+`kernel/time/posix-timers.c` lines 187 to 189 of the file at tag `v6.8`,
+wired at lines 1471 and 1476),
+and this workstation's call answered 0 s and 1,000,000 ns.
+What no interface reports is the other step,
+the one a filesystem keeps for a stored time:
+the kernel truncates the stamp to the granularity that filesystem declared (`timestamp_truncate` reads `sb->s_time_gran`,
+`fs/inode.c` line 2463 at the same tag),
+and no call answers that number.
+That is why this control asks the stamp itself whether it moved and reads no step.
 
-The step of the machine the runs were made on is one jiffy:
+The machine every run of the mended control was made on is one rented guest:
 its kernel is `6.8.0-136-generic`,
-and the configuration that kernel was built with says `CONFIG_HZ=1000`,
-so the step is one millisecond.
-The merge owner's probe of 2026-12-08,
-its 200 writes on this workstation's ZFS pool,
+the configuration that kernel was built with says `CONFIG_HZ=1000` (so its tick is one millisecond),
+its root is ext4,
+and the controls' fixture root is the btrfs image the rented machine's preparation mounts on that same kernel.
+That guest's answers were read once,
+at 15:09 and 15:35 of 2026-12-08,
+and they are kept in the round's report folder by their own name,
+not only in the run's feed:
+`guest-tick-setting-of-the-rented-machine-2026-12-08.log`.
+No run of the mended control was made on this workstation's filesystem,
+whose clock is the ZFS pool the 200-write probe below measured,
+and no run was made on a filesystem whose step is coarser than one second.
+A probe of 200 writes,
+made on 2026-12-08 by the merge owner that read the reds,
+on **this workstation's** ZFS pool (kernel 7.3.6) and not on the rented guest the reds ran on,
 left the stamp still in 187 of 200 writes with no pause,
 in 73 of 200 with a 0.5 ms pause,
 and in none of 200 from 1 ms on.
+That measurement is of another machine's filesystem,
+and it is copied here whole,
+with the script that made it,
+so this page does not rest on a file that expires.
+The script is the merge owner's own file,
+`scripts/ctime-probe-with-delay.py` of its folder,
+copied word for word,
+and its three numbers are the three lines that file printed for pauses of 0,
+0.5 and 1 ms with 200 writes each
+(the probe's folder kept no raw output file,
+so these are the probe's own lines as its owner reported them):
+
+- `pause   0.00 ms: equal ctime in 187 of 200`
+- `pause   0.50 ms: equal ctime in 73 of 200`
+- `pause   1.00 ms: equal ctime in 0 of 200`
+
+
+```python
+import os, sys, tempfile, shutil, time
+# Positive control for ctime-probe.py: the same sequence with a pause between the two writes.
+# A pause of one jiffy or more must make (ctime sec, nsec) differ; a pause of 0 is the test's own case.
+root = sys.argv[1]; n = int(sys.argv[2]); pauses_ms = [float(x) for x in sys.argv[3:]]
+base = tempfile.mkdtemp(prefix="ctime-probe-delay-", dir=root)
+for pause in pauses_ms:
+    equal = 0
+    for i in range(n):
+        d = os.path.join(base, "reg-%s-%d" % (pause, i)); os.mkdir(d)
+        with open(os.path.join(d, "identity"), "wb") as f: f.write(b"x")
+        a = os.stat(d)
+        time.sleep(pause / 1000.0)
+        with open(os.path.join(d, "a-note-of-another-moment"), "wb") as f: pass
+        b = os.stat(d)
+        if a.st_ctime_ns == b.st_ctime_ns: equal += 1
+    print("pause %6.2f ms: equal ctime in %d of %d" % (pause, equal, n))
+shutil.rmtree(base)
+```
 
 So the wait is derived from the two readings themselves:
 the loop measures how long the clock has already held the stamp still and sleeps that long before the next write,
@@ -312,10 +397,16 @@ with the mended control PASS at 0.139 s,
 the deterministic control PASS at 0.011 s,
 and both sibling controls PASS at 0.146 s and 0.107 s.
 
-One whole run cannot show a red that comes once in two hundred:
-the evidence for this mend is the measured cause (the 200 writes and the kernel's coarse clock) and the deterministic
-control,
-never a green whole run.
+One whole run cannot show a red that comes once in two hundred.
+The evidence for this mend is two things and no green run:
+the two reds' own panic lines,
+which print two equal queue names and no time,
+and the deterministic control of the comparison.
+What no kept line shows is the two readings of the stamp in either red:
+that the test's write landed inside one tick is a reading of `removal_key`'s parts with the kernel's documented clock,
+and the 200-write probe that shows the mechanism was made on another machine's filesystem,
+this workstation's ZFS,
+and not on the guest where the reds happened.
 
 ### What `main` took after these runs
 
@@ -357,6 +448,73 @@ and none of them changed a line of this round's file or of `removal_key`:
   the six runs named above are on this last merge,
   and every merge of this branch was built by a check and a clippy of this crate,
   so no merge of it stands without a build.
+
+## Can a person's real second landing of one worktree be taken for the first?
+
+Yes,
+and not only inside one tick.
+Read from the source,
+with line numbers of this tree:
+
+- What moves that time between two landings is a write inside the registration,
+  and there are two sources of one.
+  The hand-over writes its own two records there before it names the record (`record_what_the_service_compares`,
+  `src/worktree/worktree_remove_hand_over_records_beside_the_registration.rs` line 182),
+  and it writes them only when the bytes standing there differ.
+  That write is `write_beside_the_registration` (line 213),
+  and it reads the standing file first and answers `Ok(())` when it already holds those bytes (line 221).
+  A Git command run in the worktree writes the worktree's own admin `index`,
+  which lives inside the registration;
+  that is the write `a_second_landing_after_a_git_command_in_the_worktree_is_a_second_removal` names with
+  `git status --short`,
+  and `git add`,
+  `git commit` and `git reset` write it too.
+  So a Git spawn is **not** always there:
+  two landings one after the other,
+  with no Git command in the worktree between them and the records already written,
+  write nothing inside the registration.
+- The key is the stamp as stored,
+  not the clock read at the second landing:
+  with no write in between,
+  the registration's status-change time keeps the value the first landing's write gave it,
+  however long the wait,
+  and the second landing's `removal_key` is the first one's.
+  The clock's tick decides only whether a write that does happen stores a new value.
+- What the program does with that second landing:
+  `hand_over_worktree_removal` (`src/worktree/worktree_remove_hand_over_queue_and_wake.rs` line 395) writes the records
+  (line 416),
+  names the record (line 417) and enqueues it (line 418).
+  `enqueue` (`src/landing/work_item_enqueue.rs` line 91) reaches `write_the_round` (line 191),
+  which finds the id in `pending`,
+  `claimed`,
+  `done` or `failed` (lines 197 to 206) and answers `Enqueued::Known`
+  (line 213),
+  writing nothing;
+  the answer is not read,
+  and the wake to the service still runs (lines 419 to 422).
+- What follows from that:
+  if the first record is pending or claimed,
+  that one record removes the worktree once,
+  as both landings asked,
+  and the person reads the same record's name and its `done` or `failed` on their next command
+  (`worktree_landed_sweep_notice.rs` lines 218 to 226).
+  `done` means the worktree and its registration are gone,
+  so a second landing cannot see them.
+  `failed` means the second landing queues nothing again and says nothing of its own:
+  the failure was said when that record settled,
+  and `requeue_removals_an_earlier_release_refused` leaves a record of this
+  release's shape alone because its failure is that release's own decision.
+- What a person loses:
+  nothing of their files.
+  The key holds the registration's device and inode,
+  so a worktree added again at the same path is a different key,
+  and the service's `why_this_is_another_worktree` (records file line 296) leaves a worktree whose identity is not the
+  record's.
+  What a second landing can lose is itself:
+  folded into a record that is pending,
+  claimed or failed,
+  it changes nothing and asks for nothing new,
+  and the person reads the earlier record's outcome rather than a line about this landing.
 
 ## The files this round touched, and why
 
