@@ -120,6 +120,23 @@ use super::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_n
 /// ```
 use super::root_namespace_test_support::this_host_makes_user_namespaces;
 /// What:
+///  The one wait this library gives a child,
+///  and the grace it gives a child it has just killed to be reaped in.
+/// Why:
+///  This file's `Drop` ends the writer itself and then reaps it,
+///  and neither step may hold a control that is already unwinding;
+///  a file of this library names no part of the program whose tests use it,
+///  so both stand here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin, A_KILLED_CHILD_IS_GIVEN } from './the_ceiling_a_control_gives_a_child_or_a_command';
+/// ```
+use super::the_ceiling_a_control_gives_a_child_or_a_command::{
+    A_KILLED_CHILD_IS_GIVEN,
+    wait_within,
+};
+/// What:
 ///  `Read` gives `read_to_string`,
 ///  which reads the inner half's input to its end.
 ///  Its sibling `read_line` stops at the first line,
@@ -503,7 +520,17 @@ impl Drop for AWriterInANamespaceOfItsOwn {
         // Nothing of this control's may outlive it: a child that did not end in its own window is killed, and the
         // thread's fixtures end what is left of its group.
         let _killed: std::io::Result<()> = child.kill();
-        let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+        // What: `wait_within(child, A_KILLED_CHILD_IS_GIVEN)` reaps the killed writer within the grace this library gives
+        //       a child it has just killed.
+        // Why:  a `drop` that waited for ever on a writer the kernel holds would hold a control that is already
+        //       unwinding, which is exactly what this `Drop` exists to prevent.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitWithin(child, A_KILLED_CHILD_IS_GIVEN);
+        // ```
+        let _reaped: std::io::Result<std::process::ExitStatus> =
+            wait_within(child, A_KILLED_CHILD_IS_GIVEN);
     }
 }
 

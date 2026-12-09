@@ -49,7 +49,7 @@ function readPaths({ text, }: {
 }
 
 await describe({
-  name: '',
+  name: 'the planted controls of round 5\'s reading of a comment marker inside a literal',
   concurrency: 1,
   timeout: CASE_TIMEOUT_MS,
   children: [

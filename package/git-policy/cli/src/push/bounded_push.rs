@@ -213,13 +213,13 @@ fn ended_attempt(
     status: ExitStatus,
     kept: String,
 ) -> PushAttempt {
-    let outcome: crate::invocation::forwarding::ChildOutcome =
-        crate::invocation::forwarding::outcome_of(status);
+    let outcome: crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome =
+        crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::outcome_of(status);
     return PushAttempt {
         exit_code: i64::from(crate::invocation::forwarding::exit_code(outcome)),
         signal: match outcome {
-            crate::invocation::forwarding::ChildOutcome::Signaled(signal) => Some(signal),
-            crate::invocation::forwarding::ChildOutcome::Exited(_) => None,
+            crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome::Signaled(signal) => Some(signal),
+            crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome::Exited(_) => None,
         },
         output: kept,
     };

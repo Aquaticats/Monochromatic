@@ -449,7 +449,7 @@ async function rootOfTheFirstCase(): Promise<string> {
 }
 
 await describe({
-  name: '',
+  name: 'the group of each target folder, and what it holds',
   children: [
     //region The record this checkout holds
 
