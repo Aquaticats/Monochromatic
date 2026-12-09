@@ -2290,6 +2290,121 @@ await describe({
 
     //endregion A real run of one target folder
 
+    //region One path the file writes two ways
+
+    it({
+      name: 'refuses a file that writes one moved path as a literal and as a run of folder segments, naming both',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The fixture file that writes one moved path twice: once as the path a line holds, and once as the folders a reader
+         builds it from. Both name the same file, so a move that rewrites one and not the other leaves the file naming two
+         places.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'bin',
+            'two_spellings_of_one_path.ts',
+          ),
+          [
+            '//! The fixture file that writes one moved path two ways.',
+            'export const ONE_LITERAL = \'src/native/source_folder/first_module.rs\';',
+            'export const ONE_RUN = join(root, \'src\', \'native\', \'source_folder\', \'first_module.rs\');',
+            '',
+          ].join('\n',),
+        );
+        /**
+         The refusal, which names the file and both spellings of the path.
+         */
+        let refused: unknown;
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/source_folder',
+            message: 'refactor(cli): a file that writes one path two ways refuses the move',
+          },),);
+        }
+        catch (error) {
+          refused = error;
+        }
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect((refused as Error).message,).toContain('\'bin/two_spellings_of_one_path.ts\'',);
+        expect((refused as Error).message,).toContain('a run\'s \'source_folder\'',);
+        expect((refused as Error).message,).toContain('src/native/target_folder/',);
+        /**
+         The tree as it stood: the folder is where it was, and no commit was made.
+         */
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'source_folder',
+          'first_module.rs',
+        ),),).toBe(true,);
+        expect(await gitCalls({ log: fixture.gitLog, },),).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'refuses a file that writes one moved path in a `source:` field and again in a longer text, naming both',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The fixture file that writes one moved path twice as a literal: once as a row's `source:`, which the move
+         rewrites, and once inside a longer sentence, which writes the same file without the source root's level.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'bin',
+            'one_path_in_a_row_and_a_sentence.ts',
+          ),
+          [
+            '//! The fixture file that writes one moved path in a row and in a sentence.',
+            'export const ROWS = [',
+            '  {',
+            '    source: \'src/native/source_folder/first_module.rs\',',
+            '    why: \'the same file, written without the source root, stands at src/source_folder/first_module.rs\',',
+            '  },',
+            '];',
+            '',
+          ].join('\n',),
+        );
+        /**
+         The refusal, which names the file and both spellings of the path.
+         */
+        let refused: unknown;
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/source_folder',
+            message: 'refactor(cli): a row and a sentence that name one path two ways refuse the move',
+          },),);
+        }
+        catch (error) {
+          refused = error;
+        }
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect((refused as Error).message,).toContain('\'bin/one_path_in_a_row_and_a_sentence.ts\'',);
+        expect((refused as Error).message,).toContain('\'src/native/source_folder/first_module.rs\'',);
+        expect((refused as Error).message,).toContain('\'src/source_folder/first_module.rs\'',);
+        /**
+         The tree as it stood: the folder is where it was, and no commit was made.
+         */
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'source_folder',
+          'first_module.rs',
+        ),),).toBe(true,);
+        expect(await gitCalls({ log: fixture.gitLog, },),).toEqual([],);
+      },
+    },),
+
+    //endregion One path the file writes two ways
+
     //region Whole or undone
 
     it({
