@@ -26,6 +26,17 @@ test files of the crate,
 and files under `bin/`,
 so both arms of both test targets and of the tools' unit task are kept.
 
+`main` moved once more while those runs were made,
+to `31b54585c8105f78796851546dcd4251584fc4a4`,
+which is the daily update of the dependency and toolchain locks,
+and the round merged that too,
+into `97b302663e91987faba27467d23b0865030d55c6`.
+That merge is no dependency bump of the crate's own:
+it moves the Rust toolchain this repository pins,
+from `nightly-2026-12-08` to `nightly-2026-12-09`,
+so every run of the third arm compiles with a compiler no earlier arm used,
+and the machine's own preparation installed that channel before the first of them.
+
 Every log names its own commit in its first line,
 and its exit status in its last,
 so a reader ties each run to the tree it measured.
@@ -47,6 +58,9 @@ last line `EXIT=0`.
 Second arm,
 log `the-tips-check-after-the-last-merge-of-2026-12-09.log`,
 last line `EXIT=0`.
+Third arm,
+log `the-third-arms-check-for-every-target-2026-12-09.log`,
+last line `EXIT=0`.
 
 The action ran `cargo check --locked --offline --all-targets` in the crate,
 and then the fuzz sidecar's own fetch and its own `cargo check --all-targets --locked --offline`.
@@ -56,7 +70,11 @@ and the sidecar's is ``Finished `dev` profile [unoptimized + partial debuginfo] 
 Second arm:
 the crate's is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 19.76s``,
 and the sidecar's is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 0.13s``.
-No `error[E...]` line and no `warning:` line of the crate's own is in either log:
+Third arm,
+on `nightly-2026-12-09`:
+the crate's is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 53s``,
+and the sidecar's is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 51.00s``.
+No `error[E...]` line and no `warning:` line of the crate's own is in any of the three logs:
 the warnings the first log holds are Git's and OpenSSH's own C compiler warnings from the machine's preparation.
 The second arm's log names the sources the merge changed,
 which is what makes its compile the merge's own:
@@ -71,6 +89,9 @@ last line `EXIT=0`.
 Second arm,
 log `the-tips-clippy-after-the-last-merge-of-2026-12-09.log`,
 last line `EXIT=0`.
+Third arm,
+log `the-third-arms-clippy-for-every-target-2026-12-09.log`,
+last line `EXIT=0`.
 
 The action ran `cargo clippy --locked --offline --all-targets -- -D warnings`.
 First arm:
@@ -79,7 +100,12 @@ with no `warning:` line and no `error` line at all.
 Second arm:
 the closing line is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 29.03s``,
 with no `warning:` line and no `error` line at all.
-So the deny flag found nothing to deny.
+Third arm,
+on `nightly-2026-12-09`:
+the closing line is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 36s``,
+with no `warning:` line and no `error` line at all.
+So the deny flag found nothing to deny on any arm,
+and the newest nightly's lints are clean on this crate.
 
 ### The format check
 
@@ -87,10 +113,13 @@ First arm,
 log `the-format-check-on-the-tip-at-the-first-read-2026-12-09.log`.
 Second arm,
 log `the-format-check-after-the-last-merge-2026-12-09.log`.
-Both last line `EXIT=0`.
+Third arm,
+log `the-third-arms-format-check-2026-12-09.log`.
+All three last line `EXIT=0`.
 
 `mise run //package/git-policy/cli:format:rust -- --check` printed the task's own line and nothing else,
-so no file was named for rewriting on either arm.
+so no file was named for rewriting on any arm,
+and the formatter the newest lock pins lays the crate out as it stands.
 
 ### The whole library target
 
@@ -100,9 +129,12 @@ last line `EXIT=0`.
 Second arm,
 log `the-tips-whole-library-target-after-the-last-merge-of-2026-12-09.log`,
 last line `EXIT=0`.
+Third arm,
+log `the-third-arms-whole-library-target-2026-12-09.log`,
+last line `EXIT=0`.
 
 The task's words are `cargo nextest run --locked --offline --lib --features test-only-switches --no-fail-fast`,
-so neither run stopped at a first failure.
+so no run stopped at a first failure.
 First arm:
 `Starting 12561 tests across 1 binary (57 tests skipped)`,
 and **`Summary [ 269.436s] 12561 tests run: 12561 passed (1 slow), 57 skipped`**,
@@ -111,6 +143,11 @@ Second arm:
 `Starting 12561 tests across 1 binary (57 tests skipped)`,
 and **`Summary [ 271.598s] 12561 tests run: 12561 passed (1 slow), 57 skipped`**,
 with no `FAIL` line either.
+Third arm,
+on `nightly-2026-12-09`:
+`Starting 12561 tests across 1 binary (57 tests skipped)`,
+and **`Summary [ 271.009s] 12561 tests run: 12561 passed (1 slow), 57 skipped`**,
+with no `FAIL` line.
 
 ### The whole `source_guard` module
 
@@ -120,8 +157,11 @@ last line `EXIT=0`.
 Second arm,
 log `the-tips-source-guard-module-after-the-last-merge-of-2026-12-09.log`,
 last line `EXIT=0`.
+Third arm,
+log `the-third-arms-source-guard-module-2026-12-09.log`,
+last line `EXIT=0`.
 
-Both calls gave the test task `source_guard::` as its filter,
+Each call gave the test task `source_guard::` as its filter,
 a module path and never a file's stem.
 First arm:
 `Starting 315 tests across 1 binary (12303 tests skipped)`,
@@ -129,8 +169,12 @@ and **`Summary [  24.915s] 315 tests run: 315 passed, 12303 skipped`**.
 Second arm:
 `Starting 315 tests across 1 binary (12303 tests skipped)`,
 and **`Summary [  25.455s] 315 tests run: 315 passed, 12303 skipped`**.
-Both logs hold 315 `PASS` lines and no `FAIL` line,
-and the second arm's run is the one that reads every source file the merge changed.
+Third arm,
+on `nightly-2026-12-09`:
+`Starting 315 tests across 1 binary (12303 tests skipped)`,
+and **`Summary [  25.492s] 315 tests run: 315 passed, 12303 skipped`**.
+Every log holds 315 `PASS` lines and no `FAIL` line,
+and the third arm's run is the one that reads every source file of the tip this page's commit stands on.
 
 ### The executable's whole test target
 
@@ -140,6 +184,9 @@ last line `EXIT=0`.
 Second arm,
 log `the-tips-whole-executable-target-after-the-last-merge-of-2026-12-09.log`,
 last line `EXIT=0`.
+Third arm,
+log `the-third-arms-whole-executable-target-2026-12-09.log`,
+last line `EXIT=0`.
 
 First arm:
 `Starting 1570 tests across 1 binary (4 tests skipped)`,
@@ -147,7 +194,11 @@ and **`Summary [ 328.955s] 1570 tests run: 1570 passed (5 slow), 4 skipped`**.
 Second arm:
 `Starting 1570 tests across 1 binary (4 tests skipped)`,
 and **`Summary [ 328.313s] 1570 tests run: 1570 passed (5 slow), 4 skipped`**.
-Neither log holds a `FAIL` line,
+Third arm,
+on `nightly-2026-12-09`:
+`Starting 1570 tests across 1 binary (4 tests skipped)`,
+and **`Summary [ 331.162s] 1570 tests run: 1570 passed (4 slow), 4 skipped`**.
+No log holds a `FAIL` line,
 so there is no failing control to name.
 
 ### The test targets of the test-folders package
@@ -165,6 +216,12 @@ That second run's last line is `EXIT=0`,
 and it is the one whose status line is the call's own.
 Second arm,
 log `the-test-folders-packages-whole-test-target-after-the-last-merge-of-2026-12-09.log`,
+last line `EXIT=0`.
+Third arm,
+logs `the-third-arms-test-folders-tests-2026-12-09.log`,
+which is a call that found no pushed script on that machine and ended `EXIT=127`,
+and `the-third-arms-test-folders-tests-second-call-2026-12-09.log`,
+which is the run after the script was pushed,
 last line `EXIT=0`.
 
 The refusal is no defect of the code,
@@ -188,6 +245,10 @@ Second arm:
 `Starting 37 tests across 1 binary (6 tests skipped)`,
 and **`Summary [   5.669s] 37 tests run: 37 passed, 6 skipped`**,
 after a compile the call named as changed since its last unpack.
+Third arm,
+on `nightly-2026-12-09`:
+`Starting 37 tests across 1 binary (6 tests skipped)`,
+and **`Summary [   5.680s] 37 tests run: 37 passed, 6 skipped`**.
 
 The six skipped tests are the inner halves of controls that start a child test in a process of its own,
 and each carries an `#[ignore]` sentence saying which outer half starts it.
@@ -199,6 +260,9 @@ log `the-typescript-tools-whole-unit-task-2026-12-09.log`,
 last line `EXIT=0`.
 Second arm,
 log `the-typescript-tools-whole-unit-task-after-the-last-merge-2026-12-09.log`,
+last line `EXIT=0`.
+Third arm,
+log `the-third-arms-typescript-unit-task-2026-12-09.log`,
 last line `EXIT=0`.
 
 `mise run //package/git-policy/cli:test:unit` ran on this workstation in its own capped scope.
@@ -228,7 +292,8 @@ so this page names no failing control,
 and lays no red at a merge of `main`.
 The reds the merge owners' bounds file lists stand green on their own `PASS` lines,
 each of them in the first arm's logs,
-and each again in the second arm's:
+each again in the second arm's,
+and each again in the third arm's:
 
 - `worktree::worktree_removal_leavings_a_command_queues_again::tests::eight_commands_at_once_with_one_attempt_left_queue_the_delete_once`,
   the red whose cause `37198d64e9` mended,
@@ -262,9 +327,9 @@ Rust lines added and removed outside test files:
 
 ## What is open
 
-- The last check,
-  clippy and format check stand on the merge `e141490b0e`,
-  which holds `main` at `2ec045c32c`.
+- Every run of the third arm stands on the merge `97b302663e`,
+  which holds `main` at `31b54585c8`,
+  and that arm's runs compile with the toolchain `nightly-2026-12-09` its merge pins.
 - This page's own commit stands on that merge,
   and its tree differs from it by this page alone.
 - A red that appears only under a later `main` is no state this page has seen.
