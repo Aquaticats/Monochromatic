@@ -60,7 +60,7 @@ use std::time::Duration;
 // import { parseProgress, progressText } from './removalProgressFile.js';   // re-exported for the tests
 // ```
 #[cfg(test)]
-use super::{
+use super::the_progress_file_lines::{
     parse_progress,
     progress_text,
 };
