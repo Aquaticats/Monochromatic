@@ -2158,6 +2158,152 @@ async function aShelfFolderOfTwoModules({ fixture, purpose, }: {
   );
 }
 
+/**
+ A folder that already stands at one of its own target folders, which splits one of its files out.
+
+ The fixture's manifest is rewritten so the crate's source root is `src/` itself, which is the shape of the crate this
+ repository builds today: a folder already placed under its shelf stands at its own target, and a sweep meets it twice.
+ The folder holds two modules in the one target folder `target_two`, so its own index stands where it is, and one of the
+ two files' rows sends it to `target_one`, so the move writes a second index there.
+
+ @param options - the fixture whose manifest, data and tree this control writes
+
+ @example
+ ```ts
+ await aFolderThatStandsAtItsOwnTarget({ fixture });
+ ```
+ */
+async function aFolderThatStandsAtItsOwnTarget({ fixture, }: {
+  readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
+},): Promise<void> {
+  /**
+   The manifest, whose source root is `src/` itself: every folder under it stands at the path its row gives it.
+   */
+  await writeFile(
+    join(
+      fixture.root,
+      'Cargo.toml',
+    ),
+    `[package]
+name = "fixture"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "fixture"
+path = "src/main.rs"
+`,
+  );
+  /**
+   The data: the folder's own row names the target folder it already stands in, and one module's row sends it elsewhere.
+   */
+  await writeFile(
+    fixture.dataPath,
+    `${JSON.stringify({
+      after_the_reformat: {
+        placements: {
+          standing_module: ['cli', 'target_two', 'standing_module',],
+          leaving_module: ['cli', 'target_one', 'leaving_module',],
+        },
+        folder_placement: {
+          target_two: [{ target: 'cli/target_two', files: 2, },],
+        },
+        new_target_folders: {},
+        rows_whose_file_is_gone: [],
+      },
+    }, null, 2,)}\n`,
+  );
+  /**
+   The crate's root files, which the source root reads, and the published-name list the move rewrites in place.
+   */
+  await writeFile(
+    join(
+      fixture.root,
+      'src',
+      'lib.rs',
+    ),
+    '//! The fixture\'s crate root.\npub mod target_two;\n',
+  );
+  await writeFile(
+    join(
+      fixture.root,
+      'src',
+      'main.rs',
+    ),
+    '//! The fixture\'s entry file.\nfn main() {}\n',
+  );
+  await mkdir(
+    join(
+      fixture.root,
+      'src',
+      'source_guard',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      fixture.root,
+      'src',
+      'source_guard',
+      'items_nameable_from_outside_release.txt',
+    ),
+    '# The fixture\'s published names.\n',
+  );
+  /**
+   The folder's own index, which lists both modules, and the two modules themselves.
+   */
+  const root: string = join(
+    fixture.root,
+    'src',
+    'target_two',
+  );
+  await mkdir(
+    root,
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root,
+      'mod.rs',
+    ),
+    [
+      '//! What:',
+      '//!  The fixture folder that stands at one of its own target folders.',
+      '//! Why:',
+      '//!  A folder a sweep meets after the rows of its files changed, with one file that stays and one that leaves.',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `standing_module.rs`:',
+      '//!   the module its own row leaves where it stands.',
+      '//! - `leaving_module.rs`:',
+      '//!   the module a row sends to the first target folder.',
+      '',
+      'pub mod standing_module;',
+      'pub mod leaving_module;',
+      '',
+    ].join('\n',),
+  );
+  await writeFile(
+    join(
+      root,
+      'standing_module.rs',
+    ),
+    '//! The module the move leaves where it stands.\npub fn standing() {}\n',
+  );
+  await writeFile(
+    join(
+      root,
+      'leaving_module.rs',
+    ),
+    '//! The module the move sends to the first target folder.\npub fn leaving() {}\n',
+  );
+}
+
 await describe({
   name: 'moveSourceFolder',
   children: [
@@ -3261,6 +3407,45 @@ await describe({
       },
     },),
 
+    it({
+      name: 'leaves the mover\'s own unit test file as it stands, whose fixture strings spell folders a move carries',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The mover's own unit test file, which a sweep over this repository reads: its fixture strings spell the folders
+         and crate paths of the made-up crates its controls build, and catch the folders of this crate only as the file
+         names they stand at, which a move of the tree rewrites in no other file of its own.
+         */
+        const example: string = [
+          '/**',
+          ' One control of the mover\'s own file, whose fixture strings spell three folders.',
+          ' */',
+          'const aPath: string = \'src/native/source_folder/first_module.rs\';',
+          'const aCratePath: string = \'crate::health::checking_that_your_setup_works\';',
+          'const aRun: string = \'source_guard\';',
+          '',
+        ].join('\n',);
+        const own: string = join(
+          fixture.root,
+          'bin',
+          'native-source-folder-move.unit.test.ts',
+        );
+        await writeFile(
+          own,
+          example,
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          message: 'refactor(cli): the mover\'s own unit test file is no path a move rewrites',
+        },),);
+        expect(await readFile(
+          own,
+          'utf8',
+        ),).toBe(example,);
+      },
+    },),
+
     //endregion The spellings a move reads as no second place
 
     //region Whole or undone
@@ -3695,6 +3880,80 @@ await describe({
         }
         expect(refusal,).toBe('',);
         expect(formatted,).not.toContain('src/native/split_folder/mod.rs',);
+      },
+    },),
+
+    it({
+      name: 'keeps the index of a folder that stands at one of its own targets, and writes there only the files that stay',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aFolderThatStandsAtItsOwnTarget({ fixture, },);
+        /**
+         The refusal the move gave, which is the empty text when it moved, and every file the formatter was given.
+         */
+        let refusal = '';
+        let formatted: readonly string[] = [];
+        let removed: readonly string[] = [];
+        try {
+          const report: MoveReport = await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'target_two',
+            message: 'refactor(cli): the fixture folder that stands at its own target splits a file out',
+          },),);
+          formatted = report.formatted;
+          removed = report.removed;
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        /**
+         The folder's own index, which the move keeps where it stands: the module that stays is declared once, the one
+         that leaves is declared nowhere in it, and its list names the file that stays alone.
+         */
+        const kept: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'target_two',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(refusal,).toBe('',);
+        expect(kept.split('pub mod standing_module;',).length - 1,).toBe(1,);
+        expect(kept,).not.toContain('pub mod leaving_module;',);
+        expect(kept,).toContain('`standing_module.rs`',);
+        expect(kept,).not.toContain('`leaving_module.rs`',);
+        expect(removed,).not.toContain('src/target_two/mod.rs',);
+        /**
+         Every path the formatter was given stands on disk: a path the same move removed is never handed to it.
+         */
+        for (const path of formatted) {
+          expect(existsSync(join(
+            fixture.root,
+            path,
+          ),),).toBe(true,);
+        }
+        expect(formatted,).toContain('src/target_two/mod.rs',);
+        expect(formatted,).not.toContain('src/target_two/leaving_module.rs',);
+        /**
+         The target folder the file that leaves lands in, whose index declares it.
+         */
+        expect(await readFile(
+          join(
+            fixture.root,
+            'src',
+            'target_one',
+            'mod.rs',
+          ),
+          'utf8',
+        ),).toContain('pub mod leaving_module;',);
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'target_two',
+          'leaving_module.rs',
+        ),),).toBe(false,);
       },
     },),
 
@@ -7457,6 +7716,152 @@ mod tests {
         expect(refusal,).toBe('',);
         expect(index,).toContain('pub mod child_module;',);
         expect(index,).not.toContain('pub mod target_folder;',);
+      },
+    },),
+
+    it({
+      name: 'retires the index of a parent folder whose only line declares a child folder an earlier move carried away',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The data: the parent folder and its child folder both land in one target folder, and the child folder's own
+         module goes there too, so the child's move writes the target folder's index first.
+         */
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify({
+            after_the_reformat: {
+              placements: {
+                child_module: ['cli', 'target_folder', 'child_module',],
+              },
+              folder_placement: {
+                'native/parent_folder': [{ target: 'cli/target_folder', files: 1, },],
+                'native/parent_folder/child_folder': [{ target: 'cli/target_folder', files: 2, },],
+              },
+              new_target_folders: {},
+              rows_whose_file_is_gone: [],
+            },
+          }, null, 2,)}\n`,
+        );
+        /**
+         The parent folder, whose index holds a top doc and the one line the child folder's move left standing, and the
+         child folder's own index and module.
+         */
+        const root: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'parent_folder',
+        );
+        await mkdir(
+          join(
+            root,
+            'child_folder',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            root,
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture folder whose one child folder an earlier move carried away.',
+            '//! Why:',
+            '//!  A parent folder the sweep visits after the child folder it declares.',
+            '//!',
+            '//! Child folders,',
+            '//! each using only child folders listed before it:',
+            '//!',
+            '//! - `child_folder/`',
+            '',
+            'pub mod child_folder;',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            root,
+            'child_folder',
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture folder the parent folder declares.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `child_module.rs`:',
+            '//!   the child folder\'s one module.',
+            '',
+            'pub mod child_module;',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            root,
+            'child_folder',
+            'child_module.rs',
+          ),
+          '//! The child folder\'s one module.\npub fn child() {}\n',
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/parent_folder/child_folder',
+          message: 'refactor(cli): the fixture child folder moves before its parent',
+        },),);
+        /**
+         The refusal the parent folder's move gave, which is the empty text when it moved.
+         */
+        let refusal = '';
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/parent_folder',
+            message: 'refactor(cli): the fixture parent folder\'s index names only a folder that left',
+          },),);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        /**
+         The target folder's index, which the child folder's move wrote and the parent folder's index adds no line to.
+         */
+        const index: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(refusal,).toBe('',);
+        expect(index,).toContain('pub mod child_module;',);
+        expect(index,).not.toContain('pub mod child_folder;',);
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'parent_folder',
+          'mod.rs',
+        ),),).toBe(false,);
+        /**
+         The page that keeps the top doc of every index a move replaced, which holds the parent index's paragraph: no
+         sentence of an old index is lost.
+         */
+        expect(await readFile(
+          join(
+            fixture.root,
+            'doc',
+            'the-top-docs-of-the-folder-indexes-the-move-replaced.md',
+          ),
+          'utf8',
+        ),).toContain('//!  The fixture folder whose one child folder an earlier move carried away.',);
       },
     },),
 
