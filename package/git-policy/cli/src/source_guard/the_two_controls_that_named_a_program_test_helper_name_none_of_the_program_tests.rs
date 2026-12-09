@@ -528,6 +528,17 @@ fn findings_in(
             let number: usize = index + 1;
             let written: String = names.join("::");
             let Some(file) = module_file_of(root, names.as_slice()) else {
+                // What: a path into a tree this crate does not hold is no path of this crate's program files.
+                // Why:  the file is read from the program watch library's package, where `crate::` is that crate's root
+                //       and the ban this guard asks about is a program file of this one.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (relative.startsWith('..')) continue;
+                // ```
+                if relative.starts_with("..") {
+                    continue;
+                }
                 found.push(format!(
                     "{relative}:{number} writes {written}, which names no module of the tree"
                 ));

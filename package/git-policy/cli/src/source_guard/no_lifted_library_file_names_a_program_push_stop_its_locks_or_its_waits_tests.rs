@@ -411,6 +411,18 @@ pub(crate) fn sources_with_text_of_every_source(
         let text: String = read_text(root.join(file.path.as_str()).as_path())?;
         kept.push((file.path, text));
     }
+    // What: the library's own release files, keyed by the row the data keeps for each and read where they stand now.
+    // Why:  the lift took them out of this crate, so a reading of this crate's sources alone reaches none of them,
+    //       and a count of zero would say nothing about the uses that keep the library from standing alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [key, path] of THE_LIBRARY_FILES) kept.push([key, readFileSync(join(root, path), 'utf8')]);
+    // ```
+    for (key, path) in THE_LIBRARY_FILES {
+        let text: String = read_text(root.join(path).as_path())?;
+        kept.push(((*key).to_owned(), text));
+    }
     return Ok(kept);
 }
 
@@ -540,6 +552,258 @@ fn no_file_of_the_library_names_a_program_stop_or_a_wait_bound() {
         THE_SITES_THAT_STAND
     );
 }
+
+/// What:
+///  `THE_LIBRARY_FILES` is each release file the placement data places in
+///  `starting-and-watching-programs` by a row: its key under this crate's old `src`,
+///  and the path it stands at now inside the program watch library's package.
+/// Why:
+///  The round that lifted the library took these files out of this crate and renamed them,
+///  so a reading of this crate's sources reaches none of them;
+///  the guard reads them where they stand and keys them by the row the data keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_LIBRARY_FILES: readonly [string, string][] = [['process/descriptor_record.rs', '../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/descriptor_record.rs']];
+/// ```
+pub(crate) const THE_LIBRARY_FILES: &[(&str, &str)] = &[
+    (
+        "foundation/shown_so_it_cannot_rewrite_the_line.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/shown_so_it_cannot_rewrite_the_line.rs",
+    ),
+    (
+        "lock/holder_scan_evidence.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/holder_scan_evidence.rs",
+    ),
+    (
+        "lock/index_lock_holder_parsers.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/reading_the_output_of_a_holder_scan.rs",
+    ),
+    (
+        "lock/index_lock_holders.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/programs_holding_a_file_open.rs",
+    ),
+    (
+        "lock/index_lock_holders_accounts.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/index_lock_holders_accounts.rs",
+    ),
+    (
+        "lock/proc_fd_holder_scan.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/proc_fd_holder_scan.rs",
+    ),
+    (
+        "process/captured_child_run_to_its_end.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/captured_child_run_to_its_end.rs",
+    ),
+    (
+        "process/child_awaited_through_a_pidfd.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/child_awaited_through_a_pidfd.rs",
+    ),
+    (
+        "process/child_awaited_until_it_exits_or_the_service_is_stopped.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/child_awaited_until_it_exits_or_the_service_is_stopped.rs",
+    ),
+    (
+        "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+    ),
+    (
+        "process/child_number_told_at_start.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/child_number_told_at_start.rs",
+    ),
+    (
+        "process/child_waited_for_within_a_ceiling.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/child_waited_for_within_a_ceiling.rs",
+    ),
+    (
+        "process/descriptor_of_a_process_that_may_hold_the_file.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/descriptor_of_a_process_that_may_hold_the_file.rs",
+    ),
+    (
+        "process/descriptor_record.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/descriptor_record.rs",
+    ),
+    (
+        "process/holder_identity_parts_and_the_readers_own_facts.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/holder_identity_parts_and_the_readers_own_facts.rs",
+    ),
+    (
+        "process/holder_identity_parts_machine_id_test_support.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/holder_identity_parts_machine_id_test_support.rs",
+    ),
+    (
+        "process/member_signalled_through_its_pidfd.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/member_signalled_through_its_pidfd.rs",
+    ),
+    (
+        "process/open_file_of_a_descriptor.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/open_file_of_a_descriptor.rs",
+    ),
+    (
+        "process/open_file_of_a_descriptor_in_a_child.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/open_file_of_a_descriptor_in_a_child.rs",
+    ),
+    (
+        "process/output_capture.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/child_output_kept_in_files.rs",
+    ),
+    (
+        "process/process_identity.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/telling_one_process_from_a_reused_number.rs",
+    ),
+    (
+        "process/process_start.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/when_a_process_started.rs",
+    ),
+    (
+        "process/process_tree.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/a_process_and_the_programs_below_it.rs",
+    ),
+    (
+        "process/process_use.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/which_programs_use_a_file_or_folder.rs",
+    ),
+    (
+        "process/quiet_ledger.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/longest_quiet_gaps.rs",
+    ),
+    (
+        "process/signal_relay.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child.rs",
+    ),
+    (
+        "process/signal_relay_descriptor.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/signal_relay_descriptor.rs",
+    ),
+    (
+        "process/signal_relay_relayed_child.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/signal_relay_relayed_child.rs",
+    ),
+    (
+        "process/signal_relay_relayed_stop.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/signal_relay_relayed_stop.rs",
+    ),
+    (
+        "process/signal_relay_without_relay.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/signal_relay_without_relay.rs",
+    ),
+    (
+        "process/signal_report.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/signal_report.rs",
+    ),
+    (
+        "process/step_output_ceiling_carried_by_the_wait.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/step_output_ceiling_carried_by_the_wait.rs",
+    ),
+    (
+        "process/step_output_held_open_by_a_program_the_step_started.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/step_output_held_open_by_a_program_the_step_started.rs",
+    ),
+    (
+        "process/step_output_pipes_attached_before_the_child_starts.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/step_output_pipes_attached_before_the_child_starts.rs",
+    ),
+    (
+        "process/step_output_read_whole_through_pipes.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/step_output_read_whole_through_pipes.rs",
+    ),
+    (
+        "process/stop_of_the_service_noticed_by_its_children.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/stop_of_the_service_noticed_by_its_children.rs",
+    ),
+    (
+        "process/stop_waits_while_a_member_cannot_be_interrupted.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/stop_waits_while_a_member_cannot_be_interrupted.rs",
+    ),
+    (
+        "process/stop_word.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/stop_word.rs",
+    ),
+    (
+        "process/stuck_children_reaped_when_the_kernel_lets_go.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/stuck_children_reaped_when_the_kernel_lets_go.rs",
+    ),
+    (
+        "process/the_file_a_descriptor_holds_open.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/the_file_a_descriptor_holds_open.rs",
+    ),
+    (
+        "process/thread_quiet.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/is_a_thread_at_work.rs",
+    ),
+    (
+        "process/wait_after_the_stop_saying_the_kernel_holds_it.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/wait_after_the_stop_saying_the_kernel_holds_it.rs",
+    ),
+    (
+        "process/wait_after_the_stop_saying_the_kernel_holds_it_control_window.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/wait_after_the_stop_saying_the_kernel_holds_it_control_window.rs",
+    ),
+    (
+        "process/waiting_for_a_step_the_kernel_holds.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/waiting_for_a_step_the_kernel_holds.rs",
+    ),
+    (
+        "process/what_a_reader_makes_of_a_holders_identity.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/what_a_reader_makes_of_a_holders_identity.rs",
+    ),
+    (
+        "push/child_watch.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/watching_a_child_program.rs",
+    ),
+    (
+        "push/child_watch_clock_marks_and_stopping.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/watch_clock_marks_and_stopping.rs",
+    ),
+    (
+        "push/child_watch_one_shot_run.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/child_watch_one_shot_run.rs",
+    ),
+    (
+        "push/child_watch_output_watched_on_the_runtime.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/child_watch_output_watched_on_the_runtime.rs",
+    ),
+    (
+        "push/child_watch_running_task.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/child_watch_running_task.rs",
+    ),
+    (
+        "push/child_watch_step_bounds_and_errors.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/watch_step_limits_and_errors.rs",
+    ),
+    (
+        "push/child_watch_task_loop_and_notice.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/child_watch_task_loop_and_notice.rs",
+    ),
+    (
+        "push/push_progress.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/measuring_progress_of_a_program_and_what_it_started.rs",
+    ),
+    (
+        "push/push_progress_meter.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/push_progress_meter.rs",
+    ),
+    (
+        "push/push_progress_signs.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/push_progress_signs.rs",
+    ),
+    (
+        "push/start_retry.rs",
+        "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/starting_a_program_again_when_processes_run_out.rs",
+    ),
+    (
+        "push/stop_cause_and_words.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/stop_cause_and_words.rs",
+    ),
+    (
+        "push/tcp_sockets.rs",
+        "../../../starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/open_network_connections_and_bytes_sent.rs",
+    ),
+    (
+        "push/wait_progress.rs",
+        "../../../starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/wait_notice_clock.rs",
+    ),
+];
 
 /// Every line of the ledger still names a site the tree holds,
 /// so the list cannot keep an excuse for a site that is gone.
