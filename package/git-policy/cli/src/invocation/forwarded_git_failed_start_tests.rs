@@ -31,6 +31,7 @@
 //! expect(runInChild('coordinated', 'gone').status).toBe(2);
 //! ```
 
+use crate::foundation::a_finished_command::CoordinatedForward;
 use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::foundation::start_directory::StartDirectory;
 use crate::invocation::entry::drive;
@@ -42,7 +43,6 @@ use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
 };
-use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 use crate::lock::index_writer_forward_step::a_coordinated_run_started;
 use crate::testing::child_test_process::{
     ChildTest,

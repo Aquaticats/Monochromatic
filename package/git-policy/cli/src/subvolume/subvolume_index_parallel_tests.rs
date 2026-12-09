@@ -94,7 +94,7 @@ const LARGE_HOST: HostResources = HostResources {
 const PLANTED_SECONDS_BEFORE_THE_CLOCK: i64 = 900;
 
 /// How many of a worktree's countable files fall in the earlier second of a planted crossing:
-/// the count a whole library run met once in a `w1` index that reported `3 of 7`,
+/// the count a whole library run met once in a `w2` index that reported `3 of 7`,
 /// where the boundary is `ThreeFilesInTheEarlierSecond`.
 const PLANTED_FILES_IN_THE_EARLIER_SECOND: usize = 3;
 
