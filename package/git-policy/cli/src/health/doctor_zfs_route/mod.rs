@@ -395,6 +395,10 @@ pub mod later_checks_report_lines;
 /// Every check's answer in one list.
 pub mod route_checks;
 
+/// One group of lines per managed clone,
+/// in the order a person reads one clone's removal state.
+pub mod route_checks_the_clones;
+
 /// Every read one managed clone's lines take,
 /// as one seam a control scripts.
 pub mod clone_facts_reads;
