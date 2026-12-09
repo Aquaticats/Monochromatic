@@ -69,8 +69,8 @@ function commandToRun(): string {
  Pi's bash tool spawns its shell with `stdio: [commandFromStdin ? "pipe" : "ignore", "pipe", "pipe"]`
  (`dist/core/tools/bash.js:82` of the installed `@earendil-works/pi-coding-agent` 1.8.0), so a command that reads its standard
  input to its end finds the null device there. An awaited `execFile` gives it a pipe that nothing writes to and nothing closes
- instead, and a program that reads such a pipe waits for good: on 2026-12-08 an editor held a run for seven hours and thirty-six
- minutes on one. So this play hands the command what Pi hands it, and a test of a command that reads its input sees Pi's state.
+ instead, and a program that reads such a pipe waits for good, which is a state Pi's own tool never makes. So this play hands
+ the command what Pi hands it, and a test of a command that reads its input sees Pi's state.
 
  The second half of what a run's Pi does to a command is this driver's, not Pi's: `armThePipeAtACommandsStandardError` puts
  {@link PIPE_AT_A_COMMANDS_STANDARD_ERROR} in front of every command through Pi's `tool_call` hook, and that line is what turns the
