@@ -5,11 +5,12 @@
  A last answer that ends in a tool call written out as the characters of the model's own call markup, with words before it or none,
  made no call, so nothing ran and the run's work stopped in the middle (`an-answer-that-ends-in-a-call-written-as-text.ts`). Ending that
  run as `idle` told a coordinator the agent's work was done and readable, and four runs of 2026-12-08 lost the rest of their work to it
- (`doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md`). So the run is sent one line that says no call was made and
- asks for the call again as a call, and stays up for the reply the way a run woken for work it left running does: the settle count
- the line went at is what `mayEndIdle` waits to pass, so no look sends the line twice and no look ends the run before the agent
- answers. A run that answers the line with a real answer ends `idle` as any answer does, and a run that answers it the same way
- again ends `empty-answer`, because nothing in it says its task was done.
+ (`doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md`). So the run is sent one line that says no call was made, asks for
+ the call again as a call if the agent meant to make it, and tells an agent whose work is finished and whose call was only quoted to
+ answer in words that it is finished and make no call; and it stays up for the reply the way a run woken for work it left running
+ does: the settle count the line went at is what `mayEndIdle` waits to pass, so no look sends the line twice and no look ends the run
+ before the agent answers. A run that answers the line with a real answer ends `idle` as any answer does, and a run that answers it
+ the same way again ends `empty-answer`, because nothing in it says its task was done.
 
  @module
  */
@@ -37,15 +38,21 @@ import type { WatchRequest, } from './watch-request.ts';
 export const CALL_WRITTEN_AS_TEXT_LINE_KIND = 'call_written_as_text';
 
 /**
- The line a run is sent when its last answer ended in a call written as text, which says no call was made and asks for it again as
- a call.
+ The line a run is sent when its last answer ended in a call written as text, which says no call was made, asks for the call again as
+ a call if the agent meant to make it, and gives an agent whose work is finished and whose call was only quoted its way out: answer in
+ words that it is finished, and make no call.
 
  It names no call markup of its own: the model that wrote the characters is told in words that they did nothing, and is never shown
  the characters again, which a model that copies what it reads could write once more.
+
+ The condition on the call is what keeps the line from ordering a call the agent only quoted. A run that truly finished, and whose
+ report ends by quoting a call, is sent the line as any such answer is; the second condition is the way out it reads there, and its
+ answer in words ends the run `idle` as any answer does.
  */
 export const LINE_THAT_ASKS_FOR_THE_CALL_AGAIN: string =
   'Your last message ended in a tool call written out as plain text, so no call was made and nothing ran. '
-    + 'Make that call again as a real tool call, and go on with your task.';
+    + 'If you meant to make that call, make it again as a real tool call and go on with your task; '
+    + 'if you wrote that call only to quote it and your work is finished, make no call and answer in words that you are finished.';
 
 /**
  What a settled run goes on to: one of the reasons it ends with, or that its agent was sent back to its task and the run goes on.
@@ -117,7 +124,7 @@ async function sendTheLineThatAsksForTheCallAgain({
     .note({
       kind: CALL_WRITTEN_AS_TEXT_LINE_KIND,
       problem: 'the last answer ended in a tool call written out as text, so no call was made: the run was sent one line that asks '
-        + 'for the call again as a call',
+        + 'for the call again as a call, or for words that say its work is finished',
       success: takenByPi(answer,),
       disposition,
       error: outcomeTextOf(answer,),
