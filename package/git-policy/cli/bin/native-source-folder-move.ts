@@ -4141,7 +4141,7 @@ export function pathAttributeRewritesOf({ source, placements, }: {
 /**
  The rewrites one braced `use` item needs, whose leaves all name modules of the folder that leave it.
 
- A braced item names the folder once and its leaves below it, `use crate::<folder>::{ a::A, b::B };`, and a path that
+ A braced item names the folder once and its leaves below it, `use crate::<folder>::{ first::First, second::Second };`, and a path that
  reads the folder's own prefix is no `folder::module` pair the move's other rewrites reach. Every leaf of such an item
  lands in one folder in a folder's move, so the prefix follows the folder; a move of some files carries the item only when
  every leaf it names leaves for one target folder, and it refuses the item otherwise rather than write a path that names a
