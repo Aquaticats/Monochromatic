@@ -21,7 +21,6 @@ use super::readers::reading_threads;
 use super::ending::Ending;
 use super::judge::Judge;
 use super::watchdog::look_now;
-use super::watchdog::looks_taken_by_this_thread;
 use super::watchdog::watch;
 use super::readers::current_thread_id;
 use super::watchdog::SAMPLE_INTERVAL;

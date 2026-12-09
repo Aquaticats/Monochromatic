@@ -186,7 +186,7 @@ pub const QUIET_WINDOW: std::time::Duration = std::time::Duration::from_secs(120
 /// ```ts
 /// function armWatchdog(): void; // once per process: start the quiet-time reader
 /// ```
-pub fn arm_watchdog() {
+pub(crate) fn arm_watchdog() {
     // What: `Once` runs a piece of work exactly one time for the whole process however many threads arrive.
     // Why: every fixture of the run calls this, and one watchdog is what the run needs.
     //
