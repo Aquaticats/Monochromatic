@@ -140,10 +140,6 @@ fn every_field_of_a_repair_environment_reaches_its_own_bound() {
 ///  and it stands under the harness's own five minutes so a Cargo that never answers fails this control by name first.
 const A_CARGO_RUN_IS_GIVEN_UP_AT: Duration = Duration::from_secs(240);
 
-/// Import the program a filling runs and its bounds.
-/// Import the command a person runs instead of a clean Cargo refuses.
-/// Import the two variables a clean is given and the staging suffix the add and this job share.
-
 /// What:
 ///  The bound after which a tool of these controls would be announced,
 ///  which none of them is about:
