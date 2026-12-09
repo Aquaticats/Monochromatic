@@ -2,6 +2,22 @@
 //! which launcher records are stale,
 //! and the order and gating of the two mpm-shadow runs.
 
+/// What:
+///  The program's own wait for a child,
+///  and the library's own deadline for a child of a test.
+/// Why:
+///  The short-lived `true` below ends by itself,
+///  and a bare `wait_with_output()` on one that never did would hold the control for ever;
+///  this file is a control of the repair,
+///  so the program's wait is the one it takes,
+///  and the deadline came with `child_test_process` into the test-folders library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin } from '../process/child-waited-for-within-a-ceiling';
+/// // import { CHILD_TEST_DEADLINE } from 'monochromatic-disposable-test-folders';
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::repair::package_repair_report::{
     Finding,
     Outcome,
@@ -13,6 +29,7 @@ use crate::repair::package_repair_toolchain::install::repair_toolchain_awaiting;
 use crate::repair::package_repair_toolchain::launcher_records::stale_launch_records;
 use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
 use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -603,13 +620,13 @@ fn a_record_larger_than_the_bound_is_left_alone() {
 ///  and then the bound this control states changes nothing (issue 6477).
 #[test]
 fn the_launcher_records_are_read_as_a_job_of_the_pool() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_launcher_records_are_read_as_a_job_of_the_pool",
         || {
-            crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(1);
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::hold_the_blocking_jobs_to(1);
             assert_eq!(
-                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 1,
                 "this control is the first to ask for the process's places, so the bound is the one it states"
             );
@@ -620,8 +637,8 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
                 root.join("source/toolchain.lock.json").as_path(),
             );
             let (_given_back, finished) =
-                crate::testing::parallel_test_support::hold_the_only_place();
-            let repair = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::hold_the_only_place();
+            let repair = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
                 return repair_toolchain_awaiting(destination.as_path(), &environment).await;
             });
             assert!(
@@ -629,7 +646,7 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
                 "this process's runtime has a worker of its own"
             );
             let asked: bool = finished
-                .recv_timeout(crate::testing::parallel_test_support::PATIENCE)
+                .recv_timeout(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE)
                 .expect("the control that holds the only place answered");
             remove(&root);
             assert!(
@@ -1035,7 +1052,17 @@ fn dead_process_number() -> u32 {
         )
         .expect("a short-lived process");
         let pid: u32 = child.id();
-        let _waited = child.wait_with_output();
+        // What: `wait_within(child, CHILD_TEST_DEADLINE)` reaps the short-lived `true` within the crate's own deadline
+        //       for a child of a test.
+        // Why:  a bare `wait_with_output()` waits with no end.
+        //       No reader of its pipes is owed: this child is started with the standard library's default streams, which
+        //       are this process's own and no pipes of its own, so there is nothing of its to drain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitWithin(child, CHILD_TEST_DEADLINE);
+        // ```
+        let _waited = wait_within(child, CHILD_TEST_DEADLINE);
         if !std::path::Path::new(format!("/proc/{pid}").as_str()).exists() {
             return pid;
         }

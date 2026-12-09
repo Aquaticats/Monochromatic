@@ -17,13 +17,13 @@
 //! // through the wrapper's awaited step, and whose every answer is the repository's own path
 //! ```
 
-use crate::foundation::parallel_runner::Event;
-use crate::foundation::parallel_runner::OrderedEvents;
-use crate::foundation::parallel_runner_on_the_runtime::LinesToTheConsumer;
-use crate::foundation::parallel_runner_on_the_runtime_awaiting::OrderedAwaitingWork;
-use crate::foundation::parallel_runner_on_the_runtime_awaiting::OrderedRunOfAwaitingOwned;
-use crate::foundation::parallel_runner_on_the_runtime_awaiting::run_ordered_awaiting_on_the_runtime;
-use crate::foundation::what_a_failed_run_says_to_a_person::OrderedRunError;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::running_jobs_side_by_side::Event;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::running_jobs_side_by_side::OrderedEvents;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime::LinesToTheConsumer;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime_awaiting::OrderedAwaitingWork;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime_awaiting::OrderedRunOfAwaitingOwned;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime_awaiting::run_ordered_awaiting_on_the_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_failed_run_says_to_a_person::OrderedRunError;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
@@ -294,7 +294,7 @@ fn an_item_may_await_a_git_child() {
     //           run can fail.
     // Why:      `ITEMS` items over `ITEMS` lanes with `ITEMS` workers puts every item in flight at once, which is the
     //           state the control is about.
-    let finished: Result<(), OrderedRunError> = crate::foundation::lazy_runtime::run_on_runtime(
+    let finished: Result<(), OrderedRunError> = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         run_ordered_awaiting_on_the_runtime(OrderedRunOfAwaitingOwned {
             items: Arc::from(vec![0; ITEMS]),
             lanes: single_lanes(ITEMS),

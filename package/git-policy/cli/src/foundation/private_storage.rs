@@ -95,7 +95,7 @@ use std::time::Duration;
 /// and none was available to measure (an S3
 ///  bucket through `s3fs-fuse`).
 const HELD_NAME_WAIT: Duration =
-    crate::foundation::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
 
 /// What:
 ///  Open options for an exclusive,

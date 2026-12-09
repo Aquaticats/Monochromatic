@@ -17,7 +17,7 @@
 //! expect(overlapped('trash', twoWorktrees)).toBe(true); expect(overlapped('push', twoBranches)).toBe(true);
 //! ```
 
-use crate::foundation::parallel_budget::TheHostOfABatch;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_claim_watch::ClaimWatch;
 use crate::landing::service_round::{
@@ -541,7 +541,7 @@ fn start_the_loop(
         tokio::sync::mpsc::UnboundedReceiver<Wake>,
     ) = tokio::sync::mpsc::unbounded_channel::<Wake>();
     let running: tokio::task::JoinHandle<()> =
-        crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
             let mut receiver = taken;
             work_loop_awaiting(
                 &mut receiver,
@@ -681,13 +681,13 @@ fn trash_name_of_round(
 #[ignore = "a measurement for the record, not a control"]
 #[test]
 fn side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind_it() {
-    crate::testing::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
         module_path!(),
         "side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind_it",
         || {
             // The service's own bounds, which are what its queue drains under (`service/service_main.rs`).
-            crate::foundation::lazy_runtime::cap_workers(crate::service::service_main::SERVICE_WORKER_CAP);
-            crate::foundation::blocking_jobs_within_the_budget::hold_blocking_jobs_to(
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(crate::service::service_main::SERVICE_WORKER_CAP);
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::hold_blocking_jobs_to(
                 crate::service::service_main::SERVICE_WORKER_CAP,
             );
             let staged: Stage = stage("side-by-side-measure");
@@ -720,7 +720,7 @@ fn side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind
                 let began: Instant = Instant::now();
                 let lane_dir: PathBuf = git_dir.clone();
                 let running: tokio::task::JoinHandle<Option<Duration>> =
-                    crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+                    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
                         let handlers: GitHandlers = GitHandlers::new(git_context());
                         return crate::landing::service_work_slow_lane::drain_the_slow_work_awaiting(
                             lane_dir.as_path(),
@@ -780,12 +780,12 @@ fn side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind
 #[ignore = "a measurement for the record, not a control"]
 #[test]
 fn side_by_side_measure_the_push_behind_a_queue_that_is_already_running() {
-    crate::testing::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
         module_path!(),
         "side_by_side_measure_the_push_behind_a_queue_that_is_already_running",
         || {
-            crate::foundation::lazy_runtime::cap_workers(crate::service::service_main::SERVICE_WORKER_CAP);
-            crate::foundation::blocking_jobs_within_the_budget::hold_blocking_jobs_to(
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(crate::service::service_main::SERVICE_WORKER_CAP);
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::hold_blocking_jobs_to(
                 crate::service::service_main::SERVICE_WORKER_CAP,
             );
             let staged: Stage = stage("side-by-side-measure-push");
@@ -1324,7 +1324,7 @@ fn a_push_goes_out_while_a_review_and_a_trash_are_held_claimed() {
         .await;
     };
     let running: tokio::task::JoinHandle<Option<Duration>> =
-        crate::foundation::lazy_runtime::spawn_on_runtime(lane)
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(lane)
             .expect("the runtime starts the lane");
     assert!(
         wait_until(&|| {
@@ -1466,7 +1466,7 @@ fn a_world_holding_two_batches(name: &str) -> World {
 /// ```
 #[test]
 fn the_machine_is_read_where_each_batch_is_sized() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_machine_is_read_where_each_batch_is_sized",
         || {
@@ -1481,7 +1481,7 @@ fn the_machine_is_read_where_each_batch_is_sized() {
             // ```ts
             // const before = machineReadsForAControl();
             // ```
-            let before: usize = crate::foundation::parallel_budget::machine_reads_for_a_control();
+            let before: usize = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::machine_reads_for_a_control();
             let machine_read_world: World = a_world_holding_two_batches("where-the-host-is-read");
             let machine_read: SideBySide = SideBySide::of();
             runtime.block_on(
@@ -1501,7 +1501,7 @@ fn the_machine_is_read_where_each_batch_is_sized() {
             // const takenForTheBatches = machineReadsForAControl() - before;
             // ```
             let taken_for_the_batches: usize =
-                crate::foundation::parallel_budget::machine_reads_for_a_control() - before;
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::machine_reads_for_a_control() - before;
             assert_eq!(
                 taken_for_the_batches, BATCHES_THIS_WORLD_SIZES,
                 "the machine is read once for each batch the look sized"
@@ -1514,7 +1514,7 @@ fn the_machine_is_read_where_each_batch_is_sized() {
             // const beforeStated = machineReadsForAControl();
             // ```
             let before_stated: usize =
-                crate::foundation::parallel_budget::machine_reads_for_a_control();
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::machine_reads_for_a_control();
             let stated_world: World = a_world_holding_two_batches("where-the-stated-host-is-read");
             let stated: SideBySide = SideBySide::of();
             runtime.block_on(
@@ -1534,7 +1534,7 @@ fn the_machine_is_read_where_each_batch_is_sized() {
             // const takenForAStatedHost = machineReadsForAControl() - beforeStated;
             // ```
             let taken_for_a_stated_host: usize =
-                crate::foundation::parallel_budget::machine_reads_for_a_control() - before_stated;
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::machine_reads_for_a_control() - before_stated;
             assert_eq!(
                 taken_for_a_stated_host, 0,
                 "a host a control states is read from nowhere and takes no reading of the machine"

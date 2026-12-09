@@ -451,7 +451,7 @@ fn deciding_the_unordered_paths_reads_the_text_list_once_per_path() {
         .cloned()
         .collect();
     assert_eq!(candidates.len(), width, "every path is a text candidate");
-    let checked: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let checked: u64 = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let text_paths: Vec<Vec<u8>> = subsumed_text_paths(
         &git_context(),
         repo.join(".git").as_path(),
@@ -465,8 +465,8 @@ fn deciding_the_unordered_paths_reads_the_text_list_once_per_path() {
         "the text check subsumed the far-apart edits"
     );
     let reading_the_text: u64 =
-        crate::foundation::collected_elements_looked_at::looked_at() - checked;
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - checked;
+    let before: u64 = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let outcome: SubsumptionBase = subsume_landed_changes(
         &git_context(),
         repo.join(".git").as_path(),
@@ -482,7 +482,7 @@ fn deciding_the_unordered_paths_reads_the_text_list_once_per_path() {
     // The text check the deciding function runs again is measured above; what it adds to this
     //  call is the same, so the difference is the deciding questions alone.
     let decided: u64 =
-        crate::foundation::collected_elements_looked_at::looked_at() - before - reading_the_text;
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before - reading_the_text;
     assert!(
         outcome.subsumed_paths.len() + outcome.kept_landed_paths.len() <= width,
         "every decided path is one of the shared ones"

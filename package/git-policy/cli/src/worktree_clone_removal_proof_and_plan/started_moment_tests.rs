@@ -27,7 +27,7 @@ use super::{
     now_with_offset,
     the_stamp_of,
 };
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::ffi::OsStr;
 
 /// The zone east of UTC with no daylight-saving change this machine keeps,

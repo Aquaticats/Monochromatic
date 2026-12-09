@@ -55,10 +55,10 @@
 //!   clean what is already here.
 
 /// Import the runner that does a blocking job on the pool or in this thread.
-use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Import the process's runtime,
 /// which the synchronous face enters.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Import what the commit service is asked to fill.
 use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
 /// Import the label of an item and the runner that does one job for every item.

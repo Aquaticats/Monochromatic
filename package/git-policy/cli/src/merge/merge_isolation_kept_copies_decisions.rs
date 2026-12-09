@@ -38,7 +38,7 @@
 
 /// The one job of the blocking pool that makes a step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime.
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The proof that no program can write into a file,
 /// which the lock folder gathers.
 use crate::lock::abandoned_lock_proving::ProofNothingCanWrite;

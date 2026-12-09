@@ -22,7 +22,6 @@
 //! await copyPhase(platform, job, interrupt, say);
 //! ```
 
-use crate::foundation::line_sink::LineSink;
 use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
@@ -40,6 +39,7 @@ use crate::worktree::worktree_convert_job::ensure_stage;
 use crate::worktree::worktree_convert_job::hold_index_lock;
 use crate::worktree::worktree_convert_job::release_index_lock;
 use crate::worktree::worktree_convert_journal_text::Phase;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
 use std::path::Path;
 
 /// Whether a sync pass changed anything:

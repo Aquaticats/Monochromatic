@@ -46,6 +46,17 @@ use super::child_test_process::{
     ProgramRunningTheTest,
     passed,
 };
+/// What:
+///  `finished_within_at` runs work of a control on a thread of its own under a deadline the control states.
+/// Why:
+///  The `unshare` probe below would otherwise hold every namespace control of this library when it never answers,
+///  and this is the one bound the library holds for work a control does not wait for with no end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { finishedWithinAt } from './the_bounds_a_controls_wait_gives_up_under';
+/// ```
+use super::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;
 /// `Duration` is a span,
@@ -94,6 +105,10 @@ pub fn in_a_root_namespace(
 ///  The namespace is asked about before a control's own child starts:
 ///  a child started on a host that refuses it is an `unshare` whose refusal reaches a control reading a pipe
 ///  as nothing at all.
+///  A probe the crate's own bound ends before it answers is read as that same refusal,
+///  and never as a panic:
+///  every namespace control of this crate reads this one answer,
+///  so a panic here would fail all of them on a host that would have skipped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,17 +118,57 @@ pub(crate) fn this_host_makes_user_namespaces(
     test: &str,
     switches: &[&str],
 ) -> bool {
-    let probe: std::process::Output = std::process::Command::new(UNSHARE)
-        .args(switches)
-        .arg("/bin/true")
-        .output()
-        .expect("unshare runs");
-    if probe.status.success() {
+    // What: a `Command` names the program and the words it is started with, and a `mut` binding lets the wait below
+    //       take it by value.
+    // Why:  `unshare` is started through the library's own bound so a probe that never answers ends at a deadline.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('unshare');
+    // command.args([...switches, '/bin/true']);
+    // ```
+    let mut command: std::process::Command = std::process::Command::new(UNSHARE);
+    command.args(switches).arg("/bin/true");
+    // What: `finished_within_at(CHILD_TEST_DEADLINE, move || return command.output())` runs the probe on a thread of its
+    //       own under this library's deadline for a child of a test, and answers its ending and both of its streams,
+    //       or nothing when the deadline passed before the host answered.
+    // Why:  a bare `.output()` waits with no end, and a deadline that runs out here is the host refusing a namespace, so
+    //       it takes the refusal's path below instead of failing every namespace control of this library.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const probe = finishedWithinAt(CHILD_TEST_DEADLINE, () => command.output());   // undefined at the deadline
+    // ```
+    let probe: Option<std::io::Result<std::process::Output>> =
+        finished_within_at(CHILD_TEST_DEADLINE, move || return command.output());
+    // What: the host allowed the namespace when the probe ended successfully before its bound.
+    // Why:  `unshare` answers 0 only when `/bin/true` really ran inside the namespace it made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (probe.ok && probe.status.success) return true;
+    // ```
+    if let Some(Ok(answered)) = &probe
+        && answered.status.success()
+    {
         return true;
     }
-    let said: String = String::from_utf8_lossy(probe.stderr.as_slice())
-        .trim()
-        .to_string();
+    // What: what the refusal says: the probe's own standard error, or the crate's sentence naming the bound that ran out.
+    // Why:  the reader of the message has to know whether the host refused or never answered in time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = probe.ok ? probe.stderr.trim() : probe.error.message;
+    // ```
+    let said: String = match &probe {
+        Some(Ok(answered)) => String::from_utf8_lossy(answered.stderr.as_slice())
+            .trim()
+            .to_string(),
+        Some(Err(unanswered)) => unanswered.to_string(),
+        None => format!(
+            "unshare did not answer within {CHILD_TEST_DEADLINE:?}, the deadline this library gives a child of a test, so the probe was given up"
+        ),
+    };
     let acknowledged: bool = super::the_statements_of_the_run::no_user_namespaces_acknowledged();
     assert!(
         acknowledged,

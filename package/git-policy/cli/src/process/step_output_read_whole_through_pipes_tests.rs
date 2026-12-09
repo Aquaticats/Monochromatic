@@ -55,7 +55,7 @@ const READS: usize = 64;
 #[test]
 fn end_of_file_wins_over_a_drain_that_is_ready_at_the_same_poll() {
     let answers: Vec<std::io::Result<Vec<u8>>> =
-        crate::foundation::lazy_runtime::run_on_runtime(async {
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
             let mut answers: Vec<std::io::Result<Vec<u8>>> = Vec::new();
             for _read in 0..READS {
                 let (reader, mut writer) = std::io::pipe().expect("a pipe");

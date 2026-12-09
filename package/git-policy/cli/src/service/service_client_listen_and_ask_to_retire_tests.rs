@@ -309,7 +309,7 @@ fn a_line_leaves_the_bound_the_connection_carries_as_it_was() {
 #[test]
 #[cfg(target_os = "linux")]
 fn a_read_a_signal_interrupts_is_read_again_and_is_not_a_close() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_read_a_signal_interrupts_is_read_again_and_is_not_a_close",
         || {

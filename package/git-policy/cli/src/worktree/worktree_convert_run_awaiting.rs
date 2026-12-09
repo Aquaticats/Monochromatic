@@ -19,10 +19,10 @@
 //! const code = await executeRunAwaiting({ platform, arguments, cwd, interrupt, host }, say);
 //! ```
 
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 use crate::foundation::diagnostic_log::debug;
-use crate::foundation::parallel_budget::HostResources;
-use crate::foundation::parallel_runner_on_the_runtime_awaiting::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime_awaiting::{
     OrderedRunOfAwaitingOwned,
     run_ordered_awaiting_on_the_runtime,
 };

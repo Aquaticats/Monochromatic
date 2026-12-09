@@ -10,7 +10,7 @@
 //!  The list of builds is one for the whole process,
 //!  which every build notes into and every timing record takes,
 //!  so each control that counts the builds of its own command runs its body in a child of its own
-//!  (`crate::testing::process_wide_state_child_test_support`),
+//!  (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),
 //!  as issue 6509 found.
 //!
 //! In TS you'd write (pseudocode):
@@ -70,7 +70,7 @@ const REAL_GIT_BOUND: Duration = FIXTURE_GIT_BOUND;
 /// so one record describes one command.
 #[test]
 fn each_build_is_noted_in_the_order_built_and_taken_once() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "each_build_is_noted_in_the_order_built_and_taken_once",
         || {
@@ -209,7 +209,7 @@ fn explicit_path<'selection>(
 /// and the built index does hold the cached entry.
 #[test]
 fn a_build_from_the_real_index_is_noted_as_keeping_the_stat_data() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_build_from_the_real_index_is_noted_as_keeping_the_stat_data",
         || {
@@ -251,7 +251,7 @@ fn a_build_from_the_real_index_is_noted_as_keeping_the_stat_data() {
 /// which is the whole worktree rather than the entries that moved.
 #[test]
 fn a_build_from_the_tree_alone_is_noted_as_not_keeping_the_stat_data() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_build_from_the_tree_alone_is_noted_as_not_keeping_the_stat_data",
         || {
@@ -296,7 +296,7 @@ fn a_build_from_the_tree_alone_is_noted_as_not_keeping_the_stat_data() {
 /// so the two ways of building a retry index are told apart in the record.
 #[test]
 fn a_retry_from_a_copy_of_the_real_index_is_noted_as_keeping_the_stat_data() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_retry_from_a_copy_of_the_real_index_is_noted_as_keeping_the_stat_data",
         || {
@@ -507,7 +507,7 @@ fn whole_index(base: &str) -> IndexSelection<'_> {
 /// so it is noted as keeping the stat data the real index holds.
 #[test]
 fn an_index_commit_is_noted_as_keeping_the_stat_data_of_the_index_it_copied() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "an_index_commit_is_noted_as_keeping_the_stat_data_of_the_index_it_copied",
         || {
@@ -547,7 +547,7 @@ fn an_index_commit_is_noted_as_keeping_the_stat_data_of_the_index_it_copied() {
 /// so a reader is never told a build kept what never existed.
 #[test]
 fn an_index_commit_in_a_repository_with_no_index_is_noted_as_keeping_none() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "an_index_commit_in_a_repository_with_no_index_is_noted_as_keeping_none",
         || {
@@ -593,7 +593,7 @@ fn an_index_commit_in_a_repository_with_no_index_is_noted_as_keeping_none() {
 /// and the reset drops the mark whose path the base does not hold.
 #[test]
 fn an_intent_to_add_entry_is_noted_as_a_build_that_kept_the_stat_data() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "an_intent_to_add_entry_is_noted_as_a_build_that_kept_the_stat_data",
         || {
@@ -644,7 +644,7 @@ fn an_intent_to_add_entry_is_noted_as_a_build_that_kept_the_stat_data() {
 /// which is the build a moved branch pays several times.
 #[test]
 fn a_retry_from_an_index_that_holds_an_intent_to_add_entry_is_noted_as_keeping_the_stat_data() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_retry_from_an_index_that_holds_an_intent_to_add_entry_is_noted_as_keeping_the_stat_data",
         || {

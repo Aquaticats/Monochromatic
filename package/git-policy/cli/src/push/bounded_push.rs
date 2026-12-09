@@ -43,7 +43,7 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Starts that ride out a short shortage of processes.
 /// The anonymous output file of the push,
 /// made in the per-user scratch directory.

@@ -52,7 +52,7 @@ use crate::testing::a_journal_socket_of_a_control::{
     the_socket_of_the_entry,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet;
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::own_group;
 use crate::worktree_clone_forced_removal::blocker_end::Blocker;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;

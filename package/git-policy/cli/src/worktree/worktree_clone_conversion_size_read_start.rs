@@ -18,7 +18,7 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::foundation::scoped_start::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::{
     refused_thread_sentence,
     spawn_named,
 };

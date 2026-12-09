@@ -1067,7 +1067,7 @@ fn the_awaited_upload_answers_what_the_synchronous_upload_answers() {
 /// issue 6477).
 #[test]
 fn the_awaited_upload_asks_for_a_place_of_the_processs_bound_before_it_reads_the_path() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_awaited_upload_asks_for_a_place_of_the_processs_bound_before_it_reads_the_path",
         || {
@@ -1077,8 +1077,8 @@ fn the_awaited_upload_asks_for_a_place_of_the_processs_bound_before_it_reads_the
             slow_stand_in(bin.as_path(), 0);
             let context: PushGit = push_git_through(bin.as_path(), root.as_path());
             let (given_back, finished) =
-                crate::testing::parallel_test_support::hold_the_only_place();
-            let started = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::hold_the_only_place();
+            let started = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
                 return run_upload_bounded_awaiting(&context, &plan()).await;
             });
             assert!(
@@ -1086,7 +1086,7 @@ fn the_awaited_upload_asks_for_a_place_of_the_processs_bound_before_it_reads_the
                 "the runtime has workers, so the awaiting upload can run on it"
             );
             let asked: bool = finished
-                .recv_timeout(crate::testing::parallel_test_support::PATIENCE)
+                .recv_timeout(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE)
                 .expect("the holder of the place answered");
             assert!(
                 asked,
@@ -1096,7 +1096,7 @@ fn the_awaited_upload_asks_for_a_place_of_the_processs_bound_before_it_reads_the
             let answered = std::thread::scope(|scope| {
                 return scope
                     .spawn(|| {
-                        return crate::foundation::lazy_runtime::run_on_runtime(async move {
+                        return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
                             return match started {
                                 Some(handle) => handle.await.expect("the upload ran"),
                                 None => panic!("the runtime has workers"),

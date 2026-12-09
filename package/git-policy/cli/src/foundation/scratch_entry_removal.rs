@@ -31,7 +31,7 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
 use crate::foundation::diagnostic_log::debug;
 /// The two costs a command pays outside its phases,
 /// one of which is removing a scratch tree.
-use crate::foundation::time_spent_outside_the_phases::note_scratch_removal;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::note_scratch_removal;
 /// A path,
 /// a span of time and a moment.
 use std::path::{
@@ -130,7 +130,7 @@ impl Drop for ThePlaceOfARunningRemoval {
 /// ```
 fn take_a_place() -> Option<ThePlaceOfARunningRemoval> {
     let cap: usize =
-        crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs().max(1);
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs().max(1);
     loop {
         let running: usize = UNFINISHED_REMOVALS.load(Ordering::SeqCst);
         if running >= cap {

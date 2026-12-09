@@ -152,7 +152,7 @@ impl HeldNoteWrite {
     fn wait_until_written(&mut self) {
         let reached: tokio::sync::oneshot::Receiver<()> =
             self.reached.take().expect("the hold was armed");
-        let waited = crate::foundation::lazy_runtime::run_on_runtime(async move {
+        let waited = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
             return tokio::time::timeout(PATIENCE, reached).await;
         });
         assert!(
@@ -304,7 +304,7 @@ fn after_the_gate(
 /// which a watch of the store reads here while the held write has still not returned.
 #[test]
 fn the_commit_whose_note_the_store_has_not_answered_is_answered_within_the_ceiling() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_commit_whose_note_the_store_has_not_answered_is_answered_within_the_ceiling",
         || {
@@ -358,7 +358,7 @@ fn the_commit_whose_note_the_store_has_not_answered_is_answered_within_the_ceili
 /// which a watch of the store reads once that answer's wake has been taken.
 #[test]
 fn the_commit_behind_a_note_the_store_has_not_answered_is_not_queued_behind_it() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_commit_behind_a_note_the_store_has_not_answered_is_not_queued_behind_it",
         || {
@@ -438,7 +438,7 @@ fn the_commit_behind_a_note_the_store_has_not_answered_is_not_queued_behind_it()
 /// so the bound costs a commit nothing where storage answers.
 #[test]
 fn a_commit_whose_note_the_store_answers_does_not_wait_for_that_ceiling() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_commit_whose_note_the_store_answers_does_not_wait_for_that_ceiling",
         || {

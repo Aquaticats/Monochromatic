@@ -53,7 +53,7 @@ fn with_section(
     home: Option<&Path>,
     section: &dyn Fn(&crate::health::doctor::CheckoutViewpoint<'_>) -> String,
 ) -> (i32, String, String) {
-    let finished: Finished = crate::foundation::lazy_runtime::run_on_runtime(
+    let finished: Finished = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         doctor_action_with_section(context, cwd, home, section),
     )
     .expect("the runtime");

@@ -34,7 +34,7 @@ use super::*;
 /// so a reader sees the work in the order the preparation did it.
 #[test]
 fn runs_under_one_name_are_added_to_one_entry_in_the_order_first_noted() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "runs_under_one_name_are_added_to_one_entry_in_the_order_first_noted",
         || {
@@ -79,7 +79,7 @@ fn runs_under_one_name_are_added_to_one_entry_in_the_order_first_noted() {
 /// so a reader never tells "it did not run" from "it was fast".
 #[test]
 fn a_step_of_no_measurable_time_is_stated_as_one_call() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_step_of_no_measurable_time_is_stated_as_one_call",
         || {
@@ -105,7 +105,7 @@ fn a_step_of_no_measurable_time_is_stated_as_one_call() {
 /// so a record never grows with the work.
 #[test]
 fn names_after_the_bound_are_counted_and_not_kept() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "names_after_the_bound_are_counted_and_not_kept",
         || {
