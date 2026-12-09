@@ -61,7 +61,19 @@
 //!   the boot-id test before the handle,
 //!   the `ESTALE` pair and the identity compare.
 //! - `staging_claim.rs`:
-//!   the staging claim one repository keeps.
+//!   the staging claim one repository keeps:
+//!   its folder,
+//!   its version,
+//!   its kind,
+//!   the longest claim the route reads,
+//!   the claim's own fields,
+//!   its text and its path,
+//!   with the refusals it is kept and reported by.
+//! - `staging_claim_text.rs`:
+//!   one claim's text read field by field,
+//!   with each field refused by its own name.
+//! - `staging_claim_file.rs`:
+//!   the claim file written atomically and read back within its bound.
 //! - `unmount_checks.rs`:
 //!   the identity comparisons before any move.
 //! - `reattach.rs`:
@@ -212,8 +224,15 @@ pub mod staged_unmount_recovery_outcome;
 #[cfg(target_os = "linux")]
 pub mod staged_unmount_recovery_reads;
 
-/// The staging claim one repository keeps.
+/// The staging claim one repository keeps,
+/// its own facts and the refusals it is judged by.
 pub mod staging_claim;
+
+/// One claim's text read field by field.
+pub mod staging_claim_text;
+
+/// The claim file written atomically and read back within its bound.
+pub mod staging_claim_file;
 
 /// The wrapper's rmdir-only cleanup and the folder's creation.
 pub mod staging_cleanup;
