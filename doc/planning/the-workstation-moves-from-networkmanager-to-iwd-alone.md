@@ -1,5 +1,42 @@
 # The workstation moves from NetworkManager to iwd alone: the rehearsal, the switch, and the way back
 
+Status at 2026-12-09T07:06:15-05:00:
+incomplete and non-final;
+the first boot on `iwd` alone succeeded and held,
+while the per-network `main.conf` swap (one boot later),
+AppArmor `iwd` profile enforcement,
+and the second moment (removing NetworkManager's packages after a week) remain open
+until the owner runs or approves them.
+First-boot read-backs at 2026-12-09T07:05:37-05:00 through 07:06:15-05:00:
+`iwd.service` is `active (running)` since 07:04:36 (`enabled`),
+`NetworkManager.service` is `inactive` (`masked`),
+`wpa_supplicant.service` is `inactive`,
+`systemd-resolved.service` is `active`,
+`ivpn-service.service` is `active`,
+`iwd-wait-online.service` exited 0 at 07:04:36 (`network-online.target` active at 07:04:36),
+and `iwd-alone-way-back.service` exited 0 at 07:04:54 with no `/var/lib/iwd-alone/reverted` file.
+`/var/lib/iwd-alone/boots-judged` holds `1`,
+and `/var/lib/iwd-alone/first-boot` recorded
+`2026-12-09T07:04:54-05:00`,
+`device wlan0`,
+`ipv4-default-route-after-s 36`,
+`ipv4-default-route present`,
+`ipv6-default-route none` (at the 36 s mark),
+`iwd enabled`,
+`networkmanager masked`.
+By 07:05:37 (44 s `ConnectedTime`),
+`iwctl station wlan0 show` reported `State connected` on `WPA3-Personal` (`802.11ax`,
+channel 100) with both IPv4 (default route `proto dhcp metric 303`)
+and IPv6 (default route `proto ra metric 303`) addresses and routes up,
+and `resolvectl status wlan0` listed both IPv4 and IPv6 DNS servers with domain `lan` and `Default Route: yes`.
+Across `/var/log/audit/audit.log.1` (06:55:59 to 07:04:42,
+containing `SERVICE_START` for `iwd` and `iwd-wait-online` at 07:04:36)
+and `/var/log/audit/audit.log` (07:04:42 onward),
+`iwd` (confined under profile `iwd` in complain mode) logged 0 `apparmor="ALLOWED"` and 0 `apparmor="DENIED"` events.
+The unit journal lines for `iwd.service`,
+`iwd-wait-online.service`,
+and `iwd-alone-way-back.service` had already rotated out of the 4G journal by 07:05:37.
+
 Status at 2026-12-09T07:02:31-05:00:
 incomplete and non-final;
 the switch (list 1) is staged on this workstation for the next boot,
