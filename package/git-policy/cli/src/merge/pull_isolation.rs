@@ -27,6 +27,14 @@
 //! return nativePull();
 //! ```
 
+/// Running real Git as a child that owns the terminal,
+/// for the fetch.
+use crate::foundation::a_finished_command::ForwardedRun;
+/// The forward being run and how it ended.
+use crate::foundation::a_finished_command::{
+    CoordinatedForward,
+    CoordinatedRun,
+};
 /// The inherited environment,
 /// which decides whether the reflog message is already set.
 /// Where the landing a run serves writes the step it is inside.
@@ -40,11 +48,6 @@ use crate::landing::service_index_wait::wait_for_service_hold_here;
 /// The wait for any program's hold on the index lock,
 /// and for the commit service's own hold.
 use crate::lock::index_holder_wait::wait_for_index_release_here;
-/// The forward being run and how it ended.
-use crate::lock::index_writer_forward_run_types::{
-    CoordinatedForward,
-    CoordinatedRun,
-};
 /// The heads `FETCH_HEAD` lists for merging.
 use crate::merge::merge_isolation_message::fetch_head_merge_heads;
 /// Whether the pull is stated to merge,
@@ -77,9 +80,6 @@ use crate::transaction::transaction_git_request_and_reply_types::{
 /// The repository shape of the invocation.
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree_copying::worktree_copy_forward::run_wrapper_own_git;
-/// Running real Git as a child that owns the terminal,
-/// for the fetch.
-use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// Standard error for the pull's own warning.
