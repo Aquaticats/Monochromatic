@@ -16,12 +16,12 @@
 //! ```
 
 use crate::invocation::forwarding::{
-    ChildOutcome,
     ChildStarted,
     run_real_git_naming,
     run_real_git_until,
 };
 use crate::invocation::hooks_off::StartOwner;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use crate::worktree::checkout_workers::{
     insert_parallel_checkout,
     is_fallback_checkout,

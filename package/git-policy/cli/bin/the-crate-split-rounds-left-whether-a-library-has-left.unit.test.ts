@@ -646,7 +646,7 @@ const UNREADABLE_LISTS: readonly {
 ];
 
 await describe({
-  name: '',
+  name: 'the planted controls of rounds 10 and 11, whether a library has left',
   children: [
     //region A library whose files have left the program crate
 

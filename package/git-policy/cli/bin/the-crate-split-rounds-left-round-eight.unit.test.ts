@@ -514,7 +514,7 @@ async function plantFile({
 //endregion One fixture per case
 
 await describe({
-  name: '',
+  name: 'round 8 of the crate split, on a fixture tree',
   concurrency: 1,
   children: [
     //region The plan's end state

@@ -21,7 +21,7 @@ use super::{
     CloneRetentionFacts,
     check_clone_retention,
 };
-use crate::health::doctor_zfs_route::CheckOutcome;
+use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::PropertyValue;
 
