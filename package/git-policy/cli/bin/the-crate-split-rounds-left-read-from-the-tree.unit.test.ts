@@ -32,7 +32,6 @@
  */
 import {
   cp,
-  lstat,
   mkdir,
   mkdtempDisposable,
   readFile,
@@ -54,7 +53,7 @@ import {
 import { lineOf, } from './the-crate-split-rounds-left-read-from-the-tree.ts';
 import { roundNine, } from './the-crate-split-rounds-left-file-readings.ts';
 import { entryLines, } from './the-crate-split-rounds-left-lines.ts';
-import { exists, } from './the-crate-split-rounds-left-sources.ts';
+import { standingAt, } from './native-folder-rule-tree.ts';
 import {
   readEveryRound,
   type RoundReading,
@@ -2399,24 +2398,6 @@ const THE_FOUR_DEAD_ALLOW_LIST_LINES = [
 ] as const;
 
 /**
- Whether one path of the tree stands as a symbolic link, which is how Git keeps an entry of a `uses` folder.
-
- @param path - the path to look at
-
- @returns true when a link stands there, and false when the file system answers that nothing does
-
- @example
- ```ts
- const stands = await linkStandsAt({ path: join(REPOSITORY_ROOT, 'package/git-policy/cli/src/lock/uses/foundation') });
- ```
- */
-async function linkStandsAt({ path, }: { readonly path: string },): Promise<boolean> {
-  if (!await exists({ path, },))
-    return false;
-  return (await lstat(path,)).isSymbolicLink();
-}
-
-/**
  How many findings round 9's line says the folder rule's allow list still tolerates.
 
  @param reason - round 9's own sentence
@@ -3035,12 +3016,17 @@ await describe({
       timeout: CASE_TIMEOUT_MS,
       async fn() {
         /**
-         The links of those four paths that still stand, which is the fault this case is about.
+         What stands at those four paths, which is the fault this case is about: each of them is absent once the round
+         that deletes the link has run.
          */
         const stillStanding: string[] = [];
         for (const link of THE_FOUR_DEAD_LINKS) {
-          if (await linkStandsAt({ path: join(REPOSITORY_ROOT, link,), },))
-            stillStanding.push(link,);
+          /**
+           What the file system holds at that path, read without following a link.
+           */
+          const found = await standingAt(join(REPOSITORY_ROOT, link,),);
+          if (found.kind !== 'absent')
+            stillStanding.push(`${link} stands as ${found.kind}`,);
         }
         expect(stillStanding.join('\n',),).toBe('',);
         /**
