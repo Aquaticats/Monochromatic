@@ -35,8 +35,42 @@
 //! const tracer = path.split(':').map((folder) => join(folder, 'strace')).find(isFile); // absent: the run's acknowledgement decides
 //! ```
 
+/// What:
+///  `finished_within_at` runs work of a control on a thread of its own under a deadline the control states,
+///  and `FIXTURE_GIT_BOUND` is the span this library gives one command a control builds.
+/// Why:
+///  A `strace` that never answers would otherwise hold the whole run,
+///  and both names stand in this library,
+///  so a file the placement data gives to it names no part of the program whose tests use it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { finishedWithinAt } from './the_bounds_a_controls_wait_gives_up_under';
+/// // import { FIXTURE_GIT_BOUND } from './the_ceiling_a_control_gives_a_child_or_a_command';
+/// ```
+use super::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
+use super::the_ceiling_a_control_gives_a_child_or_a_command::FIXTURE_GIT_BOUND;
 use std::path::PathBuf;
 use std::process::Command;
+/// `Duration` is a span of time,
+/// which is the type of the bound below.
+use std::time::Duration;
+
+/// What:
+///  How long the tracer this file is looking for may take to answer `--version` before it counts as no tracer.
+/// Why:
+///  A `--version` answers in milliseconds,
+///  and a `strace` that never answers would hold the whole run;
+///  the value is the span this library gives one command a control builds (`FIXTURE_GIT_BOUND`),
+///  which its own file sizes on the longest disk stall a trivial command showed on this host,
+///  4.74 s,
+///  so a host that wakes a start slowly still sees its tracer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const THE_TRACER_ANSWERS_WITHIN = FIXTURE_GIT_BOUND;
+/// ```
+const THE_TRACER_ANSWERS_WITHIN: Duration = FIXTURE_GIT_BOUND;
 
 /// The environment variable that acknowledges "this run has no `strace`".
 /// The absolute path of `strace` on the test process's own `PATH`,
@@ -73,7 +107,34 @@ pub fn strace_program() -> Option<PathBuf> {
 /// ```
 fn runnable_strace() -> Option<PathBuf> {
     return strace_program().filter(|program| {
-        return Command::new(program).arg("--version").output().is_ok();
+        // What: a `Command` names the program and the words it is started with, and a `mut` binding lets the bound below
+        //       fill its streams in before it runs.
+        // Why:  the tracer's own answer is what is asked for, so it is started through the crate's own wait.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command(program);
+        // command.arg('--version');
+        // ```
+        let mut command: Command = Command::new(program);
+        command.arg("--version");
+        // What: `finished_within_at(THE_TRACER_ANSWERS_WITHIN, move || return command.output())` runs the tracer on its
+        //       own thread under this library's span for one command a control builds, and answers what it said, or
+        //       nothing when the span ran out before it answered.
+        // Why:  a tracer that answers `--version` is the one a control may run under, and both a tracer that does not
+        //       answer within the span and one whose start failed are no tracer: the first ends as the absent case and
+        //       never holds the run, and the second keeps the answer the plain `.output().is_ok()` gave before this
+        //       library's bound was put around it, where a start that failed was no tracer either.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ran = finishedWithinAt(THE_TRACER_ANSWERS_WITHIN, () => command.output());
+        // return ran !== undefined && ran.ok !== undefined;
+        // ```
+        return matches!(
+            finished_within_at(THE_TRACER_ANSWERS_WITHIN, move || return command.output()),
+            Some(Ok(_))
+        );
     });
 }
 
@@ -126,7 +187,7 @@ pub fn strace_available_or_acknowledged(control: &str) -> bool {
 ///   A control cannot change this process's environment beside the other controls of its binary,
 /// so the arms that prove
 ///  this rule run it with the absence and the statement a host without the tracer has
-/// (`testing/strace_the_controls_run_under_tests.rs`).
+/// (`strace_the_controls_run_under_tests.rs` in this folder).
 /// The environment itself is proved where a child process can set it.
 ///
 /// In TS you'd write (pseudocode):

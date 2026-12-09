@@ -23,7 +23,8 @@
  Every refusal is printed with the file or the line it names, and the command exits 1: a file no row and no rule places,
  a target path that already holds a file, two source files that would end at one target name, a line of an index the
  splitting module cannot split, a target folder no record gives a sentence for, an allow-list line the move would add
- without a proof, and a check command that failed, which stops the move before the commit.
+ without a proof, an allow-list line that names a folder the move carries away in a shape the tool does not rewrite, and a
+ check command that failed, which stops the move before the commit.
 
  The two `mise` tasks that start it are `native:move:source-folder` for one folder and
  `native:move:every-source-folder` for every folder the data places, in the plan's "Move order"
