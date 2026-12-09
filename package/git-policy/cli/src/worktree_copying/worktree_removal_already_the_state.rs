@@ -19,18 +19,16 @@
 //! const served = theRemovalIsAlreadyTheState(facts); // undefined: Git runs as it did
 //! ```
 
+/// How one forwarded run ended,
+/// and the two directories a repository's removals read.
+use crate::foundation::a_finished_command::ForwardedRun;
 /// The facts a forwarded invocation carries,
 /// whose remove plan says that this command is a `git worktree remove` the wrapper serves.
 use crate::worktree::worktree_command_facts::{
     CopyFacts,
     RemovePlan,
 };
-/// How one forwarded run ended,
-/// and the two directories a repository's removals read.
-use crate::worktree_copying::worktree_copy_forward_outcome::{
-    ForwardedRun,
-    common_directory,
-};
+use crate::worktree_copying::worktree_copy_forward_outcome::common_directory;
 /// What a served invocation answered,
 /// and whether the caller still owes a look at the name a removal freed.
 use crate::worktree_copying::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer;

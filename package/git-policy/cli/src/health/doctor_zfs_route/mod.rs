@@ -209,6 +209,9 @@
 //!   the covered entry,
 //!   the backup coverage and Sanoid's coverage,
 //!   in the order the report prints them.
+//! - `route_checks_the_clones.rs`:
+//!   one group of lines per managed clone,
+//!   in the order a person reads one clone's removal state.
 //! - `route_checks.rs`:
 //!   one list of every check's answer for the report `doctor` prints.
 //! - `clone_facts_reads.rs`:
@@ -394,6 +397,10 @@ pub mod later_checks_report_lines;
 
 /// Every check's answer in one list.
 pub mod route_checks;
+
+/// One group of lines per managed clone,
+/// in the order a person reads one clone's removal state.
+pub mod route_checks_the_clones;
 
 /// Every read one managed clone's lines take,
 /// as one seam a control scripts.
