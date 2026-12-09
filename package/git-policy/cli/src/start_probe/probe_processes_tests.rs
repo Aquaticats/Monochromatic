@@ -34,7 +34,7 @@ use super::{
     set_process_group,
     wait_blocking,
 };
-use crate::testing::test_process_owner::own_group_of_number;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::own_group_of_number;
 
 /// What:
 ///  `const ENDED_BY_ITSELF: i32 = 0` is the status the child of this file ends with,

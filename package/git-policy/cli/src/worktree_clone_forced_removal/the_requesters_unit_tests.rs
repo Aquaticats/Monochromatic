@@ -334,7 +334,7 @@ fn the_read_answers_for_this_processs_own_line() {
 fn a_file_past_the_bound_a_text_with_no_unified_line_and_a_kernels_own_line_answer_each_their_own_way()
  {
     let owner: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("the-command-own-group-read");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("the-command-own-group-read");
     // What: one file larger than the bound, filled after the unified line so only the size decides.
     // Why:  the reader refuses any file past its limit before it parses a line of it.
     //

@@ -15,7 +15,7 @@
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::REAL_GIT;
-use crate::testing::test_support::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 /// The Git context the production runners take.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Borrowed and owned paths.

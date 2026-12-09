@@ -19,7 +19,7 @@
 //!  and never again `SIG_IGN`.
 //!  The process-wide starter is `testing/process_wide_state_child_test_support.rs`,
 //!  and a control that ends by a signal for its own assertion runs its body in a child through
-//!  `testing/child_test_process.rs`.
+//!  `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/child_test_process.rs`.
 //!  The scan that splits a source into its controls is
 //!  `source_guard/process_wide_fact_readers_tests.rs`,
 //!  which this ban shares with the other bans of its shape.
@@ -42,7 +42,7 @@ use super::process_wide_fact_readers_tests::{
 ///  `SIGPIPE_DEFAULT_NAMES` is each call that leaves `SIGPIPE` at its default in the calling process,
 ///  with why that name is the signal's.
 ///  Its siblings a reader might expect are the calls that only read the action
-///  (`testing/signal_disposition_of_the_process.rs`),
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/signal_disposition_of_the_process.rs`),
 ///  which a control may call anywhere because a read leaves the process as it found it.
 /// Why:
 ///  A control that names one of these asks a question about the whole process,

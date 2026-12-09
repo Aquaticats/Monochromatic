@@ -32,8 +32,8 @@ use crate::merge::merge_isolation_take_aside_names::ASIDE_PREFIX;
 /// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
 /// ```
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
@@ -157,7 +157,7 @@ fn a_file_a_process_holds_open_is_kept_when_a_carry_replaces_it() {
         .stdin(std::process::Stdio::from(held_open));
     // The holder dies with this test thread, so a control that fails leaves no program behind holding the file.
     let mut holding: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut holder)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut holder)
             .expect("a program holding the file open");
     drop(holder);
     let mut held: Vec<PathBuf> = Vec::new();
@@ -260,7 +260,7 @@ fn a_file_a_process_holds_open_is_kept_when_a_carry_deletes_it() {
         .stdin(std::process::Stdio::from(held_open));
     // The holder dies with this test thread, so a control that fails leaves no program behind holding the file.
     let mut holding: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut holder)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut holder)
             .expect("a program holding the file open");
     drop(holder);
     let mut held: Vec<PathBuf> = Vec::new();
