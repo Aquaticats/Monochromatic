@@ -656,13 +656,13 @@
 //! - `worktree_trash_remove.rs`:
 //!   removal of a directory tree beneath a held parent handle,
 //!   never following a link.
+//! - `worktree_removal_a_folder_a_failed_removal_left.rs`:
+//!   the folder a removal recorded in `failed` left standing while no registration serves it,
+//!   and the one sentence the next command of the repository says about it.
 //! - `worktree_removal_the_folder_a_removal_left.rs`:
 //!   the last look a removal takes at the name it removed,
 //!   the folder a writer of this program puts back there,
 //!   and the words for a folder that stays.
-//! - `worktree_removal_a_folder_a_failed_removal_left.rs`:
-//!   the folder a removal recorded in `failed` left standing while no registration serves it,
-//!   and the one sentence the next command of the repository says about it.
 //! - `worktree_remove_around.rs`:
 //!   the half of a removal that goes around a volume it did not make:
 //!   the record a killed pass leaves,

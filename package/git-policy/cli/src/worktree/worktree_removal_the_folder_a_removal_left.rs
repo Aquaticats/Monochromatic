@@ -61,8 +61,17 @@ use crate::worktree::worktree_remove_reports::{
     AWriterOfOurs,
     WhyItStayed,
     a_folder_that_came_back_report,
-    a_folders_first_names,
 };
+// What:     `use crate::worktree::worktree_removal_a_folder_a_failed_removal_left::a_folders_first_names;`
+//           imports the one listing of a folder's top this crate cuts to one line.
+// Why:      The sentence about a folder a writer put back and the sentence about a folder a failed
+//           removal left read one folder the same way, so they share the one listing.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { aFoldersFirstNames } from './worktree_removal_a_folder_a_failed_removal_left';
+// ```
+use crate::worktree::worktree_removal_a_folder_a_failed_removal_left::a_folders_first_names;
 // What:     `use crate::worktree::worktree_trash_remove::{Removal, remove_tree_beneath};` imports the walk that
 //           removes one directory tree below a held parent, and its two answers.
 // Why:      The folder that came back is removed with the walk the wrapper already trusts: it follows

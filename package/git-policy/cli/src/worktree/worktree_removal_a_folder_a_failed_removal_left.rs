@@ -5,26 +5,27 @@
 //!  A landed sweep hands a worktree's removal to the commit service
 //!  (`worktree_remove_hand_over_queue_and_wake.rs`),
 //!  and the service proves the worktree again before it destroys anything.
-//!  One of those readings can fail after the worktree's own `.git` file and its
-//!  registration are gone while the folder stays:
-//!  on 2026-12-08T17:03:16-05:00 the service kept
-//!  `.claude/worktrees/pi-git-policy-cli-mains-tip-builds-...`
-//!  because the worktree's pointer did not exist, and its record settled `failed`.
+//!  One of those readings can fail after the worktree's own `.git` file is gone
+//!  while the folder stays:
+//!  the service kept one such folder on 2026-12-08T17:03:16-05:00,
+//!  because the worktree's pointer did not exist,
+//!  and its record settled `failed`.
 //!  A record in `failed` is read by `requeue_removals_an_earlier_release_refused`,
-//!  which asks the repository to register the worktree again and passes over one
-//!  it does not:
-//!  a folder whose registration went is then read by no command at all,
-//!  and the copies of this repository's ignored state that stand in it
-//!  hold their space for good and are never named.
-//!  The project's rule for a removal is that it finishes or says once, by name,
-//!  what it kept and why,
-//!  and this is the step that says it for that state.
+//!  which asks the repository to register the worktree again,
+//!  and it passes over one whose registration is gone.
+//!  A folder whose registration went is then read by no command at all,
+//!  so the copies of this repository's ignored state hold their space for good.
+//!  A removal finishes or says once,
+//!  by name,
+//!  what it kept and why.
+//!  This is the step that says it for that state.
 //!  Nothing here deletes anything:
-//!  the proof that the folder is still the worktree the record was written for
-//!  lived beside the registration and inside the worktree's own Git directory,
-//!  and both are gone with the registration,
-//!  so a command that deleted the folder would be discarding what nothing proves
-//!  it wrote (`SPEC.md`,
+//!  the proof that the folder is the worktree's lived beside the registration,
+//!  and inside the worktree's own Git directory,
+//!  and both are gone with the registration.
+//!  A command that deleted the folder would be discarding something,
+//!  and nothing here proves it wrote what stands there
+//!  (`SPEC.md`,
 //!  "A removal reports success only for a folder that is gone";
 //!  the same file's "Every other folder stays" for the look a removal takes).
 //!  The sentence is said once because the record goes with it:
@@ -68,23 +69,164 @@ use crate::worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_
 // import { registeredWorktree } from './worktree_remove_registry';
 // ```
 use crate::worktree::worktree_remove_registry::registered_worktree;
-// What:     `use crate::worktree::worktree_remove_reports::{...};` imports the names a
-//           folder holds at its top and the sentence a person reads.
-// Why:      The words of every report of this subject stand in one file, so two
-//           steps cannot describe one state in two ways.
+// What:     `use crate::worktree::worktree_remove_reports::NAMED_NAMES;` imports how many names of a
+//           folder one line prints before it says that the list goes on.
+// Why:      The sentence below cuts a folder's top to one line, and that bound is the
+//           one every line about a folder in this crate uses.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { aFoldersFirstNames, aRemovalThatDidNotFinishLeftAFolderReport } from './worktree_remove_reports';
+// import { NAMED_NAMES } from './worktree_remove_reports';
 // ```
-use crate::worktree::worktree_remove_reports::{
-    a_folders_first_names,
-    a_removal_that_did_not_finish_left_a_folder_report,
-};
+use crate::worktree::worktree_remove_reports::NAMED_NAMES;
 use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  The one sentence a command says about a folder a removal that did not finish left standing
+///  while no registration of this repository serves it.
+/// Why:
+///  The record of that removal is the only thing left that names the folder,
+///  and the person has to read three things from it:
+///  which folder stands there,
+///  what stands in it,
+///  and what takes it.
+///  `git worktree remove` cannot take a directory this repository does not register,
+///  so a line that named it would send a person to a command that refuses.
+///  The reason the removal stopped is the repository's own words for why it no longer serves the path,
+///  so a person reads the file that is missing rather than this program's guess at it,
+///  and the sentence says in plain words that nothing in the folder was deleted,
+///  because nothing here proves the folder is still the worktree's.
+///  The names at the top are what tells a copy of this repository's ignored state from something a person wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aRemovalThatDidNotFinishLeftAFolderReport(commonDir: Path, target: Path, reason: string, names: string[], more: boolean): string;
+/// ```
+fn a_removal_that_did_not_finish_left_a_folder_report(
+    common_dir: &Path,
+    target: &Path,
+    reason: &str,
+    names: &[String],
+    more: bool,
+) -> String {
+    // What:     the folder's path as one word a shell reads back unchanged,
+    //           quoting whatever it holds that the shell would otherwise split.
+    // Why:      the sentence hands a person a command to paste, and a path with a space in it
+    //           would run as two words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const operandTarget = shellQuote(pathBytes(target));
+    // ```
+    let operand_target: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+        target.as_os_str().as_encoded_bytes(),
+    );
+    // What:     the names standing at the top of the folder, or the one line that says it could not be listed.
+    // Why:      a copy of an ignored `node_modules` is told from something else by those names,
+    //           and a folder this process may not read still has to be named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holds = names.length === 0 ? 'and nothing of it can be listed' : `holding ${names.join(', ')}${more ? ' and more' : ''}`;
+    // ```
+    let holds: String = match names.is_empty() {
+        true => String::from("and nothing of it can be listed"),
+        false => format!(
+            "holding {}{}",
+            names.join(", "),
+            if more { " and more" } else { "" }
+        ),
+    };
+    // What:     the sentence itself, one line, with the folder, what it holds, the
+    //           repository's own reason and the command that takes it.
+    // Why:      a person acts on one line and not on a paragraph, and the line has to
+    //           hold everything they need to decide.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `monochromatic-git-policy-cli: a removal of the worktree ${target} ... did not finish, and the folder stands at that path, ${holds}. ...: ${reason}. ... rm --recursive ${operandTarget} ...`;
+    // ```
+    return format!(
+        "monochromatic-git-policy-cli: a removal of the worktree {target} that a merge handed over did not finish, and \
+         the folder stands at that path, {holds}. This repository does not serve a worktree there any more, so nothing \
+         proves the folder is still the one that removal was written for, and nothing in it was deleted: {reason}. \
+         The registration that named it is gone from {worktrees}, and `git worktree remove` cannot take a folder this \
+         repository does not register, so once you are sure it holds nothing of yours, `rm --recursive {operand_target}` \
+         takes it, and the `git worktree add` you want then finds the path free.",
+        target = target.display(),
+        holds = holds,
+        reason = reason.trim_end_matches('.'),
+        worktrees = common_dir.join("worktrees").display(),
+        operand_target = operand_target
+    );
+}
+
+/// What:
+///  The names of what a folder holds at its top,
+///  at most as many as the words name.
+/// Why:
+///  A person reading a line about a folder needs to know what wrote there rather than that something did,
+///  and the first names are what tells a copy of an ignored `node_modules` from something else.
+///  The listing reads the top only,
+///  follows no link,
+///  and counts nothing.
+///  It stands beside the sentence about a folder a removal left
+///  because two reports cut a folder's top to one line,
+///  one for a folder a writer of this program put back where a removal freed the name,
+///  which is `worktree_removal_the_folder_a_removal_left.rs`,
+///  and one for the folder this step is about,
+///  and a folder has one top however many sentences are made about it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aFoldersFirstNames(folder: string): { names: string[]; more: boolean };
+/// ```
+pub(crate) fn a_folders_first_names(folder: &Path) -> (Vec<String>, bool) {
+    // What:     the names kept, which the words print in one list.
+    // Why:      a folder of thousands of entries is one line, so the count of names is the bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names: string[] = [];
+    // ```
+    let mut names: Vec<String> = Vec::new();
+    // What:     the listing of the folder, which a folder this process may not read answers as none.
+    // Why:      the words are worth less than the removal, so an unreadable listing is no failure here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listing = fs.readdirSync(folder, { withFileTypes: true }); // throws -> []
+    // ```
+    let listing = match std::fs::read_dir(folder) {
+        Ok(listing) => listing,
+        Err(_unreadable) => return (names, false),
+    };
+    // What:     the count of names the words name before they say that the list goes on.
+    // Why:      one line stays one line, whatever a writer left behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = NAMED_NAMES;
+    // ```
+    let named: usize = NAMED_NAMES;
+    for entry in listing.flatten() {
+        if names.len() == named {
+            return (names, true);
+        }
+        names.push(entry.file_name().to_string_lossy().into_owned());
+    }
+    // What:     the names, and that the list is whole.
+    // Why:      a reader that printed no "and more" is reading every name the folder holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { names, more: false };
+    // ```
+    return (names, false);
+}
 
 /// What:
 ///  One sentence for every record of a handed-over removal whose folder still stands

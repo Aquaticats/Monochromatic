@@ -19,10 +19,10 @@ use crate::worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_
 ///  and one tracked file.
 /// Why:
 ///  The state the folder is in decides what a person does with it,
-///  and these are the names the real folder held on 2026-12-08
-///  (`.cache`, `.claude`, `.idea`, `.slopo.local.dir`, `SECURITY.md`, and the two
-///  `*.local.md` files),
-///  so a control reads the same shape.
+///  and a control reads the same shape:
+///  the names the real folder held on 2026-12-08,
+///  which are `.cache`, `.claude`, `.idea`, `.slopo.local.dir`, `SECURITY.md`,
+///  and the two `*.local.md` files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
