@@ -61,6 +61,7 @@ const REFUSED_COMMANDS: readonly CommandFixture[] = [
   { label: 'a start behind an assignment', command: 'X=1 vim notes.txt', },
   { label: 'a start behind env', command: 'env vim notes.txt', },
   { label: 'a start behind command', command: 'command vim notes.txt', },
+  { label: 'a start behind command on the default search path', command: 'command -p vim notes.txt', },
   { label: 'a start by absolute path', command: '/usr/bin/vim notes.txt', },
   { label: 'a start inside command substitution', command: 'echo $(vim notes.txt)', },
   { label: 'a start at the end of a pipeline', command: 'cat notes.txt | vim', },
@@ -94,6 +95,23 @@ const ALLOWED_COMMANDS: readonly CommandFixture[] = [
   { label: 'a scripted change a command makes', command: "sed --in-place='' 's/one/two/g' notes.txt", },
   { label: 'a commit message taken from a file', command: 'git commit --file message.txt', },
   { label: 'a shell that only prints an editor word', command: "printf bash -c vim", },
+  //region A lookup with `command` asks where a name is found and runs nothing
+  { label: 'a lookup with command -v', command: 'command -v vi', },
+  { label: 'a verbose lookup with command -V', command: 'command -V view', },
+  { label: 'a lookup with command -pv', command: 'command -pv vi', },
+  { label: 'a lookup of vim', command: 'command -v vim', },
+  { label: 'a lookup whose answer decides the next command', command: 'command -v nvim >/dev/null 2>&1 && echo have', },
+  { label: 'a lookup in an if condition', command: 'if command -v vim >/dev/null; then echo yes; fi', },
+  { label: 'a lookup inside a test', command: '[ -x "$(command -v vim)" ] && echo yes', },
+  { label: 'a lookup inside a shell -c string', command: "sh -c 'command -v vim'", },
+  //endregion A lookup with `command` asks where a name is found and runs nothing
+
+  //region A relative path is a project's own program, not the system's editor
+  { label: 'a project program named view, run by relative path', command: './view notes.txt', },
+  { label: 'a project program named edit, run from a folder', command: 'bin/edit notes.txt', },
+  { label: 'a project program named vi, run from a folder', command: 'tools/vi notes.txt', },
+  { label: 'a project program named vim, run one folder up', command: '../vim notes.txt', },
+  //endregion A relative path is a project's own program, not the system's editor
 ];
 
 /**
