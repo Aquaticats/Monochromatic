@@ -2415,6 +2415,50 @@ under the section named.
   A merge owner met it for one function of the service's start.
   It makes one item wider than it needs and loses nothing.
   It is stated here and gets no round of its own.
+- Recorded at 2026-12-08T22:49:44-05:00:
+  the mover's mends merged as `3e4c77f79d` at 22:33.
+  Its merge owner made a real sweep of its own on a clone of the merged tree.
+  It moved 66 folders and placed 4430 files with no refusal.
+  The moved tree does not compile yet,
+  and the round that builds it has the four modules that break it.
+  The round that moves single files after a row changes runs again on `main`,
+  to show its command on a fully moved tree.
+- The session holds every merge of Rust since 22:49,
+  until the lift of the test folders has merged.
+  The lift's tip holds the tip of `main` with a clean dry merge.
+  It was brought up to `main` six times,
+  and each time it ran its checks again on a very large change.
+  A round that waits behind it pays one short run after it.
+  That is the smaller price,
+  and the lift is what four of the eight rounds not done wait for.
+  Commits that hold no Rust still land,
+  and they oblige the lift to nothing.
+- The merge owner of the fix to round 13's reader held it a second time,
+  for a state of today's tree.
+  The reader finds a crate's name as plain text,
+  so it finds `bytes::` inside `path_bytes::`.
+  152 files keep the `bytes` line of the manifest,
+  and 151 of them keep it only by such a match.
+  Its one real use stands in a file that is to leave the crate.
+  After that the split's command would read round 13 done with one line left over.
+  The round runs a third time:
+  a crate is read as named only where its name begins a word,
+  with a control that is red first.
+- A unit test of the package's tools was red on `main` and on no list.
+  It reads a constant from a Rust file by a fixed path,
+  and a merge of the afternoon moved the constant to another file.
+  Nothing before a merge starts those tests.
+  A round is queued that makes the test find the constant wherever the crate declares it.
+- The real move changes the path of about 4,400 files at once,
+  and nobody had looked at what outside the source folder names them.
+  A round that only reads measures it on a moved clone since 22:46:
+  the tools' unit tests on a moved and an unmoved tree,
+  every old path in tasks and lists and pages,
+  what the mover rewrites by itself,
+  and what the placement data must look like after the move.
+- One naming round ended on a provider's error after 77 turns.
+  The loop that resumes such rounds takes it.
+  The other naming rounds that have started run.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
