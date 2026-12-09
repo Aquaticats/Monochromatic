@@ -1916,6 +1916,69 @@ under the section named.
   The step it was briefed to judge cannot fail where the code calls it,
   which the session's start note had asked it to decide first.
   That round is at its read.
+- Recorded at 2026-12-08T19:29:55-05:00:
+  two rounds merged between 19:05 and 19:09:
+  `7d311e0d6c`,
+  and `a607827c88`.
+  The first is a round of round 5:
+  the command reads 143 paths of library files that name the program,
+  where it read 145;
+  the second mends one control of the detached start and changes no program code.
+  The command prints 48 pairs on `main` at `7d311e0d6c`,
+  one of them the reader's own.
+- Every path round 5 counts now has a round that ends it.
+  A read-only round listed all 153 on `main` at `a607827c88`:
+  143 name the program,
+  6 name a library below their own,
+  and 4 cannot be placed.
+  Three rounds on test files end 115 of them,
+  and all three ended built on the lift of the test folders,
+  which has not merged.
+- Four rounds built on that lift were started beside it at 19:29,
+  not after it:
+  the three rounds on test files and the round on eighteen test waits.
+  Each brings its branch up to `main` while the lift makes its fifth run.
+  One of the three had ended at 11:23 and stood on no list of the session.
+- The lift's fourth run was sent back without a reader.
+  At its tip the command reads round 10 done and round 6 not done:
+  the lifted package holds seven re-export lines in one file.
+  The run's report gave the summary of five rounds done and did not say one was lost.
+  Its branch also stood sixteen commits behind `main`,
+  five signatures among them.
+- Three points of the round 5 list were decided.
+  The library that watches programs reads a number of seconds with three lines of its own;
+  the plan's own move of that parser into the library's notice file is not taken,
+  because a parser of a setting is no part of a wait notice.
+  The prewarm entry moves into the repair library with its encoding,
+  as decided on 2026-12-07.
+  Two of the list's three briefs are not queued:
+  running rounds own those paths.
+- The round on three run records ends its three pairs and opens two.
+  The two new pairs do not hold the branch:
+  a placement row ends each,
+  and the loops of folders and of groups are no larger.
+  The round runs again for the whole executable target,
+  which it had called not owed,
+  and for a module it left with no item.
+- The session told the owner at 18:55 that the client and the control's stand-in were ruled out
+  as the side that stalls when a commit meets the start wait.
+  That was not established,
+  and the owner was told at 19:12.
+  The reader withdrew its sentence that the service stood ready for the whole wait:
+  the service the control starts is invisible in every one of the five logs.
+  The plant's log differs from theirs in three things.
+  No program change is briefed.
+  The control's round ran a third time for its words only;
+  three of its commit messages state a cause,
+  and each gets a corrective comment after the merge.
+- The round on five items is read whole while the round it stands on runs.
+  Its reader ends with ready or held and merges after that round has merged.
+- Two states get one sentence and no round.
+  No test fails when a program caller hands the watchers no note of a started child;
+  all three callers hand one.
+  The control of the detached start fails late,
+  with a sentence about a missing process,
+  when a service never leaves the session.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
