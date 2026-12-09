@@ -3584,7 +3584,6 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
     }
     return pairs;
   }
-  if (!theFolderGoes) next = pairsOf(next,);
   /**
    Each carried line's own paths are replaced only where they stand whole, and a quoted filesystem path a folder's name
    stands in is left as it is: `replaceWholePath` holds both rules for every rewrite here.
@@ -3601,6 +3600,12 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
    stands at the beginning of every `folder::module` pair, and a rewrite of it that ran first would leave the module's name
    where the pair's module was meant, so the module rewrite would meet no pair at all.
    */
+  /**
+   The folder-and-module pairs come before the re-exported names: a folder's own path stands at the beginning of every
+   `folder::module` pair, so a rewrite of it that ran first would leave the module's name where the pair's module was
+   meant, and the pair rewrite would meet no pair at all.
+   */
+  next = pairsOf(next,);
   for (const path of reexports) {
     next = replaceWholePath({
       text: next,
@@ -3608,7 +3613,6 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
       to: path.to,
     },);
   }
-  if (theFolderGoes) next = pairsOf(next,);
   const first: FilePlacement | undefined = placements[0];
   if (theFolderGoes && first !== undefined && placements.every(function oneFolder(placement): boolean {
     return placement.targetFolder === first.targetFolder && placement.shelf === first.shelf;
