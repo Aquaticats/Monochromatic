@@ -212,9 +212,11 @@ function placedModuleOf({ item, placements, }: {
 export function carriedItemsOf({
   parsed,
   placements,
+  everyTargetFolder = [],
 }: {
   readonly parsed: ParsedOldIndex;
   readonly placements: ReadonlyMap<string, DeclaredModulePlacement>;
+  readonly everyTargetFolder?: readonly string[];
 },): {
   readonly mods: readonly CarriedMod[];
   readonly uses: readonly CarriedUse[];
@@ -305,6 +307,25 @@ export function carriedItemsOf({
      */
     const itemText = itemLines.join('\n',);
     if (placement === undefined) {
+      /**
+       A `use` item whose whole path is written and names no module of this move re-exports something of a folder this move
+       does not carry: its path needs no renaming, and the item stays in each index so no public name is lost.
+       */
+      const absoluteUse: boolean = itemText.trimStart().replace(/^(?:pub\s+)?use\s+/u, '',).startsWith('crate::',);
+      if (absoluteUse && everyTargetFolder.length > 0) {
+        for (const every of everyTargetFolder) {
+          uses.push({
+            targetFolder: every,
+            order: at,
+            lines: [
+              ...item.block,
+              ...item.lines,
+            ],
+            reexportedNames: [],
+          },);
+        }
+        continue;
+      }
       findings.push({
         line: item.line,
         text: itemText,
