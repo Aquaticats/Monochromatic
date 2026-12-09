@@ -42,7 +42,7 @@ use crate::worktree::worktree_command_facts::{
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { type ForwardedRun } from './worktree_copy_forward_outcome';
+// import { type ForwardedRun } from './a_finished_command';
 // ```
 use crate::foundation::a_finished_command::ForwardedRun;
 // What:     `use crate::worktree_clone_removal_proof_and_plan::removal_command_path::REMOVED_EXIT_CODE;`
