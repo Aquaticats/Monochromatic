@@ -5784,6 +5784,9 @@ instead of sending the same command again.
 
 This package's stand-in Pi plays the same call,
 and `src/stand-in-pi-runs-a-shell-command-plays-fixture.ts` gives its shell the null device for that reason.
+It runs the command behind the pipe at its standard error as well,
+because that is what a run's Pi does to it,
+and a play of Pi alone would show a state no round of this driver is in.
 Until 2026-12-08 it ran the command with an awaited `execFile`,
 whose standard input is a pipe that nothing writes to and nothing closes:
 a test that played a command reading that input never ended,
@@ -5800,6 +5803,127 @@ because the tool writes to it
 `src/manager/process-runtime-controller.ts:371`,
 both of the installed `@aliou/pi-processes`),
 so a job that reads its input waits until the agent writes to it or stops it.
+
+A third state is not about that input at all:
+a program that reads its standard error,
+once its input has ended,
+was given a stream it can read and nothing will ever write to,
+and it waits there for good.
+That is the state the tool call of 2026-12-08 was in,
+and the pipe this package's extension now puts at every command's standard error ends it:
+the cause, the measurement and what it costs are in
+"A command cannot read its own standard error" below.
+
+## A command cannot read its own standard error
+
+On 2026-12-08 one tool call of a round stood for seven hours and thirty-six minutes.
+The command had started an editor,
+the editor reached the end of its input,
+put its standard error where its input had been and read,
+and nothing in the driver, the tool or this repository's plugins ended the call.
+The state is the tool's, and the shape of it is in `/proc`:
+the editor's descriptor 0 and descriptor 2 were one `socket:[...]`,
+and the program slept until the call was aborted.
+
+### Why the standard error can be read at all
+
+Pi spawns its shell with
+`stdio: [commandFromStdin ? "pipe" : "ignore", "pipe", "pipe"]`
+(`dist/core/tools/bash.js:82` of `@earendil-works/pi-coding-agent` 1.8.0),
+so a command's standard input is the null device and its two output streams are pipes.
+On Linux those pipes are not pipes:
+libuv makes a `pipe` stdio entry a socket pair
+(`uv__process_init_stdio` in its `src/unix/process.c` calls `uv_socketpair(SOCK_STREAM, 0, fds, 0, 0)`),
+which Node's own manual says in the same words
+("These are not actual Unix pipes and therefore the child process can not use them by their descriptor files,
+e.g. `/dev/fd/2` or `/dev/stdout`",
+`options.stdio` of the `child_process` manual, Node 24).
+A socket pair is readable from both ends,
+so a command's descriptor 2 is a stream the command itself may read,
+and the tool's end of it is only ever read, never written.
+
+A probe of 2026-12-08 shows the three descriptors such a program finds,
+and that a socket pair can be read from the child's side:
+
+```text
+a program of a call:            0 -> /dev/null   1 -> socket:[...]   2 -> socket:[...]
+fd0 equals fd2 after a duplicate: true
+a child of three `pipe` entries: 0 -> socket:[...]   1 -> socket:[...]   2 -> socket:[...]
+the parent's own handle of the child's standard error: a net.Socket over socket:[...]
+what the child read from its own descriptor 2: the parent's line, unchanged
+```
+
+Vim's `fill_input_buf` (`src/ui.c:1037-1052`) is what does the read:
+
+```c
+	/*
+	 * If reading stdin results in an error, continue reading stderr.
+	 * This helps when using "foo | xargs vim".
+	 */
+	if (!did_read_something && !isatty(read_cmd_fd) && read_cmd_fd == 0)
+	{
+...
+	    close(0);
+	    vim_ignored = dup(2);
+```
+
+### What ends it
+
+A third extension is loaded with `--extension` in every Pi the driver starts,
+beside the one masking secret values and the one refusing a change of the main checkout
+(`src/a-shell-commands-standard-error-is-a-write-only-pipe-extension.ts` to
+`src/a-shell-commands-standard-error-is-a-write-only-pipe-in-pi.ts`).
+It registers one `tool_call` handler,
+which Pi runs with the arguments the tool is then run with
+("To modify arguments, mutate `event.input` in place instead",
+`dist/core/extensions/types.d.ts:1117-1119`),
+and that handler puts one shell line in front of every `bash` call's command:
+
+```sh
+# the line, and then the command the agent wrote
+exec 2> >(cat >&2)
+```
+
+The shell's descriptor 2 becomes the write end of a pipe the shell makes with `pipe(2)`,
+so a read of it fails at once with a bad file descriptor,
+and the `cat` of the process substitution copies every byte onto the descriptor the tool gave the shell,
+unchanged and in the order the command wrote it.
+Measured through Pi's own tool on this branch:
+the command ended in 51 ms,
+its result carried `dd: error reading 'standard input': Bad file descriptor` and the program's own words,
+and the status the call reported was the program's own 7.
+The same command through the same tool, with no extension loaded, runs until something else ends it:
+a probe's own 4 s bound passed with the program still waiting,
+and a real Pi session that loaded no extension ended only when the command's own 2 s `timeout` passed,
+reporting `Command exited with code 124` and no output.
+
+### What it costs every command of every round
+
+- One `cat` process and one pipe per call, for as long as the call's shell lives.
+  Read from `/proc` during a call of `sleep 1` in each state:
+  four processes without the pipe and five behind it, the fifth being the `cat`.
+- A median of 12 calls of `true`, the two states alternating in one round:
+  3.1 ms without the pipe (2.4 to 5.7) and 3.8 ms behind it (3.0 to 24.7).
+  The ranges overlap, so what this adds is one process, not a measurable delay.
+- A command's line numbers shift by one, and the order between the two streams is the one the tool always had:
+  each stream keeps its own order,
+  which a control of 800 lines on each shows in both states,
+  and the merged order of a command that writes to both was `out-1 out-2 err-1 err-2` in both.
+- The command's own exit status stays the command's,
+  and a signal the tool sends still reaches the command's whole process tree:
+  the `cat` is in the shell's process group, which the tool kills.
+- It needs the bash Pi already runs, because `>(...)` is bash's process substitution.
+
+It is a workaround at this package's boundary, never a mend in the tool that owns the state,
+and the condition that removes it is that state itself:
+the agent program's `bash` tool giving a command a standard error that cannot be read.
+Nothing here is a bound on a tool call:
+a command that opens an unending input of its own still holds its call as long as it runs.
+
+`src/a-shell-commands-standard-error-is-a-write-only-pipe.unit.test.ts` reads this state and every control
+through Pi's own installed tool in both states,
+and through this package's stand-in Pi,
+whose play puts the same line in front of the command.
 
 ## Why a run is handed a short path to its temporary folder
 
