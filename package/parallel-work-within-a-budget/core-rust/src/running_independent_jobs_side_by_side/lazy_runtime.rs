@@ -203,7 +203,7 @@ pub fn flavor_words(flavor: BuiltFlavor) -> String {
 /// ```
 pub struct WorkerAnswers {
     /// Whether a task of this process's runtime runs on a worker thread of its own.
-    pub can_run: bool,
+    can_run: bool,
     /// Whether a build that outlasted its deadline is still on its way,
     /// which is the one state a caller can usefully wait in.
     pub a_build_is_coming: bool,

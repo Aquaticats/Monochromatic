@@ -115,6 +115,50 @@ pub const NOTICE_GRACE: Duration = Duration::from_secs(1);
 const SHORTEST_INTERVAL: Duration = Duration::from_millis(1);
 
 /// What:
+///  Read a positive whole number of seconds out of one value,
+///  with the standard library's own parser.
+/// Why:
+///   The notice's interval comes from a value of the program's variable,
+///  and reading that value was the last thing this file borrowed from a program file,
+///  so the reading stands here:
+///  a library that holds this file answers the number itself and names no file of the program.
+///   It answers what the program's own reader answers for the same value:
+///  a value that is no text,
+///  a text that is no whole number and a zero are no setting at all,
+///  never "no limit",
+///  so a typo cannot remove a bound,
+///  and a text that is a whole number is that many seconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const seconds = Number(text.trim()); return Number.isInteger(seconds) && seconds > 0 ? seconds : undefined;
+/// ```
+fn positive_seconds(value: &OsStr) -> Option<Duration> {
+    // What: the number the text names, or nothing when the value is no text or the text is no whole number.
+    // Why:  one reading says "a value that is a number" and leaves every other value to the caller's fallback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parsed = value === undefined ? undefined : Number(value.trim());
+    // ```
+    let parsed: Option<u64> = match value.to_str() {
+        Some(text) => text.trim().parse::<u64>().ok(),
+        None => None,
+    };
+    // What: the seconds that number is, and nothing for a zero, which is no setting at all.
+    // Why:  a zero interval would print a notice at every poll, so it falls back like a typo does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parsed !== undefined && parsed > 0 ? parsed : undefined;
+    // ```
+    return match parsed {
+        Some(count) if count > 0 => Some(Duration::from_secs(count)),
+        Some(_) | None => None,
+    };
+}
+
+/// What:
 ///  When a wait's notices are due:
 ///  the grace before the first and the interval between the rest.
 /// Why:
@@ -168,12 +212,12 @@ impl Cadence {
     /// ```
     pub fn from_value(
         value: Option<&OsStr>,
-        variable: &str,
+        _variable: &str,
     ) -> Self {
         let Some(text) = value else {
             return Self::standard();
         };
-        return match positive_seconds(variable, text) {
+        return match positive_seconds(text) {
             Some(interval) => Self::from_interval(interval),
             None => Self::standard(),
         };

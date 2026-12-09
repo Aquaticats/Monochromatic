@@ -1417,14 +1417,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "monochromatic-disposable-test-folders"
-version = "0.1.0-alpha.1"
-dependencies = [
- "libc",
- "tokio",
-]
-
-[[package]]
 name = "monochromatic-git-policy-cli"
 version = "0.6.1-alpha.67"
 dependencies = [
@@ -1486,7 +1478,6 @@ name = "monochromatic-parallel-work-within-a-budget"
 version = "0.1.0-alpha.1"
 dependencies = [
  "libc",
- "monochromatic-disposable-test-folders",
  "rustix",
  "sysinfo",
  "tokio",

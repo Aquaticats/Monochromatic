@@ -21,6 +21,7 @@
 //! stateDirectory(workDir, 'claimed'); claimFileName(id, generation, now); parseClaimName(name); entriesOldestFirst(workDir, state)
 //! ```
 
+use crate::foundation::private_storage::is_a_staging_name;
 use crate::foundation::random_id::random_uuid;
 use crate::landing::claim_time::ClaimTime;
 use std::path::{
@@ -167,12 +168,19 @@ pub(crate) fn entries_oldest_first(
     let mut found: Vec<(String, SystemTime)> = Vec::new();
     if let Ok(listing) = std::fs::read_dir(state_directory(work_dir, state)) {
         for entry in listing.flatten() {
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            // A record is staged beside its own name and published over it, so a listing that runs while another
+            //  command writes one meets that staging file. It is no record, and every reader here takes a name as
+            //  the id of one: the writer publishes it over the record or removes it.
+            if is_a_staging_name(name.as_str()) {
+                continue;
+            }
             // An entry whose time cannot be read counts as the oldest.
             let modified: SystemTime = match entry.metadata() {
                 Ok(meta) => meta.modified().unwrap_or(SystemTime::UNIX_EPOCH),
                 Err(_unreadable) => SystemTime::UNIX_EPOCH,
             };
-            found.push((entry.file_name().to_string_lossy().into_owned(), modified));
+            found.push((name, modified));
         }
     }
     found.sort_by(oldest_first);
@@ -216,3 +224,8 @@ fn count_listing() {
 pub(crate) fn take_listings() -> usize {
     return LISTINGS.with(std::cell::Cell::take);
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "work_item_state_directories_and_claim_names_tests.rs"]
+mod tests;
