@@ -11360,7 +11360,8 @@ each with its sidecar test file.
   the executable's or either test target,
   so an import names the file the name is declared in.
   A statement whose names come from a module written inside its own file re-exports nothing of another file,
-  which is what `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` write for a build this platform does not compile;
+  which is what `src/conflict/discarded_store.rs`
+  and `src/worktree/worktree_ladder.rs` write for a build this platform does not compile;
   `source_guard::no_file_outside_an_index_re_exports_a_name_tests` is the guard,
   and it reads the tree's own answer rather than a list of lines.
 - From another crate the same module is `git_policy_cli::command::command_options`.
@@ -11429,41 +11430,41 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
 
 #### Subsystems
 
-- `invocation/`:
+- `src/invocation/`:
   what one invocation does from arguments to Git:
   the decision,
   real Git resolution,
   forwarding,
   startup,
   management words and the wrapper's own Git version check.
-- `config/`:
+- `src/config/`:
   reading and validating `monochromatic-git-policy-cli.config.jsonc` and the Git configuration a command is judged by.
-- `command/`:
+- `src/command/`:
   the option grammar of each Git command the wrapper understands and the rules that rewrite,
   refuse or hint.
-- `policy/`:
+- `src/policy/`:
   the policy engine:
   registry,
   triggers,
   events,
   passes over candidates and the direct fix.
-- `markdown/`,
-  `dependent_version/`,
-  `standards_review/`:
+- `src/markdown/`,
+  `src/dependent_version/`,
+  `src/standards_review/`:
   three policies large enough for a folder each.
-- `candidate/`:
+- `src/candidate/`:
   what a commit or push would add,
   read from the index or objects,
   and the scanner run over it.
   Its `candidate_consumer_tests.rs` is the `native_candidates` test root.
-- `commit/`,
-  `shadow/`,
-  `transaction/`:
+- `src/commit/`,
+  `src/shadow/`,
+  `src/transaction/`:
   the wrapper's commit path,
   the shadow repository it prepares on and replays
   onto,
   and the durable transaction records with their recovery.
-- `landing/` and `service/`:
+- `src/landing/` and `src/service/`:
   what the resident commit service does to land a commit,
   and the service mode's
   code around
@@ -11473,49 +11474,47 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   client,
   journal,
   and the start,
-  address and note of the service in `service/`.
-- `push/`,
-  `lfs/`,
-  `merge/`,
-  `conflict/`:
+  address and note of the service in `src/service/`.
+- `src/push/`,
+  `src/lfs/`,
+  `src/merge/`,
+  `src/conflict/`:
   pushes and their waits,
   Git LFS,
-  merges with the corpus in
-  `merge/word_merge_corpus/`,
+  merges with the corpus in `src/merge/word_merge_corpus/`,
   and conflict state around commits and checkouts.
   A push the remote refused as stale is reconciled by one awaited loop
-  (`push/auto_push_reconcile_awaiting.rs`),
+  (`src/push/auto_push_reconcile_awaiting.rs`),
   whose plan and words are read once
-  (`push/auto_push_reconcile_plan.rs`);
-  a command outside the runtime reaches that loop through
-  `push/auto_push_reconcile.rs`,
+  (`src/push/auto_push_reconcile_plan.rs`);
+  a command outside the runtime reaches that loop through `src/push/auto_push_reconcile.rs`,
   which carries the merge push of a person's explicit `git push` on a plain thread of its own.
-- `worktree/`,
-  `worktree_copying/`,
-  `subvolume/`,
-  `repair/`,
-  `health/`:
+- `src/worktree/`,
+  `src/worktree_copying/`,
+  `src/subvolume/`,
+  `src/repair/`,
+  `src/health/`:
   worktree commands,
   the ignored-state copy,
   btrfs subvolumes and the filesystem primitives under them,
   package-manager repair,
   and the `doctor` report.
-- `repo_read/`,
-  `index/`,
-  `lock/`,
-  `process/`,
-  `foundation/`:
+- `src/repo_read/`,
+  `src/index/`,
+  `src/lock/`,
+  `src/process/`,
+  `src/foundation/`:
   reads without a Git process,
   the index file,
   locks and claims,
   facts about processes,
   and shared building blocks that depend on no subsystem.
-- `testing/`:
+- `src/testing/`:
   test-only fixtures shared by many unit tests,
   never part of the release executable.
-- `source_guard/`:
+- `src/source_guard/`:
   the controls that read the crate's own source text.
-- `binary/`:
+- `src/binary/`:
   the consumer-level controls that start the built executable;
   `binary_tests.rs` is the `native_binary`
   test root.
@@ -11524,7 +11523,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   `main.rs` (`monochromatic-git-policy-cli`,
   installed as `git`;
   with the words `monochromatic-git-policy-cli service run` first it is the commit service,
-  `service/service_main.rs`).
+  `src/service/service_main.rs`).
 
 #### Where new files go
 

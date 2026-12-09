@@ -19854,8 +19854,7 @@ A policy reads a candidate's bytes from the object the index names,
 never from the worktree,
 so an edit after staging cannot change what it checks.
 One object is read whole only up to 32 MiB (`CONTENT_CEILING`,
-with its measurement beside it in
-`candidate/candidate_batch.rs`):
+with its measurement beside it in `src/candidate/candidate_batch.rs`):
 above that the reply is consumed through a 64 KiB buffer and thrown away,
 the object is never held,
 and the reader stays in step for the next request.
@@ -20152,10 +20151,10 @@ because the path in a notice is the only place the person finds the edit an
 interrupted fix displaced.
 
 No lock stands in this route:
-the lock inventory guard covers `candidate/`,
-`policy/`,
-`markdown/`,
-`standards_review/` and `commit/`,
+the lock inventory guard covers `src/candidate/`,
+`src/policy/`,
+`src/markdown/`,
+`src/standards_review/` and `src/commit/`,
 and a lock there must be listed with its reason beside it.
 
 ## Policy order and stopping

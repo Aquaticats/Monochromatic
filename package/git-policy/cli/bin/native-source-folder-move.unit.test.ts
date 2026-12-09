@@ -47,6 +47,7 @@ import {
   pathAttributeRewritesOf,
   readPlacement,
   rewriteText,
+  spellingsThatDisagree,
 } from './native-source-folder-move.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 
@@ -2830,6 +2831,231 @@ await describe({
     },),
 
     //endregion One path the file writes two ways
+
+    //region The spellings a move reads as no second place
+
+    it({
+      name: 'reads no second spelling in a target path that keeps the moved folder\'s own name under a shelf',
+      fn: async () => {
+        /**
+         The file's text before the move and after it: one line names the folder's own file from the crate's root, and the
+         move rewrites it into a target folder that keeps the folder's name and stands under a shelf of its group.
+         */
+        const before: string = '// The gate\'s own paths stand in src/the_zfs_kernel_gate/gate_paths.rs.\n';
+        const after: string = '// The gate\'s own paths stand in src/the_parts_that_run_as_root_and_the_scans_they_make/the_zfs_kernel_gate/gate_paths.rs.\n';
+        expect(spellingsThatDisagree({
+          path: 'bin/a_page_of_the_gate.ts',
+          before,
+          after,
+          carried: [
+            {
+              from: 'the_zfs_kernel_gate',
+              to: ['src/the_parts_that_run_as_root_and_the_scans_they_make/the_zfs_kernel_gate/',],
+              under: ['src/the_zfs_kernel_gate/gate_paths.rs',],
+            },
+          ],
+          rewrites: [
+            {
+              from: 'src/the_zfs_kernel_gate/gate_paths.rs',
+              to: 'src/the_parts_that_run_as_root_and_the_scans_they_make/the_zfs_kernel_gate/gate_paths.rs',
+            },
+          ],
+          sourceRoot: '',
+          childFolders: new Set(),
+        },),).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'refuses one path written as a literal and as a run of quoted path segments joined by a helper',
+      fn: async () => {
+        /**
+         The file's text before the move and after it: the literal is rewritten and the joined path is left as it stood,
+         so the file names one file two ways.
+         */
+        const before: string = [
+          'export const ONE_LITERAL = \'src/native/source_folder/first_module.rs\';',
+          'export const ONE_RUN = join(root, \'src\', \'native\', \'source_folder\', \'first_module.rs\');',
+          '',
+        ].join('\n',);
+        const after: string = [
+          'export const ONE_LITERAL = \'src/native/target_folder/first_module.rs\';',
+          'export const ONE_RUN = join(root, \'src\', \'native\', \'source_folder\', \'first_module.rs\');',
+          '',
+        ].join('\n',);
+        /**
+         The sentences the move refuses the file with.
+         */
+        const refused: readonly string[] = spellingsThatDisagree({
+          path: 'bin/two_spellings_of_one_path.ts',
+          before,
+          after,
+          carried: [
+            {
+              from: 'source_folder',
+              to: ['src/native/target_folder/',],
+              under: ['src/native/source_folder',],
+            },
+          ],
+          rewrites: [
+            {
+              from: 'src/native/source_folder/first_module.rs',
+              to: 'src/native/target_folder/first_module.rs',
+            },
+          ],
+          sourceRoot: 'native',
+          childFolders: new Set(),
+        },);
+        expect(refused.length,).toBe(1,);
+        expect(refused[0],).toContain('a run\'s \'source_folder\'',);
+      },
+    },),
+
+    it({
+      name: 'reads no run of quoted words that is a command\'s argument array rather than a path\'s folders',
+      fn: async () => {
+        /**
+         The file's text before the move and after it: every path the move rewrites is rewritten, and the argument array
+         of a typed command keeps the words it was given, among them the moved folder's own name.
+         */
+        const before: string = [
+          'export const ONE_LITERAL = \'src/push/push_start.rs\';',
+          'export const ARGUMENTS = &["push", "--quiet", "--set-upstream", "origin", "main"];',
+          '',
+        ].join('\n',);
+        const after: string = [
+          'export const ONE_LITERAL = \'src/working_out_what_a_typed_push_would_send/push_start.rs\';',
+          'export const ARGUMENTS = &["push", "--quiet", "--set-upstream", "origin", "main"];',
+          '',
+        ].join('\n',);
+        expect(spellingsThatDisagree({
+          path: 'bin/a_typed_push.ts',
+          before,
+          after,
+          carried: [
+            {
+              from: 'push',
+              to: ['src/working_out_what_a_typed_push_would_send/',],
+              under: ['src/push',],
+            },
+          ],
+          rewrites: [
+            {
+              from: 'src/push/push_start.rs',
+              to: 'src/working_out_what_a_typed_push_would_send/push_start.rs',
+            },
+          ],
+          sourceRoot: '',
+          childFolders: new Set(),
+        },),).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'reads no crate path of a source folder standing inside the folder this move carries',
+      fn: async () => {
+        /**
+         The file's text before the move and after it: the parent folder's own module path is rewritten, and the child
+         folder's path stays as it stood, because the child is a folder of its own in the plan's move order.
+         */
+        const before: string = [
+          '/// The relay the entry starts stands in src/invocation/a_module.rs.',
+          'use crate::invocation::a_module::run;',
+          'use crate::invocation::typed_network_command_relay::Relay;',
+          '',
+        ].join('\n',);
+        const after: string = [
+          '/// The relay the entry starts stands in src/reading_a_typed_command_and_deciding_what_runs/a_module.rs.',
+          'use crate::reading_a_typed_command_and_deciding_what_runs::a_module::run;',
+          'use crate::invocation::typed_network_command_relay::Relay;',
+          '',
+        ].join('\n',);
+        /**
+         The one folder this file names after the folder the move carries, which the move carries nothing of.
+         */
+        const carried = [
+          {
+            from: 'invocation',
+            to: ['src/reading_a_typed_command_and_deciding_what_runs/',],
+            under: ['src/invocation',],
+          },
+        ];
+        /**
+         The one path pair the move rewrites in this file.
+         */
+        const rewrites = [
+          {
+            from: 'src/invocation/a_module.rs',
+            to: 'src/reading_a_typed_command_and_deciding_what_runs/a_module.rs',
+          },
+        ];
+        expect(spellingsThatDisagree({
+          path: 'bin/a_reader_of_the_relay.ts',
+          before,
+          after,
+          carried,
+          rewrites,
+          sourceRoot: '',
+          childFolders: new Set(['typed_network_command_relay',],),
+        },),).toEqual([],);
+        /**
+         The same text with no folder inside it named: the segment after the folder names a module of the folder, so the
+         same path is the moved folder's own, and the file is refused.
+         */
+        expect(spellingsThatDisagree({
+          path: 'bin/a_reader_of_the_relay.ts',
+          before,
+          after,
+          carried,
+          rewrites,
+          sourceRoot: '',
+          childFolders: new Set(),
+        },).length,).toBe(1,);
+      },
+    },),
+
+    it({
+      name: 'leaves the mover\'s own file as it stands, whose examples are its own sentences',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The mover's own file, which a sweep over this repository reads: its TSDoc examples name paths of the crate that
+         are its own illustrations, and a move rewrites no part of them.
+         */
+        const example: string = [
+          '/**',
+          ' One example the mover\'s own file holds.',
+          ' A move of the folder keeps the two lines below as they stand.',
+          ' */',
+          'export const EXAMPLE: string = \'src/native/source_folder/first_module.rs\';',
+          'export const A_PATH_OF_THE_CRATE: string = \'crate::source_folder::first_module::first\';',
+          '',
+        ].join('\n',);
+        await writeFile(
+          join(
+            fixture.root,
+            'bin',
+            'native-source-folder-move.ts',
+          ),
+          example,
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          message: 'refactor(cli): the mover\'s own examples are no path a move rewrites',
+        },),);
+        expect(await readFile(
+          join(
+            fixture.root,
+            'bin',
+            'native-source-folder-move.ts',
+          ),
+          'utf8',
+        ),).toBe(example,);
+      },
+    },),
+
+    //endregion The spellings a move reads as no second place
 
     //region Whole or undone
 
