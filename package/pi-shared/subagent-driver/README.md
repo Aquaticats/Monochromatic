@@ -5852,7 +5852,7 @@ It registers one `tool_call` handler,
 which Pi runs with the arguments the tool is then run with
 ("To modify arguments,
 mutate `event.input` in place instead",
-`dist/core/extensions/types.d.ts:1117-1119`),
+`dist/core/extensions/types.d.ts:1117-1126`),
 and that handler puts one shell line in front of every `bash` call's command:
 
 ```sh
