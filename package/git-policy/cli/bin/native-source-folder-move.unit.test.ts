@@ -2996,6 +2996,128 @@ await describe({
     },),
 
     it({
+      name: 'reads an argument array\'s absolute path that stands beside the folder\'s own name as no part of a path',
+      fn: async () => {
+        /**
+         The file's text before the move and after it: one path the move rewrites is rewritten, and a control's stand-in
+         Git is given an absolute path with no flag between it and the command word the array names.
+         */
+        const before: string = [
+          'export const ONE_LITERAL = \'src/push/push_start.rs\';',
+          'export const ARGUMENTS = &["-C", "/nonexistent/repository", "push", "origin", "main"];',
+          '',
+        ].join('\n',);
+        const after: string = before
+          .replace('src/push/push_start.rs', 'src/working_out_what_a_typed_push_would_send/push_start.rs',);
+        expect(spellingsThatDisagree({
+          path: 'bin/a_git_stand_in.ts',
+          before,
+          after,
+          carried: [
+            {
+              from: 'push',
+              to: ['src/working_out_what_a_typed_push_would_send/',],
+              under: ['src/push',],
+            },
+          ],
+          rewrites: [
+            {
+              from: 'src/push/push_start.rs',
+              to: 'src/working_out_what_a_typed_push_would_send/push_start.rs',
+            },
+          ],
+          sourceRoot: '',
+          childFolders: new Set(),
+        },),).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'refuses a path written as a literal and as a run whose file stands two names after the folder',
+      fn: async () => {
+        /**
+         The file's text before the move and after it: the literal is rewritten and the joined path, whose file stands two
+         names after the moved folder, is left as it stood, so the file names one file two ways.
+         */
+        const before: string = [
+          'export const ONE_LITERAL = \'src/native/source_folder/first_module.rs\';',
+          'export const ONE_RUN = join(root, \'source_folder\', \'nested\', \'first_module.rs\');',
+          '',
+        ].join('\n',);
+        const after: string = [
+          'export const ONE_LITERAL = \'src/native/target_folder/first_module.rs\';',
+          'export const ONE_RUN = join(root, \'source_folder\', \'nested\', \'first_module.rs\');',
+          '',
+        ].join('\n',);
+        /**
+         The sentences the move refuses the file with.
+         */
+        const refused: readonly string[] = spellingsThatDisagree({
+          path: 'bin/two_spellings_of_a_deeper_path.ts',
+          before,
+          after,
+          carried: [
+            {
+              from: 'source_folder',
+              to: ['src/native/target_folder/',],
+              under: ['src/native/source_folder',],
+            },
+          ],
+          rewrites: [
+            {
+              from: 'src/native/source_folder/first_module.rs',
+              to: 'src/native/target_folder/first_module.rs',
+            },
+          ],
+          sourceRoot: 'native',
+          childFolders: new Set(),
+        },);
+        expect(refused.length,).toBe(1,);
+        expect(refused[0],).toContain('a run\'s \'source_folder\'',);
+      },
+    },),
+
+    it({
+      name: 'reads no folder name that stands under a slash inside another folder\'s path',
+      fn: async () => {
+        /**
+         The file's text before the move and after it: the moved folder's own path is rewritten, and a path under another
+         group holds a folder of the moved folder's name, which no part of this move carries.
+         */
+        const before: string = [
+          'export const ONE_LITERAL = \'src/lock/index_lock.rs\';',
+          'export const ANOTHER_GROUP = \'src/another_group/lock/lock_policy.rs\';',
+          '',
+        ].join('\n',);
+        const after: string = [
+          'export const ONE_LITERAL = \'src/waiting_your_turn_to_change_git_files/index_lock.rs\';',
+          'export const ANOTHER_GROUP = \'src/another_group/lock/lock_policy.rs\';',
+          '',
+        ].join('\n',);
+        expect(spellingsThatDisagree({
+          path: 'bin/a_page_of_the_locks.ts',
+          before,
+          after,
+          carried: [
+            {
+              from: 'lock',
+              to: ['src/waiting_your_turn_to_change_git_files/',],
+              under: ['src/lock',],
+            },
+          ],
+          rewrites: [
+            {
+              from: 'src/lock/index_lock.rs',
+              to: 'src/waiting_your_turn_to_change_git_files/index_lock.rs',
+            },
+          ],
+          sourceRoot: '',
+          childFolders: new Set(),
+        },),).toEqual([],);
+      },
+    },),
+
+    it({
       name: 'reads no crate path of a source folder standing inside the folder this move carries',
       fn: async () => {
         /**

@@ -4571,10 +4571,12 @@ function spellingsOfAFolderIn({ text, name, sourceRoot, childFolders, }: {
  How many runs of quoted path segments write one folder's own name.
 
  A run is the quoted strings a line writes beside each other with commas between them, which is how a path is written as
- the segments it joins. A command's argument array is written the same way, so a run is a path's only where the folder's
- own name stands beside a part of a path: the crate's `src`, the source root's own name, a folder written with a slash in
- it, the folder above a name (`.` or `..`), or a file the move reads. A run whose only part of a path stands elsewhere in it
- (`&["-C", "/nonexistent/repository", "--no-pager", "push", "origin", "main"]`) names a folder in no path.
+ the segments it joins. A command's argument array is written the same way, so the folder's own name in a run is a
+ spelling of a path in exactly two shapes: it stands after a segment the crate's paths begin at (`src`, the source root's
+ own name, `.` or `..`), or the segments after it are the plain names of one path and the last of them is a file
+ (`'source_folder', 'nested', 'first_module.rs'`). A word that names an absolute path elsewhere in the run is no part of
+ the folder's path: `&["-C", "/nonexistent/repository", "push", "origin", "main"]` names a folder in no path, and neither
+ does `&["push", "origin", "main"]`.
 
  @param options - the text, the folder's own name and the crate's source root
 
@@ -4610,43 +4612,86 @@ function quotedPathRunsIn({ text, name, sourceRoot, }: {
       },);
     if (segments.length < 2) continue;
     /**
-     Whether one of the folder's own names in this run stands beside a part of a path, which is what makes the run one
-     path's folders: a command's argument array holds a folder's name beside a flag or another word.
+     Whether one of the folder's own names in this run is a spelling of a path, in one of the two shapes a path's folders
+     are written in.
      */
-    const besideAPath: boolean = segments.some(function isTheFolderBesideAPath(segment, position): boolean {
+    const spellsAPath: boolean = segments.some(function isTheFolderInAPath(segment, position): boolean {
       if (segment !== name) return false;
-      return [segments[position - 1], segments[position + 1],].some(function isAPart(neighbour): boolean {
-        if (neighbour === undefined) return false;
-        return isAPartOfAPath({ segment: neighbour, sourceRoot, },);
-      },);
+      /**
+       The segment the run climbs into the folder from, when it writes one.
+       */
+      const root: string | undefined = segments[position - 1];
+      if (root !== undefined && isARootOfAPath({ segment: root, sourceRoot, },)) return true;
+      /**
+       The segments the run writes after the folder, which are one path's plain names when it writes a deeper path.
+       */
+      const after: readonly string[] = segments.slice(position + 1,);
+      if (after.length === 0 || !after.every(isAPlainPathName,)) return false;
+      const last: string | undefined = after.at(-1,);
+      return last !== undefined && isAFileName({ segment: last, },);
     },);
-    if (!besideAPath) continue;
+    if (!spellsAPath) continue;
     runs++;
   }
   return runs;
 }
 
 /**
- Whether one quoted segment of a run names a part of a path, which is what makes the run a path's folders.
+ Whether one quoted segment of a run is a segment a path of this crate climbs in from: its `src`, the source root's own
+ name, or the folder above a name.
 
  @param options - the segment's own text and the crate's source root
 
- @returns whether the segment names a part of a path
+ @returns whether a path of this crate begins at the segment
 
  @example
  ```ts
- isAPartOfAPath({ segment: 'first_module.rs', sourceRoot: 'native' }); // true
- isAPartOfAPath({ segment: '--quiet', sourceRoot: 'native' }); // false
+ isARootOfAPath({ segment: 'native', sourceRoot: 'native' }); // true
+ isARootOfAPath({ segment: '/nonexistent/repository', sourceRoot: '' }); // false
  ```
  */
-function isAPartOfAPath({ segment, sourceRoot, }: {
+function isARootOfAPath({ segment, sourceRoot, }: {
   readonly segment: string;
   readonly sourceRoot: string;
 },): boolean {
   if (segment === 'src') return true;
   if (sourceRoot !== '' && segment === sourceRoot) return true;
-  if (segment === '.' || segment === '..') return true;
-  if (segment.includes('/',)) return true;
+  return segment === '.' || segment === '..';
+}
+
+/**
+ Whether one quoted segment of a run is a plain name of a path, which a flag or a whole path written in one segment is not.
+
+ @param segment - the segment's own text
+
+ @returns whether the segment is one name of a path
+
+ @example
+ ```ts
+ isAPlainPathName('nested'); // true
+ isAPlainPathName('--quiet'); // false
+ ```
+ */
+function isAPlainPathName(segment: string,): boolean {
+  return /^[A-Za-z0-9_.][A-Za-z0-9_.-]*$/u.test(segment,);
+}
+
+/**
+ Whether one quoted segment of a run is a file the move reads, which ends the path a run writes.
+
+ @param options - the segment's own text
+
+ @returns whether the segment names a file
+
+ @example
+ ```ts
+ isAFileName({ segment: 'first_module.rs' }); // true
+ isAFileName({ segment: 'main' }); // false
+ ```
+ */
+function isAFileName({ segment, }: {
+  readonly segment: string;
+},): boolean {
   return /\.(?:json|md|rs|toml|txt)$/u.test(segment,);
 }
 
