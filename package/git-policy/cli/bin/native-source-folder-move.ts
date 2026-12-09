@@ -1334,15 +1334,22 @@ export async function filesLeavingWith({ crateRoot, folder, files, layout, group
    whose row sends it to another folder when a caller names none.
    */
   const leavingPaths: ReadonlySet<string> = new Set(files === undefined
-    ? read.files.filter(function sentElsewhere(file): boolean {
-      const own: FilePlacement | undefined = placed.placements.find(function isThis(placement): boolean {
-        return placement.source === file.path;
-      },);
-      if (own === undefined) return false;
-      return own.source !== own.target;
-    },).map(function pathOf(file): string {
-      return file.path;
-    },)
+    ? read.files
+      /**
+       A sweep leaves the folder's own index where it stands while the folder keeps standing: the index's own placement is
+       the folder its rows name, and a folder whose index names a child folder of itself holds nothing there, which is the
+       reading the every-folder sweep makes when it skips such an index.
+       */
+      .filter(function sentElsewhere(file): boolean {
+        if (file.path === `${folder}/mod.rs`) return false;
+        const own: FilePlacement | undefined = placed.placements.find(function isThis(placement): boolean {
+          return placement.source === file.path;
+        },);
+        if (own === undefined) return false;
+        return own.source !== own.target;
+      },).map(function pathOf(file): string {
+        return file.path;
+      },)
     : files.flatMap(function withItsSidecars(path): readonly string[] {
       const subject: SourceFile | undefined = read.files.find(function isSubject(file): boolean {
         return file.path === path;

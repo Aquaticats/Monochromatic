@@ -60,6 +60,7 @@ const FIXTURE_PLACEMENTS: Record<string, readonly [string, string, string]> = {
   gamma: ['cli', 'second_folder', 'gamma',],
   delta: ['cli', 'third_folder', 'delta',],
   only_file: ['cli', 'second_folder', 'only_file',],
+  keep: ['cli', 'shelf_parent/inner', 'keep',],
   reader: ['cli', 'reader', 'reader',],
   reader_braced: ['cli', 'reader', 'reader_braced',],
   test_support: ['cli', 'testing', 'test_support',],
@@ -77,6 +78,7 @@ const FIXTURE_GROUP = {
     third_folder: { kind: 'entry', purpose: 'The fixture\'s folder no move has made yet.', children: ['third_folder',], },
     last_folder: { kind: 'entry', purpose: 'The fixture\'s folder whose one file leaves it.', children: ['last_folder',], },
     reader: { kind: 'entry', purpose: 'The fixture\'s folder that names the files it uses.', children: ['reader',], },
+    'shelf_parent/inner': { kind: 'entry', purpose: 'The fixture\'s child folder a parent\'s own index names.', children: ['shelf_parent/inner',], },
     testing: { kind: 'entry', purpose: 'The fixture\'s folder of test support.', children: ['testing',], },
   },
   target_folders: {
@@ -85,6 +87,7 @@ const FIXTURE_GROUP = {
     'cli/third_folder': { crate: 'cli', folder: 'third_folder', stands_under: 'third_folder', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The fixture\'s folder no move has made yet, which a file\'s row names before the tree holds it.', },
     'cli/last_folder': { crate: 'cli', folder: 'last_folder', stands_under: 'last_folder', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The fixture\'s folder whose one file leaves it, so the folder goes with its index.', },
     'cli/reader': { crate: 'cli', folder: 'reader', stands_under: 'reader', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The fixture\'s folder of files that name a module by a path.', },
+    'cli/shelf_parent/inner': { crate: 'cli', folder: 'shelf_parent/inner', stands_under: 'shelf_parent/inner', why: 'The fixture keeps this child folder as an entry of one folder.', what_it_holds: 'The fixture\'s child folder a parent\'s own index names.', },
     'cli/testing': { crate: 'cli', folder: 'testing', stands_under: 'testing', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The fixture\'s folder of test support.', },
   },
   libraries: {},
@@ -427,6 +430,51 @@ path = "src/native/main.rs"
       'testing',
     ),
     'dir',
+  );
+  await mkdir(
+    join(
+      root,
+      'src',
+      'native',
+      'shelf_parent',
+      'inner',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'shelf_parent',
+      'mod.rs',
+    ),
+    [
+      '//! What:',
+      '//!  The fixture\'s parent folder whose own index names the child folder it holds.',
+      '//! Why:',
+      '//!  The sweep leaves such an index where it stands, because it contributes no line to the child folder.',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `inner/keep.rs`:',
+      '//!   the child folder\'s file, which stands where its row names.',
+      '',
+      'pub mod inner;',
+      '',
+    ].join('\n',),
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'shelf_parent',
+      'inner',
+      'keep.rs',
+    ),
+    '//! The child folder\'s file, which stands where its row names.\npub fn keep() {}\n',
   );
   await writeFile(
     join(
@@ -1122,6 +1170,26 @@ await describe({
         expect(staying.modulePath,).toBe('making_a_clone_of_a_worktree_with_zfs',);
         expect(staying.targetFolder,).toBe('making_a_clone_of_a_worktree_with_zfs',);
         expect(staying.target,).toBe('making_a_clone_of_a_worktree_with_zfs/companion_buffers_tests.rs',);
+      },
+    }),
+
+    it({
+      name: 'sweeps no folder\'s own index out of the folder that keeps the files its index names',
+      fn: async () => {
+        const fixture = await makeMovedTree();
+        /**
+         The parent's files name one target inside the parent, the child folder, so the index's own placement is that
+         child's index while the parent keeps standing: a sweep leaves the index where it stands, as the folder move does.
+         */
+        const report: MoveReport = await moveSourceFiles(fileMoveOptions({
+          fixture,
+          sourceFolder: 'native/shelf_parent',
+        },),);
+        expect(report.nothingToMove,).toBe(true,);
+        expect(report.placements,).toEqual([],);
+        expect(report.commit,).toBeUndefined();
+        expect(existsSync(join(fixture.root, 'src', 'native', 'shelf_parent', 'mod.rs',)),).toBe(true,);
+        expect(existsSync(join(fixture.root, 'src', 'native', 'shelf_parent', 'inner', 'mod.rs',)),).toBe(false,);
       },
     }),
 
