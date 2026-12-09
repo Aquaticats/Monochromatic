@@ -17,7 +17,6 @@ use crate::invocation::forwarding::run_real_git;
 use crate::invocation::hooks_off::StartOwner;
 use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree_copying::worktree_copy::GitStatus;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
@@ -182,56 +181,6 @@ pub(super) fn run_plain_of(
                     real_git.display()
                 ),
                 code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
-            };
-        }
-    }
-}
-
-/// What:
-///  A Git step's ending as the copy route's own record of its status.
-///       `GitStatus` holds an `Option<i32>` (sibling of a plain `i32`),
-///  absent when a signal ended Git.
-/// Why:
-///   The clone route's runner hands its caller a status and not an ending,
-///  and this is the one place that turns the second into the first,
-///  so a run a signal ended stays a run with no code,
-///  rather than becoming `128 + signal`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const statusOf = (ending: ChildOutcome): GitStatus => ('exited' in ending ? { code: ending.exited } : { code: null });
-/// ```
-pub(crate) fn status_of(ending: ChildOutcome) -> GitStatus {
-    // What: `match` picks the variant of the ending and binds the number it carries.
-    // Why:  A child killed by a signal has no exit code, and a status that wrote one would read as an ordinary run.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return 'exited' in ending ? { code: ending.exited } : { code: null };
-    // ```
-    match ending {
-        // What: `Some(code)` is the present variant of `Option`, carrying the exit code.
-        // Why:  Git called `exit` with this code, so the status states it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { code: ending.exited };
-        // ```
-        ChildOutcome::Exited(code) => {
-            return GitStatus {
-                code: Some(code),
-            };
-        }
-        // What: `None` is the absent variant of `Option`, which states that there is no code at all.
-        // Why:  A signal ended Git, and a code the wrapper invented here would hide that from the step's reader.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { code: null };
-        // ```
-        ChildOutcome::Signaled(_signal) => {
-            return GitStatus {
-                code: None,
             };
         }
     }
