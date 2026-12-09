@@ -43,7 +43,7 @@ pub struct ServeSettings {
     ///  needs a service of another release.
     pub release: String,
     /// The worktree this instance serves,
-    /// as `service_instance::instance_of` names it;
+    /// as `the_name_a_worktrees_service_instance_answers_to::instance_of` names it;
     /// every message about another worktree
     ///  is refused.
     /// Nothing in a development run that serves any worktree.

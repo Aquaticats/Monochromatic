@@ -9,6 +9,7 @@
 //! which catches that panic and gives `NoThreadToStart`.
 
 use super::*;
+use crate::landing::service_scratch_abandonment::is_held;
 use crate::landing::service_work_kinds_and_a_wake::Wake;
 use crate::service::service_busy::LandingBoard;
 use crate::service::service_fault::hooks::{
@@ -23,10 +24,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     HEARTBEAT_EVERY,
 };
 use crate::service::service_reply::NoteSource;
-use crate::service::service_scratch_trees_of_queued_requests::{
-    is_held,
-    release,
-};
+use crate::service::service_scratch_trees_of_queued_requests::release;
 use crate::service::service_server_connection_handling_one_message::answer_request;
 #[cfg(test)]
 use crate::service::service_server_connection_handling_the_note_of_a_stuck_landing::StuckNotice;
