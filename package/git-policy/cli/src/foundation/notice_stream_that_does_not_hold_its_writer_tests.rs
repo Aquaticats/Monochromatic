@@ -42,8 +42,7 @@ use std::time::{
 const PATIENCE: Duration = Duration::from_secs(10);
 
 /// What:
-///  `the_submission_file_text()` is the text of the one release file whose module is
-///  `service_commit_waiting_notices`,
+///  `the_submission_file_text()` reads the one release file whose module is `service_commit_waiting_notices`,
 ///  the file the commit command hands its notices over in.
 /// Why:
 ///  The control below pins the lines of that file,
@@ -96,10 +95,12 @@ fn the_submission_file_text() -> String {
 ///  and a file that writes its notices itself names the submission wherever it stands;
 ///  so the scope is the lane of files that name it rather than the folder the commit path happened to be in,
 ///  and a move that scatters that folder changes nothing this ban reads.
-///  What it does not read is named where the ban is: a call a macro of another file expands to,
+///  What it does not read is named where the ban is:
+///  a call a macro of another file expands to,
 ///  one whose name and `(` a line break separates,
 ///  and the client's own module.
-///  A lane that reached no file would pass every tree, and the two modules below are what fails here instead.
+///  A lane that reached no file would pass every tree,
+///  and the two modules below are what fails here instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -456,8 +457,7 @@ fn the_commit_command_hands_its_waiting_notices_to_this_stream() {
 ///  so a file that names either is a file of the commit path and a file that names neither is not read.
 /// Why:
 ///  The ban below is about the commit path,
-///  and the alpha.48 split moved `ServiceCommit` out of `service_commit.rs` into
-///  `service_landed_aftermath.rs`,
+///  and the alpha.48 split moved `ServiceCommit` out of `service_commit.rs` into `service_landed_aftermath.rs`,
 ///  so a ban over the one file stopped reading the submission there (issue 6599).
 ///  The folder that path stood in scatters into other folders with the split's move,
 ///  and a module name is what a move leaves alone,
@@ -478,7 +478,8 @@ const THE_COMMIT_PATH: &[&str] = &[THE_CALL_THAT_WRITES, THE_HAND_OVER];
 ///  the stream's own file and the caller that hands a commit's notices over.
 /// Why:
 ///  A lane that matched nothing would pass every tree,
-///  and these two are the code the ban is about: a file that stops naming them is a move or a rename a reader owes.
+///  and these two are the code the ban is about:
+///  a file that stops naming them is a move or a rename a reader owes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -516,7 +517,8 @@ const THE_HAND_OVER: &str = "submit_saying_where_it_stands";
 ///  The ban is on the commit path's callers writing their notices themselves,
 ///  and the client's own module is the submission itself:
 ///  the call there is the definition the ban is written about and no caller that bypassed this stream.
-///  The module's own name is what a move leaves alone, so this exclusion stands wherever the file goes.
+///  The module's own name is what a move leaves alone,
+///  so this exclusion stands wherever the file goes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

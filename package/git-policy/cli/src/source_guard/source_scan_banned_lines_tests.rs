@@ -97,7 +97,8 @@ pub(crate) fn release_sources_holding(words: &[&str]) -> Result<Vec<(String, Str
 
 /// What:
 ///  `module_name_of(relative)` is a source file's module name:
-///  the last part of its `/`-separated identity, without the `.rs` suffix,
+///  the last part of its `/`-separated identity,
+///  without the `.rs` suffix,
 ///  which is the name its `mod` declaration carries.
 /// Why:
 ///  A split moves a file into another folder and leaves its module name alone,
@@ -185,7 +186,8 @@ fn sources_whose_module_is_one_of(
 /// Why:
 ///  A name that stops matching is a scope that quietly shrank,
 ///  and a reading of no file passes every ban;
-///  the caller asserts this list is empty, so a module that moves or is renamed fails here instead.
+///  the caller asserts this list is empty,
+///  so a module that moves or is renamed fails here instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

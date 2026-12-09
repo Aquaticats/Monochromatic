@@ -73,7 +73,8 @@ use super::{
     modules_the_scope_no_longer_reads,
     pinned_code_lines,
 };
-/// The one walk of this crate's release sources, which the scope below filters by module name and by the ban's words.
+/// The one walk of this crate's release sources,
+/// which the scope below filters by module name and by the ban's words.
 use crate::source_guard::no_lifted_library_file_names_a_program_text_helper_tests::sources_with_text;
 
 /// The executable entry point,
@@ -181,7 +182,8 @@ const MAIN_CODE: &[&str] = &[
 ///  so a file here is found wherever it stands,
 ///  and a module that stops answering to a release file fails the check below rather than passing as a scope of nothing.
 ///  What this does not read is a commit-path file that neither names one of the ban's own words nor stands under one of
-///  these module names, which is what the doc of `commit_path_sources` says beside it.
+///  these module names,
+///  which is what the doc of `commit_path_sources` says beside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -207,8 +209,8 @@ const THE_COMMIT_PATH_MODULES: &[&str] = &[
 ///  and the file that resolves the real Git names `current_exe`),
 ///  so the words that choose the files and the words that are findings are two lists.
 ///  A file of the commit path that writes a hook entry through a name another file hands it writes none of these words
-///  and is not read; the three modules outside the ban's own files are why `THE_COMMIT_PATH_MODULES` names files as
-///  well.
+///  and is not read;
+///  the three modules outside the ban's own files are why `THE_COMMIT_PATH_MODULES` names files as well.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

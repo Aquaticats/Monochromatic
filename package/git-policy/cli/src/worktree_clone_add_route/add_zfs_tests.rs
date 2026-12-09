@@ -260,7 +260,8 @@ const THE_ADD_ZFS_MODULE: &[&str] = &["add_zfs"];
 /// Why:
 ///  A name that stops matching is a scope that quietly shrank,
 ///  and the ban would pass over no file at all;
-///  a receiver a split renames fails here, and the round that renames it writes the new name.
+///  a receiver a split renames fails here,
+///  and the round that renames it writes the new name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

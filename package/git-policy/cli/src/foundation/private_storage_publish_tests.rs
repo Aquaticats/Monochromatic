@@ -237,7 +237,8 @@ const THE_MODULE: &[&str] = &["private_storage", "a_record", "entries_of_one_ope
 /// Why:
 ///  A name that stops matching is a scope that quietly shrank,
 ///  and the ban would pass over no file at all;
-///  a file a split renames fails here, and the round that renames it writes the new name.
+///  a file a split renames fails here,
+///  and the round that renames it writes the new name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
