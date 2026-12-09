@@ -252,10 +252,14 @@ pub fn forget_around_begun(
 /// A
 ///  registration that is still there keeps its record,
 /// because that is what a later removal reads.
+///  The folder is the one `record_around_begun` stages a record into,
+/// through `replace_private_file_unsynced`,
+/// so a name the maker's own test accepts is a file another command is still writing:
+/// this look neither reads nor removes one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// pruneAroundBegun(commonDir);
+/// for (const name of readdirSync(folder)) if (!isStagingName(name) && !isDir(registrations, name)) unlink(join(folder, name));
 /// ```
 pub fn prune_around_begun(common_dir: &Path) {
     let folder: PathBuf = common_dir.join(BEGUN_FOLDER);
@@ -265,6 +269,14 @@ pub fn prune_around_begun(common_dir: &Path) {
     let registrations: PathBuf = common_dir.join("worktrees");
     for found in listed.flatten() {
         let name: std::ffi::OsString = found.file_name();
+        // A name that is not text is no staging name this crate makes,
+        // and a staging name is another command's file.
+        let is_staging: bool = name
+            .to_str()
+            .is_some_and(|text| return is_a_staging_name(text));
+        if is_staging {
+            continue;
+        }
         if registrations.join(name.as_os_str()).is_dir() {
             continue;
         }

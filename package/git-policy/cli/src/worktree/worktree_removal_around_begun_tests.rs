@@ -14,6 +14,8 @@
 //! ```
 
 use super::*;
+use crate::foundation::private_storage::staging_beside;
+use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::subvolume::fs_beneath_identity::identity_of;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::testing::test_support::fixture;
@@ -21,6 +23,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use std::ffi::OsStr;
+/// Import the write step the control uses to fill the staging file the writer made.
+use std::io::Write as _;
 
 /// An identity of the directory at `path`,
 /// as the removal reads one.
@@ -182,6 +186,109 @@ fn a_record_of_a_registration_that_is_gone_is_dropped() {
     assert!(
         !common.join(BEGUN_FOLDER).join(gone).exists(),
         "the one that is gone does not"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The look leaves the staging file of a record another command is still writing exactly where it stands.
+///  It drops the record whose registration is gone,
+///  and the writer's publication over that record then lands.
+/// Why:
+///  The folder is the one `record_around_begun` stages a record into.
+/// This look removed every name whose registration folder was absent
+///  until the staging file was told from a record:
+///  the file another command had yet to publish was removed,
+///  and the record that proves a pass began was lost whole.
+///  The staging file is made by the writer's own function,
+///  and held here exactly as the writer holds it between making it and publishing it,
+///  so no name of this shape is typed into the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const staged = stagingBeside(record);                  // empty, as the writer leaves it between its two steps
+/// pruneAroundBegun(common);                              // the record goes, the staging file stays
+/// expect(read(staged.path)).toEqual(before);
+/// await write(staged, bytesOfTheRecord); await publish(staged, record);
+/// expect(aroundBegunBy(common, which)).toBe(true);
+/// ```
+#[test]
+fn the_prune_leaves_the_staging_file_of_a_record_where_it_stands() {
+    let root: PathBuf = fixture("around-begun-staging-file");
+    let common: PathBuf = root.join("common");
+    let worktree: PathBuf = root.join("wt");
+    std::fs::create_dir_all(common.as_path()).expect("a common Git directory");
+    std::fs::create_dir_all(worktree.as_path()).expect("the worktree");
+    let id: &OsStr = OsStr::new("gone");
+    let which: WhichRemoval<'_> = WhichRemoval {
+        id,
+        admin: identity(common.as_path()),
+        worktree: identity(worktree.as_path()),
+        target: worktree.as_path(),
+    };
+    record_around_begun(common.as_path(), which).expect("the record");
+    let path: PathBuf = record_path(common.as_path(), id);
+    let bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record's bytes");
+    let mut staged: tempfile::NamedTempFile =
+        staging_beside(path.as_path()).expect("the writer's staging file beside the record");
+    let staged_name: PathBuf = staged.path().to_path_buf();
+    assert_ne!(
+        staged_name, path,
+        "the writer stages beside the record's own name, never at it"
+    );
+    let before: Vec<u8> = std::fs::read(staged_name.as_path()).expect("the staging file's bytes");
+    prune_around_begun(common.as_path());
+    assert_eq!(
+        std::fs::read(staged_name.as_path()).expect("the staging file is still there"),
+        before,
+        "the staging file another command is filling stands where it stood, byte for byte"
+    );
+    assert!(
+        !path.exists(),
+        "the record of a registration that is gone is still dropped"
+    );
+    staged
+        .as_file_mut()
+        .write_all(bytes.as_slice())
+        .expect("the writer writes the record's bytes into its staging file");
+    staged
+        .persist(path.as_path())
+        .expect("the writer publishes its staging file over the record");
+    assert!(
+        around_begun_by(common.as_path(), which),
+        "the publication landed, so the record proves the pass it names"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A published file that holds no record of this build,
+///  in a folder whose record this look would drop,
+///  is still dropped.
+/// Why:
+///  The mend passes over a name that is a staging file and no other.
+/// A file another program or an earlier release published under a record's own name
+///  must still cost the folder nothing:
+///  a folder that keeps it is read by every command for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await replacePrivateFile(recordOfGoneRegistration, 'this file is no record of this build\n');
+/// pruneAroundBegun(common); expect(exists(record)).toBe(false);
+/// ```
+#[test]
+fn a_published_file_that_is_no_record_is_still_dropped() {
+    let root: PathBuf = fixture("around-begun-broken-record");
+    let common: PathBuf = root.join("common");
+    let folder: PathBuf = common.join(BEGUN_FOLDER);
+    std::fs::create_dir_all(folder.as_path()).expect("the records' folder");
+    let gone: PathBuf = folder.join(OsStr::new("gone"));
+    replace_private_file_unsynced(gone.as_path(), b"this file is no record of this build\n")
+        .expect("a published file of another shape");
+    prune_around_begun(common.as_path());
+    assert!(
+        !gone.exists(),
+        "a published file the look cannot use is dropped with the record it was published as"
     );
     remove(root.as_path());
 }
