@@ -38,6 +38,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   armThePipeAtACommandsStandardError,
@@ -48,6 +49,7 @@ import {
 } from '../dist/final/node/index.mjs';
 import { RUNS_A_SHELL_COMMAND_SCENARIO, } from './stand-in-pi-runs-a-shell-command-plays-fixture.ts';
 import {
+  answerOfACallRecord,
   type AnsweredBashCall,
   keptOfTheCall,
   processesUnder,
@@ -117,6 +119,12 @@ const PROGRAM_FILE_NAME = 'reads-its-standard-error-once-its-input-has-ended';
  */
 const THE_END_OF_A_CALL = 'tool_execution_end';
 
+/**
+ The record the bound stands in for when a play wrote none: a record whose type is no type at all, so nothing reads it as one Pi
+ wrote.
+ */
+const NOTHING_ARRIVED: RecordOfPi = { type: '', };
+
 //endregion What every test of this file reads
 
 //region Types
@@ -142,23 +150,53 @@ type Arm = {
 /**
  One record Pi's protocol carries, read only for the fields these tests ask about.
  */
-type RecordOfPi = {
-  readonly type?: unknown;
-  readonly result?: unknown;
-  readonly isError?: unknown;
-};
+type RecordOfPi = Readonly<Record<string, unknown>>;
 
 //endregion Types
+
+/**
+ The numbers one stream of a command's output carries, in the order they arrived.
+
+ Read by splitting the merged text into lines and keeping the ones a prefix starts, which needs no pattern over the whole text.
+
+ @param text - what Pi kept of the call, both streams merged
+
+ @param prefix - the word each line of that stream starts with
+
+ @returns the numbers those lines carry, in order
+
+ @example
+ ```ts
+ const written = numbersOfOneStream({ text: 'out 1\nout 2\n', prefix: 'out ' });
+ ```
+ */
+function numbersOfOneStream({ text, prefix, }: { readonly text: string; readonly prefix: string },): readonly number[] {
+  return text
+    .split('\n',)
+    .filter(function ofThatStream(line: string,) {
+      return line.startsWith(prefix,);
+    },)
+    .map(function numberAfterThePrefix(line: string,) {
+      return Number(line.slice(prefix.length,),);
+    },);
+}
 
 //region Arms
 
 /**
+ The arm a run of this driver is in: the command behind the pipe at its standard error.
+ */
+const BEHIND_THE_PIPE: Arm = { name: 'behind the pipe', pipe: true, };
+
+/**
+ The arm a Pi that loaded none of this package's extensions is in, which is the state this change answers.
+ */
+const WITHOUT_THE_PIPE: Arm = { name: 'without the pipe', pipe: false, };
+
+/**
  Both arms every control of this file is read in.
  */
-const BOTH_ARMS: readonly Arm[] = [
-  { name: 'behind the pipe', pipe: true, },
-  { name: 'without the pipe', pipe: false, },
-];
+const BOTH_ARMS: readonly Arm[] = [BEHIND_THE_PIPE, WITHOUT_THE_PIPE,];
 
 /**
  The command one arm runs, which is the pipe line and the command when the arm has one.
@@ -276,11 +314,10 @@ async function throughPisOwnTool({
     undefined,
     context,
   );
-  return keptOfTheCall({
-    content: answered.content,
+  return keptOfTheCall(answerOfACallRecord({
+    result: { content: answered.content, structuredContent: answered.structuredContent, },
     isError: answered.isError,
-    structuredContent: answered.structuredContent,
-  },);
+  },),);
 }
 
 /**
@@ -318,23 +355,15 @@ async function throughPisOwnToolAndAbortIt({
   /**
    The call, whose answer this reads once the abort has reached it.
    */
-  const settled = tool.execute(
-    'call-1',
-    { command: pipe ? commandBehindThePipe({ command, },) : command, },
-    abort.signal,
-    undefined,
-    { cwd: folder, } as unknown as ExtensionToolContext,
-  )
-    .then(function answered(answer,) {
-      return answer.content
-        .map(function textOfOneBlock(block,) {
-          return (block.type === 'text') ? block.text : '';
-        },)
-        .join('',);
-    },)
-    .catch(function refused(error: unknown,) {
-      return String(error,);
-    },);
+  const settled = answerOfAnAbortedCall({
+    call: tool.execute(
+      'call-1',
+      { command: pipe ? commandBehindThePipe({ command, },) : command, },
+      abort.signal,
+      undefined,
+      { cwd: folder, } as unknown as ExtensionToolContext,
+    ),
+  },);
   await wait(MILLISECONDS_BEFORE_THE_ABORT,);
   /**
    The processes of the command's tree as the abort reaches them, which shows the scan can see one at all.
@@ -354,6 +383,46 @@ async function throughPisOwnToolAndAbortIt({
 }
 
 //endregion Pi's own bash tool
+
+/**
+ Reads what a call answered, or why it was refused, as one text: an abort rejects the call rather than answering it.
+
+ @param call - the call's own promise
+
+ @returns the text of the answer, or the words of the refusal
+
+ @example
+ ```ts
+ const answered = await answerOfAnAbortedCall({ call: tool.execute('call-1', { command: 'sleep 30', }, signal, undefined, context), });
+ ```
+ */
+async function answerOfAnAbortedCall({ call, }: { readonly call: Promise<{ readonly content: readonly unknown[]; }> },): Promise<string> {
+  try {
+    /**
+     What the call answered, whose blocks this joins as an agent reads them.
+     */
+    const answered = await call;
+    return answered.content
+      .map(function textOfOneBlock(block: unknown,) {
+        const { type, text, }: {
+          readonly type?: unknown;
+          readonly text?: unknown;
+        } = (((typeof block) === 'object') && (block !== null))
+          ? block
+          : {};
+        const isText = (type === 'text');
+        const holdsWords = ((typeof text) === 'string');
+        return (isText && holdsWords)
+          ? text
+          : '';
+      },)
+      .join('',);
+  }
+  catch (error) {
+    // A call the abort reached rejects with the words Pi gives it, which is what a run's feed carries.
+    return caughtValueText(error,);
+  }
+}
 
 //region The stand-in Pi this package runs a tool call through
 
@@ -445,19 +514,16 @@ async function playOneShellCommand({ command, }: { readonly command: string },):
     arrival.promise,
     wait(THE_PLAYS_OWN_WAIT_MILLISECONDS,)
       .then(function gaveUp() {
-        return undefined;
+        return NOTHING_ARRIVED;
       },),
   ],);
   standIn.kill('SIGKILL',);
-  if (ended === undefined) {
+  if (ended === NOTHING_ARRIVED) {
     throw new Error(
       `the stand-in Pi's bash call never ended within ${String(THE_PLAYS_OWN_WAIT_MILLISECONDS,)} ms`,
     );
   }
-  return keptOfTheCall({
-    content: (ended.result as { readonly content?: unknown } | undefined)?.content,
-    isError: ended.isError,
-  },);
+  return keptOfTheCall(answerOfACallRecord({ result: ended.result, isError: ended.isError, },),);
 }
 
 //endregion The stand-in Pi this package runs a tool call through
@@ -491,6 +557,148 @@ function anExtensionApiThatRecordsWhatIsRegistered(): {
 }
 
 //endregion The arming
+
+//region The controls of one arm
+
+/**
+ The controls every arm of this file is read through: what a call must still do, whichever state it is in.
+
+ @param arm - the arm, which says whether the command runs behind the pipe
+
+ @returns one test per control
+
+ @example
+ ```ts
+ const controls = controlsOfOneArm({ arm: BEHIND_THE_PIPE, });
+ ```
+ */
+function controlsOfOneArm({ arm, }: { readonly arm: Arm },) {
+  return [
+    it({
+      name: 'is the write end of a pipe at the command\'s standard error, where the arm without the pipe is a socket',
+      fn: async () => {
+        /**
+         What the command finds at its own standard error.
+         */
+        const kept = await throughPisOwnTool({ command: 'readlink /proc/self/fd/2', pipe: arm.pipe, },);
+        expect(kept.text.startsWith(arm.pipe ? 'pipe:' : 'socket:'),).toBe(true,);
+      },
+    }),
+    it({
+      name: 'gives the command the null device as its standard input',
+      fn: async () => {
+        /**
+         What the command finds at its own standard input.
+         */
+        const kept = await throughPisOwnTool({ command: 'readlink /proc/self/fd/0', pipe: arm.pipe, },);
+        expect(kept.text,).toBe('/dev/null\n',);
+      },
+    }),
+    it({
+      name: 'carries the words a command writes to its standard error',
+      fn: async () => {
+        /**
+         What Pi answered a command that writes one line to its standard error.
+         */
+        const kept = await throughPisOwnTool({ command: 'echo words-on-standard-error >&2', pipe: arm.pipe, },);
+        expect(kept.isError,).toBe(false,);
+        expect(kept.text,).toBe('words-on-standard-error\n',);
+      },
+    }),
+    it({
+      name: 'keeps each stream\'s own order when a command writes much to both',
+      fn: async () => {
+        /**
+         What Pi answered a command that writes lines to both streams in turn.
+         */
+        const kept = await throughPisOwnTool({
+          command: `for i in $(seq 1 ${String(LINES_ON_EACH_STREAM,)}); do echo "out $i"; echo "err $i" >&2; done`,
+          pipe: arm.pipe,
+        },);
+        /**
+         Every number this command was told to write, in the order it was told to write them.
+         */
+        const written = Array.from({ length: LINES_ON_EACH_STREAM, },)
+          .map(function counted(_unused, index,) {
+            return index + 1;
+          },);
+        expect(numbersOfOneStream({ text: kept.text, prefix: 'out ' }),).toEqual(written,);
+        expect(numbersOfOneStream({ text: kept.text, prefix: 'err ' }),).toEqual(written,);
+      },
+      timeout: 60_000,
+    }),
+    it({
+      name: 'reports the status a failing command leaves',
+      fn: async () => {
+        /**
+         What Pi answered a command that says why and leaves a status of its own.
+         */
+        const kept = await throughPisOwnTool({
+          command: `echo why-it-failed >&2; exit ${String(THE_STATUS_A_FAILING_COMMAND_LEAVES,)}`,
+          pipe: arm.pipe,
+        },);
+        expect(kept.isError,).toBe(true,);
+        expect(kept.exitCode,).toEqual({ held: true, value: THE_STATUS_A_FAILING_COMMAND_LEAVES, },);
+        expect(kept.text,).toContain(`Command exited with code ${String(THE_STATUS_A_FAILING_COMMAND_LEAVES,)}`,);
+      },
+    }),
+    it({
+      name: 'reads a here-document',
+      fn: async () => {
+        /**
+         What Pi answered a command that reads a here-document.
+         */
+        const kept = await throughPisOwnTool({
+          command: [
+            'cat <<\'END\'',
+            'a line of the document',
+            'END',
+          ].join('\n',),
+          pipe: arm.pipe,
+        },);
+        expect(kept.text,).toBe('a line of the document\n',);
+      },
+    }),
+    it({
+      name: 'reads what a pipe in the command writes',
+      fn: async () => {
+        /**
+         What Pi answered a command that feeds its program from a pipe of its own.
+         */
+        const kept = await throughPisOwnTool({ command: 'printf x | cat', pipe: arm.pipe, },);
+        expect(kept.text,).toBe('x',);
+      },
+    }),
+    it({
+      name: 'returns while a program it started in the background goes on',
+      fn: async () => {
+        /**
+         What Pi answered a command that starts a program in the background and returns.
+         */
+        const kept = await throughPisOwnTool({
+          command: `sleep ${String(BACKGROUND_SECONDS,)} >/dev/null 2>&1 & echo started`,
+          pipe: arm.pipe,
+        },);
+        expect(kept.text,).toBe('started\n',);
+      },
+    }),
+    it({
+      name: 'leaves no process of the command\'s tree behind when the call is aborted',
+      fn: async () => {
+        /**
+         What the aborted call left, and what its tree held before the abort.
+         */
+        const { answered, before, after, } = await throughPisOwnToolAndAbortIt({ command: 'sleep 30', pipe: arm.pipe, },);
+        expect(before.length,).toBeGreaterThan(0,);
+        expect(after,).toEqual([],);
+        expect(answered,).toContain('Command aborted',);
+      },
+      timeout: 60_000,
+    }),
+  ];
+}
+
+//endregion The controls of one arm
 
 await describe({
   name: '',
@@ -614,7 +822,7 @@ await describe({
               files: { [PROGRAM_FILE_NAME]: theProgram(), },
               pipe: true,
             },);
-            expect(kept.exitCode,).toBe(THE_STATUS_THE_PROGRAM_LEAVES,);
+            expect(kept.exitCode,).toEqual({ held: true, value: THE_STATUS_THE_PROGRAM_LEAVES, },);
             expect(kept.text,).toContain(`Command exited with code ${String(THE_STATUS_THE_PROGRAM_LEAVES,)}`,);
           },
         }),
@@ -645,7 +853,7 @@ await describe({
               files: { [PROGRAM_FILE_NAME]: theProgram(), },
               pipe: false,
             },);
-            expect(kept.exitCode,).toBe(THE_STATUS_A_BOUND_LEAVES,);
+            expect(kept.exitCode,).toEqual({ held: true, value: THE_STATUS_A_BOUND_LEAVES, },);
             expect(kept.text,).not.toContain('Bad file descriptor',);
           },
           timeout: 60_000,
@@ -670,140 +878,14 @@ await describe({
     describe({
       name: 'what must still work',
       children: [
-        ...BOTH_ARMS.flatMap(function controlsOfOneArm(arm,) {
-          return [
-            describe({
-              name: arm.name,
-              children: [
-                it({
-                  name: 'is the write end of a pipe at the command\'s standard error, where the arm without the pipe is a socket',
-                  fn: async () => {
-                    /**
-                     What the command finds at its own standard error.
-                     */
-                    const kept = await throughPisOwnTool({ command: 'readlink /proc/self/fd/2', pipe: arm.pipe, },);
-                    expect(kept.text,).toMatch(arm.pipe ? /^pipe:/u : /^socket:/u);
-                  },
-                }),
-                it({
-                  name: 'gives the command the null device as its standard input',
-                  fn: async () => {
-                    /**
-                     What the command finds at its own standard input.
-                     */
-                    const kept = await throughPisOwnTool({ command: 'readlink /proc/self/fd/0', pipe: arm.pipe, },);
-                    expect(kept.text,).toBe('/dev/null\n',);
-                  },
-                }),
-                it({
-                  name: 'carries the words a command writes to its standard error',
-                  fn: async () => {
-                    /**
-                     What Pi answered a command that writes one line to its standard error.
-                     */
-                    const kept = await throughPisOwnTool({ command: 'echo words-on-standard-error >&2', pipe: arm.pipe, },);
-                    expect(kept.isError,).toBe(false,);
-                    expect(kept.text,).toBe('words-on-standard-error\n',);
-                  },
-                }),
-                it({
-                  name: 'keeps each stream\'s own order when a command writes much to both',
-                  fn: async () => {
-                    /**
-                     What Pi answered a command that writes lines to both streams in turn.
-                     */
-                    const kept = await throughPisOwnTool({
-                      command: `for i in $(seq 1 ${String(LINES_ON_EACH_STREAM,)}); do echo "out $i"; echo "err $i" >&2; done`,
-                      pipe: arm.pipe,
-                    },);
-                    /**
-                     Every number this command was told to write, in the order it was told to write them.
-                     */
-                    const written = Array.from({ length: LINES_ON_EACH_STREAM, },)
-                      .map(function counted(_unused, index,) {
-                        return index + 1;
-                      },);
-                    expect([...kept.text.matchAll(/^out (\d+)$/gmu),].map(function number(found,) {
-                      return Number(found[1],);
-                    },),).toEqual(written,);
-                    expect([...kept.text.matchAll(/^err (\d+)$/gmu),].map(function number(found,) {
-                      return Number(found[1],);
-                    },),).toEqual(written,);
-                  },
-                  timeout: 60_000,
-                }),
-                it({
-                  name: 'reports the status a failing command leaves',
-                  fn: async () => {
-                    /**
-                     What Pi answered a command that says why and leaves a status of its own.
-                     */
-                    const kept = await throughPisOwnTool({
-                      command: `echo why-it-failed >&2; exit ${String(THE_STATUS_A_FAILING_COMMAND_LEAVES,)}`,
-                      pipe: arm.pipe,
-                    },);
-                    expect(kept.isError,).toBe(true,);
-                    expect(kept.exitCode,).toBe(THE_STATUS_A_FAILING_COMMAND_LEAVES,);
-                    expect(kept.text,).toContain(`Command exited with code ${String(THE_STATUS_A_FAILING_COMMAND_LEAVES,)}`,);
-                  },
-                }),
-                it({
-                  name: 'reads a here-document',
-                  fn: async () => {
-                    /**
-                     What Pi answered a command that reads a here-document.
-                     */
-                    const kept = await throughPisOwnTool({
-                      command: [
-                        'cat <<\'END\'',
-                        'a line of the document',
-                        'END',
-                      ].join('\n',),
-                      pipe: arm.pipe,
-                    },);
-                    expect(kept.text,).toBe('a line of the document\n',);
-                  },
-                }),
-                it({
-                  name: 'reads what a pipe in the command writes',
-                  fn: async () => {
-                    /**
-                     What Pi answered a command that feeds its program from a pipe of its own.
-                     */
-                    const kept = await throughPisOwnTool({ command: 'printf x | cat', pipe: arm.pipe, },);
-                    expect(kept.text,).toBe('x',);
-                  },
-                }),
-                it({
-                  name: 'returns while a program it started in the background goes on',
-                  fn: async () => {
-                    /**
-                     What Pi answered a command that starts a program in the background and returns.
-                     */
-                    const kept = await throughPisOwnTool({
-                      command: `sleep ${String(BACKGROUND_SECONDS,)} >/dev/null 2>&1 & echo started`,
-                      pipe: arm.pipe,
-                    },);
-                    expect(kept.text,).toBe('started\n',);
-                  },
-                }),
-                it({
-                  name: 'leaves no process of the command\'s tree behind when the call is aborted',
-                  fn: async () => {
-                    /**
-                     What the aborted call left, and what its tree held before the abort.
-                     */
-                    const { answered, before, after, } = await throughPisOwnToolAndAbortIt({ command: 'sleep 30', pipe: arm.pipe, },);
-                    expect(before.length,).toBeGreaterThan(0,);
-                    expect(after,).toEqual([],);
-                    expect(answered,).toContain('Command aborted',);
-                  },
-                  timeout: 60_000,
-                }),
-              ],
-            }),
-          ];
-        },),
+        describe({
+          name: BEHIND_THE_PIPE.name,
+          children: controlsOfOneArm({ arm: BEHIND_THE_PIPE, }),
+        }),
+        describe({
+          name: WITHOUT_THE_PIPE.name,
+          children: controlsOfOneArm({ arm: WITHOUT_THE_PIPE, }),
+        }),
       ],
     }),
   ],

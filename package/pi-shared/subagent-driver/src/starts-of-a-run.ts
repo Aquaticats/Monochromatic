@@ -57,6 +57,7 @@ import {
   secretValuesHandover,
 } from './secret-values-handed-to-pi.ts';
 import { endReasonOfRun, } from './take-the-first-prompt.ts';
+import { piCommandLine, } from './the-command-line-of-pi.ts';
 import { workOutlivingTheTurnIn, } from './work-the-run-left-running.ts';
 
 /**
@@ -105,54 +106,6 @@ export type StartsOfARun = {
    */
   readonly startThatEndedWithoutARun?: StartThatEndedWithoutARun;
 };
-
-/**
- Builds Pi's command line. `--session` is its own word, so a path holding spaces stays one argument.
-
- The masking extension's words come first, then the main-checkout guard's, then the words that load the extension at a shell
- command's standard error, so an operator's own arguments are read after them: Pi loads an explicitly named extension even with
- `--no-extensions`, so a run cannot be started with any of the three left out by the arguments a caller adds.
-
- @param options - options of this run
-
- @param maskingArguments - the words that load the extension masking this run's secret values
-
- @param mainCheckoutGuardArguments - the words that load the extension refusing a change of the main checkout
-
- @param standardErrorPipeArguments - the words that load the extension at a shell command's standard error
-
- @returns the arguments for Pi
- */
-function piCommandLine({
-  options,
-  maskingArguments,
-  mainCheckoutGuardArguments,
-  standardErrorPipeArguments,
-  sessionFile,
-}: {
-  readonly options: DriverOptions;
-  readonly maskingArguments: readonly string[];
-  readonly mainCheckoutGuardArguments: readonly string[];
-  readonly standardErrorPipeArguments: readonly string[];
-  readonly sessionFile?: string;
-},): readonly string[] {
-  return [
-    '--mode',
-    'rpc',
-    ...maskingArguments,
-    ...mainCheckoutGuardArguments,
-    ...standardErrorPipeArguments,
-    '--provider',
-    options.provider,
-    '--model',
-    options.model,
-    ...(sessionFile === undefined ? [] : [
-      '--session',
-      sessionFile,
-    ]),
-    ...options.piArguments,
-  ];
-}
 
 /**
  Says why the starts stopped once the pause the last one called for has run out: the bound the pause itself crossed, or the one

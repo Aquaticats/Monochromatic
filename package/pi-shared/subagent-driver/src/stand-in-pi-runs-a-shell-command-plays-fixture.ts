@@ -12,7 +12,7 @@
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { env, } from 'node:process';
-import { commandBehindThePipe, } from './a-shell-commands-standard-error-is-a-write-only-pipe-extension.ts';
+import { commandBehindThePipe, } from '../dist/final/node/index.mjs';
 import {
   answer,
   emit,

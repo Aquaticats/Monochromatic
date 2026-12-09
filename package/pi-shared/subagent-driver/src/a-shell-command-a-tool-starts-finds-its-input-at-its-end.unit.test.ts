@@ -37,6 +37,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import type { PiRecord, } from '../dist/final/node/index.mjs';
 import { RUNS_A_SHELL_COMMAND_SCENARIO, } from './stand-in-pi-runs-a-shell-command-plays-fixture.ts';
 import {
+  answerOfACallRecord,
   type AnsweredBashCall,
   keptOfTheCall,
 } from './what-a-bash-call-answered-fixture.ts';
@@ -236,10 +237,7 @@ async function playOneShellCommand({ command, files = {}, }: PlayOfAShellCommand
    */
   const ended = await Promise.race([arrival.promise, giveUpAfterTheBound({ standIn, records, standardError: standardError.text, },),],);
   standIn.kill('SIGKILL',);
-  return keptOfTheCall({
-    content: (ended.result as { readonly content?: unknown } | undefined)?.content,
-    isError: ended.isError,
-  },);
+  return keptOfTheCall(answerOfACallRecord({ result: ended.result, isError: ended.isError, },),);
 }
 
 //endregion One play of the stand-in Pi
@@ -289,11 +287,10 @@ async function whatPisOwnToolAnswers({ command, files = {}, }: PlayOfAShellComma
     undefined,
     context,
   );
-  return keptOfTheCall({
-    content: answered.content,
+  return keptOfTheCall(answerOfACallRecord({
+    result: { content: answered.content, structuredContent: answered.structuredContent, },
     isError: answered.isError,
-    structuredContent: answered.structuredContent,
-  },);
+  },),);
 }
 
 //endregion Pi's own bash tool

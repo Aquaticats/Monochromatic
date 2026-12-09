@@ -145,8 +145,8 @@ export function armThePipeAtACommandsStandardError({ pi, }: ArmingOfThePipeAtACo
        The command this call asks Pi's `bash` tool to run, which Pi validated as a string before any handler saw it; a command that
        is not one is left as it stands rather than rewritten into words no shell has.
        */
-      const command = input.command;
-      if (typeof command !== 'string') {
+      const { command, } = input;
+      if ((typeof command) !== 'string') {
         return undefined;
       }
       input.command = commandBehindThePipe({ command, },);
