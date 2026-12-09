@@ -3693,6 +3693,11 @@ async function linkMoves({ crateRoot, sourceFolder, oldFolder, placements, newSo
   );
   if (existsSync(oldUsesFolder,)) {
     for (const entry of await entryNamesOf({ folder: oldUsesFolder, },)) {
+      /**
+       An entry named for one of this move's own target folders is the folder's link to the folder it becomes: an earlier
+       move wrote it into this folder's `uses/`, and copying it into that target folder would make the folder use itself.
+       */
+      if (targets.includes(entry,)) continue;
       for (const target of targets) {
         if (usedByTarget.get(target,)?.has(entry,) !== true) continue;
         links.push({
