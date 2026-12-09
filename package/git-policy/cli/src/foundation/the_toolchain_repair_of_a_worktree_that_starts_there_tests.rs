@@ -1388,6 +1388,32 @@ impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfAR
             Err(error) => Err(format!("the notice {id} could not be written ({error})")),
         };
     }
+
+    /// Hand no filling to the service,
+    /// which no control of this file asks for.
+    fn hand_the_cargo_filling_over<'a>(
+        &'a self,
+        _request: &'a crate::repair::package_repair_request::RepairRequest<'_>,
+        _entries: &'a [crate::repair::package_repair_prewarm_entry::PrewarmEntry],
+        _common_dir: Option<&'a std::path::Path>,
+        _steps: &'a crate::repair::package_repair_step_times::StepTimesMeasured,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<Output = crate::repair::package_repair_report::Finding>
+                + Send
+                + 'a,
+        >,
+    > {
+        return Box::pin(async move {
+            return crate::repair::package_repair_report::Finding {
+                tool: crate::repair::package_repair_report::Tool::Cargo,
+                outcome: crate::repair::package_repair_report::Outcome::Repaired {
+                    detail: String::from("a stand-in hands no filling to the service"),
+                    millis: 0,
+                },
+            };
+        });
+    }
 }
 
 /// What:

@@ -1,27 +1,32 @@
 //! What:
-//!  The program's own part of a worktree's relink:
-//!  the record and the wake that ask the commit service for the tools,
+//!  The program's own part of a worktree's repair:
+//!  the record and the wake that ask the commit service for the relink's tools,
 //!  the line the add answers when the service holds them,
-//!  and the notice a record a killed pass kept aside leaves for the person.
+//!  the notice a record a killed pass kept aside leaves for the person,
+//!  and the hand-over of the filling of the worktree's Cargo build directories to that same service.
 //! Why:
 //!  Both tools rewrite link layouts in place,
 //!  and a traced add spent 49.6 s in pnpm's relink and 11.8 s in mpm-shadow's install,
 //!  so they are the service's work exactly as the Cargo build-state clone is.
-//!  Which tools a worktree needs,
-//!  and the run of each of them here,
-//!  stand in the library the split gives the repair
-//!  (`package_repair_relink_here.rs`);
-//!  this file is what only the program can do,
-//!  and the library asks for it through the value its caller hands it
+//!  The record,
+//!  its wake and the queue the line points at wait under the repository's common Git directory and speak to a service
+//!  this program starts,
+//!  so all three questions are this file's,
+//!  and the library asks them through the value its caller hands it
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
 //!  section "Round 5's rest:
 //!  five questions of the round that wrote its briefs,
 //!  decided,
 //!  and the rows measured").
+//!  Which tools a worktree needs,
+//!  and the run of each of them here,
+//!  stand in the library the split gives the repair
+//!  (`package_repair_relink_here.rs`);
+//!  this file is what only the program can do.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! class TheRepairServedByThisProgram { async carryTheRelinkRecord(...) {...} recordANotice(...) {...} }
+//! class TheRepairServedByThisProgram { async carryTheRelinkRecord(...) {...} recordANotice(...) {...} handTheCargoFillingOver(...) {...} }
 //! ```
 
 /// Import the refusal a job of the blocking pool answers with.
@@ -52,6 +57,9 @@ use crate::repair::package_repair_relink_record::{
     RelinkEntry,
     SearchPathOfTheAdd,
 };
+/// Import what the commit service is asked to fill,
+/// which the Cargo repair decided and the service writes into a record.
+use crate::repair::package_repair_prewarm_entry::PrewarmEntry;
 /// Import what a repair reports and the tool each line is about.
 use crate::repair::package_repair_report::{
     Finding,
@@ -356,6 +364,34 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
         };
         record_notice(git_dir.as_path(), id, text)?;
         return Ok(true);
+    }
+
+    /// What:
+    ///  Hand the filling of a new worktree's Cargo build directories to the commit service,
+    ///  and answer the one line the person reads about it.
+    /// Why:
+    ///  The record that names the entries,
+    ///  the wake that reaches the service and the queue the line points at are the program's work,
+    ///  so the program's own part does exactly what the add has always done,
+    ///  and the library's Cargo repair names no file of the program for it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// handTheCargoFillingOver(request, entries, commonDir, steps) { return handTheFillingOver(request, entries, commonDir, steps); }
+    /// ```
+    fn hand_the_cargo_filling_over<'a>(
+        &'a self,
+        request: &'a RepairRequest<'_>,
+        entries: &'a [PrewarmEntry],
+        common_dir: Option<&'a Path>,
+        steps: &'a StepTimesMeasured,
+    ) -> Pin<Box<dyn Future<Output = Finding> + Send + 'a>> {
+        return Box::pin(async move {
+            return crate::repair::package_repair_cargo_hand_over::hand_the_filling_over(
+                request, entries, common_dir, steps,
+            )
+            .await;
+        });
     }
 }
 
