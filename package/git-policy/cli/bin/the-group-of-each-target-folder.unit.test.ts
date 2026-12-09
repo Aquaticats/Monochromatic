@@ -2,13 +2,14 @@
  The record of the shelf each target folder stands under and of what it holds, checked against the four row sources it
  is written for.
 
- One case reads this checkout's record and the plan's data, and nine cases read a fixture of this test's own with one
+ One case reads this checkout's record and the plan's data, and eleven cases read a fixture of this test's own with one
  fault planted in a copy of the record: a target folder the record has no row for, a row naming a folder no source
- holds, a group holding one folder only, a name that is no Rust module name, a target folder only a decided row names
- that the record leaves out, a target folder with no sentence of what it holds, one whose sentence is empty, one whose
- sentence is more than one, and one whose sentence only repeats the folder's name. `AGENTS.md` rule `THR` keeps the
- fixtures out of the real files, and rule `GFP` asks for a guard shown red: a run of this file with
- `THE_GROUP_OF_EACH_TARGET_FOLDER_PLANTED` naming one of the nine faults plants it in the record the first case reads,
+ holds, a group holding one folder only, a group one of whose children keeps the group's own name, a name that is no
+ Rust module name, a target folder only a decided row names that the record leaves out, a target folder with no sentence
+ of what it holds, one whose sentence is empty, one whose sentence is more than one, one whose sentence only repeats the
+ folder's name, and one whose sentence is a placeholder naming nothing yet. `AGENTS.md` rule `THR` keeps the fixtures out
+ of the real files, and rule `GFP` asks for a guard shown red: a run of this file with
+ `THE_GROUP_OF_EACH_TARGET_FOLDER_PLANTED` naming one of the eleven faults plants it in the record the first case reads,
  so that case fails by the fault's own name.
  */
 import {
@@ -60,7 +61,7 @@ const SCRATCH_PARENT = join(
 );
 
 /**
- The nine faults a run of this file may plant, each with the words the record must be refused with.
+ The eleven faults a run of this file may plant, each with the words the record must be refused with.
 
  The first case reads the planted record instead of this checkout's when the environment names one of these, which is how
  each refusal is shown red in a kept log rather than asserted in a green case alone.
@@ -69,16 +70,18 @@ const PLANTED_FAULTS: ReadonlyMap<string, string> = new Map([
   ['a target folder with no row', 'has no row'],
   ['a row for a folder no source holds', 'names a target folder no row source holds'],
   ['a group holding one folder only', 'holds one folder only'],
+  ['a group whose child keeps its shelf\'s name', 'holds a folder named for the group itself'],
   ['a name that is no Rust module name', 'is no Rust module name'],
   ['a target folder only a decided row names with no row', 'has no row'],
   ['a target folder with no sentence', 'holds no sentence saying what it holds'],
   ['a target folder whose sentence is empty', 'holds no sentence saying what it holds'],
   ['a target folder whose sentence is more than one', 'more than one sentence'],
   ['a target folder whose sentence only repeats its name', 'only repeat the folder\'s name'],
+  ['a target folder whose sentence is a placeholder', 'in a placeholder sentence'],
 ],);
 
 /**
- The environment name that plants one of the nine faults in the record the first case reads.
+ The environment name that plants one of the eleven faults in the record the first case reads.
  */
 const PLANTED_FAULT_VARIABLE = 'THE_GROUP_OF_EACH_TARGET_FOLDER_PLANTED';
 
@@ -330,7 +333,7 @@ function withoutTheSecondFoldersSentence(): Record<string, unknown> {
 /**
  A copy of the record with one fault planted in it.
 
- @param fault - the fault's name, one of the four this file plants
+ @param fault - the fault's name, one of the eleven this file plants
 
  @returns the record to write into a fixture
 
@@ -365,6 +368,20 @@ function plantedRecord({ fault, }: { readonly fault: string; },): Record<string,
     delete record.target_folders['a-folded-fixture/the_folded_folder'];
     return record;
   }
+  if (fault === 'a group whose child keeps its shelf\'s name') {
+    /**
+     The group renamed for one of its own children, which is the shape a shelf takes when the folder that keeps its
+     contents keeps its name too: the rows that stood under the group stand under its new name, and the data's own keys
+     do not move.
+     */
+    record.shelves.the_second_folder = record.shelves.a_group_of_two_folders;
+    delete record.shelves.a_group_of_two_folders;
+    for (const row of Object.values(record.target_folders,)) {
+      if (row.stands_under === 'a_group_of_two_folders')
+        row.stands_under = 'the_second_folder';
+    }
+    return record;
+  }
   if (fault === 'a target folder only a decided row names with no row') {
     delete record.target_folders['cli/the_decided_folder'];
     delete record.shelves.the_decided_folder;
@@ -383,6 +400,16 @@ function plantedRecord({ fault, }: { readonly fault: string; },): Record<string,
   }
   if (fault === 'a target folder whose sentence only repeats its name') {
     return withTheSecondFoldersSentence({ sentence: 'The second folder.', },);
+  }
+  if (fault === 'a target folder whose sentence is a placeholder') {
+    /**
+     The sentence a patch of the placement data writes for a folder whose name is not decided yet: it is one sentence,
+     it is not empty, and every word of it carries a subject, so the four rules a sentence met before this fault keep
+     it. The rehearsal of one shelf wrote it for every folder of its patch, under this fixture's folder name.
+     */
+    return withTheSecondFoldersSentence({
+      sentence: 'To be named: the files that leave the second folder for a folder of their own above it, 9 of them.',
+    },);
   }
   if (fault === 'a name that is no Rust module name') {
     /**
