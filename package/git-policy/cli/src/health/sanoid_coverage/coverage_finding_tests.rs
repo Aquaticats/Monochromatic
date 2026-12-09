@@ -18,7 +18,7 @@ use super::{
     CoverageAnswer,
     CoverageFinding,
 };
-use crate::health::doctor_zfs_route::CheckOutcome;
+use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 
 /// One finding with its correction.
 fn a_finding() -> CoverageFinding {

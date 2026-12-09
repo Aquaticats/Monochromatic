@@ -29,9 +29,9 @@
 //! ```
 
 use crate::health::doctor_zfs_route::{
-    CheckOutcome,
-    finding,
-    pass,
+    check_outcome::CheckOutcome,
+    check_outcome::finding,
+    check_outcome::pass,
 };
 use crate::worktree_clone_mount_handler::sweep_clone_property_values::CLONE_ORIGIN_SNAPSHOT_PREFIX;
 

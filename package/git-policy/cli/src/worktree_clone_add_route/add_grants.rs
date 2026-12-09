@@ -36,19 +36,19 @@
 use super::add_route_gate::RouteFacts;
 use super::add_zfs::OpenedDevice;
 use crate::health::doctor_zfs_route::{
-    Check,
-    CheckOutcome,
-    CheckReport,
-    DelegationFacts,
-    Grant,
-    GrantPlace,
-    Inheritance,
-    RequiredGrant,
-    Who,
-    allow_command,
-    check_delegation,
-    missing_grants,
-    place_dataset,
+    check_outcome::Check,
+    check_outcome::CheckOutcome,
+    check_outcome::CheckReport,
+    delegation_checks::check_delegation,
+    delegation_checks::missing_grants,
+    delegation_checks_grant_commands::allow_command,
+    delegation_checks_grant_commands::place_dataset,
+    delegation_checks_permissions::GrantPlace,
+    delegation_checks_permissions::RequiredGrant,
+    delegation_reply::DelegationFacts,
+    delegation_reply::Grant,
+    delegation_reply::Inheritance,
+    delegation_reply::Who,
 };
 use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::StepRefusal;
 
