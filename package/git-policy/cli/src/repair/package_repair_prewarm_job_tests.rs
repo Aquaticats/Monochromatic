@@ -805,6 +805,26 @@ const MEMBER: &str = "own";
 const DEPENDENCY: &str = "serde";
 
 /// What:
+///  The two Cargo settings the filling is checked under:
+///  incremental compilation off,
+/// which is what the container gate sets and what leaves a crate's fingerprint and dep-info alone,
+///  and on,
+/// which leaves a directory of its own per crate as well.
+/// Why:
+///   The first release of this control looked only where incremental compilation puts a crate's state,
+/// so it passed on a host that has incremental on,
+/// and failed in the gate's image,
+/// which sets `CARGO_INCREMENTAL=0` (`bin/native-test-containerfile.ts`).
+/// Both settings are checked here,
+/// wherever this runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INCREMENTAL_SETTINGS = ['0', '1'];
+/// ```
+const INCREMENTAL_SETTINGS: &[&str] = &["0", "1"];
+
+/// What:
 ///  Every entry of a build directory whose file name starts with `prefix`.
 /// Why:
 ///   The promise is about a crate's artifacts,
