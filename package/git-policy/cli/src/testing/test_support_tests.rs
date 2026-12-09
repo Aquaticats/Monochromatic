@@ -883,7 +883,8 @@ fn a_child_dies_with_the_test_process_that_started_it() {
         )
     };
     assert_eq!(killed, 0, "the middle is killed");
-    wait_within(middle, PARENT_DEATH_PATIENCE);
+    let _status: std::io::Result<std::process::ExitStatus> =
+        wait_within(middle, PARENT_DEATH_PATIENCE);
     let watched_from: std::time::Instant = std::time::Instant::now();
     while running(number) {
         assert!(
@@ -1638,7 +1639,8 @@ fn take_one_pdeath_arm(
         killed, 0,
         "the middle {middle_number} of the arm {arm_name} is killed"
     );
-    wait_within(middle, PARENT_DEATH_PATIENCE);
+    let _status: std::io::Result<std::process::ExitStatus> =
+        wait_within(middle, PARENT_DEATH_PATIENCE);
     let watched: Instant = Instant::now();
     while running(i32::try_from(number).expect("a child's number fits"))
         && watched.elapsed() < PDEATH_WATCH
