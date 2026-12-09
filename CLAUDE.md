@@ -205,11 +205,10 @@ QWD:
  and deferring means writing it to the handover in the same turn.
 
 NWC:
- A wait on a condition ("when memory allows",
- "once X ends") names the test that ends it
- and starts a command that waits on that test,
- in the same turn;
- never a bare "when X allows".
+ Wait on a condition by starting a command that waits on its event (PID exit,
+ unit end,
+ signal) in the same turn;
+ never a bare "when X allows" or a blind wakeup timer when an event exists.
 
 DCK:
  After corrections,
