@@ -24,6 +24,7 @@
 /// `decode_mode_only`,
 /// `decode_mise_path_list`,
 /// `decode_package_licenses`,
+/// `decode_split_lines`,
 /// `decode_toml_keys` from `crate::config_decode_rules_built_in_kinds`.
 use crate::config_decode_rules_built_in_kinds::{
     decode_concat,
@@ -32,6 +33,7 @@ use crate::config_decode_rules_built_in_kinds::{
     decode_mise_path_list,
     decode_mode_only,
     decode_package_licenses,
+    decode_split_lines,
     decode_toml_keys,
 };
 /// Imports `decode_browserslist`,
@@ -77,6 +79,7 @@ pub fn decode_rule(
         "toml-keys" => return Some(decode_toml_keys(reader, object, pointer, id)),
         "json-keys" => return Some(decode_json_keys(reader, object, pointer, id)),
         "mise-path-list" => return Some(decode_mise_path_list(reader, object, pointer, id)),
+        "split-lines" => return Some(decode_split_lines(reader, object, pointer, id)),
         "rust-catalog" => return Some(decode_rust_catalog(reader, object, pointer, id)),
         "browserslist" => return Some(decode_browserslist(reader, object, pointer, id)),
         "jetbrains-harper" => return Some(decode_jetbrains_harper(reader, object, pointer, id)),

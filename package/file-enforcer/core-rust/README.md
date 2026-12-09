@@ -266,6 +266,14 @@ neither written nor checked.
   and the rule parses a manifest once per edit.
 - `mise-path-list`:
   a Mise config listing the existing non-empty directories matching the globs.
+- `split-lines`:
+  splits one UTF-8 text file on line boundaries (preferring blank-line breaks outside fenced code blocks)
+  into byte-bounded files `<directory>/<prefix><number><suffix>` whose total size including an optional `header`
+  (binding `part` and `total`) stays within `maxBytes`.
+  When `skipBytes` is set,
+  the rule starts at the paragraph boundary containing the `skipBytes` line cut
+  (or writes zero files when the source fits within `skipBytes`),
+  and prunes only stale files matching `<prefix><digits><suffix>` under `directory`.
 
 ## The server
 
