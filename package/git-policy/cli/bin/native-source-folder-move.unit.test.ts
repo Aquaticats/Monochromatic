@@ -4355,6 +4355,56 @@ mod tests {
       },
     },),
 
+
+    it({
+      name: 'drops a `missing-link` line whose use stands between two folders a split makes, and names neither folder the move emptied',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        /**
+         The nested folder's own module, which names the parent folder's module: the use the line tolerates stands inside one
+         folder before the move and between two target folders after it.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'parent_folder',
+            'child_folder',
+            'nested_one.rs',
+          ),
+          [
+            '//! The first nested module.',
+            'use crate::parent_folder::parent_module::parent;',
+            '/// Uses the parent folder\'s own module.',
+            'pub fn one() { parent(); }',
+            '',
+          ].join('\n',),
+        );
+        await appendAllowLines({
+          fixture,
+          lines: ['missing-link src/native/parent_folder/child_folder -> src/native/parent_folder',],
+        },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/parent_folder',
+          message: 'refactor(cli): the fixture parent folder moves, and the pair its index read away now stands elsewhere',
+        },),);
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        expect(allowList,).not.toContain('src/native/parent_folder',);
+        expect(allowList,).toContain('missing-link src/native/target_one -> src/native/target_folder',);
+        expect(report.allowList?.deleted,).toContain('missing-link src/native/parent_folder/child_folder -> src/native/parent_folder',);
+      },
+    },),
+
     it({
       name: 'refuses a line whose group end stands inside the moved folder, naming the line and the folder it names',
       fn: async () => {
