@@ -1615,19 +1615,31 @@ and a branch of a few thousand files answers in a second or two.
   So is a row a terminal wrap or a log's truncation cuts short,
   which ends inside the size clause or the place clause a printer would have written.
   Two nets refuse a line.
-  The first reads that printer's shape clause by clause,
-  and the second keeps the matcher this package carried before it,
+  The first reads that printer's shape clause by clause.
+  The second keeps the matcher this package carried before it,
   in `src/branch-scan-kept-listings-on-main.ts`,
-  behind two guards,
-  so that no line that matcher refused can pass:
-  a shape found one at a time cannot leave the next one open.
-  The guards are the only two kinds of line let through.
-  A line whose state word is none a printer writes is let through,
-  because no listing names it.
-  And a line whose words after the state are a sentence's,
-  with no size and no place behind the printer's own two spaces,
-  is prose,
-  which this class is not for.
+  and refuses a line it refused when the line carries a printer's size clause
+  or a printer's place clause anywhere after its label,
+  behind any whitespace and whatever words stand between,
+  so a shape found one at a time cannot leave the next one open.
+  A size clause is a parenthesis behind whitespace,
+  a number and ` vCPUs` or ` GiB`.
+  A place clause is `in`,
+  a space and a word with a mark of a region's own,
+  which is an uppercase letter,
+  a digit or a hyphen;
+  and a word of lowercase letters alone is one too
+  when the printer's two spaces stand before it,
+  which keeps a sentence's single-space ` in the` prose.
+  So the only line that matcher refused and this class lets through is this:
+  a line that carries neither clause anywhere.
+  That is prose,
+  a row with no size and no place,
+  and a size a person typed in words,
+  which is no printer's shape.
+  `2 vCPUs, 8 GiB` without its parenthesis,
+  `1 vCPU` in the singular,
+  a space inside the parenthesis and a thin space are such a size.
 
 The last class exists because a machine's life is not a fact of the branch.
 Six files on `main` on 2026-11-30 held whole listings of the project's machines,
