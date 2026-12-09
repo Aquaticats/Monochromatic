@@ -32,13 +32,13 @@
 //!  and a release file none of those places is outside this guard,
 //!  which the check counts and prints.
 //!  A program file is a file the reading places in `cli` or under a crate name the plan folds into the program.
-//!  A finding is a code line that writes a program file's module name as one identifier of its own:
-//!  the name after `crate::`, `super::` or `self::`,
-//!  the name an import renames,
-//!  and the name a line hands to a call are one identifier each,
-//!  so one reading covers every spelling of a path and the name taken as a value.
+//!  A finding is a code line that writes a module path reaching such a file:
+//!  `crate::a::b`, the program crate's own name, or `super::b` and `self::b` read from the writing file's own place,
+//!  each resolved through the `mod` declarations the compiler follows,
+//!  so a file declared under another name is reached by the name it is declared with and a bare name is no path at all.
+//!  A `#[path = "..."]` declaration is a module declaration and not a use, so it is not read here.
 //!  Missed, and named here so a reader knows what a green line covers:
-//!  a program file reached through a re-export of an item whose own name is no file name,
+//!  a path through a re-export or a `use ... as` rename, which is why these files name no such alias,
 //!  a name a glob import brings into scope,
 //!  and a use a macro expands to.
 //! Excuses:
@@ -48,16 +48,16 @@
 //! Anchor:
 //!  `the_files_this_round_moved_are_still_placed_in_the_library` fails when the reading stops placing those files
 //!  in the library,
-//!  `the_placements_read_the_program_files_this_round_kept` fails when the reading keeps no program file this round
-//!  leaves there,
+//!  `the_module_tree_reads_the_program_files_this_round_kept` fails when the tree reaches no program file,
 //!  and the check itself fails when its reading placed no release file in the library,
 //!  so a reading that reached nothing cannot pass for a tree with no use.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const program = new Set(releaseFiles().filter(isAProgramFile).map((f) => stemOf(f)));
+//! const tree = moduleTree(crateRoots());
 //! const found = releaseFiles().filter((f) => libraryOf(f) === THE_LIBRARY)
-//!   .flatMap((f) => codeLines(f).filter((line) => identifiersOf(line).some((name) => program.has(name))));
+//!   .flatMap((f) => codeLines(f).flatMap((line) => pathsOf(line))
+//!     .filter((chain) => isAProgramFile(libraryOf(tree.fileOf(chain)))));
 //! assert(found.length === 0, found.join('\n'));
 //! ```
 
@@ -134,121 +134,284 @@ pub(crate) fn is_a_program_file(placed: Option<&str>) -> bool {
 }
 
 /// What:
-///  `the_stems_of_the_program_files` is the module name of every release file the reading places in the program,
-///  which is a file's own name without `.rs`.
-///  A `mod.rs` is left out:
-///  its stem is a folder's name, which a library file writes for its own reasons.
-///  The siblings a reader might expect are the files' whole paths;
-///  a path is no identifier,
-///  and every spelling of a path writes its last segment as one.
+///  `TheTree` is the crate's module tree as this guard reads it:
+///  each file the `mod` declarations reach,
+///  with the module names that reach it from the crate root.
+///  The siblings a reader might expect are the file paths alone;
+///  a chain is what a `crate::` path names, and a file declared through a `#[path]` attribute is reached by the name it is
+///  declared with rather than by its own file name.
 /// Why:
-///  One set of names covers every spelling of a path at once,
-///  and a lookup costs one compare per identifier of a line.
+///  `package_repair_prewarm_job_staged_state.rs` was declared as `mod staged_state`,
+///  so only the declarations name the spelling a file of the library wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const stems = new Set(releaseFiles().filter((f) => isAProgramFile(place(f)) && !f.endsWith('/mod.rs')).map(stemOf));
+/// type TheTree = { chainOf: Map<string, string> }; // 'repair::package_repair_prewarm_job::staged_state' -> its file
 /// ```
-pub(crate) fn the_stems_of_the_program_files(
-    sources: &[(String, String)],
-    plan: &super::no_lifted_library_file_names_a_program_text_helper_tests::ThePlan,
-) -> std::collections::BTreeSet<String> {
-    let mut stems: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-    for (relative, _text) in sources {
-        if !is_a_program_file(plan.place(relative.as_str()).as_deref()) {
-            continue;
-        }
-        if relative.ends_with("/mod.rs") || relative == "mod.rs" {
-            continue;
-        }
-        let Some(stem) = relative_stem(relative.as_str()) else {
-            continue;
+pub(crate) struct TheTree {
+    /// Each module chain, joined by `::`, mapped to the file it reaches.
+    chain_of: std::collections::BTreeMap<String, String>,
+    /// Each file's own module chain, which a `super::` or `self::` path is read from.
+    chain_at: std::collections::BTreeMap<String, Vec<String>>,
+}
+
+impl TheTree {
+    /// What:
+    ///  `read` follows every `mod` declaration from the crate's roots and keeps the chain of each file it reaches.
+    /// Why:
+    ///  The compiler's own lookup rule is what says which file a declared name reaches,
+    ///  and the shared scan already answers it (`tree::locate`),
+    ///  so the two readings of the tree cannot disagree.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// TheTree.read('/crate/src')
+    /// ```
+    pub(crate) fn read(root: &std::path::Path) -> Result<TheTree, String> {
+        let roots: Vec<super::source_scan_tests::tree::CrateRoot> =
+            super::source_scan_tests::real_roots();
+        let mut tree: TheTree = TheTree {
+            chain_of: std::collections::BTreeMap::new(),
+            chain_at: std::collections::BTreeMap::new(),
         };
-        stems.insert(stem);
-    }
-    return stems;
-}
-
-/// What:
-///  `relative_stem` is one source file's own module name:
-///  its last path segment without `.rs`.
-///  `Option<String>` says a name that ends in no `.rs` has none.
-/// Why:
-///  The stem is the name a `crate::` path, a `super::` path and a `use ... as` line each write,
-///  so one reading of it covers the three.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const relativeStem = (file) => file.endsWith('.rs') ? file.split('/').at(-1).slice(0, -3) : undefined;
-/// ```
-pub(crate) fn relative_stem(relative: &str) -> Option<String> {
-    let name: &str = relative.rsplit_once('/').map_or(relative, |(_at, name)| name);
-    let stem: &str = name.strip_suffix(".rs")?;
-    return Some(stem.to_owned());
-}
-
-/// What:
-///  `identifiers_of` is every run of letters, digits and underscores in one line of source,
-///  which is what a module name is written as.
-/// Why:
-///  A finding is a name and not a substring:
-///  `package_repair_prewarm_job_names` is one identifier and `package_repair_prewarm_job` is a prefix of it,
-///  so the two files are told apart by where the run ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const identifiersOf = (line) => line.match(/[A-Za-z0-9_]+/g) ?? [];
-/// ```
-pub(crate) fn identifiers_of(line: &str) -> Vec<&str> {
-    let mut names: Vec<&str> = Vec::new();
-    let mut start: Option<usize> = None;
-    for (at, character) in line.char_indices() {
-        let word: bool = character.is_alphanumeric() || character == '_';
-        match (word, start) {
-            (true, None) => start = Some(at),
-            (false, Some(began)) => {
-                names.push(&line[began..at]);
-                start = None;
-            }
-            _ => {}
+        for crate_root in &roots {
+            tree.follow(
+                root,
+                crate_root.path.as_str(),
+                true,
+                &mut Vec::new(),
+            )?;
         }
+        return Ok(tree);
     }
-    if let Some(began) = start {
-        names.push(&line[began..]);
+
+    /// What:
+    ///  `follow` records one file's chain and follows each `mod` declaration it holds.
+    /// Why:
+    ///  A file is reached by the names that declare it,
+    ///  and a chain read from the tree is what a path in a file of the crate means.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// follow(root, file, ownsDirectory, chain)
+    /// ```
+    fn follow(
+        &mut self,
+        root: &std::path::Path,
+        file: &str,
+        owns_directory: bool,
+        chain: &mut Vec<String>,
+    ) -> Result<(), String> {
+        if !self.chain_at.contains_key(file) {
+            self.chain_at.insert(String::from(file), chain.clone());
+            self.chain_of.insert(chain.join("::"), String::from(file));
+        }
+        let text: String = std::fs::read_to_string(root.join(file))
+            .map_err(|error| return format!("{file} cannot be read: {error}"))?;
+        let found: Vec<crate::source_guard::source_scan_tests::declaration::Declaration> =
+            crate::source_guard::source_scan_tests::declaration::declarations(text.as_str())
+                .map_err(|error| return format!("{file}: {error}"))?;
+        for declaration in found {
+            let (child, child_owns): (String, bool) =
+                crate::source_guard::source_scan_tests::tree::locate(
+                    root,
+                    file,
+                    owns_directory,
+                    &declaration,
+                )?;
+            chain.push(declaration.name);
+            let followed: Result<(), String> =
+                self.follow(root, child.as_str(), child_owns, chain);
+            chain.pop();
+            followed?;
+        }
+        return Ok(());
     }
-    return names;
+
+    /// What:
+    ///  `file_of` answers which file a chain reaches,
+    ///  or nothing when the crate declares none of that name.
+    /// Why:
+    ///  A path that names a module the tree does not reach is no module of this crate,
+    ///  and this guard reads only what the tree holds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tree.fileOf(['repair', 'package_repair']) // 'repair/package_repair.rs'
+    /// ```
+    pub(crate) fn file_of(
+        &self,
+        chain: &[String],
+    ) -> Option<&String> {
+        return self.chain_of.get(chain.join("::").as_str());
+    }
+
+    /// What:
+    ///  `chain_of_a_file` answers the module names that reach one file,
+    ///  which a `super::` or `self::` path in that file is read from.
+    /// Why:
+    ///  `super::x` names a module of the declaring file's parent,
+    ///  and the chain is the only place that parent is known.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tree.chainOfAFile('repair/package_repair.rs')
+    /// ```
+    pub(crate) fn chain_of_a_file(
+        &self,
+        file: &str,
+    ) -> Option<&Vec<String>> {
+        return self.chain_at.get(file);
+    }
+}
+
+/// The three beginnings a module path in a library file may carry:
+/// the crate root,
+/// the parent of the file that writes it,
+/// and the file's own module.
+enum Beginning {
+    /// `crate::`, or the program crate's own name.
+    Root,
+    /// `super::`.
+    Super,
+    /// `self::`.
+    Self_,
 }
 
 /// What:
-///  `findings_in` is each code line of one file that writes one of `program_stems` as an identifier of its own,
-///  as `<file>:<line> names `<stem>``.
+///  `findings_in` is each code line of one file that writes a path reaching a file the plan places in the program,
+///  as `<file>:<line> names `<chain>``.
 /// Why:
-///  The line number a reader can open is the finding,
-///  and a comment line that names a program file is a file's own words about it and never a use,
-///  so comment lines are cut here as `source_scan_tests::code_lines` cuts them.
+///  A path is what a use is:
+///  the beginning says where it is read from and the segments name a module the crate declares,
+///  so a chain that reaches a program file is a use the lift cannot carry,
+///  and a bare name (`entry` as a variable, `start_directory` as a field) is no module of the crate at all.
+///  A comment line is the file's own words about a module and never a use, so it is cut here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const findingsIn = (file, text, stems) => codeLines(text).flatMap(([i, line]) => identifiersOf(line).filter((n) => stems.has(n)).map((n) => `${file}:${i + 1} names \`${n}\``));
+/// const findingsIn = (file, text, tree, plan) => codeLines(text).flatMap(([i, line]) => pathsOf(line).filter((chain) => isProgram(plan.place(tree.fileOf(chain)))).map((chain) => `${file}:${i} names \`${chain.join('::')}\``));
 /// ```
 pub(crate) fn findings_in(
     relative: &str,
     text: &str,
-    program_stems: &std::collections::BTreeSet<String>,
+    tree: &TheTree,
+    plan: &super::no_lifted_library_file_names_a_program_text_helper_tests::ThePlan,
 ) -> Vec<String> {
+    let Some(own_chain) = tree.chain_of_a_file(relative) else {
+        return Vec::new();
+    };
     let mut found: Vec<String> = Vec::<String>::new();
     for (index, line) in text.lines().enumerate() {
         if line.trim_start().starts_with("//") {
             continue;
         }
-        for name in identifiers_of(line) {
-            if !program_stems.contains(name) {
-                continue;
+        for (beginning, segments) in beginnings_of_paths(line) {
+            let mut base: Vec<String> = match beginning {
+                Beginning::Root => Vec::new(),
+                Beginning::Super => {
+                    let mut parent: Vec<String> = own_chain.clone();
+                    let _popped = parent.pop();
+                    parent
+                }
+                Beginning::Self_ => own_chain.clone(),
+            };
+            for segment in segments {
+                base.push(segment);
+                let Some(file) = tree.file_of(base.as_slice()) else {
+                    continue;
+                };
+                if !is_a_program_file(plan.place(file.as_str()).as_deref()) {
+                    continue;
+                }
+                found.push(format!(
+                    "{relative}:{} names `{}`",
+                    index + 1,
+                    base.join("::")
+                ));
             }
-            found.push(format!("{relative}:{} names `{name}`", index + 1));
         }
     }
     return found;
+}
+
+/// What:
+///  `beginnings_of_paths` is each module path one code line writes,
+///  as the beginning it carries and the segments after it.
+/// Why:
+///  The beginning decides where a path is read from,
+///  so one reading of the segments answers every spelling of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const beginnings = (line) => [...line.matchAll(/(?:^|[^A-Za-z0-9_])(crate|git_policy_cli|super|self)::([A-Za-z0-9_]+(?:::[A-Za-z0-9_]+)*)/g)].map((m) => [m[1], m[2]]);
+/// ```
+fn beginnings_of_paths(line: &str) -> Vec<(Beginning, Vec<String>)> {
+    let mut found: Vec<(Beginning, Vec<String>)> = Vec::new();
+    for word in ["crate::", "git_policy_cli::", "super::", "self::"] {
+        let mut from: usize = 0;
+        while let Some(at) = line[from..].find(word) {
+            let began: usize = from + at;
+            from = began + word.len();
+            // Only a path that begins where no name of its own touches the word, so `xsuper::y` is not one.
+            let touching: bool = line[..began]
+                .chars()
+                .next_back()
+                .is_some_and(|previous| return previous.is_alphanumeric() || previous == '_');
+            if touching {
+                continue;
+            }
+            let (segments, consumed): (Vec<String>, usize) =
+                leading_segments(&line[began + word.len()..]);
+            from = began + word.len() + consumed;
+            if segments.is_empty() {
+                continue;
+            }
+            found.push((
+                match word {
+                    "super::" => Beginning::Super,
+                    "self::" => Beginning::Self_,
+                    _ => Beginning::Root,
+                },
+                segments,
+            ));
+        }
+    }
+    return found;
+}
+
+/// What:
+///  `leading_segments` is the run of `name` and `name::name` segments that follows a path's beginning,
+///  and how many bytes of the text it took.
+/// Why:
+///  The chain is what resolves to a file,
+///  and where its last segment ends is where the next word of the line begins.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const leading = (rest) => { const m = /^([A-Za-z0-9_]+(?:::[A-Za-z0-9_]+)*)/.exec(rest); return [[...(m?.[1] ?? '').split('::')].filter(Boolean), m?.[1].length ?? 0]; };
+/// ```
+fn leading_segments(rest: &str) -> (Vec<String>, usize) {
+    let mut segments: Vec<String> = Vec::new();
+    let mut at: usize = 0;
+    while at < rest.len() {
+        let from: &str = &rest[at..];
+        let end: usize = from
+            .find(|character: char| return !(character.is_alphanumeric() || character == '_'))
+            .unwrap_or(from.len());
+        if end == 0 {
+            break;
+        }
+        segments.push(String::from(&from[..end]));
+        at += end;
+        if !rest[at..].starts_with("::") {
+            break;
+        }
+        at += 2;
+    }
+    // A path that ends on its own `::` names its last segment, so the two separators after it are no part of it.
+    let taken: usize = rest[..at].trim_end_matches(':').len();
+    return (segments, taken);
 }
 
 /// What:
@@ -298,12 +461,12 @@ const MOVED_INTO_THE_LIBRARY: &[&str] = &[
 /// No code line of a release file the plan places in the library names a file the plan places in the program.
 #[test]
 fn no_release_file_the_library_is_placed_in_names_a_file_of_the_program() {
+    let root: std::path::PathBuf = super::source_scan_tests::source_root();
     let (sources, plan): (
         Vec<(String, String)>,
         super::no_lifted_library_file_names_a_program_text_helper_tests::ThePlan,
     ) = the_placed_release_sources();
-    let program_stems: std::collections::BTreeSet<String> =
-        the_stems_of_the_program_files(sources.as_slice(), &plan);
+    let tree: TheTree = TheTree::read(root.as_path()).expect("the module tree of this crate");
     let mut lines: Vec<String> = Vec::<String>::new();
     let mut placed: usize = 0;
     let mut unplaced: usize = 0;
@@ -316,14 +479,19 @@ fn no_release_file_the_library_is_placed_in_names_a_file_of_the_program() {
                 continue;
             }
         }
-        lines.extend(findings_in(relative.as_str(), text.as_str(), &program_stems));
+        lines.extend(findings_in(
+            relative.as_str(),
+            text.as_str(),
+            &tree,
+            &plan,
+        ));
     }
     // The one line this check prints, so a passing run says what it read and not only that it passed.
     println!(
-        "the repair's library: {placed} release files placed, {unplaced} placed nowhere, {} code lines naming one of \
-         the program's {} files",
+        "the repair's library: {placed} release files placed, {unplaced} placed nowhere, {} code lines naming a file \
+         of the program, of {} module chains read",
         lines.len(),
-        program_stems.len()
+        tree.chain_of.len()
     );
     assert!(
         placed > 0,
@@ -359,76 +527,66 @@ fn the_files_this_round_moved_are_still_placed_in_the_library() {
     }
 }
 
-/// The reading keeps the program files this round leaves in place,
-/// so a reading that placed every file in the library cannot pass for a tree with no use.
+/// The module tree the reading builds names the program files this round leaves in place,
+/// so a tree that reached nothing cannot pass for a tree with no use.
 #[test]
-fn the_placements_read_the_program_files_this_round_kept() {
-    let (sources, plan): (
+fn the_module_tree_reads_the_program_files_this_round_kept() {
+    let root: std::path::PathBuf = super::source_scan_tests::source_root();
+    let (_sources, plan): (
         Vec<(String, String)>,
         super::no_lifted_library_file_names_a_program_text_helper_tests::ThePlan,
     ) = the_placed_release_sources();
-    let program_stems: std::collections::BTreeSet<String> =
-        the_stems_of_the_program_files(sources.as_slice(), &plan);
+    let tree: TheTree = TheTree::read(root.as_path()).expect("the module tree of this crate");
     assert!(
-        program_stems.len() > 1000,
-        "the reading kept {} program file names, so a file of the library that named one would pass",
-        program_stems.len()
+        tree.chain_of.len() > 1000,
+        "the tree read {} module chains, so a path a file of the library writes would reach no file",
+        tree.chain_of.len()
     );
-    for kept in ["package_repair_prewarm_job", "work_item_names_a_writer_writes"] {
+    for kept in [
+        "repair::package_repair_prewarm",
+        "repair::package_repair_prewarm_job",
+        "repair::package_repair_relink_notice",
+        "landing::work_item_names_a_writer_writes",
+    ] {
+        let chain: Vec<String> = kept
+            .split("::")
+            .map(|segment| return segment.to_owned())
+            .collect();
+        let file: Option<&String> = tree.file_of(chain.as_slice());
         assert!(
-            program_stems.contains(kept),
-            "the reading kept no name for {kept}, which this round leaves in the program"
+            file.is_some(),
+            "the tree reaches no file for {kept}, which this round leaves in the program"
+        );
+        assert!(
+            is_a_program_file(plan.place(file.map_or("", |path| return path.as_str())).as_deref()),
+            "{kept} reaches {:?}, which the placement data does not put in the program",
+            file
         );
     }
 }
 
-/// A planted use is a finding only where the plan places the file in the library,
-/// and a name that only begins with a program file's name is none.
+/// A planted use is a finding only where the path reaches a file the plan places in the program,
+/// and a comment line, a bare name and a path to the library are none.
 #[test]
-fn a_planted_use_is_a_finding_only_where_the_plan_places_the_file_in_the_library() {
-    let planning: &str = r#"{"after_the_reformat":{"placements":{"a_placed_module":["fix-packages-after-copying-a-folder","repairing_installed_packages","a_placed_module"],"a_program_module":["cli","the_lock","a_program_module"],"a_folded_module":["text-time-and-log-line-formats","lines_printed_for_the_person","a_folded_module"]},"folder_placement":{}}}"#;
-    let lifted: &str =
-        r#"{"lifted, in the order of the lifts":["fix-packages-after-copying-a-folder"]}"#;
-    let crate_folder: std::path::PathBuf = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let files: Vec<String> = vec![
-        String::from("lock/a_placed_module.rs"),
-        String::from("lock/a_program_module.rs"),
-        String::from("lock/a_folded_module.rs"),
-    ];
-    let plan: super::no_lifted_library_file_names_a_program_text_helper_tests::ThePlan =
-        super::no_lifted_library_file_names_a_program_text_helper_tests::ThePlan::of(
-            planning,
-            lifted,
-            crate_folder.as_path(),
-            files.as_slice(),
-        )
-        .expect("the planted documents");
-    assert!(
-        is_a_program_file(plan.place("lock/a_program_module.rs").as_deref()),
-        "a file the plan places in `cli` is a file of the program"
-    );
-    assert!(
-        is_a_program_file(plan.place("lock/a_folded_module.rs").as_deref()),
-        "a file the plan places under a folded crate name is a file of the program"
-    );
-    assert!(
-        !is_a_program_file(plan.place("lock/a_placed_module.rs").as_deref()),
-        "a file the plan places in the library is no file of the program"
-    );
-    // One name of each kind the guard reads, and the two lines that only look like one.
-    let planted: &str = "use crate::the_lock::a_program_module::Locked;\n\
-                         use super::a_program_module as beside;\n\
-                         // a comment naming `crate::the_lock::a_program_module` is no use\n\
-                         let a_program_module_names = 1;\n";
-    let mut program_stems: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-    program_stems.insert(String::from("a_program_module"));
-    let found: Vec<String> = findings_in("lock/a_placed_module.rs", planted, &program_stems);
+fn a_planted_use_is_a_finding_only_where_its_path_reaches_the_program() {
+    let root: std::path::PathBuf = super::source_scan_tests::source_root();
+    let (_sources, plan): (
+        Vec<(String, String)>,
+        super::no_lifted_library_file_names_a_program_text_helper_tests::ThePlan,
+    ) = the_placed_release_sources();
+    let tree: TheTree = TheTree::read(root.as_path()).expect("the module tree of this crate");
+    // One use of the program, and the three lines that only look like one.
+    let planted: &str = "use crate::repair::package_repair_prewarm_job::prewarm_awaiting_with;\n\
+                         // a comment naming `crate::repair::package_repair_prewarm_job` is no use\n\
+                         let entry = 1;\n\
+                         let start_directory = 2;\n\
+                         use crate::repair::package_repair_prewarm_entry::encode;\n";
+    let found: Vec<String> = findings_in("repair/package_repair.rs", planted, &tree, &plan);
     assert_eq!(
         found,
-        vec![
-            String::from("lock/a_placed_module.rs:1 names `a_program_module`"),
-            String::from("lock/a_placed_module.rs:2 names `a_program_module`"),
-        ],
-        "the planted uses were read as {found:?}, and neither the comment line nor the longer name stands for one"
+        vec![String::from(
+            "repair/package_repair.rs:1 names `repair::package_repair_prewarm_job`"
+        )],
+        "the planted lines were read as {found:?}, and neither a comment, a bare name nor a path to the library is a use"
     );
 }

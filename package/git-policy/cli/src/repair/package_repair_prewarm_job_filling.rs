@@ -66,7 +66,7 @@ use crate::repair::package_repair_prewarm_job_names::{
     BUILD_DIRECTORY_VARIABLE,
     TARGET_DIRECTORY_VARIABLE,
     no_rename_without_replacing,
-    rename_that_never_replaces,
+    rename_only_where_the_name_is_free,
 };
 use crate::repair::package_repair_tree_clone::clone_tree_awaiting;
 /// Import the clone of a directory tree with its modes,
@@ -251,7 +251,7 @@ pub(crate) fn publish(
     staging: &Path,
     destination: &Path,
 ) -> Result<bool, String> {
-    return match rename_that_never_replaces(staging, destination) {
+    return match rename_only_where_the_name_is_free(staging, destination) {
         Ok(()) => Ok(true),
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
         Err(error) if no_rename_without_replacing(&error) => Err(format!(

@@ -199,7 +199,7 @@ fn publish_a_file_without_replacing(
     staging: &Path,
     path: &Path,
 ) -> std::io::Result<()> {
-    match rename_that_never_replaces(staging, path) {
+    match rename_only_where_the_name_is_free(staging, path) {
         Ok(()) => Ok(()),
         // A filesystem this kernel cannot ask takes the hard link, which publishes the same bytes under the name
         //  without replacing anything, and the staging name goes after it.
@@ -222,7 +222,7 @@ fn publish_a_file_without_replacing(
 /// ```ts
 /// renameat2(AT_FDCWD, from, AT_FDCWD, to, RENAME_NOREPLACE)
 /// ```
-pub(super) fn rename_that_never_replaces(
+pub(super) fn rename_only_where_the_name_is_free(
     from: &Path,
     to: &Path,
 ) -> std::io::Result<()> {
