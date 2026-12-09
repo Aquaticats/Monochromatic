@@ -23,11 +23,6 @@
 //!   the child's start,
 //!   its output and its end are awaited,
 //!   so nothing of this wait blocks the worker that runs it.
-//! - `child_watch_step_bounds_and_errors_values_a_control_hands.rs`:
-//!   The values a control of the watcher hands it,
-//!   looks a control states,
-//!   decisions a control states,
-//!   and the words a control writes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,11 +45,5 @@ pub mod child_watch_one_shot_run;
 /// its output and its end are awaited,
 /// so nothing of this wait blocks the worker that runs it.
 pub mod child_watch_output_watched_on_the_runtime;
-
-/// The values a control of the watcher hands it,
-/// looks a control states,
-/// decisions a control states,
-/// and the words a control writes.
-pub mod child_watch_step_bounds_and_errors_values_a_control_hands;
 
 //endregion The files of this folder

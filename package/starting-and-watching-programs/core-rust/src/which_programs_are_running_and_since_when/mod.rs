@@ -33,6 +33,11 @@
 //!   read from the kernel's per-thread child lists.
 //! - `open_file_of_a_descriptor.rs`:
 //!   The device number and the inode of the file an open descriptor of a process refers to.
+//! - `process_use_targets_and_answers.rs`:
+//!   What a scan of this host's processes is asked for,
+//!   and what it answers with,
+//!   the processes found using one directory or one file,
+//!   and the reasons it could not see everything.
 //! - `descriptor_of_a_process_that_may_hold_the_file.rs`:
 //!   Whether one descriptor of one process is the file a scan looks for,
 //!   asked of the descriptor's own record first,
@@ -112,6 +117,12 @@ pub mod process_tree_thread_child_lists;
 
 /// The device number and the inode of the file an open descriptor of a process refers to.
 pub mod open_file_of_a_descriptor;
+
+/// What a scan of this host's processes is asked for,
+/// and what it answers with,
+/// the processes found using one directory or one file,
+/// and the reasons it could not see everything.
+pub mod process_use_targets_and_answers;
 
 /// Whether one descriptor of one process is the file a scan looks for,
 /// asked of the descriptor's own record first,

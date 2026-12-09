@@ -91,6 +91,11 @@
 //!   the child and everything it started are ended,
 //!   the child is reaped here,
 //!   and the stop is answered as a record beside the child's end.
+//! - `signal_relay_child_published_to_the_handler.rs`:
+//!   The child this process publishes to the relay's handler,
+//!   the slots a signal that arrives before the child exists waits in,
+//!   the publishing and retiring of the child the handler signals,
+//!   and the wait that starts the child under its ceiling.
 //! - `passing_signals_to_the_child.rs`:
 //!   Catching `SIGINT`,
 //!   `SIGTERM`,
@@ -208,6 +213,12 @@ pub mod waiting_for_a_step_the_kernel_holds;
 /// the child is reaped here,
 /// and the stop is answered as a record beside the child's end.
 pub mod child_awaited_until_it_exits_the_stop_or_the_ceiling;
+
+/// The child this process publishes to the relay's handler,
+/// the slots a signal that arrives before the child exists waits in,
+/// the publishing and retiring of the child the handler signals,
+/// and the wait that starts the child under its ceiling.
+pub mod signal_relay_child_published_to_the_handler;
 
 /// Catching `SIGINT`,
 /// `SIGTERM`,
