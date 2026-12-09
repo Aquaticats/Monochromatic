@@ -39,35 +39,29 @@
 //! await prewarmAwaiting(item); // for each entry: clone to the staging name, clean it, publish it unless the destination exists
 //! ```
 //!
-//! Files in this module,
-//! each using only the files listed before it:
-//!
-//! - `package_repair_prewarm_job_names.rs`:
-//!   the staging name,
-//!   the target directory,
-//!   the marker that claims them,
-//!   and taking and giving the names back.
-//! - `package_repair_prewarm_job_staged_state.rs`:
-//!   the add's move of the worktree's copied build state,
-//!   under that marker.
-//! - `package_repair_prewarm_job_filling.rs`:
-//!   the clone,
-//!   the clean and the publish of one workspace's build directory.
+//! The names a filling works in, the add's own move of the copied state and the three steps of one workspace's
+//! filling are the repair's own work,
+//! and they stand in library files of this folder beside this one
+//! (`package_repair_prewarm_job_names.rs`, `package_repair_prewarm_job_staged_state.rs` and
+//! `package_repair_prewarm_job_filling.rs`),
+//! so what stands here is the one part of the filling that speaks to the commit service:
+//! the record's drain and the environment a repair is handed.
 
 /// Import the filling work one entry is handed and the one workspace it fills.
-use self::filling::{
+use crate::repair::package_repair_prewarm_job_filling::{
     Fill,
     Filled,
     fill_one,
 };
-/// Import the tag every line of this module's diagnostic log carries.
-use self::names::TAG;
+/// Import the tag every line of the filling's own log carries.
+use crate::repair::package_repair_prewarm_job_names::TAG;
 /// Import the one diagnostic log this crate writes.
 use crate::foundation::diagnostic_log::debug;
 /// Import what one work item came to.
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
-/// Import the record's entries and the reading of them.
-use crate::landing::work_item_names_a_writer_writes::{
+/// Import the record's entries and the reading of them,
+/// which the library the split gives the repair owns.
+use crate::repair::package_repair_prewarm_entry::{
     PrewarmEntry,
     decode,
 };
@@ -322,17 +316,6 @@ pub(crate) fn fill_one_in_a_control(
         Err(refusal) => Err(format!("the filling could not run ({refusal})")),
     };
 }
-
-/// The clone,
-/// the clean and the publish of one workspace's build directory.
-#[path = "package_repair_prewarm_job_filling.rs"]
-mod filling;
-/// The names one filling works in and the marker that proves they are this job's.
-#[path = "package_repair_prewarm_job_names.rs"]
-pub mod names;
-/// The add's own move of the worktree's copied build state.
-#[path = "package_repair_prewarm_job_staged_state.rs"]
-pub(crate) mod staged_state;
 
 /// The filling's controls stay out of the release executable.
 #[cfg(test)]

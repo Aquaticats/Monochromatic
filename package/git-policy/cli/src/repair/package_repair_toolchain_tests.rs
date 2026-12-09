@@ -217,7 +217,7 @@ fn installs_frozen_once_in_the_worktree_and_reports_the_summary() {
     );
     fake_mpm(&root, &bin, &destination, "foreign", 0);
     let finding: Finding =
-        repair_toolchain(destination.as_path(), &environment).expect("a finding");
+        repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
     assert_eq!(finding.tool, Tool::Toolchain);
     let Outcome::Repaired {
         detail,
@@ -256,7 +256,7 @@ fn a_failing_install_names_its_reason_and_the_command() {
     );
     fake_mpm(&root, &bin, &destination, "foreign", 1);
     let finding: Finding =
-        repair_toolchain(destination.as_path(), &environment).expect("a finding");
+        repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
     let Outcome::Failed {
         reason,
         run_instead,
@@ -281,7 +281,7 @@ fn a_record_that_stays_stale_is_a_failure() {
     );
     executable(bin.join("mpm-shadow").as_path(), b"#!/bin/sh\nexit 0\n");
     let finding: Finding =
-        repair_toolchain(destination.as_path(), &environment).expect("a finding");
+        repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
     assert!(
         matches!(finding.outcome, Outcome::Failed { .. }),
         "{finding:?}"
@@ -309,7 +309,7 @@ fn applies_only_to_stale_records_and_reports_a_missing_tool() {
         "own",
         destination.join("toolchain.lock.json").as_path(),
     );
-    assert!(repair_toolchain(destination.as_path(), &environment).is_none());
+    assert!(repair_toolchain(destination.as_path(), &environment, &the_program()).is_none());
     assert!(!root.join("record").exists());
     record(
         &destination,
@@ -323,7 +323,7 @@ fn applies_only_to_stale_records_and_reports_a_missing_tool() {
             ..
         },
         ..
-    }) = repair_toolchain(destination.as_path(), &environment)
+    }) = repair_toolchain(destination.as_path(), &environment, &the_program())
     else {
         panic!("expected a failure")
     };
@@ -460,7 +460,7 @@ fn a_record_that_is_a_named_pipe_is_left_alone() {
         .build()
         .expect("a runtime");
     let repair = runtime.spawn(async move {
-        return repair_toolchain_awaiting(destination.as_path(), &environment).await;
+        return repair_toolchain_awaiting(destination.as_path(), &environment, &the_program()).await;
     });
     let answered = runtime.block_on(async {
         return tokio::time::timeout(PATIENCE, repair).await;
@@ -529,7 +529,7 @@ fn a_record_replaced_by_a_named_pipe_as_it_is_read_is_left_alone() {
                     }));
                 },
             );
-                return repair_toolchain(destination.as_path(), &environment);
+                return repair_toolchain(destination.as_path(), &environment, &the_program());
             },
         );
     // A thread that did block on the pipe is abandoned with the process, so a control that caught the defect reports it
@@ -581,7 +581,7 @@ fn a_record_larger_than_the_bound_is_left_alone() {
         LONGEST_RECORD + 1,
         "the fixture is past the bound by one byte"
     );
-    let answered: Option<Finding> = repair_toolchain(destination.as_path(), &environment);
+    let answered: Option<Finding> = repair_toolchain(destination.as_path(), &environment, &the_program());
     remove(&root);
     assert!(
         answered.is_none(),
@@ -622,7 +622,7 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
             let (_given_back, finished) =
                 crate::testing::parallel_test_support::hold_the_only_place();
             let repair = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
-                return repair_toolchain_awaiting(destination.as_path(), &environment).await;
+                return repair_toolchain_awaiting(destination.as_path(), &environment, &the_program()).await;
             });
             assert!(
                 repair.is_some(),
@@ -674,7 +674,7 @@ fn a_record_the_lock_declares_nowhere_is_removed_instead_of_failing_the_relink()
     // The install rewrites the record of the name the lock declares, which is all a real install does.
     fake_mpm(&root, &bin, &destination, "own", 0);
     let finding: Finding =
-        repair_toolchain(destination.as_path(), &environment).expect("a finding");
+        repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
     assert!(
         matches!(finding.outcome, Outcome::Repaired { .. }),
         "an install that did everything its lock asks is not a failed relink: {finding:?}"
@@ -717,7 +717,7 @@ fn a_worktree_whose_only_stale_records_are_copies_starts_no_install() {
     );
     fake_mpm(&root, &bin, &destination, "own", 0);
     assert!(
-        repair_toolchain(destination.as_path(), &environment).is_none(),
+        repair_toolchain(destination.as_path(), &environment, &the_program()).is_none(),
         "an install was reported for records no install answers for"
     );
     assert!(
@@ -761,7 +761,7 @@ fn a_record_the_lock_declares_is_still_a_failed_relink_when_the_install_leaves_i
     );
     fake_mpm(&root, &bin, &destination, "own", 0);
     let finding: Finding =
-        repair_toolchain(destination.as_path(), &environment).expect("a finding");
+        repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
     let Outcome::Failed {
         reason,
         run_instead,
@@ -814,7 +814,7 @@ fn the_service_face_removes_the_copies_as_well() {
         .build()
         .expect("a runtime");
     let finding: Option<Finding> = runtime.block_on(async {
-        return repair_toolchain_awaiting(destination.as_path(), &environment).await;
+        return repair_toolchain_awaiting(destination.as_path(), &environment, &the_program()).await;
     });
     let Some(answered) = finding else {
         panic!("the record the lock declares is still relinked")
@@ -867,7 +867,7 @@ fn a_lock_that_is_a_named_pipe_is_refused_without_waiting() {
         .build()
         .expect("a runtime");
     let repair = runtime.spawn(async move {
-        return repair_toolchain_awaiting(destination.as_path(), &environment).await;
+        return repair_toolchain_awaiting(destination.as_path(), &environment, &the_program()).await;
     });
     let answered = runtime.block_on(async {
         return tokio::time::timeout(PATIENCE, repair).await;
@@ -918,7 +918,7 @@ fn the_adds_face_refuses_a_lock_that_is_a_named_pipe_without_waiting() {
     make_pipe(destination.join(LOCK_FILE).as_path());
     let (answered, answer) = std::sync::mpsc::channel::<Option<Finding>>();
     let thread = std::thread::spawn(move || {
-        let finding: Option<Finding> = repair_toolchain(destination.as_path(), &environment);
+        let finding: Option<Finding> = repair_toolchain(destination.as_path(), &environment, &the_program());
         let _sent = answered.send(finding);
     });
     let within_the_patience: Result<Option<Finding>, _> = answer.recv_timeout(PATIENCE);
@@ -1006,7 +1006,7 @@ fn a_record_the_installer_wrote_in_the_removals_window_is_left_as_it_wrote_it() 
             std::fs::write(installer_launchers.join("renamed"), b"#!/bin/sh\nexit 0\n").expect("the installer's launcher");
         }));
     });
-    let _finding: Option<Finding> = repair_toolchain(destination.as_path(), &environment);
+    let _finding: Option<Finding> = repair_toolchain(destination.as_path(), &environment, &the_program());
     // The installer's record names this worktree's lock, so nothing in the pass may remove it or the launcher it wrote.
     let fresh_record: String = std::fs::read_to_string(launchers.join("renamed.launch"))
         .expect("the installer's record is gone");
@@ -1089,7 +1089,7 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
     });
     crate::repair::package_repair_toolchain::names_and_bounds::KILLED_AFTER_THE_RECORD_IS_ASIDE
         .with(|killed: &std::cell::Cell<bool>| killed.set(true));
-    let _killed_pass: Option<Finding> = repair_toolchain(destination.as_path(), &environment);
+    let _killed_pass: Option<Finding> = repair_toolchain(destination.as_path(), &environment, &the_program());
     crate::repair::package_repair_toolchain::names_and_bounds::KILLED_AFTER_THE_RECORD_IS_ASIDE
         .with(|killed: &std::cell::Cell<bool>| killed.set(false));
     // The pass that took a record aside is gone: what it left carries the name of a dead process, which is how the next
@@ -1118,7 +1118,7 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
         left_aside <= 1,
         "one pass leaves one record aside at most: {left_aside}"
     );
-    let _next_pass: Option<Finding> = repair_toolchain(destination.as_path(), &environment);
+    let _next_pass: Option<Finding> = repair_toolchain(destination.as_path(), &environment, &the_program());
     let record_after: String =
         std::fs::read_to_string(launchers.join("zzz.launch")).unwrap_or_default();
     assert!(
@@ -1178,7 +1178,7 @@ fn a_record_that_names_this_worktrees_lock_by_another_spelling_is_never_removed(
         destination.join("sub/../toolchain.lock.json").as_path(),
     );
     launcher(&destination, "via-dots");
-    let _finding: Option<Finding> = repair_toolchain(destination.as_path(), &environment);
+    let _finding: Option<Finding> = repair_toolchain(destination.as_path(), &environment, &the_program());
     let launchers: PathBuf = destination.join(LAUNCHERS);
     for name in ["via-link", "via-dots"] {
         assert!(
@@ -1235,7 +1235,7 @@ fn a_record_a_killed_pass_left_where_its_name_is_taken_is_kept_and_named_for_the
         "zzz",
         root.join("source/toolchain.lock.json").as_path(),
     );
-    let _finding: Option<Finding> = repair_toolchain(destination.as_path(), &environment);
+    let _finding: Option<Finding> = repair_toolchain(destination.as_path(), &environment, &the_program());
     assert!(
         aside.is_file(),
         "the record a killed pass left aside was discarded"
@@ -1273,4 +1273,21 @@ fn a_record_a_killed_pass_left_where_its_name_is_taken_is_kept_and_named_for_the
         "the line does not name where it belongs: {words}"
     );
     remove(&root);
+}
+
+/// What:
+///  The program's own part of a repair,
+///  as the two faces of the repair take it,
+///  so a control calls the same call the program's own callers make.
+/// Why:
+///  The value is what the library cannot do itself,
+///  and a control that built one of its own would test a program nobody runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theProgram = () => theRepairServedByThisProgram();
+/// ```
+fn the_program() -> std::sync::Arc<dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair>
+{
+    return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }

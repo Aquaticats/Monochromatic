@@ -18,12 +18,12 @@
 //! ```
 
 /// Import the log tag and the names one filling works in.
-use super::names::{
+use crate::repair::package_repair_prewarm_job_names::{
     TAG,
     TheNames,
 };
 /// Import how one workspace's names are taken and given back.
-use super::names::{
+use crate::repair::package_repair_prewarm_job_names::{
     give_back,
     give_back_what_a_killed_filling_left,
     make_the_destinations_own_directory,
@@ -32,14 +32,10 @@ use super::names::{
 };
 /// Import the names of the worktree's own staged state,
 /// when the add moved it.
-use super::staged_state::staged_names;
-/// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
-/// Import the rename that never replaces,
-/// and the test for a filesystem that cannot do it.
-use crate::foundation::private_storage::rename_noreplace;
-use crate::foundation::rename_that_never_replaces::rename_unsupported;
-use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
+use crate::repair::package_repair_prewarm_job_staged_state::staged_names;
+/// Import the entry one workspace's filling is asked for,
+/// which the library the split gives the repair owns.
+use crate::repair::package_repair_prewarm_entry::PrewarmEntry;
 /// Import the clean arguments and the command a person runs instead.
 use crate::repair::package_repair_cargo_clean_arguments::{
     locked_clean_arguments,
@@ -64,10 +60,13 @@ use crate::repair::package_repair_command_answers::{
     ToolEnd,
     ToolRun,
 };
-/// Import the two variables a clean is given.
-use crate::repair::package_repair_prewarm::{
+/// Import the two variables a clean is given,
+/// which the names one filling works in are read beside.
+use crate::repair::package_repair_prewarm_job_names::{
     BUILD_DIRECTORY_VARIABLE,
     TARGET_DIRECTORY_VARIABLE,
+    no_rename_without_replacing,
+    rename_that_never_replaces,
 };
 use crate::repair::package_repair_tree_clone::clone_tree_awaiting;
 /// Import the clone of a directory tree with its modes,
@@ -252,10 +251,10 @@ pub(crate) fn publish(
     staging: &Path,
     destination: &Path,
 ) -> Result<bool, String> {
-    return match rename_noreplace(staging, destination) {
+    return match rename_that_never_replaces(staging, destination) {
         Ok(()) => Ok(true),
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
-        Err(error) if rename_unsupported(&error) => Err(format!(
+        Err(error) if no_rename_without_replacing(&error) => Err(format!(
             "{} cannot be published, because this filesystem cannot rename without replacing ({error})",
             destination.display()
         )),
@@ -382,7 +381,10 @@ async fn fill_the_staging(
                     fill.write,
                 ) {
                     None => {}
-                    Some(said) => debug(TAG, format!("{}: {said}", entry.root.display()).as_str()),
+                    Some(said) => tracing::debug!(
+                        tag = TAG,
+                        message = format!("{}: {said}", entry.root.display()).as_str(),
+                    ),
                 }
             }
         }
@@ -414,3 +416,8 @@ async fn fill_the_staging(
         }
     };
 }
+
+/// The filling's controls stay out of the release executable.
+#[cfg(test)]
+#[path = "package_repair_prewarm_job_filling_tests.rs"]
+mod tests;

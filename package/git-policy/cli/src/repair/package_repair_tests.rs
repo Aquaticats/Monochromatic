@@ -312,6 +312,28 @@ fn the_repair_of(
     switch: RepairSwitch,
     sink: &mut SharedSink,
 ) -> WhatTheRepairDid {
+    return the_repair_of_with(scene, switch, sink, &the_program());
+}
+
+/// What:
+///  `the_repair_of` with the program's own part handed in,
+///  so a control can refuse the service's hand-over and watch what the add does then.
+/// Why:
+///  The value is the seam the library takes from its caller,
+///  and one control hands it a value that takes no record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theRepairOfWith = (scene, switch, sink, theProgram) => repairCopiedFolder(requestOf(scene, switch), sink, theProgram);
+/// ```
+fn the_repair_of_with(
+    scene: &Scene,
+    switch: RepairSwitch,
+    sink: &mut SharedSink,
+    the_program: &std::sync::Arc<
+        dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+    >,
+) -> WhatTheRepairDid {
     let context = git_context();
     let manifest_directories: Option<Result<Vec<PathBuf>, String>> = Some(
         crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories(
@@ -334,7 +356,7 @@ fn the_repair_of(
         environment: &scene.environment,
         exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
     };
-    return repair_copied_folder(&request, sink);
+    return repair_copied_folder(&request, sink, the_program);
 }
 
 /// Run a repair of the scene with the switches and collect what it printed.
@@ -857,4 +879,164 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
             remove(&scene.root);
         },
     );
+}
+
+/// What:
+///  The program's own part of a repair,
+///  as the two faces of the repair take it,
+///  so a control calls the same call the program's own callers make.
+/// Why:
+///  The value is what the library cannot do itself,
+///  and a control that built one of its own would test a program nobody runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theProgram = () => theRepairServedByThisProgram();
+/// ```
+fn the_program() -> std::sync::Arc<dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair>
+{
+    return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
+}
+
+/// What:
+///  A program's own part of a repair whose hand-over no service takes:
+///  it notes that it was asked,
+///  answers that no service took the record,
+///  and hands back a record that notes when it is taken back.
+/// Why:
+///   The add must relink a worktree itself when no service takes its record,
+///   and the record it wrote must be taken back then,
+///   so a control that answers this way shows both in one run
+///   without a service and without the queue of a real hand-over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AServiceThatTakesNothing { asked = false; takenBack = { value: false }; async carryTheRelinkRecord() { this.asked = true; return { kind: 'not-held', reason: '...', queued: { takeBack: () => { this.takenBack.value = true; } } }; } }
+/// ```
+#[derive(Default)]
+struct AServiceThatTakesNothing {
+    /// Whether the repair asked this value to hand the record over.
+    asked: std::sync::atomic::AtomicBool,
+    /// Whether the record this value left queued was taken back,
+    /// shared with that record so the control reads the note it makes.
+    taken_back: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair
+    for AServiceThatTakesNothing
+{
+    /// Answer that no service took the record,
+    /// and leave one queued that notes the taking back.
+    fn carry_the_relink_record<'a>(
+        &'a self,
+        _request: &'a RepairRequest<'_>,
+        _tools: &'a [&'a str],
+        _steps: &'a crate::repair::package_repair_step_times::StepTimesMeasured,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<
+                    Output = crate::repair::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered,
+                > + Send
+                + 'a,
+        >,
+    > {
+        self.asked
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        // The record notes the taking back in the cell this control reads after the repair, so the record it leaves
+        //  queued is the control's own and no queue file is written.
+        let answer = crate::repair::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered::NotHeld {
+            reason: String::from("this control's service takes no record"),
+            queued: Some(Box::new(AQueuedRecordThatNotesItsTakingBack {
+                noted: std::sync::Arc::clone(&self.taken_back),
+            })),
+        };
+        return Box::pin(async move { answer });
+    }
+
+    /// Say that the words were written, which no control of this file asks for.
+    fn record_a_notice(
+        &self,
+        _worktree: &std::path::Path,
+        _id: &str,
+        _text: &str,
+    ) -> Result<bool, String> {
+        return Ok(true);
+    }
+}
+
+/// What:
+///  The record a control's refusing service left queued,
+///  which notes that the add took it back after its own run.
+/// Why:
+///   The add's own relink takes the record back only once it has finished,
+///   so the note is what a control reads to tell that the order held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AQueuedRecordThatNotesItsTakingBack { takeBack() { this.noted.value = true; } }
+/// ```
+struct AQueuedRecordThatNotesItsTakingBack {
+    /// The flag the control reads,
+    /// which the record sets when it is taken back.
+    noted: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl crate::repair::package_repair_the_programs_own_part::TakingBackTheRecord
+    for AQueuedRecordThatNotesItsTakingBack
+{
+    /// Take the record back,
+    /// which the control reads as the add having done the work itself.
+    fn take_back(&self) {
+        self.noted
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// A repair whose service takes no record relinks the worktree here and takes the record back.
+/// Why:
+///   A worktree whose copy was never relinked would hold the source's links for the person's next command,
+///   and a record left queued names only a path a service would relink again later,
+///   so the add runs both tools itself and leaves no record behind.
+#[test]
+fn the_repair_relinks_a_worktree_itself_when_no_service_took_the_record() {
+    let scene: Scene = scene("repair-service-takes-nothing");
+    a_repository_at(&scene);
+    with_a_recording_stale_launcher(&scene);
+    fake_pnpm(&scene, 0);
+    let served: std::sync::Arc<AServiceThatTakesNothing> =
+        std::sync::Arc::new(AServiceThatTakesNothing::default());
+    let as_the_library_takes_it: std::sync::Arc<
+        dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+    > = served.clone();
+    let mut sink: SharedSink = SharedSink::default();
+    let did: WhatTheRepairDid = the_repair_of_with(
+        &scene,
+        RepairSwitch::default(),
+        &mut sink,
+        &as_the_library_takes_it,
+    );
+    assert!(
+        served.asked.load(std::sync::atomic::Ordering::SeqCst),
+        "the repair never asked its caller's value to hand the record over: {:?}",
+        did.findings
+    );
+    assert!(
+        served
+            .taken_back
+            .load(std::sync::atomic::Ordering::SeqCst),
+        "the record the add did the work for was never taken back: {:?}",
+        did.findings
+    );
+    let started: String =
+        std::fs::read_to_string(scene.record.as_path()).expect("the tools the add started");
+    assert!(
+        started.contains("pnpm") && started.contains("mpm-shadow"),
+        "the add did not relink the worktree itself: {started}"
+    );
+    let printed: String = sink.text();
+    assert!(
+        !printed.contains("because the commit service runs it after this command returns"),
+        "a line names the service's work, which no service took: {printed}"
+    );
+    remove(&scene.root);
 }

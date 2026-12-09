@@ -16,12 +16,12 @@
 //! ```
 
 /// Import the three names and what a writing of the marker came to.
-use super::names::{
+use crate::repair::package_repair_prewarm_job_names::{
     TheMarkersAnswer,
     TheNames,
 };
 /// Import the names the move works in and the proof a marker is this job's own.
-use super::names::{
+use crate::repair::package_repair_prewarm_job_names::{
     marker_claims,
     marker_of,
     staging_of,

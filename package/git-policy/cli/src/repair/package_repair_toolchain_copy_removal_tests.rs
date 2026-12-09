@@ -467,7 +467,7 @@ fn the_line_about_a_kept_record_with_no_git_directory_is_an_error_event_of_the_r
     let destination: PathBuf =
         a_record_a_dead_pass_left_aside("toolchain-kept-record-with-no-git-directory", false);
     let said: WhatOneEventSaid = the_one_event_of(|| {
-        remove_what_no_install_rewrites(destination.as_path(), &[]);
+        remove_what_no_install_rewrites(destination.as_path(), &[], &the_program());
     });
     assert_eq!(
         said.level,
@@ -498,7 +498,7 @@ fn the_line_about_a_kept_record_whose_notice_cannot_be_written_is_an_error_event
         true,
     );
     let said: WhatOneEventSaid = the_one_event_of(|| {
-        remove_what_no_install_rewrites(destination.as_path(), &[]);
+        remove_what_no_install_rewrites(destination.as_path(), &[], &the_program());
     });
     assert_eq!(
         said.level,
@@ -518,4 +518,21 @@ fn the_line_about_a_kept_record_whose_notice_cannot_be_written_is_an_error_event
         said.route
     );
     remove(destination.parent().expect("the fixture root"));
+}
+
+/// What:
+///  The program's own part of a repair,
+///  as the two faces of the repair take it,
+///  so a control calls the same call the program's own callers make.
+/// Why:
+///  The value is what the library cannot do itself,
+///  and a control that built one of its own would test a program nobody runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theProgram = () => theRepairServedByThisProgram();
+/// ```
+fn the_program() -> std::sync::Arc<dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair>
+{
+    return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }

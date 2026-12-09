@@ -31,8 +31,6 @@ use crate::repair::package_repair_tree_clone_entries_and_places::{
     run_a_clone_step,
     say_where,
 };
-/// Import the exclusive copy a file of the destination is made by.
-use crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive;
 /// Import the file times and metadata a placed file keeps.
 use std::fs::{
     FileTimes,
@@ -47,6 +45,38 @@ use std::path::{
 };
 /// Import the shared entry list the jobs read from.
 use std::sync::Arc;
+
+/// What:
+///  Create `destination` exclusively and fill it with `source`'s bytes,
+///  sharing the disk's data when the filesystem allows a clone and copying the bytes when it does not.
+/// Why:
+///   Exclusive creation never overwrites a file the destination already holds,
+///   and a build directory is copied file by file:
+///   a clone of each file is what keeps the copy cheap, and a plain copy is the answer every other filesystem gets.
+///   The program's own copy is `worktree_copying/worktree_copy_stage_file_copying.rs`,
+///   which this library may not name,
+///   so the two calls stand here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const copy = (source, destination) => { const out = openSync(destination, 'wx'); try { ioctl(out, FICLONE, openSync(source, 'r')); } catch { copyFileBytes(source, destination); } };
+/// ```
+fn copy_a_file_exclusively(
+    source: &Path,
+    destination: &Path,
+) -> std::io::Result<()> {
+    let mut input: std::fs::File = std::fs::File::open(source)?;
+    let mut output: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(destination)?;
+    if rustix::fs::ioctl_ficlone(&output, &input).is_ok() {
+        return Ok(());
+    }
+    // A filesystem that answers no clone took none of the bytes, so the whole file is copied from its start.
+    std::io::copy(&mut input, &mut output)?;
+    return Ok(());
+}
 
 /// What:
 ///  Make one file or link in the destination like its source.
@@ -76,7 +106,7 @@ pub(super) fn place(
         return Ok(None);
     }
     let before: Metadata = say_where(std::fs::metadata(&from), from.as_path(), "cannot be read")?;
-    if let Err(error) = copy_file_exclusive(&from, &to) {
+    if let Err(error) = copy_a_file_exclusively(&from, &to) {
         // A file without read permission cannot be cloned or copied by anyone but its owner's chmod, which the source is never given:
         //  the file stays out of the destination (a missing file only makes Cargo rebuild what needs it) and is named.
         if matches!(std::fs::File::open(&from), Err(ref denied) if denied.kind() == std::io::ErrorKind::PermissionDenied)

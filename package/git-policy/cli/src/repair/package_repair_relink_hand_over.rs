@@ -1,34 +1,31 @@
 //! What:
-//!  Handing the relinking of a new worktree's copied package state to the commit service,
-//! and doing it here when no service takes the record:
-//! which tools the worktree needs,
-//! the record and the wake that ask the service for them,
-//! and the line the add answers when the service holds them.
+//!  The program's own part of a worktree's relink:
+//!  the record and the wake that ask the commit service for the tools,
+//!  the line the add answers when the service holds them,
+//!  and the notice a record a killed pass kept aside leaves for the person.
 //! Why:
 //!  Both tools rewrite link layouts in place,
-//! and a traced add spent 49.6 s in pnpm's relink and 11.8 s in mpm-shadow's install,
-//! so they are the service's work exactly as the Cargo build-state clone is.
-//! A worktree that needs neither leaves no record,
-//! one whose tool is missing gets the line that names the command,
-//! and one whose record no service took is relinked here,
-//! so the person's next command in the worktree never reads links that name the source.
+//!  and a traced add spent 49.6 s in pnpm's relink and 11.8 s in mpm-shadow's install,
+//!  so they are the service's work exactly as the Cargo build-state clone is.
+//!  Which tools a worktree needs, and the run of each of them here, stand in the library the split gives the repair
+//!  (`package_repair_relink_here.rs`);
+//!  this file is what only the program can do,
+//!  and the library asks for it through the value its caller hands it
+//!  (`doc/planning/cli-git-source-layout-target-tree.md`,
+//!  section "Round 5's rest:
+//!  five questions of the round that wrote its briefs,
+//!  decided,
+//!  and the rows measured").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const links = await handTheLinksOver(request, steps); // { pnpm: Finding[]; toolchain: Finding[] }
+//! class TheRepairServedByThisProgram { async carryTheRelinkRecord(...) {...} recordANotice(...) {...} }
 //! ```
 
 /// Import the refusal a job of the blocking pool answers with.
 use crate::foundation::blocking_job::BlockingJobError;
 /// Import the runner that does a blocking job on the pool or in this thread.
 use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
-/// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
-/// Import what the pnpm repair needs and the repair itself.
-use crate::repair::package_repair_pnpm::{
-    PnpmNeed,
-    repair_pnpm_awaiting,
-};
 /// Import the relink request,
 /// its tools,
 /// the record a service is given,
@@ -40,10 +37,16 @@ use crate::repair::package_repair_relink::{
 };
 use crate::repair::package_repair_relink_record::{
     RelinkEntry,
-    RelinkTool,
     SearchPathOfTheAdd,
 };
-/// Import what a repair reports.
+/// Import the directory a notice waits in,
+/// the one its writer names it by,
+/// and the words of a notice.
+use crate::repair::package_repair_relink_notice::{
+    git_dir_of_a_worktree,
+    record_notice,
+};
+/// Import what a repair reports and the tool each line is about.
 use crate::repair::package_repair_report::{
     Finding,
     Outcome,
@@ -54,38 +57,36 @@ use crate::repair::package_repair_request::RepairRequest;
 /// Import the steps one repair measures,
 /// which its caller records in the add's timing record.
 use crate::repair::package_repair_step_times::StepTimesMeasured;
-use crate::repair::package_repair_toolchain::install::ToolchainNeed;
-use crate::repair::package_repair_toolchain::install::repair_toolchain_awaiting;
-/// Import what the toolchain repair needs,
-/// the repair itself,
-/// and the command a person runs instead.
-use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND as TOOLCHAIN_MANUAL_COMMAND;
-/// Import the borrowed and owned filesystem paths a record and a line name.
+/// Import the tool a relink asks for,
+/// the value the library asks the program through,
+/// and the two shapes its answer takes.
+use crate::repair::package_repair_relink_here::RelinkTool;
+use crate::repair::package_repair_the_programs_own_part::{
+    TakingBackTheRecord,
+    TheProgramsOwnPartOfARepair,
+    WhatTheCommitServiceAnswered,
+};
+/// Import the borrowed and owned filesystem paths a record, a line and a notice name.
 use std::path::{
     Path,
     PathBuf,
 };
-/// Import the clock that times each tool's run.
+/// Import the type a wait has before it is polled,
+/// the pointer that keeps it where it was put,
+/// and the shared pointer the program's part travels as.
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+/// Import the clock that times each hand-over.
 use std::time::Instant;
-/// What:
-///  What the add's hand-over of the copied package state came to for each tool.
+
+/// Tag used for diagnostics from this file's own lines,
+/// which is the tag every line of this repair has always carried.
 /// Why:
-///   The report has always named pnpm's findings first,
-/// then Cargo's,
-/// then the toolchain's,
-/// and the two tools of the hand-over are read separately from the Cargo repair,
-/// so each keeps its own list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type LinksHandedOver = { pnpm: Finding[]; toolchain: Finding[] };
-/// ```
-pub(super) struct LinksHandedOver {
-    /// pnpm's findings.
-    pub(super) pnpm: Vec<Finding>,
-    /// mpm-shadow's findings.
-    pub(super) toolchain: Vec<Finding>,
-}
+///   A line of the hand-over and a line of the library's relink are one repair's lines,
+///   and a reader greps one tag for them,
+///   so the library's file and this one each keep the word.
+const TAG: &str = "packageRepair";
 
 /// What:
 ///  What the add tells the person about one tool it handed over:
@@ -116,9 +117,9 @@ pub(super) fn handed_over(
             "mpm-shadow will rebuild the toolchain links here",
         ),
     };
-    debug(
-        TAG,
-        format!(
+    tracing::debug!(
+        tag = TAG,
+        message = format!(
             "{}: {} is the service's work",
             destination.display(),
             tool.name()
@@ -244,149 +245,147 @@ async fn hand_over_the_record(
 }
 
 /// What:
-///  Relink the worktree here,
-/// for a hand-over no service took,
-/// and report each tool's own line.
+///  The program's own part of one repair,
+///  as the value the library takes from its caller:
+///  the record and its wake,
+///  and the notice a record a killed pass kept aside leaves.
+///  A unit value, because the two asks read the request and the environment their caller hands them,
+///  so nothing of one repair outlives it here.
 /// Why:
-///   The copied links must work at the new location before the person's next command there,
-/// so a session that cannot reach a service does what the add always did,
-/// and the record that hand-over wrote is taken back by then.
+///  The library may name no file of the program,
+///  so what only the program can do travels as one shared value,
+///  and this file is where the program's answer is written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function relinkHere(request, tools): Promise<LinksHandedOver>
+/// class TheRepairServedByThisProgram implements TheProgramsOwnPartOfARepair {}
 /// ```
-async fn relink_here(
-    request: &RepairRequest<'_>,
-    tools: &[RelinkTool],
-    steps: &StepTimesMeasured,
-) -> LinksHandedOver {
-    let mut pnpm: Vec<Finding> = Vec::new();
-    let mut toolchain: Vec<Finding> = Vec::new();
-    for tool in tools {
-        match tool {
-            RelinkTool::Pnpm => {
-                let began: Instant = Instant::now();
-                let found: Option<Finding> =
-                    repair_pnpm_awaiting(request.destination, request.environment).await;
-                steps.note("repairPnpm", began.elapsed());
-                pnpm.extend(found);
-            }
-            RelinkTool::Toolchain => {
-                let began: Instant = Instant::now();
-                let found: Option<Finding> =
-                    repair_toolchain_awaiting(request.destination, request.environment).await;
-                steps.note("repairToolchain", began.elapsed());
-                toolchain.extend(found);
-            }
-        }
+pub(crate) struct TheRepairServedByThisProgram;
+
+impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
+    /// What:
+    ///  Hand the relinking of one worktree's copied package state to the commit service,
+    ///  and answer with the lines of a record the service holds or with what stopped the hand-over.
+    /// Why:
+    ///  The record is written before the service is reached,
+    ///  so a wake that cannot reach it leaves the work named rather than lost,
+    ///  and the library then relinks the worktree itself.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async carryTheRelinkRecord(request, tools, steps) { const told = await handOverTheRecord(request, entryFor(request, tools), steps); return told.kind === 'taken' ? { kind: 'held', ...linesPerTool(told) } : { kind: 'not-held', reason: told.reason, queued: told.queued }; }
+    /// ```
+    fn carry_the_relink_record<'a>(
+        &'a self,
+        request: &'a RepairRequest<'_>,
+        tools: &'a [&'a str],
+        steps: &'a StepTimesMeasured,
+    ) -> Pin<Box<dyn Future<Output = WhatTheCommitServiceAnswered> + Send + 'a>> {
+        return Box::pin(async move {
+            // The add's environment travels as the three answers it can be: a path it held, no path at all, or (for a
+            //  record this release reads and writes again) none recorded.
+            let search_path: SearchPathOfTheAdd = match request.environment.search_path.as_ref() {
+                None => SearchPathOfTheAdd::Unset,
+                Some(path) => SearchPathOfTheAdd::Set(path.clone()),
+            };
+            let named: Vec<RelinkTool> = tools
+                .iter()
+                .filter_map(|name| return RelinkTool::from_name(name))
+                .collect();
+            let entry: RelinkEntry = RelinkEntry {
+                root: request.destination.to_path_buf(),
+                search_path,
+                tools: named,
+            };
+            return match hand_over_the_record(request, &entry, steps).await {
+                Told::Taken {
+                    millis,
+                    record,
+                } => {
+                    let mut pnpm: Vec<Finding> = Vec::new();
+                    let mut toolchain: Vec<Finding> = Vec::new();
+                    for tool in &entry.tools {
+                        let finding: Finding =
+                            handed_over(*tool, millis, request.destination, &record);
+                        match tool {
+                            RelinkTool::Pnpm => pnpm.push(finding),
+                            RelinkTool::Toolchain => toolchain.push(finding),
+                        }
+                    }
+                    WhatTheCommitServiceAnswered::Held {
+                        pnpm,
+                        toolchain,
+                    }
+                }
+                Told::Stays {
+                    reason,
+                    queued,
+                } => WhatTheCommitServiceAnswered::NotHeld {
+                    reason,
+                    queued: queued
+                        .map(|record| return Box::new(record) as Box<dyn TakingBackTheRecord>),
+                },
+            };
+        });
     }
-    return LinksHandedOver {
-        pnpm,
-        toolchain,
-    };
+
+    /// What:
+    ///  Write the words about one record a killed pass kept aside in the worktree's own Git directory,
+    ///  or say that the worktree holds none this release can read.
+    /// Why:
+    ///   A notice written into a directory made again is one no command in that checkout can read,
+    ///   so the place is found and proved here,
+    ///   and the words are the library's.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recordANotice(worktree, id, text) { const gitDir = gitDirOfAWorktree(worktree); return gitDir === undefined ? { written: false } : recordNotice(gitDir, id, text); }
+    /// ```
+    fn record_a_notice(
+        &self,
+        worktree: &Path,
+        id: &str,
+        text: &str,
+    ) -> Result<bool, String> {
+        let Some(git_dir) = git_dir_of_a_worktree(worktree) else {
+            return Ok(false);
+        };
+        record_notice(git_dir.as_path(), id, text)?;
+        return Ok(true);
+    }
 }
 
 /// What:
-///  Take the relinking of the worktree's copied package state off the add's waiting path,
-/// or do it here when no service can be told.
+///  The record a hand-over wrote, as the library's value that takes it back,
+///  so the add can take the record back after its own run has finished.
 /// Why:
-///   Both tools rewrite link layouts in place,
-/// and a traced add spent 49.6 s in pnpm's relink and 11.8 s in mpm-shadow's install
-/// (`doc/planning/cli-git-worktree-add-package-repair.md`),
-/// so they are the service's work exactly as the Cargo build-state clone is.
-/// A worktree that needs neither leaves no record,
-/// and one whose tool is missing gets the line that names the command.
+///   The library names no type of the program,
+///   so the record travels as the one call the add makes on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function handTheLinksOver(request, steps: StepTimesMeasured): Promise<LinksHandedOver>
+/// class TheRecordTheQueueHolds { takeBack() { WrittenRecord.takeBack(this.record) } }
 /// ```
-pub(super) async fn hand_the_links_over(
-    request: &RepairRequest<'_>,
-    steps: &StepTimesMeasured,
-) -> LinksHandedOver {
-    let mut findings: LinksHandedOver = LinksHandedOver {
-        pnpm: Vec::new(),
-        toolchain: Vec::new(),
-    };
-    let mut tools: Vec<RelinkTool> = Vec::new();
-    match crate::repair::package_repair_pnpm::need_of(request.destination, request.environment) {
-        PnpmNeed::Nothing => {}
-        PnpmNeed::NoProgram(finding) => findings.pnpm.push(finding),
-        PnpmNeed::Needed => tools.push(RelinkTool::Pnpm),
+impl TakingBackTheRecord for WrittenRecord {
+    /// Take the record back,
+    /// which is the queue's own removal of the pending file.
+    fn take_back(&self) {
+        return WrittenRecord::take_back(self);
     }
-    match crate::repair::package_repair_toolchain::install::need_within_the_budget(
-        request.destination,
-        request.environment,
-    )
-    .await
-    {
-        Ok(ToolchainNeed::Nothing) => {}
-        Ok(ToolchainNeed::NoProgram(finding)) => findings.toolchain.push(finding),
-        Ok(ToolchainNeed::Needed) => tools.push(RelinkTool::Toolchain),
-        Err(refusal) => findings.toolchain.push(Finding {
-            tool: Tool::Toolchain,
-            outcome: Outcome::Failed {
-                reason: format!(
-                    "the launcher records of the worktree could not be read ({refusal})"
-                ),
-                run_instead: String::from(TOOLCHAIN_MANUAL_COMMAND),
-            },
-        }),
-    }
-    if tools.is_empty() {
-        return findings;
-    }
-    // The add's environment travels as the three answers it can be: a path it held, no path at all, or (for a record this
-    //  release reads and writes again) none recorded.
-    let search_path: SearchPathOfTheAdd = match request.environment.search_path.as_ref() {
-        None => SearchPathOfTheAdd::Unset,
-        Some(path) => SearchPathOfTheAdd::Set(path.clone()),
-    };
-    let entry: RelinkEntry = RelinkEntry {
-        root: request.destination.to_path_buf(),
-        search_path,
-        tools: tools.clone(),
-    };
-    let told: Told = hand_over_the_record(request, &entry, steps).await;
-    match told {
-        Told::Taken {
-            millis,
-            record,
-        } => {
-            for tool in tools {
-                let finding: Finding = handed_over(tool, millis, request.destination, &record);
-                match tool {
-                    RelinkTool::Pnpm => findings.pnpm.push(finding),
-                    RelinkTool::Toolchain => findings.toolchain.push(finding),
-                }
-            }
-        }
-        Told::Stays {
-            reason,
-            queued,
-        } => {
-            debug(
-                TAG,
-                format!(
-                    "{}: no service took the relink ({reason}), so it runs here",
-                    request.destination.display()
-                )
-                .as_str(),
-            );
-            let here: LinksHandedOver = relink_here(request, tools.as_slice(), steps).await;
-            // The record goes only now: a kill before this run finished leaves it queued, and a service then relinks the
-            //  worktree this record names rather than nothing at all.
-            if let Some(still_queued) = queued {
-                still_queued.take_back();
-            }
-            findings.pnpm.extend(here.pnpm);
-            findings.toolchain.extend(here.toolchain);
-        }
-    }
-    return findings;
 }
 
-/// Tag used for diagnostics from this module.
-pub(super) const TAG: &str = "packageRepair";
+/// What:
+///  The value the program hands one repair,
+///  shared by the two callers of the repair and by the jobs of the blocking pool it starts.
+/// Why:
+///   One repair has one program's part,
+///   and a fresh value at each call site would be the same unit value twice;
+///   the shared pointer is what a job of the pool must own, so it is built once here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theRepairServedByThisProgram = () => new TheRepairServedByThisProgram();
+/// ```
+pub(crate) fn the_repair_served_by_this_program() -> Arc<dyn TheProgramsOwnPartOfARepair> {
+    return Arc::new(TheRepairServedByThisProgram);
+}

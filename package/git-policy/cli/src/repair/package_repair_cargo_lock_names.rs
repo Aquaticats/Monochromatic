@@ -19,13 +19,45 @@
 //! const aFreeStagingName = (directory: string, lock: string) => string;
 //! ```
 
-/// Import a path written into a name as its own bytes.
-use crate::foundation::path_bytes_in_records::hex_of_path;
+/// What:
+///  `OsStrExt` gives a path's own bytes, which is the spelling a displaced copy's name is made from.
+/// Why:
+///  The name must keep every byte the filesystem accepts,
+///  and a path is not text:
+///  the bytes are what is written out, never a lossy reading of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent: `string` there always holds text.
+/// ```
+use std::os::unix::ffi::OsStrExt as _;
 /// Import the borrowed and owned filesystem paths a name is made for.
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  The path's own bytes as lowercase hexadecimal digits, two digits per byte.
+/// Why:
+///   A copy's directory is named after the workspace's lock file,
+///   and only the bytes spell a path that is not text,
+///   so the name is the bytes rather than the text a display would show.
+///   The program's own encoder of a path is `foundation/path_bytes_in_records.rs`,
+///   which the plan folds into the program,
+///   so a library file may name it and these lines stand here instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hex = (path) => Buffer.from(path).toString('hex');
+/// ```
+fn hexadecimal_of_a_path(path: &Path) -> String {
+    let mut written: String = String::with_capacity(path.as_os_str().as_bytes().len() * 2);
+    for byte in path.as_os_str().as_bytes() {
+        written.push_str(format!("{byte:02x}").as_str());
+    }
+    return written;
+}
+
 /// The lock file beside a workspace's root manifest.
 pub const LOCK_FILE: &str = "Cargo.lock";
 
@@ -61,7 +93,7 @@ pub(super) fn copies_directory(
     kept_in: &Path,
     lock: &Path,
 ) -> PathBuf {
-    let hex: String = hex_of_path(lock);
+    let hex: String = hexadecimal_of_a_path(lock);
     let mut directory: PathBuf = kept_in.join(DISPLACED_DIRECTORY);
     for piece in hex.as_bytes().chunks(NAME_BYTES) {
         directory = directory.join(String::from_utf8_lossy(piece).into_owned());

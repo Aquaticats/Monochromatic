@@ -4,5 +4,29 @@
     "folder": "repairing_installed_packages",
     "file": "the_commands_a_repair_prints",
     "why": "It is the command a repair prints for a person to run by hand, which the toolchain repair that prints it also stands in this library folder for."
+  },
+  "native/repair/package_repair_prewarm_entry.rs": {
+    "crate": "fix-packages-after-copying-a-folder",
+    "folder": "repairing_installed_packages",
+    "file": "package_repair_prewarm_entry",
+    "why": "It is one workspace whose build state the repair's own filling is asked for, and the one text a record carries its entries in, which are the repair's own vocabulary rather than the service's."
+  },
+  "native/repair/package_repair_relink_here.rs": {
+    "crate": "fix-packages-after-copying-a-folder",
+    "folder": "repairing_installed_packages",
+    "file": "package_repair_relink_here",
+    "why": "It is the relink of a worktree's copied package state as the add itself runs it, which is the repair's own work and not the service's."
+  },
+  "native/repair/package_repair_relink_words.rs": {
+    "crate": "fix-packages-after-copying-a-folder",
+    "folder": "repairing_installed_packages",
+    "file": "package_repair_relink_words",
+    "why": "It is the words a person reads about a relink that was given up on, and the commands that finish the job by hand, which say what the repair printed and nothing of the queue."
+  },
+  "native/repair/package_repair_the_programs_own_part.rs": {
+    "crate": "fix-packages-after-copying-a-folder",
+    "folder": "repairing_installed_packages",
+    "file": "package_repair_the_programs_own_part",
+    "why": "It is the part of a repair that only the program can do, named as the value the repair takes from its caller, so the library names no file of the program for either ask."
   }
 }

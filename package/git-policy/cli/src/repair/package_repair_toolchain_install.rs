@@ -64,6 +64,11 @@ use crate::repair::package_repair_report::{
 use crate::repair::package_repair_request::RepairEnvironment;
 /// Import the command a person runs.
 use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
+/// Import the program's own part of the repair,
+/// which a notice about a record a killed pass kept aside is asked of,
+/// and the shared pointer it travels as.
+use crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
+use std::sync::Arc;
 /// Import the owned argument a command is started with.
 use std::ffi::OsString;
 /// Import native paths.
@@ -183,9 +188,17 @@ pub(super) enum ToolchainRepair {
 /// function prepareInstallInAJob([destination, environment]: [string, RepairEnvironment]): ToolchainRepair;
 /// ```
 fn prepare_install_in_a_job(
-    (destination, environment): (PathBuf, RepairEnvironment)
+    (destination, environment, the_program): (
+        PathBuf,
+        RepairEnvironment,
+        Arc<dyn TheProgramsOwnPartOfARepair>,
+    ),
 ) -> ToolchainRepair {
-    return prepare_install_on_a_caller_thread(destination.as_path(), &environment);
+    return prepare_install_on_a_caller_thread(
+        destination.as_path(),
+        &environment,
+        &the_program,
+    );
 }
 
 /// What:
@@ -206,8 +219,13 @@ fn prepare_install_in_a_job(
 pub(super) async fn prepare_install_within_the_budget(
     destination: &Path,
     environment: &RepairEnvironment,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> Result<ToolchainRepair, BlockingJobError> {
-    let state: (PathBuf, RepairEnvironment) = (destination.to_path_buf(), environment.clone());
+    let state: (PathBuf, RepairEnvironment, Arc<dyn TheProgramsOwnPartOfARepair>) = (
+        destination.to_path_buf(),
+        environment.clone(),
+        Arc::clone(the_program),
+    );
     return run_a_job_or_in_turn(state, prepare_install_in_a_job).await;
 }
 
@@ -267,12 +285,17 @@ pub(super) async fn count_stale_within_the_budget(
 fn prepare_install_on_a_caller_thread(
     destination: &Path,
     environment: &RepairEnvironment,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> ToolchainRepair {
     let launchers: Launchers = launchers_of(destination);
     // A copy of an earlier release's layout is removed rather than reported: no install rewrites it, and it names another
     //  checkout's lock until it goes. The removal proves the bytes it deletes again, because a concurrent update and
     //  install can write a correct record and launcher for a name the lock declares between the two.
-    remove_what_no_install_rewrites(destination, launchers.unrewritable.as_slice());
+    remove_what_no_install_rewrites(
+        destination,
+        launchers.unrewritable.as_slice(),
+        the_program,
+    );
     if launchers.stale.is_empty() {
         tracing::debug!(
             tag = TAG,
@@ -460,8 +483,9 @@ pub(super) fn install_finding(
 pub fn repair_toolchain(
     destination: &Path,
     environment: &RepairEnvironment,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> Option<Finding> {
-    return match prepare_install_on_a_caller_thread(destination, environment) {
+    return match prepare_install_on_a_caller_thread(destination, environment, the_program) {
         ToolchainRepair::NothingToDo => None,
         ToolchainRepair::NoProgram(finding) => Some(finding),
         ToolchainRepair::Install(work) => {
@@ -502,8 +526,9 @@ pub fn repair_toolchain(
 pub async fn repair_toolchain_awaiting(
     destination: &Path,
     environment: &RepairEnvironment,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> Option<Finding> {
-    return match prepare_install_within_the_budget(destination, environment).await {
+    return match prepare_install_within_the_budget(destination, environment, the_program).await {
         Ok(ToolchainRepair::NothingToDo) => None,
         Ok(ToolchainRepair::NoProgram(finding)) => Some(finding),
         Ok(ToolchainRepair::Install(work)) => {
