@@ -4,7 +4,6 @@
 //! the plan for each layout,
 //! and the clean arguments.
 
-use crate::repair::package_repair_cargo_workspaces::Workspace;
 use crate::repair::package_repair_cargo_build_state_plan::BuildStatePlan;
 use crate::repair::package_repair_cargo_build_state_plan::StateFacts;
 use crate::repair::package_repair_cargo_build_state_plan::plan_build_state;
@@ -12,6 +11,7 @@ use crate::repair::package_repair_cargo_clean_arguments::clean_arguments;
 use crate::repair::package_repair_cargo_one_workspace::CargoTool;
 use crate::repair::package_repair_cargo_one_workspace::Done;
 use crate::repair::package_repair_cargo_one_workspace::repair_workspace_awaiting;
+use crate::repair::package_repair_cargo_workspaces::Workspace;
 use crate::repair::package_repair_cargo_workspaces::{
     distinct_workspaces,
     parse_metadata,
@@ -38,7 +38,8 @@ use std::path::{
 /// ```ts
 /// const NO_NOTICE_INSIDE_A_CONTROL = 3_600_000;
 /// ```
-pub(crate) const NO_NOTICE_INSIDE_A_CONTROL: std::time::Duration = std::time::Duration::from_secs(3600);
+pub(crate) const NO_NOTICE_INSIDE_A_CONTROL: std::time::Duration =
+    std::time::Duration::from_secs(3600);
 
 /// What:
 ///  The longest a tool's start is given in these controls,
@@ -46,7 +47,8 @@ pub(crate) const NO_NOTICE_INSIDE_A_CONTROL: std::time::Duration = std::time::Du
 /// Why:
 ///  The fixture programs a control starts answer their start at once,
 ///  so a bound no control reaches keeps a start's bound out of what a control measures.
-pub(crate) const A_START_NO_CONTROL_REACHES: std::time::Duration = std::time::Duration::from_secs(60);
+pub(crate) const A_START_NO_CONTROL_REACHES: std::time::Duration =
+    std::time::Duration::from_secs(60);
 
 /// What:
 ///  The longest a notice's write is given in these controls,
