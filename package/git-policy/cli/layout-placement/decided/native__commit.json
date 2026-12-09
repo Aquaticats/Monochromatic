@@ -1,13 +1,13 @@
 {
   "native/commit/commit_carried_additions.rs": {
     "crate": "cli",
-    "folder": "the_commit_command",
+    "folder": "preparing_a_commit_and_running_the_git_it_needs",
     "file": "commit_carried_additions",
     "why": "It puts the selected additions an explicit-path commit carries into the commit's private index, which the commit command builds in this folder."
   },
   "native/commit/commit_objects_pack.rs": {
     "crate": "cli",
-    "folder": "the_commit_command",
+    "folder": "preparing_a_commit_and_running_the_git_it_needs",
     "file": "commit_objects_pack",
     "why": "It writes the blobs of a commit's corrected files into one pack before the policies run, which is part of how the commit command builds its private index, and the files that call it stand in this folder."
   }

@@ -47,12 +47,6 @@
     "file": "step_output_pipes_attached_before_the_child_starts",
     "why": "It makes and registers the pipes a started child writes its two streams to, which is keeping that program's output."
   },
-  "native/process/the_file_a_descriptor_holds_open.rs": {
-    "crate": "starting-and-watching-programs",
-    "folder": "which_programs_are_running_and_since_when",
-    "file": "the_file_a_descriptor_holds_open",
-    "why": "It is the device and inode number of the file an open descriptor refers to, the reading both holder scans and the judgement over them share."
-  },
   "native/process/the_units_state_after_the_last_signal.rs": {
     "crate": "cli",
     "folder": "removing_a_clone_the_kernel_will_not_release",

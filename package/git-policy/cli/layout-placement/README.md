@@ -246,13 +246,15 @@ and the rows under `decided/` beside this page.
 The package's check refuses the file when one of them has none,
 when a row or a child names a folder none of them holds,
 when a group holds one folder only,
+when a group's children include the group's own name,
 when a name is no Rust module name,
 when a row holds no sentence of what its folder holds,
 and when that sentence is more than one sentence of one line,
+begins `To be named`,
 or only repeats the folder's name in other words.
 The check is `bin/the-group-of-each-target-folder.ts`,
 and its cases are in `bin/the-group-of-each-target-folder.unit.test.ts`,
-whose nine planted faults show each refusal by name.
+whose eleven planted faults show each refusal by name.
 The command is:
 `mise run //package/git-policy/cli:test:unit --`
 followed by `package/git-policy/cli/bin/the-group-of-each-target-folder.unit.test.ts`.
