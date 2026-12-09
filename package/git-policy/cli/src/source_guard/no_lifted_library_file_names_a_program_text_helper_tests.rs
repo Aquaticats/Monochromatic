@@ -1099,3 +1099,51 @@ fn a_decided_row_places_a_file_by_the_place_it_sends_it_to_as_well_as_by_its_pat
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(crate_folder.as_path());
 }
+
+/// What:
+///  A file that has BOTH a decided row and a match of the split rule is placed where the mover places it:
+///  the planning data's row beside its own module wins, and the decided row is read last.
+/// Why:
+///  `layout-placement/README.md` gives the order the mover uses:
+///  a row of the planning data,
+///  then the split rule,
+///  then the one target of its source folder,
+///  then a row of `decided/`.
+///  A helper that reads the decided rows first places such a file in another crate than the mover does,
+///  and every guard built on it counts a path of a library that the mover puts in the program,
+///  or the other way round.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plan.place('reading/a_split_module_extra.rs') // the library the row beside `a_split_module` gives, not the decided row's
+/// ```
+#[test]
+fn a_file_with_both_a_decided_row_and_a_split_rule_match_is_placed_where_the_mover_places_it() {
+    // A fixture crate folder holding the decided row this file also has.
+    let crate_folder: PathBuf =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-decided-and-split");
+    let row_folder: PathBuf = crate_folder.join(THE_DECIDED_ROWS);
+    std::fs::create_dir_all(row_folder.as_path()).expect("the fixture's decided rows folder");
+    std::fs::write(
+        row_folder.join("native__reading.json"),
+        b"{\"native/reading/a_split_module_extra.rs\":{\"crate\":\"safe-file-saving\",\"folder\":\"saving/a_folder\",\"file\":\"a_split_module_extra\",\"why\":\"a fixture's own row\"}}",
+    )
+    .expect("the fixture's row");
+    // The planning data places the module the file's name begins in another library, and the split rule reads it for
+    // this file too.
+    let plan: ThePlan = ThePlan::of(
+        r#"{"after_the_reformat":{"placements":{"a_split_module":["starting-and-watching-programs","reading","a_split_module"]},"folder_placement":{}}}"#,
+        r#"{"lifted, in the order of the lifts":["starting-and-watching-programs","safe-file-saving"]}"#,
+        crate_folder.as_path(),
+        &[
+            String::from("reading/a_split_module.rs"),
+            String::from("reading/a_split_module_extra.rs"),
+        ][..],
+    )
+    .expect("the fixture's documents");
+    assert_eq!(
+        plan.place("reading/a_split_module_extra.rs").as_deref(),
+        Some("starting-and-watching-programs"),
+        "the mover reads the split rule before a decided row, so this file's decided row is never read"
+    );
+}
