@@ -5492,7 +5492,9 @@ mod tests {
         expect(refusal,).toBe(
           '\'layout-allow-list/folder-rule.txt\' holds the line '
           + '\'names-group src/native/parent_folder src/native/parent_folder/child_folder\', '
-          + 'which names \'src/native/parent_folder/child_folder\' in a shape this tool does not rewrite',
+          + 'which names \'src/native/parent_folder/child_folder\' in a shape this tool does not rewrite: '
+          + 'no file pair of the tree proves the use the line records, so write the line by hand for the folder its use '
+          + 'lands in, or move the folder the line names as a folder of its own',
         );
       },
     },),

@@ -262,8 +262,7 @@ and a second run over the same rows moves nothing and says so.
 What the two forms refuse,
 and where they differ:
 
-- both refuse
-  a path the move will write that holds an uncommitted change,
+- both refuse a path the move will write that holds an uncommitted change,
   a file whose own row places it nowhere,
   a row naming a target folder the group file holds no row for,
   a braced `use` list whose leaves land in two folders,
@@ -272,7 +271,8 @@ and where they differ:
   the refusal names the file,
   the folder or the line's whole text,
   and the refusal of a line the move cannot prove says the two ways to write it;
-- `--file` moves the files a person names, in one commit, moves no other file of the folder,
+- `--file` moves the files a person names, in one commit,
+  moves no other file of the folder,
   and refuses two folders named in one run;
 - `--every-file` walks every folder under the source root that holds a Rust file,
   in code unit order,

@@ -3631,13 +3631,28 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
       );
     }
   }
-  for (const path of [...pathAttributes, ...superRewrites, ...paths,]) {
-    next = replaceWholePath({
-      text: next,
-      from: path.from,
-      to: path.to,
-    },);
+  /**
+   One path as the file writes it, replaced only where it stands whole, and a folder's list of every target folder written
+   only in a page that names every one of them: a folder named as the beginning of a longer path is a different folder, and
+   a quoted filesystem path a folder's name stands in is left as it is.
+   */
+  function onePath({ text, path }: {
+    readonly text: string;
+    readonly path: PathRewrite;
+  },): string {
+    if (path.aListOfEveryTargetFolder === true && !namesEveryTargetFolder) return text;
+    if (path.aWholePath !== true) return replaceWholePath({ text, from: path.from, to: path.to, },);
+    return text.replace(
+      new RegExp(
+        `(?<![A-Za-z0-9_-])${escapeForRegExp({ text: path.from, },)}(?![A-Za-z0-9_*-])`,
+        'gu',
+      ),
+      function standsFor(): string {
+        return path.to;
+      },
+    );
   }
+  for (const path of [...pathAttributes, ...superRewrites, ...paths,]) next = onePath({ text: next, path, },);
   /**
    The folder-and-module pairs a path writes, which a move of some files rewrites before the paths that introduce new
    `crate::` paths: a `super::` rewrite writes a sibling's own crate path, and a pair read again would rewrite the segment
@@ -3693,14 +3708,7 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
    A page that names every target folder takes the rewrite of a folder whose files land in several of them, and a file
    that names one folder leaves that list as it stands.
    */
-  for (const path of [...bracedUses, ...pathAttributes, ...superRewrites, ...paths,]) {
-    if (path.aListOfEveryTargetFolder === true && !namesEveryTargetFolder) continue;
-    next = replaceWholePath({
-      text: next,
-      from: path.from,
-      to: path.to,
-    },);
-  }
+  for (const path of [...bracedUses, ...pathAttributes, ...superRewrites, ...paths,]) next = onePath({ text: next, path, },);
   /**
    The re-exported names and the moved indexes' own paths are rewritten after the module paths above: a folder's own path
    stands at the beginning of every `folder::module` pair, and a rewrite of it that ran first would leave the module's name
@@ -4308,7 +4316,7 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
         from: `src/${folder}/`,
         to: written.join(', ',),
         aWholePath: true,
-        ...(written.length > 1 ? { aListOfEveryTargetFolder: true, } : {}),
+        aListOfEveryTargetFolder: true,
       },);
     }
     /**
