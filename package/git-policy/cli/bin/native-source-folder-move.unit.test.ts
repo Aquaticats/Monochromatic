@@ -5036,10 +5036,10 @@ await describe({
             '//! - `child_module.rs`:',
             '//!   the one module of the nested folder.',
             '',
-            '/// The item the nested folder index declares.',
-            'pub fn from_the_index() {}',
-            '',
             'pub mod child_module;',
+            '',
+            '/// The item the nested folder index re-exports, which stands at the folder chain alone.',
+            'pub use child_module::from_the_module;',
             '',
           ].join('\n',),
         );
@@ -5049,7 +5049,12 @@ await describe({
             'child_folder',
             'child_module.rs',
           ),
-          '//! The one module of the nested folder.\npub fn child() {}\n',
+          [
+            '//! The one module of the nested folder.',
+            '/// The item the nested folder index re-exports.',
+            'pub fn from_the_module() {}',
+            '',
+          ].join('\n',),
         );
         /**
          The reader folder, whose one file names the item the nested folder index declares.
@@ -5073,9 +5078,9 @@ await describe({
           ),
           [
             '//! The file that uses an item a nested folder index declares.',
-            'use crate::parent_folder::child_folder::from_the_index;',
+            'use crate::parent_folder::child_folder::from_the_module;',
             '/// Uses the item, so the ledger line that tolerates the pair has its proof.',
-            'pub fn read_index() { from_the_index(); }',
+            'pub fn read_index() { from_the_module(); }',
             '',
           ].join('\n',),
         );
