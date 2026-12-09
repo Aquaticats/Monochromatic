@@ -94,11 +94,6 @@ use self::jobs::{
     RepairWorkspaceJob,
     look_for_the_program,
 };
-/// Import the hand-over of the filling to the commit service and the line the add answers for it,
-/// kept in a file of their own to stay under the file-size limit.
-#[path = "package_repair_cargo_hand_over.rs"]
-mod hand_over;
-use self::hand_over::hand_the_filling_over;
 /// Import the program the person's environment resolves.
 use crate::repair::package_repair_cargo_clean_arguments::PROGRAM;
 use crate::repair::package_repair_cargo_clean_arguments::manual_command;
@@ -106,6 +101,9 @@ use crate::repair::package_repair_cargo_one_workspace::CargoTool;
 use crate::repair::package_repair_cargo_one_workspace::Done;
 /// Import the tag every line of this repair's diagnostic log carries.
 use crate::repair::package_repair_cargo_one_workspace::TAG;
+/// Import the hand-over of the filling to the commit service through the value the program's own part is,
+/// so this file names no file of the program.
+use crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 /// Import the owned,
 /// platform-native string a search path is.
 use std::ffi::OsString;
@@ -159,11 +157,12 @@ impl ItemLabel<Workspace> for RepairLabel {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function repairCargoAwaiting(request: RepairRequest, steps: StepTimesMeasured): Promise<Finding[]>;
+/// async function repairCargoAwaiting(request: RepairRequest, steps: StepTimesMeasured, theProgram: TheProgramsOwnPartOfARepair): Promise<Finding[]>;
 /// ```
 pub async fn repair_cargo_awaiting(
     request: &RepairRequest<'_>,
     steps: &StepTimesMeasured,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> Vec<Finding> {
     let started: Instant = Instant::now();
     let directories: &[PathBuf] = match request.manifest_directories {
@@ -346,13 +345,14 @@ pub async fn repair_cargo_awaiting(
     }
     if !handed_over.is_empty() {
         findings.push(
-            hand_the_filling_over(
-                request,
-                handed_over.as_slice(),
-                common_dir.as_deref(),
-                steps,
-            )
-            .await,
+            the_program
+                .hand_the_cargo_filling_over(
+                    request,
+                    handed_over.as_slice(),
+                    common_dir.as_deref(),
+                    steps,
+                )
+                .await,
         );
     }
     return findings;
@@ -370,13 +370,14 @@ pub async fn repair_cargo_awaiting(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function repairCargo(request: RepairRequest, steps: StepTimesMeasured): Finding[];
+/// function repairCargo(request: RepairRequest, steps: StepTimesMeasured, theProgram: TheProgramsOwnPartOfARepair): Finding[];
 /// ```
 pub fn repair_cargo(
     request: &RepairRequest<'_>,
     steps: &StepTimesMeasured,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> Vec<Finding> {
-    return match run_on_runtime(repair_cargo_awaiting(request, steps)) {
+    return match run_on_runtime(repair_cargo_awaiting(request, steps, the_program)) {
         Ok(findings) => findings,
         // The tracked manifests cannot be listed without the runtime, and the repair says so in the log alone, as it did.
         Err(refusal) => {
