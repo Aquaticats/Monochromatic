@@ -154,7 +154,7 @@ fn open_exclusively(staged: &std::path::Path) -> std::io::Result<std::fs::File> 
 /// ```ts
 /// await open(join(dirname(path), `.${basename(path)}.${random()}.partial`), O_CREAT | O_EXCL | O_RDWR, 0o600);
 /// ```
-pub(super) fn staging_beside(path: &Path) -> std::io::Result<tempfile::NamedTempFile> {
+pub(crate) fn staging_beside(path: &Path) -> std::io::Result<tempfile::NamedTempFile> {
     let Some(name) = path.file_name() else {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,

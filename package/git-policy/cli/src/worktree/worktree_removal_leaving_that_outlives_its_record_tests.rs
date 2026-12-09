@@ -4,7 +4,10 @@
 //! and the queueing of a delete that no round owes any more.
 
 use super::*;
+use crate::foundation::private_storage::staging_beside;
+use crate::foundation::private_storage_replacing_a_record::replace_private_file;
 use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
 use crate::landing::work_item_claim_taking::claim_next_of;
 use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
@@ -18,6 +21,11 @@ use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
     deleting_name,
     removal_item,
 };
+use crate::worktree::worktree_removal_leavings_a_command_queues_again::{
+    Leavings,
+    queue_the_leavings_a_record_no_longer_names,
+};
+use std::io::Write;
 
 /// What:
 ///  A repository's common directory and one item of a renamed subvolume inside a fresh fixture root.
@@ -462,4 +470,138 @@ fn a_subvolume_a_removal_moves_out_of_a_tree_is_named_by_a_leaving_record() {
         "and it names the place the move made"
     );
     remove(root.as_path());
+}
+
+/// What:
+///  A look at the leavings folder while another command fills a record's staging file
+///  lists the one record,
+///  leaves the staging file exactly where it stands,
+///  answers nothing about it,
+///  and the writer's publication over the record then lands the count it wrote.
+/// Why:
+///  A record is published by staging its bytes beside its own name and renaming them over it,
+///  and a look that took the staging name for a record could not read it,
+///  said so,
+///  and removed the file the name spells,
+///  which is the staging file the writer had yet to publish:
+///  the count of that attempt then went uncounted, and a record's first write was lost whole.
+///  The staging file is made by the writer's own function and held here exactly as the writer holds it
+///  between making it and writing the record's bytes, so no name of this shape is typed into the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const staged = stagingBeside(record);                  // empty, as the writer leaves it between its two steps
+/// const answer = queueTheLeavingsARecordNoLongerNames(common);
+/// expect(leavingRecords(common).length).toBe(1); expect(read(staged.path)).toEqual(before);
+/// expect(answer.said).toEqual([]); expect(answer.queued).toBe(false);
+/// await write(staged, bytesOfTheLeaving(item, owner, MAX_TRIES)); await publish(staged, record);
+/// expect(readTheLeaving(read(record)).tries).toBe(MAX_TRIES);
+/// ```
+#[test]
+fn the_look_leaves_the_staging_file_of_a_record_where_it_stands() {
+    let removal: Removal = a_removal_of_a_subvolume("leaving-a-staging-file");
+    let recorded: Leaving =
+        record_a_leaving(removal.common.as_path(), &removal.item).expect("the leaving is recorded");
+    assert!(
+        recorded.owner.is_some(),
+        "the record names this command, so the look leaves it alone"
+    );
+    let path: PathBuf = record_path(removal.common.as_path(), removal.item.id().as_str());
+    let mut staged: tempfile::NamedTempFile =
+        staging_beside(path.as_path()).expect("the writer's staging file beside the record");
+    let staged_name: PathBuf = staged.path().to_path_buf();
+    assert_ne!(
+        staged_name, path,
+        "the writer stages beside the record's own name, never at it"
+    );
+    let before: Vec<u8> = std::fs::read(staged_name.as_path()).expect("the staging file's bytes");
+    let answer: Leavings = queue_the_leavings_a_record_no_longer_names(removal.common.as_path());
+    let listed: Vec<(String, PathBuf)> = leaving_records(removal.common.as_path());
+    assert_eq!(
+        listed.len(),
+        1,
+        "the folder holds one record and a staging file of it, so the look lists one: {listed:?}"
+    );
+    assert_eq!(
+        listed[0].0,
+        removal.item.id(),
+        "and the one it lists is the record"
+    );
+    assert_eq!(
+        std::fs::read(staged_name.as_path()).expect("the staging file is still there"),
+        before,
+        "the staging file another command is filling stands where it stood, byte for byte"
+    );
+    assert!(
+        answer.said.is_empty(),
+        "the look answers nothing about a staging file of a record: {:?}",
+        answer.said
+    );
+    assert!(
+        !answer.queued,
+        "and it queues nothing for the leaving this command still holds"
+    );
+    let next: u32 = MAX_TRIES;
+    staged
+        .as_file_mut()
+        .write_all(bytes_of_the_leaving(&removal.item, recorded.owner.as_deref(), next).as_slice())
+        .expect("the writer writes the record's bytes into its staging file");
+    staged
+        .persist(path.as_path())
+        .expect("the writer publishes its staging file over the record");
+    let published: Vec<u8> = std::fs::read(path.as_path()).expect("the record's bytes");
+    assert_eq!(
+        read_the_leaving(published.as_slice())
+            .expect("a record this build wrote")
+            .tries,
+        next,
+        "the publication landed, so the count the writer wrote is the record's"
+    );
+    remove(removal.root.as_path());
+}
+
+/// What:
+///  A record that truly cannot be read, a published file that is no JSON,
+///  still gets the answer this program gives it and is still forgotten.
+/// Why:
+///  The mend passes over a name that is a staging file and no other,
+///  so a folder holding a record a person or another program wrote as nonsense
+///  must still cost the person the line that names it and must still be cleared,
+///  rather than standing in every command's look for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await replacePrivateFile(record, 'this file is no record of a leaving\n');
+/// const answer = queueTheLeavingsARecordNoLongerNames(common);
+/// expect(answer.said.length).toBe(1); expect(answer.said[0]).toContain('cannot be used');
+/// expect(exists(record)).toBe(false); expect(leavingRecords(common)).toEqual([]);
+/// ```
+#[test]
+fn a_published_record_that_is_no_json_is_still_answered_and_still_forgotten() {
+    let removal: Removal = a_removal_of_a_subvolume("leaving-broken-record");
+    a_leaving_of_a_removal_that_ended(&removal);
+    let path: PathBuf = record_path(removal.common.as_path(), removal.item.id().as_str());
+    replace_private_file(path.as_path(), b"this file is no record of a leaving\n")
+        .expect("a published file that is no JSON");
+    let answer: Leavings = queue_the_leavings_a_record_no_longer_names(removal.common.as_path());
+    assert_eq!(
+        answer.said.len(),
+        1,
+        "the record that is no leaving is answered once: {:?}",
+        answer.said
+    );
+    assert!(
+        answer.said[0].contains("cannot be used"),
+        "and the answer says it cannot be used: {:?}",
+        answer.said
+    );
+    assert!(
+        !path.exists(),
+        "a record that cannot be read is still forgotten"
+    );
+    assert!(
+        leaving_records(removal.common.as_path()).is_empty(),
+        "so no command looks at it again"
+    );
+    remove(removal.root.as_path());
 }
