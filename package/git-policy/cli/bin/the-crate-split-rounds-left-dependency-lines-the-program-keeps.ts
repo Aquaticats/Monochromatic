@@ -24,6 +24,11 @@
  crate writes that crate's path leaves a program that cannot build, and until the move carries a library's files out of the
  crate those files are the crate's own.
 
+ A crate's path is read from a file's code, which is its text with its comments and its literals blanked
+ (`textOutsideItsCommentsAndLiterals`, `the-crate-split-rounds-left-code-scans.ts`): a comment names no crate, so a mention
+ inside one neither keeps a line a library took nor asks for a line no file uses. Rounds 1, 5, 6 and 8 read the same
+ helper, and so does round 11's reading of the paths a lifted package's files write.
+
  A file's crate is read from the placing (`placementsIn` over the plan's own data
  `doc/planning/cli-git-source-layout-groups.json`) and never from where the file stands, so a file the move has placed in a
  library counts as that library's. The crate names that fold into the program are the program's, as `isTheProgram` reads
@@ -35,6 +40,7 @@
 import { join, } from 'node:path';
 
 import { isTheProgram, } from './the-crate-split-rounds-left-library-uses.ts';
+import { textOutsideItsCommentsAndLiterals, } from './the-crate-split-rounds-left-code-scans.ts';
 import {
   linesOf,
   nameInTree,
@@ -175,7 +181,7 @@ export type DependencyLinesReading = {
 };
 
 /**
- One file of one side of the split, with the text it is written in.
+ One file of one side of the split, with its code.
  */
 type SideFile = {
   /**
@@ -183,9 +189,9 @@ type SideFile = {
    */
   readonly file: string;
   /**
-   The file's text.
+   The file's code: its text with its comments and its literals blanked, which is what a crate's path is read from.
    */
-  readonly text: string;
+  readonly code: string;
 };
 
 /**
@@ -275,14 +281,23 @@ async function filesOfTheTwoSides({
     program.push({
       file,
       under,
-      text: sources.texts
-        .get(file,)
-        ?? '',
+      code: textOutsideItsCommentsAndLiterals({
+        text: sources.texts
+          .get(file,)
+          ?? '',
+      },),
     },);
   }
   return {
     program,
-    libraries: liftedLibraryFilesOf({ libraries: await readLiftedLibrarySources({ root, },), },),
+    libraries: liftedLibraryFilesOf({ libraries: await readLiftedLibrarySources({ root, },), },)
+      .map(function coded(file) {
+        return {
+          file: file.file,
+          library: file.library,
+          code: textOutsideItsCommentsAndLiterals({ text: file.text, },),
+        };
+      },),
   };
 }
 
@@ -350,7 +365,7 @@ function tookCratesOf({
      */
     const path = writtenCratePathOf({ crate: one.crate, },);
     for (const file of libraries) {
-      if (!file.text
+      if (!file.code
         .includes(path,))
         continue;
       /**
@@ -421,7 +436,7 @@ function linesToLose({
        */
       const path = writtenCratePathOfALibrary({ library: namedLibrary, },);
       if (program.some(function names(file) {
-        return file.text
+        return file.code
           .includes(path,);
       },))
         continue;
@@ -445,8 +460,8 @@ function linesToLose({
      The crate path this line's crate is written by.
      */
     const path = writtenCratePathOf({ crate: one.crate, },);
-    if (held.some(function names(text) {
-      return text.includes(path,);
+    if (held.some(function names(code) {
+      return code.includes(path,);
     },))
       continue;
     toLose.push({
@@ -521,13 +536,15 @@ export async function dependencyLinesTheProgramKeeps({
    */
   const libraryCrates = libraryCratesOf({ lifted, },);
   /**
-   The text of every file the program crate still holds, which is what keeps a line a file inside the crate still needs.
+   The code of every file the program crate still holds, which is what keeps a line a file inside the crate still needs.
    */
   const held = crate.sources
-    .map(function textOf(file) {
-      return crate.texts
-        .get(file,)
-        ?? '';
+    .map(function codeOf(file) {
+      return textOutsideItsCommentsAndLiterals({
+        text: crate.texts
+          .get(file,)
+          ?? '',
+      },);
     },);
   /**
    Which lifted library's files write each crate's path.
@@ -550,7 +567,7 @@ export async function dependencyLinesTheProgramKeeps({
      */
     const named = sides.program
       .filter(function names(file) {
-        return file.text
+        return file.code
           .includes(path,);
       },);
     if (named.length === 0)

@@ -909,8 +909,8 @@ await describe({
     //region A comment names nothing
 
     it({
-      name: 'round 13 reads done when a program file names the crate a lifted library took only in a comment, and must '
-        + 'read not done naming the crate',
+      name: 'round 13 does not read done when a program file names the crate a lifted library took only in a comment, '
+        + 'and the line names the crate the library took',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
         await using scratch = await scratchFolder({ name: 'split-comment-kept-', },);
