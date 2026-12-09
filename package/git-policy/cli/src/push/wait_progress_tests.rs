@@ -52,6 +52,24 @@ fn the_cadence_follows_the_variable_or_the_standard() {
             "{value:?}"
         );
     }
+    // A value that is no text at all is no setting either: no byte sequence of it is a number, and only a Unix value can
+    //  say so, so the case stands where the platform has such a value.
+    #[cfg(unix)]
+    {
+        // What: `OsStrExt` is the Unix-only trait that turns bytes into the borrowed OS text `from_bytes` reads.
+        // Why:  the value a person cannot type is exactly one that is no text, and no other platform can write one.
+        use std::os::unix::ffi::OsStrExt as _;
+        // What: `b"\xff"` is a byte literal, one byte that is no valid text of its own.
+        // Why:  it is the value no variable can be set to from a text editor, which is the input this case adds.
+        let no_text: &OsStr = OsStr::from_bytes(b"\xff");
+        assert_eq!(
+            Cadence::from_value(
+                Some(no_text),
+                crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
+            ),
+            Cadence::standard()
+        );
+    }
 }
 
 /// The grace is never longer than the interval,
