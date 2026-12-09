@@ -3009,7 +3009,9 @@ await describe({
     // links into a folder of test-only modules, which no production module may name, and one link into a folder its
     // folder's code does not use. Deleting a link and the line that tolerates it is one act, so these two cases read
     // this checkout: the first that neither stands any more, the second that round 9 counts four fewer findings than
-    // the same list with those four lines written back into it. Both are red on a tree that still holds them.
+    // the same list with those four lines written back into it. The first is red on a tree that still holds a link or
+    // a line. The second holds the relation between round 9's count and the list's entry lines, so it is green before
+    // and after the deletion.
 
     it({
       name: 'the four dead uses/ links stand in no folder, and the allow list holds no line for them',
