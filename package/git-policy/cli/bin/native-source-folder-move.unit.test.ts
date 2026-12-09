@@ -3560,6 +3560,146 @@ mod tests {
     },),
 
     it({
+      name: 'keeps the name a renamed module was written under, so no body naming it changes',
+      fn: async () => {
+        const fixture = await makeSmallMoveFixture({
+          declarations: ['the_folder',],
+          placements: {
+            the_ledger: ['cli', 'the_moved', 'the_gaps',],
+            the_reader: ['cli', 'the_moved', 'the_reader',],
+          },
+          folderPlacement: {
+            'native/the_folder': [{ target: 'cli/the_moved', files: 3, },],
+          },
+          targetFolders: {
+            the_moved: 'The small fixture\'s folder a renamed module lands in.',
+          },
+          files: new Map([
+            ['the_folder/mod.rs', [
+              '//! The small fixture\'s folder whose module takes another name where it lands.',
+              '//!',
+              '//! Files in this folder,',
+              '//! each using only files listed before it:',
+              '//!',
+              '//! - `the_ledger.rs`:',
+              '//!   the module that takes another name.',
+              '//! - `the_reader.rs`:',
+              '//!   the file that names it in a body.',
+              '',
+              'pub mod the_ledger;',
+              'pub mod the_reader;',
+              '',
+            ].join('\n',),],
+            ['the_folder/the_ledger.rs', '//! The module that takes another name.\npub fn note() {}\n',],
+            ['the_folder/the_reader.rs', [
+              '//! The file that names the renamed module in a body.',
+              'use crate::the_folder::the_ledger;',
+              '/// Names the module by the name the file wrote.',
+              'pub fn read() { the_ledger::note(); }',
+              '',
+            ].join('\n',),],
+          ],),
+        },);
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/the_folder',
+          message: 'refactor(cli): the small fixture\'s renamed module moves whole',
+        },),);
+        const reader: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'the_moved',
+            'the_reader.rs',
+          ),
+          'utf8',
+        );
+        /**
+         The `use` keeps the name the file wrote, and the body's bare name still names the module.
+         */
+        expect(reader,).toContain('use crate::the_moved::the_gaps as the_ledger;',);
+        expect(reader,).toContain('the_ledger::note()',);
+      },
+    },),
+
+    it({
+      name: 'rewrites a path that names a module by the name a #[path] line declares',
+      fn: async () => {
+        const fixture = await makeSmallMoveFixture({
+          declarations: ['the_folder',],
+          placements: {
+            the_helpers_tests: ['cli', 'the_moved', 'the_helpers_tests',],
+            the_reader: ['cli', 'the_moved', 'the_reader',],
+            the_other: ['cli', 'the_other_target', 'the_other',],
+          },
+          folderPlacement: {
+            'native/the_folder': [{ target: 'cli/the_moved', files: 4, },],
+          },
+          targetFolders: {
+            the_moved: 'The small fixture\'s folder whose declared module lands beside its file.',
+            the_other_target: 'The small fixture\'s second folder, which one file of the moved folder lands in.',
+          },
+          files: new Map([
+            ['the_folder/mod.rs', [
+              '//! The small fixture\'s folder whose module is declared by a name its file does not carry.',
+              '//!',
+              '//! Files in this folder,',
+              '//! each using only files listed before it:',
+              '//!',
+              '//! - `the_helpers_tests.rs`:',
+              '//!   the helpers, declared under another name.',
+              '//! - `the_reader.rs`:',
+              '//!   the file that names the declared name.',
+              '//! - `the_declarer.rs`:',
+              '//!   the file that declares the helpers.',
+              '',
+              'pub mod the_declarer;',
+              'pub mod the_reader;',
+              'pub mod the_other;',
+              '',
+            ].join('\n',),],
+            ['the_folder/the_declarer.rs', [
+              '//! The file that declares the helpers under a name their file does not carry.',
+              '#[path = "the_helpers_tests.rs"]',
+              'pub(crate) mod the_helpers;',
+              '',
+            ].join('\n',),],
+            ['the_folder/the_helpers_tests.rs', '//! The helpers, declared under another name.\npub struct TheHelper;\n',],
+            ['the_folder/the_other.rs', '//! The file that lands in the second target folder.\npub struct TheOther;\n',],
+            ['the_folder/the_reader.rs', [
+              '//! The file that names the declared name.',
+              'use crate::the_folder::the_helpers::TheHelper;',
+              '/// Names the declared name.',
+              'pub fn read() -> Option<TheHelper> { None }',
+              '',
+            ].join('\n',),],
+          ],),
+        },);
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/the_folder',
+          message: 'refactor(cli): the small fixture\'s declared module moves whole',
+        },),);
+        const reader: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'the_moved',
+            'the_reader.rs',
+          ),
+          'utf8',
+        );
+        /**
+         The path names the declared name, which the folder's move rewrites with the file's own target folder.
+         */
+        expect(reader,).toContain('use crate::the_moved::the_helpers::TheHelper;',);
+        expect(reader,).not.toContain('crate::the_folder::',);
+      },
+    },),
+
+    it({
       name: 'writes the path its own rewrite answered into an index whose list the move rewrites too',
       fn: async () => {
         const fixture = await makeFixture();

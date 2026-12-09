@@ -2435,6 +2435,54 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
     return `src/${path}`;
   },);
   /**
+   The folder-and-module pairs of every name a moved file's `#[path]` line declares.
+
+   A file whose own name is the stem of the file such a line names is declared under the name the line gives, and the
+   move's placement table is keyed by the file's stem: a path that names the declared name reaches no pair, so the pair is
+   written here from the line the declaring file writes.
+   */
+  const declaredPairs: PathRewrite[] = [];
+  for (const placement of placements) {
+    if (!placement.source.endsWith('.rs',)) continue;
+    /**
+     The declaring file's own text, which holds the attribute and the name beside it.
+     */
+    const declaring: string | null = await textOrNothing({ path: join(
+      crateRoot,
+      'src',
+      placement.source,
+    ), });
+    if (declaring === null) continue;
+    /**
+     The segments a user's path names the declaring file's own folder by.
+     */
+    const declaringFolder: string = modulePathOfFolder({
+      path: dirname(placement.source,),
+      sourceRoot,
+    },).split('/',).join('::',);
+    for (const found of declaring.matchAll(
+      /#\[path = "(?<file>[^"]+\.rs)"\]\s*(?:\r?\n\s*)*(?:pub(?:\([^)]*\))?\s+)?mod (?<name>[A-Za-z0-9_]+);/gu,
+    )) {
+      /**
+       The file the attribute names and the name the declaration gives it.
+       */
+      const file: string | undefined = found.groups?.['file'];
+      const name: string | undefined = found.groups?.['name'];
+      if (file === undefined || name === undefined) continue;
+      /**
+       The placement of the file the attribute names, which stands in the declaring file's own folder.
+       */
+      const target: FilePlacement | undefined = placements.find(function isThatFile(one): boolean {
+        return `src/${dirname(placement.source,)}/${file}` === `src/${one.source}`;
+      },);
+      if (target === undefined || target.module === name) continue;
+      declaredPairs.push({
+        from: `${declaringFolder}::${name}`,
+        to: `${folderPathOfPlacement({ placement: target, },)}::${name}`,
+      },);
+    }
+  }
+  /**
    The path each target folder has after the move, which a line naming a folder is rewritten to.
    */
   const folderPaths: ReadonlyMap<string, string> = targetFolderPaths({ placements, },);
@@ -2607,6 +2655,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
         placements,
         theFolderGoes,
       },),
+      declaredPairs,
       bareFolder: !path.endsWith('.ts',),
       pathAttributes: await pathAttributeRewritesOf({
         source: pathUnderCrate,
@@ -3509,7 +3558,7 @@ function productionTextOf({ text, path }: {
  const next = rewriteText({ text, folder: 'lock', placements, paths, bareFolder: true });
  ```
  */
-export function rewriteText({ text, folder, sourceFolder = folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], includes = new Map(), bracedUses = [], bareFolder, theFolderGoes = true, }: {
+export function rewriteText({ text, folder, sourceFolder = folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], includes = new Map(), bracedUses = [], declaredPairs = [], bareFolder, theFolderGoes = true, }: {
   readonly text: string;
   readonly folder: string;
   readonly sourceFolder?: string | undefined;
@@ -3520,6 +3569,10 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
   readonly pathAttributes?: readonly PathRewrite[] | undefined;
   readonly includes?: ReadonlyMap<string, string> | undefined;
   readonly bracedUses?: readonly PathRewrite[] | undefined;
+  /**
+   The folder-and-module pairs of the names a `#[path]` line declares, which no placement is keyed by.
+   */
+  readonly declaredPairs?: readonly PathRewrite[] | undefined;
   readonly bareFolder: boolean;
   readonly theFolderGoes?: boolean | undefined;
 },): string {
@@ -3527,7 +3580,11 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
    The text as each `super::` path, each `#[path]` value, each re-exported name and each source path rewrites it, longest
    old path first.
    */
-  let next: string = text;
+  let next: string = useNamesKept({
+    text,
+    folder,
+    placements,
+  },);
   /**
    Every include rewrites its literal wherever the macro writes it, on one line or on the three lines a formatter lays a
    long call out over: the literal stands in a group of whitespace after the macro's name, and the whitespace the file
@@ -3581,6 +3638,18 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
         ),
         modulePathOf({ placement, },),
       );
+    }
+    /**
+     The names a `#[path]` line declares, which no placement is keyed by: a file whose own name is the stem of the file the
+     line names is declared under the name the line gives, and a path that names the declared name reaches the file's own
+     target folder.
+     */
+    for (const declared of declaredPairs) {
+      pairs = replaceWholePath({
+        text: pairs,
+        from: declared.from,
+        to: declared.to,
+      },);
     }
     return pairs;
   }
@@ -4205,6 +4274,50 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
   return paths.toSorted(function longestFirst(left, right): number {
     return right.from.length - left.from.length;
   },);
+}
+
+/**
+ One text whose `use` items keep the name a renamed module was written under.
+
+ A file that writes `use crate::<folder>::<module>;` and names `<module>::<item>` in its body loses the name when the move
+ renames the module where it lands: the path would name the new module and the body's bare name would name nothing. The
+ item is written `<path> as <module>`, so the module's own name stays the name the file wrote and no line of a body
+ changes.
+
+ @param options - the text, the folder the move carries, and the placements
+
+ @returns the text with each `use` item of a renamed module given the name the file wrote
+
+ @example
+ ```ts
+ useNamesKept({ text: 'use crate::a::b;', folder: 'a', placements }); // 'use crate::a::b as b;'
+ ```
+ */
+function useNamesKept({ text, folder, placements }: {
+  readonly text: string;
+  readonly folder: string;
+  readonly placements: readonly FilePlacement[];
+},): string {
+  /**
+   The text with each renamed module's own `use` item given its name.
+   */
+  let next: string = text;
+  for (const placement of placements) {
+    if (placement.module === placement.targetModule || placement.source.endsWith('/mod.rs',)) continue;
+    /**
+     The two shapes a file writes the module's path in: the moved folder's own pair, and a `super::` path beside it.
+     */
+    for (const named of [`${folder}::${placement.module}`, `super::${placement.module}`,]) {
+      next = next.replace(
+        new RegExp(
+          `(?<![A-Za-z0-9_])(${escapeForRegExp({ text: named, },)})(\\s*;)`,
+          'gu',
+        ),
+        `$1 as ${placement.module}$2`,
+      );
+    }
+  }
+  return next;
 }
 
 /**
