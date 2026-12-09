@@ -16,8 +16,9 @@
 
  What the tool refuses, and the sentence it refuses with: a file no row and no rule places, a target path that already
  holds a file, two source files that would end at one target name, a line of a folder's index that the splitting module
- cannot split, a target folder no record gives a sentence for, and an allow-list line the move would add without the file
- pair that proves the use stood before.
+ cannot split, a target folder no record gives a sentence for, an allow-list line the move would add without the file
+ pair that proves the use stood before, and a file that writes one moved path two ways, whose refusals name the file and
+ both spellings (`spellingsThatDisagree`).
 
  The tool writes an index's file list only where the moved list names a file the folder no longer holds, leaves a file
  out, or lists a file before a file it uses. The order it writes is then the dependency order the top-doc rule reads,
@@ -4213,7 +4214,8 @@ function carriedFoldersOf({ paths, }: {
  and an element of a run of quoted path segments.
 
  A path segment is read with the boundaries the move's own whole-path rewrite uses, so a longer path beneath the folder
- names another folder and is no spelling of this one: `merge/word_merge_corpus/` stays when `merge/`'s files leave. A word
+ names another folder and is no spelling of this one: `merge/word_merge_corpus/` stays when `merge/`'s files leave. A
+ module segment is counted only under the crate's own name, so `std::process::Command` names another crate's module. A word
  is counted only where it stands as one element of a run of two or more quoted path segments, which is how a fixture writes
  a path as its folders: a lone quoted word names no path this move carries.
 
@@ -4246,7 +4248,10 @@ function spellingsOfAFolderIn({ text, name, }: {
       spelling: `${name}/`,
       pattern: new RegExp(`(?<![A-Za-z0-9_-])${escapeForRegExp({ text: name, },)}/(?![A-Za-z0-9_*-])`, 'gu',),
     },
-    { spelling: `${name}::`, pattern: new RegExp(`(?<![A-Za-z0-9_])${escapeForRegExp({ text: name, },)}::`, 'gu',), },
+    {
+      spelling: `crate::${name}::`,
+      pattern: new RegExp(`crate(?:::[A-Za-z_][A-Za-z0-9_]*)*::${escapeForRegExp({ text: name, },)}::`, 'gu',),
+    },
     { spelling: `a run's '${name}'`, pattern: new RegExp(`${quoted},\\s*['"]`, 'gu',), },
     { spelling: `a run's '${name}'`, pattern: new RegExp(`['"],\\s*${quoted}`, 'gu',), },
   ];
