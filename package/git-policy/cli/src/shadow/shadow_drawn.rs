@@ -198,7 +198,7 @@ pub fn is_a_drawn_tree(
         && identity
             .as_bytes()
             .iter()
-            .all(crate::foundation::wrapper_names_old_and_new::is_identity_byte)
+            .all(crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::is_identity_byte)
         && common_dir.is_absolute()
         && git_dir.is_absolute()
         && !tree.to_string_lossy().contains('\0');

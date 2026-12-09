@@ -22,9 +22,9 @@ use crate::commit::private_index_request::CaptureIndexes;
 use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
 use crate::foundation::scratch_location::prepare_repository_scratch;
 use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SERVICE_SCRATCH_PREFIX;
 use crate::foundation::wrapper_names_old_and_new::{
     REPOSITORY_SCRATCH,
-    SERVICE_SCRATCH_PREFIX,
     SHADOW_POOL_FOLDER,
 };
 use crate::shadow::shadow_create::take_or_create_shadow;
