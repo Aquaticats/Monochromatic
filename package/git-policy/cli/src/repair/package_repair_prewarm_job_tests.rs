@@ -12,7 +12,7 @@
 //! a test whose subject moves into a lifted library and whose tests need the program does not follow it.
 
 use super::*;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repair::package_repair_cargo_clean_arguments::manual_command;

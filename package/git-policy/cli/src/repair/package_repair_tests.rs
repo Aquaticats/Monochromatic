@@ -6,7 +6,7 @@
 //! and `--quiet` silences only success.
 
 use super::*;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,

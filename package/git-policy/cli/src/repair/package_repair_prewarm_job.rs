@@ -51,7 +51,7 @@
 /// Import the one diagnostic log this crate writes.
 use crate::foundation::diagnostic_log::debug;
 /// Import what one work item came to.
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 /// Import the one item a record of the service holds.
 use crate::landing::work_item_record::WorkItem;
 /// Import the lookup of the program a filling runs.

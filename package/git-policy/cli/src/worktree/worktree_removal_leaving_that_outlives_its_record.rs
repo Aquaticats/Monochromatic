@@ -49,9 +49,9 @@ use crate::foundation::diagnostic_log::{
     warn,
 };
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::requeue_after_giving_up;
 use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
