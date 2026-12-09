@@ -43,6 +43,10 @@ import {
   promptThatSendsTheSessionOn,
 } from '../dist/final/node/index.mjs';
 import {
+  THE_BASH_CALL_WRITTEN_AS_TEXT,
+  THE_EDIT_CALL_WRITTEN_AS_TEXT,
+} from './a-call-written-as-text-fixture.ts';
+import {
   ALREADY_PROCESSING_TEXT,
   assistantReply,
   CORE_ALREADY_PROCESSING_TEXT,
@@ -231,6 +235,39 @@ const LOOKS_BEFORE_THE_FAILED_ATTEMPT = 2;
  one out: the span is counted on a clock the control moves, so the length is spent in the count alone.
  */
 const UNREADABLE_WORK_SPAN_MILLISECONDS = 4 * POLL_MILLISECONDS;
+
+/**
+ The `kind` of the feed line the watch notes when it sends the line that asks for a call written as text to be made again as a
+ call, and what Pi answered to it.
+ */
+const CALL_WRITTEN_AS_TEXT_LINE_KIND = 'call_written_as_text';
+
+/**
+ The last answers a run ended on in the runs the record page `doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md`
+ keeps, each with the name its control carries: one `bash` call and one `edit` call, written out as characters.
+ */
+const CALLS_WRITTEN_AS_TEXT: readonly (readonly [name: string, text: string])[] = [
+  ['bash call', THE_BASH_CALL_WRITTEN_AS_TEXT,],
+  ['edit call', THE_EDIT_CALL_WRITTEN_AS_TEXT,],
+];
+
+/**
+ A last answer that is a report quoting one of the captured calls inside its own prose, which says something about the run and is
+ no call written as text: the control of the reading's scope, green before the state was read and after it.
+
+ The markup in it is the captured one, so no markup is written here by hand.
+ */
+const A_REPORT_QUOTING_A_CALL_WRITTEN_AS_TEXT = `The last answer of the earlier run was this, and nothing ran:
+
+${THE_BASH_CALL_WRITTEN_AS_TEXT}
+
+Nothing about the tree changed, and the report is whole.`;
+
+/**
+ Milliseconds a run here may last when the end the case asserts is the wall clock: the look that sends the line, and the looks
+ after it that must leave the run up while the reply to it is owed.
+ */
+const WALL_CLOCK_AFTER_THE_LINE_MILLISECONDS = 2 * HOLD_MILLISECONDS;
 
 type DisposableFolder = {
   readonly path: string;
@@ -680,6 +717,50 @@ function connectionWhosePiReplies({
       sent.push((typeof message) === 'string' ? message : '',);
       // Pi takes the message and starts a turn on it, which is a reply and the settle after it.
       observeSuccessfulReply(record,);
+      return {
+        ending: 'answered',
+        record: { success: true, },
+      };
+    },
+    shutDown: async () => ({ stopped: true, }),
+  };
+}
+
+/**
+ A connection whose every command is answered at once, and whose Pi then answers with the text it is given, which is what a run
+ sent back to its task does with the line it was sent.
+
+ @param sent - where the messages the watch sends are recorded
+
+ @param record - the run's record, which the answer and the settle after it are observed on
+
+ @param text - what the answer says
+
+ @returns the connection a watch reads
+ */
+function connectionWhosePiAnswersWith({
+  sent,
+  record,
+  text,
+}: {
+  readonly sent: string[];
+  readonly record: RecordOfPiRun;
+  readonly text: string
+},): ConnectionToPi {
+  return {
+    hasExited: () => false,
+    exitDetails: () => ({}),
+    write: function write() {
+      throw new Error('the watch was not expected to write without waiting for an answer',);
+    },
+    send: async function send({ command, }: CommandRequest,) {
+      const { message } = command;
+      sent.push((typeof message) === 'string' ? message : '',);
+      // Pi takes the message and starts a turn on it, which ends in the answer and the settle after it.
+      observeAnAnswer({
+        record,
+        text,
+      },);
       return {
         ending: 'answered',
         record: { success: true, },
@@ -2645,5 +2726,259 @@ await describe({
         expect(sent,).toEqual([],);
       },
     },),
+
+    //region A last answer that is only a call written as text
+
+    ...CALLS_WRITTEN_AS_TEXT.map(function controlOfACallWrittenAsText([name, text,],) {
+      return it({
+        name: `sends one line asking for the call again, and keeps the run up for the reply, when its last answer is the ${name}`
+          + ' written as text',
+        fn: async () => {
+          await using run = await startRunThatAnswered(text,);
+          /**
+           The messages the watch sent, which is the one line that asks for the call again.
+           */
+          const sent: string[] = [];
+          const endReason = await watchUntilEnded({
+            // Pi takes the line and says nothing more, which is the state a driver that ended the run at that look left it in:
+            // the agent's turn never opened, so the call it meant was never made.
+            connection: answeringConnection({ sent, },),
+            record: run.record,
+            options: optionsOf({
+              runFolder: run.runFolder,
+              milliseconds: WALL_CLOCK_AFTER_THE_LINE_MILLISECONDS,
+            },),
+            inbox: run.inbox,
+            deadline: Date.now() + WALL_CLOCK_AFTER_THE_LINE_MILLISECONDS,
+          },);
+          // The one line went, and the run stayed up for its reply instead of ending as the idle of a run that finished.
+          expect(sent.length,).toBe(1,);
+          expect(sent[0],).toContain('no call was made',);
+          expect(sent[0],).toContain('as a real tool call',);
+          // The line names no call markup of its own: the model that wrote one is shown the words, never the characters again.
+          expect(sent[0],).not.toContain('｜',);
+          expect(endReason,).toBe('wall-clock',);
+          /**
+           The lines the feed holds for that line.
+           */
+          const lines = (await wholeFeedOf(run,)).filter((entry,) => entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND);
+          expect(lines.length,).toBe(1,);
+          expect(lines[0]?.success,).toBe(true,);
+        },
+      },);
+    },),
+    it({
+      name: 'ends the run idle when the answer to that line is a real answer, as any answer does',
+      fn: async () => {
+        await using run = await startRunThatAnswered(THE_BASH_CALL_WRITTEN_AS_TEXT,);
+        /**
+         The messages the watch sent, which is the one line that asks for the call again.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 3, },);
+        const endReason = await watchUntilEnded({
+          connection: connectionWhosePiAnswersWith({
+            sent,
+            record: run.record,
+            text: RECOVERED_REPLY_TEXT,
+          },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+        },);
+        // A continuation cannot hold a run to its wall clock: the answer it got is a real one, so the run ends as any answer does.
+        expect(sent.length,).toBe(1,);
+        expect(endReason,).toBe('idle',);
+        /**
+         What the run's summary says, which names the answer the line got.
+         */
+        const summary = run.record.summarize({
+          endReason: 'idle',
+          piExit: {},
+          piHasExited: true,
+          sessionStats: null,
+        },);
+        expect(summary.lastAssistantText,).toBe(RECOVERED_REPLY_TEXT,);
+      },
+    },),
+    it({
+      name: 'ends the run empty-answer when the answer to that line is a call written as text again, and sends no second line',
+      fn: async () => {
+        await using run = await startRunThatAnswered(THE_BASH_CALL_WRITTEN_AS_TEXT,);
+        /**
+         The messages the watch sent, which is the one line that asks for the call again.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 3, },);
+        const endReason = await watchUntilEnded({
+          connection: connectionWhosePiAnswersWith({
+            sent,
+            record: run.record,
+            text: THE_EDIT_CALL_WRITTEN_AS_TEXT,
+          },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+        },);
+        // The run answered the same way again, so nothing in it says its task was done: it is no run that came back.
+        expect(sent.length,).toBe(1,);
+        expect(endReason,).toBe('empty-answer',);
+        expect((await wholeFeedOf(run,)).filter((entry,) => entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND).length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'ends the run empty-answer, waiting for no reply, when Pi handled that line without starting a turn',
+      fn: async () => {
+        await using run = await startRunThatAnswered(THE_BASH_CALL_WRITTEN_AS_TEXT,);
+        /**
+         The messages the watch sent, which is the one line that asks for the call again.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 3, },);
+        const endReason = await watchUntilEnded({
+          connection: answeringConnection({
+            sent,
+            disposition: 'handled',
+          },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+        },);
+        // Nothing was started, so nothing is owed a reply: waiting for one would keep the run up to its wall clock for no reason.
+        expect(sent.length,).toBe(1,);
+        expect(endReason,).toBe('empty-answer',);
+        /**
+         The line the feed holds for it, which carries what Pi did with the prompt.
+         */
+        const line = (await wholeFeedOf(run,)).find((entry,) => entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND);
+        expect(line?.success,).toBe(true,);
+        expect(line?.disposition,).toBe('handled',);
+      },
+    },),
+    it({
+      name: 'ends the run prompt-rejected, not as one that finished, when Pi refused that line',
+      fn: async () => {
+        await using run = await startRunThatAnswered(THE_BASH_CALL_WRITTEN_AS_TEXT,);
+        /**
+         The messages the watch sent, which is the one line that asks for the call again.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 3, },);
+        const endReason = await watchUntilEnded({
+          connection: answeringConnection({
+            sent,
+            refuses: true,
+          },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+        },);
+        // The agent was never asked for its call again, so the run is no run that came back with a report.
+        expect(sent.length,).toBe(1,);
+        expect(endReason,).toBe('prompt-rejected',);
+        expect((await wholeFeedOf(run,)).find((entry,) => entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND)?.success,).toBe(false,);
+      },
+    },),
+    it({
+      name: 'keeps the run when that line met a turn the agent had already started, and ends it idle after that turn answers',
+      fn: async () => {
+        await using run = await startRunThatAnswered(THE_BASH_CALL_WRITTEN_AS_TEXT,);
+        /**
+         The messages the watch sent, which is the one line that asks for the call again.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 4, },);
+        const endReason = await watchUntilEnded({
+          // Pi answers that its agent is already processing, which says the agent is awake in a turn of its own, and that turn
+          // answers and settles a few looks after the answer.
+          connection: connectionWhosePiIsAlreadyProcessing({
+            sent,
+            record: run.record,
+          },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+        },);
+        // The line went, and the run ended after the turn the agent had already started, never as one Pi refused a prompt.
+        expect(sent.length,).toBe(1,);
+        expect(endReason,).toBe('idle',);
+        /**
+         What the run's feed holds.
+         */
+        const feed = await wholeFeedOf(run,);
+        expect(feed.find((entry,) => entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND)?.success,).toBe(false,);
+        expect(String(feed.find((entry,) => entry.kind === 'problem')?.problem,),).toContain('already in a turn',);
+      },
+    },),
+    it({
+      name: 'sends nothing and ends idle when its last answer is a report that quotes a call written as text inside its prose'
+        + ' (guards the reading\'s scope, not the mend)',
+      fn: async () => {
+        await using run = await startRunThatAnswered(A_REPORT_QUOTING_A_CALL_WRITTEN_AS_TEXT,);
+        /**
+         The messages the watch sent, which a report that is whole must not draw.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 2, },);
+        const endReason = await watchUntilEnded({
+          connection: answeringConnection({ sent, },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+        },);
+        expect(sent,).toEqual([],);
+        expect(endReason,).toBe('idle',);
+        expect((await wholeFeedOf(run,)).filter((entry,) => entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'sends nothing and ends empty-answer when its last answer said nothing, which is no call written as text',
+      fn: async () => {
+        await using run = await startRunThatAnswered('',);
+        /**
+         The messages the watch sent, which an answer of no words must not draw.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 2, },);
+        const endReason = await watchUntilEnded({
+          connection: answeringConnection({ sent, },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+        },);
+        expect(sent,).toEqual([],);
+        expect(endReason,).toBe('empty-answer',);
+      },
+    },),
+
+    //endregion A last answer that is only a call written as text
   ],
 },);
