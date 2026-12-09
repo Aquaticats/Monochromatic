@@ -46,7 +46,11 @@ path = "src/lib.rs"
 # (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`). No such variable is read here: what the
 # switch compiles is a thread's own stated answer and a process-wide count, which no environment can arm.
 [features]
-test-only-switches = []
+# The switch also turns the test-folders library on, which is an OPTIONAL dependency: a release build of this crate
+# reads nothing of it, and the project's record is that test-only code is compiled out of release builds behind a
+# Cargo feature (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`, "Decision": "is compiled out
+# of release builds behind a Cargo feature" and "A release build reads none of them").
+test-only-switches = ["dep:monochromatic-disposable-test-folders"]
 
 [dependencies]
 # The parallel runner, the budget on blocking jobs and the wait within a ceiling are the runtime's own terms, so the
@@ -69,14 +73,17 @@ sysinfo = { workspace = true, default-features = false, features = ["system"] }
 # (`package/git-policy/cli/src/foundation/diagnostic_log.rs`; the owner's answer of 2026-11-07 on how a library writes
 # log lines). One call site, in `work_awaited_within_a_ceiling`.
 tracing = { workspace = true }
-# The test-folders library stands below every other library of the split and was lifted first (round 10). The plan
-# gives every lifted package that library as a dev-dependency, and here it is a dependency of the crate itself: two
-# of this crate's modules are test support that ANOTHER crate's tests call (`parallel_test_support`, which holds the
-# process's bound on blocking jobs, and `process_wide_state_child_test_support`, which runs a test body in a child of
-# its own), so they are compiled whenever this crate is, and a child process or a wait a control gives up under comes
-# from there. A dev-dependency line alone would leave this crate's own build short of the crate
-# (`doc/planning/cli-git-source-layout-target-tree.md`, section "disposable-test-folders"; a dependency on a library
-# the order puts above this one is the direction the order allows).
+# The test-folders library stands below every other library of the split and was lifted first (round 10). It is
+# OPTIONAL and turned on by `test-only-switches` alone: the only files of this crate that name it are test support
+# another crate's tests call (`parallel_test_support`, `process_wide_state_child_test_support`) and the sidecars of
+# this crate's own tests, so a release build compiles none of it, and the program's release build links none of it
+# either (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`; `doc/planning/
+# cli-git-source-layout-target-tree.md`, section "disposable-test-folders": a dependency on a library the order puts
+# above this one is the direction the order allows).
+monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1", optional = true }
+
+# This crate's own test build: its sidecars name the test-folders library, and a build of them carries no feature.
+[dev-dependencies]
 monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
