@@ -491,8 +491,9 @@ fn a_subvolume_a_removal_moves_out_of_a_tree_is_named_by_a_leaving_record() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const staged = stagingBeside(record);                  // empty, as the writer leaves it between its two steps
+/// expect(leavingRecords(common).length).toBe(1);
 /// const answer = queueTheLeavingsARecordNoLongerNames(common);
-/// expect(leavingRecords(common).length).toBe(1); expect(read(staged.path)).toEqual(before);
+/// expect(read(staged.path)).toEqual(before);
 /// expect(answer.said).toEqual([]); expect(answer.queued).toBe(false);
 /// await write(staged, bytesOfTheLeaving(item, owner, MAX_TRIES)); await publish(staged, record);
 /// expect(readTheLeaving(read(record)).tries).toBe(MAX_TRIES);
@@ -515,7 +516,6 @@ fn the_look_leaves_the_staging_file_of_a_record_where_it_stands() {
         "the writer stages beside the record's own name, never at it"
     );
     let before: Vec<u8> = std::fs::read(staged_name.as_path()).expect("the staging file's bytes");
-    let answer: Leavings = queue_the_leavings_a_record_no_longer_names(removal.common.as_path());
     let listed: Vec<(String, PathBuf)> = leaving_records(removal.common.as_path());
     assert_eq!(
         listed.len(),
@@ -527,6 +527,7 @@ fn the_look_leaves_the_staging_file_of_a_record_where_it_stands() {
         removal.item.id(),
         "and the one it lists is the record"
     );
+    let answer: Leavings = queue_the_leavings_a_record_no_longer_names(removal.common.as_path());
     assert_eq!(
         std::fs::read(staged_name.as_path()).expect("the staging file is still there"),
         before,
