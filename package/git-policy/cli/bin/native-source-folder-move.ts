@@ -4418,7 +4418,6 @@ async function linkMoves({ crateRoot, sourceFolder, oldFolder, placements, newSo
     newSourceText,
     sourceRoot,
     folderPaths,
-    modulePaths,
     leaving,
   },);
   /**
@@ -4526,7 +4525,7 @@ async function linkMoves({ crateRoot, sourceFolder, oldFolder, placements, newSo
  await linksOfTheFilesLeaving({ crateRoot, sourceFolder, oldFolder, placements, newSourceText, folderPaths, leaving });
  ```
  */
-async function linksOfTheFilesLeaving({ crateRoot, sourceFolder, oldFolder, placements, newSourceText, sourceRoot, folderPaths, modulePaths, leaving, }: {
+async function linksOfTheFilesLeaving({ crateRoot, sourceFolder, oldFolder, placements, newSourceText, sourceRoot, folderPaths, leaving, }: {
   readonly crateRoot: string;
   readonly sourceFolder: string;
   readonly oldFolder: string;
@@ -4534,7 +4533,6 @@ async function linksOfTheFilesLeaving({ crateRoot, sourceFolder, oldFolder, plac
   readonly newSourceText: ReadonlyMap<string, string>;
   readonly sourceRoot: string;
   readonly folderPaths: ReadonlyMap<string, string>;
-  readonly modulePaths: ReadonlyMap<string, string>;
   readonly leaving: TheFilesLeaving;
 },): Promise<{
   readonly links: readonly MovedPath[];

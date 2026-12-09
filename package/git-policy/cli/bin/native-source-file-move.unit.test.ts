@@ -52,7 +52,7 @@ const STAND_IN_HASH = '0123456789abcdef0123456789abcdef01234567';
 /**
  The planning-shaped data of the fixture: every file of the moved tree with the folder its row names now.
  */
-const FIXTURE_PLACEMENTS = {
+const FIXTURE_PLACEMENTS: Record<string, readonly [string, string, string]> = {
   alpha: ['cli', 'second_folder', 'alpha',],
   beta: ['cli', 'first_folder', 'beta',],
   gamma: ['cli', 'second_folder', 'gamma',],
