@@ -787,3 +787,67 @@ round moved, so no control this round re-homed carries a change of that run.
 
 `gl-r6` is destroyed (`nothing of the prefix 'gl-' is left standing: 1 ended, and the listing read again named none`)
 and a fresh listing of the prefix names none, kept in a private file. The worktree is clean at `8ca2cf0be9`.
+
+## The seventh run, 2026-12-09: main's seven merges, the two lifted packages, and every run green
+
+Tip: **`5ad9ea32ef`**. The merge of `origin/main` at `6985ef0738` is `e1c48b7205`; the four moved test files name the
+job-budget package in `3c423ac0ee`; the count control names the start directory's new folder in `5ad9ea32ef`.
+
+### 1. The files that met, and the stale paths
+
+Three files were expected; two met, and one merged by itself.
+
+- `testing/the_cargo_repair_of_a_worktree_tests.rs`: both hunks keep this round's side, because the two controls main
+  re-adds there stand on this side in `repair/a_staged_workspace_waits_at_its_prewarm_name_tests.rs` and
+  `transaction/the_manifest_folders_a_repair_is_given_tests.rs`.
+- `transaction/the_repairs_a_new_worktree_gets_tests.rs`: its one hunk keeps this round's side, because `unique` and the
+  add's timing record control stand on this side in
+  `worktree/a_repairs_steps_reach_the_adds_own_timing_record_tests.rs`.
+- `repair/package_repair_tree_clone_entries_and_places.rs`: merged by itself, and `main`'s
+  `monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::...` paths stand in it.
+
+Four of this round's files named the job-budget paths through the program and now name the package:
+`repair/a_staged_workspace_waits_at_its_prewarm_name_tests.rs`,
+`testing/the_tool_a_repair_runs_tests.rs`, `transaction/the_manifest_folders_a_repair_is_given_tests.rs` and
+`worktree/a_repairs_steps_reach_the_adds_own_timing_record_tests.rs`. The crate reads **0** paths of
+`crate::foundation::lazy_runtime`, `crate::testing::parallel_test_support`,
+`crate::testing::process_wide_state_child_test_support`, `crate::foundation::blocking_jobs_within_the_budget` and
+`crate::testing::disposable_test_folders`, so no stale path of either lifted package stands.
+
+`no-look`'s staging-file checks stand in `repair/package_repair_relink_notice.rs` and its sidecar, neither of which this
+round moved, so nothing of them is lost and no re-homed control carries a change of them.
+
+### 2. The runs, each once, on `5ad9ea32ef`, commit first and exit last
+
+- **check, every target**: **exit 0** (`seven-check.log`).
+- **clippy, every target, `-D warnings`**: **exit 0** (`seven-clippy.log`).
+- **format check**: **exit 0** (`seven-format.log`).
+- **the whole `source_guard` module**: **exit 0**, `Summary [ 26.804s] 326 tests run: 326 passed, 12186 skipped`, 0 FAIL
+  (`seven-guard.log`).
+- **the whole library target**: **exit 0**, `Summary [ 263.337s] 12456 tests run: 12456 passed (1 slow), 56 skipped`,
+  0 FAIL (`seven-library.log`).
+- **the executable's whole target**: not owed. `git diff --name-only origin/main..HEAD` names no file under
+  `package/git-policy/cli/src/binary/`, and no file this round changed is mounted by that target's `#[path]` lines.
+
+### 3. The mover's data test, `split:left`, and the count
+
+- `bin/the-movers-checks-refuse-nothing-in-this-repositorys-own-planning-data.unit.test.ts`: **PASS**, exit 0
+  (`seven-ts-2.log`).
+- `bin/the-repair-librarys-test-files-name-no-program-file.unit.test.ts`: **PASS**, exit 0, the count still reading
+  **0**; its constant for the start directory's folder was the one thing main's `new-folders` merge moved
+  (`the_words_meant_for_this_wrapper` became `the_control_words_policy_names_and_process_start_directory`).
+- `split:left`: `thirteen rounds: 7 read done, 6 not done`, and round 12 reads
+  `done (read 4704 files; the ledger of unbounded waits is empty and its guard stands ...)`. Round 5 reads
+  `289 library files`, `1456 paths`, of which **1** names the program. That one is not this round's and not a test file:
+  `repair/package_repair_cargo.rs: self::hand_over::hand_the_filling_over`, a release file of the library that the repair
+  round's `hand_over` split brought. This round's own count, over the library's test files, reads 0.
+
+### Not verified
+
+- Nothing of the seven merges beyond the two files that met was re-read.
+- The two fixture controls an earlier note ruled not to change are unchanged.
+
+### Nothing of this run is left running
+
+`gl-r7` is destroyed (`nothing of the prefix 'gl-' is left standing: 1 ended, and the listing read again named none`)
+and a fresh listing of the prefix names none, kept in a private file. The worktree is clean at `5ad9ea32ef`.
