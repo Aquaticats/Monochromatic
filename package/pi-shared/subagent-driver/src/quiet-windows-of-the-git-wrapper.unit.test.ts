@@ -199,8 +199,8 @@ async function theFileDeclaringBothWindows(): Promise<string> {
   if ((only === undefined) || (declaring.length > 1)) {
     throw new Error(
       `the wrapper's folder ${relative(WRAPPER_FOLDER, WRAPPER_SOURCE_FOLDER,)} holds ${String(declaring.length,)} files`
-      + ` that declare both ${declarations.join(' and ',)}${(declaring.length === 0) ? '' : `: ${declaring.join(', ',)}`},`
-      + ' and this control reads the one file that declares them',
+        + ` that declare both ${declarations.join(' and ',)}${(declaring.length === 0) ? '' : `: ${declaring.join(', ',)}`},`
+        + ' and this control reads the one file that declares them',
     );
   }
   return join(WRAPPER_FOLDER, only,);
