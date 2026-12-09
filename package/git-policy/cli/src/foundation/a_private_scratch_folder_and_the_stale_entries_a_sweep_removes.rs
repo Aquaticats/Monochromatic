@@ -14,9 +14,9 @@
 //!  and a tree goes only once it has not been written for `SCRATCH_TREE_ABANDONED_AFTER`
 //!  and no request the service holds still names it
 //!  (`service_scratch_trees_of_queued_requests.rs`).
-//!  What an entry of a commit tree is named is therefore here too:
-//!  the prefix the name begins with,
-//!  and the bytes an identity may hold.
+//!  What an entry of a commit tree is named the program states and this file receives:
+//!  the prefix of that name is a field of the names a caller hands in,
+//!  and what an identity may hold is here.
 //! Why:
 //!  `scratch_location.rs` says where the two scratch folders are and prepares them;
 //!  what a folder must be before anything of this account is written in it,
@@ -102,11 +102,6 @@ pub(crate) const TAG: &str = "scratch";
 /// "Sizes and ages of the service's own housekeeping").
 pub const SCRATCH_STALE_AFTER: Duration = Duration::from_secs(24 * 60 * 60);
 
-/// The prefix of a commit's scratch tree:
-///  the private indexes Git's scratch repository is built from,
-///  kept inside the repository scratch directory.
-pub const SERVICE_SCRATCH_PREFIX: &str = "monochromatic-git-policy-cli-service-";
-
 /// What:
 ///  Whether a byte may appear in a request identity or a scratch directory identity:
 /// an ASCII letter or digit,
@@ -155,14 +150,17 @@ fn age_before(
     return now.duration_since(modified).ok();
 }
 
-/// Whether `path` is named as one of the wrapper's commit scratch trees:
-/// the prefix and an identity of letters,
+/// Whether `path` is named as one of this program's commit scratch trees:
+/// the prefix its caller states, and an identity of letters,
 /// digits and dashes.
-fn names_a_trees_file(path: &Path) -> bool {
+fn names_a_trees_file(
+    path: &Path,
+    commit_tree_prefix: &str,
+) -> bool {
     let Some(name) = path.file_name().and_then(std::ffi::OsStr::to_str) else {
         return false;
     };
-    let Some(identity) = name.strip_prefix(SERVICE_SCRATCH_PREFIX) else {
+    let Some(identity) = name.strip_prefix(commit_tree_prefix) else {
         return false;
     };
     return !identity.is_empty() && identity.as_bytes().iter().all(is_identity_byte);
@@ -188,19 +186,23 @@ fn names_a_trees_file(path: &Path) -> bool {
 ///  and one dated in the future,
 ///  is never old enough:
 /// a wrong clock must not delete live files.
+///  The prefix a commit tree is named with is the caller's (`ScratchPlaceNames`):
+///  a library that spelled it could not stand beside another program,
+///  so the program states it and this file reads it as one value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// mayGo(entry, metadata, now, day) // true when nothing may still read it
+/// mayGo(entry, metadata, now, day, commitTreePrefix) // true when nothing may still read it
 /// ```
 pub fn may_go(
     path: &Path,
     metadata: &std::fs::Metadata,
     now: SystemTime,
     max_age: Duration,
+    commit_tree_prefix: &str,
 ) -> bool {
     let age: Option<Duration> = age_before(metadata, now);
-    let tree: bool = names_a_trees_file(path) && metadata.is_dir();
+    let tree: bool = names_a_trees_file(path, commit_tree_prefix) && metadata.is_dir();
     // A tree one of this service's requests still lands on is nobody's but that request's, however long its queue.
     if tree && is_held(path) {
         return false;
@@ -305,6 +307,9 @@ fn older_first(
 ///  At most `SCRATCH_TREES_REMOVED_PER_COMMAND` entries go per call,
 ///  oldest first,
 ///  so a backlog left by killed commands delays one command by that many removals and never by its whole length.
+///  The prefix a commit tree is named with is the caller's,
+///  as it is for `may_go`:
+///  a library that spelled the program's own name could not stand beside another program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -316,6 +321,7 @@ pub fn sweep_stale(
     now: SystemTime,
     max_age: Duration,
     ceiling: Duration,
+    commit_tree_prefix: &str,
 ) -> usize {
     let entries: std::fs::ReadDir = match std::fs::read_dir(directory) {
         Ok(found) => found,
@@ -361,7 +367,7 @@ pub fn sweep_stale(
         };
         // One decision, shared with the collection a preparation does: a commit tree stays while the command that made it runs,
         //  however old it is, and every other entry of the place goes by its age.
-        if !may_go(path.as_path(), &metadata, now, max_age) {
+        if !may_go(path.as_path(), &metadata, now, max_age, commit_tree_prefix) {
             continue;
         }
         stale.push((metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH), path));

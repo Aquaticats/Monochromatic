@@ -20,6 +20,9 @@ use super::{
     SCRATCH_TREE_ABANDONED_AFTER,
     may_go,
 };
+/// The prefix a commit's tree is named with,
+/// which the program states and the rule takes as one value.
+use crate::foundation::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
 use crate::landing::service_index_marker::{
     LOCK_MARKER,
     MARKER_VERSION,
@@ -69,7 +72,13 @@ fn tree(
 /// Whether `path` may go by the age the sweep of a repository scratch directory gives its other entries.
 fn may_go_by_the_day(path: &Path) -> bool {
     let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).expect("metadata");
-    return may_go(path, &metadata, SystemTime::now(), SCRATCH_STALE_AFTER);
+    return may_go(
+        path,
+        &metadata,
+        SystemTime::now(),
+        SCRATCH_STALE_AFTER,
+        SERVICE_SCRATCH_PREFIX,
+    );
 }
 
 /// The identity the control's request is queued under.

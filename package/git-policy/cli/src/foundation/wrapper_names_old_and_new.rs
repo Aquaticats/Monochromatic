@@ -13,12 +13,11 @@
 //!  not been renamed and a folder an older release wrote must all keep working,
 //! so each place that reads or writes one of
 //!  these names takes the pair from here and never spells either half itself.
-//!  A name a commit's scratch tree is made under,
-//!  and the bytes an identity may hold,
-//!  stand with the sweep that decides which of those trees goes
-//!  (`foundation/a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`),
-//!  which is the file that names a tree:
-//!  the sweep and the service's request checks read one rule there.
+//!  The prefix a commit's scratch tree is made under stands here with the program's other names,
+//!  and reaches the sweep through the names this program hands it
+//!  (`SCRATCH_PLACES` below,
+//!  `ScratchPlaceNames`):
+//!  a library that spelled the program's own name could not stand beside another program.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -151,6 +150,11 @@ pub const SHADOW_POOL_FOLDER: &str = "monochromatic-git-policy-cli-shadow-pool";
 ///  so it has no earlier spelling.
 pub const SHADOW_DRAWN_FOLDER: &str = "monochromatic-git-policy-cli-shadow-drawn";
 
+/// The prefix of a commit's scratch directory:
+///  the private indexes Git's scratch repository is built from,
+///  kept inside the repository scratch directory.
+pub const SERVICE_SCRATCH_PREFIX: &str = "monochromatic-git-policy-cli-service-";
+
 /// The end of the name an entry of an earlier folder takes when the current folder holds an entry of the same name,
 ///  so that both are kept (`standards-review-shadow.md` and `standards-review-shadow.md.from-earlier-release`).
 pub const KEPT_BESIDE_SUFFIX: &str = ".from-earlier-release";
@@ -171,11 +175,12 @@ pub const SERVICE_UNIT: RenamedName = RenamedName {
 ///  (`foundation/scratch_location.rs`,
 ///  `ScratchPlaceNames`):
 ///  the state folder and the word this program's sentences begin with are its own name,
-///  and the two repository folders are the pair below.
+///  the two repository folders are the pair below,
+///  and the prefix a commit's tree inside the repository folder is named with is this program's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SCRATCH_PLACES = { stateFolder: PROGRAM.current, messagePrefix: MESSAGE_PREFIX.current, repositoryFolder: REPOSITORY_SCRATCH.current, earlierRepositoryFolder: REPOSITORY_SCRATCH.earlier };
+/// const SCRATCH_PLACES = { stateFolder: PROGRAM.current, messagePrefix: MESSAGE_PREFIX.current, repositoryFolder: REPOSITORY_SCRATCH.current, earlierRepositoryFolder: REPOSITORY_SCRATCH.earlier, commitTreePrefix: SERVICE_SCRATCH_PREFIX };
 /// ```
 pub const SCRATCH_PLACES: crate::foundation::scratch_location::ScratchPlaceNames<'static> =
     crate::foundation::scratch_location::ScratchPlaceNames {
@@ -183,6 +188,7 @@ pub const SCRATCH_PLACES: crate::foundation::scratch_location::ScratchPlaceNames
         message_prefix: MESSAGE_PREFIX.current,
         repository_folder: REPOSITORY_SCRATCH.current,
         earlier_repository_folder: REPOSITORY_SCRATCH.earlier,
+        commit_tree_prefix: SERVICE_SCRATCH_PREFIX,
     };
 
 #[cfg(test)]

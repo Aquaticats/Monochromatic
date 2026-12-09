@@ -29,16 +29,19 @@
 #       facade gives it, because the type's own declaration sits in a module no `pub mod` chain reaches.
 #
 # What changed on 2026-12-08, in the round that joins the scratch sweep's decision to the sweep and ends the loop of
-#       its four files: six lines moved between modules and none joined or left the list.
+#       its four files: four lines moved between modules, one joined the list, and none left it.
 #       `SCRATCH_TREE_ABANDONED_AFTER`,
 #       `SCRATCH_TREES_REMOVED_PER_COMMAND`,
-#       `may_go`,
-#       `SERVICE_SCRATCH_PREFIX` and
+#       `may_go` and
 #       `is_identity_byte` moved into `foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes`,
-#       the file whose sweep asks which entry may go and whose `names_a_trees_file` reads the two names;
+#       the file whose sweep asks which entry may go and whose `names_a_trees_file` reads the identity rule;
 #       `is_held` moved into `service::service_scratch_trees_of_queued_requests`, the record of the trees a request
-#       still holds, which that sweep asks. Nothing outside this crate reads any of the six and each was published
-#       before, so each keeps its reach and moves its line. The commit that moved the code is `5f042a2df8`.
+#       still holds, which that sweep asks. The prefix a commit tree is named with stays in
+#       `foundation::wrapper_names_old_and_new`, because a library file may not write the program's own name, and
+#       reaches the sweep as a value: `ScratchPlaceNames` gained the field `commit_tree_prefix`, which the program
+#       fills from that prefix, so the sweep reads the name the program states and spells none of its own. The
+#       commit that moved the code is `5f042a2df8`, and the commit that hands the prefix in is `<the second commit>`.
+foundation::scratch_location field ScratchPlaceNames::commit_tree_prefix
 # What changed on 2026-12-08, in the round that ends the loop between the landing location and the repository read
 #       adapter: one line moved between modules and none joined or left the list. `landing_of` turned a layout into
 #       the landing location an index writer waits on, and it was the only use one of those two files made of the
@@ -2246,7 +2249,6 @@ foundation::an_engine_failure_exit_code const ENGINE_FAILURE_EXIT_CODE
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SCRATCH_STALE_AFTER
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SCRATCH_TREE_ABANDONED_AFTER
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SCRATCH_TREES_REMOVED_PER_COMMAND
-foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SERVICE_SCRATCH_PREFIX
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes fn is_identity_byte
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes fn may_go
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes fn sweep_stale
@@ -2621,6 +2623,7 @@ foundation::wrapper_names_old_and_new const MESSAGE_PREFIX
 foundation::wrapper_names_old_and_new const PROGRAM
 foundation::wrapper_names_old_and_new const PUSH_TRIGGER_LOG
 foundation::wrapper_names_old_and_new const REPOSITORY_SCRATCH
+foundation::wrapper_names_old_and_new const SERVICE_SCRATCH_PREFIX
 foundation::wrapper_names_old_and_new const SERVICE_UNIT
 foundation::wrapper_names_old_and_new const SETTINGS_FILE
 foundation::wrapper_names_old_and_new const SHADOW_DRAWN_FOLDER

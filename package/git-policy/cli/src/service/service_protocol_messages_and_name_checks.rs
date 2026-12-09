@@ -16,7 +16,7 @@
 
 use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
 use crate::foundation::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
-use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SERVICE_SCRATCH_PREFIX;
+use crate::foundation::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes;
 use crate::service::service_review_key::ReviewKey;
 use serde_json::Value;
