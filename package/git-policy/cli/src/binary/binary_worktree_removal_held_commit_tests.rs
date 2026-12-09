@@ -2301,10 +2301,13 @@ fn the_child_hides_itself(
 ///  each started after the fixture's worktree was made,
 ///  each of which becomes non-dumpable and stands while the merge runs,
 ///  so the sweep keeps the worktree for one of them and hands nothing over.
-///  The sweep reads the kernel's own listing of `/proc` and stops at the first process that may be working in the
-///  worktree, so the line names the child started first and never the one started after it:
+///  The sweep reads the kernel's own listing of `/proc`,
+///  and it stops at the first process that may be working in the worktree,
+///  so the line names the child started first,
+///  and never the one started after it:
 ///  a whole run of 2026-12-08 was red three times because a login session of this account started between the
-///  fixture and the control's own child and was named instead of the child,
+///  fixture and the control's own child,
+///  and was named instead of the child,
 ///  and this control makes that order itself rather than waiting for the machine's `sshd` to make it.
 ///  The control then takes its accept arm,
 ///  which is what a reader of a whole run could not see before:
