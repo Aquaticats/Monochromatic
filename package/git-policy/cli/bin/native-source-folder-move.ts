@@ -2547,6 +2547,19 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
       path: dirname(placement.target,),
       sourceRoot,
     },).split('/',).join('::',);
+    /**
+     The whole path of the nested folder, once for the folder rather than once for each of its files, and written only
+     where no second target folder stands for it: a folder whose files land in several of them is named by a page's
+     sentence, and a program's own path for it stands as it is.
+     */
+    if (paths.some(function namesTheFolder(one): boolean {
+      return one.from === `src/${dirname(placement.source,)}/`;
+    },)) continue;
+    const targetsOfTheNestedFolder: readonly string[] = [...new Set(placements.filter(function standsInside(one): boolean {
+      return dirname(one.source,) === dirname(placement.source,);
+    },).map(function folderOf(one): string {
+      return dirname(one.target,);
+    },),),];
     paths.push(
       {
         from: `${stood}::`,
@@ -2555,6 +2568,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
       {
         from: `src/${dirname(placement.source,)}/`,
         to: `src/${dirname(placement.target,)}/`,
+        ...(targetsOfTheNestedFolder.length > 1 ? { aListOfEveryTargetFolder: true, } : {}),
       },
     );
   }
