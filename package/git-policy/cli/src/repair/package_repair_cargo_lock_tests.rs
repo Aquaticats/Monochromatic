@@ -895,3 +895,40 @@ fn a_copy_whose_folder_cannot_be_flushed_is_refused_after_its_bytes_are_written(
     .expect("the mode the control can remove the fixture through");
     remove(root.as_path());
 }
+
+/// What:
+///  The lock repair's names file names the program's hexadecimal path helper nowhere:
+///  not in a `use`,
+///  not in a call,
+///  and not in a line of its documentation.
+/// Why:
+///  The plan's rule takes what a library needs from the program as a value its caller hands it,
+/// and the plan's own decision for this helper says the library takes the encoded name its caller builds
+/// (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  "Round 5's rest:
+///  five questions of the round that wrote its briefs,
+///  decided,
+///  and the rows measured"),
+///  so a line naming it again would keep the library from standing alone.
+/// The file is read rather than run because the claim is about where the name stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const naming = read('package_repair_cargo_lock_names.rs').split('\n').filter((line) => line.includes('path_bytes_in_records'));
+/// expect(naming).toEqual([]);
+/// ```
+#[test]
+fn no_library_file_names_the_hexadecimal_path_helper() {
+    let source: &str = include_str!("package_repair_cargo_lock_names.rs");
+    let mut naming: Vec<String> = Vec::new();
+    for (index, line) in source.lines().enumerate() {
+        if line.contains("path_bytes_in_records") {
+            naming.push(format!("line {}: {line}", index + 1));
+        }
+    }
+    assert!(
+        naming.is_empty(),
+        "the lock repair's names file names the program's hexadecimal path helper: {}",
+        naming.join("; ")
+    );
+}
