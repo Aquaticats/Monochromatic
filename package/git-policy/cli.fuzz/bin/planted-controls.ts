@@ -246,13 +246,18 @@ async function runPlant({
   readonly index: number;
 }): Promise<PlantObservation> {
   /**
-   The planted file inside the disposable copy, found by the module its crate declares.
+   The planted file inside the disposable copy, found by the module its crate declares: the finder answers the path from
+   the tree's root, and the copy's root is joined back on, so no read or write can reach the repository the copy was made
+   from.
    */
-  const path = await sourceFileOfModule({
+  const path = join(
     root,
-    crate: plant.crate,
-    module: plant.module,
-  },);
+    await sourceFileOfModule({
+      root,
+      crate: plant.crate,
+      module: plant.module,
+    },),
+  );
   /**
    The file's text before the plant, written back afterwards.
    */

@@ -22,6 +22,12 @@ import {
 import { NativeVerificationError, } from '../../cli/bin/native-verification-process.ts';
 
 /**
+ The `.rs` files of each crate's source folder read so far, keyed by the tree's root and then by the crate's folder: one
+ run resolves the same crate's files once for every plant it applies.
+ */
+const sourceFilesByTree = new Map<string, Map<string, readonly string[]>>();
+
+/**
  Every `.rs` file of a crate's source folder, as paths from the tree's root.
 
  @param root - the tree the crate stands in, which a real run makes a disposable copy of the repository
@@ -93,6 +99,48 @@ async function sourceFilesOf({
 }
 
 /**
+ The one file of a module's name among a crate's source files.
+
+ @param files - the crate's source files, as paths from the tree's root
+
+ @param crate - the crate's package folder, which the refusal names
+
+ @param module - the file's own name without `.rs`
+
+ @returns the file's path from the tree's root
+
+ @throws NativeVerificationError when no file carries the name, or several do
+ */
+function fileOfModule({
+  files,
+  crate,
+  module,
+}: {
+  readonly files: readonly string[];
+  readonly crate: string;
+  readonly module: string;
+},): string {
+  /**
+   Those files whose own name is the module's, in one order whatever order the folders were read in.
+   */
+  const matches = files.filter(function isTheModule(path,) {
+    return basename(
+      path,
+      '.rs',
+    )
+      === module;
+  },)
+    .toSorted();
+  /**
+   The one file, when the name is the crate's own.
+   */
+  const [only, ...others] = matches;
+  if ((only === undefined) || (others.length > 0))
+    throw new NativeVerificationError(`The crate ${crate} holds ${String(matches.length,)} source files named ${module}.rs, so no one file can be read: ${matches.join(', ')}`,);
+  return only;
+}
+
+/**
  The file a crate declares a module in.
 
  @param root - the tree the crate stands in, which a real run makes a disposable copy of the repository
@@ -121,28 +169,38 @@ export async function sourceFileOfModule({
   readonly module: string;
 },): Promise<string> {
   /**
-   The crate's source files, read once.
+   The crate's files read so far in this tree, one entry per crate.
+   */
+  const byCrate = sourceFilesByTree.get(root,)
+    ?? new Map<string, readonly string[]>();
+  sourceFilesByTree.set(
+    root,
+    byCrate,
+  );
+  /**
+   The crate's files, when this tree has read them already.
+   */
+  const known = byCrate.get(crate,);
+  if (known !== undefined)
+    return fileOfModule({
+      files: known,
+      crate,
+      module,
+    },);
+  /**
+   The crate's source files, read once for every module resolved in this tree.
    */
   const files = await sourceFilesOf({
     root,
     crate,
   },);
-  /**
-   Those whose own name is the module's, in one order whatever order the folders were read in.
-   */
-  const matches = files.filter(function isTheModule(path,) {
-    return basename(
-      path,
-      '.rs',
-    )
-      === module;
-  },)
-    .toSorted();
-  /**
-   The one file, when the name is the crate's own.
-   */
-  const [only, ...others] = matches;
-  if ((only === undefined) || (others.length > 0))
-    throw new NativeVerificationError(`The crate ${crate} holds ${String(matches.length,)} source files named ${module}.rs, so no one file can be read: ${matches.join(', ')}`,);
-  return only;
+  byCrate.set(
+    crate,
+    files,
+  );
+  return fileOfModule({
+    files,
+    crate,
+    module,
+  },);
 }
