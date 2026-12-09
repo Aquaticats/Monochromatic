@@ -20,7 +20,7 @@ use super::{
     RegistrationFacts,
     check_registration,
 };
-use crate::health::doctor_zfs_route::CheckOutcome;
+use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
 use std::path::PathBuf;
 

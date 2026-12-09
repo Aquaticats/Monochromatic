@@ -291,7 +291,7 @@ async function readRoundFive({
 }
 
 await describe({
-  name: '',
+  name: 'the planted controls of round 5\'s reading of a list inside a block comment',
   concurrency: 1,
   timeout: CASE_TIMEOUT_MS,
   children: [

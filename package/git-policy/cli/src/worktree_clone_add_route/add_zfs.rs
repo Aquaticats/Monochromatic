@@ -34,8 +34,8 @@ use super::add_zfs_pool_answers::{
     refuse_any_element,
 };
 use crate::health::doctor_zfs_route::{
-    Grant,
-    grants_of,
+    delegation_reply::Grant,
+    delegation_reply::grants_of,
 };
 use crate::the_zfs_kernel_gate::{
     BeforeRequests,

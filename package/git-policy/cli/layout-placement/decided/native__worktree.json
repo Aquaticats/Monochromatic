@@ -118,5 +118,11 @@
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_what_no_surviving_name_reaches",
     "why": "The candidates no surviving name reaches are the walk the removal's guard ends with, which that folder holds."
+  },
+  "native/worktree/worktree_removal_a_folder_a_failed_removal_left.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_removal_a_folder_a_failed_removal_left",
+    "why": "A removal that a merge handed over and that could not finish leaves a folder no registration serves, and the one sentence a later command says about it is the removal's own ending, which that folder performs."
   }
 }
