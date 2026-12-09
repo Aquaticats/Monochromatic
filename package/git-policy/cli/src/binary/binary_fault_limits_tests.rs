@@ -1157,7 +1157,7 @@ const A_BARRIER_IS_MET_WITHIN: std::time::Duration = std::time::Duration::from_s
 /// Why:
 ///   a barrier's wait has no ending of its own,
 ///  and this is where that ending is written as one argument list the source guard reads.
-///   The library holds the same helper (`testing/test_support_wait_bounds.rs`'s `finished_within_at`),
+///   The library holds the same helper (`the_bounds_a_controls_wait_gives_up_under.rs`'s `finished_within_at`),
 ///  and this target cannot link it,
 ///  because the library is built without `cfg(test)`.
 ///  A panic inside the work is the work's own failure and is raised here as itself,
