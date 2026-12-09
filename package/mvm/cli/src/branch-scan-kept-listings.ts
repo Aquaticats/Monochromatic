@@ -25,10 +25,10 @@
  second reads the matcher this package carried before this round
  (`./branch-scan-kept-listings-on-main.ts`) and refuses a line that carries a
  printer's size clause or a printer's place clause anywhere after its label, behind
- any whitespace and whatever words stand between: a shape found one at a time cannot
- leave the next one open. A line that matcher refused passes here only when it
- carries neither clause, which is prose, a row with no clause, and a size a person
- typed in words.
+ whatever character stands before the clause and whatever words stand between: a
+ shape found one at a time cannot leave the next one open. A line that matcher
+ refused passes here only when it carries neither clause, which is prose, a row with
+ no clause, and a size a person typed in words.
 
  @module
  */
@@ -827,13 +827,14 @@ function isASizeClauseBeginning(text: string,): boolean {
 }
 
 /**
- Whether a printer's size clause stands anywhere in a text: a parenthesis behind
- whitespace, then a number, then ` vCPUs` or ` GiB`.
+ Whether a printer's size clause stands anywhere in a text: a parenthesis, a number,
+ then ` vCPUs` or ` GiB`.
 
- The whitespace before the parenthesis may be one space, two or a tab: a listing that
- went through an echo, `tr -s` or a copy out of a rendered page keeps the clause and
- writes the printer's two spaces as one. The unit must be there, because a lone
- parenthesis is no clause a person would write.
+ Nothing is asked of the character before the parenthesis. A copy that lost the
+ printer's two spaces, one that kept a no-break or a thin space in their place, and
+ one that glued the clause to the state before it all wrote the printer's own clause,
+ and that clause is what names the size a machine was given. The unit must be there,
+ because a lone parenthesis is no clause a person would write.
 
  @param text - what stands after a label, as the line wrote it
 
@@ -842,7 +843,7 @@ function isASizeClauseBeginning(text: string,): boolean {
  @example
  ```ts
  holdsAPrinterSizeClause(' active (2 vCPUs, 8 GiB)');   // true
- holdsAPrinterSizeClause(' active zz-02 no state (8 GiB)'); // true
+ holdsAPrinterSizeClause(' active\u00A0(2 vCPUs, 8 GiB)'); // true, a no-break space there
  holdsAPrinterSizeClause(' and it took 2 vCPUs, 8 GiB'); // false, no parenthesis
  ```
  */
@@ -855,11 +856,7 @@ function holdsAPrinterSizeClause(text: string,): boolean {
      */
     let at = text.indexOf('(',);
     while (at !== (-1)) {
-      /**
-       Whether the space before it is the separation a line writes before a clause.
-       */
-      const behindWhitespace = (at > 0) && isAWhitespaceCharacter(text.charAt(at - 1,),);
-      if (behindWhitespace && isASizeClauseBeginning(text.slice(at + 1,),)) return true;
+      if (isASizeClauseBeginning(text.slice(at + 1,),)) return true;
       at = text.indexOf(
         '(',
         at + 1,
@@ -871,14 +868,15 @@ function holdsAPrinterSizeClause(text: string,): boolean {
 
 /**
  Whether a printer's place clause stands at one offset of a text: the word `in`, a
- space, and a region's name behind whitespace.
+ space, and a region's name.
 
  A name that has a mark of a region's own, an uppercase letter, a digit or a hyphen,
- is a region's name behind any whitespace, so a collapsed `in BHS5` is one clause. A
- name that has none, letters only, is also a region's name when the printer's own two
- spaces stand before the word, which is what keeps a sentence's single-space
- ` in the` prose; and a row cut short, whose name is empty or ends at a hyphen, is one
- there too.
+ is a region's name wherever the word stands before it, so a clause behind a
+ no-break space or glued to the state before it is one clause still. A name that has
+ none, letters only, is a region's name when the printer's own two spaces stand
+ before the word, which is what keeps a sentence's single-space ` in the` prose. A
+ cut leaves a row ending right after `in ` or at a hyphen of its region, with no
+ whole name to read, and that cut clause is a place clause wherever it stands.
 
  @param text - the text the clause is read at
 
@@ -891,6 +889,7 @@ function holdsAPrinterSizeClause(text: string,): boolean {
  aPlaceClauseAt({ at: 0, text: 'in BHS5 ' });        // true
  aPlaceClauseAt({ at: 0, text: ' in the root' });    // false, one space and no mark
  aPlaceClauseAt({ at: 0, text: '  in the root' });   // true, the printer's two spaces
+ aPlaceClauseAt({ at: 0, text: 'in EU-' });          // true, a cut at a hyphen
  ```
  */
 function aPlaceClauseAt({
@@ -900,7 +899,6 @@ function aPlaceClauseAt({
   readonly at: number;
   readonly text: string;
 },): boolean {
-  if ((at === 0) || (!isAWhitespaceCharacter(text.charAt(at - 1,),))) return false;
   if (!text.startsWith(
     `${PLACE_WORD} `,
     at,
@@ -910,7 +908,12 @@ function aPlaceClauseAt({
    */
   const nameStart = at + PLACE_WORD.length
     + 1;
-  if (placeWordLengthAtStartOf(text.slice(nameStart,),) > 0) return true;
+  /**
+   The region's name and whatever follows it, from the name's first character.
+   */
+  const name = text.slice(nameStart,);
+  if (placeWordLengthAtStartOf(name,) > 0) return true;
+  if (isACutPlaceName(name,)) return true;
   /**
    The two characters before the word, which a lowercase name needs to be one.
    */
@@ -922,6 +925,41 @@ function aPlaceClauseAt({
     twoBefore,
     at,
   ) === CLAUSE_SEPARATOR;
+}
+
+/**
+ Whether a text is a region's name a cut left incomplete: nothing at all, or the
+ characters a region's name is made of, ending at a hyphen.
+
+ A terminal's wrap and a `cut -c1-N` can leave a row ending right after `in `, which
+ is a name holding nothing, and one ending at a hyphen of its region, which is a name
+ a hyphen ends. A whole lowercase word is no cut: it ends at a letter, which is what
+ keeps the `the` of a sentence prose.
+
+ @param text - what stands after the word `in` and its space
+
+ @returns whether the text is a cut of a region's name
+
+ @example
+ ```ts
+ isACutPlaceName('');         // true
+ isACutPlaceName('EU-');      // true
+ isACutPlaceName('EU-WEST-'); // true
+ isACutPlaceName('the');      // false
+ ```
+ */
+function isACutPlaceName(text: string,): boolean {
+  if (text === '') return true;
+  if (text.charAt(text.length - 1,) !== '-') return false;
+  /**
+   The name's first character, which must be a letter.
+   */
+  const first = text.charAt(0,);
+  if ((!isALowerLetter(first,)) && (!isAUpperLetter(first,))) return false;
+  for (const character of text) {
+    if (!isAPlaceWordCharacter(character,)) return false;
+  }
+  return true;
 }
 
 /**
@@ -970,7 +1008,7 @@ function holdsAPrinterPlaceClause(text: string,): boolean {
 
  Those two clauses are the whole of what a listing's row carries besides its label:
  so a line the matcher refused passes here only when it carries neither, which is
- prose, a row with no clause, or a size a person typed in words. Whatever whitespace
+ prose, a row with no clause, or a size a person typed in words. Whatever character
  stands before the clause and whatever words stand between the label and it, the line
  is refused.
 
