@@ -4619,14 +4619,16 @@ async function linksOfTheFilesLeaving({ crateRoot, sourceFolder, oldFolder, plac
    target folder whose files use the friend folder gains a link of its own. A link no file of the folder uses any more,
    and that no target folder's files use either, is removed.
    */
-  for (const entry of await entryNamesOf({
-    folder: join(
-      crateRoot,
-      'src',
-      sourceFolder,
-      'uses',
-    ),
-  },)) {
+  /**
+   The folder's own `uses/` folder, and no entry when it holds none: a folder of files that use nothing has no links.
+   */
+  const usesFolderPath: string = join(
+    crateRoot,
+    'src',
+    sourceFolder,
+    'uses',
+  );
+  for (const entry of existsSync(usesFolderPath,) ? await entryNamesOf({ folder: usesFolderPath, },) : []) {
     /**
      The link the folder holds, and the folder it points at, read from its own text: a link a move carries is written
      with the path the standing link already spells.
