@@ -2,7 +2,8 @@
 
 Recorded 2026-12-08T12:03:22-05:00,
 extended 2026-12-08T12:09:12-05:00 with the second run that met the same state,
-and extended 2026-12-08T20:58:51-05:00 with the third and fourth.
+and extended 2026-12-08T20:58:51-05:00 with the third and fourth,
+and extended 2026-12-08T22:47:16-05:00 with the way out the line gives a run whose work is finished.
 This record holds the first two runs' last assistant messages whole,
 and names the third and fourth with what is known of them,
 so a fixture can copy the shapes after the run folders expire:
@@ -188,8 +189,14 @@ and both texts are longer than a thousand characters
 ## What the driver does with it
 
 The driver reads each assistant message for this shape,
-and a run whose last message ends in a call written as text is sent one line that says no call was made and asks for it again as a call,
-instead of ending `idle`.
+and a run whose last message ends in a call written as text is sent one line instead of ending `idle`:
+that no call was made and nothing ran,
+that the call is to be made again if the agent meant to make it,
+and where a run only quoted the call and its work is finished,
+that it makes no call and answers in words that it is finished.
+That last clause is what the false reading below costs a run at worst:
+if a model is told only to make the call again it could run a call nobody meant to run,
+and any answer in words already ends a run `idle`.
 The package's README says it in its section "How a run ends",
 and `src/an-answer-that-ends-in-a-call-written-as-text.ts` holds the reading,
 which is true for all four texts above,
@@ -198,7 +205,8 @@ and false for a report that quotes the same markup and goes on with words after 
 The session decided on 2026-12-08 that a last answer which ends in a call written as text is a call that was not made,
 whatever prose stands before it,
 because the second run of this round ended on exactly such an answer;
-its price is that a true report which ends by quoting a call is sent the line once and ends `idle` one turn later.
+its price is that a true report which ends by quoting a call is sent the line once and ends `idle` one turn later,
+and the line tells such a run it may answer in words that its work is finished and make no call.
 This record is what that reading's definition was taken from:
 it covers the marker `｜DSML｜`,
 the element names `invoke`,
