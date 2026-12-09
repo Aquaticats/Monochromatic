@@ -2660,6 +2660,15 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
     sourceRoot,
     newPathOf,
     levelTake,
+    ...(leaving === undefined ? {} : {
+      oldModulePath: modulePrefixOf({
+        path: sourceRoot === ''
+          ? sourceFolder
+          : sourceFolder === sourceRoot
+            ? ''
+            : sourceFolder.slice(sourceRoot.length + 1,),
+      }),
+    }),
   },);
   /**
    The planning data's own rows for single items, whose key names the module of a file this move renames: a row keyed
@@ -6564,13 +6573,14 @@ function targetUsesFolder({ placements, newSourceText, target, folder, crateRoot
  const list = await planItemList({ crateRoot, oldFolder, answer });
  ```
  */
-async function planItemList({ crateRoot, oldFolder, placements, sourceRoot, newPathOf, levelTake, }: {
+async function planItemList({ crateRoot, oldFolder, placements, sourceRoot, newPathOf, levelTake, oldModulePath, }: {
   readonly crateRoot: string;
   readonly oldFolder: string;
   readonly placements: readonly FilePlacement[];
   readonly sourceRoot: string;
   readonly newPathOf: ReadonlyMap<string, string>;
   readonly levelTake: boolean;
+  readonly oldModulePath?: string | undefined;
 },): Promise<{ readonly path: string; readonly text: string; readonly lines: number; readonly renamed: number; }> {
   /**
    The list's path before the move, and after it: the level take renames the folder the list stands in with every other
@@ -6611,6 +6621,22 @@ async function planItemList({ crateRoot, oldFolder, placements, sourceRoot, newP
   const lines: readonly string[] = text.split('\n',);
   let renamed = 0;
   const next: readonly string[] = lines.map(function rewritten(line): string {
+    /**
+     A move of some files rewrites a name the folder's whole crate path publishes, which is what this crate's list writes:
+     the folder stands under a shelf, so its own name is no first segment of the path.
+     */
+    if (oldModulePath !== undefined) {
+      let after: string = line;
+      for (const placement of placements) {
+        if (placement.source === placement.target) continue;
+        after = after.replaceAll(
+          `${oldModulePath}::${placement.module}`,
+          `${modulePathOf({ placement, },)}`,
+        );
+      }
+      if (after !== line) renamed += 1;
+      return after;
+    }
     /**
      The line's first word, which is the module path that publishes the name.
      */
