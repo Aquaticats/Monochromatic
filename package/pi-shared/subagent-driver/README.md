@@ -2020,13 +2020,16 @@ and one that shows none is ended after the window its step runs under:
 60 seconds for a quick query step and 300 for a bulk one,
 the wrapper's own two figures.
 The wrapper states them in its README,
-defines them in `package/git-policy/cli/src/native/push/child_class.rs`,
+defines them in the one file of its source that declares both windows,
 and names the subcommands that separate the two kinds of step there too.
 `CLI_GIT_CHILD_WAIT_SECONDS` in the launcher's environment gives both windows one figure of the person's own,
 read the way the wrapper reads it,
 so a launcher never ends an add on a window the wrapper would not use.
-`quiet-windows-of-the-git-wrapper.unit.test.ts` holds the three to that file and to the wrapper's README,
+`quiet-windows-of-the-git-wrapper.unit.test.ts` holds four controls to that source file
+and one to the wrapper's README,
 and fails when any of them would differ.
+It finds that file by walking `package/git-policy/cli/src` for the one file that declares both windows,
+so no folder path of its own stands in the control.
 
 What counts as a sign of work is what the wrapper counts,
 read the way a launcher can read it:
