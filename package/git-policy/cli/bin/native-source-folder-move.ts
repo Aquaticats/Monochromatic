@@ -130,9 +130,10 @@ import { sourceTreeFiles, } from './source-tree-files.ts';
  const widening = await wideningOfTheMove({ crateRoot, placements });
  ```
  */
-async function wideningOfTheMove({ crateRoot, placements, }: {
+async function wideningOfTheMove({ crateRoot, placements, movedSources, }: {
   readonly crateRoot: string;
   readonly placements: readonly FilePlacement[];
+  readonly movedSources?: ReadonlySet<string> | undefined;
 },): Promise<{
   readonly widened: readonly Widened[];
   readonly widenedFields: readonly WidenedField[];
@@ -141,6 +142,7 @@ async function wideningOfTheMove({ crateRoot, placements, }: {
   const answer: { readonly widened: readonly Widened[]; readonly fields: readonly WidenedField[]; } = await wideningsOf({
     crateRoot,
     placements,
+    ...(movedSources === undefined ? {} : { movedSources, }),
   },);
   return {
     widened: answer.widened,
@@ -1920,6 +1922,7 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
       ...(await wideningOfTheMove({
         crateRoot,
         placements: leaving.everyPlacement,
+        movedSources: new Set(leaving.sources,),
       },)),
       startCommit: undefined,
       check: undefined,
@@ -2504,6 +2507,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
         placement: placedHere,
         folderOf,
         oldSourceText,
+        ...(leaving === undefined ? {} : { movedSources: new Set(leaving.sources,), }),
       },);
       next = widening.text;
       widened.push(...widening.widened,);
@@ -3502,9 +3506,10 @@ async function sourceTextsOf({ crateRoot, }: {
  const widened = await wideningsOf({ crateRoot, placements, sourceRoot: 'native' });
  ```
  */
-export async function wideningsOf({ crateRoot, placements, }: {
+export async function wideningsOf({ crateRoot, placements, movedSources, }: {
   readonly crateRoot: string;
   readonly placements: readonly FilePlacement[];
+  readonly movedSources?: ReadonlySet<string> | undefined;
 }): Promise<{ readonly widened: readonly Widened[]; readonly fields: readonly WidenedField[]; }> {
   /**
    Every Rust source of the crate, which a user of an item can stand in.
@@ -3531,6 +3536,7 @@ export async function wideningsOf({ crateRoot, placements, }: {
       placement,
       folderOf,
       oldSourceText: sources,
+      ...(movedSources === undefined ? {} : { movedSources, }),
     },);
     widened.push(...one.widened,);
     fields.push(...one.fields,);
@@ -3646,12 +3652,13 @@ function modulePathOfFile({ path, }: {
  const user = userInAnotherFolderOf({ item: 'read_text', declaring: 'src/a/b.rs', folderOf: new Map(), here: 'the_lock', oldSourceText: new Map() });
  ```
  */
-function userInAnotherFolderOf({ item, declaring, folderOf, here, oldSourceText, }: {
+function userInAnotherFolderOf({ item, declaring, folderOf, here, oldSourceText, movedSources, }: {
   readonly item: string;
   readonly declaring: string;
   readonly folderOf: ReadonlyMap<string, string>;
   readonly here: string;
   readonly oldSourceText: ReadonlyMap<string, string>;
+  readonly movedSources?: ReadonlySet<string> | undefined;
 }): { readonly usedBy: string; readonly folder: string; } | undefined {
   /**
    The item's own name as a whole word, with no letter, digit or underscore touching it.
@@ -3678,6 +3685,15 @@ function userInAnotherFolderOf({ item, declaring, folderOf, here, oldSourceText,
      */
     const folder: string = folderOf.get(path,) ?? (dirname(underSource,) === '.' ? '' : dirname(underSource,));
     if (folder === here) continue;
+    /**
+     A move of some files widens only a relation it changes: a file and its user that already stood in two folders are no
+     subject of this move, and a folder's move reads every relation anew because the folder itself leaves.
+     */
+    if (movedSources !== undefined) {
+      const hereBefore: string = dirname(declaring.replace(/^src\//u, '',),);
+      const userBefore: string = dirname(underSource,);
+      if (userBefore !== hereBefore) continue;
+    }
     return { usedBy: path, folder, };
   }
   return undefined;
@@ -3701,12 +3717,13 @@ function userInAnotherFolderOf({ item, declaring, folderOf, here, oldSourceText,
  const { text, widened } = widenedTextOf({ text, source: 'src/lock/index_lock.rs', placement, folderOf, oldSourceText });
  ```
  */
-export function widenedTextOf({ text, source, placement, folderOf, oldSourceText, }: {
+export function widenedTextOf({ text, source, placement, folderOf, oldSourceText, movedSources, }: {
   readonly text: string;
   readonly source: string;
   readonly placement: FilePlacement;
   readonly folderOf: ReadonlyMap<string, string>;
   readonly oldSourceText: ReadonlyMap<string, string>;
+  readonly movedSources?: ReadonlySet<string> | undefined;
 }): { readonly text: string; readonly widened: readonly Widened[]; readonly fields: readonly WidenedField[]; } {
   /**
    The file's own text before the rewrite, which the declarations and their users are read from.
@@ -3733,6 +3750,7 @@ export function widenedTextOf({ text, source, placement, folderOf, oldSourceText
       folderOf,
       here: placement.targetFolder,
       oldSourceText,
+      ...(movedSources === undefined ? {} : { movedSources, }),
     },);
     if (user === undefined) continue;
     /**

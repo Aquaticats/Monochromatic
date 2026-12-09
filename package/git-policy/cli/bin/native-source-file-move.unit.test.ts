@@ -382,8 +382,8 @@ path = "src/native/main.rs"
     [
       '//! The file that stays where it stands.',
       'use super::alpha::Alpha;',
-      '/// The beta value.',
-      'pub struct Beta;',
+      '/// The beta value, which only the folder sees until a file of it leaves.',
+      'pub(super) struct Beta;',
       '/// Names the sibling that leaves by `super::`.',
       'pub fn beta() { let _ = Alpha; }',
       '',
@@ -999,6 +999,20 @@ await describe({
          */
         const moved: string = (await textOf({ root: fixture.root, path: 'src/native/second_folder/alpha.rs', },)) ?? '';
         expect(moved,).toContain('crate::first_folder::beta::Beta',);
+        /**
+         The item the sibling declared to the folder alone is widened, because a file of the folder now names it from
+         another folder, and the dry run of the same move says the same line.
+         */
+        expect(sibling,).toContain('pub(crate) struct Beta;',);
+        const preview = await moveSourceFiles(fileMoveOptions({
+          fixture: await makeMovedTree(),
+          sourceFolder: 'native/first_folder',
+          files: ['native/first_folder/alpha.rs',],
+          dryRun: true,
+        },),);
+        expect(preview.widened.map(function line(wide): string {
+          return `${wide.file}: ${wide.item}`;
+        },),).toEqual(['src/native/first_folder/beta.rs: Beta',],);
       },
     }),
 
