@@ -1,0 +1,252 @@
+/**
+ Tests for the pi guardrail decision that refuses a command starting an interactive editor.
+
+ The rule is for the state a command reaches, not against a program:
+ an editor that ends by itself under this tool is allowed,
+ and one that waits for ever is refused wherever the shell analysis sees it in command position.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  evaluateBashGuard,
+  GUARDRAIL_NOT_BLOCKED,
+} from '../dist/final/node/index.mjs';
+
+//region Fixtures
+
+/**
+ Executable name that marks a path word as the real Git binary, injected so these fixtures need no host installation.
+ */
+const FIXTURE_REAL_GIT_BASENAME = 'git';
+
+/**
+ Options that keep every fixture command independent of the host and of the caller's working folder.
+ */
+const FIXTURE_OPTIONS = {
+  realGitBasenames: [FIXTURE_REAL_GIT_BASENAME,],
+  cwd: scratchRoot(),
+};
+
+/**
+ One fixture command with the words a failing case prints.
+ */
+type CommandFixture = {
+  /**
+   What the command does, named in the test's own name.
+   */
+  readonly label: string;
+  /**
+   Shell command handed to the guard.
+   */
+  readonly command: string;
+};
+
+/**
+ Commands that reach an editor which waits for ever, one per shape the analysis must see.
+
+ The shapes are the ones the guard owes: a plain start, a start after `cd`, an assignment prefix,
+ the `env` and `command` wrappers, an absolute path, command substitution, a pipeline, a newline,
+ a shell's `-c` string, the other wrappers a command line writes, and a quoted or escaped word.
+ */
+const REFUSED_COMMANDS: readonly CommandFixture[] = [
+  { label: 'a plain start on a file', command: 'vim notes.txt', },
+  { label: 'a start after cd', command: 'cd doc && vim notes.txt', },
+  { label: 'a start behind an assignment', command: 'X=1 vim notes.txt', },
+  { label: 'a start behind env', command: 'env vim notes.txt', },
+  { label: 'a start behind command', command: 'command vim notes.txt', },
+  { label: 'a start by absolute path', command: '/usr/bin/vim notes.txt', },
+  { label: 'a start inside command substitution', command: 'echo $(vim notes.txt)', },
+  { label: 'a start at the end of a pipeline', command: 'cat notes.txt | vim', },
+  { label: 'a start after a newline', command: 'echo hi\nvim notes.txt', },
+  { label: 'a start inside a shell -c string', command: "bash -c 'vim notes.txt'", },
+  { label: 'a start after a semicolon', command: 'echo hi; vim notes.txt', },
+  { label: 'a start behind timeout', command: 'timeout 60 vim notes.txt', },
+  { label: 'a start behind sudo', command: 'sudo vim notes.txt', },
+  { label: 'a start behind xargs', command: 'printf notes.txt | xargs vim', },
+  { label: 'a start behind eval', command: 'eval "vim notes.txt"', },
+  { label: 'a start behind find -exec', command: 'find . -name notes.txt -exec vim {} \\;', },
+  { label: 'a start whose word is quoted', command: '"vim" notes.txt', },
+  { label: 'a start whose word is escaped', command: '\\vim notes.txt', },
+  { label: 'a start whose word is split by quotes', command: 'v"im" notes.txt', },
+  { label: 'a start in a command the parser rejects', command: 'vim notes.txt "unterminated', },
+];
+
+/**
+ Commands that name no editor start, because the word stands where no program runs.
+ */
+const ALLOWED_COMMANDS: readonly CommandFixture[] = [
+  { label: 'an editor name printed by echo', command: 'echo vim', },
+  { label: 'an editor name searched for', command: 'grep vim notes.txt', },
+  { label: 'an editor name inside a commit message', command: 'git commit -m "fix the vim mode"', },
+  { label: 'an editor name in a path', command: 'ls plugin/vim/', },
+  { label: 'an editor name as a file operand', command: 'cat vimrc', },
+  { label: 'an editor name inside quoted prose', command: 'printf %s "vim notes.txt"', },
+  { label: 'an editor name in a here-document body', command: "cat <<'EOF'\nvim notes.txt\nEOF", },
+  { label: 'an editor that ends by itself', command: 'nano notes.txt', },
+  { label: 'another editor that ends by itself', command: 'helix notes.txt', },
+  { label: 'a scripted change a command makes', command: "sed --in-place='' 's/one/two/g' notes.txt", },
+  { label: 'a commit message taken from a file', command: 'git commit --file message.txt', },
+  { label: 'a shell that only prints an editor word', command: "printf bash -c vim", },
+];
+
+/**
+ Every name this tool was measured to hang on, each with the editor word the refusal must name.
+ */
+const REFUSED_NAMES: readonly CommandFixture[] = [
+  { label: 'vim', command: 'vim notes.txt', },
+  { label: 'ex', command: 'ex notes.txt', },
+  { label: 'view', command: 'view notes.txt', },
+  { label: 'vimdiff', command: 'vimdiff a.txt b.txt', },
+  { label: 'rvim', command: 'rvim notes.txt', },
+  { label: 'vi', command: 'vi notes.txt', },
+  { label: 'edit', command: 'edit notes.txt', },
+  { label: 'nvim', command: 'nvim notes.txt', },
+];
+
+//endregion Fixtures
+
+//region Assertions
+
+/**
+ Reads the refusal of one command, failing the test when the guard allowed it.
+ 
+ @param command - shell command handed to the guard
+ 
+ @returns the refusal reason
+ 
+ @throws when the guard allows the command
+ 
+ @example
+ ```typescript
+ await refusalOf('vim notes.txt');
+ ```
+ */
+async function refusalOf(command: string,): Promise<string> {
+  /**
+   Decision the guard reaches for the command.
+   */
+  const decision = await evaluateBashGuard({
+    input: { command, },
+    ...FIXTURE_OPTIONS,
+  },);
+  if (decision === GUARDRAIL_NOT_BLOCKED)
+    throw new Error(`Expected ${JSON.stringify(command,)} to be refused`,);
+  expect(decision.block,).toBe(true,);
+  return decision.reason;
+}
+
+//endregion Assertions
+
+await describe({
+  name: evaluateBashGuard.name,
+  children: [
+    describe({
+      name: 'editor that would wait for ever',
+      children: [
+        //region Every shape the analysis must see
+        ...REFUSED_COMMANDS.map(function refusedShape(fixture,) {
+          return it({
+            name: `refuses ${fixture.label}`,
+            fn: async function testRefusesShape() {
+              /**
+               Refusal the guard returned.
+               */
+              const reason = await refusalOf(fixture.command,);
+              expect(reason.includes('never ends',),).toBe(true,);
+            },
+          },);
+        },),
+        //endregion Every shape the analysis must see
+
+        //region Every name measured to wait
+        ...REFUSED_NAMES.map(function refusedName(fixture,) {
+          return it({
+            name: `names the editor ${fixture.label} in its refusal`,
+            fn: async function testNamesTheEditor() {
+              /**
+               Refusal the guard returned.
+               */
+              const reason = await refusalOf(fixture.command,);
+              expect(reason.includes(`the interactive editor \`${fixture.label}\``,),).toBe(true,);
+            },
+          },);
+        },),
+        it({
+          name: 'names both editors when a command starts two',
+          fn: async function testNamesBothEditors() {
+            /**
+             Refusal of a command that starts one editor and then another.
+             */
+            const reason = await refusalOf('vim a.txt && nvim b.txt',);
+            expect(reason.includes('`vim`, `nvim`',),).toBe(true,);
+          },
+        },),
+        //endregion Every name measured to wait
+
+        //region The advice the agent reads
+        it({
+          name: 'says why the call never ends',
+          fn: async function testSaysWhy() {
+            /**
+             Refusal of one editor start.
+             */
+            const reason = await refusalOf('vim notes.txt',);
+            expect(reason.includes('standard input',),).toBe(true,);
+            expect(reason.includes('standard error',),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'names the tools and the command forms to use instead',
+          fn: async function testSaysWhatToUse() {
+            /**
+             Refusal of one editor start.
+             */
+            const reason = await refusalOf('vim notes.txt',);
+            expect(reason.includes('`read`',),).toBe(true,);
+            expect(reason.includes('`edit`',),).toBe(true,);
+            expect(reason.includes('`write`',),).toBe(true,);
+            expect(reason.includes('sed --in-place',),).toBe(true,);
+            expect(reason.includes('git commit --message',),).toBe(true,);
+            expect(reason.includes('git commit --file',),).toBe(true,);
+            expect(reason.startsWith('Blocked:',),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'refuses a scripted form of a refused name',
+          fn: async function testRefusesScriptedForm() {
+            /**
+             Refusal of the form that ends by itself, which a reading of the options cannot tell apart safely.
+             */
+            const reason = await refusalOf("vim -es -c 'qa!' notes.txt",);
+            expect(reason.includes('`vim`',),).toBe(true,);
+            expect(reason.includes('scripted forms included',),).toBe(true,);
+          },
+        },),
+        //endregion The advice the agent reads
+      ],
+    },),
+    describe({
+      name: 'commands that name no editor start',
+      children: ALLOWED_COMMANDS.map(function allowedShape(fixture,) {
+        return it({
+          name: `allows ${fixture.label}`,
+          fn: async function testAllowsShape() {
+            expect(
+              await evaluateBashGuard({
+                input: { command: fixture.command, },
+                ...FIXTURE_OPTIONS,
+              },),
+            ).toBe(GUARDRAIL_NOT_BLOCKED,);
+          },
+        },);
+      },),
+    },),
+  ],
+},);
