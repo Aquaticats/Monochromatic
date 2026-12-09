@@ -20,29 +20,18 @@
 //!   putting the checked-out lock back without replacing a file nobody kept.
 //! - `package_repair_cargo_lock.rs`:
 //!   the reading of `Cargo.lock` before a clean and its restoring afterwards.
+//! - `package_repair_prewarm_entry.rs`:
+//!   one workspace whose build state the service fills or cleans,
+//!   and the one text a record carries its entries in.
 //! - `package_repair_prewarm.rs`:
 //!   the hand-over of a new worktree's Cargo build directories to the commit service,
 //!   so the add does not wait for the clone that fills them.
 //! - `package_repair_prewarm_job_names.rs`:
 //!   the names one filling of a workspace works in,
+//!   the two variables a clean is given,
+//!   and the marker that proves them this job's,
 //! - `package_repair_prewarm_job_staged_state.rs`:
 //!   the answers package repair prewarm job staged state holds.
-//! - `package_repair_relink_record.rs`:
-//!   the record one worktree's relink is queued as,
-//!   and the tools it may ask for.
-//! - `package_repair_relink_work_item.rs`:
-//!   the work item that record becomes,
-//!   its object name,
-//!   and the add's own directories a relative search path is read from.
-//! - `package_repair_relink.rs`:
-//!   the hand-over of a new worktree's copied package state to the commit service,
-//!   so the add does not wait for pnpm's relink or the toolchain install.
-//! - `package_repair_relink_failure.rs`:
-//!   why a relink's last try failed,
-//!   kept until the record settles or the notice quotes it.
-//! - `package_repair_relink_job_worktree_proof.rs`:
-//!   what a delayed relink proves about the worktree its record names,
-//!   before that record's first tool and before every tool after it.
 //! - `package_repair_start_gate.rs`:
 //!   the gate a started child waits at before its own `exec`,
 //!   its report,
@@ -103,10 +92,9 @@
 //! - `package_repair_prewarm_job_filling.rs`:
 //!   the answers package repair prewarm job filling holds.
 //! - `package_repair_prewarm_job.rs`:
-//!   the service's filling of those build directories:
-//!   clone into a staging directory,
-//!   clean the copy,
-//!   publish it unless a build got there first.
+//!   the service's drain of one filling record:
+//!   the workspaces it names,
+//!   and whether the worktree is still one this repository registers.
 //! - `package_repair_toolchain_names_and_bounds.rs`:
 //!   the words and size bounds the toolchain repair reads,
 //! - `the_commands_a_repair_prints.rs`:
@@ -139,9 +127,10 @@
 //! - `package_repair_pnpm.rs`:
 //!   the pnpm repair of a new worktree:
 //!   relink the copied `node_modules` offline against the frozen lockfile.
-//! - `package_repair_relink_notice.rs`:
-//!   the notice a relink given up on leaves for the person,
-//!   and the lines a later command in that worktree shows of it.
+//! - `package_repair_the_programs_own_part.rs`:
+//!   the part of a repair that only the program can do:
+//!   the commit service's hand-over of a relink record,
+//!   and the notice a given-up relink leaves.
 //! - `package_repair_toolchain_copy_removal.rs`:
 //!   the removal of the launcher records,
 //!   and the launchers beside them,
@@ -150,15 +139,43 @@
 //! - `package_repair_toolchain.rs`:
 //!   the toolchain repair of a new worktree:
 //!   rebuild the links and launchers that name another checkout's lock.
+//! - `package_repair_relink_here.rs`:
+//!   the relink of a worktree's copied package state as the add itself runs it.
+//! - `package_repair_relink_words.rs`:
+//!   the words a person reads about a relink that was given up on,
+//!   and the commands that finish the job by hand.
+//! - `package_repair_relink_record.rs`:
+//!   the record one worktree's relink is queued as,
+//!   and the tools it may ask for.
+//! - `package_repair_relink_work_item.rs`:
+//!   the work item that record becomes,
+//!   its object name,
+//!   and the add's own directories a relative search path is read from.
+//! - `package_repair_relink.rs`:
+//!   the hand-over of a new worktree's copied package state to the commit service,
+//!   so the add does not wait for pnpm's relink or the toolchain install.
+//! - `package_repair_relink_failure.rs`:
+//!   why a relink's last try failed,
+//!   kept until the record settles or the notice quotes it.
+//! - `package_repair_relink_job_worktree_proof.rs`:
+//!   what a delayed relink proves about the worktree its record names,
+//!   before that record's first tool and before every tool after it.
+//! - `package_repair_relink_notice.rs`:
+//!   where the notice a relink given up on leaves waits,
+//!   how it is written,
+//!   and the lines a later command in that worktree shows of it.
 //! - `package_repair_relink_hand_over.rs`:
-//!   the hand-over of a worktree's relink to the commit service,
-//!   and the relink the add does when no service takes it.
-//! - `package_repair.rs`:
-//!   the repair of a new worktree's package-manager state after a rung filled it and the ignored files were copied.
+//!   the program's own part of a worktree's relink:
+//!   the record and its wake,
+//!   the line for a record the service took,
+//!   and the value the library asks it through.
 //! - `package_repair_relink_job.rs`:
 //!   the service's relinking of that state:
 //!   each tool's own frozen install in the worktree,
 //!   run after the add returned.
+//!
+//! - `package_repair.rs`:
+//!   the repair of a new worktree's package-manager state after a rung filled it and the ignored files were copied.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -267,20 +284,58 @@ pub mod package_repair_cargo_one_workspace;
 #[cfg(target_os = "linux")]
 pub mod package_repair_cargo;
 
+/// One workspace whose build state the service fills or cleans,
+/// and the one text a record carries its entries in.
+#[cfg(target_os = "linux")]
+pub mod package_repair_prewarm_entry;
+
 /// The hand-over of a new worktree's Cargo build directories to the commit service,
 /// so the add does not wait for the clone that fills them.
 #[cfg(target_os = "linux")]
 pub mod package_repair_prewarm;
 
-/// The service's filling of those build directories:
-/// clone into a staging directory,
-/// clean the copy,
-/// publish it unless a build got there first.
+/// The names one filling of a workspace works in,
+/// the two variables a clean is given,
+/// and the marker that proves them this job's.
+#[cfg(target_os = "linux")]
+pub mod package_repair_prewarm_job_names;
+
+/// The add's own move of the worktree's copied build state,
+/// under that marker.
+#[cfg(target_os = "linux")]
+pub mod package_repair_prewarm_job_staged_state;
+
+/// The clone,
+/// the clean and the publish of one workspace's build directory.
+#[cfg(target_os = "linux")]
+pub mod package_repair_prewarm_job_filling;
+
+/// The service's drain of one filling record:
+/// the workspaces it names,
+/// and whether the worktree is still one this repository registers.
 #[cfg(target_os = "linux")]
 pub mod package_repair_prewarm_job;
 
+/// The part of a repair that only the program can do:
+/// the commit service's hand-over of a relink record,
+/// and the notice a given-up relink leaves.
+#[cfg(target_os = "linux")]
+pub mod package_repair_the_programs_own_part;
+
+/// The relink of a worktree's copied package state as the add itself runs it:
+/// which tools it needs,
+/// each tool's run here,
+/// and the lines the add answers for them.
+#[cfg(target_os = "linux")]
+pub mod package_repair_relink_here;
+
+/// The words a person reads about a relink that was given up on,
+/// and the commands that finish the job by hand.
+#[cfg(target_os = "linux")]
+pub mod package_repair_relink_words;
+
 /// The record one worktree's relink is queued as,
-/// and the tools it may ask for.
+/// and the tools it asks for by name.
 #[cfg(target_os = "linux")]
 pub mod package_repair_relink_record;
 
@@ -310,7 +365,8 @@ pub mod package_repair_relink_job_worktree_proof;
 /// kept until the record settles or the notice quotes it.
 pub mod package_repair_relink_failure;
 
-/// The notice a relink given up on leaves for the person,
+/// Where the notice a relink given up on leaves waits,
+/// how it is written,
 /// and the lines a later command in that worktree shows of it.
 pub mod package_repair_relink_notice;
 
@@ -348,8 +404,10 @@ pub mod the_commands_a_repair_prints;
 #[cfg(target_os = "linux")]
 pub mod package_repair_toolchain;
 
-/// The hand-over of a worktree's relink to the commit service,
-/// and the relink the add does when no service takes it.
+/// The program's own part of a worktree's relink:
+/// the record and its wake,
+/// the line for a record the service took,
+/// and the value the library asks it through.
 #[cfg(target_os = "linux")]
 pub mod package_repair_relink_hand_over;
 

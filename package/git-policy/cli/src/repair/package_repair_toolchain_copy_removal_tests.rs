@@ -352,7 +352,8 @@ impl Subscriber for ARecordingSubscriber {
 ///  Each site is one routed line and therefore one routed event,
 ///  and an event that is missing says the line was not said at all:
 ///  which is what a line that took another door would look like.
-///  The removal also says debug lines of its own, which state no route,
+///  The removal also says debug lines of its own,
+///  which state no route,
 ///  so the control reads the routed ones and nothing else.
 ///
 /// In TS you'd write (pseudocode):
@@ -467,7 +468,11 @@ fn the_line_about_a_kept_record_with_no_git_directory_is_an_error_event_of_the_r
     let destination: PathBuf =
         a_record_a_dead_pass_left_aside("toolchain-kept-record-with-no-git-directory", false);
     let said: WhatOneEventSaid = the_one_event_of(|| {
-        remove_what_no_install_rewrites(destination.as_path(), &[]);
+        remove_what_no_install_rewrites(
+            destination.as_path(),
+            &[],
+            &the_program_with_no_git_directory(),
+        );
     });
     assert_eq!(
         said.level,
@@ -498,7 +503,11 @@ fn the_line_about_a_kept_record_whose_notice_cannot_be_written_is_an_error_event
         true,
     );
     let said: WhatOneEventSaid = the_one_event_of(|| {
-        remove_what_no_install_rewrites(destination.as_path(), &[]);
+        remove_what_no_install_rewrites(
+            destination.as_path(),
+            &[],
+            &the_program_that_refuses_the_write(),
+        );
     });
     assert_eq!(
         said.level,
@@ -518,4 +527,115 @@ fn the_line_about_a_kept_record_whose_notice_cannot_be_written_is_an_error_event
         said.route
     );
     remove(destination.parent().expect("the fixture root"));
+}
+
+/// What:
+///  The program's own part of a repair, as a stand-in for a control whose subject is the library's lane:
+///  it records every notice it is asked for and hands nothing of the relink,
+///  which these controls never ask of it.
+/// Why:
+///  A control of the toolchain lane asks the library's repair, and the library takes the program's part as a value;
+///  a stand-in keeps the library's own test files naming no file of the program,
+///  and what the program does with a notice is the program's own control's subject.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AStandInForTheProgramsPart { recordANotice() { return { written: true }; } carryTheRelinkRecord() { return { kind: 'not-held', reason: 'a stand-in takes no record' }; } }
+/// ```
+/// What a stand-in answers when it is asked for a notice.
+/// Why:
+///  The two lines of the route are the answers `Ok(false)` and `Err`, so a control picks the one its subject is about.
+#[derive(Default)]
+enum AnAnswerAboutTheNotice {
+    /// The words were written.
+    #[default]
+    Written,
+    /// The worktree holds no Git directory this release can read.
+    NoGitDirectory,
+    /// The write was refused.
+    Refused,
+}
+
+#[derive(Default)]
+struct AStandInForTheProgramsPart {
+    /// The answer this value gives when it is asked for a notice.
+    notice: AnAnswerAboutTheNotice,
+}
+
+impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair
+    for AStandInForTheProgramsPart
+{
+    /// Hand nothing of the relink,
+    /// which no control of this file asks for.
+    fn carry_the_relink_record<'a>(
+        &'a self,
+        _request: &'a crate::repair::package_repair_request::RepairRequest<'_>,
+        _tools: &'a [&'a str],
+        _steps: &'a crate::repair::package_repair_step_times::StepTimesMeasured,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<
+                    Output = crate::repair::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered,
+                > + Send
+                + 'a,
+        >,
+    >{
+        return Box::pin(async move {
+            return crate::repair::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered::NotHeld {
+                reason: String::from("a stand-in takes no record"),
+                queued: None,
+            };
+        });
+    }
+
+    /// Say that the words were written,
+    /// because no control of this file reads them.
+    fn record_a_notice(
+        &self,
+        _worktree: &std::path::Path,
+        _id: &str,
+        _text: &str,
+    ) -> Result<bool, String> {
+        return match self.notice {
+            AnAnswerAboutTheNotice::Written => Ok(true),
+            AnAnswerAboutTheNotice::NoGitDirectory => Ok(false),
+            AnAnswerAboutTheNotice::Refused => Err(String::from("the disk refused it")),
+        };
+    }
+}
+
+/// What:
+///  The program's part of one repair, as the control that reads the service-log line for a worktree with no readable Git
+///  directory hands it: the notice is not written and no reason is given.
+/// Why:
+///  That line is the library's answer to `Ok(false)`, so the control's value is what puts the library in that state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theProgramWithNoGitDirectory = () => ({ recordANotice: () => ({ written: false }) });
+/// ```
+fn the_program_with_no_git_directory() -> std::sync::Arc<
+    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+> {
+    return std::sync::Arc::new(AStandInForTheProgramsPart {
+        notice: AnAnswerAboutTheNotice::NoGitDirectory,
+    });
+}
+
+/// What:
+///  The program's part of one repair, as the control that reads the service-log line for a notice that could not be
+///  written hands it: the write is refused with a reason.
+/// Why:
+///  That line is the library's answer to `Err`, so the control's value is what puts the library in that state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theProgramThatRefusesTheWrite = () => ({ recordANotice: () => { throw new Error('the disk refused it') } });
+/// ```
+fn the_program_that_refuses_the_write() -> std::sync::Arc<
+    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+> {
+    return std::sync::Arc::new(AStandInForTheProgramsPart {
+        notice: AnAnswerAboutTheNotice::Refused,
+    });
 }

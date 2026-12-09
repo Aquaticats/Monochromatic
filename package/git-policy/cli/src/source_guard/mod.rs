@@ -593,6 +593,14 @@ pub(crate) mod no_lifted_library_file_names_a_program_folder_saving_helper_tests
 #[path = "no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests.rs"]
 pub(crate) mod no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests;
 
+/// The ban on a release file the plan places in `fix-packages-after-copying-a-folder` naming a file the plan places
+/// in the program,
+/// which the decision of 2026-12-07 splits by moving the repair's own work into the library;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_library_file_names_the_repair_the_service_runs_tests.rs"]
+pub(crate) mod no_library_file_names_the_repair_the_service_runs_tests;
+
 /// The ban on a file of the library target outside an index file re-exporting a name by name,
 /// with the two statements it still excuses;
 /// never in the release build.
