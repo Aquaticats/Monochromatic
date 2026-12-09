@@ -823,8 +823,10 @@ fn an_update_only_pass_replaces_an_older_entry_of_another_type() {
 /// Why:
 ///  The update-only pass decides an entry by comparing the source's modification time with the destination's
 ///  (`subvolume_sync_pass_state_and_checks.rs`, `is_newer`),
-///  and a red of the control below met the source's old bytes where the destination held newer work.
-///  A reader of that red needs both times and both link counts to see which comparison went the other way.
+///  and no log of a red of the control below shows which of the two times was the later one:
+///  its panic printed the two files' bytes and nothing else.
+///  A reader of that red needs both names' times down to the nanosecond and both link counts to see which comparison
+///  the pass made, so the next red says them.
 ///  Every path it reads is one this control's own fixture made.
 ///
 /// In TS you'd write (pseudocode):
@@ -874,28 +876,41 @@ fn an_update_only_pass_does_not_spread_newer_content_through_a_hard_link() {
         } else {
             ("dir/a", b"old")
         };
-        // What: the facts either assertion below needs: what the pass counted, and what both names hold.
-        // Why:  the message of each assertion carried the arm's name and nothing else, and a red of 2026-12-08 met the
-        //       source's old bytes at `dir/b`, which is the pass having copied over a destination that was newer.
-        let state: String = format!(
-            "the pass counted {} entries unchanged, {} files copied, {} of them hard-linked, and {} conflicts; \
-             the source's {newer} held {} and the destination's held {}",
-            updated.unchanged,
-            updated.files_copied,
-            updated.hard_linked,
-            updated.conflicts.len(),
-            facts_of_one_file(source.join(newer).as_path()),
-            facts_of_one_file(destination.join(newer).as_path()),
-        );
+        // What: the facts either assertion below needs, read only when one of them fails: what the pass counted, and
+        //       what both names hold in the source and in the destination.
+        // Why:  the red of 2026-12-08 printed the arm's two byte strings and nothing else, so it could not say whether
+        //       the pass judged the destination newer, equal or older; these facts are what the next red will show.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const state = () => `the pass counted ...; the source's ${newer} held ...;`;
+        // ```
+        let state = || -> String {
+            format!(
+                "the pass counted {} entries unchanged, {} files copied, {} of them hard-linked, and {} conflicts; \
+                 the source's {newer} held {} and the destination's held {}; the source's {other} held {} and the \
+                 destination's held {}",
+                updated.unchanged,
+                updated.files_copied,
+                updated.hard_linked,
+                updated.conflicts.len(),
+                facts_of_one_file(source.join(newer).as_path()),
+                facts_of_one_file(destination.join(newer).as_path()),
+                facts_of_one_file(source.join(other).as_path()),
+                facts_of_one_file(destination.join(other).as_path()),
+            )
+        };
         assert_eq!(
             std::fs::read(destination.join(newer)).expect("newer"),
             b"new, from an editor",
-            "{newer}: {state}"
+            "{newer}: {}",
+            state()
         );
         assert_eq!(
             std::fs::read(destination.join(other)).expect("sibling"),
             other_content,
-            "{newer}: the sibling keeps its own content; {state}"
+            "{newer}: the sibling keeps its own content; {}",
+            state()
         );
         remove(parent.as_path());
     }

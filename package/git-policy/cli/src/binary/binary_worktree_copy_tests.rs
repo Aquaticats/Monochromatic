@@ -295,11 +295,14 @@ fn worktree_added_from_the_main_checkout_receives_every_listed_rules_file() {
 /// What:
 ///  The ignored state the copy's own selection reads for one worktree,
 ///  as one line of repository paths with how many there are.
+///  It starts real Git in that worktree, so it is read only when a control has already failed.
 /// Why:
 ///  A red of `worktree_added_from_a_linked_worktree_receives_all_ignored_state` met an empty standard error,
 ///  which says neither that nothing was copied nor that the copy's line was not printed;
 ///  the listing the wrapper itself finds in the source is the fact that tells those two apart,
 ///  and every path in it is one this control's own fixture made.
+///  A green run gathers nothing it did not gather on `main`:
+///  the call stands among an assertion's format arguments, which are evaluated only once that assertion fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -363,10 +366,6 @@ fn worktree_added_from_a_linked_worktree_receives_all_ignored_state() {
     let one: PathBuf = fixture.root.join("one");
     std::fs::create_dir_all(one.join("heavy")).expect("heavy in the source");
     std::fs::write(one.join("heavy/data"), b"payload\n").expect("heavy data");
-    // What: the ignored state the copy's own selection reads in the source worktree, taken before the add that copies it.
-    // Why:  the assertion below meets the copy's own line or nothing, and this listing is what says whether the source
-    //       held any ignored state to copy at all.
-    let source_listing: String = ignored_state_the_wrapper_finds(one.as_path());
     let created: Observed = run_wrapped(
         &fixture,
         one.as_path(),
@@ -381,7 +380,15 @@ fn worktree_added_from_a_linked_worktree_receives_all_ignored_state() {
             "monochromatic-git-policy-cli: copied 5 ignored filesystem entries from \"{}\" into 1 new worktree.\n",
             one.display()
         ),
-        "the source worktree's ignored state, as the wrapper's own selection lists it: {source_listing}"
+        // What: the copy's own listing of the source's ignored state, read only because this assertion failed.
+        // Why:  it starts real Git, and a green run must start no process it did not start on `main`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // an argument of the failing assertion only
+        // ```
+        "the source worktree's ignored state, as the wrapper's own selection lists it: {}",
+        ignored_state_the_wrapper_finds(one.as_path())
     );
     let two: PathBuf = fixture.root.join("two");
     assert!(two.join(RULES_FILE).exists());

@@ -981,32 +981,15 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
         folder_of(large_repo.join(".git").as_path()).as_path(),
         large_repo.join(".git").as_path(),
     );
-    // What: the record names the small arm opened more than once, and the ones the large arm did.
-    // Why:  the two counts below are compared, and these names say what a difference between them is made of.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const smallRepeated = namesOpenedMoreThanOnce(smallTrace, smallFolder); const largeRepeated = namesOpenedMoreThanOnce(largeTrace, largeFolder);
-    // ```
-    let small_repeated: Vec<(String, usize)> = names_opened_more_than_once(
-        small_trace.as_str(),
-        folder_of(small_repo.join(".git").as_path()).as_path(),
-    );
-    let large_repeated: Vec<(String, usize)> = names_opened_more_than_once(
-        large_trace.as_str(),
-        folder_of(large_repo.join(".git").as_path()).as_path(),
-    );
     eprintln!(
         "record folder listings: the reading made {small_reading} at {} records and {large_reading} at {} records; \
-         every listing of the folder: {} and {}; record opens: {} and {}; the records opened more than once: {} and {}",
+         every listing of the folder: {} and {}; record opens: {} and {}",
         RECORDS_OF_THE_SMALL_FOLDER,
         RECORDS,
         small.record_folder_listings,
         large.record_folder_listings,
         small.record_opens,
         large.record_opens,
-        at_most(small_repeated.as_slice()),
-        at_most(large_repeated.as_slice()),
     );
     assert!(
         small_reading > 0 && small.record_opens > 0,
@@ -1020,12 +1003,34 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
     assert!(
         large.record_opens <= small.record_opens,
         "one reading opens the records it listed and no others, so a folder of {RECORDS} records must open no more \
-         of them than one of {RECORDS_OF_THE_SMALL_FOLDER}: {} against {}; the records opened more than once were, at \
-         the small folder, {}; and at the large one, {}",
+         of them than one of {RECORDS_OF_THE_SMALL_FOLDER}: {} against {}; {}",
         large.record_opens,
         small.record_opens,
-        at_most(small_repeated.as_slice()),
-        at_most(large_repeated.as_slice()),
+        // What: the record names each arm opened more than once, read only because this assertion failed.
+        // Why:  the count above says one arm opened one record more often, and these names say which record it was;
+        //       a green run reads the traces it already holds and nothing else.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // an argument of the failing assertion only
+        // ```
+        format!(
+            "the records opened more than once were, at the small folder, {}; and at the large one, {}",
+            at_most(
+                names_opened_more_than_once(
+                    small_trace.as_str(),
+                    folder_of(small_repo.join(".git").as_path()).as_path(),
+                )
+                .as_slice()
+            ),
+            at_most(
+                names_opened_more_than_once(
+                    large_trace.as_str(),
+                    folder_of(large_repo.join(".git").as_path()).as_path(),
+                )
+                .as_slice()
+            ),
+        ),
     );
     // The fixtures go, and their records with them.
     remove_settled(&small_fixture);

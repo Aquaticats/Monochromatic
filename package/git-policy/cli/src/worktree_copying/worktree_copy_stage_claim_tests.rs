@@ -4102,29 +4102,39 @@ fn a_plain_directory_is_not_taken_for_the_snapshot_a_kill_left() {
     crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("a person's directory");
     std::fs::write(container.join("notes.txt"), b"a person's only copy").expect("a person's file");
+    let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
     // What: what kind of folder the fixture root and the stage's name each are, as this program reads them, the birth
     //       times the kernel reports for the stage and for the person's file, and the instant the record holds.
     // Why:  the proof asks the stage's kind before it asks whether the folder holds an entry born after the recorded
     //       instant, so a red that met the kind's reason needs every one of those answers beside the words it printed.
-    let state: String = format!(
-        "the fixture root is {}, the stage name is {}, the stage was born {}, the person's file was born {}, and the \
-         record of its creation holds {}",
-        a_folder_of_a_kind(root.as_path()),
-        a_folder_of_a_kind(container.as_path()),
-        when_it_was_born(container.as_path()),
-        when_it_was_born(container.join("notes.txt").as_path()),
-        recorded_instant_of(common.as_path(), container.as_path()),
-    );
-    let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
+    //       These are read only when an assertion has failed: a green run asks the kernel nothing more than `main` did.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = () => `the fixture root is ${rootKind}, ...`;
+    // ```
+    let state = || -> String {
+        format!(
+            "the fixture root is {}, the stage name is {}, the stage was born {}, the person's file was born {}, and the \
+             record of its creation holds {}",
+            a_folder_of_a_kind(root.as_path()),
+            a_folder_of_a_kind(container.as_path()),
+            when_it_was_born(container.as_path()),
+            when_it_was_born(container.join("notes.txt").as_path()),
+            recorded_instant_of(common.as_path(), container.as_path()),
+        )
+    };
     assert!(
         container.join("notes.txt").exists(),
-        "nothing of the person's is removed; {state}"
+        "nothing of the person's is removed; {}",
+        state()
     );
     assert!(
         notices.iter().any(|notice: &String| {
             return notice.contains("was not changed") && notice.contains("notes.txt");
         }),
-        "the folder is kept and the reason names the person's file: {notices:?}; {state}"
+        "the folder is kept and the reason names the person's file: {notices:?}; {}",
+        state()
     );
     std::fs::remove_dir_all(container.as_path()).expect("the control's directory");
     remove(root.as_path());
