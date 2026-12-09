@@ -465,7 +465,7 @@ const MODULE_OF_THE_FOLDER_PATH = `${SOURCE_FOLDER}/${MODULE_OF_THE_FOLDER}.rs`;
 const SIDECAR_PATH = `${SOURCE_FOLDER}/${SIDECAR_OF_THE_SUBJECT}.rs`;
 
 await describe({
-  name: '',
+  name: 'the planted controls of a file another file declares with a path line',
   children: [
     //region A file a `#[path]` line declares
 

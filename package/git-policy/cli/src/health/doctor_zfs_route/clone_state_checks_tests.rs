@@ -22,7 +22,7 @@ use super::{
     check_clone_state,
     described,
 };
-use crate::health::doctor_zfs_route::CheckOutcome;
+use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use crate::health::doctor_zfs_route::staging_folder_checks::StagingBind;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_slot_state::slot_state_mounts::{

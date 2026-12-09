@@ -671,7 +671,7 @@ async function theFaultsOf(): Promise<{
 }
 
 await describe({
-  name: '',
+  name: 'the planted controls of a moved file, a split file and a sidecar',
   children: [
     //region A file the move already renamed
 

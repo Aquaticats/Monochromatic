@@ -882,7 +882,7 @@ const UNREADABLE_LISTS: readonly {
 ];
 
 await describe({
-  name: '',
+  name: 'round 13 over the program\'s manifest, and round 11 beside it',
   children: [
     //region A line for every library a file of the program names
 

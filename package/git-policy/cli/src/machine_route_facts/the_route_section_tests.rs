@@ -59,15 +59,15 @@ use crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT;
 /// A dataset's role and the snapshot directory's own words,
 /// which the command a finding carries is built from.
 use crate::health::doctor_zfs_route::{
-    DatasetRole,
-    SNAPDIR_HIDDEN,
-    SNAPDIR_PROPERTY,
+    snapshot_directory_checks::SNAPDIR_HIDDEN,
+    snapshot_directory_checks::SNAPDIR_PROPERTY,
+    zfs_checks_dataset_roles::DatasetRole,
 };
 /// The removal's answer and its refusal,
 /// which the line about it spells.
 use crate::health::doctor_zfs_route::{
-    StagingRemoval,
-    StagingRemovalRefusal,
+    store_staging_removal::StagingRemoval,
+    store_staging_removal::StagingRemovalRefusal,
 };
 /// An owned path,
 /// which the rebuilt checkout dataset holds.
