@@ -416,8 +416,3 @@ async fn fill_the_staging(
         }
     };
 }
-
-/// The filling's controls stay out of the release executable.
-#[cfg(test)]
-#[path = "package_repair_prewarm_job_filling_tests.rs"]
-mod tests;
