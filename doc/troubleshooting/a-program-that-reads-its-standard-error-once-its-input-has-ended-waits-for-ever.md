@@ -343,7 +343,7 @@ and the project's owner has made no decision about a bound on a tool call.
   Pi offers no hook for it.
   `spawnHook` receives the command,
   the folder and the environment and nothing else
-  (`dist/core/tools/bash.d.ts:67-83` of the installed package),
+  (`dist/core/tools/bash.d.ts:67-84` of the installed package),
   and `operations` would mean spawning the shell here instead of through Pi's own backend.
 - Changing the environment:
   no variable of the tool or of Node turns its `pipe` stdio into a real pipe.
