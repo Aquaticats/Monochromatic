@@ -23,7 +23,7 @@
 //! expect(answer.findings[0].field).toBe('exclusion-section');
 //! ```
 
-use crate::health::doctor_zfs_route::CheckOutcome;
+use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use crate::health::sanoid_coverage::coverage_test_facts::{
     CACHE,
     CONFIG_PATH,
@@ -630,7 +630,7 @@ fn the_report_shape_carries_the_answer_and_its_correction() {
         ])
         .as_str(),
     );
-    let report: crate::health::doctor_zfs_route::SanoidReport =
+    let report: crate::health::doctor_zfs_route::sanoid_report::SanoidReport =
         crate::health::sanoid_coverage::sanoid_report(&drifted);
     assert!(
         !matches!(report.outcome, CheckOutcome::Pass { .. }),
@@ -659,7 +659,7 @@ fn the_report_shape_carries_the_answer_and_its_correction() {
         "{correction} is in {:?}",
         report.lines
     );
-    let healthy: crate::health::doctor_zfs_route::SanoidReport =
+    let healthy: crate::health::doctor_zfs_route::sanoid_report::SanoidReport =
         crate::health::sanoid_coverage::sanoid_report(&healthy_facts());
     assert!(
         matches!(healthy.outcome, CheckOutcome::Pass { .. }),

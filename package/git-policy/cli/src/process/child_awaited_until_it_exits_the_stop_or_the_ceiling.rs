@@ -6,6 +6,8 @@
 //! the child and everything it started are ended,
 //! the child is reaped here,
 //! and the stop is answered as a record beside the child's end.
+//!  The end itself is read here,
+//! as the exit code Git returned or the signal that ended it.
 //! Why:
 //!  The wait that owns a child is the only place where its number cannot be reused:
 //! the kernel keeps an unreaped child's number,
@@ -33,11 +35,6 @@
 //! const [outcome, ceilingStop] = await waitUntilItEndsTheStopOrTheCeiling(owned, stop, ceiling, 'a Git step of a commit');
 //! ```
 
-/// The end of a child as the wrapper's exit reads it.
-use crate::invocation::forwarding::{
-    ChildOutcome,
-    outcome_of,
-};
 /// The child,
 /// held here until it is reaped.
 use crate::process::child_awaited_through_a_pidfd::OwnedChild;
@@ -100,6 +97,64 @@ use std::time::{
 };
 /// Waiting on the runtime's timer.
 use tokio::time::sleep;
+
+/// What:
+///  How a Git child ended.
+///       `i32` is a signed 32-bit integer,
+///  the type of exit codes and signal numbers
+///       (siblings `u8`,
+///  `i64`).
+/// Why:
+///   A child killed by a signal has no exit code;
+///  callers need both cases to
+///       report Git's result faithfully.
+///  `i32` is what the operating system returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ChildOutcome = { exited: number } | { signaled: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ChildOutcome {
+    /// The child called `exit` with this code.
+    Exited(i32),
+    /// The child was terminated by this signal number.
+    Signaled(i32),
+}
+
+/// What:
+///  Read a finished child's status into a `ChildOutcome`.
+///       `#[cfg(unix)]` on the inner block compiles it only on Unix-like systems.
+/// Why:
+///   Unix reports either an exit code or a terminating signal,
+///  never both.
+///  Other
+///       systems report only an exit code.
+///  One function serves both,
+///  so the part every
+///       system shares is the part every test run exercises;
+///  a status that is neither
+///       cannot be reported faithfully and counts as a general failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function outcomeOf(status: { code: number | null; signal: number | null }): ChildOutcome;
+/// ```
+pub(crate) fn outcome_of(status: std::process::ExitStatus) -> ChildOutcome {
+    // `if let Some(code) = ...` runs only when the child exited normally.
+    if let Some(code) = status.code() {
+        return ChildOutcome::Exited(code);
+    }
+    #[cfg(unix)]
+    {
+        // The trait adds `.signal()` to exit statuses on Unix.
+        use std::os::unix::process::ExitStatusExt;
+        if let Some(signal) = status.signal() {
+            return ChildOutcome::Signaled(signal);
+        }
+    }
+    return ChildOutcome::Exited(1);
+}
 
 /// What:
 ///  A ceiling that came,

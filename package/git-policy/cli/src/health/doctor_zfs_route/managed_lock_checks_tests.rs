@@ -32,7 +32,7 @@ use super::{
     ManagedLockFacts,
     check_managed_lock,
 };
-use crate::health::doctor_zfs_route::CheckOutcome;
+use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use crate::worktree_clone_binding_record::EntryRow;
 use crate::worktree_clone_binding_record::lock_words::LOCK_WORDS_MAXIMUM_BYTES;
 use crate::worktree_clone_managed_lock::{
