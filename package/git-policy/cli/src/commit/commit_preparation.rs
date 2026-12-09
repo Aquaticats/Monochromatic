@@ -392,7 +392,7 @@ pub fn run_native_commit_within(
         )));
     }
     let (outcome, _no_ceiling): (
-        crate::invocation::forwarding::ChildOutcome,
+        crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome,
         Option<crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
     ) = match finished {
         Ok(ended) => ended,
@@ -432,7 +432,7 @@ fn run_guarded_child(
     duty: crate::process::signal_relay_child_published_to_the_handler::CeilingDuty<'_>,
 ) -> Result<
     (
-        crate::invocation::forwarding::ChildOutcome,
+        crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome,
         Option<crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
     ),
     PreparationError,

@@ -19,6 +19,9 @@
 
 use crate::foundation::json_record::quote;
 use crate::invocation::forwarding::ChildStarted;
+/// How a Git step this program started ended,
+/// which the status below is made from.
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
 use crate::repair::package_repair_request::RepairSwitch;
@@ -52,6 +55,56 @@ impl GitStatus {
     /// Whether Git exited with status zero.
     pub fn succeeded(&self) -> bool {
         return self.code == Some(0);
+    }
+
+    /// What:
+    ///  The status a Git step's ending gives:
+    ///  a code when Git exited, and no code when a signal ended it.
+    ///       `Option<i32>` is the sibling of a plain `i32`,
+    ///  which states that a signal has no code at all.
+    /// Why:
+    ///   A caller compares statuses,
+    ///  so a code the wrapper invented for a death by a signal would read as an ordinary run of Git;
+    ///  one place makes a status out of an ending, so every caller of a runner reads the same conversion.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const statusOf = (ending: ChildOutcome): GitStatus => ('exited' in ending ? { code: ending.exited } : { code: null });
+    /// ```
+    pub(crate) fn of_an_ending(ending: ChildOutcome) -> GitStatus {
+        // What: `match` picks the variant of the ending and binds the number it carries.
+        // Why:  The exit code is Git's own answer, and a signal leaves the status without one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return 'exited' in ending ? { code: ending.exited } : { code: null };
+        // ```
+        match ending {
+            // What: `Some(code)` is the present variant of `Option`, carrying the exit code.
+            // Why:  Git called `exit` with this code, so the status states it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { code: ending.exited };
+            // ```
+            ChildOutcome::Exited(code) => {
+                return GitStatus {
+                    code: Some(code),
+                };
+            }
+            // What: `None` is the absent variant of `Option`, which states that there is no code at all.
+            // Why:  A signal ended Git, and a code invented here would hide that from the reader of the status.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { code: null };
+            // ```
+            ChildOutcome::Signaled(_signal) => {
+                return GitStatus {
+                    code: None,
+                };
+            }
+        }
     }
 }
 

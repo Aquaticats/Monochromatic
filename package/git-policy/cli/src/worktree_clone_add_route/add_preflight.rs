@@ -50,11 +50,11 @@ use super::add_zfs::{
     TheDeviceOpened,
 };
 use crate::health::doctor_zfs_route::{
-    CheckOutcome,
-    DatasetFacts,
-    DatasetRole,
-    Reading,
-    check_dataset,
+    check_outcome::CheckOutcome,
+    zfs_checks_dataset_properties::check_dataset,
+    zfs_checks_dataset_roles::DatasetFacts,
+    zfs_checks_dataset_roles::DatasetRole,
+    zfs_checks_reading::Reading,
 };
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_command_facts::AddPlan;

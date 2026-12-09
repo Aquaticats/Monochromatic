@@ -27,10 +27,8 @@
 //!  so a release file the table's folder default places in one of these libraries without a row of its own is missed:
 //!  that default gives the count of such files per folder and never says which file takes which target.
 //!  A file the list names that moves away stops the control with the path it could not read.
-//!  Three more program files are named by release files of these libraries and stand by a decision of their own,
+//!  One more program file is named by release files of these libraries and stands by a decision of its own,
 //!  which this control's list of five does not cover:
-//!  `invocation/forwarding.rs` (`ChildOutcome` and `outcome_of` wait for the lift),
-//!  `push/push_deadline_and_patience_settings.rs` (`positive_seconds` waits for the mover's sweep of `push/`),
 //!  `invocation/child_environment.rs` (`environment_value` waits for its own round after the mover),
 //!  and `push/stop_of_a_push_and_sweep_of_its_locks.rs`, `lock/stopped_git_locks.rs`,
 //!  `service/wait_ceilings.rs` and `worktree/worktree_path_failure_message.rs`,
