@@ -5279,13 +5279,23 @@ function namesGroupOfAFolderInsideTheMovedOne({ words, oldPath, sourceFolder, pl
   },);
   if (moved.length === 0) return undefined;
   /**
-   The group the line names at its second end, which the move carries away with the folder it stands in.
+   The group the line names at its second end, and its path after the move.
    */
   const group: string = wordOf({ words, position: 2, },);
+  const groupAfter: string = folderAfterTheMove({
+    path: group,
+    levelTake,
+    sourceRoot,
+  },);
   /**
-   Whether this move carries the group folder away, which leaves only the shelves its children land under.
+   Whether this move carries the group folder away, which leaves only the shelves its children land under. A move of some
+   of a folder's files leaves the folder standing with the files it keeps, and then the group the line names stands as it
+   is.
    */
-  const theGroupGoes: boolean = group === oldPath || group.startsWith(`${oldPath}/`,);
+  const theGroupGoes: boolean = (group === oldPath || group.startsWith(`${oldPath}/`,))
+    && !placements.some(function keepsAFileThere(placement): boolean {
+      return `src/${placement.target}`.startsWith(`${groupAfter}/`,);
+    },);
   /**
    The groups the line can name after the move: the group it names where that folder stands, and otherwise each shelf this
    move's target folders stand under, because the group folder's own children are the folders that land there.
