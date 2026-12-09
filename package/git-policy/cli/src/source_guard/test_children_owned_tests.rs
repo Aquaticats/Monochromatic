@@ -245,7 +245,7 @@ pub(super) fn test_root(path: &str) -> CrateRoot {
 #[test]
 fn the_scan_finds_a_planted_start_and_a_planted_signal() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("source-guard-test-children");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-test-children");
     let planted: &str = "fn owned_by_its_group() {\n    let mut command: Command = Command::new(\"sleep\");\n    let child: Child = command.spawn().expect(\"the child\");\n    own_group(&child);\n}\n\nfn bare_start() {\n    let mut command: Command = Command::new(\"sleep\");\n    let child: Child = command.spawn().expect(\"the child starts\");\n    child.wait().expect(\"the child ends\");\n}\n\nfn signal_to_itself() {\n    let _sent: libc::c_int = unsafe { libc::kill(libc::getpid(), libc::SIGTERM) };\n}\n\nfn a_group_of_its_own() {\n    let _sent: libc::c_int = unsafe { libc::killpg(libc::getpgrp(), libc::SIGKILL) };\n}\n\n// A comment naming command.spawn() and libc::kill(libc::getpid(), libc::SIGTERM) says nothing.\nconst A_NEEDLE: &str = \".spawn() and libc::kill(libc::getpid())\";\n";
     write_tree(root.as_path(), &[("planted_tests.rs", planted)]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
@@ -253,7 +253,7 @@ fn the_scan_finds_a_planted_start_and_a_planted_signal() {
         bare_starts_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
     let signals: Vec<String> =
         self_signals_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         sites.get("planted_tests.rs"),
         Some(&vec![9]),
@@ -275,7 +275,7 @@ fn the_scan_finds_a_planted_start_and_a_planted_signal() {
 #[test]
 fn a_ledger_line_whose_site_is_gone_is_reported() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("source-guard-test-children-ledger");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-test-children-ledger");
     let planted: &str = "fn bare_start() {\n    let child: Child = command.spawn().expect(\"the child starts\");\n}\n";
     write_tree(root.as_path(), &[("planted_tests.rs", planted)]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
@@ -284,7 +284,7 @@ fn a_ledger_line_whose_site_is_gone_is_reported() {
         start_findings_in(root.as_path(), roots.as_slice(), stale).expect("the fixture sources");
     let unnamed: Vec<String> =
         start_findings_in(root.as_path(), roots.as_slice(), "").expect("the fixture sources");
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found.len(),
         2,

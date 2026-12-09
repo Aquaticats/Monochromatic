@@ -10,7 +10,7 @@ use crate::service::service_instance_fixture_test_support::{
     Machine,
     machine,
 };
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 
 /// An instance name the controls ask about.
 const INSTANCE: &str = "0000000000000000000000000000000a";

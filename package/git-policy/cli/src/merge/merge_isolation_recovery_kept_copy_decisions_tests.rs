@@ -30,7 +30,7 @@ use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The put-back of the files a killed take left beside their paths.
 use crate::merge::merge_isolation_take_asides::put_back_stranded_takes_awaiting;
 use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::PathBuf;
 
 /// What:

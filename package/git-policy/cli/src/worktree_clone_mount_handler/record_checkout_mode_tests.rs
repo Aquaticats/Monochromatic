@@ -242,7 +242,7 @@ impl Fixture {
     /// A fixture of this control's own,
     /// with a configuration naming the checkout and the container.
     fn new(name: &str) -> Fixture {
-        let folder: PathBuf = crate::testing::disposable_test_folders::fixture(
+        let folder: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
             format!("record-checkout-{name}").as_str(),
         );
         let _records: std::io::Result<()> = std::fs::create_dir_all(folder.join("records"));

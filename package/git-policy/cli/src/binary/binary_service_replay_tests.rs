@@ -41,7 +41,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_fault::QUEUED_DIRECTORY_VARIABLE;
@@ -646,8 +646,8 @@ fn a_commit_of_a_name_that_is_not_utf8_is_prepared_again_and_lands_behind_anothe
         wait_within(slow_commit, PATIENCE).expect("the slow commit ends");
     let ended: std::process::Output = std::process::Output {
         status,
-        stdout: crate::child_test_process::what_the_pipe_holds(out),
-        stderr: crate::child_test_process::what_the_pipe_holds(err),
+        stdout: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(out),
+        stderr: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(err),
     };
     let stderr: String = String::from_utf8_lossy(&ended.stderr).into_owned();
     assert_eq!(ended.status.code(), Some(0), "{stderr}");

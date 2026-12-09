@@ -49,7 +49,7 @@ const REACH_DEADLINE: std::time::Duration = std::time::Duration::from_secs(5);
 /// const said = reachedWithin(REACH_DEADLINE, reached); // undefined when nothing said
 /// ```
 fn reached(reached: tokio::sync::oneshot::Receiver<()>) -> Option<()> {
-    return crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at(
         REACH_DEADLINE,
         move || {
             return reached.blocking_recv().ok();
