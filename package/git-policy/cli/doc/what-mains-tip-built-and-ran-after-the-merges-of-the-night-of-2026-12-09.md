@@ -41,8 +41,9 @@ Every log names its own commit in its first line,
 and its exit status in its last,
 so a reader ties each run to the tree it measured.
 The check,
-the clippy and the format check were made on the merge `e141490b0e` itself,
-which stands on `main` at `2ec045c32c`.
+the clippy and the format check were made on each arm's own commit,
+and the last of them on the merge `97b302663e` itself,
+which stands on `main` at `31b54585c8`.
 
 ## What was run, once each, and what each run said
 
