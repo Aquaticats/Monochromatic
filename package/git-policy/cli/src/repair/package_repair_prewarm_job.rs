@@ -265,6 +265,8 @@ pub(crate) async fn prewarm_awaiting_with(
         // The service's own copy of the worktree's lock is written by the program's own exclusive write, which keeps the
         //  owner's fallback for a disk that has neither a rename that refuses to replace nor hard links.
         write: crate::foundation::private_storage::write_exclusive_synced,
+        // The program's own encoder names each entry's copies directory, so the library builds no hexadecimal text of a path.
+        encode: crate::foundation::path_bytes_in_records::hex_of_path,
     };
     let mut published: usize = 0;
     let mut kept: usize = 0;

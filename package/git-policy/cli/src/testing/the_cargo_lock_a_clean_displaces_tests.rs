@@ -119,22 +119,71 @@ fn paths_written_here() -> Vec<PathBuf> {
 }
 
 /// What:
+///  The directory one lock's copies stand in,
+///  built from the Git directory and the program's own encoding of the lock's path.
+/// Why:
+///  The release's caller builds this directory and hands it to the restore,
+///  so a control that reads what the restore kept has to build the same one,
+///  with the encoder the program itself hands the repair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const copiesForLock = (gitDir, lock) => copiesDirectory(gitDir, hexOfPath(lock));
+/// ```
+fn copies_for_lock(
+    git_dir: &Path,
+    lock: &Path,
+) -> PathBuf {
+    return copies_directory(
+        git_dir,
+        crate::foundation::path_bytes_in_records::hex_of_path(lock).as_str(),
+    );
+}
+
+/// What:
+///  The copies directory of the lock at `root`,
+///  or nothing when the control names no Git directory to keep bytes under.
+/// Why:
+///  A restore that is told no directory leaves the lock it found alone,
+///  so a control that proves that answer hands none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const copiesUnder = (root, gitDir) => gitDir === undefined ? undefined : copiesForLock(gitDir, join(root, LOCK_FILE));
+/// ```
+fn copies_under(
+    root: &Path,
+    git_dir: Option<&Path>,
+) -> Option<PathBuf> {
+    return git_dir.map(|directory| {
+        return copies_for_lock(directory, root.join(LOCK_FILE).as_path());
+    });
+}
+
+/// What:
 ///  `restore_lock` with this control's own write handed in,
-///  as the program hands its own in a release.
+///  as the program hands its own in a release,
+///  and with the copies directory built from the Git directory the control names.
 /// Why:
 ///   Every control but the two about the write itself reads the restore's answer,
 ///  and one name for the writer keeps them read as the release's call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const restoreWithTheControlsWrite = (root, before, keptIn) => restoreLock(root, before, keptIn, writeExclusivelyInAControl);
+/// const restoreWithTheControlsWrite = (root, before, gitDir) => restoreLock(root, before, copiesUnder(root, gitDir), writeExclusivelyInAControl);
 /// ```
 fn restore_with_the_controls_write(
     root: &Path,
     before: Option<&[u8]>,
-    kept_in: Option<&Path>,
+    git_dir: Option<&Path>,
 ) -> Option<String> {
-    return restore_lock(root, before, kept_in, write_exclusively_in_a_control);
+    let copies: Option<PathBuf> = copies_under(root, git_dir);
+    return restore_lock(
+        root,
+        before,
+        copies.as_deref(),
+        write_exclusively_in_a_control,
+    );
 }
 
 /// What:
@@ -156,19 +205,19 @@ fn git_directory(root: &Path) -> PathBuf {
 ///  The copy of a displaced lock,
 ///  which is the only one a single displacement makes.
 /// Why:
-///   The directory is the one the product names the lock's path by,
+///   The directory is the one this control names by the lock's own path,
 /// and one displacement puts one file in it,
 ///  so a control that reads the directory's only entry reads the copy the product made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const copies = readdirSync(copiesDirectory(gitDir, lock)); assert.equal(copies.length, 1); return join(directory, copies[0]);
+/// const copies = readdirSync(copiesForLock(gitDir, lock)); assert.equal(copies.length, 1); return join(directory, copies[0]);
 /// ```
 fn the_kept_copy(
     git_dir: &Path,
     lock: &Path,
 ) -> PathBuf {
-    let directory: PathBuf = copies_directory(git_dir, lock);
+    let directory: PathBuf = copies_for_lock(git_dir, lock);
     let mut entries: Vec<PathBuf> = std::fs::read_dir(directory.as_path())
         .expect("the copies directory")
         .flatten()
@@ -299,14 +348,27 @@ fn a_lock_the_clean_removed_is_put_back_as_checked_out() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const names = readdirSync(copiesDirectory(gitDir, lock));
+/// const names = readdirSync(copiesForLock(gitDir, lock));
 /// ```
 fn names_beside_the_lock(
     git_dir: &Path,
     lock: &Path,
 ) -> Vec<PathBuf> {
-    let copies: PathBuf = copies_directory(git_dir, lock);
-    let Ok(entries) = std::fs::read_dir(copies.as_path()) else {
+    return names_in(copies_for_lock(git_dir, lock).as_path());
+}
+
+/// The names one directory holds,
+/// or nothing when it holds none or stands nowhere.
+/// Why:
+///  A control reads the entries of a directory it named itself,
+///  which is the one a caller of the restore hands in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesIn = (directory) => existsSync(directory) ? readdirSync(directory).map((name) => join(directory, name)) : [];
+/// ```
+fn names_in(directory: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(directory) else {
         return Vec::new();
     };
     return entries
@@ -464,7 +526,7 @@ fn both_copies_are_written_by_the_write_the_repair_was_handed() {
     let said: Option<String> = restore_lock(
         root.as_path(),
         before.as_deref(),
-        Some(git_dir.as_path()),
+        Some(copies_for_lock(git_dir.as_path(), lock.as_path()).as_path()),
         write_exclusively_in_a_control,
     );
     let written: Vec<PathBuf> = paths_written_here();
@@ -514,7 +576,7 @@ fn a_lock_whose_publish_the_filesystem_refuses_is_left_as_it_was_found() {
     let said: Option<String> = restore_lock(
         root.as_path(),
         before.as_deref(),
-        Some(git_dir.as_path()),
+        Some(copies_for_lock(git_dir.as_path(), lock.as_path()).as_path()),
         refuse_the_write,
     );
     assert!(
@@ -559,7 +621,7 @@ fn a_second_displacement_of_one_lock_keeps_its_own_copy() {
     std::fs::write(lock.as_path(), b"# a third lock\n").expect("another newer lock");
     let _second: Option<String> =
         restore_with_the_controls_write(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
-    let directory: PathBuf = copies_directory(git_dir.as_path(), lock.as_path());
+    let directory: PathBuf = copies_for_lock(git_dir.as_path(), lock.as_path());
     let mut written: Vec<Vec<u8>> = std::fs::read_dir(directory.as_path())
         .expect("the copies directory")
         .flatten()
@@ -635,7 +697,7 @@ fn the_copy_holding(
     lock: &Path,
     bytes: &[u8],
 ) -> PathBuf {
-    let directory: PathBuf = copies_directory(git_dir, lock);
+    let directory: PathBuf = copies_for_lock(git_dir, lock);
     for entry in std::fs::read_dir(directory.as_path())
         .expect("the copies directory")
         .flatten()
@@ -683,7 +745,7 @@ fn a_lock_written_after_the_reading_stays_as_the_person_wrote_it() {
     let said: Option<String> = restore_only_the_cleans_own(
         root.as_path(),
         before.as_deref(),
-        Some(git_dir.as_path()),
+        Some(copies_for_lock(git_dir.as_path(), lock.as_path()).as_path()),
         THE_CLEANS_OWN,
         write_exclusively_in_a_control,
     );
@@ -809,15 +871,14 @@ fn a_kept_copy_makes_its_folder_private_and_leaves_a_folder_it_did_not_make_alon
     )
     .expect("a mode of the control's own on the Git directory");
     let parent_mode: u32 = mode_of(git_dir.as_path());
+    let copies: PathBuf = copies_for_lock(git_dir.as_path(), lock.as_path());
     std::fs::write(lock.as_path(), CHECKED_OUT).expect("the checked-out lock");
     let kept: PathBuf = keep_the_bytes(
-        git_dir.as_path(),
-        lock.as_path(),
+        copies.as_path(),
         ANOTHER_COMMAND,
         write_exclusively_in_a_control,
     )
     .expect("the bytes that stood there are kept");
-    let copies: PathBuf = copies_directory(git_dir.as_path(), lock.as_path());
     assert_eq!(
         mode_of(copies.as_path()),
         THE_WRAPPERS_PRIVATE_FOLDER_MODE,
@@ -861,7 +922,7 @@ fn a_copy_whose_folder_cannot_be_flushed_is_refused_after_its_bytes_are_written(
     let root: PathBuf = fixture("cargo-lock-the-folder-flush-refused");
     let lock: PathBuf = root.join(LOCK_FILE);
     let git_dir: PathBuf = git_directory(root.as_path());
-    let copies: PathBuf = copies_directory(git_dir.as_path(), lock.as_path());
+    let copies: PathBuf = copies_for_lock(git_dir.as_path(), lock.as_path());
     std::fs::create_dir_all(copies.as_path()).expect("the folder a copy of this lock goes in");
     // No read permission for the account is a folder that no handle can be got on, and one a file can still go into.
     std::fs::set_permissions(
@@ -871,8 +932,7 @@ fn a_copy_whose_folder_cannot_be_flushed_is_refused_after_its_bytes_are_written(
     .expect("a folder no read permission stands on");
     std::fs::write(lock.as_path(), CHECKED_OUT).expect("the checked-out lock");
     let said: Result<PathBuf, String> = keep_the_bytes(
-        git_dir.as_path(),
-        lock.as_path(),
+        copies.as_path(),
         ANOTHER_COMMAND,
         write_exclusively_in_a_control,
     );
@@ -897,5 +957,108 @@ fn a_copy_whose_folder_cannot_be_flushed_is_refused_after_its_bytes_are_written(
         std::fs::Permissions::from_mode(THE_WRAPPERS_PRIVATE_FOLDER_MODE),
     )
     .expect("the mode the control can remove the fixture through");
+    remove(root.as_path());
+}
+
+/// What:
+///  The lock repair's names file names the program's hexadecimal path helper nowhere:
+///  not in a `use`,
+///  not in a call,
+///  and not in a line of its documentation.
+/// Why:
+///  The plan's rule takes what a library needs from the program as a value its caller hands it,
+/// and the plan's own decision for this helper says the library takes the encoded name its caller builds
+/// (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  "Round 5's rest:
+///  five questions of the round that wrote its briefs,
+///  decided,
+///  and the rows measured"),
+///  so a line naming it again would keep the library from standing alone.
+/// The file is read rather than run because the claim is about where the name stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const naming = read('package_repair_cargo_lock_names.rs').split('\n').filter((line) => line.includes('path_bytes_in_records'));
+/// expect(naming).toEqual([]);
+/// ```
+#[test]
+fn no_library_file_names_the_hexadecimal_path_helper() {
+    let source: &str = include_str!("../repair/package_repair_cargo_lock_names.rs");
+    let mut naming: Vec<String> = Vec::new();
+    for (index, line) in source.lines().enumerate() {
+        if line.contains("path_bytes_in_records") {
+            naming.push(format!("line {}: {line}", index + 1));
+        }
+    }
+    assert!(
+        naming.is_empty(),
+        "the lock repair's names file names the program's hexadecimal path helper: {}",
+        naming.join("; ")
+    );
+}
+
+/// What:
+///  A restore keeps the bytes of one lock,
+///  and stages the checked-out ones,
+///  in the directory its caller built,
+///  and the line it answers names that copy.
+/// Why:
+///  The plan's rule is that a library takes what it needs from the program as a value its caller hands it,
+///  and this repair builds no encoded name of a path itself,
+///  so the directory one lock's copies stand in is the caller's to name.
+///  A control that hands a directory the library would never choose proves the name travels in:
+///  a run whose directory stood under `DISPLACED_DIRECTORY` named by the lock's path would put the copy somewhere else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = join(root, 'the-copies-directory-this-control-built');
+/// const said = restoreLock(root, before, chosen, writeExclusivelyInAControl);
+/// expect(readFileSync(join(chosen, LOCK_FILE))).toEqual(ANOTHER_COMMAND);
+/// expect(written.every((path) => path.startsWith(chosen))).toBe(true);
+/// expect(said).toContain(join(chosen, LOCK_FILE));
+/// expect(namesUnder(join(gitDir, DISPLACED_DIRECTORY))).toEqual([]);
+/// ```
+#[test]
+fn the_copies_directory_is_the_one_its_caller_built() {
+    let root: PathBuf = fixture("cargo-lock-the-copies-directory-its-caller-built");
+    let lock: PathBuf = root.join(LOCK_FILE);
+    let git_dir: PathBuf = git_directory(root.as_path());
+    // A directory of this control's own, at a name the repair's own rule would never make.
+    let chosen: PathBuf = root.join("the-copies-directory-this-control-built");
+    std::fs::write(lock.as_path(), CHECKED_OUT).expect("the checked-out lock");
+    let before: Option<Vec<u8>> = read_lock(root.as_path());
+    std::fs::write(lock.as_path(), ANOTHER_COMMAND).expect("a newer lock");
+    let _empty: Vec<PathBuf> = paths_written_here();
+    let said: Option<String> = restore_lock(
+        root.as_path(),
+        before.as_deref(),
+        Some(chosen.as_path()),
+        write_exclusively_in_a_control,
+    );
+    let kept: PathBuf = chosen.join(LOCK_FILE);
+    assert_eq!(
+        std::fs::read(kept.as_path()).unwrap_or_default(),
+        ANOTHER_COMMAND,
+        "the bytes that stood in the lock are kept in the directory the caller built: {:?}",
+        names_in(chosen.as_path())
+    );
+    let written: Vec<PathBuf> = paths_written_here();
+    assert!(
+        !written.is_empty()
+            && written
+                .iter()
+                .all(|path| return path.starts_with(chosen.as_path())),
+        "every copy this restore wrote stands in the directory the caller built: {written:?}"
+    );
+    let words: String = said.expect("the person is told where the bytes are kept");
+    assert!(
+        words.contains(kept.display().to_string().as_str()),
+        "{words}: the line names the copy in the directory the caller built"
+    );
+    assert!(
+        names_in(git_dir.join(DISPLACED_DIRECTORY).as_path()).is_empty(),
+        "the repair made no directory of its own: {:?}",
+        names_in(git_dir.join(DISPLACED_DIRECTORY).as_path())
+    );
     remove(root.as_path());
 }

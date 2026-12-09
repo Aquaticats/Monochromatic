@@ -26,10 +26,17 @@ use crate::repair::package_repair_cargo_lock::read_lock;
 /// Import the restore of only the clean's own bytes over the checked-out lock.
 use crate::repair::package_repair_cargo_lock::restore_only_the_cleans_own;
 /// Import the type of the one exclusive,
-/// synced write the program handed the repair.
+/// synced write the program handed the repair,
+/// and the type of its encoder of a path into a directory's name.
 use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
-/// Import the lock file's name and the read of it.
-use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
+/// Import the lock file's name,
+/// the read of it,
+/// and the directory its copies stand in.
+use crate::repair::package_repair_cargo_lock_names::{
+    EncodedNameOfAPath,
+    LOCK_FILE,
+    copies_directory,
+};
 use crate::repair::package_repair_command::run_tool_awaiting;
 /// Import the command and the bounds of one tool.
 use crate::repair::package_repair_command_answers::{
@@ -87,7 +94,7 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Fill = { cargo: string; limits: ToolLimits; keptIn?: string; write: ExclusiveWrite };
+/// type Fill = { cargo: string; limits: ToolLimits; keptIn?: string; write: ExclusiveWrite; encode: EncodedNameOfAPath };
 /// ```
 pub(crate) struct Fill {
     /// The Cargo that cleans the staging copy.
@@ -102,6 +109,9 @@ pub(crate) struct Fill {
     /// synced write the program handed this repair,
     /// which the lock's copies are made with.
     pub(crate) write: ExclusiveWrite,
+    /// The program's own encoder,
+    /// which names the copies directory of each entry's own lock.
+    pub(crate) encode: EncodedNameOfAPath,
 }
 
 /// What the clean is told about the worktree's lock,
@@ -373,10 +383,15 @@ async fn fill_the_staging(
             let the_cleans_own: Option<Vec<u8>> = read_lock(entry.root.as_path());
             run = clean_the_copy(fill, entry, names).await;
             if let Some(written) = the_cleans_own.as_deref() {
+                // The copies directory is this entry's own lock named by the program's encoder, so the library builds no such name.
+                let lock: PathBuf = entry.root.join(LOCK_FILE);
+                let copies: Option<PathBuf> = fill.kept_in.as_deref().map(|git_directory| {
+                    return copies_directory(git_directory, (fill.encode)(lock.as_path()).as_str());
+                });
                 match restore_only_the_cleans_own(
                     entry.root.as_path(),
                     lock_before.as_deref(),
-                    fill.kept_in.as_deref(),
+                    copies.as_deref(),
                     written,
                     fill.write,
                 ) {

@@ -51,7 +51,11 @@ use crate::repair::package_repair_cargo::{
     repair_cargo,
     repair_cargo_awaiting,
 };
+/// Import the type of the one exclusive,
+/// synced write the program handed the repair,
+/// and the type of its encoder of a path into a directory's name.
 use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
+use crate::repair::package_repair_cargo_lock_names::EncodedNameOfAPath;
 /// Import the pnpm repair,
 /// both faces of it.
 use crate::repair::package_repair_pnpm::repair_pnpm;
@@ -114,7 +118,7 @@ use std::time::Instant;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OwnedRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: CommonDirectoryAskedAtMostOnce; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+/// type OwnedRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: CommonDirectoryAskedAtMostOnce; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment; exclusiveWrite: ExclusiveWrite; encodedNameOfAPath: EncodedNameOfAPath };
 /// ```
 struct OwnedRequest<'a> {
     /// The directories of the tracked manifests,
@@ -137,6 +141,8 @@ struct OwnedRequest<'a> {
     /// The one exclusive,
     /// synced write of a private file the program handed the repairs.
     exclusive_write: ExclusiveWrite,
+    /// The program's own encoder of a path into the name a directory is made from.
+    encoded_name_of_a_path: EncodedNameOfAPath,
 }
 
 impl<'a> OwnedRequest<'a> {
@@ -157,6 +163,7 @@ impl<'a> OwnedRequest<'a> {
             switch: request.switch,
             environment: Arc::new(request.environment.clone()),
             exclusive_write: request.exclusive_write,
+            encoded_name_of_a_path: request.encoded_name_of_a_path,
         };
     }
 
@@ -174,6 +181,7 @@ impl<'a> OwnedRequest<'a> {
             switch: self.switch,
             environment: self.environment.as_ref(),
             exclusive_write: self.exclusive_write,
+            encoded_name_of_a_path: self.encoded_name_of_a_path,
         };
     }
 }

@@ -165,6 +165,7 @@ fn repair_created(
             switch,
             environment: &environment,
             exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
+            encoded_name_of_a_path: crate::foundation::path_bytes_in_records::hex_of_path,
         };
         // What: the program's own part of the repair, which the commit service's hand-over and the notice of a given-up
         //       relink are asked of.
