@@ -192,24 +192,24 @@ pub(crate) fn floor_clause(
 pub struct PushStopWords<'a> {
     /// What was run,
     /// as the notice of the wait names it.
-    pub(crate) label: &'a str,
+    pub label: &'a str,
     /// The server the run named,
     /// or nothing when its destination said nothing about one.
-    pub(crate) named: Option<&'a str>,
+    pub named: Option<&'a str>,
     /// How a person allows the push longer,
     /// in the words of the program that runs it.
-    pub(crate) advice: &'a str,
+    pub advice: &'a str,
     /// The name of the variable that sets the stall window.
-    pub(crate) stall_variable: &'a str,
+    pub stall_variable: &'a str,
     /// The name of the variable that sets the least traffic a window must carry.
-    pub(crate) minimum_rate_variable: &'a str,
+    pub minimum_rate_variable: &'a str,
     /// What the line begins with,
     /// the colon and space that follow it included,
     /// which is the program's own word for itself.
     /// Why the caller gives it:
     ///  a library that names the program in its own sentences cannot be lifted beside another program,
     ///  so the program says what its lines are called and this file only builds them.
-    pub(crate) message_prefix: &'a str,
+    pub message_prefix: &'a str,
 }
 
 /// What:

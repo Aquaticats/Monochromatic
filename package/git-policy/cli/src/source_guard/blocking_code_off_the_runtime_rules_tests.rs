@@ -316,14 +316,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
         rule: "thread-start",
         why: "the review's contained thread, the one place the review's process-wide state is held",
     },
-    Allowed {
-        rule: "unretried-start",
-        why: "the macOS `lsof` scan and the Windows Restart Manager scan only; the owner's \"Ignore Win and mac until I say so.\" keeps them unconverted",
-    },
-    Allowed {
-        rule: "unretried-start",
-        why: "the macOS `ps` start and the Windows `powershell.exe` start only; the owner's \"Ignore Win and mac until I say so.\" keeps them unconverted",
-    },
     // The pauses of a synchronous face, each waiting for the step that owns its conversion.
     Allowed {
         file: "foundation/name_held_while_one_thread_publishes_it.rs",

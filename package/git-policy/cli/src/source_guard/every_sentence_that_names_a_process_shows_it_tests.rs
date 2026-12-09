@@ -170,12 +170,6 @@ const THE_SENTENCES: &[ASentence] = &[
         why: "the verdict that a live process has the judged lock, or the judged staging file, open",
     },
     ASentence {
-        function: "holder_named",
-        wrapping: "Parentheses",
-        names: 1,
-        why: "the program a step started that still holds one of its streams",
-    },
-    ASentence {
         file: "commit/scratch_step_notice_line.rs",
         function: "notice_line",
         wrapping: "Backticks",
