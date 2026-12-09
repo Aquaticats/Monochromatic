@@ -450,7 +450,7 @@ const FIRST_LIBRARY_FILES: readonly FixtureSource[] = [
 ];
 
 await describe({
-  name: '',
+  name: 'the planted controls of round 5\'s reading of path beginnings',
   concurrency: 1,
   timeout: CASE_TIMEOUT_MS,
   children: [

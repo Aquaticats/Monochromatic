@@ -21,7 +21,7 @@ use super::{
     check_removal_plan,
     recorded_outcomes,
 };
-use crate::health::doctor_zfs_route::CheckOutcome;
+use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use crate::worktree_clone_removal_proof_and_plan::fixtures::{
     guid,
     sample_plan,

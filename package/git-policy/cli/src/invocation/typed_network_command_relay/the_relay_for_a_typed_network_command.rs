@@ -62,7 +62,7 @@ use crate::invocation::forwarding::git_command;
 // ```ts
 // type ChildOutcome = { exited: number } | { signaled: number };
 // ```
-use crate::invocation::forwarding::ChildOutcome;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 // What: `SignalGuard` owns this process's relaying handlers and puts them back when it drops.
 // Why:  A signal sent to the wrapper must reach the child, or the person's Ctrl-C stops the wrapper and leaves Git.
 //
