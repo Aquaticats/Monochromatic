@@ -16,6 +16,27 @@
         { "file": "AGENTS.md" },
       ],
     },
+    // Antigravity silently truncates each rule file at 24,000 bytes on a line boundary. Keep AGENTS.md whole
+    // for every harness and emit the overflow past 24,000 bytes as always_on rules under .agents/rules/.
+    {
+      "kind": "split-lines",
+      "id": "agents-md-antigravity-overflow",
+      "source": "AGENTS.md",
+      "directory": ".agents/rules",
+      "prefix": "agents-overflow-",
+      "suffix": ".md",
+      "skipBytes": 24000,
+      "maxBytes": 24000,
+      "header": {
+        "concat": [
+          "---\ntrigger: always_on\ndescription: \"AGENTS.md continuation past Antigravity's 24,000-byte per-file rule cap (part ",
+          { "var": "part" },
+          " of ",
+          { "var": "total" },
+          ").\"\n---\n\nGenerated from `AGENTS.md` by file-enforcer.\n\n",
+        ],
+      },
+    },
     // GitHub detects the project license from a root file; it is the canonical REUSE text.
     {
       "kind": "concat",
@@ -72,7 +93,10 @@
       "kind": "toml-keys",
       "id": "cargo-dylint",
       "manifests": ["package/*/*/Cargo.toml", "package/*/*/*/Cargo.toml"],
-      "onlyDirs": ["package/file-enforcer/cli", "package/forbidden-strings/cli", "package/forbidden-strings/core", "package/git-policy/cli", "package/ide/app", "package/linter/monochromatic-lint", "package/music-player/android-app/rust", "package/music-player/desktop-app", "package/nested-wayland-session/cli"],
+      // `package/parallel-work-within-a-budget/core-rust` is here because round 11 lifted three files of the wrapper's
+      // crate that carry `#[cfg_attr(dylint_lib = "monochromatic_lint_closure", ...)]` suppressions, and a manifest that
+      // does not declare the name makes every one of them an `unexpected_cfgs` warning.
+      "onlyDirs": ["package/file-enforcer/cli", "package/forbidden-strings/cli", "package/forbidden-strings/core", "package/git-policy/cli", "package/ide/app", "package/linter/monochromatic-lint", "package/music-player/android-app/rust", "package/music-player/desktop-app", "package/nested-wayland-session/cli", "package/parallel-work-within-a-budget/core-rust"],
       "edits": [
         {
           "guard": ["lints", "rust", "unexpected_cfgs"],

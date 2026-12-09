@@ -9,7 +9,7 @@
 //! and a process that never asked for a runtime must not be reported as one that built a bad one.
 
 use super::*;
-use crate::foundation::lazy_runtime::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::{
     LateRuntimeForTheControl,
     RefusalForTheControl,
     a_control_refuses_every_task,
@@ -20,7 +20,7 @@ use crate::foundation::lazy_runtime::{
     run_on_runtime,
     tasks_can_run,
 };
-use crate::foundation::what_a_built_runtime_is::BuiltFlavor;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::BuiltFlavor;
 
 /// What:
 ///  A runtime this process built as the multi-thread one says nothing about its build.
@@ -58,7 +58,7 @@ fn a_multi_thread_runtime_says_nothing_about_its_build() {
 ///  (`fault_trace::a_service_killed_at_each_ftruncate_leaves_a_recoverable_repository`).
 ///  The stand-in that makes `built_flavor` answer a late build belongs to this whole process,
 /// so this control's body runs in a child of its own
-///  (`crate::testing::process_wide_state_child_test_support`),
+///  (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),
 /// where no other control reads the flavour it stands in for
 /// (issue 6511).
 ///
@@ -68,7 +68,7 @@ fn a_multi_thread_runtime_says_nothing_about_its_build() {
 /// ```
 #[test]
 fn a_stand_in_runtime_is_named_with_its_cause_and_the_wait() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_stand_in_runtime_is_named_with_its_cause_and_the_wait",
         || {
@@ -105,7 +105,7 @@ fn a_stand_in_runtime_is_named_with_its_cause_and_the_wait() {
 /// so it names the limit that may have refused the threads and the two that may have made them slow.
 ///  The stand-in that makes `built_flavor` answer a late build belongs to this whole process,
 /// so this control's body runs in a child of its own
-///  (`crate::testing::process_wide_state_child_test_support`),
+///  (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),
 /// where no other control reads the flavour it stands in for
 /// (issue 6511).
 ///
@@ -115,7 +115,7 @@ fn a_stand_in_runtime_is_named_with_its_cause_and_the_wait() {
 /// ```
 #[test]
 fn the_words_of_a_task_with_no_worker_name_it_the_wait_and_what_to_check() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_words_of_a_task_with_no_worker_name_it_the_wait_and_what_to_check",
         || {
@@ -192,7 +192,7 @@ fn the_line_of_a_wait_for_the_build_names_the_task_the_deadline_and_the_wait() {
 /// the wait that has nothing coming must end at its own bound rather than wait on a build that will never be there.
 ///  The stand-in that refuses every task belongs to this whole process,
 /// so this control's body runs in a child of its own
-///  (`crate::testing::process_wide_state_child_test_support`),
+///  (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),
 /// where no other control's task is refused with it
 /// (issue 6511).
 ///
@@ -202,7 +202,7 @@ fn the_line_of_a_wait_for_the_build_names_the_task_the_deadline_and_the_wait() {
 /// ```
 #[test]
 fn a_process_that_never_built_a_runtime_says_so_and_a_wait_with_nothing_coming_ends() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_process_that_never_built_a_runtime_says_so_and_a_wait_with_nothing_coming_ends",
         || {

@@ -350,13 +350,13 @@ fn concurrent_publications_of_different_payloads_are_always_whole() {
     // ```ts
     // const writersStart = new Rendezvous(4);
     // ```
-    let writers_start: std::sync::Arc<crate::testing::parallel_test_support::Rendezvous> =
-        std::sync::Arc::new(crate::testing::parallel_test_support::Rendezvous::new(4));
+    let writers_start: std::sync::Arc<monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::Rendezvous> =
+        std::sync::Arc::new(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::Rendezvous::new(4));
     let finished: std::sync::Arc<std::sync::atomic::AtomicUsize> =
         std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     // The writers start only after the reader has read once, so the reads overlap the publications.
-    let reader_started: std::sync::Arc<crate::testing::parallel_test_support::Rendezvous> =
-        std::sync::Arc::new(crate::testing::parallel_test_support::Rendezvous::new(2));
+    let reader_started: std::sync::Arc<monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::Rendezvous> =
+        std::sync::Arc::new(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::Rendezvous::new(2));
     let reader = {
         let (target, done, started) = (
             built.clone(),

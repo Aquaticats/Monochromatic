@@ -24,7 +24,7 @@
 //! const receipt = waitForAnswer(folder, request, PROVISIONAL_MOUNT_REQUEST_DEADLINE);
 //! ```
 
-use crate::foundation::blocking_job::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::{
     BlockingJobError,
     run_blocking_job,
 };

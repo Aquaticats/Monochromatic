@@ -2,7 +2,7 @@
 //! with handlers that record what they are asked.
 
 use super::*;
-use crate::foundation::parallel_budget::TheHostOfABatch;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
 use crate::landing::service_claim_renewal::{
     RENEWALS_PER_LEASE,
     renewal_interval,
@@ -2626,13 +2626,13 @@ fn notices_of(git_dir: &Path) -> usize {
 /// ```
 #[test]
 fn the_record_of_a_terminal_failure_is_written_before_the_plans_file_goes() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_record_of_a_terminal_failure_is_written_before_the_plans_file_goes",
         || {
-            crate::testing::parallel_test_support::room_for(
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::room_for(
                 "the record of a terminal failure goes before the plan's file",
-                crate::testing::parallel_test_support::ONE_PLACE,
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::ONE_PLACE,
             );
             let repo: Repo = repo("work-terminal-record-before-the-plan-goes");
             let plans: PathBuf = repo
@@ -2741,14 +2741,14 @@ fn the_record_of_a_terminal_failure_is_written_before_the_plans_file_goes() {
 /// ```
 #[test]
 fn keeping_a_plan_writes_it_as_a_job_of_the_blocking_pool() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "keeping_a_plan_writes_it_as_a_job_of_the_blocking_pool",
         || {
             let (given_back, finished): (
                 std::sync::Arc<std::sync::atomic::AtomicBool>,
                 std::sync::mpsc::Receiver<bool>,
-            ) = crate::testing::parallel_test_support::hold_the_only_place();
+            ) = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::hold_the_only_place();
             let repo: Repo = repo("work-plan-kept-in-a-job");
             let plans: PathBuf = repo
                 .root
@@ -2761,7 +2761,7 @@ fn keeping_a_plan_writes_it_as_a_job_of_the_blocking_pool() {
             };
             let kept: bool = await_it(replanning.keep_the_plan(repo.common.as_path(), &due, 1));
             let asked: bool = finished
-                .recv_timeout(crate::testing::parallel_test_support::PATIENCE)
+                .recv_timeout(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE)
                 .expect("the job that holds the process's only place never returned");
             assert!(
                 asked,
@@ -2808,14 +2808,14 @@ fn keeping_a_plan_writes_it_as_a_job_of_the_blocking_pool() {
 /// ```
 #[test]
 fn forgetting_a_branch_takes_its_plan_file_as_a_job_of_the_blocking_pool() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "forgetting_a_branch_takes_its_plan_file_as_a_job_of_the_blocking_pool",
         || {
             let (given_back, finished): (
                 std::sync::Arc<std::sync::atomic::AtomicBool>,
                 std::sync::mpsc::Receiver<bool>,
-            ) = crate::testing::parallel_test_support::hold_the_only_place();
+            ) = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::hold_the_only_place();
             let repo: Repo = repo("work-plan-removed-in-a-job");
             let plans: PathBuf = repo
                 .root
@@ -2837,7 +2837,7 @@ fn forgetting_a_branch_takes_its_plan_file_as_a_job_of_the_blocking_pool() {
             };
             await_it(replanning.forget(repo.common.as_path(), BRANCH));
             let asked: bool = finished
-                .recv_timeout(crate::testing::parallel_test_support::PATIENCE)
+                .recv_timeout(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE)
                 .expect("the job that holds the process's only place never returned");
             assert!(
                 asked,
@@ -3259,7 +3259,7 @@ fn a_round_that_has_spent_its_housekeeping_leaves_the_rest_for_a_later_round() {
     //  reaches.
     let mut looked_again: Option<Duration> = None;
     let said: Vec<String> = journal_of(|| {
-        looked_again = crate::foundation::lazy_runtime::run_on_runtime(
+        looked_again = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             crate::landing::service_work_drain_pending_claims::drain_pending_awaiting(
                 repo.common.as_path(),
                 &recorder,
@@ -3336,7 +3336,7 @@ fn a_round_with_its_housekeeping_share_unspent_runs_what_it_finds() {
         changes: Vec::new(),
         plans: None,
     };
-    let looked_again: Option<Duration> = crate::foundation::lazy_runtime::run_on_runtime(
+    let looked_again: Option<Duration> = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         crate::landing::service_work_drain_pending_claims::drain_pending_awaiting(
             repo.common.as_path(),
             &recorder,
@@ -4121,7 +4121,7 @@ fn drain_with(
     };
     let common: PathBuf = repo.common.clone();
     let look_again: Option<Duration> =
-        crate::foundation::lazy_runtime::run_on_runtime(async move {
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
             return crate::landing::service_work_drain_pending_claims::drain_pending_awaiting(
                 common.as_path(),
                 handler,
@@ -4353,16 +4353,16 @@ fn a_push_handler_that_stops_unexpectedly_ends_its_own_record_and_not_the_round(
 /// (`housekeeping_of_one_round.rs`).
 #[test]
 fn a_round_whose_claim_step_got_no_place_asks_to_be_looked_at_again() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_round_whose_claim_step_got_no_place_asks_to_be_looked_at_again",
         || {
-            use crate::testing::parallel_test_support::ONE_PLACE;
-            crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
+            use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::ONE_PLACE;
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
                 ONE_PLACE,
             );
             assert_eq!(
-                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 ONE_PLACE,
                 "this control is the only holder of the process's one place"
             );
@@ -4374,9 +4374,9 @@ fn a_round_whose_claim_step_got_no_place_asks_to_be_looked_at_again() {
             enqueue_all(&repo, &[item(&repo, WorkKind::Push, OID, BRANCH)]);
             // A job of the process's bound holds the only place while the round asks for it.
             let (holding, held) = std::sync::mpsc::channel::<()>();
-            let place = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+            let place = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
                 let _held =
-                    crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                         move || {
                             let _told = holding.send(());
                             std::thread::sleep(ONE_ITEM_TAKES.mul_f32(4.0));

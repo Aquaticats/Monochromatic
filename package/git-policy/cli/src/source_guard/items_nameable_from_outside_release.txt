@@ -254,8 +254,6 @@ worktree_clone_add_route::add_zfs trait TheDeviceOpened
 health::doctor_filesystem type HostKindRead
 #   78dd6c4e11 fix(git-policy-cli): each batch of the service's work reads the room it has when it starts
 #   publishes where the host one batch is sized by comes from, which the service's drain faces name in their signatures
-foundation::parallel_budget enum TheHostOfABatch
-foundation::parallel_budget fn TheHostOfABatch::now
 #   c95613e116 fix(git-policy-cli): a notice's record outlives the line that could not be written
 #   publishes the answer a caller reads when its line was handed to the writing thread
 foundation::lines_written_by_a_thread enum HandedOver
@@ -2267,22 +2265,6 @@ foundation::a_record_or_folder_the_account_alone_may_read_and_write fn remove_tr
 foundation::a_record_read_with_the_reason_it_was_refused enum ReadRefusal
 foundation::a_record_read_with_the_reason_it_was_refused fn open_regular_file
 foundation::a_record_read_with_the_reason_it_was_refused fn read_regular_file
-foundation::blocking_job enum BlockingJobError
-foundation::blocking_job fn run_blocking_job
-foundation::blocking_jobs_within_the_budget enum TheAnswerOfAJobAwaited
-foundation::blocking_jobs_within_the_budget fn budgeted_blocking_jobs
-foundation::blocking_jobs_within_the_budget fn hold_blocking_jobs_to
-foundation::blocking_jobs_within_the_budget fn places_a_round_may_take
-foundation::blocking_jobs_within_the_budget fn run_a_job_awaited_no_longer_than
-foundation::blocking_jobs_within_the_budget fn run_a_job_once_awaited_no_longer_than
-foundation::blocking_jobs_within_the_budget fn run_a_job_or_in_turn
-foundation::blocking_jobs_within_the_budget fn run_a_slow_job_or_in_turn
-foundation::blocking_jobs_within_the_budget fn run_a_slow_job_within_the_budget
-foundation::blocking_jobs_within_the_budget fn run_blocking_job_within_the_budget
-foundation::call_catching_panics fn call_catching_panics
-foundation::call_catching_panics_awaiting fn call_catching_panics_awaiting
-foundation::call_catching_panics_awaiting fn panic_words
-foundation::call_catching_panics_awaiting struct CatchingPanics
 foundation::common_directory_of_a_git_directory fn bytes_named
 foundation::common_directory_of_a_git_directory fn common_directory_named_by
 foundation::common_directory_of_a_git_directory fn common_directory_of
@@ -2372,17 +2354,7 @@ foundation::kept_names_in_the_git_directories fn path_for_reading
 foundation::kept_names_in_the_git_directories fn relative_paths_for_reading
 foundation::kept_names_in_the_git_directories fn settle_kept_names
 foundation::kept_names_in_the_git_directories fn settle_kept_names_within
-foundation::lazy_runtime fn await_a_worker_within
-foundation::lazy_runtime fn built_flavor
-foundation::lazy_runtime fn cap_workers
-foundation::lazy_runtime fn flavor_words
-foundation::lazy_runtime fn run_on_runtime
-foundation::lazy_runtime fn runtime_build
-foundation::lazy_runtime fn spawn_on_runtime
-foundation::lazy_runtime fn spawn_on_runtime_within
-foundation::lazy_runtime fn tasks_can_run
 foundation::lexical_path fn normalized_path
-foundation::line_sink trait LineSink
 foundation::log_generations_kept_to_a_bound const LOG_HISTORY_BYTES
 foundation::log_generations_kept_to_a_bound const UNPINNED_LOG
 foundation::log_generations_kept_to_a_bound field LogRetention::budget
@@ -2405,48 +2377,6 @@ foundation::notice_stream_that_does_not_hold_its_writer fn NoticeStreamThatDoesN
 foundation::notice_stream_that_does_not_hold_its_writer fn NoticeStreamThatDoesNotHoldItsWriter::finish
 foundation::notice_stream_that_does_not_hold_its_writer fn NoticeStreamThatDoesNotHoldItsWriter::start
 foundation::notice_stream_that_does_not_hold_its_writer struct NoticeStreamThatDoesNotHoldItsWriter
-foundation::parallel_budget const PARALLEL_BREAK_EVEN_ENTRIES
-foundation::parallel_budget const SLICE_MEMORY
-foundation::parallel_budget field BudgetRequest::cap
-foundation::parallel_budget field BudgetRequest::ceiling
-foundation::parallel_budget field BudgetRequest::host
-foundation::parallel_budget field BudgetRequest::items
-foundation::parallel_budget field BudgetRequest::per_item_memory
-foundation::parallel_budget field HostResources::memory_available
-foundation::parallel_budget field HostResources::parallelism
-foundation::parallel_budget fn HostResources::read
-foundation::parallel_budget fn cpu_margin
-foundation::parallel_budget fn sliced_workers
-foundation::parallel_budget fn worker_budget
-foundation::parallel_budget struct BudgetRequest
-foundation::parallel_budget struct HostResources
-foundation::parallel_runner enum Event
-foundation::parallel_runner field OrderedRun::items
-foundation::parallel_runner field OrderedRun::lanes
-foundation::parallel_runner field OrderedRun::on_event
-foundation::parallel_runner field OrderedRun::work
-foundation::parallel_runner field OrderedRun::workers
-foundation::parallel_runner fn run_ordered
-foundation::parallel_runner struct OrderedRun
-foundation::parallel_runner trait OrderedEvents
-foundation::parallel_runner trait OrderedWork
-foundation::parallel_runner_on_the_runtime field OrderedRunOfOwned::items
-foundation::parallel_runner_on_the_runtime field OrderedRunOfOwned::lanes
-foundation::parallel_runner_on_the_runtime field OrderedRunOfOwned::on_event
-foundation::parallel_runner_on_the_runtime field OrderedRunOfOwned::work
-foundation::parallel_runner_on_the_runtime field OrderedRunOfOwned::workers
-foundation::parallel_runner_on_the_runtime fn run_ordered_and_wait_here
-foundation::parallel_runner_on_the_runtime fn run_ordered_on_the_runtime
-foundation::parallel_runner_on_the_runtime struct LinesToTheConsumer
-foundation::parallel_runner_on_the_runtime struct OrderedRunOfOwned
-foundation::parallel_runner_on_the_runtime_awaiting field OrderedRunOfAwaitingOwned::items
-foundation::parallel_runner_on_the_runtime_awaiting field OrderedRunOfAwaitingOwned::lanes
-foundation::parallel_runner_on_the_runtime_awaiting field OrderedRunOfAwaitingOwned::on_event
-foundation::parallel_runner_on_the_runtime_awaiting field OrderedRunOfAwaitingOwned::work
-foundation::parallel_runner_on_the_runtime_awaiting field OrderedRunOfAwaitingOwned::workers
-foundation::parallel_runner_on_the_runtime_awaiting fn run_ordered_awaiting_on_the_runtime
-foundation::parallel_runner_on_the_runtime_awaiting struct OrderedRunOfAwaitingOwned
-foundation::parallel_runner_on_the_runtime_awaiting trait OrderedAwaitingWork
 foundation::path_bytes_in_records const GITDIR_HEX_PREFIX
 foundation::path_bytes_in_records const HEX_SUFFIX
 foundation::path_bytes_in_records fn bytes_of_hex
@@ -2506,32 +2436,6 @@ foundation::ref_name struct RefName
 foundation::rename_that_never_replaces enum TheAnswerOfARename
 foundation::rename_that_never_replaces fn rename_noreplace_on_the_blocking_pool
 foundation::rename_that_never_replaces fn rename_unsupported
-foundation::runtime_limits field RuntimeLimits::address_space_left
-foundation::runtime_limits field RuntimeLimits::threads_left
-foundation::runtime_limits fn RuntimeLimits::read
-foundation::runtime_limits fn control_group_path
-foundation::runtime_limits fn group_threads_left
-foundation::runtime_limits fn group_threads_left_from
-foundation::runtime_limits fn least_of
-foundation::runtime_limits fn left_under
-foundation::runtime_limits fn mapped_bytes_from
-foundation::runtime_limits fn system_threads_from
-foundation::runtime_limits struct RuntimeLimits
-foundation::runtime_plan const ADDRESS_SPACE_RESERVE_BYTES
-foundation::runtime_plan const THREAD_STACK_BYTES
-foundation::runtime_plan const THREAD_VIRTUAL_BYTES
-foundation::runtime_plan enum RuntimePlan
-foundation::runtime_plan fn budgeted_workers
-foundation::runtime_plan fn capped_at
-foundation::runtime_plan fn plan_runtime
-foundation::runtime_probe fn is_requested
-foundation::runtime_probe fn run
-foundation::scoped_start enum Started
-foundation::scoped_start fn Started::join
-foundation::scoped_start fn Started::ran_inline
-foundation::scoped_start fn refused_thread_sentence
-foundation::scoped_start fn spawn_named
-foundation::scoped_start fn start_or_run_with
 foundation::scratch_entry_removal const SCRATCH_REMOVAL_CEILING
 foundation::scratch_entry_removal enum Removal
 foundation::scratch_entry_removal fn Removal::finished
@@ -2548,19 +2452,6 @@ foundation::scratch_location fn sweep_repository_scratch
 foundation::scratch_location fn user_scratch_path
 foundation::scratch_location_renewal const SCRATCH_REFRESH_EVERY
 foundation::scratch_location_renewal fn renew
-foundation::side_by_side_on_the_current_task enum AnAnswer
-foundation::side_by_side_on_the_current_task fn AnswersAsTheyCome::starting
-foundation::side_by_side_on_the_current_task fn AnswersAsTheyCome::the_next_answer
-foundation::side_by_side_on_the_current_task fn AnswersAsTheyCome::the_rest
-foundation::side_by_side_on_the_current_task fn run_all_side_by_side_on_the_current_task
-foundation::side_by_side_on_the_current_task struct AnswersAsTheyCome
-foundation::side_by_side_on_the_runtime fn run_all_side_by_side_on_the_runtime
-foundation::side_by_side_on_the_runtime fn run_beside_the_caller_on_the_runtime
-foundation::side_by_side_on_the_runtime type AJob
-foundation::side_by_side_threads fn in_thread_scope
-foundation::side_by_side_threads fn run_all_side_by_side
-foundation::side_by_side_threads fn run_beside_caller
-foundation::side_by_side_threads trait ScopeBody
 foundation::standard_error_descriptor struct StandardErrorDescriptor
 foundation::standard_error_off_the_calling_thread fn StandardErrorOffTheCallingThread::new
 foundation::standard_error_off_the_calling_thread struct StandardErrorOffTheCallingThread
@@ -2572,34 +2463,9 @@ foundation::start_directory fn StartDirectory::unknown
 foundation::test_only_switches fn text
 foundation::test_only_switches fn value
 foundation::test_only_switches fn value_in
-foundation::the_build_of_the_process_runtime const BUILD_DEADLINE
-foundation::the_build_of_the_process_runtime fn build_with_deadline
-foundation::the_claim_a_job_takes_before_running_it fn TheClaimOnAJobsWork::new
-foundation::the_claim_a_job_takes_before_running_it fn TheClaimOnAJobsWork::the_job_takes_it
-foundation::the_claim_a_job_takes_before_running_it fn TheClaimOnAJobsWork::the_reporter_takes_it
-foundation::the_claim_a_job_takes_before_running_it struct TheClaimOnAJobsWork
 foundation::the_lines_of_a_log_compared_and_appended enum LogFold
 foundation::the_lines_of_a_log_compared_and_appended fn numbered_copies
-foundation::time_spent_outside_the_phases field OutsideThePhases::removals_that_did_not_finish
-foundation::time_spent_outside_the_phases field OutsideThePhases::scratch_removal
-foundation::time_spent_outside_the_phases field OutsideThePhases::standard_error
-foundation::time_spent_outside_the_phases fn MeasuredStandardError::new
-foundation::time_spent_outside_the_phases fn MeasuredStandardError::over
-foundation::time_spent_outside_the_phases fn note_scratch_removal
-foundation::time_spent_outside_the_phases fn note_standard_error
-foundation::time_spent_outside_the_phases fn outside_the_phases
-foundation::time_spent_outside_the_phases struct MeasuredStandardError
-foundation::time_spent_outside_the_phases struct OutsideThePhases
 foundation::unix_socket_connect_within_a_deadline fn connect_within
-foundation::what_a_built_runtime_is enum BuiltFlavor
-foundation::what_a_built_runtime_is enum RuntimeError
-foundation::what_a_built_runtime_is field BuiltRuntime::flavor
-foundation::what_a_built_runtime_is field BuiltRuntime::runtime
-foundation::what_a_built_runtime_is field RuntimeBuild::flavor
-foundation::what_a_built_runtime_is field RuntimeBuild::spent
-foundation::what_a_built_runtime_is struct BuiltRuntime
-foundation::what_a_built_runtime_is struct RuntimeBuild
-foundation::what_a_failed_run_says_to_a_person enum OrderedRunError
 foundation::what_a_fold_is_given_and_what_it_answers enum KeptKind
 foundation::what_a_fold_is_given_and_what_it_answers enum Outcome
 foundation::what_a_fold_is_given_and_what_it_answers field FoldReport::held
@@ -2612,13 +2478,6 @@ foundation::what_a_fold_is_given_and_what_it_answers fn FoldSurroundings::of_thi
 foundation::what_a_fold_is_given_and_what_it_answers struct FoldReport
 foundation::what_a_fold_is_given_and_what_it_answers struct FoldSurroundings
 foundation::what_a_fold_is_given_and_what_it_answers struct KeptName
-foundation::work_awaited_within_a_ceiling enum TheAnswerOfAThreadOfWork
-foundation::work_awaited_within_a_ceiling fn work_within
-foundation::work_awaited_within_a_ceiling fn work_within_reporting
-foundation::work_awaited_within_a_ceiling fn write_within
-foundation::worst_delay_seen_on_this_host const LONGEST_DELAY_SEEN
-foundation::worst_delay_seen_on_this_host const OWNER_MARGIN
-foundation::worst_delay_seen_on_this_host const WORST_CASE_WITH_MARGIN
 foundation::wrapper_names_old_and_new const COMMAND_WORD
 foundation::wrapper_names_old_and_new const COMMIT_TIMING_LOG
 foundation::wrapper_names_old_and_new const DISCARD_AUDIT_LOG
@@ -7317,7 +7176,6 @@ service::service_protocol_encode_the_commit_line fn commit_line
 service::service_protocol_encode_the_commit_line fn commit_request_fits
 service::service_protocol_messages_and_name_checks const ALLOWED_MODES
 service::service_protocol_messages_and_name_checks const HEARTBEAT_EVERY
-service::service_protocol_messages_and_name_checks const HEARTBEAT_SILENCE
 service::service_protocol_messages_and_name_checks const MAX_CHANGES
 service::service_protocol_messages_and_name_checks const MAX_FORGOTTEN_RECORDS
 service::service_protocol_messages_and_name_checks const MAX_ID_BYTES
@@ -7593,6 +7451,7 @@ service::wait_ceilings const A_FINISHED_RECORD_IS_READ
 service::wait_ceilings const CONNECTED_PUSH_QUIET_WINDOW
 service::wait_ceilings const CONNECT_CEILING
 service::wait_ceilings const HAND_OVER_GREETING_WAIT
+service::wait_ceilings const HEARTBEAT_SILENCE
 service::wait_ceilings const LADDER_CHECKOUT_CEILING
 service::wait_ceilings const LADDER_READ_TREE_CEILING
 service::wait_ceilings const LANDING_LOCK_CEILING
@@ -9326,12 +9185,18 @@ worktree::worktree_path_failure_message fn subject_failure
 # The two types a caller of the removal's process question names stayed at this path when the answers moved
 #      into `worktree/worktree_process_inside_answers.rs` (commit 0eeb1ca42c, the split the line ceiling asked for):
 #      the re-export is what keeps every caller of the published path working.
+# What changed on 2026-12-09, in the round that makes the line name every process that keeps a worktree: one name
+#      joined the list and one left it. The walk now answers several processes rather than the first alone, so the
+#      reason a person reads is the answer's own `WorkingProcesses::why` and not `WorkingProcess::why`: the one type
+#      a caller decides by is unchanged, and the type that holds what the walk found is new. `process_working_inside`
+#      keeps its name and its reach and answers that new type.
 worktree::worktree_process_inside_answers enum WorkingFolder
 worktree::worktree_process_inside_answers field WorkingProcess::folder
 worktree::worktree_process_inside_answers field WorkingProcess::pid
-worktree::worktree_process_inside_answers fn WorkingProcess::why
+worktree::worktree_process_inside_answers fn WorkingProcesses::why
 worktree::worktree_process_inside fn process_working_inside
 worktree::worktree_process_inside_answers struct WorkingProcess
+worktree::worktree_process_inside_answers struct WorkingProcesses
 worktree::worktree_removal_around_begun const BEGUN_FOLDER
 worktree::worktree_removal_around_begun field WhichRemoval::admin
 worktree::worktree_removal_around_begun field WhichRemoval::id
@@ -11296,7 +11161,6 @@ worktree_clone_origin_cleanup::origin_cleanup_reading fn check_the_private_file
 worktree_clone_origin_cleanup::origin_cleanup_reading fn check_the_private_folder
 worktree_clone_origin_cleanup::origin_cleanup_reading fn common_directory_owner
 worktree_clone_origin_cleanup::origin_cleanup_reading fn is_a_record_name
-worktree_clone_origin_cleanup::origin_cleanup_reading fn is_a_staging_name
 worktree_clone_origin_cleanup::origin_cleanup_reading fn list_the_origin_cleanups
 worktree_clone_origin_cleanup::origin_cleanup_reading fn origin_cleanups_folder
 worktree_clone_origin_cleanup::origin_cleanup_reading fn read_the_cleanup_record
@@ -13430,11 +13294,9 @@ worktree_clone_forced_removal::holder_endings const LOCKED_NO_UNITS_TASKS_OWED
 #   42255886fd refactor(git-policy-cli): the count of expected panics lives in the library that catches them
 #   publishes whether the calling thread is inside a call whose panic its caller reports, which the program's panic
 #       hook reads to print nothing for it (`8b751c1263` published it at `invocation::panic_notice`)
-foundation::call_catching_panics fn panics_are_expected_here
 #   42255886fd refactor(git-policy-cli): the count of expected panics lives in the library that catches them
 #   publishes the guarded call itself, which the repair's Cargo repair, a library of its own, makes
 #       (`8b751c1263` published it at `invocation::panic_notice`)
-foundation::call_catching_panics fn while_panics_are_expected
 #   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
 #   publishes the name of the variable a person changes a watch's quiet window with, which the program's candidate
 #       reader prints in its notices
@@ -13668,7 +13530,6 @@ foundation::diagnostic_lines_off_the_calling_thread fn state_the_words
 foundation::diagnostic_lines_off_the_calling_thread struct DiagnosticWords
 foundation::diagnostic_lines_off_the_calling_thread field DiagnosticWords::longest_wait
 foundation::diagnostic_lines_off_the_calling_thread field DiagnosticWords::message_prefix
-foundation::the_build_of_the_process_runtime fn state_the_pause
 invocation::entry const RUNTIME_BUILD_PAUSE_VARIABLE
 invocation::entry fn the_pause_a_control_states
 lock::index_lock_evidence const RESTART_MANAGER_TARGET_VARIABLE

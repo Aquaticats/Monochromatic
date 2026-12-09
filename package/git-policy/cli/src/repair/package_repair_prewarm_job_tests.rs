@@ -1069,8 +1069,8 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
             std::slice::from_ref(&entry),
         )
         .expect("the record");
-        let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
-            prewarm_awaiting_with(&item, &an_environment_of_this_process()),
+        let verdict: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+            super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
         )
         .expect("the filling runs");
         assert_eq!(
@@ -1244,8 +1244,8 @@ fn the_filling_puts_the_lock_back_as_checked_out() {
         // The record names a worktree this repository registers, as the add's own record does.
         register_the_worktree(root.as_path(), entry.root.as_path(), "the-lock");
         let item: WorkItem = item_for(root.as_path(), entry.root.as_path(), &entry);
-        let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
-            prewarm_awaiting_with(&item, &an_environment_of_this_process()),
+        let verdict: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+            super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
         )
         .expect("the filling runs");
         assert_eq!(
@@ -1813,10 +1813,9 @@ fn the_worktrees_own_cargo_link_is_found_from_the_worktree_root_for_a_nested_wor
     // The record names a worktree this repository registers, as the add's own record does.
     register_the_worktree(root.as_path(), worktree.as_path(), "nested");
     let item: WorkItem = item_for(root.as_path(), worktree.as_path(), &entry);
-    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(prewarm_awaiting_with(
-        &item,
-        &an_environment_with_no_programs(),
-    ))
+    let verdict: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        super::prewarm_awaiting_with(&item, &an_environment_with_no_programs()),
+    )
     .expect("the filling runs");
     assert_eq!(
         verdict,
@@ -2202,10 +2201,9 @@ fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent(
         !scene.worktree.exists(),
         "the removal took the worktree and its build directory"
     );
-    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(prewarm_awaiting_with(
-        &scene.item,
-        &the_services_environment(scene.root.as_path()),
-    ))
+    let verdict: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        super::prewarm_awaiting_with(&scene.item, &the_services_environment(scene.root.as_path())),
+    )
     .expect("the job answers");
     assert!(
         !scene.entry.to.exists(),
@@ -2240,10 +2238,9 @@ fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent(
 #[test]
 fn a_prewarm_whose_worktree_still_stands_fills_it() {
     let scene: APrewarmedWorktree = a_prewarmed_worktree("prewarm-worktree-standing");
-    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(prewarm_awaiting_with(
-        &scene.item,
-        &the_services_environment(scene.root.as_path()),
-    ))
+    let verdict: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        super::prewarm_awaiting_with(&scene.item, &the_services_environment(scene.root.as_path())),
+    )
     .expect("the job answers");
     assert_eq!(
         verdict,

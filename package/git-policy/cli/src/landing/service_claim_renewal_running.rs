@@ -19,8 +19,8 @@
 //! const renewal = ClaimRenewal.start(renewer, every); renewal.stop();
 //! ```
 
-use crate::foundation::blocking_job::run_blocking_job;
-use crate::foundation::lazy_runtime::spawn_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_claim_renewal::Renewer;
 use std::sync::OnceLock;
@@ -52,7 +52,7 @@ use tokio::time::Instant;
 /// wrote).
 /// Its own time is measured in `service_claim_renewal_tests.rs`.
 pub const RENEWAL_STOP_CEILING: Duration =
-    crate::foundation::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
 
 /// What a controller tells the renewal task.
 pub(crate) enum Control {
@@ -483,7 +483,7 @@ impl ClaimRenewal {
     /// renewal.stopOnTheCallingThread();
     /// ```
     pub fn stop_on_the_calling_thread(self) {
-        match crate::foundation::lazy_runtime::run_on_runtime(self.stop_awaiting()) {
+        match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(self.stop_awaiting()) {
             Ok(()) => {}
             // A caller inside the runtime cannot enter it, and its wait would hold the worker the task needs to end: the task is
             //  told to stop and ends on its own, and a rename it finishes later finds the claim moved on and changes nothing. That

@@ -415,8 +415,8 @@ fn a_pipe_where_the_destinations_directory_was_is_refused_without_waiting() {
     let destination: PathBuf = directory.join("file");
     let wanted: (PathBuf, PathBuf, OsString) = (stage.clone(), destination.clone(), temporary());
     let answered: Option<Result<(), WorktreeCopyError>> =
-        crate::testing::parallel_test_support::finished_within_at(
-            crate::testing::parallel_test_support::PATIENCE,
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::finished_within_at(
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE,
             move || {
                 return publish_copy_of_file(
                     wanted.0.as_path(),

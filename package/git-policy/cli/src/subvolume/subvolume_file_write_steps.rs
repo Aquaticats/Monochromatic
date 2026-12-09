@@ -166,6 +166,138 @@ pub fn sync_directory_to_disk(directory: &Path) -> std::io::Result<()> {
     return handle.sync_all();
 }
 
+/// The dot and the word that stand between a record's own name and the rest of the sibling name.
+/// That rest is the process number and the clock reading,
+/// which `write_beside_then_rename` fills before its rename.
+/// This is the second shape of a staging name this crate makes,
+/// where `foundation::private_storage::staging_beside` makes the first:
+/// a leading dot and the record's name,
+/// then a random text,
+/// then `.partial`.
+/// A look that lists a folder this writer fills asks this shape's own test,
+/// `is_a_rename_staging_name`,
+/// and types no pattern of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RENAME_STAGING_SEPARATOR = '.tmp.';
+/// ```
+const RENAME_STAGING_SEPARATOR: &str = ".tmp.";
+
+/// What:
+///  The name `write_beside_then_rename` fills beside `target`:
+/// the record's own name,
+/// then [`RENAME_STAGING_SEPARATOR`],
+/// then the process number,
+/// then a dot,
+/// then the clock reading in nanoseconds.
+/// Why:
+///   The maker and the reader of this shape build it from one function,
+/// so a record's own name cannot be read as one part here and another there.
+/// The process number is what a sweep of a killed writer's leavings reads to ask whether its maker still runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const renameStagingName = (target, process, nanos) => `${target}.tmp.${process}.${nanos}`;
+/// ```
+fn rename_staging_name(
+    target: &Path,
+    process: u32,
+    nanos: u128,
+) -> std::ffi::OsString {
+    // The suffix is appended to the path's own bytes,
+    // so a name that is not text keeps every byte of itself.
+    let mut name: std::ffi::OsString = target.as_os_str().to_os_string();
+    name.push(RENAME_STAGING_SEPARATOR);
+    name.push(process.to_string());
+    name.push(".");
+    name.push(nanos.to_string());
+    return name;
+}
+
+/// What:
+///  Whether one text is a whole number this crate's own writers spell,
+///  as `7`,
+///  and never as `07x`,
+///  as an empty text or as a negative one.
+/// Why:
+///   A staging name's last two fields are numbers the writer wrote from its own process number and clock,
+/// and a reader that asked only for a dot and something would take a record of the person's for a staging file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isDigits = (text) => text.length > 0 && /^[0-9]+$/.test(text);
+/// ```
+fn is_digits(text: &str) -> bool {
+    return !text.is_empty() && text.bytes().all(|byte| return byte.is_ascii_digit());
+}
+
+/// What:
+///  Whether one name is the sibling name `write_beside_then_rename` makes beside some record of the folder.
+/// That name is a record's own name,
+/// then `.tmp.`,
+/// then a process number,
+/// then a clock reading.
+/// Why:
+///   A staging file is not a record:
+/// a look that lists a folder while another command fills one must leave it where it stands,
+/// and a remover must not take it from the command that publishes it.
+///  The separator and the two numbers are the parts [`rename_staging_name`] builds from,
+/// so this test and that maker cannot drift apart.
+/// The limit that leaves:
+/// a published file of a person's whose own name ends in `.tmp.` and two numbers
+/// is read as a staging file and left where it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isRenameStagingName = (name) => { const at = name.lastIndexOf('.tmp.'); if (at < 1) return false; const [process, nanos] = name.slice(at + 5).split('.'); return isDigits(process) && isDigits(nanos); };
+/// ```
+pub(crate) fn is_a_rename_staging_name(name: &str) -> bool {
+    let Some((record, after)) = name.rsplit_once(RENAME_STAGING_SEPARATOR) else {
+        return false;
+    };
+    let Some((process, nanos)) = after.split_once('.') else {
+        return false;
+    };
+    return !record.is_empty() && is_digits(process) && is_digits(nanos);
+}
+
+/// What:
+///  The sibling of `target` that `write_beside_then_rename` fills,
+///  made and opened as that writer makes it:
+/// created exclusively,
+/// which refuses a name another writer holds rather than sharing it,
+/// and refuses a link at the name,
+/// with mode `0600`.
+/// Why:
+///   The writer and a control that stops it before its rename build the file by one function,
+/// so the control holds the very file and name the writer would have published,
+/// and types no name of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stagingSiblingBeside = (target) => openExclusively(renameStagingName(target, process.pid, clockNanos())); // [path, handle]
+/// ```
+pub(crate) fn staging_sibling_beside(
+    target: &Path
+) -> std::io::Result<(std::path::PathBuf, std::fs::File)> {
+    // The trait adds `.mode` to open options on Unix.
+    use std::os::unix::fs::OpenOptionsExt as _;
+    let nanos: u128 = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+        Ok(elapsed) => elapsed.as_nanos(),
+        Err(_before_epoch) => 0,
+    };
+    let name: std::ffi::OsString = rename_staging_name(target, std::process::id(), nanos);
+    // `PathBuf` owns the path bytes the writer needs after the file is closed, which a `&Path` into the name could not.
+    let sibling: std::path::PathBuf = std::path::PathBuf::from(name);
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(sibling.as_path())?;
+    return Ok((sibling, file));
+}
+
 /// What:
 ///  Write `bytes` to `target`,
 /// by writing them into a sibling created exclusively under a name of its own and renaming it over
@@ -190,19 +322,7 @@ pub fn write_beside_then_rename(
     target: &Path,
     bytes: &[u8],
 ) -> std::io::Result<()> {
-    use std::os::unix::fs::OpenOptionsExt as _;
-    let nanos: u128 = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
-        Ok(elapsed) => elapsed.as_nanos(),
-        Err(_before_epoch) => 0,
-    };
-    let mut name: std::ffi::OsString = target.as_os_str().to_os_string();
-    name.push(format!(".tmp.{}.{nanos}", std::process::id()));
-    let sibling: std::path::PathBuf = std::path::PathBuf::from(name);
-    let mut file: std::fs::File = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(sibling.as_path())?;
+    let (sibling, mut file): (std::path::PathBuf, std::fs::File) = staging_sibling_beside(target)?;
     if let Err(error) = write_all_then_sync(&mut file, bytes) {
         drop(file);
         let _removed: std::io::Result<()> = std::fs::remove_file(sibling.as_path());

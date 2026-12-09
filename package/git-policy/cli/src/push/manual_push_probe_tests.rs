@@ -951,11 +951,11 @@ fn confirming_a_destination_reads_each_listed_ref_once() {
             Some(format!("{number:040x}")),
         ));
     }
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let confirmed = confirm_group(&coordinator, "origin", "origin", updates.as_slice())
         .expect("confirms")
         .updates;
-    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert_eq!(confirmed.len(), width);
     for (index, update) in confirmed.iter().enumerate() {
         assert_eq!(

@@ -555,6 +555,16 @@ pub const WARM_REQUEST_CONNECT_CEILING: Duration = Duration::from_millis(250);
 /// when the request cannot be made.
 pub const WARM_SCAN_CEILING: Duration = WARM_REQUEST_CONNECT_CEILING;
 
+/// How long a client hears nothing from the service,
+/// heartbeats included,
+/// before it takes the service for stopped.
+///  Five beats:
+/// the measured lateness of a beat is a few milliseconds,
+/// so five missing beats are a stopped or frozen process and not a late timer,
+/// and a wrong call costs one resend of the same request,
+/// which the service recognizes by its identity and answers without landing it twice.
+pub const HEARTBEAT_SILENCE: Duration = Duration::from_secs(5);
+
 /// The longest one connection to the commit service is waited for before the client gives it up.
 ///  Why:
 ///   A connect to a local socket is a kernel step that returns at once,
@@ -592,8 +602,7 @@ pub const CONNECT_CEILING: Duration = Duration::from_secs(5);
 /// so a write that puts no byte anywhere for this
 ///  long is a service that stopped reading,
 /// and it is five beats of a service that is working.
-pub const REQUEST_WRITE_SILENCE: Duration =
-    crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+pub const REQUEST_WRITE_SILENCE: Duration = HEARTBEAT_SILENCE;
 
 /// The longest the whole request of a commit is written into its connection.
 ///  Measured on this host,

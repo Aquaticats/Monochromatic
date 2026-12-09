@@ -161,3 +161,9 @@ So the mend hides no broken record.
   with their file and line,
   in the round's report,
   and each is left for a session of its own.
+
+The four other looks the report above left for another session were traced and mended on 2026-12-09,
+and `git-policy-cli-a-look-at-a-folder-a-record-is-staged-into-takes-no-staging-file-2026-12-09.md`
+holds their folders,
+the second shape of a staging name,
+and their controls.

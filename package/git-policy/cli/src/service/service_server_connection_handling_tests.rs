@@ -18,7 +18,6 @@ use crate::service::service_fault::hooks::{
 };
 use crate::service::service_protocol_decode_service_answers::decode_service;
 use crate::service::service_protocol_encode_client_messages::encode_client;
-use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     FailureCode,
@@ -40,6 +39,7 @@ use crate::service::service_server_connection_handling_what_every_connection_sha
 use crate::service::service_server_connection_handling_whose_message_it_is::instance_read_point;
 use crate::service::service_server_queue_types_and_send::Job;
 use crate::service::service_timing_records::Arrival;
+use crate::service::wait_ceilings::HEARTBEAT_SILENCE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside;
 use std::path::{
@@ -968,7 +968,7 @@ async fn hold_every_place(places: usize) -> Arc<std::sync::Barrier> {
         entered.push(said_waits);
         let held_by_this_job: Arc<std::sync::Barrier> = Arc::clone(&gate);
         let _holding = tokio::spawn(async move {
-            let _held = crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+            let _held = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                 move || {
                     let _said = said.send(());
                     // What: the job holds its place until the caller lets every place go, under the file's window.
@@ -1017,19 +1017,19 @@ async fn hold_every_place(places: usize) -> Arc<std::sync::Barrier> {
 /// ```
 #[test]
 fn a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held",
         || {
             let places: usize = CONTROL_PLACES;
-            let _room: usize = crate::room_for_blocking_jobs_in_a_control::for_a_control(places);
+            let _room: usize = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::room_for_blocking_jobs_in_a_control::for_a_control(places);
             let (shared, mut jobs) =
                 shared_serving("connection-held-pool", PathBuf::from("/srv/repo/gitdir"));
             let mut request_line: String = encode_client(&ClientMessage::Commit(Box::new(
                 a_request_at(Path::new("/srv/repo/gitdir"), "held-pool"),
             )));
             request_line.push('\n');
-            let outcome = crate::foundation::lazy_runtime::run_on_runtime(async move {
+            let outcome = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
         let gate: Arc<std::sync::Barrier> = hold_every_place(places).await;
         // The client connects and sends a commit that names this worktree's own Git directory, which is the shape every
         //  commit of a service that knows its worktree has: the check of whose the request is asks no thread.

@@ -17,7 +17,7 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::parallel_test_support::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,
     Rendezvous,
@@ -265,7 +265,7 @@ fn is_converting_of(
 /// and a serial run waits there until its patience ends.
 #[test]
 fn worktrees_are_converted_side_by_side() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "worktrees_are_converted_side_by_side",
         || {
@@ -307,7 +307,7 @@ fn worktrees_are_converted_side_by_side() {
 /// and its lines still come first.
 #[test]
 fn the_report_keeps_input_order_whichever_worktree_finishes_first() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_report_keeps_input_order_whichever_worktree_finishes_first",
         || {
@@ -529,7 +529,7 @@ fn busiest_of(
     // The patience bounds only how long a run that never reaches the bound waits before it fails.
     let point: Arc<Rendezvous> = Arc::new(Rendezvous::impatient(
         meeting,
-        crate::testing::parallel_test_support::PATIENCE,
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE,
     ));
     let (live, most, at_the_point, leaving) = (
         Arc::clone(&running),
@@ -569,7 +569,7 @@ fn busiest_of(
 /// on a host that may run few threads the overlap reaches that many and no more.
 #[test]
 fn the_budget_of_the_host_bounds_the_overlap() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_budget_of_the_host_bounds_the_overlap",
         || {
@@ -594,7 +594,7 @@ fn the_budget_of_the_host_bounds_the_overlap() {
 /// a host with room for one conversion converts one at a time.
 #[test]
 fn the_free_memory_of_the_host_bounds_the_overlap() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_free_memory_of_the_host_bounds_the_overlap",
         || {
@@ -610,7 +610,7 @@ fn the_free_memory_of_the_host_bounds_the_overlap() {
 /// The person's cap bounds the overlap on a host that allows more.
 #[test]
 fn jobs_caps_the_overlap() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "jobs_caps_the_overlap",
         || {
@@ -865,7 +865,7 @@ fn the_conversions_run_on_the_processs_runtime() {
 /// and a conversion run on a worker of the runtime instead would start at once.
 #[test]
 fn the_conversions_take_places_of_the_processs_bound_on_blocking_jobs() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_conversions_take_places_of_the_processs_bound_on_blocking_jobs",
         || {
@@ -934,20 +934,20 @@ fn the_conversions_take_places_of_the_processs_bound_on_blocking_jobs() {
 /// a run that had looked before it waited could not.
 #[test]
 fn what_a_run_covers_is_found_after_it_first_waits_rather_than_before() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "what_a_run_covers_is_found_after_it_first_waits_rather_than_before",
         || {
             let (parent, root) =
                 checkout_with_worktrees("convert-finds-targets-after-waiting", ONE_CONVERSION);
-            crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
-                crate::testing::parallel_test_support::ONE_PLACE,
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::ONE_PLACE,
             );
             let (holding, held) = std::sync::mpsc::channel::<()>();
             let (release, waiting) = std::sync::mpsc::channel::<()>();
-            let busy = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+            let busy = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
                 let _outcome =
-                    crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                         move || {
                             let _told = holding.send(());
                             let _ = waiting.recv();
@@ -982,7 +982,7 @@ fn what_a_run_covers_is_found_after_it_first_waits_rather_than_before() {
             });
             // The run has asked for a place, so whatever it does before its first wait is done by now.
             assert!(
-        crate::foundation::blocking_jobs_within_the_budget::jobs_waiting_for_a_place::wait_until_a_job_waits(
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::jobs_waiting_for_a_place::wait_until_a_job_waits(
             PATIENCE
         ),
         "the run asked for a place of the process's bound"

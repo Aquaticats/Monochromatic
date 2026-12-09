@@ -301,6 +301,7 @@ async function theMoversPlacingOfEveryFile(): Promise<{
     data,
     group,
     sourceRoot: layout.sourceFolder,
+    decided,
   },);
   const standing = await foldersStanding({
     crateRoot,
@@ -330,9 +331,49 @@ async function theMoversPlacingOfEveryFile(): Promise<{
   },);
   /**
    Each target folder's path under the source root, which a file of a half-moved crate stands in.
+
+   The plan names a target folder in a row of the planning data and in a folder's own place in the data's table, and a
+   folder the data places whole stands with its files where its one target sent them, so both kinds are held here.
    */
   const targetFolders = new Set<string>();
   for (const row of data.placements.values()) {
+    if (row.folder === '') continue;
+    const at = targetFolderPath({
+      group,
+      crate: row.crate,
+      folder: row.folder,
+      sourceFolder: layout.sourceFolder,
+    },);
+    if (at.missing !== undefined) continue;
+    targetFolders.add(belowTheLevel({
+      folder: at.path,
+      sourceFolder: layout.sourceFolder,
+    },),);
+  }
+  for (const list of data.folderPlacement.values()) {
+    for (const target of list) {
+      /**
+       Where the crate and the folder of one `crate/folder` target meet.
+       */
+      const slash = target.target.indexOf('/',);
+      if (slash <= 0) continue;
+      const at = targetFolderPath({
+        group,
+        crate: target.target.slice(
+          0,
+          slash,
+        ),
+        folder: target.target.slice(slash + 1,),
+        sourceFolder: layout.sourceFolder,
+      },);
+      if (at.missing !== undefined) continue;
+      targetFolders.add(belowTheLevel({
+        folder: at.path,
+        sourceFolder: layout.sourceFolder,
+      },),);
+    }
+  }
+  for (const row of decided.values()) {
     if (row.folder === '') continue;
     const at = targetFolderPath({
       group,

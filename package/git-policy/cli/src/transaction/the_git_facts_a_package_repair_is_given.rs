@@ -33,12 +33,12 @@
 use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// The refusal a job of the blocking pool answers with.
-use crate::foundation::blocking_job::BlockingJobError;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
 /// The runner that does a blocking job on the pool or in this thread.
-use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Entering the runtime,
 /// for the synchronous face beside each awaited one.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The Git child awaited on the runtime.
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// The real Git and one request it runs.

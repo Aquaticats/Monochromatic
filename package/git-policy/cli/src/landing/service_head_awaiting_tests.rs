@@ -184,7 +184,7 @@ fn both_answers(
 ) -> (Result<bool, FailureCode>, Result<bool, FailureCode>) {
     let synchronous: Result<bool, FailureCode> =
         still_checked_out(git, repository, own, common, reference);
-    let awaited: Result<bool, FailureCode> = crate::foundation::lazy_runtime::run_on_runtime(
+    let awaited: Result<bool, FailureCode> = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         still_checked_out_awaiting(git, repository, own, common, reference),
     )
     .expect("the runtime");

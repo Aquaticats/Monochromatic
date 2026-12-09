@@ -614,7 +614,7 @@ fn only_a_journals_own_temporaries_are_removed() {
 /// issue 6477).
 #[test]
 fn the_removal_workers_take_places_of_the_processs_bound() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_removal_workers_take_places_of_the_processs_bound",
         || {
@@ -626,7 +626,7 @@ fn the_removal_workers_take_places_of_the_processs_bound() {
             let (given_back, wanted): (
                 std::sync::Arc<AtomicBool>,
                 std::sync::mpsc::Receiver<bool>,
-            ) = crate::testing::parallel_test_support::hold_the_only_place();
+            ) = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::hold_the_only_place();
             let root: PathBuf = fixture("journal-split-removal-places");
             let stage: PathBuf = root.join("stage");
             for subtree in 0..9 {
@@ -639,7 +639,7 @@ fn the_removal_workers_take_places_of_the_processs_bound() {
             assert!(!stage.exists(), "every subtree is removed");
             // The holder gives its place back when a job of the work asks for one, so this answer is the proof that the
             //  removals reached the process's bound instead of starting at once.
-            match wanted.recv_timeout(crate::testing::parallel_test_support::PATIENCE) {
+            match wanted.recv_timeout(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE) {
                 Ok(true) => {}
                 Ok(false) => panic!(
                     "the job that holds the only place saw no ask, so no worker of the split removal took a place of the process's bound"
