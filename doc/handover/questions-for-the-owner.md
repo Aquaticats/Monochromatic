@@ -1824,6 +1824,98 @@ under the section named.
   which moved its working directory there,
   and moved back at the next command;
   nothing was written.
+- Recorded at 2026-12-08T19:04:32-05:00:
+  two more rounds of round 9 merged between 18:56 and 19:00:
+  `c279bf1237`,
+  and `ec47f50271`.
+  The first sends eight files to the folder of the first stop by three rows;
+  the second corrects the sentences of the two conversion folders.
+  The command prints 49 pairs on `main` at `4674672d9a`,
+  one of them the reader's own;
+  the loop of target folders still holds 108 of 125 folders.
+- The mover's every-folder dry run refused all 70 folders on `main` from 18:22 to 19:03.
+  A merged round had moved two functions to another file,
+  and two item rows of the planning data still named the old one.
+  The session removed the two rows itself as `4674672d9a`,
+  with no round:
+  the plan places both files in one target folder,
+  so the rows placed nothing a file row does not place.
+  Measured after it:
+  70 folders read,
+  none refused,
+  and both split commands read as before.
+- The round on six controls of Git's own failures was withdrawn at 18:34.
+  Every red it mended ran on a tree older than a mend `main` already held.
+  The readers' bounds gained one paragraph:
+  a red is a state of `main` only when its tree holds `main`'s later mends of that code,
+  and the reader opens each red's log to show it.
+- The first computed placement for round 9 is not queued.
+  It moves 470 files by 276 rows and measured the loop at 64 of 125 folders,
+  but its receiving folders were picked by height in the order,
+  not by what their sentences cover:
+  of seven rows the session read,
+  four are plainly wrong;
+  and 37 rows send files to the crate's root.
+- A loop between groups of folders is a finding of the linter too,
+  by the linter's own README;
+  `main` holds one loop of 34 groups,
+  and the first placement leaves it whole.
+  The session had called that placement the first complete account of round 9:
+  that overstated it,
+  and the owner was told.
+- A second placement round runs since 18:42.
+  A file that leaves its folder goes to a new folder split from it in the same group;
+  the groups keep the plan's order and do not loop;
+  the top of the program is a place to be named,
+  never the crate's root.
+  Naming rounds per group follow,
+  then one data round that measures the whole end state.
+- The owner's standing question on parallel work was measured at 18:47:
+  15 rounds ran where 27 ran two hours before,
+  and no start waited.
+  Started on it:
+  a read-only round that lists every path round 5 counts with the round that ends it;
+  a read-only round that finds which of the 19 files over the budget can be split today;
+  and the next round of a chain of four,
+  beside the round it waits for.
+  The session's decision of 2026-12-07 parked every such file behind the move:
+  no check was made file by file,
+  and that check runs now.
+- The start-wait round's second run reproduced its red by a plant:
+  a service that is bound and says ready answers nothing while its runtime is built.
+  No log of the five real reds shows that line,
+  so the cause of those reds is reproduced and not measured.
+  The round proposes that a commit wait sixty seconds in that state:
+  not briefed,
+  until a red's own lines show the cause.
+  The control accepts no second attempt and prints what will show it.
+- The round on eight controls was held and runs again.
+  Three of the eight are struck from the open reds:
+  one ran before a mend of 10:24,
+  and two ran only on one unmerged branch.
+  One hold was lifted:
+  the control of the named pipe keeps its mended check,
+  which the round's brief allowed.
+  Kept:
+  a control gathers what its failure prints only when it fails,
+  and a cause no log shows is written as read from source.
+- Two briefs were written for reds of whole runs that stood on no list.
+  Two controls of the prewarm job ask a registry on the network,
+  and a version was withdrawn there today:
+  their fixture gets what it needs without a registry.
+  One control of a kept worktree's line fails on rented machines,
+  where the line names the machine's own `sshd`:
+  the round reads what the package's records say the line owes a person,
+  and leaves the choice to the session where they are silent.
+- The fix of the branch scan's listing rule was held a third time and runs a fourth.
+  A full row of a listing still passes where its clause stands behind one space,
+  or where one of four words stands before it.
+  The fourth run's property:
+  a line `main` refuses passes only when no size and no place of a printer's shape stands on it.
+- The round on the detached start changed no program code.
+  The step it was briefed to judge cannot fail where the code calls it,
+  which the session's start note had asked it to decide first.
+  That round is at its read.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
