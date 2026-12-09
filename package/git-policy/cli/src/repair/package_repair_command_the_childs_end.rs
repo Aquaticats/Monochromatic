@@ -47,7 +47,7 @@ use std::time::Duration;
 /// ```ts
 /// const reapWithinStopGrace = (leader: Child, _captured: Capture) => reapWithin(leader, STOP_GRACE);
 /// ```
-pub(super) async fn reap_within_stop_grace(
+pub(crate) async fn reap_within_stop_grace(
     leader: Child,
     _captured: &Capture,
 ) -> bool {
@@ -87,7 +87,7 @@ pub(super) async fn wait_status(
 thread_local! {
     /// A control makes the wait for the tool fail once the file it names exists,
     /// which the tool makes after it has written.
-    pub(super) static WAIT_FAILS_ONCE_THIS_FILE_EXISTS: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+    pub(crate) static WAIT_FAILS_ONCE_THIS_FILE_EXISTS: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
 }
 
 /// What:
@@ -106,7 +106,7 @@ thread_local! {
 /// ```ts
 /// const ended = await reapWithin(child, budgetMs); // false: a background task reaps it later
 /// ```
-pub(super) async fn reap_within(
+pub(crate) async fn reap_within(
     child: Child,
     budget: Duration,
 ) -> bool {

@@ -222,7 +222,7 @@ fn words_of(printed: &str) -> Vec<Vec<u8>> {
 /// ```ts
 /// const WORDS_CEILING = Duration.seconds(20);
 /// ```
-const WORDS_CEILING: std::time::Duration = std::time::Duration::from_secs(20);
+pub(crate) const WORDS_CEILING: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// The mark and the quoted value are the two words a shell hands the program,
 /// for a value that begins with a dash and for one that does not,

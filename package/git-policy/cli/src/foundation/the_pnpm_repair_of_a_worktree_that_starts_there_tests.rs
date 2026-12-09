@@ -1,13 +1,20 @@
-//! The pnpm repair with a fixture `pnpm`:
-//! when it applies,
-//! how it is started,
+//! The pnpm repair's controls,
+//! which every scene names the directory the repair was started in:
+//! when the repair applies,
+//! how pnpm is started,
 //! and what each end is called.
+//!
+//! They stand in the program beside `StartDirectory`,
+//! because every one of their scenes hands the repair a directory of the program's own read,
+//! and a file the placement data places in `fix-packages-after-copying-a-folder` may name none
+//! (`doc/planning/cli-git-source-layout-target-tree.md`,
+//! section "Tests that name a higher crate").
 
-use super::*;
-use crate::repair::package_repair_report::{
-    Outcome,
-    Tool,
-};
+use crate::repair::package_repair_pnpm::repair_pnpm;
+use crate::repair::package_repair_report::Finding;
+use crate::repair::package_repair_report::Outcome;
+use crate::repair::package_repair_report::Tool;
+use crate::repair::package_repair_request::RepairEnvironment;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -46,7 +53,7 @@ const A_START_NO_CONTROL_REACHES: Duration = Duration::from_secs(60);
 /// Why:
 ///  No control here stops draining a descriptor,
 ///  so a write a reader could hold is a state only the notice's own control in
-///  `package_repair_command_tests.rs` builds.
+///  `testing/the_tool_a_repair_runs_tests.rs` builds.
 const A_NOTICE_WRITE_NO_CONTROL_REACHES: Duration = Duration::from_millis(250);
 
 /// A destination,

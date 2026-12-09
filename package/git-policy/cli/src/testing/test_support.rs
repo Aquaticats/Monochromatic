@@ -162,6 +162,33 @@ pub(crate) fn strip_hint_fields(text: &str) -> String {
 #[path = "test_support_tests.rs"]
 mod tests;
 
+/// The controls of the Cargo lock a repair's clean displaces and restores,
+/// which make their fixtures through this file's wrapper,
+/// so they stand here and not in the library that owns them.
+#[cfg(test)]
+#[path = "the_cargo_lock_a_clean_displaces_tests.rs"]
+pub(crate) mod the_cargo_lock_a_clean_displaces_tests;
+
+/// The controls of the Cargo repair of a new worktree's workspaces.
+#[cfg(test)]
+#[path = "the_cargo_repair_of_a_worktree_tests.rs"]
+pub(crate) mod the_cargo_repair_of_a_worktree_tests;
+
+/// The controls of the one tool a repair runs.
+#[cfg(test)]
+#[path = "the_tool_a_repair_runs_tests.rs"]
+pub(crate) mod the_tool_a_repair_runs_tests;
+
+/// The controls of a tree clone a repair makes.
+#[cfg(test)]
+#[path = "a_tree_clone_of_a_repair_tests.rs"]
+pub(crate) mod a_tree_clone_of_a_repair_tests;
+
+/// The controls of what a worktree's own inside means.
+#[cfg(test)]
+#[path = "a_paths_own_inside_tests.rs"]
+pub(crate) mod a_paths_own_inside_tests;
+
 /// What:
 ///  This run's own fixture root,
 ///  the per-process folder every control's fixtures stand in.

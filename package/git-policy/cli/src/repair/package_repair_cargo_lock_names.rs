@@ -71,7 +71,7 @@ pub const DISPLACED_DIRECTORY: &str = "monochromatic-git-policy-cli-displaced-lo
 
 /// The part of a staged file's name that says it is the checked-out lock on its way into the worktree,
 /// and not one of the copies a read displaced.
-pub(super) const STAGING_SUFFIX: &str = "restoring";
+pub(crate) const STAGING_SUFFIX: &str = "restoring";
 
 /// The most bytes of one lock's hexadecimal path that go into one directory name.
 /// Why:
@@ -92,7 +92,7 @@ pub(super) const NAME_BYTES: usize = 200;
 /// ```ts
 /// const dir = chunk(hexOf(lock), 200).reduce((path, piece) => join(path, piece), join(keptIn, DISPLACED_DIRECTORY));
 /// ```
-pub(super) fn copies_directory(
+pub(crate) fn copies_directory(
     kept_in: &Path,
     lock: &Path,
 ) -> PathBuf {

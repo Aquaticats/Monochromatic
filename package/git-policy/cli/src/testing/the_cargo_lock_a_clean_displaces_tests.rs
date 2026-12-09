@@ -3,7 +3,11 @@
 //! a lock another command wrote must never be overwritten without a copy of it being kept,
 //! and a lock no clean touched must not be written again.
 
-use super::*;
+use crate::repair::package_repair_cargo_lock::read_lock;
+use crate::repair::package_repair_cargo_lock::restore_lock;
+use crate::repair::package_repair_cargo_lock::restore_only_the_cleans_own;
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::keep_the_bytes;
+use std::path::Path;
 #[cfg(test)]
 use crate::repair::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
 use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;

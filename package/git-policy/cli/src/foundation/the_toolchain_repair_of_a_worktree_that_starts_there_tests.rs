@@ -1,6 +1,14 @@
-//! The toolchain repair:
+//! The toolchain repair's controls:
 //! which launcher records are stale,
-//! and the order and gating of the two mpm-shadow runs.
+//! the order and gating of the two mpm-shadow runs,
+//! and the notices a repair leaves for the person.
+//!
+//! They stand beside `StartDirectory`,
+//! because every scene hands the repair a directory of the program's own read,
+//! and the notice list one of them reads is the program's own,
+//! while a file the placement data places in `fix-packages-after-copying-a-folder` may name neither
+//! (`doc/planning/cli-git-source-layout-target-tree.md`,
+//! section "Tests that name a higher crate").
 
 /// What:
 ///  The program's own wait for a child,
@@ -41,13 +49,13 @@ use std::path::{
 use std::time::Duration;
 
 /// Import the lock file's name and the record byte bound the controls write at.
-use super::names_and_bounds::{
+use crate::repair::package_repair_toolchain::names_and_bounds::{
     LOCK_FILE,
     LONGEST_RECORD,
 };
 /// Import the one bounded read both readers of the launcher directory take,
 /// and the same read refused when its bytes are not text.
-use super::object_identity::{
+use crate::repair::package_repair_toolchain::object_identity::{
     read_at_most,
     read_text_at_most,
 };
@@ -82,7 +90,7 @@ const A_START_NO_CONTROL_REACHES: Duration = Duration::from_secs(60);
 /// Why:
 ///  No control here stops draining a descriptor,
 ///  so a write a reader could hold is a state only the notice's own control in
-///  `package_repair_command_tests.rs` builds.
+///  `testing/the_tool_a_repair_runs_tests.rs` builds.
 const A_NOTICE_WRITE_NO_CONTROL_REACHES: Duration = Duration::from_millis(250);
 
 /// The launcher directory of a worktree,

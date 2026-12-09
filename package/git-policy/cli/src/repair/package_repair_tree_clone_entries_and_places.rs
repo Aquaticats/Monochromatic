@@ -130,7 +130,7 @@ pub(super) struct Entry {
 /// ```ts
 /// const PARALLEL_MIN_ENTRIES = PARALLEL_BREAK_EVEN_ENTRIES;
 /// ```
-pub(super) const PARALLEL_MIN_ENTRIES: usize =
+pub(crate) const PARALLEL_MIN_ENTRIES: usize =
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES;
 
 /// What a clone made and what it left out.
