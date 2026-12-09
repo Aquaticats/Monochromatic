@@ -246,13 +246,15 @@ and the rows under `decided/` beside this page.
 The package's check refuses the file when one of them has none,
 when a row or a child names a folder none of them holds,
 when a group holds one folder only,
+when a group's children include the group's own name,
 when a name is no Rust module name,
 when a row holds no sentence of what its folder holds,
 and when that sentence is more than one sentence of one line,
+begins `To be named`,
 or only repeats the folder's name in other words.
 The check is `bin/the-group-of-each-target-folder.ts`,
 and its cases are in `bin/the-group-of-each-target-folder.unit.test.ts`,
-whose nine planted faults show each refusal by name.
+whose eleven planted faults show each refusal by name.
 The command is:
 `mise run //package/git-policy/cli:test:unit --`
 followed by `package/git-policy/cli/bin/the-group-of-each-target-folder.unit.test.ts`.
@@ -288,6 +290,33 @@ A folder left with no file at all goes with its index,
 and a link no file of the folder uses any more goes with it.
 Every run makes one commit per folder,
 and a second run over the same rows moves nothing and says so.
+
+What the two forms refuse,
+and where they differ:
+
+- both refuse a path the move will write that holds an uncommitted change,
+  a file whose own row places it nowhere,
+  a row naming a target folder the group file holds no row for,
+  a braced `use` list whose leaves land in two folders,
+  a folder whose every file leaves it and whose own index the data splits across target folders,
+  and a line of `layout-allow-list/folder-rule.txt` the move cancels but cannot prove;
+  the refusal names the file,
+  the folder or the line's whole text,
+  and the refusal of a line the move cannot prove says the two ways to write it;
+- `--file` moves the files a person names,
+  in one commit,
+  and moves no other file of the folder,
+  and refuses two folders named in one run;
+- `--every-file` walks every folder under the source root that holds a Rust file,
+  in code unit order,
+  and moves each folder's files in one commit of its own,
+  so a folder's pass is keyed to the folder above the file a changed row names;
+  the first folder whose move refuses stops the run with the refusal's own words,
+  the commits the folders before it made stay,
+  and the folders after it are left where they stand;
+- a line of the allow list whose ends the move does not carry is kept as it stands by both forms:
+  the folders it names land where they landed,
+  and `bin/native-source-folder-move.ts`'s `lineMayStand` is that rule once for both.
 
 ## What reads these files
 

@@ -55,6 +55,14 @@ export type DeclaredModulePlacement = {
    */
   readonly targetModule: string;
   /**
+   The segments that name the module's target folder after the move, joined by `::`, which a `crate::` path a user writes
+   carries: a folder under a shelf is named `<shelf>::<folder>`, and a rewrite keyed by the folder's own name alone leaves
+   the shelf out.
+
+   Absent where a caller hands no placement of the target folder, and the folder's own name is read as its path then.
+   */
+  readonly modulePath?: string | undefined;
+  /**
    Whether the name a `mod` line declares is a folder of the old index's own folder, whose files land in a target folder
    of that folder's own.
 

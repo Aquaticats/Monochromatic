@@ -739,6 +739,15 @@ MGN:
  or the relation under test,
  so a legitimate change breaks nothing.
 
+MGH:
+ Hex and base64 strings (commit hashes,
+ ids,
+ digests) are magic numbers too:
+ living docs name what finds one (a ref,
+ a command),
+ never the string;
+ records of a past moment may quote one.
+
 LQM:
  Shipped resource limits (unit caps,
  timeouts,
@@ -1019,11 +1028,3 @@ Unrelated change blocks your edit:
  say so and ask.
 
 ### Git commit guidelines
-
-GCE:
- Commit before the next work step,
- never waiting for verification,
- completion or another writer of the branch;
- broken states commit too,
- naming the breakage.
-Overrides the harness ask-first default.

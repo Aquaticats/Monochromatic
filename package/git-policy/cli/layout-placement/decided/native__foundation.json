@@ -1,21 +1,9 @@
 {
   "native/foundation/a_command_to_run_next.rs": {
     "crate": "cli",
-    "folder": "starting_git_and_describing_a_run",
+    "folder": "running_a_git_command_reading_its_answers_and_naming_git_processes",
     "file": "a_command_to_run_next",
     "why": "The arguments and environment of the one command a step hands the top level to run are what the plan's section on what a command hands back puts beside a run's answer, which that folder describes."
-  },
-  "native/foundation/a_finished_command.rs": {
-    "crate": "cli",
-    "folder": "starting_git_and_describing_a_run",
-    "file": "a_finished_command",
-    "why": "The exit status and the bytes of each stream are what the plan's section 8 calls what a command hands back, which is that folder's job."
-  },
-  "native/foundation/a_line_a_command_printed_once_kept_in_the_journal.rs": {
-    "crate": "cli",
-    "folder": "sending_log_entries_to_the_system_journal",
-    "file": "a_line_a_command_printed_once_kept_in_the_journal",
-    "why": "The one journal entry a command owes for a line it printed once is composed here from the two files of the folder that sends log entries to the system journal."
   },
   "native/foundation/a_path_inside_a_printed_command.rs": {
     "crate": "cli",
@@ -53,18 +41,6 @@
     "file": "an_engine_failure_exit_code",
     "why": "The plan's item list puts this constant in the basic tools and its target tree names that folder for it, which every other folder of the program may name and which names none."
   },
-  "native/foundation/current_step_record.rs": {
-    "crate": "cli",
-    "folder": "how_long_the_program_waits_for_git_steps",
-    "file": "current_step_record",
-    "why": "The record of the step a run is inside belongs with the kinds of Git step that folder names, which the plan's target tree already gives it."
-  },
-  "native/foundation/git_directory_of_a_pointer_file.rs": {
-    "crate": "cli",
-    "folder": "what_the_wrapper_asks_git_about_a_repository",
-    "file": "git_directory_of_a_pointer_file",
-    "why": "Reading the Git directory a worktree's pointer file names answers where the repository is, which is that folder's question."
-  },
   "native/foundation/room_for_blocking_jobs_in_a_control.rs": {
     "crate": "parallel-work-within-a-budget",
     "folder": "running_independent_jobs_side_by_side",
@@ -73,7 +49,7 @@
   },
   "native/foundation/session_runtime_directory_and_bus_address.rs": {
     "crate": "cli",
-    "folder": "naming_the_service_of_one_worktree",
+    "folder": "reaching_the_service_of_a_worktree",
     "file": "session_runtime_directory_and_bus_address",
     "why": "This session's runtime directory and bus address are the two facts the address of one worktree's service is named from, which is that folder's job."
   },
@@ -95,15 +71,9 @@
     "file": "the_build_of_the_process_runtime",
     "why": "The build of the one multi-thread runtime a process gets, with its deadline and its arena cap, is the library's own runtime that runs independent jobs side by side."
   },
-  "native/foundation/the_bytes_that_separate_lines_paths_and_words.rs": {
-    "crate": "text-time-and-log-line-formats",
-    "folder": "text_time_and_records_written_like_javascript",
-    "file": "the_bytes_that_separate_lines_paths_and_words",
-    "why": "The one-byte questions every scan of text asks are the text other programs read, which is the folder the plan gives this crate's text operations and where the session's round 8 decision puts the shared tests."
-  },
   "native/foundation/the_holders_a_forced_removal_hands_over.rs": {
     "crate": "cli",
-    "folder": "finding_who_holds_a_zfs_clone_folder",
+    "folder": "the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam",
     "file": "the_holders_a_forced_removal_hands_over",
     "why": "One holder as the scan names it, and what an arm did with the holders a scan saw, is the vocabulary of that folder, which both the removal and the forced arm already name."
   },
@@ -112,12 +82,6 @@
     "folder": "lines_printed_for_the_person",
     "file": "the_line_a_refused_thread_writes_where_it_is_said",
     "why": "The line a process writes on its own thread when the process limit refuses the queue's writer belongs with that queue, which prints the lines a person reads."
-  },
-  "native/foundation/the_lines_of_a_log_compared_and_appended.rs": {
-    "crate": "cli",
-    "folder": "names_this_release_and_the_one_before",
-    "file": "the_lines_of_a_log_compared_and_appended",
-    "why": "The bytes of the log an earlier release wrote, compared and appended across the fold of an old name into the current one, belong with the fold that folder holds."
   },
   "native/foundation/the_queue_and_its_thread.rs": {
     "crate": "text-time-and-log-line-formats",
