@@ -1601,6 +1601,45 @@ and a branch of a few thousand files answers in a second or two.
   digits and hyphens,
   so a prefix a new round is given is read from that shape,
   and never from a list of the prefixes in use.
+  Every other word of that shape is the printer's own,
+  written by the code that prints a row in `src/cli.ts`
+  and by each backend's own state word,
+  whose source `src/listing-states.ts` names,
+  so a sentence's `in` on its own is no state
+  and its `in the` is no place a machine stands in.
+  A row a sentence quotes,
+  and ends after its region with a period,
+  a bracket,
+  a quote or another character no region's name holds,
+  is a listing's line too.
+  So is a row a terminal wrap or a log's truncation cuts short,
+  which ends inside the size clause or the place clause a printer would have written.
+  Two nets refuse a line.
+  The first reads that printer's shape clause by clause.
+  The second keeps the matcher this package carried before it,
+  in `src/branch-scan-kept-listings-on-main.ts`,
+  and refuses a line it refused when the line carries a printer's size clause
+  or a printer's place clause anywhere after its label,
+  behind any whitespace and whatever words stand between,
+  so a shape found one at a time cannot leave the next one open.
+  A size clause is a parenthesis behind whitespace,
+  a number and ` vCPUs` or ` GiB`.
+  A place clause is `in`,
+  a space and a word with a mark of a region's own,
+  which is an uppercase letter,
+  a digit or a hyphen;
+  and a word of lowercase letters alone is one too
+  when the printer's two spaces stand before it,
+  which keeps a sentence's single-space ` in the` prose.
+  So the only line that matcher refused and this class lets through is this:
+  a line that carries neither clause anywhere.
+  That is prose,
+  a row with no size and no place,
+  and a size a person typed in words,
+  which is no printer's shape.
+  `2 vCPUs, 8 GiB` without its parenthesis,
+  `1 vCPU` in the singular,
+  a space inside the parenthesis and a thin space are such a size.
 
 The last class exists because a machine's life is not a fact of the branch.
 Six files on `main` on 2026-11-30 held whole listings of the project's machines,

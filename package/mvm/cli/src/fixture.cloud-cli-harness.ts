@@ -134,6 +134,12 @@ type MachineInWorld = {
    Full instance or server name, the `mvm-` prefix included.
    */
   readonly name: string;
+  /**
+   Lifecycle status the provider answers for this machine, or absent for the
+   stand-in's own default. `mvm list` prints the status it reads, so a case asks
+   for one state per machine it lists.
+   */
+  readonly status?: string;
 };
 
 /**
