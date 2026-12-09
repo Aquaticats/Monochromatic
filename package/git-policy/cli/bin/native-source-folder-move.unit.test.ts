@@ -5726,6 +5726,175 @@ mod tests {
     },),
 
     it({
+      name: 'merges a group folder\'s index, whose only line names the child folder a former move wrote, into the index that stands',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The data: the child folder's own module, and both folders' indexes, land in the one target folder the child is named for.
+         */
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify({
+            after_the_reformat: {
+              placements: {
+                first_module: ['cli', 'target_folder', 'first_module',],
+                child_module: ['cli', 'target_folder', 'child_module',],
+              },
+              folder_placement: {
+                'native/first_folder': [{ target: 'cli/target_folder', files: 1, },],
+                'native/parent_folder': [{ target: 'cli/target_folder', files: 1, },],
+                'native/parent_folder/target_folder': [{ target: 'cli/target_folder', files: 1, },],
+              },
+              new_target_folders: {},
+              rows_whose_file_is_gone: [],
+            },
+          }, null, 2,)}\n`,
+        );
+        /**
+         The group folder whose index declares only the child folder, and the child folder's own index and module.
+         */
+        const root: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'parent_folder',
+        );
+        await mkdir(
+          join(
+            root,
+            'target_folder',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            root,
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture group folder whose index declares one child folder.',
+            '//!',
+            '//! Child folders,',
+            '//! each using only child folders listed before it:',
+            '//!',
+            '//! - `target_folder/`',
+            '',
+            'pub mod target_folder;',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            root,
+            'target_folder',
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture folder the group folder holds.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `child_module.rs`:',
+            '//!   the child folder\'s one module.',
+            '',
+            'pub mod child_module;',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            root,
+            'target_folder',
+            'child_module.rs',
+          ),
+          '//! The child folder\'s one module.\npub fn child() {}\n',
+        );
+        /**
+         A third folder's move, which writes the target folder's index before the group folder's index lands on it.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'first_folder',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'first_folder',
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture folder that reaches the target folder before the group folder does.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `first_module.rs`:',
+            '//!   the first folder\'s one module.',
+            '',
+            'pub mod first_module;',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'first_folder',
+            'first_module.rs',
+          ),
+          '//! The first folder\'s one module.\npub fn first() {}\n',
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/first_folder',
+          message: 'refactor(cli): the fixture first folder writes the target index',
+        },),);
+        /**
+         The refusal the group folder's move gave, which is the empty text when it moved.
+         */
+        let refusal = '';
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/parent_folder',
+            message: 'refactor(cli): the fixture group folder moves after its child folder',
+          },),);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        /**
+         The target folder's index, which the child folder's move wrote and the group folder's index adds nothing to.
+         */
+        const index: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(refusal,).toBe('',);
+        expect(index,).toContain('pub mod child_module;',);
+        expect(index,).not.toContain('pub mod target_folder;',);
+      },
+    },),
+
+    it({
       name: 'lists a target folder\'s files in the order each uses the one before it, and names no test-only sidecar',
       fn: async () => {
         const fixture = await makeFixture();
