@@ -1,5 +1,35 @@
 # The workstation moves from NetworkManager to iwd alone: the rehearsal, the switch, and the way back
 
+Status at 2026-12-09T07:09:42-05:00:
+incomplete and non-final;
+the workstation is running on `iwd` alone with per-network MAC randomization enabled
+and `/etc/apparmor.d/iwd` enforced,
+while the second moment (removing NetworkManager's packages after the soak) remains open
+until the owner decides whether to run it now or wait a week.
+After the owner said "Do whatever we need." at 2026-12-09T07:07:45-05:00:
+
+- `/etc/iwd/main.conf` was replaced with `/root/iwd-alone/main.conf.by-network`
+  (`AddressRandomization=network`) and `iwd.service` restarted;
+  `wlan0` switched to a locally administered MAC and reconnected with IPv4 (`proto dhcp`,
+  metric 305),
+  IPv6 (`proto ra`,
+  metric 305),
+  and both IPv4 and IPv6 DNS servers,
+  logging 0 `profile="iwd"` audit events while still in complain mode.
+- `/etc/apparmor.d/iwd` had `flags=(complain)` removed (backup saved at
+  `/root/iwd-alone/iwd.apparmor.complain.bak`),
+  was reloaded via `apparmor_parser --replace /etc/apparmor.d/iwd` (cache written under
+  `/etc/apparmor/earlypolicy/`),
+  and `iwd.service` restarted cleanly under `iwd (enforce)` with 0 `profile="iwd"` denials,
+  IPv4 and IPv6 default routes (`metric 306`),
+  DNS resolution verified (`resolvectl query example.com` in 13.0 ms),
+  `ivpn-service.service` active,
+  and `ivpn-ipv6-rule-repair.timer` active.
+- OpenSnitch note:
+  `/var/log/opensnitchd.log` recorded an allow rule saved at `2026-12-09T07:05:02-05:00`
+  (`allow-always-simple-usr-lib-iwd-iwd.json` for `/usr/lib/iwd/iwd`),
+  correcting the earlier unverified prediction that no OpenSnitch rule would be needed for `iwd`.
+
 Status at 2026-12-09T07:06:15-05:00:
 incomplete and non-final;
 the first boot on `iwd` alone succeeded and held,

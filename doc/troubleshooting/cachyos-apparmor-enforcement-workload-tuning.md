@@ -4693,3 +4693,29 @@ and AppArmor judges the resolved path,
 so the link at `/var/mnt/encrypted` does not bring the old refusals back.
 A drive mounted under `/var/mnt` again would meet both refusals again,
 as the controls show.
+
+## `iwd` profile switched to enforce after the workstation moved to `iwd` alone (2026-12-09T07:09:33-05:00)
+
+Applied after the workstation booted onto `iwd` alone and the owner authorized follow-up steps.
+Unapproved and non-final.
+
+### What was changed
+
+- Backed up `/etc/apparmor.d/iwd` to `/root/iwd-alone/iwd.apparmor.complain.bak`.
+- Removed `flags=(complain)` from `/etc/apparmor.d/iwd` (no `/etc/apparmor.d/local/iwd` rules needed)
+  and reloaded with `apparmor_parser --replace /etc/apparmor.d/iwd`,
+  which printed `Cache miss: /etc/apparmor.d/iwd` and `Wrote cache: /etc/apparmor/earlypolicy/201bfc12.0/iwd`.
+- Restarted `iwd.service`.
+
+### Proof
+
+- During the first boot on `iwd` alone (`07:04:36`) and across a full `systemctl restart iwd.service`
+  with `AddressRandomization=network` (`07:08:40`),
+  complain mode logged 0 `profile="iwd"` events across `/var/log/audit/audit.log.1` and `/var/log/audit/audit.log`.
+- After switching to enforce and restarting `iwd.service` (`07:09:33`),
+  `/proc/$(pidof iwd)/attr/apparmor/current` read `iwd (enforce)`,
+  `wlan0` reconnected with IPv4 (`proto dhcp`),
+  IPv6 (`proto ra`),
+  and DNS (`resolvectl query example.com` in 13.0 ms),
+  and `/var/log/audit/audit.log` held 0 `profile="iwd"` denials.
+- A cold boot with `iwd (enforce)` has not been watched yet.
