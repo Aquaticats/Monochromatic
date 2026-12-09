@@ -8484,6 +8484,11 @@
         "pushing_what_the_commit_service_saved",
         "push_record_of_a_moved_branch"
       ],
+      "push_record_waiting_for_its_programs": [
+        "cli",
+        "work_left_for_the_service_to_finish_later",
+        "push_record_waiting_for_its_programs"
+      ],
       "push_retry": [
         "cli",
         "pushing_what_the_commit_service_saved",
@@ -10136,7 +10141,7 @@
       ],
       "service_server_land_group_owed_pushes": [
         "cli",
-        "the_service_program",
+        "landing_commits",
         "service_server_land_group_owed_pushes"
       ],
       "service_server_land_group_the_batches_left_open": [
