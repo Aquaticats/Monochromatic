@@ -22,9 +22,9 @@
  or allow list that holds a path differing from `HEAD` or standing untracked and prints the commands that put the tree
  back: a kill between a move's renames and its commit leaves a folder a later run would read as finished.
 
- A folder the data's placement table does not name and the order therefore never visits is printed as `UNNAMED <path>`,
- and the run ends with a status that is not 0 while one stands, so no sweep can end "nothing left" with folders it never
- looked at.
+ A folder the data's placement table does not name and no row under `layout-placement/decided/` places a file of, and the
+ order therefore never visits, is printed as `UNNAMED <path>`, and the run ends with a status that is not 0 while one
+ stands, so no sweep can end "nothing left" with folders it never looked at.
 
  The words are `--dry-run`, `--check-command <words>`, the five paths a fixture names (`--crate-root`,
  `--repository-root`, `--data`, `--decided`, `--target-tree-files`, and `--lifts`), `--beside-the-crate <path>` for a
@@ -37,6 +37,7 @@ import {
   readdir,
 } from 'node:fs/promises';
 import {
+  dirname,
   join,
   resolve,
 } from 'node:path';
@@ -46,7 +47,9 @@ import {
 
 import {
   type PlacementAnswer,
+  type PlacementRow,
   PlacementDataError,
+  readEveryDecidedRow,
   readPlacementData,
   targetFolderPath,
 } from './native-source-folder-placement.ts';
@@ -210,13 +213,31 @@ async function main(): Promise<void> {
       keys: [...data.folderPlacement.keys(),],
       standing,
     },);
+    /**
+     The rows under `layout-placement/decided/`, which place a file the data's rows and rules leave unplaced.
+     */
+    const decided: ReadonlyMap<string, PlacementRow> = await readEveryDecidedRow({ path: options.values.decided, },);
+    /**
+     The folders those rows place a file of, each as the folder it names stands in this tree: a folder whose files only a
+     decided row places is placed as surely as one the data's own table names, so the order visits it too. A folder that
+     is itself a target folder is no source folder, and `foldersPlaced` leaves it out.
+     */
+    const decidedFolders: readonly string[] = resolvedSourceFolders({
+      keys: [...new Set([...decided.keys(),].map(function folderOf(key): string {
+        return dirname(key,);
+      },),),],
+      standing,
+    },).folders;
     const queued: readonly string[] = foldersPlaced({
       folders: resolved.folders,
-      sourceFolders: await foldersHoldingPlacedRust({
-        crateRoot: options.values['crate-root'],
-        sourceRoot: layout.sourceFolder,
-        placements: data.placements,
-      },),
+      sourceFolders: [
+        ...await foldersHoldingPlacedRust({
+          crateRoot: options.values['crate-root'],
+          sourceRoot: layout.sourceFolder,
+          placements: data.placements,
+        },),
+        ...decidedFolders,
+      ],
       targetFolders: named,
     },);
     const ordered: readonly string[] = foldersBottomFirst({
@@ -388,11 +409,13 @@ if (import.meta.main) await main();
 
 /**
  Whether every file the data places for one folder already stands at its target, which is what a second sweep of a folder
- an earlier sweep moved meets.
+ an earlier sweep moved meets, and what a nested folder met after the move of the folder above it took its files away.
 
  A folder is at its target when each placement's own target path is its source path, or when the source path is gone and
  the target path holds a file: the first is the data placing a folder at the name it already has, the second a move that
- renamed its files.
+ renamed its files. A folder whose sources are all gone is at its target too, and the sweep says so instead of moving it or
+ refusing it: a walk of the folder above it reads every file under it, so the nested folder's own entry finds nothing left
+ to place, and its targets stand where the folder above moved them.
 
  @param options - the crate's root and what the data placed for the folder
 
@@ -407,7 +430,14 @@ export function alreadyAtItsTarget({ crateRoot, answer, }: {
   readonly crateRoot: string;
   readonly answer: PlacementAnswer;
 },): boolean {
-  if (answer.placements.length === 0 || answer.refused.length > 0) return false;
+  // A folder whose sources are all gone: nothing of it is placed, nothing of it is refused, and its own index was neither
+  // split nor removed, because no file of it stands to place.
+  if (answer.placements.length === 0) {
+    return answer.refused.length === 0
+      && answer.splitIndexes.length === 0
+      && answer.removedIndexes.length === 0;
+  }
+  if (answer.refused.length > 0) return false;
   return answer.placements.every(function atTarget(placement): boolean {
     if (placement.source === placement.target) return true;
     return !existsSync(join(
@@ -462,6 +492,9 @@ function printSweep({
     console.log(`${dryRun ? 'would move' : 'moved'} ${attempt.folder}: ${String(report.placements.length,)} placed, ${String(report.refused.length,)} refused`);
     for (const placement of report.placements) console.log(`  ${placement.target} <- ${placement.source} (${placement.rule})`,);
     for (const refused of report.refused) console.log(`  REFUSED ${refused.message}`,);
+    for (const wide of report.widened) console.log(`  widened ${wide.file}:${String(wide.line,)} ${wide.item} to pub(crate): used by ${wide.usedBy} in ${wide.folder}`,);
+    console.log(`  widened ${String(report.widening.lines,)} lines, ${String(report.widening.outsideTests,)} of them outside tests`,);
+    console.log(`  widened fields: ${String(report.widening.fields,)} (an upper bound: a field's users are reached through the value of its type, not by a path)`,);
     if (report.levelTake !== undefined) console.log(`  level take: the source root's own level goes, and ${String(report.levelTake.entries,)} entries move up with it`,);
     if (report.commit !== undefined) console.log(`  committed ${report.commit.hash}: ${String(report.commit.paths.length,)} paths`,);
   }

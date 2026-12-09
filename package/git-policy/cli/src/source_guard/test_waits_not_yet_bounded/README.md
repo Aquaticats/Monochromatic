@@ -12,12 +12,15 @@ after the round.
 The guard `../every_test_wait_is_bounded_tests.rs` reads every `.txt` file of this folder at run time and fails on a wait
 that none of them names,
 and on a line whose site the tree no longer holds.
+The guard reads the test sources of this crate
+and of every library the split lifts whose package stands,
+because a wait under a lifted file is the same hazard where the file stands now as where it stood.
 The crate split's round 12 counts the entries of every `.txt` file of the folder and names each file that still holds
 one,
 and reads its work done when none is left and the guard stands.
 
 The level `native/` left this crate's sources on 2026-12-08 (main's `9741d0e94d`),
-so every path here is relative to `src`.
+so no path here spells that level.
 
 ## What one file holds
 
@@ -39,7 +42,7 @@ and `binary_zfs_add_sweep_and_holder_scan_arms.txt` (74),
 A file's name is how the rounds that pay the ledger stay out of one another's way.
 It is nothing either reader reads:
 both read the folder's lines,
-and a line names its own file by a path relative to `src`.
+and a line names its own file by the path that file stands at (the first field below).
 So a file whose name no longer matches the folder its lines name costs nothing,
 which is what lets a later move of a folder cost nothing here.
 
@@ -49,12 +52,20 @@ four fields cut at the `|`:
 
 ```text
 # package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded/landing.txt
-</path relative to src>/<file> | <the function the wait stands in> | <the call that waits> | <why it is not moved yet>
+<the path the file stands at>/<file> | <the function the wait stands in> | <the call that waits> | <why it is not moved yet>
 ```
 
 - the path of the file that holds the site,
-  relative to `src`,
-  `/`-separated;
+  `/`-separated,
+  and written from the level the file stands at,
+  which is the one thing a round that moves a folder has to write the new way:
+  from `src` for a file of this crate's own sources,
+  which is how every line of this ledger was written before the split began lifting folders,
+  and from the repository's top level for a file a lift moved into a library's package,
+  whose path therefore begins `package/` and names that package's own `core-rust/src`.
+  A lifted file's line keeps this spelling for as long as the file stands in the package;
+  the guard tells the two spellings apart because this crate's `src` holds no `package` folder,
+  so one path never names two files;
 - the function the wait stands in,
   as its `fn` declaration names it;
 - the call that waits,

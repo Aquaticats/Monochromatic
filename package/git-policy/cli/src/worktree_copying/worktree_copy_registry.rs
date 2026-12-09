@@ -22,6 +22,16 @@
 //! const { created, registeredRoots } = await findCreatedWorktree({ observation, destination, registeredBefore, gitPath });
 //! ```
 
+// What:
+//  Whether a byte is NUL,
+// the end of each field of Git's `-z` output.
+// Why:
+//   Git's worktree listing is split on it,
+// and a path may hold any other byte.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::foundation::json_record::quote;
 use crate::repo_read::git_metadata::path_from_git_bytes;
 use crate::transaction::transaction_git::run_git;
@@ -249,21 +259,6 @@ pub fn destination_is_registered(
     destination: &Path,
 ) -> bool {
     return bind_registration(common_dir, destination).is_ok();
-}
-
-/// What:
-///  Whether a byte is NUL,
-/// the end of each field of Git's `-z` output.
-/// Why:
-///   Git's worktree listing is split on it,
-/// and a path may hold any other byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// byte === 0
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// What:

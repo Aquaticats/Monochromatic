@@ -27,9 +27,9 @@
 //! ```
 
 /// The span between two renewals.
-use crate::foundation::scratch_location::SCRATCH_REFRESH_EVERY;
+use crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 /// The call that sets an entry's modification time to now.
-use crate::foundation::scratch_location::renew;
+use crate::foundation::scratch_location_renewal::renew;
 /// A path.
 use std::path::{
     Path,

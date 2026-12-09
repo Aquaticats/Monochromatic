@@ -5,9 +5,11 @@
  */
 import {
   declaresAType,
+  textOutsideItsCommentsAndLiterals,
   writesField,
   writesParameter,
 } from './the-crate-split-rounds-left-code-scans.ts';
+import { declarationOf, } from './the-crate-split-rounds-left-declarations-in-a-text.ts';
 import {
   linesOf,
 } from './the-crate-split-rounds-left-lines.ts';
@@ -31,10 +33,36 @@ type CallShape = {
 };
 
 /**
- The four shapes round 4 counts.
+ The type the after-stop action is handed as, which the tree declares as the trait its caller builds.
+ */
+const AFTER_THE_STOP_TYPE = 'AfterTheStop';
 
- The fifth change, the after-stop action a caller builds, is a parameter shape with no name of its own in the tree; the
- reading's reason says so rather than letting a reader take it for a reading of all five.
+/**
+ The parameter or field the after-stop action is handed by, which is the name the tree gives it.
+ */
+const AFTER_THE_STOP_PARAMETER = 'after_the_stop';
+
+/**
+ The five shapes round 4 counts.
+
+ The fifth change, the after-stop action a caller builds, is read as either of the two shapes the tree spells it by: the
+ trait a caller builds its action as, and the parameter or field it hands that action in. It is no longer read as a shape
+ with no name of its own: the tree names it, so a line that still read only the four names would read four of step 4's five
+ changes.
+
+ Either shape is enough, because the plan asks for one change and names neither spelling. Its sentence is "After-stop
+ action: `ChildWatch::start_with_locks(waiting_for, pid, terms, locks)` and `watch_loop(... locks)` lose the `locks:
+ LockLedger` parameter, and the line in `child_watch` that calls `LockLedger::before_start(command)` moves out. The watcher
+ returns the `StopReport` it already has; the caller in `bounded_push` and `transaction_git` builds the `LockLedger` before
+ the start and sweeps after the stop" (`doc/planning/cli-git-source-layout-target-tree.md`, lines 6495 to 6505), and the
+ page that says where each step stands gives it as "The watcher takes the after-stop action its caller builds". Neither
+ `AfterTheStop` nor `after_the_stop` stands anywhere in the plan, so a reading that demanded both would ask for a spelling
+ the plan never states, and one that demanded either alone would choose between two spellings the plan leaves open.
+
+ What this reading does not read is that the watcher's own signature lost its lock ledger and that its caller builds the
+ ledger and sweeps after the stop, which is what the plan's sentence asks: a ledger parameter is a name the tree still
+ holds in other files, so a reading of a name would answer about the program and not about the watcher. The line says so
+ on every run, beside the spelling it accepted.
  */
 const CALL_SHAPES: readonly CallShape[] = [
   {
@@ -74,6 +102,26 @@ const CALL_SHAPES: readonly CallShape[] = [
       },);
     },
   },
+  {
+    name: 'the after-stop action the caller builds',
+    declaredBy: function afterTheStop(line): boolean {
+      /**
+       The declaration of the action's own type on this line, when the line declares one.
+       */
+      const found = declarationOf({
+        code: line,
+        name: AFTER_THE_STOP_TYPE,
+      },);
+      /**
+       The declaration of the action's own type this line opens, when it declares one.
+       */
+      const declared = found.declaration;
+      return (declared !== undefined) || writesParameter({
+        line,
+        name: AFTER_THE_STOP_PARAMETER,
+      },);
+    },
+  },
 ];
 
 /**
@@ -105,13 +153,18 @@ export function roundFour({
   const absent = CALL_SHAPES.filter(function missing(shape) {
     for (const text of sources.texts
       .values()) {
-      for (const line of linesOf({ text, },)) {
+      for (const line of linesOf({ text: textOutsideItsCommentsAndLiterals({ text, },), },)) {
         if (shape.declaredBy(line,))
           return false;
       }
     }
     return true;
   },);
+  /**
+   What the line says it reads and what it does not, which every run ends with.
+   */
+  const unread = 'it reads the after-stop action as either the trait or the parameter, and does not read that the '
+    + 'watcher\'s signature lost its lock ledger or that its caller sweeps after the stop';
   return {
     number: 4,
     round: 'split-call-changes',
@@ -122,13 +175,12 @@ export function roundFour({
       noun: 'source files',
     },
     reason: absent.length === 0
-      ? `${String(CALL_SHAPES.length,)} call shapes are declared; the after-stop action is a parameter shape this `
-        + 'reading cannot name'
+      ? `${String(CALL_SHAPES.length,)} call shapes are declared; ${unread}`
       : `${String(absent.length,)} of ${String(CALL_SHAPES.length,)} call shapes are absent: ${
         absent.map(function nameOf(shape) {
           return shape.name;
         },)
           .join(', ',)
-      }`,
+      }; ${unread}`,
   };
 }

@@ -42,8 +42,6 @@
 
 /// Import the call that turns a panicked task into a value.
 use crate::foundation::call_catching_panics_awaiting::call_catching_panics_awaiting;
-/// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
 /// Import the process's runtime,
 /// which the synchronous face enters.
 use crate::foundation::lazy_runtime::run_on_runtime;
@@ -53,6 +51,7 @@ use crate::repair::package_repair_cargo::{
     repair_cargo,
     repair_cargo_awaiting,
 };
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
 /// Import the pnpm repair,
 /// both faces of it.
 use crate::repair::package_repair_pnpm::repair_pnpm;
@@ -130,6 +129,9 @@ struct OwnedRequest<'a> {
     switch: RepairSwitch,
     /// What the repairs read from the process.
     environment: Arc<RepairEnvironment>,
+    /// The one exclusive,
+    /// synced write of a private file the program handed the repairs.
+    exclusive_write: ExclusiveWrite,
 }
 
 impl<'a> OwnedRequest<'a> {
@@ -149,6 +151,7 @@ impl<'a> OwnedRequest<'a> {
             destination: request.destination.to_path_buf(),
             switch: request.switch,
             environment: Arc::new(request.environment.clone()),
+            exclusive_write: request.exclusive_write,
         };
     }
 
@@ -165,6 +168,7 @@ impl<'a> OwnedRequest<'a> {
             destination: self.destination.as_path(),
             switch: self.switch,
             environment: self.environment.as_ref(),
+            exclusive_write: self.exclusive_write,
         };
     }
 }
@@ -195,9 +199,9 @@ async fn repair_cargo_one(
     return match repaired {
         Ok(findings) => findings,
         Err(_words) => {
-            debug(
-                TAG,
-                "the cargo repair stopped unexpectedly and reports nothing",
+            tracing::debug!(
+                tag = TAG,
+                message = "the cargo repair stopped unexpectedly and reports nothing",
             );
             Vec::new()
         }
@@ -230,9 +234,9 @@ fn report(
     notices: &mut dyn Write,
     started: Instant,
 ) -> Vec<Finding> {
-    debug(
-        TAG,
-        format!(
+    tracing::debug!(
+        tag = TAG,
+        message = format!(
             "{}: {} findings in {} ms",
             destination.display(),
             findings.len(),
@@ -266,9 +270,9 @@ pub(crate) async fn repair_copied_folder_awaiting(
     notices: &mut dyn Write,
 ) -> WhatTheRepairDid {
     if request.switch.no_checkout {
-        debug(
-            TAG,
-            format!(
+        tracing::debug!(
+            tag = TAG,
+            message = format!(
                 "{}: --no-checkout, so there is nothing to repair",
                 request.destination.display()
             )
@@ -368,9 +372,9 @@ pub fn repair_copied_folder(
     notices: &mut dyn Write,
 ) -> WhatTheRepairDid {
     if request.switch.no_checkout {
-        debug(
-            TAG,
-            format!(
+        tracing::debug!(
+            tag = TAG,
+            message = format!(
                 "{}: --no-checkout, so there is nothing to repair",
                 request.destination.display()
             )
@@ -385,9 +389,9 @@ pub fn repair_copied_folder(
         Ok(did) => did,
         // No runtime could be built, so the tools run in turn and each says in its own words that it could not run.
         Err(refusal) => {
-            debug(
-                TAG,
-                format!(
+            tracing::debug!(
+                tag = TAG,
+                message = format!(
                     "{}: the repairs run in turn ({refusal})",
                     request.destination.display()
                 )

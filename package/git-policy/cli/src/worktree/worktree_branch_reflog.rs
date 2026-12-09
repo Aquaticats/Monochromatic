@@ -29,6 +29,10 @@
 //! branchMovedOnto(commonDir, 'refs/heads/main', 'dfc6c4e...'); // false for a branch created there
 //! ```
 
+// Whether the byte separates two fields of a reflog line.
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
 use crate::foundation::plain_file::read_plain_file;
 use std::path::{
     Path,
@@ -152,7 +156,7 @@ pub(crate) fn branch_made_at(
 ) -> Option<String> {
     let text: Vec<u8> = read_reflog(common_dir, reference)?;
     let oldest: &[u8] = text.split(is_line_end).next()?;
-    let made: &[u8] = oldest.split(is_space).nth(1)?;
+    let made: &[u8] = oldest.split(is_space_byte).nth(1)?;
     return std::str::from_utf8(made).ok().map(str::to_owned);
 }
 
@@ -162,11 +166,6 @@ pub(crate) fn branch_made_at(
 ///  because a closure that captures nothing is what this codebase keeps out of its calls.
 fn is_line_end(byte: &u8) -> bool {
     return *byte == b'\n';
-}
-
-/// Whether the byte separates two fields of a reflog line.
-fn is_space(byte: &u8) -> bool {
-    return *byte == b' ';
 }
 
 /// The two commits one reflog line moves between,
@@ -182,9 +181,9 @@ fn is_space(byte: &u8) -> bool {
 /// movedBetween(line) // [old, next] | undefined
 /// ```
 fn moved_between(line: &[u8]) -> Option<(&[u8], &[u8])> {
-    let after_old: usize = line.iter().position(is_space)?;
+    let after_old: usize = line.iter().position(is_space_byte)?;
     let rest: &[u8] = line.get(after_old + 1..)?;
-    let after_next: usize = rest.iter().position(is_space)?;
+    let after_next: usize = rest.iter().position(is_space_byte)?;
     return Some((line.get(..after_old)?, rest.get(..after_next)?));
 }
 

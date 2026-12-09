@@ -8,7 +8,7 @@
 //! and the list a push's programs are found through is the shell's that asked for the push,
 //! which
 //!  travelled to this service with that request and lives only in its memory
-//! (`service_push_programs_held_in_memory`),
+//! (`push_record_waiting_for_its_programs`),
 //! never the user manager's,
 //! which the person
 //!  committing can neither see nor change.
@@ -35,7 +35,7 @@
 
 use crate::invocation::child_environment::service_child_overlay;
 use crate::lfs::lfs_program_search::PUSH_FROM_SERVICE;
-use crate::service::service_push_programs_held_in_memory::{
+use crate::service::service_protocol_programs_of_a_request::{
     CARRIED,
     FROM_THE_REQUEST,
     FROM_THE_SERVICE,

@@ -13,7 +13,6 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::testing::test_support::fixture_notice_sinks::{
@@ -529,6 +528,7 @@ fn quick_terms(
         on_a_landing: false,
         connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
+        message_prefix: "monochromatic-git-policy-cli",
     };
 }
 

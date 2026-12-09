@@ -26,6 +26,10 @@
 //! const verdict = judgeConflictSides({ context, arguments }); // 'not-applicable' | { kind: 'would-replace', paths }
 //! ```
 
+// Whether a byte separates the segments of a path.
+// The answer is the shared one: `is_slash`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+
 use crate::conflict::command_conflict_side::{
     SideRequest,
     conflict_side_request,
@@ -171,11 +175,6 @@ fn literal_path(
 /// Whether a byte makes a pathspec token more than a literal name.
 fn is_wildcard(byte: &u8) -> bool {
     return matches!(byte, b'*' | b'?' | b'[' | b'\\');
-}
-
-/// Whether a byte separates the segments of a path.
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
 }
 
 /// What:

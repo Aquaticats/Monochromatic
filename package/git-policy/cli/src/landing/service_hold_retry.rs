@@ -25,6 +25,9 @@
 //! ```
 
 use crate::foundation::scratch_location::scratch_file;
+/// The names the scratch places are made under,
+///  which this program states and the library spells none of.
+use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::invocation::forwarding::{
     ChildOutcome,
     exit_code,
@@ -288,7 +291,7 @@ pub fn run_again_within(
     let began: std::time::Instant = std::time::Instant::now();
     for attempt in 1..=ATTEMPTS {
         // Without a place to keep the output the command runs as it always did, and its refusal, if any, is Git's own.
-        let Ok(mut file) = scratch_file(environment) else {
+        let Ok(mut file) = scratch_file(environment, SCRATCH_PLACES) else {
             return run_plainly(real_git, arguments, overlay);
         };
         let Ok(for_child) = file.try_clone() else {

@@ -178,6 +178,29 @@ pub const SERVICE_UNIT: RenamedName = RenamedName {
     earlier: "cli-git",
 };
 
+/// What:
+///  The names the scratch places are made under,
+///  in the spelling this release writes and in the earlier spelling a sweep still collects.
+/// Why:
+///  The scratch location library reads no program name of its own,
+///  so every caller that keeps scratch passes this value
+///  (`foundation/scratch_location.rs`,
+///  `ScratchPlaceNames`):
+///  the state folder and the word this program's sentences begin with are its own name,
+///  and the two repository folders are the pair below.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SCRATCH_PLACES = { stateFolder: PROGRAM.current, messagePrefix: MESSAGE_PREFIX.current, repositoryFolder: REPOSITORY_SCRATCH.current, earlierRepositoryFolder: REPOSITORY_SCRATCH.earlier };
+/// ```
+pub const SCRATCH_PLACES: crate::foundation::scratch_location::ScratchPlaceNames<'static> =
+    crate::foundation::scratch_location::ScratchPlaceNames {
+        state_folder: PROGRAM.current,
+        message_prefix: MESSAGE_PREFIX.current,
+        repository_folder: REPOSITORY_SCRATCH.current,
+        earlier_repository_folder: REPOSITORY_SCRATCH.earlier,
+    };
+
 #[cfg(test)]
 #[path = "wrapper_names_old_and_new_tests.rs"]
 mod tests;

@@ -120,26 +120,18 @@ pub fn config_variables(output: &[u8]) -> Vec<ConfigVariable<'_>> {
     return variables;
 }
 
-/// What:
-///  Whether a byte is whitespace to Git's `split_cmdline`.
-///  `GIT_SPACE` is space,
-///  TAB,
-///  LF and CR,
-///  and nothing else:
-///  a vertical tab and a form feed are `GIT_CNTRL` in the same table.
-/// Why:
-///  `split_cmdline` separates words on `isspace`,
-///  which `git-compat-util.h` maps to `sane_isspace` over the `sane_ctype` table
-///  (`ctype.c`),
-///  so a wider class here splits a word Git keeps whole and runs a command Git never runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// [' ', '\t', '\n', '\r'].includes(character)
-/// ```
-fn is_space(byte: u8) -> bool {
-    return matches!(byte, b' ' | b'\t' | b'\n' | b'\r');
-}
+// What:
+//  Whether a byte is whitespace to Git's `split_cmdline`.
+// Why:
+//   `split_cmdline` separates words on `isspace`,
+//  which `git-compat-util.h` maps to `sane_isspace` over the `sane_ctype` table
+//  (`ctype.c`),
+//  so a wider class here splits a word Git keeps whole and runs a command Git never runs.
+//  Which four bytes that class is, and why a vertical tab and a form feed are not among them,
+//  is said where the answer stands.
+//
+// The answer is the shared one: `is_git_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_git_space_byte;
 
 /// What:
 ///  Split an alias value as Git's `split_cmdline` does:
@@ -168,10 +160,10 @@ pub fn split_alias_command(value: &[u8]) -> Option<Vec<Vec<u8>>> {
     let mut at: usize = 0;
     while at < value.len() {
         let byte: u8 = value[at];
-        if quote == 0 && is_space(byte) {
+        if quote == 0 && is_git_space_byte(&byte) {
             words.push(std::mem::take(&mut current));
             at += 1;
-            while at < value.len() && is_space(value[at]) {
+            while at < value.len() && is_git_space_byte(&value[at]) {
                 at += 1;
             }
         } else if quote == 0 && (byte == b'\'' || byte == b'"') {

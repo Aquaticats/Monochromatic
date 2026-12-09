@@ -43,7 +43,6 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
@@ -57,6 +56,37 @@ use std::path::{
     PathBuf,
 };
 use std::process::Command;
+
+/// The longest one real-Git query of these controls runs before the bound ends it.
+/// Why:
+///  Every query here is one fixture Git command against a disposable repository.
+///  The crate's own bound for one such query is `FIXTURE_GIT_BOUND`:
+///  sixty seconds,
+///  more than ten times the longest disk stall one `fsync` of a trivial command showed on this host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELD_BACK_FIXTURE_GIT_BOUND = FIXTURE_GIT_BOUND;
+/// ```
+const HELD_BACK_FIXTURE_GIT_BOUND: std::time::Duration =
+    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+
+/// The longest a control here waits for a child it has killed to be reaped.
+/// Why:
+///  The child is this control's own,
+///  so its ending is the control's wait and not a promise of the code:
+///  six times `STOP_GRACE`,
+///  the grace a stopped child is given before it is killed (`push/child_watch_clock_marks_and_stopping.rs`),
+///  because a child the kernel holds is reaped inside that grace,
+///  and a control's wait is a multiple of the bound the code owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELD_BACK_CONTROL_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
+/// ```
+const HELD_BACK_CONTROL_CHILD_DEADLINE: std::time::Duration = std::time::Duration::from_secs(
+    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+);
 
 /// Environment of every Git child here.
 fn fixture_environment() -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
@@ -166,11 +196,33 @@ fn remote_has(
     world: &World,
     commit: &str,
 ) -> bool {
-    let asked: std::process::Output = Command::new(crate::testing::test_support::REAL_GIT)
-        .current_dir(world.remote.as_path())
-        .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()])
-        .output()
-        .expect("real Git answers");
+    // What: a `Command` is the description of a program to start: the program, its directory, its environment and its
+    //       args, all put in before it runs.
+    // Why: the bounded helper below starts a command it is handed, so the query is built first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command(REAL_GIT, { cwd: world.remote, args: ['cat-file', '-e', `${commit}^{commit}`] });
+    // ```
+    let mut command: Command = Command::new(crate::testing::test_support::REAL_GIT);
+    command.current_dir(world.remote.as_path()).args([
+        "cat-file",
+        "-e",
+        format!("{commit}^{{commit}}").as_str(),
+    ]);
+    // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it ends
+    //       the child and names the program and the bound it waited for.
+    // Why: `Command::output` waits with no end, and a fixture Git that hung would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = outputOfWithinBound(command, HELD_BACK_FIXTURE_GIT_BOUND);
+    // ```
+    let asked = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        HELD_BACK_FIXTURE_GIT_BOUND,
+    )
+    .expect("real Git answers");
     return asked.status.success();
 }
 
@@ -682,7 +734,18 @@ fn a_command_that_has_ended() -> String {
         .expect("the table is readable")
         .expect("the child runs");
     let _ended = child.kill();
-    let _reaped = child.wait();
+    // What: `wait_within` reaps the child on this thread, and at its bound it kills the child and names the program it
+    //       left running.
+    // Why: `Child::wait` waits with no end, and a child the kernel held would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, HELD_BACK_CONTROL_CHILD_DEADLINE);
+    // ```
+    let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        HELD_BACK_CONTROL_CHILD_DEADLINE,
+    );
     return format!(
         "{}/{pid}/{birth}",
         crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id()
@@ -708,7 +771,7 @@ fn a_commit_whose_own_checks_have_not_decided_is_not_published() {
     hold(
         work.as_path(),
         &item,
-        crate::landing::held_push_holder_and_verdict::this_command().as_str(),
+        crate::transaction::transaction_owner::this_command().as_str(),
     )
     .expect("the push is held while its checks run");
 
@@ -765,7 +828,7 @@ fn an_older_passed_record_does_not_publish_a_newer_undecided_commit() {
             work.as_path(),
             older_item.id().as_str(),
             a_command_that_has_ended().as_str(),
-            crate::landing::held_push_holder_and_verdict::Verdict::Passed,
+            crate::transaction::transaction_owner::Verdict::Passed,
             ""
         ),
         "the older record holds the pass its command left"
@@ -775,7 +838,7 @@ fn an_older_passed_record_does_not_publish_a_newer_undecided_commit() {
     hold(
         work.as_path(),
         &newer_item,
-        crate::landing::held_push_holder_and_verdict::this_command().as_str(),
+        crate::transaction::transaction_owner::this_command().as_str(),
     )
     .expect("the newer commit's gate still runs");
 
@@ -864,7 +927,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
     hold(
         work.as_path(),
         &racing_item,
-        crate::landing::held_push_holder_and_verdict::this_command().as_str(),
+        crate::transaction::transaction_owner::this_command().as_str(),
     )
     .expect("the racing commit's gate still runs");
     // The record of the commit whose gate runs is put aside, so the service reads a worktree that holds none, and the branch is
@@ -966,7 +1029,7 @@ fn a_refusal_whose_verdict_could_not_be_written_is_not_published_by_a_later_push
     hold(
         work.as_path(),
         &refused_item,
-        crate::landing::held_push_holder_and_verdict::this_command().as_str(),
+        crate::transaction::transaction_owner::this_command().as_str(),
     )
     .expect("the push is held while the gate decides");
     assert!(

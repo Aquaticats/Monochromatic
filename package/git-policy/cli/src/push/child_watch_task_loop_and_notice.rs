@@ -83,6 +83,8 @@ pub(crate) async fn watch_loop(
         (terms.limit, terms.cadence);
     let connected_window: Duration = terms.connected_window;
     let window_variable: &'static str = terms.window_variable;
+    // What the caller calls this program, which a notice of this wait begins with.
+    let message_prefix: &'static str = terms.message_prefix;
     let mut notices: Option<Box<dyn Write + Send>> = Some(terms.notices);
     let mut marks: Marks = Marks {
         since: None,
@@ -107,6 +109,7 @@ pub(crate) async fn watch_loop(
         if marks.ticker.due(waited) {
             let line: String = child_wait_line(&ChildWaitFacts {
                 waiting_for: waiting_for.as_str(),
+                prefix: message_prefix,
                 pid,
                 waited,
                 limit,
@@ -267,9 +270,9 @@ async fn write_notice(
     {
         Ok(kept) => Some(kept),
         Err(error) => {
-            crate::foundation::diagnostic_log::debug(
-                "childWatch",
-                format!("a notice was not written: {error}").as_str(),
+            tracing::debug!(
+                tag = "childWatch",
+                message = format!("a notice was not written: {error}").as_str(),
             );
             None
         }

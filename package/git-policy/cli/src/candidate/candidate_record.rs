@@ -19,6 +19,15 @@
 //! // const records = parseRawRecords(stdout); // [{ path, mode, change, object }]
 //! ```
 
+// Named predicate for splitting output into tokens;
+//  `&u8` borrows one byte.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
+// Named predicate for splitting record metadata into fields.
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
 /// Import the layer's failure type and its closed list of causes.
 use crate::candidate::candidate_error::{
     CandidateError,
@@ -115,17 +124,6 @@ fn record_failure(
     );
 }
 
-/// Named predicate for splitting output into tokens;
-///  `&u8` borrows one byte.
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
-}
-
-/// Named predicate for splitting record metadata into fields.
-fn is_space(byte: &u8) -> bool {
-    return *byte == b' ';
-}
-
 /// What:
 ///  Turn one metadata token and its path token into a record.
 ///       `Result<T, E>` is "a value or a failure".
@@ -165,8 +163,8 @@ fn parse_record(
             "does not start with a colon",
         ));
     };
-    // `.split(is_space)` cuts at every space; `.collect()` gathers the borrowed pieces.
-    let fields: Vec<&[u8]> = fields_text.split(is_space).collect();
+    // `.split(is_space_byte)` cuts at every space; `.collect()` gathers the borrowed pieces.
+    let fields: Vec<&[u8]> = fields_text.split(is_space_byte).collect();
     if fields.len() != 5 || path.is_empty() {
         return Err(record_failure(
             CandidateFailure::ListingMalformed,
@@ -272,7 +270,7 @@ pub fn parse_raw_records(output: &[u8]) -> Result<Vec<CandidateRecord>, Candidat
             "is cut short: the listing does not end with a NUL byte",
         ));
     };
-    let tokens: Vec<&[u8]> = body.split(is_nul).collect();
+    let tokens: Vec<&[u8]> = body.split(is_nul_byte).collect();
     // What: `.as_chunks::<2>()` splits the tokens into pairs (arrays of exactly two) plus
     //       whatever is left over when the count is odd; `::<2>` is the pair size.
     // Why:  A leftover token is a record without its pathname.

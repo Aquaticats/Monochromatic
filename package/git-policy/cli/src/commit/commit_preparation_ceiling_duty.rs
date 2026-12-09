@@ -20,7 +20,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const duty = ceilingDutyOf(notice); // { told: notice.stepNumber(), ceiling?: { ceilings, told: { look, stall, lines, linesAboutTheStep } } }
+//! const duty = ceilingDutyOf(notice); // { told: notice.stepNumber(), ceiling?: { ceilings, told: { look, stall, lines, linesAboutTheStep } }, afterTheStop: undefined }
 //! ```
 
 /// The notice of the commit Git builds in the scratch repository,
@@ -71,6 +71,17 @@ pub(crate) fn of(notice: &NativeCommitNotice) -> CeilingDuty<'_> {
         ceiling: notice
             .ceiling_that_applies()
             .map(|the_ceiling: Duration| return ceiling_of(notice, the_ceiling)),
+        // What: Nothing for the stop to sweep once it has ended the step.
+        // Why:  The step commits into the scratch repository against a private copy of the commit index
+        //       (`commit_preparation.rs`), so the reference locks a sweep judges belong to the real repository
+        //       and no run of this step can have written one. That judgement is the caller's, which is why it is
+        //       said here and not by the library's stop.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // afterTheStop: undefined
+        // ```
+        after_the_stop: None,
     };
 }
 
@@ -85,7 +96,7 @@ pub(crate) fn of(notice: &NativeCommitNotice) -> CeilingDuty<'_> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function ceilingOf(notice: NativeCommitNotice, theCeiling: Duration): TheCeilingOfAWatchedStep {
-///   return { ceilings: Ceilings.of(theCeiling), told: { look: THE_LOOK_AT_THE_STEPS_KERNEL, stall: notice.theStallDecidedOnce(), lines: notice.linesForTheWait(), linesAboutTheStep: THE_LINES_ABOUT_THE_COMMIT_STEP } };
+///   return { ceilings: Ceilings.of(theCeiling, stallCeilingOf(theCeiling)), told: { look: THE_LOOK_AT_THE_STEPS_KERNEL, stall: notice.theStallDecidedOnce(), lines: notice.linesForTheWait(), linesAboutTheStep: THE_LINES_ABOUT_THE_COMMIT_STEP } };
 /// }
 /// ```
 fn ceiling_of(
@@ -93,7 +104,20 @@ fn ceiling_of(
     the_ceiling: Duration,
 ) -> TheCeilingOfAWatchedStep<'_> {
     return TheCeilingOfAWatchedStep {
-        ceilings: Ceilings::of(the_ceiling),
+        // What: The two bounds of this step, both decided here: the ceiling the notice applies, and the bound the
+        //       program's own rule turns it into for a step the kernel holds.
+        // Why:  The rule that picks a bound belongs to the program
+        //       (`native_commit_waiting_notice_watch.rs` asks it for the notice's own ceiling),
+        //       so the wait that owns the child takes both figures and asks no rule of its own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // ceilings: Ceilings.of(theCeiling, stallCeilingOf(theCeiling))
+        // ```
+        ceilings: Ceilings::of(
+            the_ceiling,
+            crate::service::wait_ceilings::stall_ceiling_of(the_ceiling),
+        ),
         told: WhatTheCeilingIsTold {
             look: &crate::commit::scratch_step_look_below::THE_LOOK_AT_THE_STEPS_KERNEL,
             stall: notice.the_stall_decided_once(),
@@ -103,3 +127,8 @@ fn ceiling_of(
         },
     };
 }
+
+/// The duty's own controls stay out of the release executable.
+#[cfg(test)]
+#[path = "commit_preparation_ceiling_duty_tests.rs"]
+mod tests;

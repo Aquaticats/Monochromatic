@@ -18,7 +18,10 @@ import type {
 } from './mvm-guest-backend.ts';
 import { HOST_COMMAND_TIMEOUT_MS, } from './mvm-guest-bounds.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
-import { holdsGuestName, } from './mvm-guest-listing.ts';
+import {
+  holdsGuestName,
+  namesOfThePrefixInAListing,
+} from './mvm-guest-listing.ts';
 import { answerOfHostCommand, } from './mvm-guest-step-command.ts';
 import type { GateCommandOutcome, } from './native-gate-run.ts';
 import { lastLines, } from './native-release-host-control-requirements.ts';
@@ -133,6 +136,35 @@ export function refusalOfAListingThatCouldNotBeRead({
 }
 
 /**
+ The refusal one destroy reads when the listing of the round's prefix could not be read.
+
+ A destroy asks which machines of the round's prefix stand, and a listing that failed is no answer: the call knows
+ neither which machines to end nor what is left, so it says that in its own words rather than in a create's, gives the
+ listing's own last lines and the command as a person types it, and tells a person to run the same call again, which is
+ safe because a destroy of a machine the listing no longer names ends nothing.
+
+ @param prefix - the round's prefix, read from this call's machine's name
+
+ @param listing - the answer whose `command` and `said` the sentence quotes
+
+ @returns the sentence a person reads
+
+ @example
+ ```ts
+ throw new RentedMachineError(refusalOfADestroysListingThatCouldNotBeRead({ prefix: 'zh-', listing }));
+ ```
+ */
+export function refusalOfADestroysListingThatCouldNotBeRead({
+  prefix,
+  listing,
+}: {
+  readonly prefix: string;
+  readonly listing: UnreadableListing;
+},): string {
+  return `could not read the machines of the round's prefix '${prefix}', so nothing is known about which of them stand: ${listing.command} failed and said:\n${listing.said}\nRun the same call again when that listing answers: it ends every machine of the prefix the listing names and reads the listing again before it says nothing of the prefix is left standing.`;
+}
+
+/**
  Whether one machine of this call's name is listed by the backend, or the listing could not be read.
 
  @param chosen - the machine the call names and its host-side log folder
@@ -184,3 +216,97 @@ export async function machineListing({
     name: chosen.name,
   },) ? { kind: 'listed', } : { kind: 'not-listed', };
 }
+
+//region The machines of one round's prefix
+
+/**
+ The flag that asks `mvm` for one round's machines: `mvm list --prefix <word>` prints only the machines whose names begin
+ that word, which is the round's prefix (`package/mvm/cli/src/cli.ts`, the `list` command).
+ */
+const PREFIX_WORD = '--prefix';
+
+/**
+ A listing that was read, with the machines of one round's prefix it holds.
+ */
+type PrefixMachinesListed = {
+  /**
+   Marks the answer: the listing was read.
+   */
+  readonly kind: 'read';
+  /**
+   The names the listing holds under this round's prefix, in the order it printed them, each one once.
+   */
+  readonly names: readonly string[];
+};
+
+/**
+ What one backend's listing says about the machines of one round's prefix.
+ */
+export type MachinesOfThePrefixListing = PrefixMachinesListed | UnreadableListing;
+
+/**
+ Every machine of one round's prefix a backend lists, or the listing could not be read.
+
+ A prefix-wide destroy ends every machine of the round and a create refuses to stand beside one, so both ask the same
+ question: which machines does this round's prefix hold? The listing is asked with the word `mvm` reads for it
+ (`mvm --backend ovh list --prefix <the round's prefix>`), and a listing that could not be read is an answer of its own
+ and never a listing that names no machine.
+
+ @param prefix - the round's prefix, read from the name the call was given
+
+ @param backend - the backend whose listing answers, which every caller hands the backend it resolved
+
+ @returns the two answers this question has: the names the listing holds, or that it could not be read
+
+ @example
+ ```ts
+ const listing = await machinesOfThePrefixListed({ prefix: 'jl-', backend });
+ ```
+ */
+export async function machinesOfThePrefixListed({
+  prefix,
+  backend,
+}: {
+  readonly prefix: string;
+  readonly backend: GuestBackend;
+},): Promise<MachinesOfThePrefixListing> {
+  /**
+   The words that ask the backend which machines of the prefix it holds, which a refusal names as the command it ran.
+   */
+  const words = [
+    'mvm',
+    ...backend.mvmArgumentWords,
+    'list',
+    PREFIX_WORD,
+    prefix,
+  ];
+  /**
+   What the listing printed, and how its command ended: the answer is these two together and not the text alone.
+   */
+  const answer = await answerOfHostCommand({
+    command: 'mvm',
+    args: [
+      ...backend.mvmArgumentWords,
+      'list',
+      PREFIX_WORD,
+      prefix,
+    ],
+    timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS,
+  },);
+  if (answer.status !== 0) {
+    return {
+      kind: 'unreadable',
+      command: words.join(' ',),
+      said: whatTheCommandSaid({ answer, },),
+    };
+  }
+  return {
+    kind: 'read',
+    names: namesOfThePrefixInAListing({
+      listing: answer.stdout,
+      prefix,
+    },),
+  };
+}
+
+//endregion The machines of one round's prefix

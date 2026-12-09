@@ -24,7 +24,7 @@
 /// const isSlash = (byte: number): boolean => byte === 0x2f;
 /// ```
 pub fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
+    return crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash(byte);
 }
 
 /// The position of the first byte of `bytes` equal to `wanted`,

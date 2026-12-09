@@ -33,6 +33,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
@@ -81,7 +82,21 @@ pub(super) fn commit(
         wrapped_commit(fixture, repo, &["commit", "-m", "subject", "--", "a.txt"]);
     command.env("XDG_RUNTIME_DIR", runtime);
     command.env_remove("DBUS_SESSION_BUS_ADDRESS");
-    return command.output().expect("the wrapped commit runs");
+    // What: the wrapped commit, run under the ceiling its own `/usr/bin/timeout` line states
+    //       (`COMMIT_BOUND_SECONDS`).
+    // Why:  the commit already runs under `/usr/bin/timeout`; this wait carries the same bound as its own ceiling, so a
+    //       wrapper that never ends fails here and not at the run's own end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return outputOfWithinBound(command, seconds(Number(COMMIT_BOUND_SECONDS)));
+    // ```
+    let ceiling: Duration = Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the commit bound is a number of seconds"),
+    );
+    return output_of_within_bound(&mut command, ceiling).expect("the wrapped commit runs");
 }
 
 /// The subject of the newest commit.

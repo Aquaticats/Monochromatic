@@ -17,8 +17,11 @@
 
 use crate::commit::commit_timing_submit::SubmitTrace;
 use crate::foundation::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter;
-use crate::foundation::scratch_location::SCRATCH_REFRESH_EVERY;
+use crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+/// The bound this program gives one warning line to reach a reader,
+///  which the stream of a command's notices waits for its last line.
+use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 // What: The one submission this file makes, taken whole from the module that names it.
 // Why:  The ban on a submission that writes its own notices reads a path's last segment, so the name of the
 //       call is never the last segment of an import here.
@@ -63,10 +66,13 @@ pub(crate) fn submit_saying_where_it_stands(
     // Why:  A reader that stopped draining holds the writer thread inside its write, and the shared
     //       handle's lock is one for the whole process: a line waiting there would make every later
     //       write of this command wait behind it with no end (`standard_error_descriptor.rs`).
+    // The bound the stream gives its last line is this program's own ceiling for one warning line,
+    //  which the library hands no further.
     let mut notices: NoticeStreamThatDoesNotHoldItsWriter =
-        NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(
-            crate::foundation::standard_error_descriptor::StandardErrorDescriptor,
-        ));
+        NoticeStreamThatDoesNotHoldItsWriter::start(
+            Box::new(crate::foundation::standard_error_descriptor::StandardErrorDescriptor),
+            WARNING_WRITE_CEILING,
+        );
     let answered: Result<Submitted, ClientFailure> =
         submit_traced(&waiting_config, request, &mut notices, trace);
     notices.finish();

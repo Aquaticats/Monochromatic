@@ -112,6 +112,7 @@ async fn output_of_a_step_left_running(
     waiting_for: &str,
     after: Duration,
     extra: Duration,
+    message_prefix: &str,
 ) -> std::io::Result<Output> {
     let limit: Duration = after.saturating_add(extra);
     // `mut` lets the wait take the child to itself.
@@ -131,19 +132,19 @@ async fn output_of_a_step_left_running(
         if handed_over.is_none() {
             // Nothing took the child, and the future that held it was dropped, so its drop ended it; that is a defect rather than a state.
             return Err(std::io::Error::other(format!(
-                "{waiting_for} was started but the runtime had no task to wait for it: this is a defect of monochromatic-git-policy-cli"
+                "{waiting_for} was started but the runtime had no task to wait for it: this is a defect of the wrapper"
             )));
         }
         match tokio::time::timeout(limit, receiver).await {
             Ok(Ok(status)) => {
                 return match status {
-                    Ok(finished) => Ok(output_of(finished, captured)),
+                    Ok(finished) => Ok(output_of(finished, captured, message_prefix)),
                     Err(error) => Err(error),
                 };
             }
             Ok(Err(_gone)) => {
                 return Err(std::io::Error::other(format!(
-                    "{waiting_for} was started and the task waiting for it ended without its end: this is a defect of monochromatic-git-policy-cli"
+                    "{waiting_for} was started and the task waiting for it ended without its end: this is a defect of the wrapper"
                 )));
             }
             Err(_elapsed) => Err(std::io::Error::new(
@@ -171,7 +172,7 @@ async fn output_of_a_step_left_running(
     };
     // Nobody will read what the step writes from here on when it was left running; that arm returned above.
     return match finished {
-        Ok(status) => Ok(output_of(status, captured)),
+        Ok(status) => Ok(output_of(status, captured, message_prefix)),
         Err(error) => Err(error),
     };
 }
@@ -209,9 +210,22 @@ pub async fn output_watched_within_for_a_stop_awaiting(
     after_the_stop: Option<
         std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
     >,
+    // What:     the note of the started child this run writes, or nothing, beside the after-stop value.
+    // Why:      the run writes it between the child's start and its own wait, and only its caller knows where a note is
+    //           written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteTheChildStarted: ((pid: number) => void) | undefined
+    // ```
+    note_the_child_started: Option<
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
+    >,
 ) -> std::io::Result<Output> {
     // The words of a quiet ending are the caller's variable's, and the terms are moved into the watch below.
     let window_variable: &'static str = terms.window_variable;
+    // What the caller calls this program, which every line this file adds to a capture begins with.
+    let message_prefix: &'static str = terms.message_prefix;
     let ceiling: Option<Duration> = match bound {
         StepBound::EndAt(limit) => Some(limit),
         StepBound::LeaveRunning {
@@ -246,8 +260,8 @@ pub async fn output_watched_within_for_a_stop_awaiting(
         release_write_ends(command);
     }
     let child: Child = spawned?;
-    // The repository's record names this Git, so a lock it takes is explainable after the command that started it is gone.
-    crate::lock::lock_holder_records::note_child_started(child.id());
+    // The caller's note names this Git, so a lock it takes is explainable after the command that started it is gone.
+    note_the_child_started.inspect(|note| note.note_the_child_started(child.id()));
     // A step that a stop lets finish keeps its count and takes no arm, so nothing ends it when the stop is told.
     let arm: Option<StopArm> = if a_stop_lets_it_finish {
         None
@@ -291,8 +305,15 @@ pub async fn output_watched_within_for_a_stop_awaiting(
             after,
             extra,
         } => {
-            match output_of_a_step_left_running(child, captured.as_ref(), waiting_for, after, extra)
-                .await
+            match output_of_a_step_left_running(
+                child,
+                captured.as_ref(),
+                waiting_for,
+                after,
+                extra,
+                message_prefix,
+            )
+            .await
             {
                 Ok(finished) => Ok(finished),
                 Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
@@ -308,13 +329,13 @@ pub async fn output_watched_within_for_a_stop_awaiting(
                     .await
             }
             None => Err(std::io::Error::other(
-                "a step that is ended at its ceiling had no pipes to read: a defect of monochromatic-git-policy-cli",
+                "a step that is ended at its ceiling had no pipes to read: a defect of the wrapper",
             )),
         },
         StepBound::Unbounded => {
             let mut waited_for = adopt(child);
             match waited_for.wait().await {
-                Ok(status) => Ok(output_of(status, captured.as_ref())),
+                Ok(status) => Ok(output_of(status, captured.as_ref(), message_prefix)),
                 Err(error) => Err(error),
             }
         }

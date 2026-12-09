@@ -42,7 +42,7 @@ use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
 };
-use crate::lock::index_writer_forward::CoordinatedForward;
+use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 use crate::lock::index_writer_forward_step::a_coordinated_run_started;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
@@ -67,7 +67,6 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::REAL_GIT;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;

@@ -32,6 +32,8 @@ use super::support::{
     give_service_environment,
     wrapper_first_path,
 };
+/// The harness's own reading of the bound one command's line states.
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_service::{
@@ -52,6 +54,7 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     HELD,
     state_directory,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_fault::AFTER_THE_VERDICT;
 use std::ffi::{
     OsStr,
@@ -327,7 +330,10 @@ fn run_to_its_end(
     for (name, value) in variables {
         command.env(name, value);
     }
-    return command.output().expect("the wrapped command runs");
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
+    //  harness's own reader of that line, so this wait ends the command where its line's `timeout` does.
+    let within: Duration = line_bound_of(&command).kept;
+    return output_of_within_bound(&mut command, within).expect("the wrapped command runs");
 }
 
 /// Wait until `condition` holds,
@@ -403,11 +409,18 @@ fn files_holding(
 /// What the bare origin's `main` names,
 /// or the empty text when it names nothing.
 fn origin_main(world: &World) -> String {
-    let output: std::process::Output = crate::support_native_git_command::direct(&world.fixture)
-        .current_dir(world.origin.as_path())
-        .args(["rev-parse", "--verify", "--quiet", "refs/heads/main"])
-        .output()
-        .expect("real Git answers");
+    let mut asking: Command = crate::support_native_git_command::direct(&world.fixture);
+    asking.current_dir(world.origin.as_path()).args([
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        "refs/heads/main",
+    ]);
+    // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+    //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
+    let within: Duration = line_bound_of(&asking).kept;
+    let output: std::process::Output =
+        output_of_within_bound(&mut asking, within).expect("real Git answers");
     return String::from_utf8_lossy(output.stdout.as_slice())
         .trim()
         .to_owned();
@@ -541,7 +554,11 @@ fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
         git_policy_cli::service::service_fault::FAULT_VARIABLE,
         AFTER_THE_VERDICT,
     );
-    let killed: std::process::Output = committing.output().expect("the wrapped commit runs");
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
+    //  harness's own reader of that line, so this wait ends the commit where its line's `timeout` does.
+    let killed_within: Duration = line_bound_of(&committing).kept;
+    let killed: std::process::Output =
+        output_of_within_bound(&mut committing, killed_within).expect("the wrapped commit runs");
     assert!(
         !killed.status.success(),
         "the wrapper was killed at the fault point"
@@ -632,7 +649,8 @@ fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
         command.starts_with("git push "),
         "the printed command is one a shell runs: {command}"
     );
-    let pushed: std::process::Output = std::process::Command::new("/bin/sh")
+    let mut printed: Command = std::process::Command::new("/bin/sh");
+    printed
         .current_dir(world.repo.as_path())
         .arg("-c")
         .arg(command)
@@ -644,9 +662,13 @@ fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")
-        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
-        .output()
-        .expect("the printed command runs");
+        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid");
+    // The printed command is a shell running the push the person is told to type, and its line states no bound of the
+    //  harness's form, so the wait keeps the bound every such command of this harness runs under (`UNSTATED_BOUND`, the
+    //  supervisor's shared backstop), read by the harness's own reader of the line.
+    let pushed_within: Duration = line_bound_of(&printed).kept;
+    let pushed: std::process::Output =
+        output_of_within_bound(&mut printed, pushed_within).expect("the printed command runs");
     assert!(
         pushed.status.success(),
         "the printed command pushes: {}\n{}",
@@ -684,7 +706,11 @@ fn a_transport_value_that_could_not_travel_stops_the_push_and_names_that_cause()
         &["commit", "--quiet", "--message=one", "--allow-empty"],
     );
     committing.env("GIT_SSH_COMMAND", &unspellable);
-    let landed: std::process::Output = committing.output().expect("the wrapped commit runs");
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
+    //  harness's own reader of that line, so this wait ends the commit where its line's `timeout` does.
+    let landed_within: Duration = line_bound_of(&committing).kept;
+    let landed: std::process::Output =
+        output_of_within_bound(&mut committing, landed_within).expect("the wrapped commit runs");
     assert!(
         landed.status.success(),
         "the commit itself succeeds: {}",

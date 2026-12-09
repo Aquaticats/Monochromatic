@@ -40,15 +40,18 @@
 //! const resolved = await resolveTree(runner, { commonDir, tree, conflicts }); // { tree, merged } | undefined
 //! ```
 
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::random_id::random_uuid;
+use crate::foundation::scratch_location::prepare_repository_scratch;
 /// The jobs of the blocking pool that make this step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Blocking files,
 /// fsync and the runtime's own shutdown").
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::random_id::random_uuid;
-use crate::foundation::scratch_location::prepare_repository_scratch;
+/// The names the scratch places are made under,
+///  which this program states and the library spells none of.
+use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::merge::merge_second_pass::second_pass;
 use crate::merge::merge_second_pass_conflicts::Conflict;
 use crate::merge::merge_second_pass_git_runner::GitRunner;
@@ -164,7 +167,7 @@ pub async fn resolve_tree(
     //  on a disk, so a job of the blocking pool makes them.
     let common_directory: std::path::PathBuf = common_dir.to_path_buf();
     let scratch = match run_blocking_job_within_the_budget(move || {
-        return prepare_repository_scratch(common_directory.as_path());
+        return prepare_repository_scratch(common_directory.as_path(), SCRATCH_PLACES);
     })
     .await
     {

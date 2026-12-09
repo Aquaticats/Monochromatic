@@ -64,6 +64,14 @@
 //! ```ts
 //! const masked = text.replace(/([a-z][a-z0-9+.-]*:\/\/)[^\/?#\\\s"'<>`]*@/gi, '$1<credentials>@'); // then the path, query and fragment
 //! ```
+// Whether a byte separates two parts of a path.
+// The answer is the shared one: `is_slash`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+
+// Whether a byte ends a line.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 use crate::lfs::lfs_output_mask_url_parts::CREDENTIALS_MASK;
 /// Where a URL's authority and its rest end,
 /// which the one pass below walks.
@@ -109,11 +117,6 @@ pub const MASKED_SEGMENT_LENGTH: usize = 20;
 /// as `position` hands it over.
 fn is_equals_sign(byte: &u8) -> bool {
     return *byte == b'=';
-}
-
-/// Whether a byte separates two parts of a path.
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
 }
 
 /// The index of the next `/` of a path,
@@ -432,11 +435,6 @@ pub fn mask_url_secrets_text(text: &str) -> String {
     return String::from_utf8_lossy(mask_url_secrets(text.as_bytes()).as_slice()).into_owned();
 }
 
-/// Whether a byte ends a line.
-fn is_line_feed(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
 /// What:
 ///  The masked head of a run's output,
 ///  and whether a cap kept only part of it.
@@ -488,7 +486,7 @@ pub fn mask_url_secrets_within(
     let kept: usize = text
         .get(..limit)
         .and_then(|head| {
-            return head.iter().rposition(is_line_feed);
+            return head.iter().rposition(is_line_feed_byte);
         })
         .map_or(0, |at| {
             return at + 1;

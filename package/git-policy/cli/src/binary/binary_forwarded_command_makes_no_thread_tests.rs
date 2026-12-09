@@ -43,6 +43,8 @@ use crate::support_fixture_directories::{
 use crate::support_fixture_service::Fixture;
 use crate::support_program_names_and_time_bound::REAL_GIT;
 use crate::support_running_a_command_and_reading_the_answer::repository;
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 /// Paths of the fixture's files.
 use std::path::PathBuf;
 /// Building the traced command and reading what it printed.
@@ -50,6 +52,24 @@ use std::process::{
     Command,
     Output,
 };
+/// A span of time,
+/// which is what bounds this file's own wait on the trace.
+use std::time::Duration;
+
+/// How long one traced start of this file may run before the control ends it.
+/// Why five hundred seconds less than the harness's own:
+///  the bounded `strace` runs the wrapper once,
+///  and every traced start measured for the same wait in `binary_a_start_that_takes_no_lock_reads_no_record_tests.rs`
+///  took between ten milliseconds and five seconds on the rented machine,
+///  so this ceiling is sixty times the slowest of them and ends a `strace` that hangs rather than letting it hold the run.
+///  It is the value that file's own `TRACED_CEILING` states,
+/// for the same measurement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TRACED_CEILING = seconds(300);
+/// ```
+const A_TRACED_CEILING: Duration = Duration::from_secs(300);
 
 /// What:
 ///  `fn traced_wrapper_spawns(...)` runs one wrapped command under `strace` and returns how many `clone`-family calls
@@ -95,7 +115,16 @@ fn traced_wrapper_spawns(
     if let Some(directory) = inner.get_current_dir() {
         outer.current_dir(directory);
     }
-    let output: Output = outer.output().expect("strace starts");
+    // What: `output_of_within_bound` runs `strace` and ends it at `A_TRACED_CEILING`.
+    // Why:  `Command::output` waits with no end, and a trace whose wrapper never answers must fail here.
+    //  The inner command keeps its own `timeout`; this bound is the wait's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(outer, A_TRACED_CEILING);   // throws at the ceiling
+    // ```
+    let output: Output = output_of_within_bound(&mut outer, A_TRACED_CEILING)
+        .expect("strace starts the command and ends within the trace's own bound");
     let text: String = std::fs::read_to_string(&trace).expect("trace");
     let counts: Counts = count(
         text.as_str(),

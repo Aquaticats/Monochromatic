@@ -48,6 +48,28 @@ const TOOL_FOLDER: &str = "github-lemonade-sdk-llamacpp-rocm";
 const A_PROGRAM: &str = "llama-server";
 
 /// What:
+/// The variable that names the directory a run reads as this account's process table,
+/// and the name of the folder inside the fixture that such a run reads.
+/// Why:
+/// The prune keeps every copy a process that hides what it runs may have opened,
+/// so a control of the built binary hands the run a table it owns;
+/// a named table that exists and holds nothing names no process and keeps nothing,
+/// and the folder has to exist,
+/// because one this run cannot list keeps every copy.
+/// The variable's name is spelled here as well as in the crate because an integration test links the library
+/// without its test-only items.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+/// const A_TABLE_THAT_NAMES_NO_PROCESS = 'a-table-that-names-no-process';
+/// ```
+const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+
+/// The name of the folder inside the fixture that stands for this account's process table.
+const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
+
+/// What:
 /// A throwaway tree a control runs the pass in:
 /// a home,
 /// the four XDG folders,
@@ -84,6 +106,8 @@ impl Fixture {
         for under in ["home", "config", "data", "cache", "state"] {
             fs::create_dir_all(directory.path().join(under)).expect("make a folder of the tree");
         }
+        fs::create_dir_all(directory.path().join(A_TABLE_THAT_NAMES_NO_PROCESS))
+            .expect("make the process table the fixture owns");
         let fixture = Fixture {
             directory,
         };
@@ -171,12 +195,14 @@ impl Fixture {
     /// A dry run is the state a person reads before deciding,
     /// and it deletes nothing,
     /// so one fixture can be judged once and left as it is;
-    /// the environment is emptied first so nothing of this machine's own scope or bus reaches the child.
+    /// the environment is emptied first so nothing of this machine's own scope or bus reaches the child,
+    /// and the process table it reads is the fixture's own empty one,
+    /// so the verdict is the code's and not whichever processes this account is running.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function dryRun(): { stdout: string; stderr: string; status: number } {
-    ///   return spawnSync(BINARY, ['prune', '--toolchain', '--global', '--dry-run'], { cwd: join(this.directory, 'home'), env: { HOME: join(this.directory, 'home'), PATH: '/usr/bin:/bin', XDG_CONFIG_HOME: join(this.directory, 'config'), XDG_DATA_HOME: join(this.directory, 'data'), XDG_CACHE_HOME: join(this.directory, 'cache'), XDG_STATE_HOME: join(this.directory, 'state') } });
+    ///   return spawnSync(BINARY, ['prune', '--toolchain', '--global', '--dry-run'], { cwd: join(this.directory, 'home'), env: { HOME: join(this.directory, 'home'), PATH: '/usr/bin:/bin', XDG_CONFIG_HOME: join(this.directory, 'config'), XDG_DATA_HOME: join(this.directory, 'data'), XDG_CACHE_HOME: join(this.directory, 'cache'), XDG_STATE_HOME: join(this.directory, 'state'), MPM_SHADOW_TEST_PROCESS_TABLE: join(this.directory, A_TABLE_THAT_NAMES_NO_PROCESS) } });
     /// }
     /// ```
     fn dry_run(&self) -> Output {
@@ -191,6 +217,10 @@ impl Fixture {
             .env("XDG_DATA_HOME", self.directory.path().join("data"))
             .env("XDG_CACHE_HOME", self.directory.path().join("cache"))
             .env("XDG_STATE_HOME", self.directory.path().join("state"))
+            .env(
+                A_TABLE_A_CONTROL_NAMES,
+                self.directory.path().join(A_TABLE_THAT_NAMES_NO_PROCESS),
+            )
             .output()
             .expect("run mpm-shadow");
     }

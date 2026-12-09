@@ -30,6 +30,37 @@ use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+// What: `OsString` is owned operating-system text of raw bytes, which a typed command's words are
+//       (its sibling `String` must hold UTF-8, and `&OsStr` is the borrowed view).
+// Why:  the probe's words reach Git undecoded.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // process.argv entries, byte-preserving.
+// ```
+use std::ffi::OsString;
+// What: `Path` is a borrowed filesystem path of raw bytes (its owned sibling is `PathBuf`).
+// Why:  the probe's Git and its folder are named exactly as the caller found them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // a filesystem path, compared byte for byte.
+// ```
+use std::path::Path;
+// What: The remote a typed command names, its own words, and whether ssh carries it.
+// Why:  the probe answers a sentence only for a remote ssh carries.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { RemoteRead, remoteReadFor, remoteUrl, sshCarries, typedCommand } from './the-remote-a-typed-command-names';
+// ```
+use super::the_remote_a_typed_command_names::{
+    RemoteRead,
+    remote_read_for,
+    remote_url,
+    ssh_carries,
+    typed_command,
+};
 
 /// What:
 ///  The words the reading needs,
@@ -216,6 +247,73 @@ pub fn print_after_a_refusal(
     let mut standard_error = std::io::stderr();
     let _written = std::io::Write::write_all(&mut standard_error, sentence.as_bytes());
     PRINTED.store(true, Ordering::SeqCst);
+}
+
+/// What:
+///  Answer the sentence when the wrapper's own probe of a typed push stopped at a refusal of ssh's.
+/// Why:
+///  A typed `push` is probed before it runs:
+///  the wrapper's own `push --dry-run --porcelain` reads the updates,
+///  and at a new host key or a key no agent holds that probe is the process that meets the refusal,
+///  so Git's own push never starts.
+///  The person then reads OpenSSH's line in the wrapper's words and no next step;
+///  the parent that owned the child is this process still,
+///  so it is the one to name it
+///  (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`,
+///  and the reading `lfs/lfs_pre_push.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// noteARefusedProbeOfAPush(git, cwd, overlay, postSubcommand, refusal.stderr)
+/// ```
+pub fn sentence_after_a_refused_probe_of_a_push(
+    real_git: &Path,
+    cwd: &Path,
+    overlay: &[(OsString, OsString)],
+    post_subcommand: &[OsString],
+    said: &str,
+) -> Option<String> {
+    refusal_in(said)?;
+    // What: `-C <cwd>` is Git's own global option for the directory to read the repository in.
+    // Why:  The probe ran there, so the remote is that repository's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const prefix = ['-C', cwd];
+    // ```
+    let prefix: [OsString; 2] = [OsString::from("-C"), cwd.as_os_str().to_os_string()];
+    let mut arguments: Vec<OsString> = Vec::new();
+    arguments.push(OsString::from("push"));
+    arguments.extend(post_subcommand.iter().cloned());
+    // What: `None` ends this function, because a remote Git cannot name here names no host a sentence may print.
+    // Why:   A sentence that named no host would help nobody.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const url = remoteUrl('push', read, prefix, git, overlay); if (!url || !sshCarries(url)) return;
+    // ```
+    let (command, region, _own_prefix): (
+        super::the_options_before_the_remote::TypedNetworkCommand,
+        &[OsString],
+        &[OsString],
+    ) = typed_command(arguments.as_slice())?;
+    let read: RemoteRead<'_> = remote_read_for(command, region)?;
+    let url: String = remote_url(command, &read, prefix.as_slice(), real_git, overlay)?;
+    if !ssh_carries(url.as_str()) {
+        return None;
+    }
+    let target: super::a_target_the_sentence_may_name::Target =
+        super::a_target_the_sentence_may_name::target_of(url.as_str())?;
+    // What: `match` keeps the refusal the transcript shows; a key failure gets the passphrase sentence, and the rest is silent.
+    // Why:   The sentence must fit what OpenSSH printed, or it misleads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal = refusalIn(said); const sentence = sentenceFor(refusal, target);
+    // ```
+    let refusal: Refusal = refusal_in(said)?;
+    remember_printed();
+    return Some(sentence_for(refusal, &target));
 }
 
 /// The words and their reading are controlled in the test module.

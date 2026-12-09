@@ -240,7 +240,6 @@ missing-link src/merge -> src/service
 missing-link src/merge -> src/transaction
 missing-link src/merge -> src/worktree
 missing-link src/merge -> src/worktree_copying
-missing-link src/process -> src/commit
 missing-link src/process -> src/foundation
 missing-link src/process -> src/lock
 missing-link src/process -> src/push
@@ -262,7 +261,6 @@ missing-link src/push -> src/service
 missing-link src/push -> src/transaction
 missing-link src/push -> src/worktree
 missing-link src/push -> src/worktree_copying
-missing-link src/repair -> src
 missing-link src/repair -> src/foundation
 missing-link src/repair -> src/landing
 missing-link src/repair -> src/process
@@ -283,7 +281,6 @@ missing-link src/repo_read -> src/service
 missing-link src/repo_read -> src/transaction
 missing-link src/repo_read -> src/worktree
 missing-link src/repository_link_check -> src/foundation
-missing-link src/repository_link_check -> src/landing
 missing-link src/repository_link_check -> src/subvolume
 missing-link src/service -> src
 missing-link src/service -> src/commit
@@ -667,7 +664,6 @@ uses src/merge -> src/worktree_copying
 uses src/mount_namespace_scan -> src/foundation
 uses src/mount_namespace_scan -> src/subvolume
 uses src/mount_namespace_scan -> src/worktree_clone_mount
-uses src/process -> src/commit
 uses src/process -> src/foundation
 uses src/process -> src/invocation
 uses src/process -> src/lock
@@ -716,7 +712,6 @@ uses src/repo_read -> src/transaction
 uses src/repo_read -> src/worktree
 uses src/repository_link_check -> src/foundation
 uses src/repository_link_check -> src/invocation
-uses src/repository_link_check -> src/landing
 uses src/repository_link_check -> src/subvolume
 uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/candidate
 uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/dependent_version
@@ -740,7 +735,6 @@ uses src/running_every_check_in_order/the_built_in_policies -> src/conflict
 uses src/running_every_check_in_order/the_built_in_policies -> src/foundation
 uses src/running_every_check_in_order/the_built_in_policies -> src/invocation
 uses src/running_every_check_in_order/the_built_in_policies -> src/process
-uses src/running_every_check_in_order/the_built_in_policies -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 uses src/running_every_check_in_order/the_built_in_policies -> src/repo_read
 uses src/running_every_check_in_order/the_built_in_policies -> src/repository_link_check
 uses src/running_every_check_in_order/the_built_in_policies -> src/running_every_check_in_order/running_policies_and_settling_their_corrections

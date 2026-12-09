@@ -12,6 +12,11 @@ the wait reads the record,
 names it in its failure,
 and finishes nothing itself.
 
+A later round's note:
+the `src/native/...` paths below are the ones that stood when this page measured them,
+and every file of `package/git-policy/cli/src/native/<folder>/...` stands at
+`package/git-policy/cli/src/<folder>/...` since `9741d0e94d` (2026-12-08T06:06:18-05:00).
+
 ## The failure the gate saw
 
 `worktree_removal_held_commit::a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes`
@@ -188,3 +193,12 @@ because each staged a state whose only way to pass was the second hand-over this
 - The whole gate:
   the library's target and the executable's were not run together for this change,
   and the gate's own container was not built.
+
+## The whole run of 2026-12-08, which kept its own merge output
+
+The page [A landed removal's control reads the line its merge prints][the-kept-line] records what that run met:
+a sweep that kept the worktree for a process this account cannot see into,
+a wait that searched for a phrase the sweep never prints,
+and the change and the control that read the line the merge printed instead.
+
+[the-kept-line]: ../../package/git-policy/cli/doc/a-landed-removals-control-reads-the-line-its-merge-prints-2026-12-08.md

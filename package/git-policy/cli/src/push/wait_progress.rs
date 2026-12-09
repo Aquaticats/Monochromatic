@@ -241,13 +241,20 @@ impl Ticker {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ChildWaitFacts = { waitingFor; pid; waitedMs; limitMs; limitNote; repeat };
+/// type ChildWaitFacts = { waitingFor; prefix; pid; waitedMs; limitMs; limitNote; repeat };
 /// ```
 #[derive(Clone, Copy, Debug)]
 pub struct ChildWaitFacts<'facts> {
     /// What the wait is for,
     /// in words ("monochromatic-lint to check a.md").
     pub waiting_for: &'facts str,
+    /// What the notice begins with,
+    /// the colon and space that follow it included,
+    /// which is the caller's own word for the program that runs the wait.
+    /// Why the caller gives it:
+    ///  a library that names the program in its own sentences cannot be lifted beside another program,
+    ///  so the program says what its notices are called and this file only builds the line.
+    pub prefix: &'facts str,
     /// The child's process.
     pub pid: u32,
     /// How long the wait has lasted.
@@ -279,7 +286,7 @@ pub struct ChildWaitFacts<'facts> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `monochromatic-git-policy-cli: still waiting for ${waitingFor} (process ${pid}) after ${waited} seconds; ${ending}`
+/// `{prefix}: still waiting for ${waitingFor} (process ${pid}) after ${waited} seconds; ${ending}`
 /// ```
 pub fn child_wait_line(facts: &ChildWaitFacts<'_>) -> String {
     let hint: &str = if facts.repeat {
@@ -294,8 +301,9 @@ pub fn child_wait_line(facts: &ChildWaitFacts<'_>) -> String {
         //  0.6.1-alpha.11: a notice said so of a write whose wait ended at 127 seconds).
         if let Some(after) = facts.left_running_after {
             return format!(
-                "monochromatic-git-policy-cli: still waiting for {} (process {}) after {} seconds; the wrapper never ends it, and this \
+                "{}: still waiting for {} (process {}) after {} seconds; the wrapper never ends it, and this \
                  command stops waiting for it after {} seconds and leaves it running, so whether it finished is not known then.{hint}",
+                facts.prefix,
                 facts.waiting_for,
                 facts.pid,
                 facts.waited.as_secs(),
@@ -303,8 +311,9 @@ pub fn child_wait_line(facts: &ChildWaitFacts<'_>) -> String {
             );
         }
         return format!(
-            "monochromatic-git-policy-cli: still waiting for {} (process {}) after {} seconds; it is a step that may not be run twice, so it is \
+            "{}: still waiting for {} (process {}) after {} seconds; it is a step that may not be run twice, so it is \
              waited for as long as it lives{}.{hint}",
+            facts.prefix,
             facts.waiting_for,
             facts.pid,
             facts.waited.as_secs(),
@@ -312,7 +321,8 @@ pub fn child_wait_line(facts: &ChildWaitFacts<'_>) -> String {
         );
     }
     return format!(
-        "monochromatic-git-policy-cli: still waiting for {} (process {}) after {} seconds; it is ended only after {} seconds with no sign of work{}.{hint}",
+        "{}: still waiting for {} (process {}) after {} seconds; it is ended only after {} seconds with no sign of work{}.{hint}",
+        facts.prefix,
         facts.waiting_for,
         facts.pid,
         facts.waited.as_secs(),

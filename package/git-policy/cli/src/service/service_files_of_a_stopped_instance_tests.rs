@@ -17,7 +17,7 @@ use crate::landing::service_commit_looking_for_what_landed::{
     LookForWhatLanded,
     looking_for_what_landed,
 };
-use crate::push::push_retry_pauses::PLAN_DIRECTORY;
+use crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
 use crate::service::service_files_of_a_stopped_instance_journal_entries::JournalAfterStop;
 use crate::service::service_files_of_a_stopped_instance_journal_entries::KeptJournal;
 use crate::service::service_files_of_a_stopped_instance_journal_entries::{
@@ -59,7 +59,6 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-
 use crate::testing::test_support::git_context;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::time::Duration;

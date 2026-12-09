@@ -29,13 +29,17 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Output;
+use std::process::{
+    Command,
+    Output,
+};
 
 fn finished(fixture: &Fixture) -> usize {
     return std::fs::read_dir(fixture.root.join("journal")).map_or(0, |entries| {
@@ -89,10 +93,16 @@ fn stage_two_and_leave_one(repo: &Path) {
     write(repo, "a.txt", "base\nstaged\n");
     write(repo, "c.txt", "new file\n");
     write(repo, "b.txt", "other\nunstaged\n");
-    let output = std::process::Command::new("/usr/bin/git")
-        .current_dir(repo)
-        .args(["add", "a.txt", "c.txt"])
-        .output()
+    let mut command = std::process::Command::new("/usr/bin/git");
+    command.current_dir(repo).args(["add", "a.txt", "c.txt"]);
+    // What: the `git add`, run under the shared backstop this harness gives one native Git command of its own.
+    // Why:  this prepare fn is called with a repository alone, so it cannot reach `git`, which takes the fixture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, SHARED.backstop);
+    // ```
+    let output = output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
         .expect("add");
     assert!(output.status.success());
 }
@@ -176,12 +186,24 @@ fn index_commits_and_commit_all_through_the_service_equal_the_native_commit() {
             let output: Output = if through {
                 through_service(&fixture, &repo, name.as_str(), entry.command)
             } else {
-                direct(&fixture)
-                    .current_dir(&repo)
-                    .args(entry.command.iter().copied().filter(|word| {
-                        return *word != "--no-enforce-only";
-                    }))
-                    .output()
+                // What: the oracle's own `git`, given the bound the shared backstop names, which every `direct`
+                //       command's own `timeout` line states.
+                // Why:  a `direct` command cannot be handed to `real_git_within` from this target, and this bound is the
+                //       crate's own rather than the runner's five minutes.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const output = outputOfWithinBound(command, SHARED.backstop);
+                // ```
+                let mut command: Command = direct(&fixture);
+                command.current_dir(&repo).args(
+                    entry
+                        .command
+                        .iter()
+                        .copied()
+                        .filter(|word| return *word != "--no-enforce-only"),
+                );
+                output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
                     .expect("native")
             };
             if through {
@@ -200,6 +222,15 @@ fn index_commits_and_commit_all_through_the_service_equal_the_native_commit() {
         assert_eq!(outcomes[0].1 == Some(0), entry.commits, "{}", entry.name);
     }
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }

@@ -9,11 +9,18 @@
 //! No hook of the pushing repository is used:
 //! the wrapper runs no configured hook.
 
+/// The harness's own reading of the bound one command's line states,
+/// and the wait it keeps over a child with two pipes of its own.
+use super::support_observation_bound::{
+    line_bound_of,
+    wait_under_bound,
+};
 use crate::support_fixture_directories::{
     fixture,
     remove,
 };
 use crate::support_fixture_service::Fixture;
+use crate::support_observation_bound_what_the_wait_answers_with::Answer;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -21,12 +28,14 @@ use crate::support_running_a_command_and_reading_the_answer::{
     stderr_of,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
 };
+use std::time::Duration;
 
 /// A repository,
 /// its bare origin,
@@ -162,11 +171,16 @@ fn reachable(
     ancestor: &str,
     descendant: &str,
 ) -> bool {
-    return crate::support_native_git_command::direct(fixture)
+    let mut command: std::process::Command = crate::support_native_git_command::direct(fixture);
+    command
         .current_dir(&race.origin)
-        .args(["merge-base", "--is-ancestor", ancestor, descendant])
-        .status()
+        .args(["merge-base", "--is-ancestor", ancestor, descendant]);
+    // The wait reads only the status, and its bound is the one the command's own line states
+    //  (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared backstop), read by the harness's own reader of that line.
+    let within: Duration = line_bound_of(&command).kept;
+    return output_of_within_bound(&mut command, within)
         .expect("git")
+        .status
         .success();
 }
 
@@ -563,20 +577,22 @@ fn a_push_the_auto_push_landed_while_it_waited_ends_with_success() {
     let started: PathBuf = fixture.root.join("hook-started.txt");
     std::fs::write(&gate, b"").expect("gate");
     install_holding_hook(origin.as_path(), gate.as_path(), started.as_path());
-    let held: std::process::Child = spawn_owned(
-        super::support::bounded_for(
-            &fixture,
-            fixture.root.join("bin/git").as_path(),
-            super::support::wrapper_first_path(&fixture).as_os_str(),
-            "120",
-        )
+    let mut held_command: std::process::Command = super::support::bounded_for(
+        &fixture,
+        fixture.root.join("bin/git").as_path(),
+        super::support::wrapper_first_path(&fixture).as_os_str(),
+        "120",
+    );
+    held_command
         .current_dir(repo.as_path())
         .args(["push"])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped()),
-    )
-    .expect("the wrapped push starts");
+        .stderr(std::process::Stdio::piped());
+    let held: std::process::Child =
+        spawn_owned(&mut held_command).expect("the wrapped push starts");
+    let held_group: libc::pid_t =
+        libc::pid_t::try_from(held.id()).expect("a pid fits the pid type");
     wait_for(started.as_path());
     // The auto-push of the same commit lands it, so the origin no longer stands where the held push found it.
     git(
@@ -585,7 +601,18 @@ fn a_push_the_auto_push_landed_while_it_waited_ends_with_success() {
         &["push", "--quiet", "origin", "HEAD:refs/heads/main"],
     );
     std::fs::remove_file(&gate).expect("gate released");
-    let output: std::process::Output = held.wait_with_output().expect("the wrapped push ends");
+    // The held push keeps the two pipes this control reads, so this site takes the third shape a `.wait_with_output()`
+    //  site may take, with the harness's own wait over both pipes rather than the status alone (`wait_within`): the child
+    //  is not rebuilt but read where it stands, in the process group `spawn_owned` gave it, and the wait ends it at the
+    //  bound the command's own line states (`bounded_for`'s 120 seconds, read by `line_bound_of`), counted from the
+    //  child's own start as that line's `timeout` counts.
+    let answer: Answer =
+        wait_under_bound(held, Some(held_group), line_bound_of(&held_command), b"");
+    let output: std::process::Output = std::process::Output {
+        status: answer.status,
+        stdout: answer.stdout,
+        stderr: answer.stderr,
+    };
     let report: String = format!(
         "{}{}",
         String::from_utf8_lossy(output.stdout.as_slice()),

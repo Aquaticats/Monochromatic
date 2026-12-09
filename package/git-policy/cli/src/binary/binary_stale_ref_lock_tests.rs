@@ -60,6 +60,41 @@ use std::time::{
 /// The longest a control waits for a Git it started to take its locks.
 const PATIENCE: Duration = Duration::from_secs(60);
 
+/// What:
+///  Reap `child`,
+///  which the caller has already signalled,
+///  within this file's own patience.
+/// Why:
+///  `Child::wait` waits with no end,
+///  and a Git that does not die would hold the whole suite instead of failing the one control that started it;
+///  `try_wait` reaps the child as soon as it answers a status,
+///  so the zombie is collected here and nothing is abandoned.
+///  The patience is this file's own bound for a Git it started (`PATIENCE`),
+///  which the controls that wait for a lock already carry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reapWithinPatience(child: Child): void;   // throws when the patience is spent
+/// ```
+fn reap_within_patience(child: &mut Child) {
+    // What: the instant this reap began, so the patience counts from the reap and not from the kill.
+    // Why:  the kill is the caller's step, and what is bounded here is the wait for the kernel to finish it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const began = Date.now();
+    // ```
+    let began: Instant = Instant::now();
+    while child.try_wait().expect("the Git's state").is_none() {
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the killed Git did not end within {} seconds",
+            PATIENCE.as_secs()
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 /// The tracking reference the remote no longer has.
 const GONE_REF: &str = "refs/remotes/origin/gone";
 
@@ -91,7 +126,14 @@ impl Held {
     /// and its hook.
     fn kill(&mut self) {
         self.child.kill().expect("SIGKILL the Git");
-        self.child.wait().expect("reap the Git");
+        // What: the reap carries this file's patience, so a Git that will not die fails the control by name.
+        // Why:  a wait with no end here would hold the whole suite on one stuck Git.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // reapWithinPatience(self.child);
+        // ```
+        reap_within_patience(&mut self.child);
         if let Some(hook) = self.hook.take() {
             // SAFETY: `kill` takes a process number and a signal; the number is the hook of the Git this control started.
             unsafe {
@@ -104,7 +146,17 @@ impl Held {
 impl Drop for Held {
     fn drop(&mut self) {
         let _killed = self.child.kill();
-        let _reaped = self.child.wait();
+        // What: the reap of the killed Git, under the same patience the control's own `kill` states.
+        // Why:  a `Drop` cannot fail, so the reap it cannot complete is the one it leaves to the kernel
+        //  rather than a wait with no end that would hold the run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { reapWithinPatience(self.child); } catch { /* the run is already ending this test */ }
+        // ```
+        let _reaped = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            return reap_within_patience(&mut self.child);
+        }));
         if let Some(hook) = self.hook.take() {
             // SAFETY: as above.
             unsafe {

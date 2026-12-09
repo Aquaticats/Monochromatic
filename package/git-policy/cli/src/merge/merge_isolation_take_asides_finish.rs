@@ -31,22 +31,22 @@ use crate::foundation::rename_that_never_replaces::{
     TheAnswerOfARename,
     rename_noreplace_on_the_blocking_pool,
 };
+/// The proof that no program can write into a file,
+/// which the lock folder gathers.
+use crate::lock::abandoned_lock_proving::{
+    ProofNothingCanWrite,
+    the_proof_that_nothing_can_write_into,
+};
 /// Scanning every readable process for a descriptor on the file about to lose its name.
 use crate::lock::holder_scan_evidence::HolderEvidence;
-use crate::lock::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::index_lock_evidence::the_bounded_holder_scan;
 /// The identity of a file the take read after the rename.
 use crate::merge::merge_isolation_changes::FileIdentity;
 /// Where a command's recovery runs Git,
 /// and the directory every command starts in.
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
-/// The bytes a path holds as Git reads them,
-/// the proof that no program can write into a file whose last name is about to go,
-/// and the lease that proof rests on.
-use crate::merge::merge_isolation_take_asides_proof::{
-    ProofNothingCanWrite,
-    are_the_file_form_of_awaiting,
-    the_proof_that_nothing_can_write_into,
-};
+/// The bytes a path holds as Git reads them.
+use crate::merge::merge_isolation_take_asides_proof::are_the_file_form_of_awaiting;
 use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
@@ -267,7 +267,7 @@ pub(crate) async fn may_remove_the_aside_awaiting(
     //  and then the proof is taken: a writer that still holds the file keeps the kernel from granting a lease to it, a writer
     //  that let go has already written so the bytes then show it, and the identity is read because a clean filter can hide
     //  changed bytes: an appended line that the filter drops leaves the object as it was and the size changed.
-    let scanned: HolderEvidence = scan_platform_holders_bounded(aside, taken.device, taken.inode);
+    let scanned: HolderEvidence = the_bounded_holder_scan(aside, taken.device, taken.inode);
     if !scanned.holders.is_empty() {
         return None;
     }

@@ -199,9 +199,10 @@ export async function createGuidedConfig(
     'Monochromatic',
   );
   /**
-   The 860's mount point.
+   The 860's mount point: `/mnt/encrypted` since 2026-12-08, when `mount-860.service` moved it from `/var/mnt/encrypted`,
+   which stays as a link to it. The holder scan matches resolved paths against this prefix, so it names the real mount point.
    */
-  const drive = env.MOVE_DRIVE ?? '/var/mnt/encrypted';
+  const drive = env.MOVE_DRIVE ?? '/mnt/encrypted';
   /**
    The folder on the 860 that holds the copy.
    */

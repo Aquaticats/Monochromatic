@@ -65,6 +65,28 @@ pub(super) const SHADOW_PROGRAM: &str = "mpm-shadow";
 /// after the scope's own directories.
 const SYSTEM_PATH: &str = "/usr/bin:/bin";
 
+/// What:
+/// The variable that names the directory a run reads as this account's process table,
+/// and the name of the folder inside the fixture that such a run reads.
+/// Why:
+/// The prune keeps every copy a process that hides what it runs may have opened,
+/// so every command this fixture runs through a shell hands the prune a table the fixture owns;
+/// a named table that exists and holds nothing names no process and keeps nothing,
+/// and the folder has to exist,
+/// because one this run cannot list keeps every copy.
+/// The variable's name is spelled here as well as in the crate because an integration test links the library
+/// without its test-only items.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+/// export const A_TABLE_THAT_NAMES_NO_PROCESS = 'a-table-that-names-no-process';
+/// ```
+pub(super) const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+
+/// The name of the folder inside the fixture that stands for this account's process table.
+pub(super) const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
+
 /// The repository-published tool the fixture's machine-global plan declares,
 /// a crate of this repository so the older-lock warning applies to it.
 const DEMO_CRATE: &str = "monochromatic-demo-tool";
@@ -115,6 +137,8 @@ impl Machine {
         };
         fs::create_dir_all(machine.global_config()).expect("make the global config directory");
         fs::create_dir_all(machine.repo()).expect("make the worktree");
+        fs::create_dir_all(machine.the_table_it_reads())
+            .expect("make the process table the fixture owns");
         machine.write_global_plan(LOCKED);
         fs::write(machine.global_lock_file(), demo_tool_lock(LOCKED, LOCKED))
             .expect("write the global lock");
@@ -138,6 +162,17 @@ impl Machine {
         let elsewhere: PathBuf = self.directory.path().join("away");
         fs::create_dir_all(&elsewhere).expect("make the directory");
         return elsewhere;
+    }
+
+    /// What:
+    /// The process table every command a shell runs in this fixture reads.
+    /// Why:
+    /// The prune keeps every copy a process that hides what it runs may have opened,
+    /// so a shell here hands it a folder of the fixture's own;
+    /// the folder holds no process,
+    /// so the verdict is the code's and not this account's.
+    pub(super) fn the_table_it_reads(&self) -> PathBuf {
+        return self.directory.path().join(A_TABLE_THAT_NAMES_NO_PROCESS);
     }
 
     fn global_config(&self) -> PathBuf {
@@ -320,6 +355,7 @@ impl Machine {
                 "PATH",
                 format!("{}:{}", refusing.display(), self.path(place)),
             )
+            .env(A_TABLE_A_CONTROL_NAMES, self.the_table_it_reads())
             .output()
             .expect("run the command");
     }
@@ -542,6 +578,7 @@ impl Machine {
             .env_clear()
             .env("HOME", self.home())
             .env("PATH", self.path(place))
+            .env(A_TABLE_A_CONTROL_NAMES, self.the_table_it_reads())
             .output()
             .expect("run the printed command");
     }

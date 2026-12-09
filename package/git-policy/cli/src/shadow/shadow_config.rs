@@ -19,6 +19,17 @@
 //! formatShadowConfig({ format, commonDir, worktreeRoot });
 //! ```
 
+// Whether one byte is the NUL byte that ends each entry of `git config --list -z`.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
+// Whether one byte is the line feed that separates a key from its value in one entry.
+// `&u8` borrows the byte.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 /// The one configuration read the commit shares.
 use crate::config::config_snapshot::ConfigSnapshot;
 /// Every hook event,
@@ -84,19 +95,6 @@ pub fn quote_git_config_value(value: &str) -> String {
         }
     }
     return format!("\"{body}\"");
-}
-
-/// Whether one byte is the NUL byte that ends each entry of `git config --list -z`.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
-
-/// Whether one byte is the line feed that separates a key from its value in one entry.
-/// `&u8` borrows the byte.
-fn is_line_feed_byte(byte: &u8) -> bool {
-    return *byte == b'\n';
 }
 
 /// What:

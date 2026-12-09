@@ -1,4 +1,10 @@
 {
+  "native/dependent_version/dependent_version_differential_tests.rs": {
+    "crate": "cli",
+    "folder": "checking_version_bumps_in_a_commit",
+    "file": "dependent_version_differential_tests",
+    "why": "The test file controls the native planner against the incumbent's recorded results, on the shared fixtures of every incumbent unit-test scenario; the planner leaves the program, and this folder reads the commit candidates for its check and turns its plan into the policy's findings."
+  },
   "native/dependent_version/dependent_version_test_support.rs": {
     "crate": "dependent-version-bump-check",
     "folder": "planning_version_bumps_of_dependents",

@@ -18,19 +18,6 @@
 //! const names = theNamesAWriterWrites(item); // ['target'] | undefined
 //! ```
 
-// What:     `use crate::repair::package_repair_prewarm::{PrewarmEntry, decode};` imports the filling's own
-//           entry record and the one reader of its payload.
-// Why:      The names a filling writes are the paths that record holds, and no second reader of that
-//           grammar may exist (a record another release wrote is refused by this one).
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { type PrewarmEntry, decode } from '../package_repair_prewarm';
-// ```
-use crate::repair::package_repair_prewarm::{
-    PrewarmEntry,
-    decode,
-};
 // What:     `use crate::landing::work_item_record::WorkItem;` imports the record of one queued item.
 // Why:      The answer is about one item, and this file is below the facade that re-exports it, so it
 //           names the record's own module and stands in no loop with that facade.
@@ -72,7 +59,145 @@ use std::ffi::OsString;
 use std::path::{
     Component,
     Path,
+    PathBuf,
 };
+
+/// What:
+///  One workspace whose build state the service fills or cleans:
+/// the workspace to ask Cargo about,
+/// where the builds worth keeping come from,
+/// the new worktree's build directory,
+/// the members whose own artifacts must not be carried,
+/// and whether the add already moved the worktree's own copied state into the filling's staging name.
+/// Why:
+///   The facts are what the add already read from `cargo metadata`,
+/// so the service runs no metadata read of its own,
+/// and the record says exactly what the add would have done.
+/// An entry the add staged itself carries no source directory:
+/// the state to clean is the worktree's own copy,
+/// moved aside in one rename before the add answered so that no build could trust it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PrewarmEntry = { root: string; from?: string; to: string; members: string[]; stagedIn?: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PrewarmEntry {
+    /// The workspace root in the new worktree,
+    /// where the clean runs.
+    pub root: PathBuf,
+    /// The source workspace's build directory,
+    /// which holds the dependency builds worth keeping;
+    /// nothing for an entry the add staged itself.
+    pub from: Option<PathBuf>,
+    /// The new worktree's build directory,
+    /// which does not exist yet.
+    pub to: PathBuf,
+    /// The package names the clean removes from the copy.
+    pub members: Vec<String>,
+    /// Where the add moved the worktree's own copied build state before it answered,
+    /// or nothing when the filling clones one from `from` instead.
+    ///
+    /// The path lies beside the build directory it takes,
+    /// inside the worktree:
+    /// btrfs refuses to rename a directory out of a worktree that is a subvolume (`EXDEV`),
+    /// and the repository's `info/exclude` names the staging patterns so the person's `git status`
+    /// and `git add -A` never see them.
+    pub staged_in: Option<PathBuf>,
+}
+
+/// What:
+///  One text field of a prewarm record's payload,
+/// or nothing when it is missing or is not text.
+/// Why:
+///   A record written by another release,
+/// or damaged,
+/// must be refused rather than guessed at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const textField = (value, name) => typeof value?.[name] === 'string' ? value[name] : undefined;
+/// ```
+fn text_field(
+    entry: &serde_json::Value,
+    name: &str,
+) -> Option<PathBuf> {
+    return entry
+        .get(name)
+        .and_then(serde_json::Value::as_str)
+        .map(PathBuf::from);
+}
+
+/// What:
+///  The entries a prewarm record carries.
+/// Why:
+///   A payload that is not the JSON array `encode` writes is refused,
+/// and so is an entry missing a field or carrying no member:
+/// there would be nothing to clean,
+/// and cleaning nothing would leave the source's own artifacts in the copy.
+///
+/// # Errors
+///
+/// Text that is not the array,
+/// and an entry whose fields do not say where and what to clean.
+pub fn decode(payload: &str) -> Result<Vec<PrewarmEntry>, String> {
+    let parsed: serde_json::Value = match serde_json::from_str(payload) {
+        Ok(value) => value,
+        Err(error) => return Err(format!("the prewarm payload is not JSON ({error})")),
+    };
+    let Some(list) = parsed.as_array() else {
+        return Err(String::from(
+            "the prewarm payload is not a list of workspaces",
+        ));
+    };
+    let mut entries: Vec<PrewarmEntry> = Vec::with_capacity(list.len());
+    for value in list {
+        let (Some(root), Some(to)) = (text_field(value, "root"), text_field(value, "to")) else {
+            return Err(String::from(
+                "a prewarm entry names no workspace or no destination",
+            ));
+        };
+        let staged_in: Option<PathBuf> = text_field(value, "stagedIn");
+        let from: Option<PathBuf> = text_field(value, "from");
+        // An entry says where the builds come from, or where the add staged the worktree's own state, and never both:
+        // the two are clean-ups of different directories, and a payload that claims both cannot be acted on.
+        match (staged_in.is_some(), from.is_some()) {
+            (false, false) => {
+                return Err(String::from(
+                    "a prewarm entry names no source directory to clone",
+                ));
+            }
+            (true, true) => {
+                return Err(String::from(
+                    "a prewarm entry both stages the worktree's own state and names a source directory",
+                ));
+            }
+            _ => {}
+        }
+        let Some(members) = value.get("members").and_then(serde_json::Value::as_array) else {
+            return Err(String::from("a prewarm entry names no members"));
+        };
+        let names: Vec<String> = members
+            .iter()
+            .filter_map(serde_json::Value::as_str)
+            .map(String::from)
+            .collect();
+        if names.len() != members.len() || names.is_empty() {
+            return Err(String::from("a prewarm entry names no members"));
+        }
+        entries.push(PrewarmEntry {
+            root,
+            from,
+            to,
+            members: names,
+            staged_in,
+        });
+    }
+    if entries.is_empty() {
+        return Err(String::from("the prewarm payload names no workspaces"));
+    }
+    return Ok(entries);
+}
 
 /// What:
 ///  The names one item's record says its writer writes at the top of the worktree it names,

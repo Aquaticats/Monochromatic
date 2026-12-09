@@ -25,11 +25,30 @@
 //! expect(ldd(handler)).not.toMatch(/libzfs|libnvpair|libzpool/); expect(run(handler, ['--version'])).toBe(0);
 //! ```
 
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::process::Command;
+/// A span of time,
+/// which is what bounds this file's three waits.
+use std::time::Duration;
+
+/// How long one program this file starts may run before the control ends it.
+/// Why this value:
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
+///  (`git_policy_cli::service::wait_ceilings`),
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
+///  and each start below is one such command:
+/// a dynamic-linker listing and one root-mode answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_START_CEILING = PLUMBING_STEP_CEILING;
+/// ```
+const A_START_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// The names of OpenZFS's CDDL libraries,
 /// as a dynamic linker prints them with their `.so` suffix.
@@ -81,10 +100,17 @@ fn cddl_libraries(listing: &str) -> Vec<String> {
 /// const { status, stdout } = spawnSync('ldd', [binary]);
 /// ```
 fn dynamic_link_listing(binary: &str) -> (bool, String) {
-    let output: std::process::Output = Command::new("ldd")
-        .arg(binary)
-        .output()
-        .expect("ldd runs: the dynamic linker's own answer is what this control reads");
+    let mut command: Command = Command::new("ldd");
+    command.arg(binary);
+    // What: `output_of_within_bound` waits for the linker's answer and ends it at `A_START_CEILING`.
+    // Why:  `Command::output` waits with no end, and a linker that never answers would hold this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, A_START_CEILING);
+    // ```
+    let output: std::process::Output = output_of_within_bound(&mut command, A_START_CEILING)
+        .expect("ldd answers within the bound of one command: the dynamic linker's own answer is what this control reads");
     return (
         output.status.success(),
         format!(
@@ -111,10 +137,17 @@ fn reported(
     binary: &str,
     arguments: &[&str],
 ) -> (Option<i32>, String) {
-    let output: std::process::Output = Command::new(binary)
-        .args(arguments)
-        .output()
-        .expect("the release's executable runs");
+    let mut command: Command = Command::new(binary);
+    command.args(arguments);
+    // What: `output_of_within_bound` waits for the executable and ends it at `A_START_CEILING`.
+    // Why:  a report a person pipes has to answer; a start that never does must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, A_START_CEILING);
+    // ```
+    let output: std::process::Output = output_of_within_bound(&mut command, A_START_CEILING)
+        .expect("the release's executable runs and ends within the bound of one command");
     return (
         output.status.code(),
         String::from_utf8_lossy(output.stdout.as_slice()).into_owned(),
@@ -136,10 +169,17 @@ fn started(
     binary: &str,
     arguments: &[&str],
 ) -> (Option<i32>, String) {
-    let output: std::process::Output = Command::new(binary)
-        .args(arguments)
-        .output()
-        .expect("the release's executable runs");
+    let mut command: Command = Command::new(binary);
+    command.args(arguments);
+    // What: `output_of_within_bound` waits for the executable and ends it at `A_START_CEILING`.
+    // Why:  the release ships programs a person starts, and a start that never answers must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, A_START_CEILING);
+    // ```
+    let output: std::process::Output = output_of_within_bound(&mut command, A_START_CEILING)
+        .expect("the release's executable runs and ends within the bound of one command");
     return (
         output.status.code(),
         format!(

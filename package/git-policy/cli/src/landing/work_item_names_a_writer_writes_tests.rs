@@ -18,7 +18,6 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-
 use crate::testing::test_support::fixture_repository_makers::repository;
 // What:     `use std::path::{Path, PathBuf};` imports the borrowed path type and its owned sibling.
 // Why:      The filling's paths are built inside a fixture and read as borrowed ones.
@@ -60,15 +59,15 @@ fn a_filling_s_record_names_the_names_it_writes_at_the_top_of_the_worktree() {
     let repo: PathBuf = a_worktree(root.as_path());
     let worktree: PathBuf = root.join("wt");
     std::fs::create_dir_all(worktree.as_path()).expect("the worktree");
-    let entries: Vec<crate::repair::package_repair_prewarm::PrewarmEntry> = vec![
-        crate::repair::package_repair_prewarm::PrewarmEntry {
+    let entries: Vec<PrewarmEntry> = vec![
+        PrewarmEntry {
             root: worktree.join("one"),
             from: Some(root.join("build-of-one")),
             to: worktree.join(".cache/cli-git-cargo-build/one"),
             members: vec![String::from("one")],
             staged_in: None,
         },
-        crate::repair::package_repair_prewarm::PrewarmEntry {
+        PrewarmEntry {
             root: worktree.join("two"),
             from: None,
             to: worktree.join("target"),
@@ -115,7 +114,7 @@ fn a_relink_s_record_names_no_path_and_answers_nothing() {
         repo.join(".git").as_path(),
         root.join("wt").as_path(),
         &entry,
-        &crate::foundation::start_directory::StartDirectory::at(root.as_path()),
+        &Ok(std::path::PathBuf::from(root.as_path())),
     )
     .expect("the record a relink is queued as");
     assert_eq!(

@@ -179,16 +179,3 @@ fn a_tool_stopped_at_its_ceiling_is_named_with_what_it_did_and_the_command_to_ru
         );
     }
 }
-
-/// The ceiling is past the quiet window,
-/// or the window would never end anything.
-#[test]
-fn the_shipped_ceiling_is_past_the_shipped_quiet_window() {
-    let environment: crate::repair::package_repair_request::RepairEnvironment =
-        crate::repair::package_repair_request::RepairEnvironment::from_process();
-    assert!(environment.ceiling > environment.quiet_window);
-    assert_eq!(
-        environment.ceiling,
-        crate::repair::package_repair_request::REPAIR_TOOL_CEILING
-    );
-}

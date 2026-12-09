@@ -12,6 +12,17 @@
 //! parseIndexedPatch(text: string): ReadonlyMap<string, readonly PatchHunk[]>
 //! ```
 
+// Whether one byte is the line feed that ends a line.
+// `&u8` borrows the byte,
+// as `position` hands it over.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
+// Whether one byte is the space that separates the parts of a hunk or section header.
+// `&u8` borrows the byte.
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
 /// `BTreeMap` keeps the parsed sections in a deterministic order for tests.
 use std::collections::BTreeMap;
 /// Owned byte strings for lines.
@@ -90,23 +101,10 @@ const HUNK_HEADER: &[u8] = b"@@ -";
 /// Marker of a `\ No newline at end of file` line.
 const INCOMPLETE_MARKER: u8 = b'\\';
 
-/// Whether one byte is the line feed that ends a line.
-/// `&u8` borrows the byte,
-/// as `position` hands it over.
-fn is_line_feed_byte(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
 /// Whether one byte is the comma that separates the start of a hunk range from its count.
 /// `&u8` borrows the byte.
 fn is_comma_byte(byte: &u8) -> bool {
     return *byte == b',';
-}
-
-/// Whether one byte is the space that separates the parts of a hunk or section header.
-/// `&u8` borrows the byte.
-fn is_space_byte(byte: &u8) -> bool {
-    return *byte == b' ';
 }
 
 /// What:

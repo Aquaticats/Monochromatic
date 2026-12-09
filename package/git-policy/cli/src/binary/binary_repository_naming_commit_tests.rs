@@ -34,13 +34,23 @@ use super::dependent_version::{
     read,
     write,
 };
+/// The one reading of a command's own line that gives the bound its wait keeps.
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
+/// A read of real Git under the bound of one fixture command,
+/// which ends it at the figure its own line states.
+use crate::support_native_git_command::native_git_within;
+/// The text `timeout` takes for one native Git command,
+/// which is the shared backstop.
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
+/// A command run to its end under a ceiling of its own.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -50,6 +60,9 @@ use std::process::{
     Command,
     Output,
 };
+/// A length of time,
+/// which each wait below keeps as the bound its command's own line states.
+use std::time::Duration;
 
 /// A repository whose Git directory sits outside its work tree,
 /// as the dotfiles pattern has it,
@@ -340,9 +353,18 @@ fn a_commit_named_by_the_git_directory_and_work_tree_options_lands() {
         .map(str::to_string),
     );
     let words: Vec<&str> = line.iter().map(String::as_str).collect();
-    let served: Output = wrapped_named(&fixture, &named, words.as_slice())
-        .output()
-        .expect("the wrapped commit runs");
+    let mut served_command: Command = wrapped_named(&fixture, &named, words.as_slice());
+    // What: the bound the wrapped commit's own line states, read from that line.
+    // Why:  the command runs under `timeout --signal=KILL 120`, and this wait ends it at the figure its line already
+    //       carries rather than one typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(command).kept;
+    // ```
+    let bound: Duration = line_bound_of(&served_command).kept;
+    let served: Output =
+        output_of_within_bound(&mut served_command, bound).expect("the wrapped commit runs");
     assert!(
         served.status.success(),
         "the commit landed: {}",
@@ -360,11 +382,12 @@ fn a_commit_named_by_the_git_directory_and_work_tree_options_lands() {
         ]
         .map(str::to_string),
     );
-    let native: Output = direct(&fixture)
-        .current_dir(oracle.work_tree.as_path())
-        .args(oracle_line.as_slice())
-        .output()
-        .expect("native Git commits");
+    let native: Output = native_git_within(
+        &fixture,
+        oracle.work_tree.as_path(),
+        oracle_line.as_slice(),
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     assert!(
         native.status.success(),
         "the oracle commits: {}",
@@ -414,9 +437,18 @@ fn a_commit_named_by_a_relative_git_directory_and_work_tree_options_lands() {
         .map(str::to_string),
     );
     let words: Vec<&str> = line.iter().map(String::as_str).collect();
-    let served: Output = wrapped_named(&fixture, &named, words.as_slice())
-        .output()
-        .expect("the wrapped commit runs");
+    let mut served_command: Command = wrapped_named(&fixture, &named, words.as_slice());
+    // What: the bound the wrapped commit's own line states, read from that line.
+    // Why:  the command runs under `timeout --signal=KILL 120`, and this wait ends it at the figure its line already
+    //       carries rather than one typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(command).kept;
+    // ```
+    let bound: Duration = line_bound_of(&served_command).kept;
+    let served: Output =
+        output_of_within_bound(&mut served_command, bound).expect("the wrapped commit runs");
     assert!(
         served.status.success(),
         "the commit landed: {}",
@@ -433,11 +465,12 @@ fn a_commit_named_by_a_relative_git_directory_and_work_tree_options_lands() {
         ]
         .map(str::to_string),
     );
-    let native: Output = direct(&fixture)
-        .current_dir(oracle.work_tree.as_path())
-        .args(oracle_line.as_slice())
-        .output()
-        .expect("native Git commits");
+    let native: Output = native_git_within(
+        &fixture,
+        oracle.work_tree.as_path(),
+        oracle_line.as_slice(),
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     assert!(
         native.status.success(),
         "the oracle commits: {}",
@@ -464,7 +497,7 @@ fn a_commit_named_by_the_git_directory_and_work_tree_variables_lands() {
     let fixture: Fixture = fixture("naming-git-dir-variables");
     let named: Named = dotfiles(&fixture, "named");
     let oracle: Named = dotfiles(&fixture, "oracle");
-    let served: Output = wrapped_named(
+    let mut served_command: Command = wrapped_named(
         &fixture,
         &named,
         &[
@@ -474,17 +507,27 @@ fn a_commit_named_by_the_git_directory_and_work_tree_variables_lands() {
             "--",
             "a.txt",
         ],
-    )
-    .env("GIT_DIR", named.git_dir.as_path())
-    .env("GIT_WORK_TREE", named.work_tree.as_path())
-    .output()
-    .expect("the wrapped commit runs");
+    );
+    served_command.env("GIT_DIR", named.git_dir.as_path());
+    served_command.env("GIT_WORK_TREE", named.work_tree.as_path());
+    // What: the bound the wrapped commit's own line states, read from that line.
+    // Why:  the command runs under `timeout --signal=KILL 120`, and this wait ends it at the figure its line already
+    //       carries rather than one typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(command).kept;
+    // ```
+    let bound: Duration = line_bound_of(&served_command).kept;
+    let served: Output =
+        output_of_within_bound(&mut served_command, bound).expect("the wrapped commit runs");
     assert!(
         served.status.success(),
         "the commit landed: {}",
         String::from_utf8_lossy(served.stderr.as_slice())
     );
-    let native: Output = direct(&fixture)
+    let mut oracle_command: Command = direct(&fixture);
+    oracle_command
         .current_dir(oracle.work_tree.as_path())
         .env("GIT_DIR", oracle.git_dir.as_path())
         .env("GIT_WORK_TREE", oracle.work_tree.as_path())
@@ -494,9 +537,17 @@ fn a_commit_named_by_the_git_directory_and_work_tree_variables_lands() {
             "--message=named by variables",
             "--",
             "a.txt",
-        ])
-        .output()
-        .expect("native Git commits");
+        ]);
+    // What: the bound the command's own line states, read from that line.
+    // Why:  this fixture Git runs under `timeout --signal=KILL 600`, and the wait keeps that figure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(oracleCommand).kept;
+    // ```
+    let oracle_bound: Duration = line_bound_of(&oracle_command).kept;
+    let native: Output =
+        output_of_within_bound(&mut oracle_command, oracle_bound).expect("native Git commits");
     assert!(
         native.status.success(),
         "the oracle commits: {}",
@@ -542,7 +593,7 @@ fn a_commit_moved_by_a_relative_directory_change_lands() {
     let repo: PathBuf = plain_with_a_subdirectory(&fixture, holder.join("repo").as_path());
     let oracle_holder: PathBuf = repository(&fixture, OsStr::new("held-oracle"));
     let oracle: PathBuf = plain_with_a_subdirectory(&fixture, oracle_holder.join("repo").as_path());
-    let served: Output = wrapped_commit(
+    let mut served_command: Command = wrapped_commit(
         &fixture,
         repo.join("sub").as_path(),
         &[
@@ -554,21 +605,31 @@ fn a_commit_moved_by_a_relative_directory_change_lands() {
             "--",
             "tracked.txt",
         ],
-    )
-    .env(
+    );
+    served_command.env(
         git_policy_cli::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE,
         "off",
-    )
-    .output()
-    .expect("the wrapped commit runs");
+    );
+    // What: the bound the wrapped commit's own line states, read from that line.
+    // Why:  the command runs under `timeout --signal=KILL 120`, and this wait ends it at the figure its line already
+    //       carries rather than one typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(servedCommand).kept;
+    // ```
+    let served_bound: Duration = line_bound_of(&served_command).kept;
+    let served: Output =
+        output_of_within_bound(&mut served_command, served_bound).expect("the wrapped commit runs");
     assert!(
         served.status.success(),
         "the commit landed: {}",
         String::from_utf8_lossy(served.stderr.as_slice())
     );
-    let native: Output = direct(&fixture)
-        .current_dir(oracle.join("sub").as_path())
-        .args([
+    let native: Output = native_git_within(
+        &fixture,
+        oracle.join("sub").as_path(),
+        &[
             "-C",
             "..",
             "commit",
@@ -576,9 +637,9 @@ fn a_commit_moved_by_a_relative_directory_change_lands() {
             "--message=moved once",
             "--",
             "tracked.txt",
-        ])
-        .output()
-        .expect("native Git commits");
+        ],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     assert!(
         native.status.success(),
         "the oracle commits: {}",
@@ -622,7 +683,7 @@ fn a_commit_that_names_another_repository_lands_there_and_leaves_this_one_alone(
         git_text(&fixture, running_in.as_path(), &["status", "--short"]);
     let git_dir: String = format!("--git-dir={}", named.join(".git").display());
     let work_tree: String = format!("--work-tree={}", named.display());
-    let served: Output = wrapped_commit(
+    let mut served_command: Command = wrapped_commit(
         &fixture,
         running_in.as_path(),
         &[
@@ -634,9 +695,18 @@ fn a_commit_that_names_another_repository_lands_there_and_leaves_this_one_alone(
             "--",
             "tracked.txt",
         ],
-    )
-    .output()
-    .expect("the wrapped commit runs");
+    );
+    // What: the bound the wrapped commit's own line states, read from that line.
+    // Why:  the command runs under `timeout --signal=KILL 120`, and this wait ends it at the figure its line already
+    //       carries rather than one typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(servedCommand).kept;
+    // ```
+    let served_bound: Duration = line_bound_of(&served_command).kept;
+    let served: Output =
+        output_of_within_bound(&mut served_command, served_bound).expect("the wrapped commit runs");
     assert!(
         served.status.success(),
         "the commit lands in the repository the line names: {}",
@@ -645,9 +715,10 @@ fn a_commit_that_names_another_repository_lands_there_and_leaves_this_one_alone(
     // Native Git, of the same line in an identical pair of repositories, is the oracle.
     let oracle_git_dir: String = format!("--git-dir={}", oracle_named.join(".git").display());
     let oracle_work_tree: String = format!("--work-tree={}", oracle_named.display());
-    let native: Output = direct(&fixture)
-        .current_dir(oracle_in.as_path())
-        .args([
+    let native: Output = native_git_within(
+        &fixture,
+        oracle_in.as_path(),
+        &[
             oracle_git_dir.as_str(),
             oracle_work_tree.as_str(),
             "commit",
@@ -655,9 +726,9 @@ fn a_commit_that_names_another_repository_lands_there_and_leaves_this_one_alone(
             "--message=named elsewhere",
             "--",
             "tracked.txt",
-        ])
-        .output()
-        .expect("native Git commits");
+        ],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     assert!(
         native.status.success(),
         "the oracle commits: {}",
@@ -766,10 +837,19 @@ fn a_named_commit_carries_the_dependents_of_a_hand_bump() {
         .map(str::to_string),
     );
     let words: Vec<&str> = line.iter().map(String::as_str).collect();
-    let served: Output = wrapped_named(&fixture, &named, words.as_slice())
-        .env("GIT_CEILING_DIRECTORIES", ceiling.as_os_str())
-        .output()
-        .expect("the wrapped commit runs");
+    let mut served_command: Command = wrapped_named(&fixture, &named, words.as_slice());
+    served_command.env("GIT_CEILING_DIRECTORIES", ceiling.as_os_str());
+    // What: the bound the wrapped commit's own line states, read from that line.
+    // Why:  the command runs under `timeout --signal=KILL 120`, and this wait ends it at the figure its line already
+    //       carries rather than one typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(command).kept;
+    // ```
+    let bound: Duration = line_bound_of(&served_command).kept;
+    let served: Output =
+        output_of_within_bound(&mut served_command, bound).expect("the wrapped commit runs");
     let report: String = String::from_utf8_lossy(served.stderr.as_slice()).into_owned();
     assert!(served.status.success(), "the commit lands: {report}");
     assert_eq!(
@@ -883,7 +963,7 @@ fn a_moved_named_commit_carries_the_dependents_of_a_hand_bump() {
     raised.extend(["add", "--", "package/module/a/package.json"].map(str::to_string));
     git(&fixture, work_tree, raised.as_slice());
     let ceiling: PathBuf = std::fs::canonicalize(holder.as_path()).expect("the holder resolves");
-    let served: Output = wrapped_named_in(
+    let mut served_command: Command = wrapped_named_in(
         &fixture,
         &named,
         holder.as_path(),
@@ -897,10 +977,19 @@ fn a_moved_named_commit_carries_the_dependents_of_a_hand_bump() {
             "--",
             "package/module/a/package.json",
         ],
-    )
-    .env("GIT_CEILING_DIRECTORIES", ceiling.as_os_str())
-    .output()
-    .expect("the wrapped commit runs");
+    );
+    served_command.env("GIT_CEILING_DIRECTORIES", ceiling.as_os_str());
+    // What: the bound the wrapped commit's own line states, read from that line.
+    // Why:  the command runs under `timeout --signal=KILL 120`, and this wait ends it at the figure its line already
+    //       carries rather than one typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(command).kept;
+    // ```
+    let bound: Duration = line_bound_of(&served_command).kept;
+    let served: Output =
+        output_of_within_bound(&mut served_command, bound).expect("the wrapped commit runs");
     let report: String = String::from_utf8_lossy(served.stderr.as_slice()).into_owned();
     assert!(served.status.success(), "the commit lands: {report}");
     assert_eq!(

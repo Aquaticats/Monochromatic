@@ -78,7 +78,7 @@ use std::path::{
 };
 use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
 use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallOutcome;
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::Prepared;
+use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_judging::Prepared;
 
 // What: A control's step between one site's swap and the next, so a control can act as another writer at
 //       exactly the moment the review's sequences name.

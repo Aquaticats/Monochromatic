@@ -35,7 +35,7 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
 use crate::foundation::random_id::random_uuid;
 /// The call that sets an entry's modification time to now,
 /// which every release before this reading reads.
-use crate::foundation::scratch_location::renew;
+use crate::foundation::scratch_location_renewal::renew;
 /// What the folder beside the pool is called.
 use crate::foundation::wrapper_names_old_and_new::SHADOW_DRAWN_FOLDER;
 /// The reading of the clocks a renewal of a tree a command holds is judged by,
@@ -529,7 +529,7 @@ impl HandedShadow {
     pub fn hold(path: PathBuf) -> Self {
         return Self::hold_renewed_every(
             path,
-            crate::foundation::scratch_location::SCRATCH_REFRESH_EVERY,
+            crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY,
         );
     }
 

@@ -5,6 +5,8 @@
 //!  and nothing left in the checkout's parent by a preview.
 
 use super::*;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::subvolume::subvolume_arguments::MigrateMode;
 use crate::subvolume::subvolume_test_support_fixtures::{
     checkout_with_worktree,
@@ -161,6 +163,8 @@ fn a_migration_is_refused_while_a_worktree_is_being_converted() {
         "nothing was created beside the checkout"
     );
     conversion.kill().expect("kill");
-    conversion.wait().expect("wait");
+    // The reap is the crate's own stop grace: a `SIGKILL`ed stand-in is reaped at once, so the bound only covers the
+    //  kernel and the scheduler, and the control no longer waits for a child the host never lets go.
+    let _reaped = wait_within(conversion, STOP_GRACE).expect("the killed stand-in is reaped");
     remove(parent.as_path());
 }

@@ -35,6 +35,25 @@
 //! // measureRemoval({ context, target, force }) => [{ name: 'force', value: true }, ...]
 //! ```
 
+// What:
+//  Whether a byte of the status answer ends a line.
+// Why:
+//   The count is one per entry,
+//  and a named function keeps that pass free of closures.
+//
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
+// What:
+//  Whether a byte of a `-z` answer ends a record.
+// Why:
+//   The NUL-terminated form separates records with zero bytes,
+// and a named function keeps that pass free of
+//  a closure that captures nothing.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::conflict::discard_audit_facts::AuditFact;
 use crate::health::hooks_path_values::{
     path_answer,
@@ -270,21 +289,13 @@ pub fn changed_paths(
     if !output.success {
         return None;
     }
-    return Some(output.stdout.split(is_newline).filter(is_entry).count());
-}
-
-/// What:
-///  Whether a byte of the status answer ends a line.
-/// Why:
-///   The count is one per entry,
-///  and a named function keeps that pass free of closures.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (byte: number) => byte === 0x0a
-/// ```
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
+    return Some(
+        output
+            .stdout
+            .split(is_line_feed_byte)
+            .filter(is_entry)
+            .count(),
+    );
 }
 
 /// What:
@@ -377,21 +388,6 @@ fn worktree_paths(context: &GitContext) -> Option<Vec<PathBuf>> {
 
 /// The word a `git worktree list --porcelain -z` field puts before a worktree's path.
 const WORKTREE_FIELD: &[u8] = b"worktree ";
-
-/// What:
-///  Whether a byte of a `-z` answer ends a record.
-/// Why:
-///   The NUL-terminated form separates records with zero bytes,
-/// and a named function keeps that pass free of
-///  a closure that captures nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (byte: number) => byte === 0
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// What:
 ///  Whether `short` names the components `long` ends with.

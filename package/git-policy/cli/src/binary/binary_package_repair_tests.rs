@@ -62,6 +62,8 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::{
     OsStr,
     OsString,
@@ -70,12 +72,68 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Command;
+use std::process::{
+    Command,
+    Output,
+};
 use std::time::Duration;
 
 /// The environment variable that acknowledges a real tool is absent on this machine,
 /// so its controls may be skipped.
 const ABSENT_ACKNOWLEDGED: &str = "CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED";
+
+/// What:
+///  The bound one command this file runs through the wrapper is given,
+///  read as a span from the text its own line states.
+/// Why:
+///  `bounded` and `wrapped` give every command they build the crate's own `timeout`,
+///  `TIME_BOUND_SECONDS`,
+///  which is the supervisor's shared ten-minute backstop,
+///  so a wait on such a command names that same bound instead of a number of its own;
+///  the supervisor also ends a command whose process tree shows no progress for five seconds,
+///  so a hung wrapper answers in seconds and this backstop is never reached.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aWrappedCommandBound(): number { return Number(TIME_BOUND_SECONDS) * 1000; }   // throws when it is no number
+/// ```
+fn a_wrapped_command_bound() -> Duration {
+    // What: the bound as a count of seconds, parsed from the text the command line takes.
+    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(TIME_BOUND_SECONDS);
+    // ```
+    let seconds: u64 = super::support_program_names_and_time_bound::TIME_BOUND_SECONDS
+        .parse()
+        .expect("the wrapped command's bound is a count of seconds");
+    // What: the span those seconds name.
+    // Why:  the waits below take a span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1000;
+    // ```
+    return Duration::from_secs(seconds);
+}
+
+/// How long one tool this file runs is given:
+/// the crate's ceiling for one quick command.
+/// Why this value:
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command of a worktree repair
+///  (`git_policy_cli::service::wait_ceilings`),
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
+///  and `pnpm --version`,
+/// `rustc --print sysroot`,
+/// `tar` and `cp` are each one such command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TOOL_QUERY_CEILING: Duration = PLUMBING_STEP_CEILING;
+/// ```
+const A_TOOL_QUERY_CEILING: Duration =
+    git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// Whether a real tool is available;
 /// where it is not,
@@ -324,14 +382,31 @@ fn wait_for_pnpm_runs(
 ///  it is the order a claim moves a record through:
 ///  `take_entry` writes `pending` into `recovering` and then into `claimed`,
 ///  and a settlement writes `claimed` into `done` or `failed`;
-///  a reader that reads a folder before it lists the next one counts a record a claim takes
-///  while the reader reads (`queued_records_holding`).
+///  a record the service moves forward while the reader walks them is counted once
+///  under the first of these folders the reader met it in (`queued_records_holding`).
 const WORK_STATES: &[&str] = &[
     git_policy_cli::landing::work_item_state_directories_and_claim_names::PENDING,
     git_policy_cli::landing::work_item_state_directories_and_claim_names::RECOVERING,
     git_policy_cli::landing::work_item_state_directories_and_claim_names::CLAIMED,
     git_policy_cli::landing::work_item_state_directories_and_claim_names::HELD,
     git_policy_cli::landing::work_item_holding_the_verdicts_and_the_promotion::BLOCKED,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::DONE,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::FAILED,
+];
+
+/// Every state a take leads a record of this queue through,
+/// its settlement's two included.
+/// Why:
+///  A control that reads an add's record names the state folder the reading met it in,
+///  and a state outside these is a record no take of this queue made:
+///  `held` and `blocked` are states a promotion puts a record in,
+///  and an add's record is never promoted before the commit service drains it.
+/// Why `failed` is listed:
+///  a settlement of the claim names it as well as `done`.
+const STATES_A_TAKE_LEADS_THE_ITEM_THROUGH: &[&str] = &[
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::PENDING,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::RECOVERING,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::CLAIMED,
     git_policy_cli::landing::work_item_state_directories_and_claim_names::DONE,
     git_policy_cli::landing::work_item_state_directories_and_claim_names::FAILED,
 ];
@@ -396,6 +471,157 @@ struct QueueLook {
 }
 
 /// What:
+///  The name of the queue entry a path names:
+///  the path's last part,
+///  and the empty name for a path that has none.
+/// Why:
+///   The file name is what says which record an entry is:
+///   a state folder holds records and nothing else,
+///   and the name carries the record's id in front of the claim's generation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// entryNameAt('/w/claimed/relink-abc~t~s') // 'relink-abc~t~s'
+/// ```
+fn entry_name_at(path: &Path) -> String {
+    // What: `file_name` answers the last part of the path as an `OsStr`, the type a name has before it is known to
+    // be text; `let ... else` returns at once for a path whose last part names no file (`..`, `/`).
+    // Why: the record's id is read out of this name, and a path with no name has no record to count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fileName = path.basename(p);
+    // ```
+    let Some(file_name) = path.file_name() else {
+        // What: `String::new()` is an empty owned `String` (not `&str`, which owns nothing).
+        // Why: the caller compares names, and an empty name matches no record's name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return '';
+        // ```
+        return String::new();
+    };
+    // What: `to_string_lossy()` reads the name's bytes as text, borrowing them where they are UTF-8 and replacing the
+    // bytes that are not with a replacement character; `into_owned()` copies that text into a `String` this function
+    // can hand back (its siblings `to_str()` fails on such bytes and `to_string()` cannot be spelled on an `OsStr`).
+    // Why: the crate's `id_of_entry` reads a name as a `&str`, so the name has to be text here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return fileName.toString();
+    // ```
+    return file_name.to_string_lossy().into_owned();
+}
+
+/// What:
+///  The id of the record the queue files at `path`:
+///  the part of the entry's file name before the first `~` (`id_of_entry`).
+/// Why:
+///   The id is the one part of a record's name a move does not change,
+///   so it is what says two names of the queue are one record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordIdAt('claimed/relink-abc~t~s') // 'relink-abc'
+/// ```
+fn record_id_at(path: &Path) -> String {
+    // What: `String::from` copies the borrowed id text into an owned `String`, because the name it was read out of is
+    // a temporary this function made. The sibling `&str` would borrow that temporary and could not be returned.
+    // Why: the caller compares ids of entries it keeps past the loop's body.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return idOfEntry(entryNameAt(path));
+    // ```
+    return String::from(
+        git_policy_cli::landing::work_item_state_directories_and_claim_names::id_of_entry(
+            entry_name_at(path).as_str(),
+        ),
+    );
+}
+
+/// What:
+///  `counted` as one entry for each record the queue holds,
+///  each the first entry the reading met of that record.
+/// Why:
+///   A record's name is not its identity:
+///   `take_entry` renames `pending/<id>` to `recovering/<id>~<generation>~<reading>`
+///   and then to the `claimed` folder's `<id>~<generation>~<reading>`,
+///   and a settlement renames that back to `<state>/<id>`.
+///   A reading that walks the folders one at a time meets one record under two or three names,
+///   and a reading that counted each name would answer one record of one worktree as two or three.
+///   The id is the part of a file name before the first `~` (`id_of_entry`),
+///   and it is the one part a record keeps through every move:
+///   the generation and the reading a claim's name carries change with every renewal and every holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function oneEntryForEachRecord(counted) {
+///   const records = [];
+///   for (const entry of counted) {
+///     const id = idOfEntry(entryNameAt(entry[1]));
+///     const known = records.some(([, path]) => idOfEntry(entryNameAt(path)) === id);
+///     if (!known) records.push(entry);
+///   }
+///   return records;
+/// }
+/// ```
+fn one_entry_for_each_record(
+    counted: Vec<(String, PathBuf, String)>
+) -> Vec<(String, PathBuf, String)> {
+    // What: an empty `Vec` of the entries, one per record, in the order the reading met them (its siblings a `HashMap`,
+    // which would lose that order, and `&[...]`, which cannot grow).
+    // Why: the first entry met carries the state the reading listed the record in, and a reader of a red reads that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const records = [];
+    // ```
+    let mut records: Vec<(String, PathBuf, String)> = Vec::new();
+    for entry in counted {
+        // What: the id the entry's file name carries, the part before the first `~`.
+        // Why: two names of one record differ after that part and nowhere before it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const id = recordIdAt(entry[1]);
+        // ```
+        let id: String = record_id_at(entry.1.as_path());
+        // What: `any` answers whether a closure holds for one entry of the `Vec`; the closure takes one entry apart into
+        // its state, path and line (the `_`-named two are the parts it does not read).
+        // Why: an entry already counted for this id is this record under another name the queue gave it, and it is not
+        // counted again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const known = records.some(([, path]) => recordIdAt(path) === id);
+        // ```
+        let known: bool = records
+            .iter()
+            .any(|(_state, path, _line)| return record_id_at(path.as_path()) == id);
+        if !known {
+            // What: `push` adds the entry at the end of the `Vec`.
+            // Why: the record was met for the first time here, so this is the entry that stands for it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // records.push(entry);
+            // ```
+            records.push(entry);
+        }
+    }
+    // What: the entries of the records, the first met of each. A trailing expression with no `;`, so it is the return.
+    // Why: the caller reads which records the queue held and the state each was first met in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return records;
+    // ```
+    return records;
+}
+
+/// What:
 ///  Every record of a repository's work directory whose line holds `wanted`.
 /// Why:
 ///   A control that reads what an add handed over reads the queue itself,
@@ -411,12 +637,20 @@ struct QueueLook {
 ///   Reading a folder's records at the moment that folder is listed puts a record taken
 ///   while the reading runs into a folder the reading has not opened yet,
 ///   which is why the folders are read in the order a record moves through them.
+///   A record taken forward while the reading runs therefore appears again,
+///  under the name that take gave it,
+///   in a folder the reading has not listed yet;
+///   the reading counts one entry for each id (`one_entry_for_each_record`),
+///   so the record is counted once,
+///  in the first folder the reading met it in.
 /// Gotcha:
 ///  A record that moves back into a folder the reading has already opened is not counted.
 ///  The moves back are a record a claim could not publish,
 ///  a claim recovered once `CLAIM_LEASE` ran out,
 ///  and the promotion of a held record,
 ///  and no record of the queue this reader reads meets one.
+///  A record the reading lists and then finds gone is named in `moved`,
+///  and its next name is counted where the reading meets it.
 fn queued_records_holding(
     work: &Path,
     wanted: &str,
@@ -448,7 +682,15 @@ fn queued_records_holding(
         }
     }
     return QueueLook {
-        counted,
+        // What: the entries counted above, one for each record the reading met, in the order the reading met them.
+        // Why: the service moves a record between folders while the reading runs, so the names it was met under are
+        // not records of their own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // counted: oneEntryForEachRecord(counted),
+        // ```
+        counted: one_entry_for_each_record(counted),
         moved,
     };
 }
@@ -473,9 +715,12 @@ fn queued_records_holding(
 ///  so what this control reads is the record's presence and not its time.
 ///  The record can also be claimed between the moment the reading lists it
 ///  and the moment the reading opens it,
-///  so the reading reads a folder's records at the moment it lists that folder (`queued_records_holding`).
+///  so the reading reads a folder's records at the moment it lists that folder (`queued_records_holding`),
+///  and the commit service can move the record on into the next folders while the reading walks them,
+///  so the reading counts one record once and names the state folder it met it in (`one_entry_for_each_record`).
 /// What it proves:
-///  a command cannot be told that work the add handed over is done while no record of it exists.
+///  a command cannot be told that work the add handed over is done while no record of it exists,
+///  and the record it reads is one record in one of the states a take leads it through.
 #[test]
 fn the_add_writes_the_record_it_hands_over_before_it_returns() {
     let fixture: Fixture = fixture("repair-record-at-return");
@@ -496,6 +741,21 @@ fn the_add_writes_the_record_it_hands_over_before_it_returns() {
         work.display(),
         look.counted,
         look.moved
+    );
+    // What: the state folder the reading met the record in, at the moment it listed that folder.
+    // Why: the count above is a count of records, and this says which folder the one record sat in:
+    // a state a take never leads the record through would be a record this queue did not make.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = look.counted[0][0];
+    // assert(STATES_A_TAKE_LEADS_THE_ITEM_THROUGH.includes(state));
+    // ```
+    let state: &str = look.counted[0].0.as_str();
+    assert!(
+        STATES_A_TAKE_LEADS_THE_ITEM_THROUGH.contains(&state),
+        "the record of the relink handed over for {} was in {state:?}, and a take leads a record of this queue through {STATES_A_TAKE_LEADS_THE_ITEM_THROUGH:?}",
+        one.display()
     );
     // The work is the service's from here, so the fixture goes only once the tool has run.
     wait_for_pnpm_runs(record.as_path(), 1);
@@ -537,7 +797,9 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
             common.as_path(),
             one.as_path(),
             &entry,
-            &git_policy_cli::foundation::start_directory::StartDirectory::unknown(),
+            &Err(String::from(
+                "the caller named no directory the command starts in",
+            )),
         )
         .expect("the record an add of this worktree writes");
     assert_eq!(
@@ -557,6 +819,175 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
         look.moved
     );
     remove(&fixture);
+}
+
+/// What:
+///  Two names of one record are counted once,
+///  and two names whose ids differ are two records.
+/// Why:
+///   The reading of the queue walks the state folders one at a time,
+///   and the commit service moves a record between them while the reading runs:
+///   `take_entry` renames it into `recovering` and then into `claimed`,
+///   and a settlement renames it into `done` or `failed`.
+///   So one record can be met under a claim's name and under the id its settlement gave it,
+///   and a reading that counted names would answer one record as two.
+///   This control holds the rule that decides it,
+///   without a queue,
+///  a service or a clock:
+///   what it feeds `one_entry_for_each_record` is the names a reading holds.
+/// What it proves:
+///  a record the service moves while the reading runs is counted once,
+///  so the add-record control's count is a count of records and never of names.
+#[test]
+fn two_names_of_one_record_are_counted_once() {
+    // What: a reading of the clock a claim's file name carries, as `take_entry` writes one.
+    // Why: the claim names below are made by the crate's own `claim_file_name`, so the separator and the reading are
+    // the producer's own and not a spelling this control made up.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stamp = ClaimTime.read();
+    // ```
+    let stamp: git_policy_cli::landing::claim_time::ClaimTime =
+        git_policy_cli::landing::claim_time::ClaimTime::read();
+    // What: the id of a relink record of this queue: a kind and a hexadecimal object name.
+    // Why: the three cases below are relations between ids, and this is the one the first case is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const id = 'relink-60e346e9436ce51757fc493aefb6538edd7976a1';
+    // ```
+    let id: &str = "relink-60e346e9436ce51757fc493aefb6538edd7976a1";
+    // What: the name the claim of that id carries in `recovering` and in `claimed`.
+    // Why: it is the first case's other name of the same record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const claim = claimFileName(id, 'a generation', stamp);
+    // ```
+    let claim: String =
+        git_policy_cli::landing::work_item_state_directories_and_claim_names::claim_file_name(
+            id,
+            "a generation of a claim",
+            &stamp,
+        );
+    // What: one record met in `claimed` under the claim's name and then in `done` under its id.
+    // Why: the first case: the two names are one record, so the reading counts one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oneRecord = [countedEntryIn('claimed', claim), countedEntryIn('done', id)];
+    // ```
+    let one_record: Vec<(String, PathBuf, String)> = vec![
+        counted_entry_in("claimed", claim.as_str()),
+        counted_entry_in("done", id),
+    ];
+    // What: how many records the reading answers for those two names.
+    // Why: one record, because the two names carry the same id.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recordsOfOne = oneEntryForEachRecord(oneRecord);
+    // ```
+    let records_of_one: Vec<(String, PathBuf, String)> = one_entry_for_each_record(one_record);
+    assert_eq!(
+        records_of_one.len(),
+        1,
+        "a claim's name and the id its settlement gave the record are one record: {records_of_one:?}"
+    );
+    // What: the id of another relink record of this queue.
+    // Why: the second case is about two ids that differ, and this is the second one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const otherId = 'relink-13425d4fb3c34cf2b0bc97f78c7138462230aef9';
+    // ```
+    let other_id: &str = "relink-13425d4fb3c34cf2b0bc97f78c7138462230aef9";
+    // What: two records, each in `pending` under its own id.
+    // Why: the second case: no name of one is a name of the other, so the reading counts two.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const twoRecords = [countedEntryIn('pending', id), countedEntryIn('pending', otherId)];
+    // ```
+    let two_records: Vec<(String, PathBuf, String)> = vec![
+        counted_entry_in("pending", id),
+        counted_entry_in("pending", other_id),
+    ];
+    // What: the name of a record whose id begins with the first id's text and is not it, made up: no record of this
+    // queue has a 41st hexadecimal character, and only the shape of the name is this case's subject.
+    // Why: the third case is about a comparison that looked at a prefix instead of the whole id.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const aPrefixedId = 'relink-60e346e9436ce51757fc493aefb6538edd7976a1b';
+    // ```
+    let a_prefixed_id: &str = "relink-60e346e9436ce51757fc493aefb6538edd7976a1b";
+    // What: the name that id's claim carries.
+    // Why: it is the third case's other name, and its part before the first `~` is that longer id.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const prefixedClaim = claimFileName(aPrefixedId, 'a generation', stamp);
+    // ```
+    let prefixed_claim: String =
+        git_policy_cli::landing::work_item_state_directories_and_claim_names::claim_file_name(
+            a_prefixed_id,
+            "a generation of a claim",
+            &stamp,
+        );
+    // What: two records whose names begin alike: one under `id` and one under the longer id's claim name.
+    // Why: the third case: their ids differ although one id's text is the start of the other's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const prefixRecords = [countedEntryIn('pending', id), countedEntryIn('claimed', prefixedClaim)];
+    // ```
+    let prefix_records: Vec<(String, PathBuf, String)> = vec![
+        counted_entry_in("pending", id),
+        counted_entry_in("claimed", prefixed_claim.as_str()),
+    ];
+    assert_eq!(
+        one_entry_for_each_record(two_records).len(),
+        2,
+        "two ids that differ are two records"
+    );
+    assert_eq!(
+        one_entry_for_each_record(prefix_records).len(),
+        2,
+        "a name whose part before the first `~` is a longer id is a second record"
+    );
+}
+
+/// What:
+///  One entry of the shape `queued_records_holding` counts,
+///  filed in the state folder `state` under the file name `name`.
+/// Why:
+///  The control that holds the count of records feeds the deciding function names and nothing else,
+///  and this is the smallest entry that carries a name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// countedEntryIn('claimed', 'relink-abc~t~s') // ['claimed', Path('claimed/relink-abc~t~s'), 'the record named relink-abc~t~s']
+/// ```
+fn counted_entry_in(
+    state: &str,
+    name: &str,
+) -> (String, PathBuf, String) {
+    // What: the entry: the state folder's name, the path the reading listed the record at, and the record's line. The
+    // three are owned values (`String`, `PathBuf`, `String`) because the reading hands them on after this function ends.
+    // Why: the deciding function reads the file name out of the path and nothing else, so the line only has to say
+    // which name it stands for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [state, join(state, name), `the record named ${name}`];
+    // ```
+    return (
+        String::from(state),
+        PathBuf::from(state).join(name),
+        format!("the record named {name}"),
+    );
 }
 
 /// What:
@@ -1208,11 +1639,20 @@ fn a_running_repair_does_not_hold_another_add() {
         )
         .as_bytes(),
     );
-    let first: std::process::Output = wrapped(&fixture)
+    // What: the first add as a command this file's wait can take.
+    // Why:  `output_of_within_bound` waits for the command it is handed, and `.output()` waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = outputOfWithinBound(wrapped(fixture).cwd(repo).args(['worktree', 'add', '--quiet', '-b', 'one', '../one']), bound);
+    // ```
+    let mut first_command: Command = wrapped(&fixture);
+    first_command
         .current_dir(&repo)
-        .args(["worktree", "add", "--quiet", "-b", "one", "../one"])
-        .output()
-        .expect("the first add runs");
+        .args(["worktree", "add", "--quiet", "-b", "one", "../one"]);
+    let bound: Duration = a_wrapped_command_bound();
+    let first: Output = output_of_within_bound(&mut first_command, bound)
+        .expect("the first add runs and ends within the bound its own line carries");
     assert_eq!(
         first.status.code(),
         Some(0),
@@ -1230,11 +1670,12 @@ fn a_running_repair_does_not_hold_another_add() {
         std::thread::sleep(START_PAUSE);
     }
     assert!(!release.exists());
-    let second: std::process::Output = wrapped(&fixture)
+    let mut second_command: Command = wrapped(&fixture);
+    second_command
         .current_dir(&repo)
-        .args(["worktree", "add", "--quiet", "-b", "two", "../two"])
-        .output()
-        .expect("the second add runs");
+        .args(["worktree", "add", "--quiet", "-b", "two", "../two"]);
+    let second: Output = output_of_within_bound(&mut second_command, bound)
+        .expect("the second add runs and ends within the bound its own line carries");
     assert_eq!(
         second.status.code(),
         Some(0),
@@ -1295,10 +1736,10 @@ fn real_pnpm() -> Option<PathBuf> {
             return candidate.is_file();
         })
         .find(|candidate: &PathBuf| {
-            let version = Command::new(candidate)
-                .arg("--version")
-                .stdin(std::process::Stdio::null())
-                .output();
+            let mut query: Command = Command::new(candidate);
+            query.arg("--version").stdin(std::process::Stdio::null());
+            let version: std::io::Result<Output> =
+                output_of_within_bound(&mut query, A_TOOL_QUERY_CEILING);
             return version.is_ok_and(|output: std::process::Output| {
                 return output.status.success()
                     && !String::from_utf8_lossy(&output.stdout).contains("shadow");
@@ -1314,14 +1755,22 @@ fn run_tool(
     directory: &Path,
     arguments: &[&str],
 ) -> String {
-    let output = Command::new(bin(fixture).join(program))
+    // What: the tool as a command this file's wait can take.
+    // Why:  `.output()` waits with no end, and a stand-in tool that never answers must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(commandOf(bin(fixture).join(program)).env(...).args(arguments), aToolQueryBound());
+    // ```
+    let mut command: Command = Command::new(bin(fixture).join(program));
+    command
         .env_clear()
         .env("PATH", format!("{}:/usr/bin:/bin", bin(fixture).display()))
         .env("HOME", fixture.root.join("home"))
         .current_dir(directory)
-        .args(arguments)
-        .output()
-        .expect("run the tool");
+        .args(arguments);
+    let output: Output = output_of_within_bound(&mut command, A_TOOL_QUERY_CEILING)
+        .expect("the tool runs and ends within the crate's ceiling for one command");
     assert!(
         output.status.success(),
         "{program} {arguments:?} failed in {}: {}",
@@ -1346,16 +1795,26 @@ fn pnpm_repository(fixture: &Fixture) -> PathBuf {
     )
     .expect("leaf manifest");
     std::fs::create_dir_all(repo.join("vendor")).expect("vendor");
-    let tar = Command::new("/usr/bin/tar")
+    let mut tar_command: Command = Command::new("/usr/bin/tar");
+    tar_command
         .arg("--create")
         .arg("--gzip")
         .arg("--file")
         .arg(repo.join("vendor/leaf.tgz"))
         .arg("--directory")
         .arg(&packed)
-        .arg("package")
-        .status()
-        .expect("tar");
+        .arg("package");
+    // What: `output_of_within_bound` waits for `tar` and ends it at this file's tool ceiling.
+    // Why:  `.status()` waits with no end, and a `tar` that never answers must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tar = outputOfWithinBound(tarCommand, aToolQueryBound()).status;
+    // ```
+    let tar: std::process::ExitStatus =
+        output_of_within_bound(&mut tar_command, A_TOOL_QUERY_CEILING)
+            .expect("tar runs and ends within the crate's ceiling for one command")
+            .status;
     assert!(tar.success());
     std::fs::write(repo.join("package.json"), b"{\"name\":\"root\",\"private\":true,\"dependencies\":{\"leaf\":\"file:./vendor/leaf.tgz\"}}\n").expect("manifest");
     std::fs::write(
@@ -1424,12 +1883,23 @@ fn real_pnpm_relinks_a_global_virtual_store_install() {
     std::fs::create_dir_all(fixture.root.join("deeper/more")).expect("deeper");
     let control: PathBuf = fixture.root.join("deeper/more/control");
     std::fs::create_dir_all(&control).expect("control");
-    let copied = Command::new("/usr/bin/cp")
+    let mut copy_command: Command = Command::new("/usr/bin/cp");
+    copy_command
         .arg("--archive")
         .arg(repo.join("node_modules"))
-        .arg(&control)
-        .status()
-        .expect("cp");
+        .arg(&control);
+    // What: `output_of_within_bound` waits for `cp` and ends it at this file's tool ceiling.
+    // Why:  `.status()` waits with no end, and the positive control of this file is exactly the copy that
+    //  must answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copied = outputOfWithinBound(copyCommand, aToolQueryBound()).status;
+    // ```
+    let copied: std::process::ExitStatus =
+        output_of_within_bound(&mut copy_command, A_TOOL_QUERY_CEILING)
+            .expect("cp runs and ends within the crate's ceiling for one command")
+            .status;
     assert!(copied.success());
     assert!(
         !entry(control.as_path()).exists(),
@@ -1631,16 +2101,20 @@ fn prepare_cargo(
     if !available_or_acknowledged(compiler.as_deref(), "cargo", name) {
         return false;
     }
-    let sysroot: String = String::from_utf8_lossy(
-        &Command::new("rustc")
-            .arg("--print")
-            .arg("sysroot")
-            .output()
-            .expect("rustc")
-            .stdout,
-    )
-    .trim()
-    .to_owned();
+    let mut sysroot_command: Command = Command::new("rustc");
+    sysroot_command.arg("--print").arg("sysroot");
+    // What: `output_of_within_bound` waits for `rustc` and ends it at this file's tool ceiling.
+    // Why:  `.output()` waits with no end, and a compiler that never answers must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = outputOfWithinBound(sysrootCommand, aToolQueryBound());
+    // ```
+    let asked: Output = output_of_within_bound(&mut sysroot_command, A_TOOL_QUERY_CEILING)
+        .expect("rustc answers within the crate's ceiling for one command");
+    let sysroot: String = String::from_utf8_lossy(asked.stdout.as_slice())
+        .trim()
+        .to_owned();
     for tool in ["cargo", "rustc", "rustdoc"] {
         link_real(
             fixture,

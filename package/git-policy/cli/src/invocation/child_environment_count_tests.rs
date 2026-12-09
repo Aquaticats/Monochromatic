@@ -19,6 +19,34 @@ use super::{
     environment_value,
     parse_config_count,
 };
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran real Git with no ceiling held the whole suite when Git never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+/// What:
+///  `FIXTURE_GIT_BOUND` is the crate's own ceiling for one query of real Git a control makes:
+///  sixty seconds,
+///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
+///  4.74 s (`testing/fixture_git_query_bounds.rs` names the measurement).
+/// Why:
+///  A bound this control picked would be a number of its own,
+///  and the crate already states this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const QUERY_BOUND = FIXTURE_GIT_BOUND; // 60 s
+/// ```
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::ffi::{
     OsStr,
     OsString,
@@ -129,15 +157,17 @@ fn native_git_agrees_on_count_validity() {
         "2147483648",
         "99999999999999999999999999",
     ] {
-        let output = Command::new("/usr/bin/git")
+        let mut probe: Command = Command::new("/usr/bin/git");
+        probe
+            .current_dir("/")
             .env_clear()
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
             .env(COUNT_VARIABLE, value)
-            .args(["config", "--get", "core.lockfilepid"])
-            .current_dir("/")
-            .output()
-            .expect("native Git count probe");
+            .args(["config", "--get", "core.lockfilepid"]);
+        // What: one query of real Git runs under `FIXTURE_GIT_BOUND`, so a Git that never answers fails this control here.
+        let output: std::process::Output =
+            output_of_within_bound(&mut probe, FIXTURE_GIT_BOUND).expect("native Git count probe");
         let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
         let git_accepts: bool =
             !stderr.contains("bogus count") && !stderr.contains("too many entries");

@@ -42,21 +42,24 @@ use crate::invocation::entry_rules_text_change_warm::{
 /// and the run that reads it.
 use crate::lock::index_writer_forward::{
     BeforeTheSecondPass,
-    CoordinatedForward,
     run_coordinated_forward,
     swept_after_a_merge,
 };
 #[cfg(not(unix))]
 use crate::lock::index_writer_forward_after_the_run::TipWatch;
 /// What the run reads before its command,
+/// the ending a caller hands in,
 /// what it does on that command's status,
 /// and the two functions that decide it.
 use crate::lock::index_writer_forward_after_the_run::{
+    ThePersonsEnding,
     adds_commits,
     after_the_run,
     the_end_of_the_run,
     watch_forward,
 };
+/// What the run carries from one step to the next.
+use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 /// How many finishes are entered and have not answered.
 use crate::merge::merge_second_pass_finish_nesting::FinishingDepth;
 /// The finish of a stopped operation,
@@ -201,13 +204,14 @@ pub(crate) fn a_coordinated_run_started(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function coordinatedStep(state: CoordinatedForwardStep, answered?: number, finishes): CoordinatedStep
+/// function coordinatedStep(state: CoordinatedForwardStep, answered: number | undefined, finishes, ending): CoordinatedStep
 /// ```
 pub(crate) fn coordinated_step(
     state: Box<CoordinatedForwardStep>,
     answered: Option<i32>,
     finishes: &mut FinishingDepth,
     forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+    ending: ThePersonsEnding,
 ) -> CoordinatedStep {
     let CoordinatedForwardStep {
         forward,
@@ -230,6 +234,7 @@ pub(crate) fn coordinated_step(
                         watch.as_ref(),
                         rules_mark.as_ref(),
                         forced_arm,
+                        ending,
                     ));
                 }
                 BeforeTheSecondPass::Ran {

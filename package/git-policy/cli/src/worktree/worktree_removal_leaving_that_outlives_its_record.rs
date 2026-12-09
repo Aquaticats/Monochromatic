@@ -39,6 +39,10 @@
 //! await queueTheDeleteAgain(commonDir, leaving);           // a record no round owes any more
 //! ```
 
+// Whether one byte of a record is the newline that ends one of its short lines.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::diagnostic_log::{
     debug,
@@ -314,11 +318,6 @@ pub(crate) fn leaving_records(common_dir: &Path) -> Vec<(String, PathBuf)> {
     return found;
 }
 
-/// Whether one byte of a record is the newline that ends one of its short lines.
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
 /// What:
 ///  The leaving a record holds,
 ///  or the reason it cannot be used.
@@ -335,7 +334,7 @@ pub(crate) fn read_the_leaving(bytes: &[u8]) -> Result<Leaving, String> {
     let mut owner: Option<String> = None;
     let mut tries: u32 = 0;
     loop {
-        let Some(split_at) = rest.iter().position(is_newline) else {
+        let Some(split_at) = rest.iter().position(is_line_feed_byte) else {
             break;
         };
         let (line, after): (&[u8], &[u8]) = rest.split_at(split_at);

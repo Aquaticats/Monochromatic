@@ -18,6 +18,10 @@
 //! const bytes = await fileFormAwaiting(context, root, path, oid); const entry = await indexEntryAwaiting(context, root, path);
 //! ```
 
+// Whether one byte is the NUL that ends each field of Git's `-z` output.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::foundation::lazy_runtime::run_on_runtime;
 use crate::merge::merge_isolation_carry_objects::git_cwd;
 use crate::merge::merge_isolation_changes::{
@@ -32,11 +36,6 @@ use crate::transaction::transaction_git_request_and_reply_types::{
 };
 use std::ffi::OsString;
 use std::path::Path;
-
-/// Whether one byte is the NUL that ends each field of Git's `-z` output.
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// Whether one byte is the tab that ends the header of a `-z` index field.
 fn is_a_tab(byte: &u8) -> bool {
@@ -184,7 +183,7 @@ pub(crate) async fn index_entry_awaiting(
     if !output.succeeded() {
         return Err(format!("git ls-files failed: {}", output.error_text()));
     }
-    for field in output.stdout.split(is_nul) {
+    for field in output.stdout.split(is_nul_byte) {
         let Some(split) = field.iter().position(is_a_tab) else {
             continue;
         };

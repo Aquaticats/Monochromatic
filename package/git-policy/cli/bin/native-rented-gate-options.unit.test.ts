@@ -195,7 +195,29 @@ await describe({
               ],
             },),);
             expect(said,).toContain('the machine-name prefix this call gave is empty text',);
-            expect(said,).toContain('--prefix <the round\'s prefix>',);
+            expect(said,).toContain('--prefix <the round\'s two letters>',);
+          },
+        },),
+        it({
+          name: 'refuses a prefix word that is not the round\'s two lowercase Latin letters, before any call',
+          fn: async () => {
+            // Every word but the round's own two letters, with the hyphen `mvm` writes after them if the call gives it,
+            // is refused: a longer word bounds no machine, because the destroy of a machine ends every machine whose name
+            // begins those two letters and the hyphen.
+            for (const word of ['xby', 'xb-r', 'xb-r1', 'XB-', 'x', 'xb--', 'xb x',]) {
+              expect(
+                caughtValueText(rentedGateOptionsOfOrThrow({ argv: [
+                  '--prefix',
+                  word,
+                  'gate',
+                  'xb-r1',
+                ], },),),
+              ).toContain(`'${word}' is not two lowercase Latin letters`,);
+            }
+            // The positive control: both spellings of the round's own prefix are read rather than refused, so a green
+            // here is the check accepting what it must and not a reader that refuses every word.
+            expect(rentedGateOptionsOf({ argv: ['--prefix', 'xb', 'gate', 'xb-r1',], },).name,).toBe('xb-r1',);
+            expect(rentedGateOptionsOf({ argv: ['--prefix', 'xb-', 'gate', 'xb-r1',], },).name,).toBe('xb-r1',);
           },
         },),
         it({

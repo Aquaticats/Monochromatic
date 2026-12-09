@@ -8,7 +8,8 @@
 //!  inside them (id,
 //! generation,
 //! reading),
-//! and the listing of a folder oldest first.
+//! the listing of a folder oldest first,
+//! and the directory the plan of the pushes waiting for a new try is kept in.
 //! Why:
 //!  The queue of work items (`work_item.rs`),
 //! the recovery of claims (`work_item_recovery.rs`) and the renewal of claims all read
@@ -46,6 +47,12 @@ pub const RECOVERING: &str = "recovering";
 pub const DONE: &str = "done";
 /// Given up after too many tries.
 pub const FAILED: &str = "failed";
+
+/// Directory,
+/// under the service instance's journal,
+/// that holds the plan of the pushes waiting for a new try,
+/// so that a restarted service keeps trying them.
+pub const PLAN_DIRECTORY: &str = "push-retries";
 
 /// The directory of one state.
 pub fn state_directory(

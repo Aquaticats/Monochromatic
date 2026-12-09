@@ -13,6 +13,14 @@
 //! const blobs = await loadBlobBatch({ gitPath, cwd, oids, objectDirectory, createError });
 //! ```
 
+// What:
+//  Whether a byte is a newline.
+// Why:
+//   A named predicate keeps the search free of closures.
+//
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 use crate::transaction::transaction_git::run_git;
 /// Running real Git.
 use crate::transaction::transaction_git_request_and_reply_types::{
@@ -109,7 +117,7 @@ pub fn parse_batch_output(
     let mut blobs: HashMap<String, Vec<u8>> = HashMap::new();
     let mut offset: usize = 0;
     for oid in requested {
-        let Some(relative) = output[offset..].iter().position(is_newline) else {
+        let Some(relative) = output[offset..].iter().position(is_line_feed_byte) else {
             return Err(format!("Git blob batch omitted header for {oid}."));
         };
         let header_end: usize = offset + relative;
@@ -142,19 +150,6 @@ pub fn parse_batch_output(
         ));
     }
     return Ok(blobs);
-}
-
-/// What:
-///  Whether a byte is a newline.
-/// Why:
-///   A named predicate keeps the search free of closures.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (byte: number) => byte === 0x0a
-/// ```
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
 }
 
 /// What:

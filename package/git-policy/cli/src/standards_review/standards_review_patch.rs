@@ -28,21 +28,6 @@ const SECTION_PREFIX: &[u8] = b"diff --git ";
 const HUNK_PREFIX: &[u8] = b"@@ ";
 
 /// What:
-///  Whether one byte is the line feed that ends a patch line.
-///  `&u8` borrows the byte,
-/// as `split` hands it over.
-/// Why:
-///   `split` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isLineFeed = (byte: number) => byte === '\n'.charCodeAt(0);
-/// ```
-pub(crate) fn is_line_feed_byte(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
-/// What:
 ///  One run of changed lines on the new side of a file:
 /// the first new line the change touches and the last.
 ///  A pure deletion touches the new line that now stands where the removed lines were.

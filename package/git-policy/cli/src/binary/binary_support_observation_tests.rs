@@ -56,6 +56,11 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     RECOVERING,
 };
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+/// The grace the crate gives a child it has just killed to be reaped,
+/// which is the bound this file's own reaps carry.
+use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
@@ -639,7 +644,16 @@ fn the_signal_at_the_bound_reaches_the_command_and_no_other_process() {
         .expect("the second child's state")
         .is_none();
     let _ended: std::io::Result<()> = untouched.kill();
-    let _waited: std::io::Result<std::process::ExitStatus> = untouched.wait();
+    // What: `wait_within` reaps the child this control just killed, under the crate's own stop grace.
+    // Why:  `Child::wait` waits with no end, and a second child that would not die must fail this control;
+    //  `STOP_GRACE` is the crate's grace for exactly a child that has been asked to go,
+    //  and the connect seeks the same bound the release code gives one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = waitWithin(untouched, STOP_GRACE);
+    // ```
+    let _waited: std::io::Result<std::process::ExitStatus> = wait_within(untouched, STOP_GRACE);
     assert_eq!(
         answer.ending,
         Ending::AtTheBound,

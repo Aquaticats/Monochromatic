@@ -7,7 +7,6 @@
 //! for a subvolume and for the ordinary directory the copy route reserves.
 
 use super::*;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::{
     BTRFS_SUBVOLUME_ROOT_INODE,
     is_subvolume_root,
@@ -16,12 +15,12 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use std::os::unix::fs::MetadataExt;
 use std::process::Output;
 

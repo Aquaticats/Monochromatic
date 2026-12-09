@@ -19,12 +19,10 @@
 
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_outcomes::Outcome;
-use crate::landing::service_land_settings::{
-    LANDING_ATTEMPTS,
-    Settings,
-};
+use crate::landing::service_land_settings::Settings;
 use crate::landing::service_scratch_ref_names_and_values::scratch_ref;
 use crate::landing::the_names_of_the_index_lock::Announcer;
+use crate::service::service_client_the_failure_a_person_reads::LANDING_ATTEMPTS;
 use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,

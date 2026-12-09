@@ -81,6 +81,8 @@ use super::zfs_sweep_guest::{
     zfs,
     zfs_ok,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use git_policy_cli::worktree_clone_binding_record::binding_inventory::{
     EntryKind,
@@ -102,7 +104,13 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Output;
+use std::process::{
+    Child,
+    Command,
+    ExitStatus,
+    Output,
+};
+use std::time::Duration;
 
 /// The variable the guest driver sets for these arms.
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST";
@@ -137,6 +145,30 @@ const ONE_FORCE: &[&str] = &["--force"];
 /// The wrapper program the driver built,
 /// which the arm reaches through a `git` link so it runs as the person's `git`.
 const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
+
+/// How long one wrapper command of this arm is given to answer.
+/// Why the wrapper's own answer ceiling:
+///  the removal files one `unmount` request and waits for the handler's receipt,
+///  so the command's own promise is the longest a client waits for an answer,
+///  `service::wait_ceilings::ANSWER_CEILING`
+///  (`package/git-policy/cli/src/service/wait_ceilings.rs:34`),
+///  which is twenty minutes and 3.9 times the longest answer wait measured.
+///  A control that waits less than the program's own promise would fail a removal the program still allows,
+///  and one that waits for ever holds the whole guest run,
+///  so the window is the crate's figure and not a number this arm picks.
+const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::service::wait_ceilings::ANSWER_CEILING;
+
+/// How long a sweeper this arm killed may take to be reaped.
+/// Why the crate's stop grace:
+///  the sweeper is a `sh` this arm killed a line before,
+///  and `STOP_GRACE` is the crate's own bound for a child that was asked to go
+///  (`push::child_watch_clock_marks_and_stopping::STOP_GRACE`,
+///  `package/git-policy/cli/src/push/child_watch_clock_marks_and_stopping.rs:79`),
+///  five seconds.
+///  A `SIGKILL`ed child is reaped at once,
+///  so the window covers the kernel and the scheduler alone.
+const A_SWEEPERS_END_CEILING: Duration =
+    git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 
 /// Whether this run is inside the guest.
 fn in_the_guest() -> bool {
@@ -178,7 +210,8 @@ fn wrapper_git(
     let link: PathBuf = bin.join("git");
     let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
     std::os::unix::fs::symlink(WRAPPER, link.as_path()).expect("the wrapper's git link");
-    return std::process::Command::new(link.as_path())
+    let mut command: Command = Command::new(link.as_path());
+    command
         .args(arguments)
         .current_dir(checkout)
         .env_clear()
@@ -196,11 +229,14 @@ fn wrapper_git(
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")
-        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
-        .output()
-        .unwrap_or_else(|error| {
-            panic!("the wrapper `git {arguments:?}` could not start: {error}")
-        });
+        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid");
+    // The wrapper is waited for within `A_WRAPPER_ANSWER_CEILING`, which is the window the program itself gives an
+    //  answer, so a command that never answers fails this arm by name instead of holding the guest run.
+    return output_of_within_bound(&mut command, A_WRAPPER_ANSWER_CEILING).unwrap_or_else(
+        |error| {
+            panic!("the wrapper `git {arguments:?}` could not start or did not answer: {error}")
+        },
+    );
 }
 
 /// One command's whole answer as text.
@@ -881,16 +917,20 @@ fn zfs_removal_refusal_guest() {
         "the handler's sweep attaches the clone: {}",
         attached.said
     );
-    let mounted: Output = std::process::Command::new("findmnt")
-        .args([
+    let mounted: Output = {
+        let mut command: Command = Command::new("findmnt");
+        command.args([
             "--noheadings",
             "--output",
             "SOURCE",
             "--target",
             shown(slot.as_path()),
-        ])
-        .output()
-        .expect("findmnt reads this guest's mount table");
+        ]);
+        // The mount table is read within `A_WRAPPER_ANSWER_CEILING`, so a kernel that never answers the read fails this
+        //  arm by name instead of holding the guest run.
+        output_of_within_bound(&mut command, A_WRAPPER_ANSWER_CEILING)
+            .expect("findmnt reads this guest's mount table")
+    };
     assert!(
         String::from_utf8_lossy(mounted.stdout.as_slice()).contains(clone.as_str()),
         "the clone stands at the slot before the removal asks for its unmount"
@@ -898,7 +938,7 @@ fn zfs_removal_refusal_guest() {
     // A sweeper runs beside the wrapper, because the removal files one `unmount` request and waits for the handler's
     // receipt: no second pass of this arm can answer a request the wrapper has not filed yet.
     let sweeper_binary: PathBuf = super::support_installed_name::installed_name("sweep");
-    let mut sweeper: std::process::Child = std::process::Command::new("sh")
+    let mut sweeper: Child = Command::new("sh")
         .args([
             "-c",
             "while :; do \"$0\" >/dev/null 2>&1; sleep 1; done",
@@ -917,9 +957,10 @@ fn zfs_removal_refusal_guest() {
         &["worktree", "remove", "--force", shown(slot.as_path())],
     );
     let said: String = said_of(&removal);
-    // The sweeper is this arm's own child, and it ends here whether the assertions pass or not.
-    let _ended: std::io::Result<std::process::ExitStatus> =
-        sweeper.kill().and_then(|()| return sweeper.wait());
+    // The sweeper is this arm's own child, and it ends here whether the assertions pass or not; the reap after the
+    //  kill waits within `A_SWEEPERS_END_CEILING`, so a child the kernel will not let go names that window.
+    let _killed: std::io::Result<()> = sweeper.kill();
+    let _waited: std::io::Result<ExitStatus> = wait_within(sweeper, A_SWEEPERS_END_CEILING);
     assert_eq!(
         removal.status.code(),
         Some(0),

@@ -46,6 +46,17 @@ use std::path::Path;
 ///  byte for byte.
 pub const RESTART_MANAGER_SCRIPT: &str = include_str!("index_lock_restart_manager.ps1");
 
+/// The word the shipped script holds where the caller's variable name stands,
+///  which the library writes the name over before PowerShell reads the script.
+/// Why:
+///  The name is the program's, so the script cannot spell it, and the placeholder is the library's own word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_TARGET_PLACEHOLDER = '__THE_TARGET_VARIABLE__';
+/// ```
+pub const THE_TARGET_PLACEHOLDER: &str = "__THE_TARGET_VARIABLE__";
+
 /// Partial-evidence note every unprivileged macOS scan carries.
 pub const SILENT_DENIAL_NOTE: &str =
     "lsof omits other users' processes on macOS without reporting it";
@@ -80,10 +91,11 @@ pub fn scan_platform_holders_bounded(
     lock_path: &Path,
     device: u64,
     inode: u64,
+    target_variable: &str,
 ) -> HolderEvidence {
     #[cfg(target_os = "linux")]
     {
-        let _ = lock_path;
+        let _ = (lock_path, target_variable);
         return scan_proc_fd_holders_until(
             Path::new("/proc"),
             device,
@@ -94,7 +106,7 @@ pub fn scan_platform_holders_bounded(
     }
     #[cfg(not(target_os = "linux"))]
     {
-        return scan_platform_holders(lock_path, device, inode);
+        return scan_platform_holders(lock_path, device, inode, target_variable);
     }
 }
 
@@ -111,25 +123,27 @@ pub fn scan_platform_holders(
     lock_path: &Path,
     device: u64,
     inode: u64,
+    target_variable: &str,
 ) -> HolderEvidence {
     #[cfg(target_os = "linux")]
     {
-        let _ = lock_path;
+        let _ = (lock_path, target_variable);
         return scan_proc_fd_holders(Path::new("/proc"), device, inode, std::process::id());
     }
     #[cfg(target_os = "macos")]
     {
+        let _ = target_variable;
         return scan_lsof_holders(lock_path, device, inode);
     }
     // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
     #[cfg(windows)]
     {
         let _ = (device, inode);
-        return scan_restart_manager_holders(lock_path);
+        return scan_restart_manager_holders(lock_path, target_variable);
     }
     #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
     {
-        let _ = (lock_path, device, inode);
+        let _ = (lock_path, device, inode, target_variable);
         return HolderEvidence {
             method: "unsupported",
             holders: Vec::new(),
@@ -199,9 +213,14 @@ fn scan_lsof_holders(
 
 /// What:
 ///  Holders through the Restart Manager script,
-///  the path passed in `CLI_GIT_RM_TARGET`.
+///  the lock's path passed to it through the environment variable the caller names.
 /// Why:
 ///   `scanRestartManagerHolders`.
+///  The variable's name is this program's and arrives as an argument,
+///  because a library file names no program setting.
+///  The script holds a placeholder where the name stands
+///  (`index_lock_restart_manager.ps1`), and the name is written in before the script is handed to PowerShell,
+///  because `-Command` takes every later argument as part of the command text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,7 +228,10 @@ fn scan_lsof_holders(
 /// ```
 // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
 #[cfg(windows)]
-fn scan_restart_manager_holders(lock_path: &Path) -> HolderEvidence {
+fn scan_restart_manager_holders(
+    lock_path: &Path,
+    target_variable: &str,
+) -> HolderEvidence {
     let output: std::io::Result<std::process::Output> =
         std::process::Command::new("powershell.exe")
             .args([
@@ -217,9 +239,18 @@ fn scan_restart_manager_holders(lock_path: &Path) -> HolderEvidence {
                 "-NoProfile",
                 "-NonInteractive",
                 "-Command",
-                RESTART_MANAGER_SCRIPT,
+                // What: the script with the caller's variable name in the place the placeholder stood.
+                // Why:  the script is the library's and the name is the program's, so the name is written in here.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // RESTART_MANAGER_SCRIPT.replaceAll(THE_TARGET_PLACEHOLDER, targetVariable)
+                // ```
+                RESTART_MANAGER_SCRIPT
+                    .replace(THE_TARGET_PLACEHOLDER, target_variable)
+                    .as_str(),
             ])
-            .env("CLI_GIT_RM_TARGET", lock_path)
+            .env(target_variable, lock_path)
             .stdin(std::process::Stdio::null())
             .output();
     match output {

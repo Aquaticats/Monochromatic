@@ -36,7 +36,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
     saying_its_program_is,
 };
-
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::path::PathBuf;

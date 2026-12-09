@@ -5,8 +5,9 @@
 
  None of the three asks the manager to reload. A manager reads a unit file when it first loads that unit, so an install into a manager
  that holds nothing of these units needs no reload at all, and one into a manager that holds an older copy makes it let go of that copy
- first and says what it still holds when it cannot
- (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
+ first. A manager that will not let go, because another loaded unit still references the copy, is one no step of an install can make read
+ the new files: the install then starts the watch again with the words that manager holds and says so in one sentence, rather than leaving
+ the account with the watch it stopped (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
 
  @module
  */
@@ -24,6 +25,7 @@ import {
   resetTheLastRun,
   runOrExplain,
   theManagerStillHoldsThese,
+  theWatchRunsWithTheOlderWords,
   waitForTheManagerToLetGo,
   type HeldUnits,
 } from './a-manager-command-of-the-pi-plugins-rebuild-unit.ts';
@@ -38,6 +40,7 @@ import {
   PATH_UNIT_NAME,
   SERVICE_UNIT_NAME,
 } from './the-pi-plugins-rebuild-unit.ts';
+import { theLingeringAnswerOf, } from './when-the-manager-next-reads-its-unit-files.ts';
 
 //region What each step is given
 
@@ -115,8 +118,10 @@ async function letGoOfAnyCopyTheManagerHolds({
  Writes both units, makes the manager let go of any copy of them it holds, and starts the path unit.
 
  Nothing here reloads the manager: a manager that holds nothing of these units reads the files as they were just written, and one that
- holds an older copy is asked to let go of it, which no reload is needed for either. What it holds when it will not let go is a run of
- its own that is going, and the report then names the two steps a person can take.
+ holds an older copy is asked to let go of it, which no reload is needed for either. A manager that will not let go is one where another
+ loaded unit references the copy it holds, and no step of this command can make it read the files again: the watch is then started again,
+ with the words the manager holds, and the report says what runs and when the files are read. The watch a person had is never left
+ stopped.
 
  @param unitDirectory - the folder the account's units are written into
 
@@ -126,8 +131,8 @@ async function letGoOfAnyCopyTheManagerHolds({
 
  @param report - where the step's lines go
 
- @returns zero when the path unit was enabled and started, and one when a step failed or the manager still holds an older copy, after
- the report named what it left
+ @returns zero when the path unit was enabled and started on the words of the files this command wrote, and one when a step failed or
+ the manager still runs an older copy, after the report said what runs and when the files are read
 
  @throws Error when a unit file cannot be read or written
 
@@ -168,9 +173,10 @@ export async function installTheUnits({
     );
   },),);
   /**
-   What a failure at any of the steps below leaves standing.
+   What a failure before the manager is asked to change anything leaves standing: the files are written, and no unit of the account was
+   started or stopped, so the watch is the one this install found.
    */
-  const state = `the units are written in ${unitDirectory} and ${PATH_UNIT_NAME} is not enabled`;
+  const state = `the units are written in ${unitDirectory} and no unit was started or stopped`;
   /**
    Whether the manager found the two units usable.
    */
@@ -218,14 +224,46 @@ export async function installTheUnits({
    */
   const stillHeldLines = stillHeld.lines;
   // A manager that still holds an older copy runs those words, so an enable here would start a watch whose next move runs what the
-  // manager read rather than what this install wrote: the two steps that reach the file's own words are the person's, and the report
-  // names them.
+  // manager read rather than what this install wrote, and no step of this command makes it read a file it already holds. What this
+  // command can do is give the person back the watch it stopped: the start runs the words the manager holds, and the report says in one
+  // sentence which words those are and when the files are read, so the machine is never worse than this install found it.
   if (stillHeldLines.length > 0) {
-    report(theManagerStillHoldsThese({ heldLines: stillHeldLines, },),);
+    // The question of whether the account lingers is asked before the watch is started again, so that the start stays the last thing
+    // this step asks the manager for: a machine a person leaves has the watch running.
+    /**
+     Whether the account lingers, which is what decides whether a login reads the files again or only a boot does.
+     */
+    const lingering = await theLingeringAnswerOf({ run, },);
+    if ((await runOrExplain({
+      program: 'systemctl',
+      words: [
+        '--user',
+        '--no-ask-password',
+        'start',
+        PATH_UNIT_NAME,
+      ],
+      step: `the start of ${PATH_UNIT_NAME} with the words the manager holds`,
+      state: `the watch is stopped and the manager runs the words it read before this install wrote the files, so no move of main`
+        + ' starts a rebuild until you start it',
+      run,
+      report,
+    },)).status !== 0) {
+      return 1;
+    }
+    report(
+      theWatchRunsWithTheOlderWords({
+        heldLines: stillHeldLines,
+        lingering,
+      },),
+    );
     return 1;
   }
-  // The enable writes the symlink a login reads, which a new manager reads with every other unit file, and starts the path unit for
-  // this session; `--no-reload` is what keeps it from reloading the manager to hear about the symlink it just wrote.
+  // The enable writes the symlink a new manager reads with every other unit file, and starts the path unit for this session; `--no-reload`
+  // is what keeps it from reloading the manager to hear about the symlink it just wrote.
+  //
+  // The watch is stopped here in every case: the manager either held no unit at all, which no running watch is, or it was stopped and
+  // the wait saw it go. So a refusal of this one command leaves a machine with a stopped watch, and the line says what stands and the
+  // one command that starts it again, whether the enable or its `--now` was what the manager refused.
   if ((await runOrExplain({
     program: 'systemctl',
     words: [
@@ -237,7 +275,8 @@ export async function installTheUnits({
       PATH_UNIT_NAME,
     ],
     step: `the enable of ${PATH_UNIT_NAME}`,
-    state,
+    state: `the units are written in ${unitDirectory} and ${PATH_UNIT_NAME} is stopped, so no move of main starts a rebuild until`
+      + ` you start it with \`systemctl --user start ${PATH_UNIT_NAME}\``,
     run,
     report,
   },)).status !== 0) {

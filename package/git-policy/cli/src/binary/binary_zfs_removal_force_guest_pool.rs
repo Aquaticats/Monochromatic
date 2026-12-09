@@ -24,6 +24,8 @@ use super::zfs_sweep_guest::{
     zfs,
     zfs_ok,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree_clone_binding_record::registration_home::plans_folder;
 use git_policy_cli::worktree_clone_unmount::user_cache_pin_record::{
     UserCachePin,
@@ -39,10 +41,18 @@ use std::process::{
     Command,
     Stdio,
 };
+use std::time::Duration;
 
 /// The folder the release's own pin record lives in,
 /// which is `USER_CACHE_PIN_PATH`'s parent.
 pub(super) const THE_PIN_FOLDER: &str = "/var/lib/monochromatic-git-policy-cli";
+
+/// How long one Git query or one killed sweeper of this arm may take before its wait ends it:
+/// the supervisor's own wall-clock backstop,
+/// the value `TIME_BOUND_SECONDS` states
+/// (`binary_supervisor_limits.rs`),
+/// which only a command that is both not idle and not burning the processor reaches.
+const COMMAND_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 impl Arm {
     /// What:
@@ -134,15 +144,17 @@ impl Arm {
     /// const index = arm.registrationIndexGitNames(); // <common>/worktrees/<slot>/index
     /// ```
     pub(super) fn registration_index_git_names(&self) -> PathBuf {
-        let answered: std::process::Output = Command::new("git")
-            .args([
-                "-C",
-                shown(self.place.slot.as_path()),
-                "rev-parse",
-                "--git-path",
-                "index",
-            ])
-            .output()
+        let mut command: Command = Command::new("git");
+        command.args([
+            "-C",
+            shown(self.place.slot.as_path()),
+            "rev-parse",
+            "--git-path",
+            "index",
+        ]);
+        // What: `output_of_within_bound` runs the query under `COMMAND_CEILING`.
+        // Why:  a Git that never answers fails this arm by name instead of holding the suite.
+        let answered: std::process::Output = output_of_within_bound(&mut command, COMMAND_CEILING)
             .expect("Git's own answer about the slot's index reads");
         assert!(
             answered.status.success(),
@@ -204,8 +216,11 @@ impl Arm {
         &self,
         mut sweeper: Child,
     ) {
-        let _ended: std::io::Result<std::process::ExitStatus> =
-            sweeper.kill().and_then(|()| return sweeper.wait());
+        let _signalled: std::io::Result<()> = sweeper.kill();
+        // What: `wait_within` reaps the sweeper this arm killed under `COMMAND_CEILING`.
+        // Why:  a sweeper that does not go after `SIGKILL` fails here by name instead of holding the arm.
+        let _waited: std::io::Result<std::process::ExitStatus> =
+            wait_within(sweeper, COMMAND_CEILING);
     }
     /// Make one snapshot of this arm's clone,
     /// named below `OWN_SNAPSHOT_PREFIX`.

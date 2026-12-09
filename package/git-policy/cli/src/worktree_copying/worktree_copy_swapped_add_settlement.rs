@@ -42,6 +42,7 @@
 //! ```
 
 use crate::foundation::json_record::quote;
+use crate::foundation::plain_file::GIT_FILE_LIMIT;
 use crate::foundation::plain_file::read_plain_file;
 use crate::subvolume::fs_beneath_entries::remove_at;
 use crate::subvolume::fs_beneath_identity::ObjectId;
@@ -56,7 +57,6 @@ use crate::worktree::worktree_add_binding_record::{
     decode_record,
 };
 use crate::worktree::worktree_add_binding_registration_path::path_identity;
-use crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_stage_claim::DESTINATION_SUFFIX;
 use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;

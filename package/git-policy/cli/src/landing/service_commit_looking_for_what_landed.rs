@@ -22,6 +22,7 @@
 //! ```
 
 use crate::foundation::scratch_location::state_directory;
+use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::landing::held_commit_record::Held;
 use crate::landing::service_branch_shows::what_the_branch_shows;
 use crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows;
@@ -141,7 +142,7 @@ pub(crate) fn journal_of_request(request: &CommitRequest) -> Option<PathBuf> {
     //  that environment, and nothing in the crate changes the wrapper's own environment, so a command started with another
     //  `HOME` reads that home's state folder here (`repository_move_freeze.rs` reads the same one on the same terms).
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
-    let wrapper_state: PathBuf = state_directory(environment.as_slice())?;
+    let wrapper_state: PathBuf = state_directory(environment.as_slice(), SCRATCH_PLACES)?;
     return Some(journal_of(wrapper_state.as_path(), instance.as_str()));
 }
 

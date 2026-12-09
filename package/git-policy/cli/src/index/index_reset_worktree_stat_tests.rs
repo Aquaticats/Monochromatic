@@ -27,7 +27,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     age,
     remove,
 };
-
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::worktree_copying::worktree_copy_stage_file_copying::{

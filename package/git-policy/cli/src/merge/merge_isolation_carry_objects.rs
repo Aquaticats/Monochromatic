@@ -16,6 +16,10 @@
 //! const name = await objectName(context, root, path, bytes); // then keepCapture() writes the ref
 //! ```
 
+// Whether one byte is the NUL that ends each field of Git's `-z` output.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// The capture's own record of one index entry,
 /// which is the shape its reading answers with.
 use crate::merge::merge_isolation_carry_parts::CapturedIndex;
@@ -33,11 +37,6 @@ use crate::transaction::transaction_git_request_and_reply_types::{
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
-
-/// Whether one byte is the NUL that ends each field of Git's `-z` output.
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// Whether one byte is the tab that ends the header of a `-z` index field.
 fn is_a_tab(byte: &u8) -> bool {
@@ -244,7 +243,7 @@ pub(crate) async fn staged_entries_awaiting(
         return Err(format!("git ls-files failed: {}", output.error_text()));
     }
     let mut found: Vec<Entry> = Vec::new();
-    for field in output.stdout.split(is_nul) {
+    for field in output.stdout.split(is_nul_byte) {
         let Some(split) = field.iter().position(is_a_tab) else {
             continue;
         };

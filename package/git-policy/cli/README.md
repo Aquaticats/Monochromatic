@@ -9170,7 +9170,8 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   (`--backend <kind>` after the action,
   or `MVM_BACKEND`),
   so no task here names a backend itself.
-  A call makes the machine when none of that name is listed,
+  A call makes the machine when the listing holds no machine of the round's prefix,
+  which is the first three characters of the machine's name,
   prepares it once,
   pushes this worktree's snapshot,
   runs the action's own cargo line
@@ -9184,7 +9185,21 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   and `native-rented-machine-sidecar-check.unit.test.ts` fails when the check action stops naming it;
   the machine keeps its build folder,
   so a second call compiles only what changed,
-  and `native:rented:destroy` takes the machine away.
+  a call refuses to make a second machine beside one of the round's prefix,
+  and `native:rented:destroy` ends every machine of that prefix:
+  it ends one name at a time,
+  names the machine a failed step left and goes on to the names after it,
+  and reads the listing again before it says nothing of the prefix is left.
+  The call's last line is the one a round acts on,
+  and every way out of a destroy prints one:
+  nothing of the prefix stands,
+  and only a listing that named none may say so;
+  the machines that still stand,
+  each with the command that ends it;
+  that the listing could not be read,
+  so nothing is known and the same call is run again;
+  or that a step failed on a machine the listing no longer names,
+  in which case that machine is gone and its failure is no reason to run the call again.
   The guide's section on one round's rented machine,
   in `doc/how-to-write-this-packages-code-and-tests.md`,
   is the order a round types them in
@@ -9927,14 +9942,17 @@ the same detached script streams its own output,
 and the same account runs the work.
 
 ```sh
-# Run from the repository top level. Every step gives the round's own prefix with --prefix, and the
-# machine's name begins with it.
-mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix xb- --flavor c3-16-flex xb-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix xb- checks xb-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix xb- destroy xb-r1
+# Run from the repository top level. Every step gives the round's own two letters with --prefix, and the
+# machine's name begins those two letters and the hyphen after them. The sample name and the sample prefix word
+# are refused on purpose, so a pasted example reaches no provider.
+mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
+mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix sample checks sample-r1
+mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix sample destroy sample-r1
 ```
 
-- A call makes the machine when none of that name is listed,
+- A call makes the machine when the listing holds no machine of the round's prefix,
+  which is the first three characters of the machine's name,
+  refuses a second machine of that prefix,
   prepares it,
   pushes this worktree's tracked files,
   runs the gate's own steps there,
@@ -9952,14 +9970,22 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix x
   (`bin/native-rented-gate-verdict.ts`).
   A `checks <machine>` call ends red the same way,
   with the status its own script's read-back gave and with every check's line printed.
-  `--prefix <word>` is the round's own prefix,
+  `--prefix <the round's two letters>` is the round's own prefix,
   and no round edits a source file to give it:
   a call that gives none is refused before any machine is made,
   with a sentence saying what to give,
-  and a name outside the prefix the call gave is refused the same way.
+  a word that is not those two lowercase Latin letters,
+  with the hyphen after them if the call gives one,
+  is refused the same way,
+  because a longer word bounds no machine while its destroy ends every machine of the two letters and the hyphen,
+  and a name outside the prefix the call gave is refused too.
   The word is `mvm`'s own for a listing
-  (`mise exec -- mvm --backend ovh list --prefix <word>`),
+  (`mise exec -- mvm --backend ovh list --prefix <the round's two letters>`),
   so a round reads one word for one thing on both command lines.
+  `destroy <machine>` is the everyday route's own destroy:
+  it ends every machine of the round's prefix,
+  names each machine it left with the command that ends it,
+  and ends zero only once a second listing named no machine of the prefix.
   `--flavor <size>` names the size the provider's catalogue names
   (`mise exec -- mvm --backend ovh sizes` prints those words with their hourly prices),
   and `--checks-deadline-seconds <count>` bounds each check.

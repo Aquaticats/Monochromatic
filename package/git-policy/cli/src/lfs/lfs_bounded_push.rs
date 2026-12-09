@@ -66,8 +66,8 @@ use crate::push::one_push_attempt_and_its_failure::{
     PushAttempt,
     SingleFlightError,
 };
+use crate::push::push_deadline_and_patience_settings::push_patience;
 use crate::push::push_deadline_and_patience_settings::strip_one_line_break;
-use crate::push::push_progress::push_patience;
 /// The repository found from the files.
 use crate::repo_read::git_system_config::with_real_git;
 use crate::repo_read::repo_read_layout::read_layout_after_success;

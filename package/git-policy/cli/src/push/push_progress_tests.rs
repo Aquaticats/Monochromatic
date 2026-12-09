@@ -40,13 +40,13 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use std::process::{
     Child,
     Command,
     Stdio,
 };
+
 /// The name the control gives the probe test in order to run it as a process of its own.
 const PROBE_NAME: &str = "push::push_progress::tests::disk_wait_probe";
 
@@ -62,6 +62,20 @@ const PROBE_THEN_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_THEN";
 /// The variable that names a file the probe creates from inside its hold;
 /// without it the probe announces nothing.
 const PROBE_ANNOUNCE_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_ANNOUNCE_PATH";
+
+/// What:
+///  The window this control's own clock gives a run whose connection to a remote is open.
+/// Why:
+///   The window is the program's figure, so a control states one of its own
+///   rather than naming the program's constant:
+///   a control that passed the program's value could not tell a clock that reads the caller's field
+///   from one that holds the program's number itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CONNECTED_WINDOW = 90_000;
+/// ```
+const A_CONNECTED_WINDOW: Duration = Duration::from_secs(90);
 
 /// How long the probe of the disk wait is suspended before it says so,
 /// so that the announcement comes from inside the hold and never from a process still on its way into it.
@@ -117,7 +131,7 @@ fn settle(
 
 /// What:
 ///  An idle tree moves nothing between looks,
-///  and a write of the root shows at the next look.
+///  and a write of the root shows at the first look that reads its bytes.
 /// Why the child says it has started before the tree is settled:
 ///   A tree is idle only once the child is:
 /// settling before the shell was scheduled makes the shell's own start the next
@@ -134,6 +148,9 @@ fn settle(
 /// ```ts
 /// const child = shell('echo > started; sleep 0.6; echo a >> log; sleep 60', root);
 /// await exists(join(root, 'started')); settle(meter, child.pid); expect(meter.sample(pid)).toBe(false);
+/// // then look again until a look both reports work and counts a byte above the idle reading
+/// let seen = false;
+/// while (!seen) { await sleep(LOOK); seen = meter.sample(pid); if (seen && meter.moved() === idle) seen = false; }
 /// ```
 #[test]
 fn a_write_of_the_root_is_progress_and_an_idle_tree_is_not() {
@@ -160,11 +177,30 @@ fn a_write_of_the_root_is_progress_and_an_idle_tree_is_not() {
         "nothing moved between two looks of an idle tree"
     );
     assert_eq!(meter.moved(), idle);
+    // What:
+    //  Wait for a look that reports the write,
+    //  and let a look that reports the shell's processor time alone ask for another look.
+    // Why:
+    //  A look counts work on the bytes a tree moved or on the processor time of a process that holds no
+    //  connection, so the first look that names the shell's wake-up can name no byte of its write yet.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (!seen && began.elapsed() < PATIENCE) {
+    //   await sleep(LOOK);
+    //   seen = meter.sample(pid);
+    //   if (seen && meter.moved() === idle) seen = false;
+    // }
+    // ```
     let began: Instant = Instant::now();
     let mut seen: bool = false;
     while !seen && began.elapsed() < PATIENCE {
         std::thread::sleep(LOOK);
         seen = meter.sample(pid);
+        // A look that names processor time and no byte is no evidence of the write yet.
+        if seen && meter.moved() == idle {
+            seen = false;
+        }
     }
     assert!(seen, "the write of the root was seen");
     assert!(meter.moved() > idle);
@@ -300,6 +336,7 @@ fn a_tree_that_moves_nothing_stalls_at_its_window() {
         child.id(),
         Patience::Progress {
             stall,
+            connected: A_CONNECTED_WINDOW,
         },
     );
     let began: Instant = Instant::now();
@@ -345,6 +382,7 @@ fn a_tree_that_keeps_moving_is_never_stopped_for_time() {
         child.id(),
         Patience::Progress {
             stall,
+            connected: A_CONNECTED_WINDOW,
         },
     );
     let began: Instant = Instant::now();
@@ -464,6 +502,7 @@ fn without_a_measure_the_stall_window_is_a_fixed_deadline() {
         child.id(),
         Patience::Progress {
             stall,
+            connected: A_CONNECTED_WINDOW,
         },
     )
     .unmeasured();
@@ -740,6 +779,7 @@ fn a_clock_does_not_stall_a_tree_in_disk_wait_and_stalls_it_after() {
         child.id(),
         Patience::Progress {
             stall,
+            connected: A_CONNECTED_WINDOW,
         },
     );
     // The probe's own start-up counts as work; the hold begins after it and lasts well past the window.
@@ -793,6 +833,7 @@ fn a_silent_open_connection_is_ended_at_the_connected_window() {
         child.id(),
         Patience::Progress {
             stall,
+            connected: Duration::ZERO,
         },
     )
     .with_connected_window(window);
@@ -882,13 +923,14 @@ fn a_connected_tree_that_only_uses_processor_time_is_waiting() {
     let (_accepted, _) = listener.accept().expect("the holder connects");
     let stall: Duration = Duration::from_millis(1500);
     let window: Duration = Duration::from_secs(4);
+    // The window arrives in the patience here too, and `with_connected_window` is what the control after this one proves.
     let mut clock: Clock = Clock::start(
         child.id(),
         Patience::Progress {
             stall,
+            connected: window,
         },
-    )
-    .with_connected_window(window);
+    );
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = loop {
         if let Some(cause) = clock.check() {
@@ -961,13 +1003,14 @@ fn a_connected_tree_that_only_writes_its_own_meter_is_waiting() {
     let (_accepted, _) = listener.accept().expect("the holder connects");
     let stall: Duration = Duration::from_millis(1500);
     let window: Duration = Duration::from_secs(4);
+    // The window arrives in the patience here too, and `with_connected_window` is what the control after this one proves.
     let mut clock: Clock = Clock::start(
         child.id(),
         Patience::Progress {
             stall,
+            connected: window,
         },
-    )
-    .with_connected_window(window);
+    );
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = loop {
         if let Some(cause) = clock.check() {
@@ -1198,6 +1241,7 @@ fn a_child_that_has_just_started_is_looked_at_without_listing_the_machine() {
         pid,
         Patience::Progress {
             stall: PATIENCE,
+            connected: A_CONNECTED_WINDOW,
         },
     );
     assert!(

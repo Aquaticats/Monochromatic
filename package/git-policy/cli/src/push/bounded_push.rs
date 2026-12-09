@@ -13,6 +13,8 @@
 //! that the remote may or may not have
 //!  taken it,
 //! and whether a retry is planned.
+//! The file also holds the note of the child a watched run starts,
+//!  which the run writes into this program's record of the children it started.
 //! Nothing here asks the remote what it holds:
 //! the wrapper cannot know
 //!  which object Git really sent,
@@ -40,13 +42,17 @@
 //! const { exitCode, output } = await nanoSpawn(gitPath, pushArgs, { cwd, signal: AbortSignal.timeout(deadlineMs) });
 //! ```
 
-/// The diagnostic log of the wrapper.
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::lazy_runtime::run_on_runtime;
 /// Starts that ride out a short shortage of processes.
 /// The anonymous output file of the push,
 /// made in the per-user scratch directory.
 use crate::foundation::scratch_location::scratch_file;
+/// The diagnostic log of the wrapper.
+/// The names the scratch places are made under,
+///  which this program states and the library spells none of.
+use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::lock::lock_holder_records::note_child_started;
 use crate::lock::stopped_git_locks::LockLedger;
 use crate::process::child_awaited_through_a_pidfd::{
     OwnedChild,
@@ -97,6 +103,9 @@ use std::time::Duration;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "monochromatic-git-policy-cli";
+/// The words this program's own notices begin with,
+///  which the library that builds them takes from here.
+use crate::foundation::wrapper_names_old_and_new::MESSAGE_PREFIX;
 use crate::push::stop_cause_and_words::PUSH_QUEUED_LINE;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::push::stop_cause_and_words::StopCause;
@@ -104,6 +113,41 @@ use crate::push::stop_cause_and_words::{
     PushStopWords,
     stalled_reason,
 };
+
+/// What:
+///  The program's record of the children this process started,
+///  as the value a watched run writes its note through.
+/// Why:
+///   A lock file a Git that was killed left behind is explained by that record,
+///  and the run alone knows the number of the child it started;
+///  a value the caller hands in writes the note without the run naming the record,
+///  so the watcher library still stands alone
+///  and the note keeps its place before the child's number can reach a client that ends it.
+///  It stands in the file that runs a program the wrapper started until it ends,
+///  beside the lock ledger that file already names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheNoteOfAStartedChild implements NoteTheChildStarted { noteTheChildStarted(pid: number) { noteChildStarted(pid); } }
+/// ```
+pub(crate) struct TheNoteOfAStartedChild;
+
+/// What:
+///  The note a watched run writes for the child it started.
+/// Why:
+///   The record explains a lock a killed Git left behind,
+///  and the run alone knows the number that record names.
+impl crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted
+    for TheNoteOfAStartedChild
+{
+    /// Add the line for `pid` to the remembered repository's record of what this process started.
+    fn note_the_child_started(
+        &self,
+        pid: u32,
+    ) {
+        note_child_started(pid);
+    }
+}
 
 /// The output a run keeps,
 /// read back through whole lines,
@@ -312,7 +356,8 @@ pub async fn run_bounded_push_awaiting_naming(
         }
     };
     let stop: Option<StopArm> = unfinished.take_arm();
-    let mut output: File = scratch_file(environment).map_err(SingleFlightError::Start)?;
+    let mut output: File =
+        scratch_file(environment, SCRATCH_PLACES).map_err(SingleFlightError::Start)?;
     let for_stdout: File = output.try_clone().map_err(SingleFlightError::Start)?;
     let for_stderr: File = output.try_clone().map_err(SingleFlightError::Start)?;
     command
@@ -373,6 +418,7 @@ pub async fn run_bounded_push_awaiting_naming(
                         Patience::Fixed(limit) => limit.as_secs(),
                         Patience::Progress {
                             stall,
+                            ..
                         } => stall.as_secs(),
                     },
                     extend_clause()
@@ -389,6 +435,7 @@ pub async fn run_bounded_push_awaiting_naming(
                             advice: extend_clause().as_str(),
                             stall_variable: PUSH_DEADLINE_VARIABLE,
                             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+                            message_prefix: MESSAGE_PREFIX.current,
                         },
                         &report,
                     )

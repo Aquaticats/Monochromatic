@@ -128,7 +128,7 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
             };
             let mut push_programs: Vec<(
                 String,
-                crate::service::service_push_programs_held_in_memory::PushPrograms,
+                crate::service::service_protocol_programs_of_a_request::PushPrograms,
             )> = Vec::new();
             match value.get("pushPrograms") {
                 None | Some(Value::Null) => {}

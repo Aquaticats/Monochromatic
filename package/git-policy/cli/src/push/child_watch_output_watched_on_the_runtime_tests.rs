@@ -12,7 +12,6 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-
 use std::path::PathBuf;
 use std::process::Stdio;
 
@@ -63,6 +62,7 @@ fn a_step_awaited_on_the_runtime_returns_every_byte_of_both_streams() {
             bound,
             false,
             None,
+            None,
         )
         .await;
     })
@@ -108,6 +108,7 @@ fn the_synchronous_face_of_the_same_step_is_refused_from_inside_the_runtime() {
             false,
             None,
             None,
+            None,
         );
     })
     .expect("the runtime");
@@ -131,6 +132,7 @@ fn a_step_that_is_never_ended_is_awaited_to_its_own_end() {
             false,
             StepBound::Unbounded,
             false,
+            None,
             None,
         )
         .await;
@@ -168,6 +170,7 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
                     bound,
                     false,
                     None,
+                    None,
                 )
                 .await;
             })
@@ -184,6 +187,7 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
                         true,
                         bound,
                         false,
+                        None,
                         None,
                     )
                     .await;
@@ -224,6 +228,7 @@ fn a_step_on_a_directory_of_its_own_runs_and_leaves_its_marker() {
             true,
             bound,
             false,
+            None,
             None,
         )
         .await;
@@ -274,6 +279,7 @@ async fn a_step_left_running_released_and_collected(
         false,
         bound,
         false,
+        None,
         None,
     )
     .await

@@ -40,3 +40,28 @@ export {
   STAND_IN_REPLY,
   standInSessionFileIn,
 } from './what-the-stand-in-pi-of-a-check-answers.ts';
+
+/**
+ The folders and programs one check of a start makes: the throwaway repository, the `PATH` a session's processes get, and the
+ stand-in programs the launcher, the gate and the driver find. A test that starts a run of its own through the gate takes them here,
+ so no test reaches this machine's service manager or makes a worktree of this repository.
+
+ @internal
+ */
+export {
+  makeAThrowawayRepository,
+  sessionPathOfAStart,
+  writeProgram,
+} from './the-stand-ins-of-a-check-of-a-start.ts';
+
+/**
+ The two stand-in programs of that check whose own words a test of a start of its own needs: `mise`, which answers the `PATH` a
+ session's processes get, and `systemd-run`, which runs the unit's command in this process's tree rather than asking this machine's
+ manager for a unit.
+
+ @internal
+ */
+export {
+  writeMise,
+  writeSystemdRun,
+} from './the-programs-a-check-of-a-start-writes.ts';

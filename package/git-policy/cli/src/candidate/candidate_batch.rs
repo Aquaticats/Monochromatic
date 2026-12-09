@@ -22,6 +22,11 @@
 //! // const header = await readLine(stream); const body = await readExactly(stream, size);
 //! ```
 
+// Named predicate for splitting a header into fields;
+//  `&u8` borrows one byte.
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
 /// Import the layer's failure type and its closed list of causes.
 use crate::candidate::candidate_error::{
     CandidateError,
@@ -322,12 +327,6 @@ fn object_kind(word: &[u8]) -> Option<ObjectKind> {
     return None;
 }
 
-/// Named predicate for splitting a header into fields;
-///  `&u8` borrows one byte.
-fn is_space(byte: &u8) -> bool {
-    return *byte == b' ';
-}
-
 /// What:
 ///  Parse `<oid> SP <type> SP <size>`.
 ///  The result is a tuple,
@@ -341,14 +340,14 @@ fn is_space(byte: &u8) -> bool {
 /// function parseFoundHeader(header: Buffer): [ObjectId, ObjectKind, number] | undefined;
 /// ```
 fn parse_found_header(header: &[u8]) -> Option<(ObjectId, ObjectKind, usize)> {
-    // What: `.split(is_space)` cuts at every space; `.collect()` gathers the borrowed pieces.
+    // What: `.split(is_space_byte)` cuts at every space; `.collect()` gathers the borrowed pieces.
     // Why:  Two consecutive spaces produce an empty field, which no parser below accepts.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const fields = header.toString('latin1').split(' ');
     // ```
-    let fields: Vec<&[u8]> = header.split(is_space).collect();
+    let fields: Vec<&[u8]> = header.split(is_space_byte).collect();
     if fields.len() != 3 {
         return None;
     }

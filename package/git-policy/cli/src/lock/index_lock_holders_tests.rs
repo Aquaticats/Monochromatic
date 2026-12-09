@@ -9,6 +9,8 @@
 use super::*;
 use crate::lock::holder_scan_evidence::Holder;
 use crate::lock::holder_scan_evidence::HolderEvidence;
+/// The holder scan this program hands in, which carries the program's own variable name.
+use crate::lock::index_lock_evidence::the_holder_scan;
 use crate::lock::index_lock_holder_parsers::LsofProcess;
 use crate::lock::index_lock_holder_parsers::matching_holders;
 use crate::lock::index_lock_holder_parsers::parse_lsof_fields;
@@ -31,7 +33,6 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 use std::process::{
@@ -546,7 +547,7 @@ fn a_real_child_holding_the_lock_is_found_on_linux() {
         descriptor_is_lock(proc_fd.as_path(), device, inode),
         "the child opened the lock on descriptor 3 within 10 s"
     );
-    let evidence: HolderEvidence = scan_platform_holders(lock.as_path(), device, inode);
+    let evidence: HolderEvidence = the_holder_scan(lock.as_path(), device, inode);
     let _ = child.kill();
     let _ = child.wait();
     drop(own_open);
@@ -571,7 +572,7 @@ fn an_unheld_lock_has_no_holders() {
     let lock: PathBuf = root.join("index.lock");
     std::fs::write(&lock, b"").expect("lock file");
     let (device, inode): (u64, u64) = identity_of(lock.as_path());
-    let evidence: HolderEvidence = scan_platform_holders(lock.as_path(), device, inode);
+    let evidence: HolderEvidence = the_holder_scan(lock.as_path(), device, inode);
     assert!(evidence.holders.is_empty());
     remove(root.as_path());
 }

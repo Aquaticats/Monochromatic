@@ -56,11 +56,11 @@
 
 /// Import the runner that does a blocking job on the pool or in this thread.
 use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
-/// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
 /// Import the process's runtime,
 /// which the synchronous face enters.
 use crate::foundation::lazy_runtime::run_on_runtime;
+/// Import what the commit service is asked to fill.
+use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
 /// Import the label of an item and the runner that does one job for every item.
 use crate::repair::package_repair_cargo_concurrent::{
     ItemLabel,
@@ -72,8 +72,6 @@ use crate::repair::package_repair_cargo_workspaces::{
     Workspace,
     distinct_workspaces,
 };
-/// Import what the commit service is asked to fill.
-use crate::repair::package_repair_prewarm::PrewarmEntry;
 /// Import what a repair reports and the line of a tool that is not there.
 use crate::repair::package_repair_report::{
     Finding,
@@ -170,9 +168,9 @@ pub async fn repair_cargo_awaiting(
     let directories: &[PathBuf] = match request.manifest_directories {
         Some(Ok(found)) => found,
         Some(Err(reason)) => {
-            debug(
-                TAG,
-                format!("{}: {reason}", request.destination.display()).as_str(),
+            tracing::debug!(
+                tag = TAG,
+                message = format!("{}: {reason}", request.destination.display()).as_str(),
             );
             return Vec::new();
         }
@@ -286,6 +284,8 @@ pub async fn repair_cargo_awaiting(
         kept_in: common_dir.clone(),
         // A lane's own share of the one list, for the same reason as the read's.
         steps: steps.clone(),
+        // The write the program handed the repair, which the lock's copies are made with.
+        write: request.exclusive_write,
     };
     let repaired: Vec<Result<Done, String>> = map_concurrent_awaiting(
         Arc::clone(&workspaces),
@@ -377,9 +377,9 @@ pub fn repair_cargo(
         Ok(findings) => findings,
         // The tracked manifests cannot be listed without the runtime, and the repair says so in the log alone, as it did.
         Err(refusal) => {
-            debug(
-                TAG,
-                format!(
+            tracing::debug!(
+                tag = TAG,
+                message = format!(
                     "{}: git could not list the tracked manifests ({refusal})",
                     request.destination.display()
                 )

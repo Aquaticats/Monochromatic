@@ -29,7 +29,7 @@ use crate::landing::service_index_unheld_removal::{
     remove_if_the_owner_is_gone,
 };
 /// Scanning every readable process for a descriptor on that lock.
-use crate::lock::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::index_lock_evidence::the_bounded_holder_scan;
 use crate::lock::index_lock_looks::look_at_the_index_before_a_merge;
 /// Waiting for any program's hold on the index lock before the checkout changes,
 /// and what the wait proved.
@@ -191,7 +191,7 @@ pub(crate) fn write_the_record_and_look_at_the_index(
                 remove_if_the_owner_is_gone(
                     &SYSTEM,
                     git_dir.join("index").as_path(),
-                    &scan_platform_holders_bounded
+                    &the_bounded_holder_scan
                 ),
                 Unheld::Removed(_)
             ) {

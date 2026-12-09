@@ -16,6 +16,11 @@
 //! ```
 #![cfg(unix)]
 
+// Whether one byte is NUL,
+//  the terminator Git writes after each field of a `-z` listing.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// Import the module under test.
 use super::{
     CandidateRequest,
@@ -44,7 +49,6 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
@@ -954,19 +958,13 @@ fn the_six_entry_shapes(root: &Path) -> (ObjectId, Vec<Vec<u8>>, PathBuf) {
     )
     .stdout;
     let mut paths: Vec<Vec<u8>> = Vec::new();
-    for path in listed.split(is_nul) {
+    for path in listed.split(is_nul_byte) {
         if !path.is_empty() {
             paths.push(path.to_vec());
         }
     }
     let sub: PathBuf = repo.join("sub");
     return (base, paths, sub);
-}
-
-/// Whether one byte is NUL,
-///  the terminator Git writes after each field of a `-z` listing.
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// The literal pathspecs naming `paths`,

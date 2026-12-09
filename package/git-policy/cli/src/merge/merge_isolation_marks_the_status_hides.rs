@@ -38,6 +38,10 @@
 //! const hidden = pathsTheStatusHides(context, root, touched); // marked entries whose bytes or mode differ from the index
 //! ```
 
+// Whether one byte is the NUL that ends each entry of a `-z` listing.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::command::rule_worktree_dirty::{
     IGNORED_PATHS_QUERY_BYTES,
     TOP_LITERAL_PATHSPEC,
@@ -69,11 +73,6 @@ use std::path::{
 /// The tag `git ls-files -v` prints for a `skip-worktree` entry,
 /// upper case when that bit stands alone and lower case when the assume-unchanged bit is set with it.
 const SKIP_WORKTREE_TAG: u8 = b'S';
-
-/// Whether one byte is the NUL that ends each entry of a `-z` listing.
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// Whether one byte is the tab between an entry's header and its path.
 fn is_a_tab(byte: &u8) -> bool {
@@ -324,7 +323,7 @@ fn pathspec_queries(paths: &[Vec<u8>]) -> Vec<Vec<OsString>> {
 /// ```
 fn marked_entries(output: &[u8]) -> Vec<Marked> {
     let mut found: Vec<Marked> = Vec::new();
-    for field in output.split(is_nul) {
+    for field in output.split(is_nul_byte) {
         let Some(tab) = field.iter().position(is_a_tab) else {
             continue;
         };

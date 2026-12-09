@@ -56,7 +56,6 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::path::{
     Path,
@@ -253,7 +252,7 @@ fn push_of(
 ///  a record written before that field existed reads as a push that chose none,
 ///  and such a record encodes exactly as it did then.
 /// Why:
-///   The settings themselves live only in the service's memory (`service_push_programs_held_in_memory`),
+///   The settings themselves live only in the service's memory (`push_record_waiting_for_its_programs`),
 /// so the flag is all a record may say;
 /// a push an earlier release queued names none,
 /// and a record of one must not gain a field

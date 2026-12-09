@@ -14,7 +14,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! for (const file of sources) if (file !== starter && file.text.includes('CLI_GIT_PROCESS_WIDE_STATE_CHILD')) fail(file);
+//! for (const file of sources) if (file !== starter && file.text.includes('TEST_ONLY_PROCESS_WIDE_STATE_CHILD')) fail(file);
 //! ```
 
 use std::path::Path;
@@ -32,7 +32,7 @@ use crate::source_guard::source_scan_tests::{
 
 /// The variable whose presence marks the child a starter of this crate began,
 /// which only that starter's own file may name.
-const THE_MARKER: &str = "CLI_GIT_PROCESS_WIDE_STATE_CHILD";
+const THE_MARKER: &str = "TEST_ONLY_PROCESS_WIDE_STATE_CHILD";
 
 /// The files that name the marker without a control reading it,
 /// with why.
@@ -195,8 +195,8 @@ fn the_scan_finds_a_planted_read_of_the_marker() {
             ("lib.rs", "mod helper_tests;\n"),
             (
                 "helper_tests.rs",
-                "fn a_control() {\n    // The marker is the starter's: `CLI_GIT_PROCESS_WIDE_STATE_CHILD` is set only there.\n\
-                 let here = std::env::var_os(\"CLI_GIT_PROCESS_WIDE_STATE_CHILD\").is_some();\n}\n",
+                "fn a_control() {\n    // The marker is the starter's: `TEST_ONLY_PROCESS_WIDE_STATE_CHILD` is set only there.\n\
+                 let here = std::env::var_os(\"TEST_ONLY_PROCESS_WIDE_STATE_CHILD\").is_some();\n}\n",
             ),
         ],
     );

@@ -25,10 +25,10 @@
 /// The one reader of a Git directory's `commondir` file,
 /// which opens it as a plain file so a named pipe there cannot hold the sweep.
 use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
+use crate::foundation::plain_file::GIT_FILE_LIMIT;
 /// The reader that cannot wait,
 /// and the bound a `.git` pointer file is read to.
 use crate::foundation::plain_file::read_plain_file;
-use crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
 /// Owned OS strings of a command's environment.
 use std::ffi::OsStr;
 /// Paths of the repository.

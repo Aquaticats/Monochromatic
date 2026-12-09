@@ -11,7 +11,6 @@
 use super::*;
 use crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
@@ -20,6 +19,7 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_clone_entries::clone_with;

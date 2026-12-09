@@ -68,7 +68,7 @@ fn a_caller_with_no_service_asks_nobody() {
 /// Why:
 ///   The values live in the service's memory alone,
 /// and a record a command removes here leaves nothing it could learn the ids from
-///  (`service_push_programs_held_in_memory`).
+///  (`push_record_waiting_for_its_programs`).
 #[test]
 fn a_caller_tells_the_service_which_records_can_no_longer_run() {
     let forgotten: RefCell<Vec<(PathBuf, Vec<String>)>> = RefCell::new(Vec::new());
@@ -139,8 +139,9 @@ fn a_forget_for_a_service_that_is_not_running_starts_nothing() {
     use crate::service::service_host_of_a_worktree::ServiceHost;
     use crate::service::service_instance::longest_runtime_directory;
     use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
         remove,
+
     };
     use crate::testing::runtime_directory_folders::{
         runtime_directory_parent,
@@ -196,7 +197,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 ///  and a command with nothing to forget reaches no service at all.
 /// Why:
 ///   The values a settled record was given live in the service's process alone
-///   (`service_push_programs_held_in_memory`),
+///   (`push_record_waiting_for_its_programs`),
 ///   so the message is the only way they go,
 ///   and a command that reaches the service it does not hold a record for asks another worktree's memory to give
 ///   up what it never had.
@@ -244,8 +245,9 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
     };
     use crate::service::service_server_socket_binding::bind;
     use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
         remove,
+
     };
     use crate::testing::runtime_directory_folders::{
         runtime_directory_parent,

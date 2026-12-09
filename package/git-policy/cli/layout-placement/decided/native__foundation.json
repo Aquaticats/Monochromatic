@@ -95,6 +95,12 @@
     "file": "the_build_of_the_process_runtime",
     "why": "The build of the one multi-thread runtime a process gets, with its deadline and its arena cap, is the library's own runtime that runs independent jobs side by side."
   },
+  "native/foundation/the_bytes_that_separate_lines_paths_and_words.rs": {
+    "crate": "text-time-and-log-line-formats",
+    "folder": "text_time_and_records_written_like_javascript",
+    "file": "the_bytes_that_separate_lines_paths_and_words",
+    "why": "The one-byte questions every scan of text asks are the text other programs read, which is the folder the plan gives this crate's text operations and where the session's round 8 decision puts the shared tests."
+  },
   "native/foundation/the_holders_a_forced_removal_hands_over.rs": {
     "crate": "cli",
     "folder": "finding_who_holds_a_zfs_clone_folder",
