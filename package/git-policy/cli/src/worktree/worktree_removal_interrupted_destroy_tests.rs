@@ -560,8 +560,8 @@ fn the_finish_leaves_the_staging_file_of_a_record_where_it_stands() {
         "the look says nothing about a record still being written: {problems:?}"
     );
     assert_eq!(
-        std::fs::read(sibling.as_path()).expect("the sibling is still there"),
-        before,
+        std::fs::read(sibling.as_path()).ok(),
+        Some(before),
         "the sibling another command is filling stands where it stood, byte for byte"
     );
     assert!(

@@ -1696,8 +1696,8 @@ fn the_notice_look_leaves_the_staging_file_of_a_record_where_it_stands() {
         "the one record this look finds is still claimed and worded"
     );
     assert_eq!(
-        std::fs::read(staged_name.as_path()).expect("the staging file is still there"),
-        before,
+        std::fs::read(staged_name.as_path()).ok(),
+        Some(before),
         "the staging file another command is filling stands where it stood, byte for byte"
     );
     staged
