@@ -151,7 +151,8 @@ fn age_before(
 }
 
 /// Whether `path` is named as one of this program's commit scratch trees:
-/// the prefix its caller states, and an identity of letters,
+/// the prefix its caller states,
+/// and an identity of letters,
 /// digits and dashes.
 fn names_a_trees_file(
     path: &Path,
