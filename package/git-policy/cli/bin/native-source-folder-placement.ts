@@ -2198,6 +2198,75 @@ function placeIndexFile({
 }
 
 /**
+ Every `crate/folder` one folder's own index goes into: the target the folder's own entry names, and each target a file the
+ index holds has a row of its own for.
+
+ An index holds a file standing beside it and a file below a folder one of its `mod` lines declares, so the file list a
+ caller hands is the walk of the folder, which reads the folder and every folder below it. A folder whose own entry names
+ one target can still send one of its files elsewhere, by that file's own row, and its index then owes one index to each of
+ those targets rather than one whole index in the folder its own entry names. The command's reader and the move both ask
+ this one function, so the two answers cannot drift apart (`layout-placement/README.md`, the index paragraph).
+
+ @param options - the data, the decided rows, the files of the walk that reached the folder, the folder, the index's whole
+ text and the targets the data gives the folder
+
+ @returns each target folder once, in code unit order
+
+ @example
+ ```ts
+ const folders = indexTargetFoldersOf({ data, decided, files, folder: 'safe_file_saving', text, folderTargets });
+ ```
+ */
+export function indexTargetFoldersOf({
+  data,
+  decided,
+  files,
+  folder,
+  text,
+  folderTargets,
+}: {
+  readonly data: PlacementData;
+  readonly decided: ReadonlyMap<string, PlacementRow>;
+  readonly files: readonly SourceFile[];
+  readonly folder: string;
+  readonly text: string;
+  readonly folderTargets: readonly FolderTarget[];
+},): readonly string[] {
+  /**
+   The names the index declares with its `mod` lines, which say which of the files the walk read its own folder holds.
+   */
+  const declaredFolders: ReadonlySet<string> = declaredNamesOf({ text, },);
+  /**
+   Each `crate/folder` the folder's own rows name: a row of the planning data, and a row under
+   `layout-placement/decided/`, which is the only row the files of a folder the data's table leaves out have.
+   */
+  const rows: readonly string[] = [...new Set([
+    ...rowTargetsOf({
+      data,
+      files,
+      folder,
+      declaredFolders,
+    },),
+    ...decidedTargetsOf({
+      data,
+      decided,
+      files,
+      folder,
+      declaredFolders,
+    },),
+  ],),].toSorted();
+  /**
+   The one target the data gives the folder in its own `folder_placement` row, and nothing when it gives it none or
+   several.
+   */
+  const fromTheRow: FolderTarget | undefined = folderTargets.length === 1 ? folderTargets[0] : undefined;
+  return [...new Set([
+    ...fromTheRow === undefined ? [] : [fromTheRow.target],
+    ...rows,
+  ],),].toSorted();
+}
+
+/**
  Where one folder's own index goes, and what names the folders when it goes nowhere.
 
  An index stands whole in one target folder only when every file its folder holds lands there: the files beside it and the
@@ -2243,44 +2312,21 @@ function indexTargetOf({
   readonly text: string;
 },): IndexTargetChoice {
   /**
-   The names the index declares with its `mod` lines, which say which of the files the walk read its own folder holds.
-   */
-  const declaredFolders: ReadonlySet<string> = declaredNamesOf({ text, },);
-  /**
-   Each `crate/folder` the folder's own rows name, which the index's own target is read from: a row of the planning data,
-   and a row under `layout-placement/decided/`, which is the only row the files of a folder the data's table leaves out
-   have.
-   */
-  const rows: readonly string[] = [...new Set([
-    ...rowTargetsOf({
-      data,
-      files,
-      folder,
-      declaredFolders,
-    },),
-    ...decidedTargetsOf({
-      data,
-      decided,
-      files,
-      folder,
-      declaredFolders,
-    },),
-  ],),].toSorted();
-  /**
    The one target the data gives the folder in its own `folder_placement` row, and nothing when it gives it none or
    several.
    */
   const fromTheRow: FolderTarget | undefined = folderTargets.length === 1 ? folderTargets[0] : undefined;
   /**
-   Every `crate/folder` the files of the folder the index stands in land in: the target the folder's own entry names, and
-   each target a file's own row names. A folder whose own entry names one target can still send one of its files elsewhere,
-   by that file's own row under `layout-placement/decided/`, and its index then owes one index to each of those targets
-   rather than one whole index in the folder its own entry names.
+   Every `crate/folder` the files of the folder the index stands in land in, which is the one rule both readers ask.
    */
-  const named: readonly string[] = [...new Set([
-    ...fromTheRow === undefined ? [] : [fromTheRow.target],
-    ...rows,
-  ],),].toSorted();
+  const named: readonly string[] = indexTargetFoldersOf({
+    data,
+    decided,
+    files,
+    folder,
+    text,
+    folderTargets,
+  },);
   /**
    The one `crate/folder` the index's own target is read from, and nothing when the folder's files land in more than one
    folder: a move splits that folder's index, and each target folder's index carries the lines its own files' modules are
@@ -2843,6 +2889,8 @@ function decidedRowOf({ file, decided, data, group, programCrate, sourceFolder, 
 /**
  The targets the data gives one source folder, read at the path the folder stands at and at the path its round wrote.
 
+ The command's reader asks the one index rule with this answer, so the two readings of a folder's targets are one.
+
  A `folder_placement` key names a path under `src/` as the data was written, which is one level above where the folder
  stands once the source root's own level has gone. So the folder's own key is read first, and a key whose path minus its
  first segment is the folder's path is read second, and only when the first answers nothing.
@@ -2853,10 +2901,10 @@ function decidedRowOf({ file, decided, data, group, programCrate, sourceFolder, 
 
  @example
  ```ts
- folderTargetsOf({ data, folder: 'one_target_folder' }); // [{ target: 'cli/other_target', files: 1 }]
+ sourceFolderTargetsOf({ data, folder: 'one_target_folder' }); // [{ target: 'cli/other_target', files: 1 }]
  ```
  */
-function folderTargetsOf({ data, folder, }: {
+export function sourceFolderTargetsOf({ data, folder, }: {
   readonly data: PlacementData;
   readonly folder: string;
 },): readonly FolderTarget[] {
@@ -2907,7 +2955,7 @@ function theFolderTheFileStandsIn({ data, file, folder, }: {
   const ownFolder: string = named === '.' ? folder : named;
   return {
     folder: ownFolder,
-    targets: folderTargetsOf({
+    targets: sourceFolderTargetsOf({
       data,
       folder: ownFolder,
     },),
