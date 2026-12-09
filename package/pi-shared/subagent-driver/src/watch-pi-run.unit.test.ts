@@ -47,6 +47,8 @@ import {
 } from '../dist/final/node/index.mjs';
 import {
   THE_BASH_CALL_WRITTEN_AS_TEXT,
+  THE_EDIT_CALL_AFTER_A_SENTENCE_WRITTEN_AS_TEXT,
+  THE_EDIT_CALL_OF_THE_THIRD_RUN_WRITTEN_AS_TEXT,
   THE_EDIT_CALL_WRITTEN_AS_TEXT,
 } from './a-call-written-as-text-fixture.ts';
 import {
@@ -240,17 +242,22 @@ const LOOKS_BEFORE_THE_FAILED_ATTEMPT = 2;
 const UNREADABLE_WORK_SPAN_MILLISECONDS = 4 * POLL_MILLISECONDS;
 
 /**
- The last answers a run ended on in the runs the record page `doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md`
- keeps, each with the name its control carries: one `bash` call and one `edit` call, written out as characters.
+ The last answers four runs of 2026-12-08 ended on, which the record page
+ `doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md` names and `a-call-written-as-text-fixture.ts` copies, each with
+ the name its control carries: a `bash` call and three `edit` calls, written out as characters, the third of them after one sentence
+ of prose.
  */
 const CALLS_WRITTEN_AS_TEXT: readonly (readonly [name: string, text: string])[] = [
-  ['bash call', THE_BASH_CALL_WRITTEN_AS_TEXT,],
-  ['edit call', THE_EDIT_CALL_WRITTEN_AS_TEXT,],
+  ['the bash call written as text', THE_BASH_CALL_WRITTEN_AS_TEXT,],
+  ['the edit call written as text', THE_EDIT_CALL_WRITTEN_AS_TEXT,],
+  ['the edit call written as text after one sentence of prose', THE_EDIT_CALL_AFTER_A_SENTENCE_WRITTEN_AS_TEXT,],
+  ['the third run\'s edit call written as text', THE_EDIT_CALL_OF_THE_THIRD_RUN_WRITTEN_AS_TEXT,],
 ];
 
 /**
- A last answer that is a report quoting one of the captured calls inside its own prose, which says something about the run and is
- no call written as text: the control of the reading's scope, green before the state was read and after it.
+ A last answer that is a report quoting one of the captured calls and going on with words of its own after it, which says something
+ about the run and does not end in a call written as text: the control of the reading's scope, green before the state was read and
+ after it.
 
  The markup in it is the captured one, so no markup is written here by hand.
  */
@@ -259,6 +266,17 @@ const A_REPORT_QUOTING_A_CALL_WRITTEN_AS_TEXT = `The last answer of the earlier 
 ${THE_BASH_CALL_WRITTEN_AS_TEXT}
 
 Nothing about the tree changed, and the report is whole.`;
+
+/**
+ A last answer that is a report whose last words are a quoted call: the call stands at the very end of a text that begins with words, so
+ the text ends in a call written as text, and the run is sent the line once although the report may be whole. The control of the
+ cost the README states: such a report answers the line and ends `idle` one turn later.
+
+ The markup in it is the captured one, so no markup is written here by hand.
+ */
+const A_REPORT_THAT_ENDS_BY_QUOTING_A_CALL_WRITTEN_AS_TEXT = `The last answer of the earlier run was this call, and nothing ran:
+
+${THE_BASH_CALL_WRITTEN_AS_TEXT}`;
 
 /**
  Milliseconds a run here may last when the end the case asserts is the wall clock: the look that sends the line, and the looks
@@ -2728,8 +2746,7 @@ await describe({
 
     ...CALLS_WRITTEN_AS_TEXT.map(function controlOfACallWrittenAsText([name, text,],) {
       return it({
-        name: `sends one line asking for the call again, and keeps the run up for the reply, when its last answer is the ${name}`
-          + ' written as text',
+        name: `sends one line asking for the call again, and keeps the run up for the reply, when its last answer is ${name}`,
         fn: async () => {
           await using run = await startRunThatAnswered(text,);
           /**
@@ -2933,8 +2950,39 @@ await describe({
       },
     },),
     it({
-      name: 'sends nothing and ends idle when its last answer is a report that quotes a call written as text inside its prose'
-        + ' (guards the reading\'s scope, not the mend)',
+      name: 'sends one line, once, and ends the run idle when the answer to it is made of words, when its last answer is a report that'
+        + ' ends by quoting a call written as text',
+      fn: async () => {
+        await using run = await startRunThatAnswered(A_REPORT_THAT_ENDS_BY_QUOTING_A_CALL_WRITTEN_AS_TEXT,);
+        /**
+         The messages the watch sent, which is the one line that asks for the call again.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 3, },);
+        const endReason = await watchUntilEnded({
+          connection: connectionWhosePiAnswersWith({
+            sent,
+            record: run.record,
+            text: RECOVERED_REPLY_TEXT,
+          },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+        },);
+        // The report was whole and was taken for a call that was not made: it is sent the line once, answers it with words, and the run
+        // ends one turn later as any run that answered does.
+        expect(sent.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
+        expect(endReason,).toBe('idle',);
+        expect((await wholeFeedOf(run,)).filter((entry,) => entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND).length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'sends nothing and ends idle when its last answer is a report that quotes a call written as text and goes on with words'
+        + ' after it (guards the reading\'s scope, not the mend)',
       fn: async () => {
         await using run = await startRunThatAnswered(A_REPORT_QUOTING_A_CALL_WRITTEN_AS_TEXT,);
         /**
