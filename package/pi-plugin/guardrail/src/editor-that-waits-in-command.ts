@@ -565,7 +565,7 @@ function editorThatWaitsRefusal({ editors, }: { readonly editors: readonly strin
     'To give a commit its message, pass it on the command line (`git commit --message "<message>"`) or from a file (`git commit --file <path>`).',
     `${namesOne
       ? 'Every form of this name is'
-      : 'Every form of these names is'} refused, scripted forms included, because a form that ends and one that waits are told apart only by reading that editor\'s own options and commands.`,
+      : 'Every form of these names is'} refused, scripted forms included, because a form that ends and one that waits are told apart only by reading that editor's own options and commands.`,
   ]
     .join(' ',);
 }
