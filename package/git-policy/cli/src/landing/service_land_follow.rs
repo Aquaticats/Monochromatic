@@ -41,7 +41,7 @@ use crate::landing::service_index_hold::IndexLock;
 use crate::landing::service_land_copy::PrivateCopy;
 use crate::lock::index_holder_wait::wait_for_index_release_within;
 use crate::lock::index_wait_outcome::IndexWait;
-use crate::push::wait_progress::Cadence;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use crate::service::service_protocol_messages_and_name_checks::{
     Cleanup,
     FailureCode,

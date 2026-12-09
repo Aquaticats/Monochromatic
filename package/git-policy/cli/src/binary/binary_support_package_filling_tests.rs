@@ -51,7 +51,7 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     state_directory,
 };
 /// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// What:
 ///  The status a process that ended by a signal reports,
 ///  which tells a stand-in ended by `SIGKILL` from one that answered.

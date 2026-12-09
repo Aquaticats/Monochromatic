@@ -40,7 +40,7 @@ use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
 /// ```ts
 /// import { RetryStart } from './start_retry.js';
 /// ```
-use crate::push::start_retry::RetryStart;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 /// What:
 ///  The names an earlier release gave one worktree's socket unit and the one every worktree shared.
 /// Why:

@@ -21,7 +21,7 @@ use crate::foundation::json_record::quote;
 use crate::invocation::forwarding::ChildStarted;
 /// How a Git step this program started ended,
 /// which the status below is made from.
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
 use crate::repair::package_repair_request::RepairSwitch;

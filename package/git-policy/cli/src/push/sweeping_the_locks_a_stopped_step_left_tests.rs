@@ -3,9 +3,9 @@
 //! and a watch handed nothing runs nothing.
 
 use super::*;
-use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
-use crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop;
-use crate::push::child_watch_step_bounds_and_errors::StepBound;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
+use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_one_shot_run::output_watched_within_for_a_stop;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -45,7 +45,7 @@ impl AfterTheStop for Recorded {
 fn terms() -> WatchTerms {
     return WatchTerms {
         limit: Duration::from_millis(100),
-        cadence: crate::push::wait_progress::Cadence {
+        cadence: monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence {
             grace: Duration::from_millis(50),
             interval: Duration::from_millis(50),
         },

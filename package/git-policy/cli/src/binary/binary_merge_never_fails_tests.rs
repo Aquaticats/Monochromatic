@@ -1336,7 +1336,7 @@ fn a_merge_that_meets_a_holder_proven_alive_saves_itself_at_once() {
     // const collected = waitWithin(holder, PATIENCE);
     // ```
     let _collected =
-        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE);
+        monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE);
     let finished =
         super::commit::run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_eq!(

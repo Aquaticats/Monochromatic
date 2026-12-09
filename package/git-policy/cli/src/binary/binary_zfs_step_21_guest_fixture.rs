@@ -43,7 +43,7 @@ use crate::support_observation_bound::{
     exited_without_reaping,
     output_of_the_wait,
 };
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_instance::socket_path;
 use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::path::{

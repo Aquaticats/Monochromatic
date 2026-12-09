@@ -18,18 +18,12 @@
 //! const pushDeadline = (environment) => secondsVariable(environment, 'CLI_GIT_PUSH_DEADLINE_SECONDS') ?? 30_000;
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
 /// The patience a clock of a push runs under,
 ///  which the program fills with its two windows.
-use crate::push::push_progress::Patience;
-use std::ffi::{
-    OsStr,
-    OsString,
-};
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::positive_seconds;
+use std::ffi::OsString;
 use std::time::Duration;
-
-/// Tag used for diagnostics from this module.
-const TAG: &str = "monochromatic-git-policy-cli";
 
 /// Environment variable that sets the push deadline in whole seconds.
 pub const PUSH_DEADLINE_VARIABLE: &str = "CLI_GIT_PUSH_DEADLINE_SECONDS";
@@ -79,61 +73,6 @@ pub const DEFAULT_PUSH_DEADLINE: Duration = Duration::from_secs(30);
 ///  so only a build made for a control can shorten the window.
 pub const CONNECTED_WINDOW_VARIABLE: &str = "CLI_GIT_TEST_ONLY_CONNECTED_WINDOW_SECONDS";
 
-/// What:
-///  Read a positive whole number from one environment value.
-/// Why:
-///   A zero,
-/// negative,
-/// fractional,
-/// empty or non-text value is no setting at all,
-///  never "no limit",
-///  so a typo cannot remove a bound.
-/// Every bounded value of this crate that a person may set is read through here,
-/// so none of them can be
-///  removed by a typo,
-/// and a variable that sets bytes is read the same way as one that sets seconds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const count = Number(value); return Number.isInteger(count) && count > 0 ? count : undefined;
-/// ```
-pub fn positive_count(
-    name: &str,
-    value: &OsStr,
-) -> Option<u64> {
-    let parsed: Option<u64> = match value.to_str() {
-        Some(text) => text.trim().parse::<u64>().ok(),
-        None => None,
-    };
-    return match parsed {
-        Some(count) if count > 0 => Some(count),
-        Some(_) | None => {
-            debug(
-                TAG,
-                &format!("{name} is not a positive whole number; ignoring it"),
-            );
-            None
-        }
-    };
-}
-
-/// What:
-///  Read a positive whole number of seconds from one environment value.
-/// Why:
-///   A window a person sets is whole seconds;
-/// the reading of the number itself is shared with the values measured in
-///  bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const seconds = positiveCount(value); return seconds === undefined ? undefined : seconds * 1000;
-/// ```
-pub fn positive_seconds(
-    name: &str,
-    value: &OsStr,
-) -> Option<Duration> {
-    return positive_count(name, value).map(Duration::from_secs);
-}
 /// What:
 ///  Read a positive whole number of seconds from the child environment.
 /// Why:

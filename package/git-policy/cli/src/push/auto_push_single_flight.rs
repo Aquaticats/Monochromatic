@@ -23,7 +23,7 @@ use crate::push::bounded_query::{
     run_bounded_query_awaiting,
 };
 use crate::push::bounded_query_run_of_one_command::QueryOutput;
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// Owned OS strings for Git arguments and the child environment.
 use std::ffi::OsString;

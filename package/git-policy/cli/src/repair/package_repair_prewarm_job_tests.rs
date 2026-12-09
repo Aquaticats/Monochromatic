@@ -14,7 +14,7 @@
 use super::*;
 use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repair::package_repair_cargo_clean_arguments::manual_command;
 use crate::repair::package_repair_command_answers::ToolLimits;
 use crate::repair::package_repair_prewarm_job_filling::Fill;

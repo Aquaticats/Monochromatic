@@ -39,7 +39,7 @@ use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     TheUnitsStop,
     UnitNotStopped,
 };
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::the_units_state_after_the_last_signal::{
     TheUnitsStateAfterTheLastSignal,
     the_state_a_read_answered,
@@ -911,7 +911,7 @@ fn a_task_the_stage_could_not_pin_stops_the_removal() {
     // ```ts
     // refuseTheNextDescriptors(1);   // the next pidfd_open answers nothing
     // ```
-    crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     let stop = |_the: &TheUnitsStop<'_>| return Err(a_refused_stop());
     let tasks = || return Ok(vec![the_task]);
     let stated: AStatedStop<'_> = AStatedStop {

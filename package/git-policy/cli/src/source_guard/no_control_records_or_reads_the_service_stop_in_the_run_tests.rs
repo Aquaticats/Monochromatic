@@ -125,24 +125,10 @@ const IN_A_HELPER_OF_THE_MOVED_BODY: &str = "verdict_in_a_helper(";
 /// ```ts
 /// const FILES_THAT_TOUCH_THE_STOP = [['process/stop_of_the_service_noticed_by_its_children_tests.rs', '...'], ...];
 /// ```
-const FILES_THAT_TOUCH_THE_STOP: &[(&str, &str)] = &[
-    (
-        "process/stop_of_the_service_noticed_by_its_children_tests.rs",
-        "nine controls record a stop, prepare to notice one or read the state a process starts with",
-    ),
-    (
-        "process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
-        "one control records a stop of its own and ends its step with it",
-    ),
-    (
-        "process/signal_relay_tests.rs",
-        "the moved body of the service-stop scenario records a stop in a helper process",
-    ),
-    (
-        "push/bounded_push_awaiting_tests.rs",
-        "three controls record a stop or prepare to notice one",
-    ),
-];
+const FILES_THAT_TOUCH_THE_STOP: &[(&str, &str)] = &[(
+    "push/bounded_push_awaiting_tests.rs",
+    "three controls record a stop or prepare to notice one",
+)];
 
 /// What:
 ///  `THE_SERVICE_STOP` is the ban itself:
@@ -206,14 +192,14 @@ fn the_scan_finds_a_control_that_touches_the_stop_without_a_child_of_its_own() {
     let planted: &str = "\
 #[test]\n\
 fn records_in_the_run_s_own_process() {\n\
-    let first = crate::process::stop_of_the_service_noticed_by_its_children::record_from_a_signal_handler(libc::SIGTERM);\n\
+    let first = monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::record_from_a_signal_handler(libc::SIGTERM);\n\
 }\n\
 \n\
 #[test]\n\
 fn records_in_a_child_of_its_own() {\n\
     /// The doc comment names prepare_to_notice( and it is no call.\n\
     run_the_body_in_a_child_of_its_own(module_path!(), \"records_in_a_child_of_its_own\", || {\n\
-        crate::process::stop_of_the_service_noticed_by_its_children::prepare_to_notice().expect(\"the pipe\");\n\
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::prepare_to_notice().expect(\"the pipe\");\n\
     });\n\
 }\n\
 \n\

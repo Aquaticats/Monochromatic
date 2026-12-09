@@ -26,13 +26,13 @@ use crate::foundation::plain_file::read_plain_file;
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the parentheses that line puts around it.
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
 use crate::lock::single_owner_claim::live_owner_of;
-use crate::process::process_use::processes_using;
-use crate::process::process_use_targets_and_answers::UseTarget;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::processes_using;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::UseTarget;
 use crate::subvolume::subvolume_platform::Platform;
 use crate::worktree::worktree_clean::check_clean_tracked_by_content;
 use crate::worktree::worktree_convert_candidate::Candidate;

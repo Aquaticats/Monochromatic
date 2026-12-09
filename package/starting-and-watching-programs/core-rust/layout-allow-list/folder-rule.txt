@@ -1,0 +1,6 @@
+# The program watch library's folders that use each other today, one line per use.
+# What: the uses of the loops rust/folder-uses-links tolerates until a round untangles them.
+# Why: the package carries the same two layout rules the program does, with a list of its own that may only shrink
+#      (doc/planning/cli-git-source-layout-target-tree.md, section "What the split's command reads once a library has
+#      left the crate"). A watcher starts and ends children, so the folders that answer a caller name each other.
+# How: a line is `uses src/<folder> -> src/<folder>`, paths relative to the package.

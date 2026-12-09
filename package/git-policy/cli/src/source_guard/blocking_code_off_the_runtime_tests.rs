@@ -810,7 +810,7 @@ fn the_scan_reads_the_release_sources_and_their_functions() {
     let sources: Vec<String> =
         release_sources_in(&root, &real_roots()).expect("the crate's release sources");
     assert!(sources.iter().any(|path| {
-        return Path::new(path).ends_with("start_retry.rs");
+        return Path::new(path).ends_with("name_held_while_one_thread_publishes_it.rs");
     }));
     assert!(sources.iter().all(|path| {
         return !path.ends_with("_tests.rs");

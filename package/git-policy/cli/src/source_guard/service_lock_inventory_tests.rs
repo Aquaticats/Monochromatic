@@ -59,7 +59,6 @@ const COVERED_PREFIXES: &[&str] = &[
     "journald_native",
     "git_version",
     "config_",
-    "process_identity",
     "private_storage",
     "recovery_files",
     "work_item",

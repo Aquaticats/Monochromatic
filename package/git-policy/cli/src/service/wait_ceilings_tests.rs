@@ -7,11 +7,11 @@
 //!  of earlier batches and the index reconciliation after corrections waited the same ten minutes for the same kind of holder.
 
 use super::*;
-use crate::process::stop_of_the_service_noticed_by_its_children::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     LAST_RESORT,
     SETTLE_CEILING,
 };
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
 
 /// The margin every ceiling of this file keeps over its longest measurement.

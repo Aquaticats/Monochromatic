@@ -33,16 +33,10 @@
 /// ```ts
 /// const SOURCES = [['process/captured_child_run_to_its_end.rs', captured], ['push/manual_push_update_and_query_limits.rs', push]];
 /// ```
-const SOURCES: &[(&str, &str)] = &[
-    (
-        "process/captured_child_run_to_its_end.rs",
-        include_str!("../process/captured_child_run_to_its_end.rs"),
-    ),
-    (
-        "push/manual_push_update_and_query_limits.rs",
-        include_str!("../push/manual_push_update_and_query_limits.rs"),
-    ),
-];
+const SOURCES: &[(&str, &str)] = &[(
+    "push/manual_push_update_and_query_limits.rs",
+    include_str!("../push/manual_push_update_and_query_limits.rs"),
+)];
 
 /// Neither query path signals a process by its number.
 #[test]

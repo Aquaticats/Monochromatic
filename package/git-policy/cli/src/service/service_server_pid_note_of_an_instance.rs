@@ -62,7 +62,7 @@
 /// ```ts
 /// import { splitIdentity, isBootId, currentBootId, type HolderParts } from './process/holder_identity_parts_and_the_readers_own_facts.js';
 /// ```
-use crate::process::holder_identity_parts_and_the_readers_own_facts::{
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::{
     HolderParts,
     current_boot_id,
     is_boot_id,
@@ -131,7 +131,7 @@ use std::sync::{
 /// ```ts
 /// import { beginUnfinishedWork, isNoticing, RefusedWhileStopping, Unfinished } from './process/stop_of_the_service_noticed_by_its_children.js';
 /// ```
-use crate::process::stop_of_the_service_noticed_by_its_children::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     RefusedWhileStopping,
     Unfinished,
     begin_unfinished_work,

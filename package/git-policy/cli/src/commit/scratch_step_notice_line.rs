@@ -21,13 +21,13 @@
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the backticks that line puts around it.
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
 /// The kernel's name,
 /// state and processor time of one process.
-use crate::process::process_tree::ProcessUse;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::ProcessUse;
 /// Time spans,
 /// for the two figures the line names.
 use std::time::Duration;

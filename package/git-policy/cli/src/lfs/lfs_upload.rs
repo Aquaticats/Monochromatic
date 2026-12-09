@@ -89,12 +89,12 @@ use crate::lfs::lfs_upload_plan_itself::UploadPlan;
 /// The push that clears a stale reference lock before it runs,
 /// named with the server a stop of the upload must say.
 use crate::lock::push_lock_clearing::run_bounded_push_naming;
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 use crate::push::auto_push_single_flight::PushGit;
 /// The grace a stopped child gets,
 /// the push runner,
 /// and how long a push's patience lets a wait pass.
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 /// The attempt record,
 /// the coordinator's Git and its error type.
 use crate::push::one_push_attempt_and_its_failure::{
@@ -102,12 +102,12 @@ use crate::push::one_push_attempt_and_its_failure::{
     SingleFlightError,
 };
 use crate::push::push_deadline_and_patience_settings::push_patience;
-use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
 /// What ended a stopped child,
 /// which the controls of the stop's words still ask for.
 #[cfg(test)]
 #[cfg(test)]
-use crate::push::stop_cause_and_words::StopCause;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;
 /// Owned OS text for arguments.
 use std::ffi::OsString;
 /// The real Git whose directory leads `PATH`.

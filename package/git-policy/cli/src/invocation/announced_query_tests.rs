@@ -21,8 +21,8 @@ use super::{
     announcement,
     printable_after,
 };
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 use crate::invocation::global_arguments::global_layout;
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use std::ffi::OsString;
 use std::path::Path;
 

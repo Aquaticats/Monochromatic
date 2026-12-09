@@ -4,7 +4,7 @@ use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::push::child_class::ChildClass;
-use crate::push::wait_progress::Cadence;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use crate::service::wait_ceilings::{
     OBJECT_STEP_CEILING,
     PLUMBING_STEP_CEILING,
@@ -1362,7 +1362,7 @@ fn a_merge_that_does_not_return_gives_the_not_known_error_and_is_left_running() 
         cell.set(None);
     });
     assert!(
-        crate::push::child_watch_step_bounds_and_errors::is_not_known(&failure),
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::is_not_known(&failure),
         "{failure}"
     );
     assert!(
@@ -1809,7 +1809,7 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
         .expect("the landing thread came back from a hung side-ref write");
     let failure = outcome.expect_err("it stopped waiting");
     assert!(
-        crate::push::child_watch_step_bounds_and_errors::is_not_known(&failure),
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::is_not_known(&failure),
         "{failure}"
     );
     assert!(started.exists());

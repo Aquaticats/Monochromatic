@@ -24,10 +24,6 @@
 //! - `bounded_query_input.rs`:
 //!   the thread that gives a second-pass command its request,
 //!   and the bounds it runs under.
-//! - `child_watch_running_task.rs`:
-//!   the task a watch runs,
-//!   the bound its end is given,
-//!   and the refusal a control arms.
 //! - `manual_push_cause.rs`:
 //!   why a manual push's scope could not be established,
 //!   as the cause its hint is chosen by.
@@ -36,12 +32,6 @@
 //! - `child_class.rs`:
 //!   the classes of Git step a commit starts for itself,
 //!   with the bound and the notice grace of each.
-//! - `child_watch_step_bounds_and_errors.rs`:
-//!   how a watched step may be ended and the errors that say it was.
-//! - `child_watch_signalling_only_the_child_that_was_started.rs`:
-//!   how a stop reaches the child it started and never another command:
-//!   the pin of a step's root taken while that child is this process's own unreaped child,
-//!   the signals sent through it and the processes below the root read through it.
 //! - `push_deadline_advice.rs`:
 //!   the words that say how to change the push deadline,
 //!   for the terminal and for the resident commit service.
@@ -120,33 +110,11 @@
 //!   pull,
 //!   cherry-pick,
 //!   revert or am hands to the service when it leaves the branch ahead of its upstream.
-//! - `start_retry.rs`:
-//!   starting a child again when the operating system refuses it for lack of processes,
-//!   within a bounded wait.
-//! - `stop_cause_and_words.rs`:
-//!   the causes and reports of a stop,
-//!   and the line a stalled push prints,
-//!   which names the window that fired and a remedy that works.
 //! - `stop_of_a_push_and_sweep_of_its_locks.rs`:
 //!   the stop of a running push and the sweep of the lock files it and what it started leave.
-//! - `tcp_sockets.rs`:
-//!   the connected TCP sockets of the machine with their byte counts,
-//!   and the sockets a process holds.
-//! - `push_progress_signs.rs`:
-//!   the two signs one look at a process of a push finds,
-//!   and the identities a holder is remembered by.
-//! - `push_progress_meter.rs`:
-//!   what one look at a push's tree finds:
-//!   the bytes each process moved,
-//!   the processor time it used,
-//!   its tasks' states,
-//!   and the connected sockets' own counts.
 //! - `push_held_back_by_a_blocked_commit.rs`:
 //!   where the automatic push stops when a post-commit gate kept one of a branch's commits local,
 //!   and the decision a verdict makes.
-//! - `push_progress.rs`:
-//!   the clock that stops a push on a stall,
-//!   over what one look at its tree finds.
 //! - `push_deadline_and_patience_settings.rs`:
 //!   the deadline a push may show nothing for,
 //!   its default and the patience a push runs under.
@@ -156,28 +124,6 @@
 //!   or stops when the run shows no work,
 //!   floods its output or the service is stopped,
 //!   with the cap it is judged by and the words a wait adds.
-//! - `wait_progress.rs`:
-//!   the shared clock of every wait notice:
-//!   the grace,
-//!   the repeat interval and a queued commit's place in line.
-//! - `child_watch_clock_marks_and_stopping.rs`:
-//!   what a child watch is made of below its public face:
-//!   terms,
-//!   marks,
-//!   shared flags and the stopping of a child.
-//! - `child_watch_task_loop_and_notice.rs`:
-//!   the loop of a child watch's task and the writing of its notices.
-//! - `child_watch.rs`:
-//!   a watcher for waits that block on a child process:
-//!   notices at the cadence and the child stopped at the bound.
-//! - `child_watch_one_shot_clear_hold.rs`:
-//!   the hold a control takes between a watched step's end
-//!   and the clearing of the cell that published its child's number.
-//! - `child_watch_one_shot_run.rs`:
-//!   the one-shot run of a watched step:
-//!   the command started,
-//!   its output read whole,
-//!   and the watch that ends it.
 //! - `bounded_query_run_of_one_command.rs`:
 //!   one read-only Git command run to its end,
 //!   or until it has shown no sign of work for its window,
@@ -185,8 +131,6 @@
 //! - `bounded_query.rs`:
 //!   read-only Git queries of the auto-push,
 //!   each with a deadline and separate output streams.
-//! - `child_watch_output_watched_on_the_runtime.rs`:
-//!   the watched one-shot run for a caller that is itself a task of the runtime.
 //! - `auto_push_single_flight.rs`:
 //!   the real Git of a push and its query runner.
 //! - `manual_push_probe_arguments.rs`:
@@ -418,10 +362,6 @@ pub mod push_retry_failure;
 ///  and the journal line that says that plan ended.
 pub mod push_address_that_cannot_be_a_remote;
 
-/// The two signs one look at a process of a push finds,
-/// and the identities a holder is remembered by.
-pub mod push_progress_signs;
-
 /// The server a push waits for,
 /// named from the command's own destination.
 pub mod push_server_naming;
@@ -447,20 +387,6 @@ pub mod push_retry_store;
 /// flat,
 /// case-safe key.
 pub mod auto_push_branch_key;
-
-/// The shared clock of every wait notice:
-/// the grace,
-/// the repeat interval and a queued commit's place in line.
-pub mod wait_progress;
-
-/// A watcher for waits that block on a child process:
-/// notices at the cadence and the child stopped at the bound.
-pub mod child_watch;
-
-/// The task a watch runs,
-/// the bound its end is given,
-/// and the refusal a control arms.
-pub mod child_watch_running_task;
 
 /// The classes of Git step a commit starts for itself,
 /// with the bound and the notice grace of each.
@@ -494,24 +420,8 @@ pub mod bounded_push;
 /// with the cap it is judged by and the words a wait adds.
 pub mod push_wait_until_done;
 
-/// The causes and reports of a stop,
-/// and the line a stalled push prints,
-/// which names the window that fired and a remedy that works.
-pub mod stop_cause_and_words;
-
 /// The stop of a running push and the sweep of the lock files it and what it started leave.
 pub mod stop_of_a_push_and_sweep_of_its_locks;
-
-/// What one look at a push's tree finds:
-/// the bytes each process moved,
-/// the processor time it used,
-/// its tasks' states,
-/// and the connected sockets' own counts.
-pub mod push_progress_meter;
-
-/// The clock that stops a push on a stall,
-/// over what one look at its tree finds.
-pub mod push_progress;
 
 /// The deadline a push may show nothing for,
 /// its default and the patience a push runs under,
@@ -521,10 +431,6 @@ pub mod push_deadline_and_patience_settings;
 /// The least traffic a push's connection must carry in one window and still count as progress,
 /// the variable that sets it and its measured default.
 pub mod push_minimum_rate;
-
-/// The connected TCP sockets of the machine with their byte counts,
-/// and the sockets a process holds.
-pub mod tcp_sockets;
 
 /// The real Git of a push and its query runner.
 pub mod auto_push_single_flight;
@@ -617,36 +523,6 @@ pub mod auto_push_refspec_judging;
 /// The public update of one pushed reference and the limits on the probe's side-by-side queries.
 pub mod manual_push_update_and_query_limits;
 
-/// How a stop reaches the child it started and never another command:
-/// the pin of a step's root taken while that child is this process's own unreaped child,
-/// the signals sent through it and the processes below the root read through it.
-pub mod child_watch_signalling_only_the_child_that_was_started;
-
-/// What a child watch is made of below its public face:
-/// terms,
-/// marks,
-/// shared flags and the stopping of a child.
-pub mod child_watch_clock_marks_and_stopping;
-
-/// How a watched step may be ended and the errors that say it was.
-pub mod child_watch_step_bounds_and_errors;
-
-/// The loop of a child watch's task and the writing of its notices.
-pub mod child_watch_task_loop_and_notice;
-
-/// The watched one-shot run for a caller that is itself a task of the runtime.
-pub mod child_watch_output_watched_on_the_runtime;
-
-/// The hold a control takes between a watched step's end
-/// and the clearing of the cell that published its child's number.
-pub mod child_watch_one_shot_clear_hold;
-
-/// The one-shot run of a watched step:
-/// the command started,
-/// its output read whole,
-/// and the watch that ends it.
-pub mod child_watch_one_shot_run;
-
 /// The paths of a dirty worktree and of a fast-forward,
 /// and their overlap.
 pub mod auto_push_dirty_paths;
@@ -720,10 +596,6 @@ pub mod manual_push_range_published_tips;
 
 /// The marker a push carries when it is the push of an integrated merge.
 pub mod push_stacking;
-
-/// Starting a child again when the operating system refuses it for lack of processes,
-/// within a bounded wait.
-pub mod start_retry;
 
 /// The manual-push candidate scope of one push:
 /// the commits and trees the destination lacks.

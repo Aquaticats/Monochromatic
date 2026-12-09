@@ -19,7 +19,7 @@ use super::*;
 /// import { waitWithin } from './process/child_waited_for_within_a_ceiling.js';
 /// import { fixture, spawnOwnedQuiet } from './testing/test_support.js';
 /// ```
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     spawn_owned_quiet,
@@ -118,7 +118,7 @@ fn note_for(
     // ```ts
     // const identity = processBirthIdentity(pid); // 'linux:8423337'
     // ```
-    let identity: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
+    let identity: String = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(pid))
         .expect("the birth identity is readable")
         .expect("the process is there");
     // What: `identity_of_birth` spells that birth the way the note and a lock's record both spell it:
@@ -321,7 +321,7 @@ fn a_service_without_a_handle_is_not_signalled() {
     // ```ts
     // refuseTheNextDescriptors(1);
     // ```
-    crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     assert_eq!(
         end_the_service(root.as_path(), INSTANCE, Some(pid)),
         Ended::Unproven {

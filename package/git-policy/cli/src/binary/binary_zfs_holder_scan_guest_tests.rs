@@ -44,8 +44,8 @@ use git_policy_cli::clone_holder_scan::{
     scan_holders,
 };
 use git_policy_cli::foundation::iso_time::now_iso;
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,

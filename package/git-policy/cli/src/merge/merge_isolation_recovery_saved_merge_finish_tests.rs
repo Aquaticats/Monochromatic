@@ -56,7 +56,7 @@ use crate::merge::merge_isolation_the_merges_paths_judged::Standing;
 /// ```ts
 /// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
 /// ```
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;

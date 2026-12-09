@@ -23,7 +23,7 @@ use crate::lock::abandoned_lock_proving::{
 };
 /// Every process this platform can read,
 ///  as one scan of the file's holders found them.
-use crate::lock::holder_scan_evidence::{
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::{
     Holder,
     HolderEvidence,
 };

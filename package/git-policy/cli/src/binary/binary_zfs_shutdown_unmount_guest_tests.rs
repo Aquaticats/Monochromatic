@@ -47,8 +47,8 @@ use super::zfs_sweep_guest::{
     required,
 };
 use git_policy_cli::foundation::iso_time::now_iso;
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
 use git_policy_cli::worktree_clone_mount_protocol::clone_mount_readiness::{
     ReadinessRecord,
@@ -120,13 +120,13 @@ const INTENT: &str = "v1:00112233445566778899aabbccddeeff:mount";
 /// Why the crate's stop grace:
 ///  the holder is a `sh` this arm killed one line before,
 ///  and `STOP_GRACE` is the crate's own bound for a child that was asked to go
-///  (`push::child_watch_clock_marks_and_stopping::STOP_GRACE`,
+///  (`push::watch_clock_marks_and_stopping::STOP_GRACE`,
 ///  `package/git-policy/cli/src/push/child_watch_clock_marks_and_stopping.rs:79`),
 ///  five seconds.
 ///  A `SIGKILL`ed child is reaped at once,
 ///  so the window covers the kernel and the scheduler alone.
 const A_STOPPED_HOLDERS_END_CEILING: Duration =
-    git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 
 /// How long one `umount` of this arm is given to answer.
 /// Why the crate's own backstop:

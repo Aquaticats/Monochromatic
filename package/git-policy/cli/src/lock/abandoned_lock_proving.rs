@@ -142,7 +142,7 @@ use crate::landing::service_index_reclaim::{
 };
 /// The scan of the processes that hold one file open,
 /// which the proof is answered from where the kernel offers no lease.
-use crate::lock::holder_scan_evidence::HolderEvidence;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
 /// The lock's metadata and its identity without following a link.
 use crate::lock::index_lock_evidence::read_lock_metadata;
 #[cfg(not(target_os = "linux"))]
@@ -150,7 +150,7 @@ use crate::lock::index_lock_evidence::the_bounded_holder_scan;
 /// The one reason a removal may act through:
 /// another account owns the process whose descriptors the kernel refused.
 #[cfg(not(target_os = "linux"))]
-use crate::lock::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON;
 /// The proof a record of this repository gives about the writer of a PID file,
 /// and the one read of every record of the repository a pass judges its locks against.
 use crate::lock::lock_holder_record_reads::RecordedHolders;
@@ -813,8 +813,8 @@ fn nothing_can_write_into(
 /// const empty = { method: 'lease', holders: [], partial: [], unresolvable: [] };
 /// ```
 #[cfg(target_os = "linux")]
-fn empty_evidence() -> crate::lock::holder_scan_evidence::HolderEvidence {
-    return crate::lock::holder_scan_evidence::HolderEvidence {
+fn empty_evidence() -> monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence{
+    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence {
         method: "lease",
         holders: Vec::new(),
         partial: Vec::new(),
