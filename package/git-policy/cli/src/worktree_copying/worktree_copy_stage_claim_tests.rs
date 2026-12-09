@@ -4114,7 +4114,7 @@ fn a_plain_directory_is_not_taken_for_the_snapshot_a_kill_left() {
     // const state = () => `the fixture root is ${rootKind}, ...`;
     // ```
     let state = || -> String {
-        format!(
+        return format!(
             "the fixture root is {}, the stage name is {}, the stage was born {}, the person's file was born {}, and the \
              record of its creation holds {}",
             a_folder_of_a_kind(root.as_path()),
@@ -4122,7 +4122,7 @@ fn a_plain_directory_is_not_taken_for_the_snapshot_a_kill_left() {
             when_it_was_born(container.as_path()),
             when_it_was_born(container.join("notes.txt").as_path()),
             recorded_instant_of(common.as_path(), container.as_path()),
-        )
+        );
     };
     assert!(
         container.join("notes.txt").exists(),

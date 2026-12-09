@@ -807,6 +807,33 @@ fn names_opened_more_than_once(
 }
 
 /// What:
+///  The sentence a failed record-opens assertion prints:
+///  the record names each arm opened more than once.
+/// Why:
+///   It reads both traces, so it is called only from that assertion's message,
+///  and it is one function rather than a `format!` among a message's arguments,
+///  which the crate's lint refuses as a format inside a format.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sentence = repeatedNamesSentence(smallTrace, smallFolder, largeTrace, largeFolder);
+/// ```
+fn repeated_names_sentence(
+    small_trace: &str,
+    small_folder: &Path,
+    large_trace: &str,
+    large_folder: &Path,
+) -> String {
+    // What: the small arm's repeated names, and the large arm's, as the sentence's two halves.
+    // Why:  each half is read from its own trace, and this is the only place both are held together.
+    let small: String = at_most(names_opened_more_than_once(small_trace, small_folder).as_slice());
+    let large: String = at_most(names_opened_more_than_once(large_trace, large_folder).as_slice());
+    return format!(
+        "the records opened more than once were, at the small folder, {small}; and at the large one, {large}"
+    );
+}
+
+/// What:
 ///  At most eight of those names as one line, and how many were left out.
 /// Why:
 ///  A message holds what a reader needs and never a whole folder's listing:
@@ -1014,22 +1041,11 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
         // ```ts
         // // an argument of the failing assertion only
         // ```
-        format!(
-            "the records opened more than once were, at the small folder, {}; and at the large one, {}",
-            at_most(
-                names_opened_more_than_once(
-                    small_trace.as_str(),
-                    folder_of(small_repo.join(".git").as_path()).as_path(),
-                )
-                .as_slice()
-            ),
-            at_most(
-                names_opened_more_than_once(
-                    large_trace.as_str(),
-                    folder_of(large_repo.join(".git").as_path()).as_path(),
-                )
-                .as_slice()
-            ),
+        repeated_names_sentence(
+            small_trace.as_str(),
+            folder_of(small_repo.join(".git").as_path()).as_path(),
+            large_trace.as_str(),
+            folder_of(large_repo.join(".git").as_path()).as_path(),
         ),
     );
     // The fixtures go, and their records with them.

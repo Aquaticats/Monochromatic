@@ -886,7 +886,7 @@ fn an_update_only_pass_does_not_spread_newer_content_through_a_hard_link() {
         // const state = () => `the pass counted ...; the source's ${newer} held ...;`;
         // ```
         let state = || -> String {
-            format!(
+            return format!(
                 "the pass counted {} entries unchanged, {} files copied, {} of them hard-linked, and {} conflicts; \
                  the source's {newer} held {} and the destination's held {}; the source's {other} held {} and the \
                  destination's held {}",
@@ -898,7 +898,7 @@ fn an_update_only_pass_does_not_spread_newer_content_through_a_hard_link() {
                 facts_of_one_file(destination.join(newer).as_path()),
                 facts_of_one_file(source.join(other).as_path()),
                 facts_of_one_file(destination.join(other).as_path()),
-            )
+            );
         };
         assert_eq!(
             std::fs::read(destination.join(newer)).expect("newer"),
