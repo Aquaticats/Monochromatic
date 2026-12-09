@@ -340,16 +340,23 @@ function filesOfEachFolderOf({ tree, testTargets, }: {
    of its own: the folder's own files are the reading a sidecar's subject is looked for in, and a folder's list must not
    grow with the files below it.
    */
-  const heldByEveryAncestor = new Map([...files,].map(function notShared([folder, held]): [string, SourceFile[]] {
-    return [folder, [...held,],];
-  },),);
+  const heldByEveryAncestor = new Map<string, SourceFile[]>();
+  for (const [folder, held] of files) {
+    heldByEveryAncestor.set(
+      folder,
+      [...held,],
+    );
+  }
   for (const [folder, own] of files) {
     /**
-     The folder's own segments, whose every prefix from the first is a folder above it.
+     The folder the walk would read this folder's files from, built one segment at a time: every folder above this one
+     stands at the segments before its last, and the crate's own root stands above the first.
      */
-    const segments: readonly string[] = folder === '' ? [] : folder.split('/',);
-    for (let depth = segments.length - 1; depth > 0; depth -= 1) {
-      const above: string = segments.slice(0, depth,).join('/',);
+    let above = '';
+    for (const segment of folder === '' ? [] : folder.split('/',)) {
+      /**
+       The files that folder holds, this folder's own among them.
+       */
       const withBelow: SourceFile[] = heldByEveryAncestor.get(above,)
         ?? [];
       withBelow.push(...own,);
@@ -357,36 +364,67 @@ function filesOfEachFolderOf({ tree, testTargets, }: {
         above,
         withBelow,
       );
-    }
-    /**
-     The crate's own root holds every file the crate's sources carry.
-     */
-    if (folder !== '') {
-      const atTheRoot: SourceFile[] = heldByEveryAncestor.get('',)
-        ?? [];
-      atTheRoot.push(...own,);
-      heldByEveryAncestor.set('', atTheRoot,);
+      above = above === '' ? segment : `${above}/${segment}`;
     }
   }
-  /**
-   Each list in the order the tree's walk reads it, which is the tree's own and not the order a map was built in.
-   */
-  const inTheWalksOrder = function inTheWalksOrder(
-    lists: ReadonlyMap<string, readonly SourceFile[]>,
-  ): ReadonlyMap<string, readonly SourceFile[]> {
-    return new Map([...lists,].map(function ordered([folder, held]): [string, readonly SourceFile[]] {
-      return [
-        folder,
-        held.toSorted(function byPath(left, right): number {
-          return left.path < right.path ? -1 : (left.path > right.path ? 1 : 0);
-        },),
-      ];
-    },),);
-  };
   return {
-    own: inTheWalksOrder(files,),
-    below: inTheWalksOrder(heldByEveryAncestor,),
+    own: filesInTheWalksOrder({ lists: files, },),
+    below: filesInTheWalksOrder({ lists: heldByEveryAncestor, },),
   };
+}
+
+/**
+ One set of file lists, each in the order the tree's walk reads it.
+
+ The order is the tree's own and not the order a map was built in, so a reading that walks a folder reads its files as the
+ move's walk of that folder does.
+
+ @param lists - the lists, keyed by the folder's path under `src`
+
+ @returns the lists, each sorted by the file's path
+
+ @example
+ ```ts
+ const lists = filesInTheWalksOrder({ lists });
+ ```
+ */
+function filesInTheWalksOrder({ lists, }: {
+  readonly lists: ReadonlyMap<string, readonly SourceFile[]>;
+},): ReadonlyMap<string, readonly SourceFile[]> {
+  /**
+   The lists in the walk's order.
+   */
+  const ordered = new Map<string, readonly SourceFile[]>();
+  for (const [folder, held] of lists) {
+    ordered.set(
+      folder,
+      sortedByPath({ files: held, },),
+    );
+  }
+  return ordered;
+}
+
+/**
+ One folder's files, in the order the tree's walk reads them.
+
+ @param files - the folder's files
+
+ @returns the same files, sorted by the path each stands at
+
+ @example
+ ```ts
+ const sorted = sortedByPath({ files });
+ ```
+ */
+function sortedByPath({ files, }: {
+  readonly files: readonly SourceFile[];
+},): readonly SourceFile[] {
+  return files.toSorted(function byPath(
+    left,
+    right,
+  ): number {
+    return left.path < right.path ? -1 : (left.path > right.path ? 1 : 0);
+  },);
 }
 
 /**
@@ -453,11 +491,11 @@ export function placementsIn(data: PlacementDataWithTheFacts, tree?: PlacementTr
   /**
    Each folder's own files, which a sidecar's subject is looked for in.
    */
-  const files: ReadonlyMap<string, readonly SourceFile[]> | undefined = filesOf?.own;
+  const files = filesOf?.own;
   /**
    Each folder's files and every file below it, which is what the move's walk of that folder reads.
    */
-  const filesBelow: ReadonlyMap<string, readonly SourceFile[]> | undefined = filesOf?.below;
+  const filesBelow = filesOf?.below;
   /**
    The mover's own reading of the data, which the one rule of a file's placement is asked with, and nothing when the data
    was made by hand and holds none.
@@ -585,31 +623,7 @@ export function placementsIn(data: PlacementDataWithTheFacts, tree?: PlacementTr
         return wholeFolderOf(pathUnderSource,) ?? {};
       }
       if (answer !== undefined && 'row' in answer) {
-        if (isOldIndexFile({ pathUnderSource, },)
-          && (mover !== undefined) && (facts !== undefined) && (filesBelow !== undefined)) {
-          /**
-           Every target folder the index's own files land in, which the move asks of the walk it makes: the folder's own
-           entry and each file below a folder one of the index's `mod` lines declares. One target keeps the index whole
-           there; several are the indexes the move writes in its place, so no one folder is the index's place.
-           */
-          const folders: readonly string[] = indexTargetFoldersOf({
-            data: mover.data,
-            decided: mover.decided,
-            files: filesBelow.get(folder,)
-              ?? [],
-            folder,
-            text: facts.sources.texts.get(join(
-              facts.sourceRoot,
-              pathUnderSource,
-            ),)
-              ?? '',
-            folderTargets: sourceFolderTargetsOf({
-              data: mover.data,
-              folder,
-            },),
-          },);
-          if (folders.length !== 1) return {};
-        }
+        if (isSplitIntoOtherFolders({ pathUnderSource, },)) return {};
         return {
           row: answer.row,
           rule: isOldIndexFile({ pathUnderSource, },)
@@ -630,6 +644,69 @@ export function placementsIn(data: PlacementDataWithTheFacts, tree?: PlacementTr
         .get(folderOf({ pathUnderSource, },),),
     },);
   }
+  /**
+   Whether one old index file's own files land in more than the one folder its folder's entry names, which is the move
+   splitting the index into several: the command's reader then names no folder for it, as the move writes no one file of
+   one folder for it.
+
+   The rule is the move's own (`indexTargetFoldersOf` in `bin/native-source-folder-placement.ts`), asked with the files the
+   move's walk of the folder reads: the folder's own files and every file below it. An index's `mod` lines may declare a
+   folder below it, and only a file below it says where that index's declarations land.
+
+   @param pathUnderSource - the file's path under the crate's `src` folder
+
+   @returns whether the index is split across several target folders, and so is no file of one folder
+
+   @example
+   ```ts
+   const split = isSplitIntoOtherFolders({ pathUnderSource: 'safe_file_saving/mod.rs' });
+   ```
+   */
+  function isSplitIntoOtherFolders({ pathUnderSource, }: {
+    readonly pathUnderSource: string;
+  },): boolean {
+    if (!isOldIndexFile({ pathUnderSource, },)) return false;
+    if (mover === undefined) return false;
+    if (facts === undefined) return false;
+    if (filesBelow === undefined) return false;
+    /**
+     The folder the index stands in.
+     */
+    const folder = folderOf({ pathUnderSource, },);
+    /**
+     The index's path on disk, which its text is read from.
+     */
+    const pathOnDisk: string = join(
+      facts.sourceRoot,
+      pathUnderSource,
+    );
+    /**
+     Each source's own text, keyed by its path on disk.
+     */
+    const { texts, } = facts.sources;
+    /**
+     The index's whole text, which its `mod` lines are read from.
+     */
+    const text: string = texts.get(pathOnDisk,)
+      ?? '';
+    /**
+     Every target folder the index's own files land in, as the move's own rule answers it.
+     */
+    const folders: readonly string[] = indexTargetFoldersOf({
+      data: mover.data,
+      decided: mover.decided,
+      files: filesBelow.get(folder,)
+        ?? [],
+      folder,
+      text,
+      folderTargets: sourceFolderTargetsOf({
+        data: mover.data,
+        folder,
+      },),
+    },);
+    return folders.length !== 1;
+  }
+
   /**
    The row of a source folder the data places whole, when one file's folder is the folder that row's one target names:
    a file of a folder the move already wrote stands where its source folder's one target sent it.

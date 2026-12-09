@@ -2260,10 +2260,14 @@ export function indexTargetFoldersOf({
    several.
    */
   const fromTheRow: FolderTarget | undefined = folderTargets.length === 1 ? folderTargets[0] : undefined;
-  return [...new Set([
+  /**
+   Every target the index's declarations and the folder's own entry name, once each.
+   */
+  const named: ReadonlySet<string> = new Set([
     ...fromTheRow === undefined ? [] : [fromTheRow.target],
     ...rows,
-  ],),].toSorted();
+  ],);
+  return [...named,].toSorted();
 }
 
 /**
@@ -2315,7 +2319,7 @@ function indexTargetOf({
    The one target the data gives the folder in its own `folder_placement` row, and nothing when it gives it none or
    several.
    */
-  const fromTheRow: FolderTarget | undefined = folderTargets.length === 1 ? folderTargets[0] : undefined;
+  const fromTheRow = folderTargets.length === 1 ? folderTargets[0] : undefined;
   /**
    Every `crate/folder` the files of the folder the index stands in land in, which is the one rule both readers ask.
    */
@@ -2904,7 +2908,10 @@ function decidedRowOf({ file, decided, data, group, programCrate, sourceFolder, 
  sourceFolderTargetsOf({ data, folder: 'one_target_folder' }); // [{ target: 'cli/other_target', files: 1 }]
  ```
  */
-export function sourceFolderTargetsOf({ data, folder, }: {
+export function sourceFolderTargetsOf({
+  data,
+  folder,
+}: {
   readonly data: PlacementData;
   readonly folder: string;
 },): readonly FolderTarget[] {
