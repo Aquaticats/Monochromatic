@@ -70,6 +70,8 @@ use super::push_failure_notice_worktrees::{
 /// Import the private storage a record is written through,
 /// which makes the directory and replaces the file in one rename.
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+/// Import the one test of the staging name every writer of this folder fills beside its record.
+use crate::foundation::private_storage::is_a_staging_name;
 use crate::foundation::private_storage::write_private_file_unsynced;
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 #[cfg(test)]
@@ -320,7 +322,16 @@ pub fn orphaned_push_failures(
 
 /// Reads the records in one directory that are for the asking worktree,
 /// oldest name first,
-/// without removing any.
+/// without removing any,
+///  and never a staging file a writer of this folder is still filling.
+/// Why:
+///  The folder's writers stage each record's bytes in a file beside it:
+/// `replace_private_file_unsynced` and `write_private_file_unsynced` both do.
+/// This look claims every name that is no claim by renaming it,
+/// so a staging file taken for a record would be moved out of the writer's own publication,
+/// and the notice those bytes were is lost whole.
+/// A name the maker's own test accepts is skipped before anything is read of it,
+/// and every other name is treated exactly as before.
 fn read_records_from(
     directory: &Path,
     worktrees: Option<&Worktrees>,
@@ -338,6 +349,11 @@ fn read_records_from(
     let mut notices: Vec<Notice> = Vec::new();
     for path in paths {
         let name: String = file_name_of(path.as_path());
+        // A staging file belongs to the command filling it,
+        // and this look renames every name it does not read as a claim.
+        if is_a_staging_name(name.as_str()) {
+            continue;
+        }
         // A claim belongs to the command that made it: one whose command still runs is left alone, and one whose command is
         //  gone is taken over, which is how a notice a killed command held reaches the person.
         if record_of_claim(name.as_str()).is_some() {

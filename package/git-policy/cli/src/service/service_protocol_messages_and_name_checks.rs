@@ -74,18 +74,6 @@ pub const RELEASE: &str = env!("CARGO_PKG_VERSION");
 /// so a beat is never missed by the clock alone.
 pub const HEARTBEAT_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 
-/// How long a client hears nothing from the service,
-/// heartbeats included,
-/// before it takes the service for stopped.
-///  Five beats:
-/// the measured lateness of a beat is a few milliseconds,
-/// so five missing beats are a stopped or frozen
-///  process and not a late timer,
-/// and a wrong call costs one resend of the same request,
-/// which the service recognizes by
-///  its identity and answers without landing it twice.
-pub const HEARTBEAT_SILENCE: std::time::Duration = std::time::Duration::from_secs(5);
-
 /// The 99th percentile of the lengths of the paths changed by the 21,696 non-merge commits of this repository since 2026-09-01
 ///  (176,042 changed paths read with `git log --no-merges --format=@%H --name-only --all`):
 /// 118 characters.
