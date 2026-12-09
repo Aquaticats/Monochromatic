@@ -22,7 +22,7 @@ use super::{
     trigger_line,
 };
 use crate::command::command_test_support::fixture;
-use crate::service::service_instance::instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::{
     Path,

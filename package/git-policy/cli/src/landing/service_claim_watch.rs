@@ -39,7 +39,7 @@
 //!  even a service that started before that landing finds the promotion that follows it.
 //!
 //! Identity:
-//! an instance is named by a hash of the canonical path of its worktree's Git directory (`service_instance::instance_of`),
+//! an instance is named by a hash of the canonical path of its worktree's Git directory (`the_name_a_worktrees_service_instance_answers_to::instance_of`),
 //!  so the instance is the repository.
 //! A file is kept only when the path it holds names this instance,
 //! which a path that now

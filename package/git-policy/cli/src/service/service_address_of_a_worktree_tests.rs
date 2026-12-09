@@ -15,7 +15,6 @@
 
 use super::*;
 use crate::service::service_instance::{
-    INSTANCE_LENGTH,
     LONGEST_SOCKET_PATH,
     SOCKET_ADDRESS_BYTES,
     SOCKET_DIRECTORY,
@@ -23,6 +22,7 @@ use crate::service::service_instance::{
     socket_path,
     socket_path_suffix_bytes,
 };
+use crate::service::the_name_a_worktrees_service_instance_answers_to::INSTANCE_LENGTH;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
