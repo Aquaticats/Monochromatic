@@ -166,8 +166,10 @@ pub(crate) const LOOK_EVERY: Duration = Duration::from_millis(20);
 ///  none skipped.
 /// Why:
 ///  A name that matches no test ends with success and runs nothing,
-/// so only this line proves the child ran the test the control meant.
-const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
+/// so only this line proves the child ran the test the control meant,
+///  and a control that states in its own failure whether that assertion passed reads this same line
+///  rather than reading the child's streams a second way.
+pub(crate) const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
 
 /// What:
 ///  A program that runs the test binary as its own argument,
