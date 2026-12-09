@@ -97,16 +97,6 @@ fn the_run_states_this_once(statements: TheStatementsOfTheRun) {
     hand_the_statements_to_the_library(statements);
 }
 
-/// The four control names, one constant each,
-/// so a control passes its own name without copying the sentence.
-pub(crate) const THE_SIGNAL_CONTROL: &str = THE_FOUR_PID_NAMESPACE_CONTROLS[0];
-/// The pin control's name.
-pub(crate) const THE_PIN_CONTROL: &str = THE_FOUR_PID_NAMESPACE_CONTROLS[1];
-/// The nested-namespace writer's name.
-pub(crate) const THE_WRITER_CONTROL: &str = THE_FOUR_PID_NAMESPACE_CONTROLS[2];
-/// The commit-from-a-namespace control's name.
-pub(crate) const THE_COMMIT_CONTROL: &str = THE_FOUR_PID_NAMESPACE_CONTROLS[3];
-
 /// What:
 ///  Whether this run states that `control` ran elsewhere,
 ///  with this run's statements handed to the library first.
