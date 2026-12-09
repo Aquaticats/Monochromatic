@@ -159,6 +159,34 @@ fn a_command_stops_at_once_with_a_named_pipe_in_the_merge_record_folder() {
     remove(&fixture);
 }
 
+/// What:
+///  The fixture's given folder and the folder the kernel resolves it to,
+///  as the two texts a sentence of this program may spell them with.
+/// Why:
+///  The product quotes the path it could not read inside its line,
+///  and that path is a path of this control's fixture,
+///  so a check of the words the product chose has to read the line without them.
+///  Both spellings are taken out because a temporary folder may be reached through a link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const without = withoutTheFixtureFolder(fixture, line);
+/// ```
+fn without_the_fixture_folder(
+    fixture: &Fixture,
+    line: &str,
+) -> String {
+    // The folder as the fixture names it, which is what a path built from `fixture.root` spells.
+    let given: String = fixture.root.display().to_string();
+    // The folder as the kernel names it, which is what a program that canonicalises the path spells.
+    let resolved: String = std::fs::canonicalize(fixture.root.as_path())
+        .map(|folder: PathBuf| return folder.display().to_string())
+        .unwrap_or_else(|_error| return given.clone());
+    return line
+        .replace(resolved.as_str(), "<the fixture's own folder>")
+        .replace(given.as_str(), "<the fixture's own folder>");
+}
+
 /// A `status` whose home holds a named pipe at the repository link identity answers at once,
 /// saying it cannot use the identity,
 /// instead of holding the command.
@@ -189,10 +217,17 @@ fn a_command_answers_at_once_with_a_named_pipe_at_the_repository_link_identity()
     // What: the sentence names the repository link and no drive of any one machine.
     // Why:  the identity could not be read here, so this command learned nothing about any drive, and a reader of this
     //       package need not have the drive the cut-over that wrote the file named.
+    // What: the words of that line with this fixture's own folder taken out of them.
+    // Why:  the product quotes the identity's path, and this fixture's folder carries this control's process number:
+    //       a number whose digits happen to spell the drive a reader cannot know is the folder's and no drive's,
+    //       so the check below reads only the words the product chose (a red of 2026-12-08, whose fixture folder held
+    //       440860 and 186028, both of which spell 860).
+    let words: String = without_the_fixture_folder(&fixture, stderr.as_str());
     assert!(
         stderr.contains("so the repository link is not checked for this command")
-            && !stderr.contains("860"),
-        "the line names the repository link and no drive a reader cannot know: {stderr}"
+            && !words.contains("860"),
+        "the line names the repository link and no drive a reader cannot know: {stderr}; \
+         its words outside the fixture's own folder were: {words}"
     );
     remove(&fixture);
 }

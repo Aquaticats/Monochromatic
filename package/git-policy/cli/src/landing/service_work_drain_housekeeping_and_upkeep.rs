@@ -19,14 +19,12 @@
 
 use crate::landing::housekeeping_of_one_round::HousekeepingOfOneRound;
 use crate::landing::service_claim_renewal::HeldClaims;
-use crate::landing::service_work_handlers_and_verdicts::{
-    Verdict,
-    WorkHandlers,
-};
+use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_storage_claims_awaited::{
     settle_all_awaiting,
     still_held_awaiting,
 };
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::Claimed;
 use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
