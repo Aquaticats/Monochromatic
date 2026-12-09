@@ -11,6 +11,7 @@ import type {
   CarriedUse,
   DeclaredModulePlacement,
   LineFinding,
+  OldUseItem,
   ParsedOldIndex,
   UnsplitLine,
   UnsplitReason,
@@ -160,6 +161,41 @@ function pathOfBlock({ block, }: {
 }
 
 /**
+ The module one `use` item's path names, when the item's first identifier is no module of the crate's path.
+
+ A `use` item may spell the whole path, `pub use crate::<folder>::<module>::Item;`, and the reading that takes the first
+ identifier after `use` names `crate`: this reading walks the path's segments instead, past `crate`, `self` and `super`, and
+ answers the first segment a placement names.
+
+ @param options - the item and the placement of every module the index may name
+
+ @returns the module the path names, and undefined when no segment is a placed module
+
+ @example
+ ```ts
+ placedModuleOf({ item, placements }); // 'handler_mode_argument_refusals'
+ ```
+ */
+function placedModuleOf({ item, placements, }: {
+  readonly item: OldUseItem;
+  readonly placements: ReadonlyMap<string, DeclaredModulePlacement>;
+},): string | undefined {
+  for (const line of item.lines) {
+    /**
+     The path the line's `use` names, when the line opens one.
+     */
+    const found: RegExpExecArray | null = /\buse\s+(?<path>[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*)/u.exec(line.trim(),);
+    const path: string | undefined = found?.groups?.['path'];
+    if (path === undefined) continue;
+    for (const segment of path.split('::',)) {
+      if (segment === 'crate' || segment === 'self' || segment === 'super') continue;
+      if (placements.has(segment,)) return segment;
+    }
+  }
+  return undefined;
+}
+
+/**
  One old index's `mod` lines and `use` items, each carried to its target folder or refused by name.
 
  @param parsed - the old index, as the reading answered it
@@ -253,9 +289,13 @@ export function carriedItemsOf({
       continue;
     }
     /**
-     The placement of the module this item names first, or nothing when nothing places it.
+     The module the item's path names, which a path that spells the crate and the folder first names after them, and the
+     placement of that module, or nothing when nothing places it.
      */
-    const placement = placements.get(item.module,);
+    const named: string = placements.has(item.module,)
+      ? item.module
+      : placedModuleOf({ item, placements, },) ?? item.module;
+    const placement = placements.get(named,);
     /**
      The item's own lines.
      */
@@ -278,7 +318,7 @@ export function carriedItemsOf({
      */
     const renamed = useRenamed({
       lines: itemLines,
-      module: item.module,
+      module: named,
       targetModule: placement.targetModule,
     },);
     uses.push({
