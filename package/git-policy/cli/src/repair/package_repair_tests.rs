@@ -10,6 +10,22 @@ use crate::landing::work_item_record::work_directory;
 /// Import the encoded name of a path a control hands the repair,
 /// which stands in for the program's own encoder here.
 use crate::repair::package_repair_cargo_lock::tests::the_controls_encoder;
+/// What:
+///  `finished_within_at` runs work of a control on a thread of its own under a deadline it states,
+///  and `FIXTURE_GIT_BOUND` is the span the test-folders library gives one command a control builds.
+/// Why:
+///  The `git init` below would otherwise hold the whole control when Git never answers;
+///  the placement data gives this file to the library that repairs a copied package,
+///  and a library names its own items or those of a library the order puts above it,
+///  so both come from the test-folders library and neither from the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { finishedWithinAt } from 'monochromatic-disposable-test-folders';
+/// // import { FIXTURE_GIT_BOUND } from 'monochromatic-disposable-test-folders';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::FIXTURE_GIT_BOUND;
 use crate::repair::package_repair_report::{
     Outcome,
     Tool,
@@ -639,12 +655,32 @@ fn the_workers_are_what_the_host_offers() {
 /// Make the scene's destination a Git repository,
 /// so the add can name the common directory a record lives in.
 pub(crate) fn a_repository_at(scene: &Scene) {
+    // What: a `Command` names the program and the words it is started with, and a `mut` binding lets the bound below
+    //       fill its streams in before it runs.
+    // Why:  the fixture Git is started through the crate's own wait so a Git that never answers ends at a bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command(REAL_GIT);
+    // command.args(['init', '--quiet', '--initial-branch=main']).currentDir(scene.destination);
+    // ```
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    command
+        .args(["init", "--quiet", "--initial-branch=main"])
+        .current_dir(scene.destination.as_path());
+    // What: `finished_within_at(FIXTURE_GIT_BOUND, move || return command.output())` runs the fixture Git on a thread of
+    //       its own under the span the test-folders library gives one command a control builds.
+    // Why:  a bare `.output()` waits with no end, and a Git that never answers would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const made = finishedWithinAt(FIXTURE_GIT_BOUND, () => command.output());
+    // ```
     let made: std::process::Output =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT)
-            .args(["init", "--quiet", "--initial-branch=main"])
-            .current_dir(scene.destination.as_path())
-            .output()
-            .expect("git runs");
+        finished_within_at(FIXTURE_GIT_BOUND, move || return command.output())
+            .expect("git answers within the span one command a control builds")
+            .expect("the fixture Git starts");
     assert!(
         made.status.success(),
         "{}",
