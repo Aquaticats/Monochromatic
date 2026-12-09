@@ -429,7 +429,11 @@ function isOneSentence(text: string,): boolean {
  The words a patch of the placement data writes where a folder's name is not decided yet, which say nothing about what
  the folder holds.
  */
-const A_PLACEHOLDER_SENTENCE_BEGINS = /^to be named\b/i;
+const WORDS_A_PLACEHOLDER_SENTENCE_BEGINS_WITH: readonly string[] = [
+  'to',
+  'be',
+  'named',
+];
 
 /**
  Whether a sentence begins with the words a patch writes where a folder's name is not decided yet.
@@ -451,7 +455,15 @@ function beginsAsAPlaceholder({
 }: {
   readonly sentence: string;
 },): boolean {
-  return A_PLACEHOLDER_SENTENCE_BEGINS.test(sentence,);
+  /**
+   The words of the sentence, read the way every comparison of words in this module reads them.
+   */
+  const words = wordsOf({ text: sentence, },);
+  for (let index = 0; index < WORDS_A_PLACEHOLDER_SENTENCE_BEGINS_WITH.length; index += 1) {
+    if (words[index] !== WORDS_A_PLACEHOLDER_SENTENCE_BEGINS_WITH[index])
+      return false;
+  }
+  return true;
 }
 
 /**
@@ -1003,15 +1015,21 @@ export function findingsOfTheGroup({
   }
 
   for (const [name, shelf] of theGroup.shelves) {
-    if (shelf.kind === 'group' && shelf.children.length < 2)
-      findings.push(`the group ${name} holds one folder only, and a group holds two or more`);
-    if (shelf.kind === 'group' && shelf.children.includes(name)) {
-      findings.push(`the group ${name} holds a folder named for the group itself, which the mover and the split's reader`
-        + ` place at different paths: give the folder that keeps the old contents a name of its own`);
+    /**
+     The folders this shelf holds, which a group and an entry read alike.
+     */
+    const { children, } = shelf;
+    if (shelf.kind === 'group') {
+      if (children.length < 2)
+        findings.push(`the group ${name} holds one folder only, and a group holds two or more`);
+      if (children.includes(name,)) {
+        findings.push(`the group ${name} holds a folder named for the group itself, which the mover and the split's reader`
+          + ` place at different paths: give the folder that keeps the old contents a name of its own`);
+      }
     }
-    if (shelf.kind === 'entry' && (shelf.children.length !== 1 || shelf.children[0] !== name))
+    if (shelf.kind === 'entry' && (children.length !== 1 || children[0] !== name))
       findings.push(`the entry ${name} is no entry of one folder named for itself`);
-    for (const spelled of [name, ...shelf.children,]) {
+    for (const spelled of [name, ...children,]) {
       if (!MODULE_NAME.test(spelled,) || RUST_KEYWORDS.has(spelled,))
         findings.push(`${spelled} is no Rust module name`);
     }

@@ -370,12 +370,13 @@ function plantedRecord({ fault, }: { readonly fault: string; },): Record<string,
   }
   if (fault === 'a group whose child keeps its shelf\'s name') {
     /**
-     The group renamed for one of its own children, which is the shape a shelf takes when the folder that keeps its
-     contents keeps its name too: the rows that stood under the group stand under its new name, and the data's own keys
-     do not move.
+     The shelves as the fixture writes them, one of which this fault renames for one of its own children: that is the
+     shape a shelf takes when the folder that keeps its contents keeps its name too, and the rows that stood under the
+     group stand under its new name, so the data's own keys do not move.
      */
-    record.shelves.the_second_folder = record.shelves.a_group_of_two_folders;
-    delete record.shelves.a_group_of_two_folders;
+    const shelves = record.shelves as Record<string, unknown>;
+    shelves.the_second_folder = shelves.a_group_of_two_folders;
+    delete shelves.a_group_of_two_folders;
     /**
      The rows as the fixture writes them, which the fault leaves everywhere but the shelf each one stands under.
      */
