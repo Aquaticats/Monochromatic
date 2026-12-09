@@ -1360,6 +1360,7 @@ export async function filesLeavingWith({ crateRoot, folder, files, layout, group
        */
       .filter(function sentElsewhere(file): boolean {
         if (file.path === `${folder}/mod.rs`) return false;
+        if (dirname(file.path,) !== folder) return false;
         const own: FilePlacement | undefined = placed.placements.find(function isThis(placement): boolean {
           return placement.source === file.path;
         },);
@@ -6022,7 +6023,7 @@ function refuseLinesNamingAFolderTheMoveTookAway({ lines, stoodOn, placements, r
         return path.startsWith(`${word}/`,);
       },)) continue;
       throw new SourceFolderMoveRefusal(
-        `'layout-allow-list/folder-rule.txt' holds the line '${stoodOn.get(line,) ?? line}', which names '${word}' in a shape this tool does not rewrite`,
+        anAllowListLineTheMoveCannotWrite({ line: stoodOn.get(line,) ?? line, word, }),
       );
     }
   }
@@ -6300,6 +6301,30 @@ function lineMayStand({ stood, next, proof }: {
   readonly proof: { readonly usedBy: readonly string[]; };
 },): boolean {
   return next === stood || proof.usedBy.length > 0;
+}
+
+/**
+ The words a line of the allow list the move cannot write is refused with.
+
+ A line of the list records a use, a missing link or a name of a group, and the move rewrites it only where it can say
+ what the line becomes. A line it cannot write stops the move before its first write, with the line's whole text and the
+ folder its words name, and with the two ways a person writes it: by hand, for the folder the use lands in, or by moving
+ the folder the line names as a folder of its own.
+
+ @param options - the line as the list held it, and the folder its words name in a shape the move does not rewrite
+
+ @returns the sentence the move stops with
+
+ @example
+ ```ts
+ anAllowListLineTheMoveCannotWrite({ line: 'missing-link a -> b', word: 'b' }); // a refusal naming both
+ ```
+ */
+function anAllowListLineTheMoveCannotWrite({ line, word }: {
+  readonly line: string;
+  readonly word: string;
+},): string {
+  return `'layout-allow-list/folder-rule.txt' holds the line '${line}', which names '${word}' in a shape this tool does not rewrite: no file pair of the tree proves the use the line records, so write the line by hand for the folder its use lands in, or move the folder the line names as a folder of its own`;
 }
 
 /**
@@ -6824,7 +6849,7 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
     }
   }
   throw new SourceFolderMoveRefusal(
-    `'layout-allow-list/folder-rule.txt' holds the line '${line}', which names '${oldPath}' in a shape this tool does not rewrite: the folder inside '${oldPath}' that the line names takes no file of this move, and no file pair of the tree proves the use the line records, so write the line by hand for the folder its use lands in, or move that folder as a folder of its own`,
+    anAllowListLineTheMoveCannotWrite({ line, word: oldPath, }),
   );
 }
 

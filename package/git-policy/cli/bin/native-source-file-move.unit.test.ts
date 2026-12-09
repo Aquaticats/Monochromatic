@@ -618,7 +618,7 @@ path = "src/native/main.rs"
       'source_guard',
       'items_nameable_from_outside_release.txt',
     ),
-    '# The fixture\'s published names.\nfirst_folder::alpha fn alpha\n',
+    '# The fixture\'s published names.\nfirst_folder::alpha fn alpha\nfirst_folder::inner::keep_inside fn keep\n',
   );
   await mkdir(
     join(
@@ -854,6 +854,13 @@ The line's use reaches the nested folder through that folder's own index, which 
 `keep` from the file that holds it with a `*`, so no name of a placed file spells what the use writes.
  */
 const A_LINE_NAMING_A_FOLDER_INSIDE_THE_MOVED_ONE = 'missing-link src/native/other -> src/native/first_folder/inner';
+
+/**
+ A line of the fixture's allow list that names a folder under the moved one that no file of the tree stands under, which
+ is the shape the move takes away and cannot write.
+ */
+const A_LINE_NAMING_A_FOLDER_NO_FILE_STANDS_UNDER = 'missing-link src/native/other -> src/native/first_folder/emptied';
+
 
 /**
  Gives the fixture a nested folder, a folder that uses it through the nested folder's index, and the line that records
@@ -1521,22 +1528,86 @@ await describe({
     }),
 
     it({
-      name: 'refuses a line naming a folder inside the moved one whose use no file pair proves, and says what to do about it',
+      name: 'moves a file out of a folder under the one a run walks in that folder\'s own pass, and leaves the tree the form for one file leaves',
+      fn: async () => {
+        /**
+         The rows of the folder a run walks first name the folders their files already stand in, so the only file that
+         leaves stands in the folder under it, and the pass over that folder is the one that carries it.
+         */
+        const rows: Record<string, readonly [string, string, string]> = {
+          ...FIXTURE_PLACEMENTS,
+          alpha: ['cli', 'first_folder', 'alpha',],
+          delta: ['cli', 'first_folder', 'delta',],
+          keep_inside: ['cli', 'second_folder', 'keep_inside',],
+          other: ['cli', 'other', 'other',],
+        };
+        const sweep: Awaited<ReturnType<typeof makeMovedTree>> = await makeMovedTree();
+        await addANestedFolderAndTheLineThatNamesIt({ fixture: sweep, },);
+        await writeData({ dataPath: sweep.dataPath, placements: rows, },);
+        const outside: MoveReport = await moveSourceFiles(fileMoveOptions({
+          fixture: sweep,
+          sourceFolder: 'native/first_folder',
+        },),);
+        expect(outside.nothingToMove,).toBe(true,);
+        const moved: MoveReport = await moveSourceFiles(fileMoveOptions({
+          fixture: sweep,
+          sourceFolder: 'native/first_folder/inner',
+        },),);
+        expect(moved.placements.map(function targetOf(placement): string {
+          return `${placement.source} -> ${placement.target}`;
+        },),).toContain('native/first_folder/inner/keep_inside.rs -> native/second_folder/keep_inside.rs',);
+        /**
+         The index of the folder the file left loses the file's `mod` line, and the published names follow the file.
+         */
+        const left: string = (await textOf({
+          root: sweep.root,
+          path: 'src/native/first_folder/inner/mod.rs',
+        },)) ?? '';
+        expect(left,).not.toContain('pub mod keep_inside;',);
+        const published: string = (await textOf({
+          root: sweep.root,
+          path: 'src/native/source_guard/items_nameable_from_outside_release.txt',
+        },)) ?? '';
+        expect(published,).toContain('second_folder::keep_inside fn keep',);
+        expect(published,).not.toContain('first_folder::inner::keep_inside',);
+        /**
+         The same row by the form for one file, naming the file: one tree, file by file.
+         */
+        const byFile: Awaited<ReturnType<typeof makeMovedTree>> = await makeMovedTree();
+        await addANestedFolderAndTheLineThatNamesIt({ fixture: byFile, },);
+        await writeData({ dataPath: byFile.dataPath, placements: rows, },);
+        await moveSourceFiles(fileMoveOptions({
+          fixture: byFile,
+          sourceFolder: 'native/first_folder/inner',
+          files: ['native/first_folder/inner/keep_inside.rs',],
+        },),);
+        expect(await treeOf({ root: sweep.root, },),).toEqual(await treeOf({ root: byFile.root, },),);      },
+    }),
+
+    it({
+      name: 'refuses a line naming a folder under the moved one that no file stands under, and says what to do about it',
       fn: async () => {
         const fixture = await makeMovedTree();
         await addANestedFolderAndTheLineThatNamesIt({ fixture, },);
         /**
-         The nested folder's only file leaves, so the line must name another folder, and the use stands through the
-         nested folder's own index, which no file pair of the tree names.
+         The line names a folder under the moved one that the tree does not hold, and the move takes the folder the line's
+         other end stands for away: no file pair of the tree proves the use the line records.
          */
-        await writeData({
-          dataPath: fixture.dataPath,
-          placements: {
-            ...FIXTURE_PLACEMENTS,
-            keep_inside: ['cli', 'second_folder', 'keep_inside',],
-            other: ['cli', 'other', 'other',],
-          },
-        },);
+        /**
+         The line that names a folder under the moved one that no file of the tree stands under.
+         */
+        const allowListPath: string = join(
+          fixture.root,
+          'layout-allow-list',
+          'folder-rule.txt',
+        );
+        await writeFile(
+          allowListPath,
+          `${await readFile(
+            allowListPath,
+            'utf8',
+          )}${A_LINE_NAMING_A_FOLDER_NO_FILE_STANDS_UNDER}\n`,
+        );
         const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
         let refusal: Error | undefined;
         try {
@@ -1549,7 +1620,7 @@ await describe({
           refusal = error as Error;
         }
         expect(refusal,).toBeInstanceOf(SourceFolderMoveRefusal,);
-        expect((refusal as Error).message,).toContain(A_LINE_NAMING_A_FOLDER_INSIDE_THE_MOVED_ONE,);
+        expect((refusal as Error).message,).toContain(A_LINE_NAMING_A_FOLDER_NO_FILE_STANDS_UNDER,);
         expect((refusal as Error).message,).toContain('write the line by hand for the folder its use lands in',);
         expect(await treeOf({ root: fixture.root, },),).toEqual(before,);
       },
