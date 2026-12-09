@@ -282,6 +282,25 @@ function dependencyLineOf({ library, }: {
 }
 
 /**
+ One dependency line of the fixture's manifest for a crate no lift is of, which a case adds when that line is the thing it
+ plants.
+
+ @param crate - the crate the line names, as a manifest spells it
+
+ @returns the line's own text, with a line ending after it
+
+ @example
+ ```ts
+ const line = dependencyLineOfACrate({ crate: 'bytes' });
+ ```
+ */
+function dependencyLineOfACrate({ crate, }: {
+  readonly crate: string;
+},): string {
+  return `${crate} = { workspace = true }\n`;
+}
+
+/**
  The lines the fixture's dependency table holds until a case adds one.
  */
 const FIXTURE_DEPENDENCIES: readonly string[] = [
@@ -662,6 +681,34 @@ function fileNamingInAComment({ file, written, }: {
 },): string {
   return `${file}
 // The reader of this module used to ask ${written}System for the memory of the machine, and it is gone now.
+`;
+}
+
+/**
+ One file's text with a module's path written in its code, whose name ends a crate's name, which is no use of that crate.
+
+ The reader's search is no substring match on a word: `path_bytes::` holds the letters of `bytes::`, and a file that writes
+ only the module's path uses no crate called `bytes`.
+
+ @param file - the file's own text, which the module's path is written after
+
+ @param written - the module's path as the file writes it, `path_bytes::` or `path_monochromatic_<job>::`
+
+ @returns the file's whole text
+
+ @example
+ ```ts
+ const text = fileNamingAModuleLikeACrate({ file: PROGRAM_FILE, written: 'path_bytes::' });
+ ```
+ */
+function fileNamingAModuleLikeACrate({ file, written, }: {
+  readonly file: string;
+  readonly written: string;
+},): string {
+  return `${file}
+pub fn nearby() -> u8 {
+    return ${written}HELD;
+}
 `;
 }
 
@@ -1055,6 +1102,156 @@ await describe({
     },),
 
     //endregion A comment names nothing
+
+    //region A crate's name begins a word
+
+    it({
+      name: 'round 13 does not read done when a program file\'s code names path_bytes only and the manifest holds the '
+        + 'bytes line a lifted library took, and the line names the crate the library took',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-boundary-bytes-line-', },);
+        /**
+         Both lines of a tree whose program file writes only a module called `path_bytes`, while the library that left the
+         crate writes `bytes::` in its code and the manifest holds the `bytes` line.
+
+         A file that writes `path_bytes::` uses no crate called `bytes`, so the line is one the program crate no longer
+         names and the reading names it as one to lose.
+         */
+        const answered = await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          manifest: programManifest({ lines: [dependencyLineOfACrate({ crate: 'bytes', },),], },),
+          plant: async function plant(root) {
+            await writeFixtureFile({
+              root,
+              path: PROGRAM_FILE_PATH,
+              text: fileNamingAModuleLikeACrate({
+                file: PROGRAM_FILE,
+                written: 'path_bytes::',
+              },),
+            },);
+            await writeFixtureFile({
+              root,
+              path: `package/${TAKING_LIBRARY}/core-rust/src/lib.rs`,
+              text: libraryFileNaming({ crate: 'bytes', },),
+            },);
+          },
+        },),);
+        expect(answered.thirteen.done,).toBe(false,);
+        expect(answered.thirteen.reason,).toContain(
+          `${PROGRAM_MANIFEST_PATH} still names bytes, which ${TAKING_LIBRARY} took: no file the program crate holds `
+            + 'names it',
+        );
+      },
+    },),
+
+    it({
+      name: 'round 13 reads done when a lifted library\'s file\'s code names path_bytes only and the manifest holds the '
+        + 'bytes line, and no line is named as one the library took',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-boundary-bytes-taker-', },);
+        /**
+         Both lines of a tree whose lifted library writes only a module called `path_bytes` and whose manifest holds the
+         `bytes` line, which no file of the program names.
+
+         This is the mirror of the case above on the search that decides which crates a library took: a library that writes
+         `path_bytes::` has taken no crate called `bytes`, so the line is no line of this reading.
+         */
+        const answered = await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          manifest: programManifest({ lines: [dependencyLineOfACrate({ crate: 'bytes', },),], },),
+          plant: async function plant(root) {
+            await writeFixtureFile({
+              root,
+              path: `package/${TAKING_LIBRARY}/core-rust/src/lib.rs`,
+              text: fileNamingAModuleLikeACrate({
+                file: LIBRARY_FILE,
+                written: 'path_bytes::',
+              },),
+            },);
+          },
+        },),);
+        expect(answered.thirteen.done,).toBe(true,);
+        expect(answered.thirteen.reason,).not.toContain('bytes',);
+      },
+    },),
+
+    it({
+      name: 'round 13 reads done when a program file\'s code names a module called path_monochromatic_<job> and nothing '
+        + 'else of the library\'s crate, and the manifest holds no line for it',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-boundary-owed-', },);
+        /**
+         Both lines of a tree whose program file writes only a module called `path_monochromatic_<job>`, which names no
+         library's crate, so the manifest owes no line for it.
+         */
+        const answered = await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          plant: async function plant(root) {
+            await writeFixtureFile({
+              root,
+              path: PROGRAM_FILE_PATH,
+              text: fileNamingAModuleLikeACrate({
+                file: PROGRAM_FILE,
+                written: `path_${cratePathOfLibrary({ library: NAMED_LIBRARY, },)}`,
+              },),
+            },);
+          },
+        },),);
+        expect(answered.thirteen.done,).toBe(true,);
+        expect(answered.thirteen.reason,).not.toContain(`holds no line for monochromatic-${NAMED_LIBRARY}`,);
+      },
+    },),
+
+    it({
+      name: 'round 13 does not read done when a program file\'s code names a module called path_monochromatic_<job> and '
+        + 'nothing else of the library\'s crate, and the line names the library as one no file of the program names',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-boundary-library-line-', },);
+        /**
+         Both lines of a tree whose manifest holds the library's own line while the program file writes only a module
+         called `path_monochromatic_<job>`.
+
+         This is the mirror of the case above on the search that reads a manifest line for a library a file of the program
+         names: that module is no use of the library's crate, so the line is one no file of the program names.
+         */
+        const answered = await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          manifest: programManifest({ lines: [dependencyLineOf({ library: NAMED_LIBRARY, },)], },),
+          plant: async function plant(root) {
+            await writeFixtureFile({
+              root,
+              path: PROGRAM_FILE_PATH,
+              text: fileNamingAModuleLikeACrate({
+                file: PROGRAM_FILE,
+                written: `path_${cratePathOfLibrary({ library: NAMED_LIBRARY, },)}`,
+              },),
+            },);
+          },
+        },),);
+        expect(answered.thirteen.done,).toBe(false,);
+        expect(answered.thirteen.reason,).toContain(
+          `${PROGRAM_MANIFEST_PATH} still names monochromatic-${NAMED_LIBRARY}, which no file of the program names`,
+        );
+      },
+    },),
+
+    //endregion A crate's name begins a word
 
     //region No line for a crate the libraries took
 
