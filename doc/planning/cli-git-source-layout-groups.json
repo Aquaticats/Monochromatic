@@ -200,8 +200,6 @@
     "action::Action": "(removed)",
     "action::PushForward": "push_stacking",
     "worktree_copy_forward::run_forwarded_git": "forwarded_command",
-    "merge_isolation_git_reads::editor_would_open": "merge_second_pass_git_runner",
-    "merge_isolation_git_reads::stdin_and_stdout_are_one_terminal": "merge_second_pass_git_runner",
     "conflict_sides::SavedCopy": "conflict_side_notice",
     "real_git::RealGitNotFound": "real_git_candidate",
     "real_git::ResolutionInputs": "real_git_candidate",
