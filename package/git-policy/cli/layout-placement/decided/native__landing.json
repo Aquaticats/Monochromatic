@@ -5,12 +5,6 @@
     "file": "earlier_service_process_start_arguments",
     "why": "It reads which earlier commit service one process command line names, and the two files that look for an earlier service read it, so it stands beside them."
   },
-  "native/landing/push_record_waiting_for_its_programs.rs": {
-    "crate": "cli",
-    "folder": "pushing_what_the_commit_service_saved",
-    "file": "push_record_waiting_for_its_programs",
-    "why": "It is one field of the push record of a moved branch, and that record is decided and pushed from this folder."
-  },
   "native/landing/service_index_holder_look.rs": {
     "crate": "cli",
     "folder": "holding_the_index_lock_for_the_commit_service",
