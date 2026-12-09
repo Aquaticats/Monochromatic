@@ -3,7 +3,7 @@
 //! and the line said when it is not.
 //! Why:
 //!   A journal belongs to one instance,
-//! and an instance is one worktree's Git directory (`service_instance::instance_of`),
+//! and an instance is one worktree's Git directory (`the_name_a_worktrees_service_instance_answers_to::instance_of`),
 //! so a note written for another instance's repository is one the next start removes
 //! (`service_claim_watch`'s `scan`).
 //! Every path that writes a note asks this one question,
@@ -16,7 +16,7 @@
 //! const isForeign = (instance, gitDir) => instance !== undefined && instanceOf(gitDir) !== instance;
 //! ```
 
-use crate::service::service_instance::instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::path::Path;
 
 /// Whether `git_dir` belongs to an instance other than `instance`.

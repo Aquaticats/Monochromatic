@@ -170,7 +170,9 @@ pub fn short_runtime_directory(fixture: &Fixture) -> PathBuf {
     let name: String = format!("rt-{number}");
     // The runtime directory is one socket path less its name and the socket's own suffix, and every instance of this
     //  package is `INSTANCE_LENGTH` hexadecimal digits, so the suffix is the same whatever the worktree is.
-    let instance: String = "0".repeat(git_policy_cli::service::service_instance::INSTANCE_LENGTH);
+    let instance: String = "0".repeat(
+        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::INSTANCE_LENGTH,
+    );
     let longest_folder: usize =
         git_policy_cli::service::service_instance::longest_runtime_directory(instance.as_str())
             .saturating_sub(1 + name.len());
