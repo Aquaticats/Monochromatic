@@ -21,6 +21,11 @@ use crate::invocation::hooks_off::StartOwner;
 ///   A monochromatic-git-policy-cli executable that is started as "Git" finds the marker and stops instead of starting one more wrapper.
 use crate::invocation::start_marker::StartMode;
 use crate::invocation::started_as_git::mark_real_git_start;
+/// How a Git child this program started ended,
+/// read by the file that waits for the child and turned into this program's exit code below.
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
+/// Reads a finished child's status into how it ended.
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::outcome_of;
 /// Starts that ride out a short shortage of processes.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart;
 /// How a started child ended, and the reading of a finished child's status,

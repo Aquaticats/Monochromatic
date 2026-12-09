@@ -28,12 +28,6 @@ use crate::foundation::scratch_location::scratch_file;
 use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// The invocation's environment values.
 use crate::invocation::child_environment::environment_value;
-/// How a child ended,
-/// as a status.
-use crate::invocation::forwarding::{
-    ChildOutcome,
-    outcome_of,
-};
 /// The masked head of the program's own words.
 use crate::lfs::lfs_output_mask::{
     MaskedHead,
@@ -58,6 +52,10 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// The library's own stop of a child its caller owns,
 /// which ends the whole tree the child started.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
+/// How a child ended,
+/// as a status.
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::outcome_of;
 /// Relays signals to the child,
 /// which starts it and hands it over still published.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::SignalGuard;

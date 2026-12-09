@@ -40,10 +40,7 @@ use crate::invocation::child_environment::{
 };
 /// How a child ended,
 /// as a status.
-use crate::invocation::forwarding::{
-    ChildOutcome,
-    exit_code,
-};
+use crate::invocation::forwarding::exit_code;
 use crate::lfs::lfs_command_line_configuration::child_configuration_variables;
 /// The hosts a text names.
 use crate::lfs::lfs_output_mask_url_parts::hosts_in;
@@ -92,6 +89,7 @@ use crate::lfs::lfs_upload_plan_itself::UploadPlan;
 /// The push that clears a stale reference lock before it runs,
 /// named with the server a stop of the upload must say.
 use crate::lock::push_lock_clearing::run_bounded_push_naming;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use crate::push::auto_push_single_flight::PushGit;
 /// The grace a stopped child gets,
 /// the push runner,

@@ -29,6 +29,11 @@ use crate::invocation::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
 };
+/// What:
+///  How a child ended,
+///  which decides whether the wrapper adds text.
+/// Why:
+///   Only a child that ended with exit code 0 answered the question.
 /// Native argument storage;
 ///  no lossy UTF-8 conversion occurs.
 use std::ffi::OsString;

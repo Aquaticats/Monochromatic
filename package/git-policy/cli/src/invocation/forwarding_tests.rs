@@ -13,7 +13,6 @@
 
 /// Import the forwarding functions under test and shared fixtures.
 use super::{
-    ChildOutcome,
     STOP_OUTCOME_FOR_THIS_THREAD,
     StopOutcome,
     exit_code,
@@ -23,6 +22,9 @@ use super::{
     run_real_git_until,
 };
 use crate::invocation::hooks_off::StartOwner;
+/// How a Git child ended,
+/// which the file under test reads from the module that waits for it.
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

@@ -30,10 +30,8 @@ use crate::foundation::scratch_location::scratch_file;
 ///  which this program states and the library spells none of.
 use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::invocation::forwarding::{
-    ChildOutcome,
     exit_code,
     git_command,
-    outcome_of,
     run_real_git,
 };
 /// Who a real-Git start runs for:

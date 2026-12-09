@@ -6,6 +6,8 @@
 //! the child and everything it started are ended,
 //! the child is reaped here,
 //! and the stop is answered as a record beside the child's end.
+//!  The end itself is read here,
+//! as the exit code Git returned or the signal that ended it.
 //! Why:
 //!  The wait that owns a child is the only place where its number cannot be reused:
 //! the kernel keeps an unreaped child's number,
