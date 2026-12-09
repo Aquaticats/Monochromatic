@@ -507,7 +507,7 @@ Design scenarios exercise the accepted concurrent-commit design:
   and a follow-up commit is made.
   The dead service's claims stay out of reach until their lease (`CLAIM_LEASE`,
   120 s,
-  `src/landing/service_work.rs`) runs out,
+  declared in the crate's Rust sources) runs out,
   because a service that is still running renews its claims
   and a claim's holder is never told by process ID.
   The restarted service looks at the repository again when the lease is over (`work_loop`,
@@ -519,7 +519,8 @@ Design scenarios exercise the accepted concurrent-commit design:
   and `killed-service-claims-recovered-within-lease` fails when they are not settled by then,
   however late the wait observes it.
   The generic 30 s settle wait of the observation is shorter than the lease and would report the claims as unfinished.
-  `service-kill-lease.unit.test.ts` reads the lease from the Rust source and fails when the fixture's value drifts.
+  `service-kill-lease.unit.test.ts` walks the crate's `src` tree for the one file that declares the lease and fails
+  when the fixture's value drifts.
   The scenario runs just over the lease,
   121 s on 2026-11-04 (seed 1).
   Execution evidence,
