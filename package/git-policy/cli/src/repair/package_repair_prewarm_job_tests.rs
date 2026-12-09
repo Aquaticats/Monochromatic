@@ -778,6 +778,41 @@ fn cargo_on_the_search_path() -> PathBuf {
         .expect("this control needs cargo on the search path");
 }
 
+/// What:
+///  The folder a fixture's own Cargo keeps its caches in:
+/// a folder of the fixture's own, made empty,
+/// which holds no registry's index.
+/// Why:
+///   A Cargo left with this process's own home reads the crates.io index it cached there,
+/// and a resolution then answers with whatever that registry held the day the index was fetched,
+/// which made these two controls red on 2026-12-08 with `version 1.0.229 is yanked`
+/// for a crate no line of the fixture names (`--offline` reaches that cached index too).
+/// `cargo(1)` says a registry's cached index and the crates downloaded from it stand under
+/// `$CARGO_HOME/registry/`,
+/// so a Cargo handed an empty home has no registry to ask,
+/// and one that still named a registry dependency would fail by that dependency's name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCargoHomeThatHoldsNoRegistry(root: string): string {
+///   const home = join(root, 'cargo-home');
+///   mkdirSync(home, { recursive: true });
+///   return home;
+/// }
+/// ```
+fn a_cargo_home_that_holds_no_registry(root: &Path) -> PathBuf {
+    let home: PathBuf = root.join("cargo-home");
+    std::fs::create_dir_all(home.as_path()).expect("the fixture's own Cargo home");
+    // What: `home` is the folder just made, which the fixture's Cargo is handed as `CARGO_HOME`.
+    // Why:  with no `registry/` folder under it, no registry index can answer a version a fixture asks for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return home;
+    // ```
+    return home;
+}
+
 /// The member the fixture's workspace builds,
 /// which the filling must clean out of the copy.
 const MEMBER: &str = "own";
@@ -884,10 +919,19 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
         .expect("the crate");
         let source_build: PathBuf = root.join("source-build");
         let cargo: PathBuf = cargo_on_the_search_path();
+        // What: the fixture's own `CARGO_HOME`, which holds no registry index.
+        // Why:  this build must pass with no registry able to answer, so no version it names may come from one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const cargoHome = aCargoHomeThatHoldsNoRegistry(root);
+        // ```
+        let cargo_home: PathBuf = a_cargo_home_that_holds_no_registry(root.as_path());
         let mut command: std::process::Command = std::process::Command::new(cargo);
         command
             .args(["build", "--offline", "--quiet"])
             .current_dir(workspace.as_path())
+            .env("CARGO_HOME", cargo_home.as_os_str())
             .env(BUILD_DIRECTORY_VARIABLE, source_build.as_os_str())
             .env(
                 TARGET_DIRECTORY_VARIABLE,
@@ -982,10 +1026,19 @@ fn built_workspace(root: &Path) -> PrewarmEntry {
     )
     .expect("the crate");
     let cargo: PathBuf = cargo_on_the_search_path();
+    // What: the fixture's own `CARGO_HOME`, which holds no registry index.
+    // Why:  the workspace this control builds must need no registry, as the one above must.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cargoHome = aCargoHomeThatHoldsNoRegistry(root);
+    // ```
+    let cargo_home: PathBuf = a_cargo_home_that_holds_no_registry(root);
     let mut command: std::process::Command = std::process::Command::new(cargo);
     command
         .args(["build", "--offline", "--quiet"])
         .current_dir(entry.root.as_path())
+        .env("CARGO_HOME", cargo_home.as_os_str())
         .env(
             BUILD_DIRECTORY_VARIABLE,
             entry
