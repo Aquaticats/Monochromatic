@@ -21,7 +21,7 @@ use super::{
     NOT_RECORDED,
     check_binding_record,
 };
-use crate::health::doctor_zfs_route::CheckOutcome;
+use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_slot_state::slot_state_readings::BindingReading;
 use crate::worktree_clone_slot_state::slot_state_test_records::{

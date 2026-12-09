@@ -769,7 +769,7 @@ async function fixtureTree({ files, }: {
 }
 
 await describe({
-  name: '',
+  name: 'the version-bump library names no program file',
   children: [
     //region The checkout this control stands in
 
