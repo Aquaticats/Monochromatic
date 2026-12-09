@@ -172,89 +172,19 @@ fn the_line_the_merge_kept_it_with(said: &str) -> Option<String> {
 }
 
 /// What:
-///  The line `ps` prints for the process the merge's kept line names,
-///  or nothing when the line names no process or the process had gone by then.
+///  The record `ps` prints for the process numbered `pid`,
+///  or nothing when the process had gone by then.
 /// Why:
-///   The merge's line names a process id and what the kernel calls the program,
-///  and a reader of a whole run compares that with the run's own children when the control fails;
-///  the record's parent and start are what such a comparison reads,
-///  and neither the merge's line nor this record says whose process it is.
+///   A kept worktree's reason names each process that keeps it,
+///  and `ps` adds the parent, the start and the whole command line that neither the merge's line nor the record says.
 ///  `ps` names a process that has ended by answering nonzero,
 ///  which is why an empty answer is not a failure here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const record = theProcessTheMergeNamed(said); // '<ppid> <lstart> <command line>' | undefined
+/// const record = theRecordOfAProcess('4242'); // '<ppid> <lstart> <command line>' | undefined
 /// ```
-fn the_process_the_merge_named(said: &str) -> Option<String> {
-    // What: the line the merge kept the worktree with, or nothing when it printed none.
-    // Why:  a merge that kept the worktree itself says so on a line of its own, and a merge that handed the removal
-    //       over printed a line about it that names no process at all.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const line = theLineTheMergeKeptItWith(said);
-    // if (line === undefined) return undefined;
-    // ```
-    let line: String = the_line_the_merge_kept_it_with(said)?;
-    // What: the record of the first process that line names.
-    // Why:  the line names the process, and the record adds its parent, its start and its whole command line.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return theProcessNamedIn(line);
-    // ```
-    return the_process_named_in(line.as_str());
-}
-
-/// What:
-///  The record `ps` prints for the first process a text names,
-///  or nothing when the text names no process or the process had gone by then.
-/// Why:
-///   A kept worktree's reason names the process that kept it,
-///  and the product says that reason in two places:
-///  on the merge's own line when the merge kept the worktree,
-///  and in the repository's record when the service kept it.
-///  So this reading takes the text the reason stands in and never the merge's line alone.
-///  `ps` names a process that has ended by answering nonzero,
-///  which is why an empty answer is not a failure here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const record = theProcessNamedIn(text); // '<ppid> <lstart> <command line>' | undefined
-/// ```
-fn the_process_named_in(text: &str) -> Option<String> {
-    // What: the text after its first `process `, which is where the reason names the process's number.
-    // Why:  the words name the number first and everything else about the process after it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const after = text.split('process ')[1];
-    // if (after === undefined) return undefined;
-    // ```
-    let after: &str = text.split("process ").nth(1)?;
-    // What: the number itself, which is the text up to the first space.
-    // Why:  a number is what `ps` is asked about, and a word that is no number names no process here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const pid = after.trim().split(/\s+/)[0];
-    // ```
-    let pid: &str = after.split_whitespace().next()?;
-    // What: every character of that word is a decimal digit, and the word is not empty.
-    // Why:  `ps --pid` reads a word that is no number as a question about another process table.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (pid === '' || !/^[0-9]+$/.test(pid)) return undefined;
-    // ```
-    if pid.is_empty()
-        || !pid
-            .chars()
-            .all(|character| return character.is_ascii_digit())
-    {
-        return None;
-    }
+fn the_record_of_a_process(pid: &str) -> Option<String> {
     // What: the command `ps` is asked to run, holding the fields this control compares.
     // Why:  the parent and the start are what tells one `sshd` from another, and the command line names the program.
     //
@@ -304,6 +234,97 @@ fn the_process_named_in(text: &str) -> Option<String> {
     return (!recorded.is_empty()).then_some(recorded);
 }
 
+/// What:
+///  Every process number a text names after the word `process`,
+///  in the order the text names them,
+///  and none when it names none.
+/// Why:
+///   A kept worktree's reason names each process that keeps it as `process <number> (<program>)`,
+///  and a control of the line reads the numbers back to compare them with the children it started.
+///  Only the word `process` introduces a number the reason means:
+///  the `ps --pid <number>` command beside each name is a number for a person to run, not a process the reason names,
+///  so a reading of every number in the text would take it for one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const numbers = theProcessNumbersNamedIn(line); // [304653, 304949]
+/// ```
+fn the_process_numbers_named_in(text: &str) -> Vec<u32> {
+    // What: the numbers found so far, in the order they were found.
+    // Why:  a text with no process names answers none, and the caller reads the order the reason wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const numbers: number[] = [];
+    // ```
+    let mut numbers: Vec<u32> = Vec::new();
+    // What: the words of the text, read one at a time so a word after `process` can be taken.
+    // Why:  a number is what follows the word `process`, and a number anywhere else is no process the reason names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = text.split(/\s+/);
+    // ```
+    let mut words = text.split_whitespace();
+    while let Some(word) = words.next() {
+        // What: only the word `process` introduces a process number this reading takes.
+        // Why:  `programs`, `ps --pid` and `processes` are other words, and none names a process the reason means.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (word !== 'process') continue;
+        // ```
+        if word != "process" {
+            continue;
+        }
+        // What: the word after `process`, which is the number when the reason names one.
+        // Why:  a text that ends on the word `process` names no number, and the loop ends there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const following = words.next();
+        // if (following === undefined) break;
+        // ```
+        let Some(following) = words.next() else {
+            break;
+        };
+        // What: whether every character of that word is a decimal digit.
+        // Why:  a word of digits is a process number, and any other word here names no process.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const digits = /^[0-9]+$/.test(following);
+        // ```
+        let digits: bool = !following.is_empty()
+            && following
+                .chars()
+                .all(|character| return character.is_ascii_digit());
+        // What: the number when the word is one, and nothing otherwise.
+        // Why:  `ps` is asked about a number, never about a word that only looks like one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const number = digits ? Number(following) : undefined;
+        // ```
+        let number: Option<u32> = if !digits {
+            None
+        } else {
+            following.parse::<u32>().ok()
+        };
+        // What: the number is kept when the word was one.
+        // Why:  a reason that names a program without a number, as this control's stand-in texts do not, adds nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (number !== undefined) numbers.push(number);
+        // ```
+        if let Some(found) = number {
+            numbers.push(found);
+        }
+    }
+    return numbers;
+}
+
 /// The parts of the product's own sentences about a process this account cannot see into,
 /// which is the one reason a landed sweep keeps a worktree that nothing of the repository decided.
 /// Why:
@@ -311,11 +332,16 @@ fn the_process_named_in(text: &str) -> Option<String> {
 ///  and one whose open files,
 ///  the kernel refuses this account,
 ///  and a removal keeps the worktree then because nothing proves the process is elsewhere.
+///  The words are singular for one such process and plural for several,
+///  so both forms stand here:
+///  a control of a whole run's table accepts either, whichever the line happened to meet.
 ///  The table of processes a whole run shares holds every other control's children,
 ///  so this control accepts exactly that decision and no other reason to keep a worktree.
 const KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE: &[&str] = &[
     "belongs to this account, and hides its working folder",
+    "belong to this account, and hide their working folders",
     "belongs to this account and its working folder is elsewhere, but the kernel refuses this account the files it holds open",
+    "belong to this account and their working folders are elsewhere, but the kernel refuses this account the files they hold open",
 ];
 
 /// What:
@@ -1892,13 +1918,19 @@ fn the_landing_merge_control(
             eprintln!(
                 "[handed-over-removal] the merge kept the worktree, and the reason this control accepted stands in {place}: {reason}"
             );
-            // The process the reason names, read while this control still has it: a later reader of a whole run compares
-            // this record with those words, and neither says whose the process is.
+            // Every process the reason names, read while this control still has them: a later reader of a whole run
+            // compares these records with those words, and neither says whose a process is.
             eprintln!(
-                "[handed-over-removal] that process: {}",
-                the_process_named_in(reason.as_str())
-                    .unwrap_or_else(|| return String::from("it had gone when this reading asked"))
+                "[handed-over-removal] the processes the reason names, each with its parent, its start and its command line:"
             );
+            for pid in the_process_numbers_named_in(reason.as_str()) {
+                eprintln!(
+                    "[handed-over-removal] process {pid}: {}",
+                    the_record_of_a_process(pid.to_string().as_str()).unwrap_or_else(|| {
+                        return String::from("it had gone when this reading asked");
+                    })
+                );
+            }
             true
         }
     };
@@ -2291,28 +2323,204 @@ fn the_child_hides_itself(
 }
 
 /// What:
+///  The merge's own kept line for this scene,
+///  after the readings both controls of a hidden process make.
+/// Why:
+///  Both controls run the same merge and accept the same state,
+///  and they differ only in whose numbers they then require of the line,
+///  so the readings before that point stand here once.
+///  The `ps` record of every process the line names is printed by the landing merge's own trace,
+///  while the children still stand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = theKeptLineWithEachNamedProcessTraced(scene); // the merge's own line
+/// ```
+fn the_kept_line_with_each_named_process_traced(scene: &HeldScene) -> String {
+    // What: the merge and its own standard error, with the readings `the_landing_merge_control` makes.
+    // Why:  the accept arm and the worktree's state are that call's subject, and both controls need them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = theLandingMergeControl(scene, HANDOVER_PATIENCE);
+    // ```
+    let said: String = the_landing_merge_control(scene, HANDOVER_PATIENCE);
+    // What: the merge left the worktree where it stood, and it did so for a process this account cannot see into.
+    // Why:  that is the one state these two controls accept, and any other reason to keep a worktree is a failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!said.includes(LEFT_IN_PLACE)) throw new Error('the merge left the worktree in place');
+    // if (!theMergeKeptItForAProcessItCouldNotSeeInto(said)) throw new Error('another reason kept it');
+    // ```
+    assert!(
+        said.contains(LEFT_IN_PLACE),
+        "the merge left the worktree in place: {said}"
+    );
+    assert!(
+        the_merge_kept_it_for_a_process_it_could_not_see_into(said.as_str()),
+        "the accept arm takes exactly the state these children make: {said}"
+    );
+    // What: the one line this program printed about the worktree it left, which is the reason a person reads.
+    // Why:  the controls read whose numbers stand on that line, and never on a line a stand-in wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return theLineTheMergeKeptItWith(said) ?? throw new Error('no kept line');
+    // ```
+    return the_line_the_merge_kept_it_with(said.as_str())
+        .expect("the merge printed the line it kept the worktree with");
+}
+
+/// What:
+///  Asserts that the merge's line names one child of this control by its number,
+///  and that the number stands for that child:
+///  `ps` records a parent and the body the child runs.
+/// Why:
+///  The line names every process that may be working in the worktree,
+///  so a number on it is the number of a real process of this machine,
+///  and a child of another control of the same run cannot stand for this one.
+///  The record's parent field is what a number read from a line cannot fake,
+///  and the body names this control's own child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theLineNamesTheChild(line, child); // throws unless the line names the child and `ps` records its body
+/// ```
+fn the_line_names_the_child(
+    line: &str,
+    child: &Child,
+) {
+    // What: the child's own number, as the line would name it.
+    // Why:  the reason names each process as `process <number> (<program>)`, so that is what is looked for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!line.includes(`process ${child.pid}`)) throw new Error('the line does not name this child');
+    // ```
+    assert!(
+        line.contains(format!("process {}", child.id()).as_str()),
+        "the merge's line names this child by its number, {}: {line}",
+        child.id()
+    );
+    // What: the `ps` record of that number, read while the child stands.
+    // Why:  the number is only a claim until the kernel's own table says which process carries it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = theRecordOfAProcess(String(child.pid)) ?? throw new Error('`ps` answered nothing');
+    // ```
+    let record: String = the_record_of_a_process(child.id().to_string().as_str())
+        .expect("the child is alive, so `ps` answers for it");
+    // What: the record's first field, which is the child's parent.
+    // Why:  a process is named by a number and the parent is a fact about it that no line can invent.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parent = record.split(/\s+/)[0];
+    // ```
+    let parent: &str = record.split_whitespace().next().unwrap_or("");
+    // What: the parent is a number, not an empty field.
+    // Why:  `ps` writes the parent first for a process it answered about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (parent === '' || !/^[0-9]+$/.test(parent)) throw new Error('the first field is no parent');
+    // ```
+    assert!(
+        !parent.is_empty()
+            && parent
+                .chars()
+                .all(|character| return character.is_ascii_digit()),
+        "the record's first field is the child's parent: {record}"
+    );
+    // What: the record names the body this control's child runs.
+    // Why:  the state is a child of this control, and another process of this account that hides its folder is not it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!record.includes('a_child_that_hides_its_working_folder_stays_alive')) throw new Error('not this child');
+    // ```
+    assert!(
+        record.contains("a_child_that_hides_its_working_folder_stays_alive"),
+        "the record is the child's own command line: {record}"
+    );
+}
+
+/// What:
+///  Ends one hidden child this control started,
+///  and asserts the child was reaped within the ceiling.
+/// Why:
+///  A child this control started is the control's to end on every path,
+///  and the crate's wait gives the reap a bound,
+///  so a host that is slow to reap fails the control by name instead of holding the suite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// endAHiddenChild(child); // kill, then wait within A_CHILD_END_CEILING
+/// ```
+fn end_a_hidden_child(child: Child) {
+    // What: the same child, owned here so it can be asked to end.
+    // Why:  the caller hands the child over, and nothing else of the caller reads it after this.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let one = child;
+    // ```
+    let mut child: Child = child;
+    // What: the kill, whose refusal (a child already gone) this control does not act on.
+    // Why:  the wait below is what the assertion reads, and a kill is only the request.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const killed = one.kill(); // ignored
+    // ```
+    let _killed: std::io::Result<()> = child.kill();
+    // What: the reap, under the crate's ceiling.
+    // Why:  a child that is not reaped keeps the run's table of processes changed for every later control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = waitWithin(one, A_CHILD_END_CEILING);
+    // ```
+    let ended: std::io::Result<std::process::ExitStatus> = wait_within(child, A_CHILD_END_CEILING);
+    // What: the reap answered, so the child had ended.
+    // Why:  a bound that passed without the child ending fails this control by name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (ended === undefined) throw new Error('the child did not end at the ceiling');
+    // ```
+    assert!(
+        ended.is_ok(),
+        "the child this control started must end when it is killed"
+    );
+}
+
+/// What:
 ///  A merge that kept the landed worktree for a process the kernel hides from this account
 ///  is the state the control accepts,
-///  and its own line names that process.
+///  and its own line names every hidden child of this control.
 /// Why:
 ///   This is the state the whole run of 2026-12-08 met,
 ///  made here on purpose:
 ///  two children of this test thread,
 ///  each started after the fixture's worktree was made,
 ///  each of which becomes non-dumpable and stands while the merge runs,
-///  so the sweep keeps the worktree for one of them and hands nothing over.
-///  The sweep reads the kernel's own listing of `/proc`,
-///  and it stops at the first process that may be working in the worktree,
-///  so the line names the child started first,
-///  and never the one started after it:
+///  so the sweep keeps the worktree for them and hands nothing over.
+///  The sweep reads the kernel's own listing of `/proc` and names every process that may be working in the worktree,
+///  so its line names both children whatever order the listing hands them in.
+///  The line may also name a process this control did not start:
 ///  a whole run of 2026-12-08 was red three times because a login session of this account started between the
-///  fixture and the control's own child,
-///  and was named instead of the child,
-///  and this control makes that order itself rather than waiting for the machine's `sshd` to make it.
+///  fixture and the control's own child, and the line named that session and not the child.
+///  So this control asserts nothing about which process comes first,
+///  and nothing about a process that is not one of its own:
+///  what it requires is that each of its children stands on the line by its number,
+///  and that `ps` records each of those numbers as that child's own process.
 ///  The control then takes its accept arm,
 ///  which is what a reader of a whole run could not see before:
 ///  the merge's line,
-///  the process it names with its parent and start,
+///  the trace of every process it names with its parent and start,
 ///  the worktree and its registration standing,
 ///  and the kept reference,
 ///  the branch and the commit after maintenance.
@@ -2320,9 +2528,8 @@ fn the_child_hides_itself(
 fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
     let scene: HeldScene =
         a_held_commit_a_merge_lands("binary-removal-held-kept-for-a-hidden-process");
-    // What: the child started first, which is the one the kernel's own listing of `/proc` hands the sweep first.
-    // Why:  the sweep stops at the first process that may be working in the worktree, so this is the order that makes
-    //       a process other than the control's own child the one the merge's line names, as the reds met it.
+    // What: the first of the two children that hide their working folder, and the file it records itself in.
+    // Why:  a child of this test thread is a process the sweep meets, and two of them are the state the reds met.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -2333,101 +2540,188 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
         .fixture
         .root
         .join("a-child-that-hides-itself-earlier.ready");
-    let mut earlier_child: Child = start_a_child_that_hides_itself(earlier_ready.as_path());
+    let earlier_child: Child = start_a_child_that_hides_itself(earlier_ready.as_path());
+    // What: that child is alive and its working folder is refused to this account.
+    // Why:  a child whose folder this account can read proves nothing about the state a whole run met.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!theChildHidesItself(earlierChild.pid, earlierReady)) throw new Error('the child does not hide its folder');
+    // ```
     assert!(
         the_child_hides_itself(i64::from(earlier_child.id()), earlier_ready.as_path()),
         "the child started first must be alive, and the kernel must hide its working folder from this account"
     );
+    // What: the second child of the same shape.
+    // Why:  two hidden children are what the line has to name, whichever of them the listing hands first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ready = path.join(scene.fixture.root, 'a-child-that-hides-itself.ready');
+    // const child = startAChildThatHidesItself(ready);
+    // ```
     let ready: PathBuf = scene.fixture.root.join("a-child-that-hides-itself.ready");
-    let mut child: Child = start_a_child_that_hides_itself(ready.as_path());
+    let child: Child = start_a_child_that_hides_itself(ready.as_path());
+    // What: the second child is alive and its folder is refused too.
+    // Why:  both children are the state, and a child that failed to hide itself would pass this control on nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!theChildHidesItself(child.pid, ready)) throw new Error('the child does not hide its folder');
+    // ```
     assert!(
         the_child_hides_itself(i64::from(child.id()), ready.as_path()),
         "the child must be alive, and the kernel must hide its working folder from this account"
     );
-    // What: that the child started first has the lower process number of the two.
-    // Why:  the kernel's listing of `/proc` is ascending and the sweep stops at the first process that may be working
-    //       there, so the numbers are what decide which of the two the merge's line names.
+    // What: the merge's own line about the worktree it left, with every process it names traced.
+    // Why:  this is the value the two assertions below read, and the line a person would read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!(earlierChild.pid < child.pid)) throw new Error('the process started first has the lower number');
+    // const line = theKeptLineWithEachNamedProcessTraced(scene);
+    // ```
+    let line: String = the_kept_line_with_each_named_process_traced(&scene);
+    // What: the line names each of the two children by its number, and each number is that child.
+    // Why:  the product names every process that may be working there, and a line that named one would be red here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // theLineNamesTheChild(line, earlierChild);
+    // theLineNamesTheChild(line, child);
+    // ```
+    the_line_names_the_child(line.as_str(), &earlier_child);
+    the_line_names_the_child(line.as_str(), &child);
+    // What: both children are ended, and the fixture goes.
+    // Why:  a child this control started is the control's to end on every path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // endAHiddenChild(child);
+    // endAHiddenChild(earlierChild);
+    // remove(scene.fixture);
+    // ```
+    end_a_hidden_child(child);
+    end_a_hidden_child(earlier_child);
+    remove(&scene.fixture);
+}
+
+/// What:
+///  A hidden process this control did not count among its own two,
+///  standing before them in the kernel's listing,
+///  is named on the merge's line beside them.
+/// Why:
+///  This is the state the reds of 2026-12-08 met:
+///  a login session of this account started inside the window between the worktree's making and the control's own
+///  children,
+///  so the listing handed the sweep that session first and the line named it alone.
+///  A control cannot make this machine's `sshd` start in that window,
+///  so the test starts a third hidden child of its own through the same helper,
+///  which is no child of the two the sibling control asserts about,
+///  and it stands before them because it is started before them.
+///  The line names every process that may be working in the worktree now,
+///  so it names the third one and both children,
+///  and the control passes with a process beside its own two that it did not start there.
+#[test]
+fn a_merge_that_kept_the_worktree_names_a_hidden_process_that_started_before_its_children() {
+    let scene: HeldScene = a_held_commit_a_merge_lands(
+        "binary-removal-held-kept-for-a-hidden-process-before-the-children",
+    );
+    // What: the third process, started before the two children and hidden the same way.
+    // Why:  it stands for the login session the reds met, and it is listed before them because it started before them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const beforeReady = path.join(scene.fixture.root, 'a-child-that-hides-itself-before-the-children.ready');
+    // const before = startAChildThatHidesItself(beforeReady);
+    // ```
+    let before_ready: PathBuf = scene
+        .fixture
+        .root
+        .join("a-child-that-hides-itself-before-the-children.ready");
+    let before: Child = start_a_child_that_hides_itself(before_ready.as_path());
+    assert!(
+        the_child_hides_itself(i64::from(before.id()), before_ready.as_path()),
+        "the process started before the children must be alive, and the kernel must hide its working folder from this account"
+    );
+    // What: the two children the sibling control names.
+    // Why:  the third one is the state, and these two are the numbers this control requires beside it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const earlierReady = path.join(scene.fixture.root, 'a-child-that-hides-itself-earlier.ready');
+    // const earlierChild = startAChildThatHidesItself(earlierReady);
+    // ```
+    let earlier_ready: PathBuf = scene
+        .fixture
+        .root
+        .join("a-child-that-hides-itself-earlier.ready");
+    let earlier_child: Child = start_a_child_that_hides_itself(earlier_ready.as_path());
+    assert!(
+        the_child_hides_itself(i64::from(earlier_child.id()), earlier_ready.as_path()),
+        "the child started first must be alive, and the kernel must hide its working folder from this account"
+    );
+    // What: the second child of the pair.
+    // Why:  both of them are named on the line beside the third process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ready = path.join(scene.fixture.root, 'a-child-that-hides-itself.ready');
+    // const child = startAChildThatHidesItself(ready);
+    // ```
+    let ready: PathBuf = scene.fixture.root.join("a-child-that-hides-itself.ready");
+    let child: Child = start_a_child_that_hides_itself(ready.as_path());
+    assert!(
+        the_child_hides_itself(i64::from(child.id()), ready.as_path()),
+        "the child must be alive, and the kernel must hide its working folder from this account"
+    );
+    // What: that the three numbers ascend as the processes were started.
+    // Why:  the kernel lists `/proc` by number, so the process started first is the one the sweep meets first,
+    //       which is the state the reds met without this control's help.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!(before.pid < earlierChild.pid && earlierChild.pid < child.pid)) throw new Error('the listing order is not the start order');
     // ```
     assert!(
-        earlier_child.id() < child.id(),
-        "the process started first has the lower number of the two: {} and {}",
+        before.id() < earlier_child.id() && earlier_child.id() < child.id(),
+        "the kernel lists the process started first first: {} and {} and {}",
+        before.id(),
         earlier_child.id(),
         child.id()
     );
-    let said: String = the_landing_merge_control(&scene, HANDOVER_PATIENCE);
-    assert!(
-        said.contains(LEFT_IN_PLACE),
-        "the merge left the worktree in place: {said}"
-    );
-    assert!(
-        the_merge_kept_it_for_a_process_it_could_not_see_into(said.as_str()),
-        "the accept arm takes exactly the state this child makes: {said}"
-    );
-    let line: String = the_line_the_merge_kept_it_with(said.as_str())
-        .expect("the merge printed the line it kept the worktree with");
-    // What: the merge's line names the child started first, which is the process the sweep met first.
-    // Why:  the product names one process and stops at the first one that may be working in the worktree, so with two
-    //       hidden children alive the line names the one with the lower number: that is the state the reds met, and it
-    //       is what the line owes a reader of a whole run, whether the machine's own login sessions are there or not.
+    // What: the merge's own line about the worktree it left, with every process it names traced.
+    // Why:  this is the value the three assertions below read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!line.includes(`process ${earlierChild.pid}`)) throw new Error("the merge's line names the child started first");
+    // const line = theKeptLineWithEachNamedProcessTraced(scene);
     // ```
-    assert!(
-        line.contains(format!("process {}", earlier_child.id()).as_str()),
-        "the merge's line names the child started first, which the kernel's listing hands the sweep first: {line}"
-    );
-    let record: String = the_process_the_merge_named(said.as_str())
-        .expect("the child is alive, so `ps` answers for it");
-    let parent: &str = record.split_whitespace().next().unwrap_or("");
-    assert!(
-        !parent.is_empty()
-            && parent
-                .chars()
-                .all(|character| return character.is_ascii_digit()),
-        "the record's first field is the child's parent: {record}"
-    );
-    assert!(
-        record.contains("a_child_that_hides_its_working_folder_stays_alive"),
-        "the record is the child's own command line: {record}"
-    );
-    assert!(
-        scene.linked.exists() && scene.common.join(LINKED_REGISTRATION).exists(),
-        "the worktree the merge kept stands with its registration: {said}"
-    );
-    assert_eq!(
-        git_said(
-            &scene.fixture,
-            &scene.repo,
-            &["rev-parse", scene.kept_name().as_str()]
-        )
-        .trim(),
-        scene.held,
-        "the kept reference names the held commit: {said}"
-    );
-    assert_eq!(
-        scene.object_type_after_maintenance(),
-        "commit",
-        "the commit is not lost with the worktree the merge kept"
-    );
-    let _killed = child.kill();
-    let _ended: std::io::Result<std::process::ExitStatus> = wait_within(child, A_CHILD_END_CEILING);
-    assert!(
-        _ended.is_ok(),
-        "the child this control started must end when it is killed"
-    );
-    let _earlier_killed = earlier_child.kill();
-    let _earlier_ended: std::io::Result<std::process::ExitStatus> =
-        wait_within(earlier_child, A_CHILD_END_CEILING);
-    assert!(
-        _earlier_ended.is_ok(),
-        "the child this control started first must end when it is killed"
-    );
+    let line: String = the_kept_line_with_each_named_process_traced(&scene);
+    // What: the line names the process started before the children, and both children.
+    // Why:  that is the state the reds met: a process beside the control's own that it did not start there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // theLineNamesTheChild(line, before);
+    // theLineNamesTheChild(line, earlierChild);
+    // theLineNamesTheChild(line, child);
+    // ```
+    the_line_names_the_child(line.as_str(), &before);
+    the_line_names_the_child(line.as_str(), &earlier_child);
+    the_line_names_the_child(line.as_str(), &child);
+    // What: every child this control started is ended, and the fixture goes.
+    // Why:  a child this control started is the control's to end on every path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // endAHiddenChild(child);
+    // endAHiddenChild(earlierChild);
+    // endAHiddenChild(before);
+    // remove(scene.fixture);
+    // ```
+    end_a_hidden_child(child);
+    end_a_hidden_child(earlier_child);
+    end_a_hidden_child(before);
     remove(&scene.fixture);
 }
 
