@@ -92,6 +92,18 @@ const REDIRECTION_CHARACTERS: ReadonlySet<string> = new Set([
 ],);
 
 /**
+ Sentinel returned when one word names no editor this guard refuses.
+
+ The repository models absence with a sentinel rather than a nullish union.
+
+ @example
+ ```typescript
+ editorNameOf('echo') === NO_EDITOR; // true
+ ```
+ */
+const NO_EDITOR: unique symbol = Symbol('word names no editor this guard refuses',);
+
+/**
  Sentinel returned when one run of raw shell words holds no word it would run as a program.
 
  @example
@@ -240,12 +252,16 @@ function programWordOfRun(words: readonly string[],): string | typeof NO_PROGRAM
       /**
        Word text before the operator, with the `&` of `&>file` read as part of the redirection.
        */
-      const beforeOperator = word
-        .slice(
-          0,
-          operatorAt,
-        )
-        .replace(/^&/u, '',);
+      const operatorPrefix = word.slice(
+        0,
+        operatorAt,
+      );
+      /**
+       Word text before the operator, once a leading `&` is read as part of the redirection.
+       */
+      const beforeOperator = operatorPrefix.startsWith('&',)
+        ? operatorPrefix.slice(1,)
+        : operatorPrefix;
       if ((beforeOperator !== '')
         && (!isFileDescriptorNumber(beforeOperator,)))
         return beforeOperator;
@@ -264,22 +280,22 @@ function programWordOfRun(words: readonly string[],): string | typeof NO_PROGRAM
 
  @param word - word a command would run as its program
 
- @returns the editor's name, or null when the word names no editor this guard refuses
+ @returns the editor's name, or {@link NO_EDITOR} when the word names no editor this guard refuses
 
  @example
  ```typescript
  editorNameOf('/usr/bin/vim'); // 'vim'
- editorNameOf('echo'); // null
+ editorNameOf('echo'); // NO_EDITOR
  ```
  */
-function editorNameOf(word: string,): string | null {
+function editorNameOf(word: string,): string | typeof NO_EDITOR {
   /**
    Last path segment of the word, which is the name the shell would look up.
    */
   const name = lastPathSegment(word,);
   return EDITOR_PROGRAM_NAMES.has(name,)
     ? name
-    : null;
+    : NO_EDITOR;
 }
 
 //endregion Program word reads
@@ -322,10 +338,10 @@ function collectEditorsOfWords({
   const program = programWordOfRun(wrapped.words,);
   if (program !== NO_PROGRAM_WORD) {
     /**
-     Editor the program word names, or null when it names no editor.
+     Editor the program word names, or {@link NO_EDITOR} when it names no editor.
      */
     const editor = editorNameOf(program,);
-    if (editor !== null)
+    if (editor !== NO_EDITOR)
       found.push(editor,);
   }
   pending.push(
@@ -496,4 +512,5 @@ export {
   editorNameOf,
   editorThatWaitsRefusal,
   editorsACommandStarts,
+  NO_EDITOR,
 };

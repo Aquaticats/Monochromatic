@@ -7,15 +7,20 @@
  the call must come back refused, with the refusal naming the editor and its remedy,
  and no editor process may stand afterwards.
 
- The bound below is what keeps this verification itself from waiting for ever:
- the state under test is a call that never ends, so an arm that reaches it must be aborted and fail.
+ The scripted call carries the `bash` tool's own timeout,
+ which exists here only so that a missing guard fails this verification instead of hanging it:
+ the state under test is a call that never ends, and a verification that waited for it would be that call.
+ With the refusal in place the command never starts, so the timeout never arms.
 
  @module
  */
 
-import { execFile, } from 'node:child_process';
+import {
+  readdir,
+  readFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
-import { promisify, } from 'node:util';
+import { setTimeout as wait, } from 'node:timers/promises';
 
 import {
   type AgentSession,
@@ -61,18 +66,19 @@ const REFUSED_CALL_FILE_NAME = 'a-file-the-refused-editor-call-names.txt';
 const DENIAL_PREFIX = 'Blocked:';
 
 /**
- Sentences the refusal must carry: what never ends, and where the editor's input and error stand.
+ Texts the refusal must carry: the state, where the editor's input and error stand, and its name.
  */
-const REFUSAL_SENTENCES: readonly string[] = [
+const REFUSAL_TEXTS: readonly string[] = [
   'never ends',
   'standard input',
   'standard error',
+  `\`${REFUSED_EDITOR_NAME}\``,
 ];
 
 /**
- Sentences naming what to use instead, each one the refusal promises the agent.
+ Texts naming what to use instead, each one the refusal promises the agent.
  */
-const REMEDY_SENTENCES: readonly string[] = [
+const REMEDY_TEXTS: readonly string[] = [
   '`edit`',
   '`write`',
   'sed --in-place',
@@ -80,37 +86,38 @@ const REMEDY_SENTENCES: readonly string[] = [
 ];
 
 /**
- Milliseconds the prompt may take before this verification aborts it and fails.
+ Seconds the scripted call hands the `bash` tool as its own timeout.
 
- The run this refuses once stood seven hours and thirty-six minutes,
- so this bound is not the state's own limit: it is small enough for a verification task
- and large enough for a real Pi session to start, call its tool, and answer.
+ The tool's timeout is armed only when a caller passes one, so this is what turns a missing
+ guard into a failed verification rather than a verification that never returns.
+ A refused call never starts its command, so with the guard in place nothing waits for it.
  */
-const PROMPT_BOUND_MILLISECONDS = 120_000;
+const TOOL_TIMEOUT_SECONDS = 5;
 
 /**
- Milliseconds given to Pi's own abort to end the call's process tree before the probe looks for editors.
+ Milliseconds given to any process the call could have started before the probe looks for editors.
  */
 const EDITOR_SETTLE_MILLISECONDS = 800;
 
 /**
- Command that lists every process command line on this host.
+ Folder this host's process filesystem is reached through, one entry per process.
  */
-const PROCESS_LISTING_COMMAND = 'ps';
+const PROCESS_FILESYSTEM_ROOT = '/proc';
 
 /**
- Arguments that ask `ps` for one command line per process, with no header.
+ File of a process folder that holds the words the process was started with.
  */
-const PROCESS_LISTING_ARGUMENTS: readonly string[] = [
-  '--no-headers',
-  '--format',
-  'args',
-];
+const COMMAND_LINE_FILE_NAME = 'cmdline';
 
 /**
- Program that waits the settle time without a shell.
+ Character range a process number is read from.
  */
-const ASYNC_WAIT_MODULE = 'node:timers/promises';
+const FIRST_DIGIT = '0';
+
+/**
+ Last character of the character range a process number is read from.
+ */
+const LAST_DIGIT = '9';
 
 //endregion Constants
 
@@ -139,11 +146,16 @@ type EditorSessionRequest = {
 };
 
 /**
+ One message Pi reports for the session, as the harness owns it.
+ */
+type SessionMessage = AgentSession['messages'][number];
+
+/**
  What this verification showed.
  */
 type EditorSessionOutcome = {
   /**
-   Sentence naming the refused call, the refusal's own words, and the editor processes found afterwards.
+   Sentence naming the refused call, the refusal's own words, and the editors found afterwards.
    */
   readonly summary: string;
 };
@@ -183,20 +195,20 @@ function mismatch(problem: string,): PiEditorRefusalVerificationError {
 //region Message reads
 
 /**
- Reads every text part of one tool result.
+ Reads every text part of one message part list.
 
- @param message - tool result message
+ @param content - content parts of a tool result
 
  @returns its text content, joined with newlines
 
  @example
  ```typescript
- toolResultText({ content: [{ type: 'text', text: 'Blocked: ...' }] });
+ textOfContent([{ type: 'text', text: 'Blocked: ...' }]);
  ```
  */
-function toolResultText(message: ForeignBorrowed<ToolResultMessage>,): string {
-  return message.content
-    .flatMap(function textParts(part: ForeignBorrowed<TextContent | ImageContent>,) {
+function textOfContent(content: readonly ForeignBorrowed<TextContent | ImageContent>[],): string {
+  return content
+    .flatMap(function textParts(part,) {
       return part.type === 'text' ? [part.text,] : [];
     },)
     .join('\n',);
@@ -207,43 +219,100 @@ function toolResultText(message: ForeignBorrowed<ToolResultMessage>,): string {
 //region Editor processes
 
 /**
- Lists every process whose command line names one file.
+ Lists every command line on this host that names one file.
 
  An editor the refused call started would carry that file in its own command line,
- and no other process of this host holds a name this run made up.
+ and no other process of this host holds a name this verification made up.
 
  @param fileName - file the refused command named
 
  @returns the command lines of the processes that name it
 
+ @throws {@link PiEditorRefusalVerificationError} when the process listing itself fails
+
  @example
  ```typescript
- await commandLinesNaming('a-file.txt');
+ commandLinesNaming('a-file.txt');
  ```
  */
 async function commandLinesNaming(fileName: string,): Promise<readonly string[]> {
-  /**
-   Promise-returning form of the process listing.
-   */
-  const run = promisify(execFile,);
   try {
     /**
-     Every command line this host lists.
+     Every entry of the process filesystem, one per process.
      */
-    const { stdout, } = await run(
-      PROCESS_LISTING_COMMAND,
-      [...PROCESS_LISTING_ARGUMENTS,],
-      { maxBuffer: 8 * 1_024 * 1_024, },
-    );
-    return stdout
-      .split('\n',)
-      .filter(function namesTheFile(line,): boolean {
-        return line.includes(fileName,);
+    const entries = await readdir(PROCESS_FILESYSTEM_ROOT,);
+    /**
+     Entries whose names are process numbers, which are the only ones holding a command line.
+     */
+    const processNumbers = entries.filter(function processNumber(entry,): boolean {
+      return holdsOnlyDigits(entry,);
+    },);
+    /**
+     Every command line the walk could read, each settled on its own,
+     because a process that ends while the walk runs has none left to read.
+     */
+    const settled = await Promise.allSettled(processNumbers.map(function readCommandLine(processNumber,) {
+      return commandLineOf(processNumber,);
+    },),);
+    return settled
+      .flatMap(function commandLineWords(result: ForeignBorrowed<PromiseSettledResult<string>>,) {
+        return result.status === 'fulfilled' ? [result.value,] : [];
+      },)
+      .filter(function namesTheFile(commandLine,): boolean {
+        return commandLine.includes(fileName,);
       },);
   }
   catch (error) {
     throw mismatch(`the process listing failed: ${caughtValueText(error,)}`,);
   }
+}
+
+/**
+ Checks whether one process folder's name is a process number.
+
+ @param entry - one name the process filesystem lists
+
+ @returns whether every character of the name is a decimal digit
+
+ @example
+ ```typescript
+ holdsOnlyDigits('1946428'); // true
+ holdsOnlyDigits('sys'); // false
+ ```
+ */
+function holdsOnlyDigits(entry: string,): boolean {
+  for (const character of entry) {
+    if ((character < FIRST_DIGIT)
+      || (character > LAST_DIGIT))
+      return false;
+  }
+  return entry.length > 0;
+}
+
+/**
+ Reads the words one process was started with.
+
+ A process that ends between the listing and this read has no command line left,
+ so the read rejects and the caller's settled set drops it.
+
+ @param processNumber - name of the process's folder in the process filesystem
+
+ @returns the process's command line
+
+ @example
+ ```typescript
+ await commandLineOf('1946428');
+ ```
+ */
+async function commandLineOf(processNumber: string,): Promise<string> {
+  return await readFile(
+    join(
+      PROCESS_FILESYSTEM_ROOT,
+      processNumber,
+      COMMAND_LINE_FILE_NAME,
+    ),
+    'utf8',
+  );
 }
 
 //endregion Editor processes
@@ -271,29 +340,15 @@ function disposeSession(session: AgentSession,): Disposable {
 }
 
 /**
- Answers after a delay, without a shell.
-
- @param milliseconds - delay to wait
-
- @returns nothing, once the delay has passed
-
- @example
- ```typescript
- await wait(800);
- ```
- */
-async function wait(milliseconds: number,): Promise<void> {
-  /**
-   Module owning the timer promise, read by name so the delay spawns no process.
-   */
-  const { setTimeout: waitFor, } = await import(ASYNC_WAIT_MODULE,);
-  await waitFor(milliseconds,);
-}
-
-/**
  Creates the real Pi session whose one scripted Bash call asks for an editor.
 
- @param request - package, disposable directories and workspace the session needs
+ @param packageDirectory - built package directory whose manifest names its extension
+
+ @param agentDirectory - disposable Pi global directory
+
+ @param sessionDirectory - disposable session-file directory
+
+ @param workspaceRoot - working directory the session's Bash call runs in
 
  @returns the open session
 
@@ -301,7 +356,7 @@ async function wait(milliseconds: number,): Promise<void> {
 
  @example
  ```typescript
- const { session } = await openEditorSession(request);
+ const session = await openEditorSession(request);
  ```
  */
 async function openEditorSession({
@@ -353,6 +408,7 @@ async function openEditorSession({
         toolName: BASH_TOOL_NAME,
         arguments: {
           command: `${REFUSED_EDITOR_NAME} ${REFUSED_CALL_FILE_NAME}`,
+          timeout: TOOL_TIMEOUT_SECONDS,
         },
       },
     ],
@@ -389,9 +445,14 @@ async function openEditorSession({
   if (extensionsResult.extensions
     .length
     !== 1) {
+    /**
+     Extensions Pi loaded, read before the session is let go.
+     */
+    const loadedCount = extensionsResult.extensions
+      .length;
     session.dispose();
     throw mismatch(
-      `expected one loaded guardrail extension, Pi loaded ${String(extensionsResult.extensions.length,)}`,
+      `expected one loaded guardrail extension, Pi loaded ${String(loadedCount,)}`,
     );
   }
   return session;
@@ -402,13 +463,56 @@ async function openEditorSession({
 //region Verification
 
 /**
+ Reads one message as the tool result it holds, or as nothing when it holds none.
+
+ @param message - one message of the session
+
+ @returns the message itself when it is a tool result, and no message otherwise
+
+ @example
+ ```typescript
+ session.messages.flatMap(toolResultOf);
+ ```
+ */
+function toolResultOf(message: ForeignBorrowed<SessionMessage>,): readonly ForeignBorrowed<ToolResultMessage>[] {
+  return message.role === 'toolResult' ? [message,] : [];
+}
+
+/**
+ Reads the one tool result of the scripted turn, failing the test when Pi produced another count.
+
+ @param results - every tool result message the session produced
+
+ @returns the one result
+
+ @throws {@link PiEditorRefusalVerificationError} when Pi produced no result or more than one
+
+ @example
+ ```typescript
+ const result = requireOneResult(session.messages.flatMap(toolResultsOf));
+ ```
+ */
+function requireOneResult(
+  results: readonly ForeignBorrowed<ToolResultMessage>[],
+): ForeignBorrowed<ToolResultMessage> {
+  /**
+   The only result, when the session produced exactly one.
+   */
+  const [only,] = results;
+  if ((only === undefined) || (results.length !== 1)) {
+    throw mismatch(`expected one tool result, Pi produced ${String(results.length,)}`,);
+  }
+  return only;
+}
+
+/**
  Runs the scripted editor call through a real Pi session and checks what the model saw.
 
  @param request - package, disposable directories and workspace the session needs
 
  @returns the verified outcome
 
- @throws {@link PiEditorRefusalVerificationError} when the call was allowed, its refusal lacks a sentence,
+ @throws {@link PiEditorRefusalVerificationError} when the call was allowed, its refusal lacks a text,
  or an editor process stands afterwards
 
  @example
@@ -426,77 +530,54 @@ async function verifyEditorRefusalAtPiBoundary(request: EditorSessionRequest,): 
    */
   using _owner = disposeSession(session,);
 
+  await session.prompt('Run the scripted command.',);
   /**
-   Whether the bound ended the prompt, which means the refused call never came back.
+   Session storage the run keeps its messages in.
    */
-  let promptTimedOut = false;
-  /**
-   The scripted turn, which ends by itself when the refusal is in place.
-   */
-  const prompt = session.prompt('Run the scripted command.',);
-  /**
-   The turn or the bound, whichever happens first.
-   */
-  await Promise.race([
-    prompt.then(
-      () => undefined,
-      () => undefined,
-    ),
-    wait(PROMPT_BOUND_MILLISECONDS,)
-      .then(async function abortAtBound(): Promise<void> {
-        promptTimedOut = true;
-        await session.abort();
-      },),
-  ],);
-  await prompt.catch(() => undefined);
-  if (promptTimedOut) {
-    throw mismatch(
-      `the scripted editor call did not come back within ${String(PROMPT_BOUND_MILLISECONDS,)} ms: `
-        + 'the refusal is missing and the call waits the way the state under test does',
-    );
-  }
-
+  const { messages, } = session;
   /**
    Every tool result the session produced, in the order Pi finished them.
    */
-  const results = session.messages.flatMap(function toolResults(message,) {
-    return message.role === 'toolResult' ? [message,] : [];
-  },);
+  const results = messages.flatMap(toolResultOf,);
   /**
    The one refused call's result.
    */
-  const [refusedResult,] = results;
-  if ((refusedResult === undefined) || (results.length !== 1)) {
-    throw mismatch(`expected one tool result, Pi produced ${String(results.length,)}`,);
-  }
+  const refusedResult = requireOneResult(results,);
   if (!refusedResult.isError) {
     throw mismatch(
-      `the editor call was not refused: ${JSON.stringify(toolResultText(refusedResult,),)}`,
+      `the editor call was not refused: ${JSON.stringify(textOfContent(refusedResult.content,),)}`,
     );
   }
   /**
    What the model read as the failure of the refused call.
    */
-  const refusalText = toolResultText(refusedResult,);
-  if (!refusalText.includes(DENIAL_PREFIX,))
-    throw mismatch(`the refusal carries no refusal reason: ${refusalText}`,);
-  if (!refusalText.includes(`\`${REFUSED_EDITOR_NAME}\``,)) {
+  const refusalText = textOfContent(refusedResult.content,);
+  /**
+   What the `bash` tool says when its own timeout ended a call instead of a refusal.
+   */
+  const toolTimeoutText = `Command timed out after ${String(TOOL_TIMEOUT_SECONDS,)} seconds`;
+  if (refusalText.includes(toolTimeoutText,)) {
     throw mismatch(
-      `the refusal does not name the editor \`${REFUSED_EDITOR_NAME}\`: ${refusalText}`,
+      `the editor call was allowed and the tool's own timeout had to end it: ${refusalText}`,
     );
   }
-  for (const sentence of REFUSAL_SENTENCES) {
-    if (!refusalText.includes(sentence,))
-      throw mismatch(`the refusal does not carry ${JSON.stringify(sentence,)}: ${refusalText}`,);
+  if (!refusalText.includes(DENIAL_PREFIX,))
+    throw mismatch(`the refusal carries no refusal reason: ${refusalText}`,);
+  for (const text of REFUSAL_TEXTS) {
+    if (!refusalText.includes(text,))
+      throw mismatch(`the refusal does not carry ${JSON.stringify(text,)}: ${refusalText}`,);
   }
-  for (const sentence of REMEDY_SENTENCES) {
-    if (!refusalText.includes(sentence,))
-      throw mismatch(`the refusal does not carry the remedy ${JSON.stringify(sentence,)}: ${refusalText}`,);
+  for (const text of REMEDY_TEXTS) {
+    if (!refusalText.includes(text,))
+      throw mismatch(`the refusal does not carry the remedy ${JSON.stringify(text,)}: ${refusalText}`,);
   }
-  if (!(session.getLastAssistantText() ?? '')
-    .includes(CLOSING_TEXT,)) {
+  /**
+   Last text of the run, which must be the scripted closing sentence.
+   */
+  const lastAssistantText = session.getLastAssistantText() ?? '';
+  if (!lastAssistantText.includes(CLOSING_TEXT,)) {
     throw mismatch(
-      `the run did not end on the scripted closing text: ${JSON.stringify(session.getLastAssistantText(),)}`,
+      `the run did not end on the scripted closing text: ${JSON.stringify(lastAssistantText,)}`,
     );
   }
 
@@ -512,8 +593,11 @@ async function verifyEditorRefusalAtPiBoundary(request: EditorSessionRequest,): 
   }
 
   return {
-    summary: `refused ${JSON.stringify(`${REFUSED_EDITOR_NAME} ${REFUSED_CALL_FILE_NAME}`,)} `
-      + `and found no editor process standing afterwards; the refusal reads ${JSON.stringify(refusalText,)}`,
+    summary: [
+      `refused ${JSON.stringify(`${REFUSED_EDITOR_NAME} ${REFUSED_CALL_FILE_NAME}`,)}`,
+      'and found no editor process standing afterwards;',
+      `the refusal reads ${JSON.stringify(refusalText,)}`,
+    ].join(' ',),
   };
 }
 
@@ -523,6 +607,7 @@ export {
   PiEditorRefusalVerificationError,
   REFUSED_CALL_FILE_NAME,
   REFUSED_EDITOR_NAME,
+  TOOL_TIMEOUT_SECONDS,
   verifyEditorRefusalAtPiBoundary,
 };
 export type {

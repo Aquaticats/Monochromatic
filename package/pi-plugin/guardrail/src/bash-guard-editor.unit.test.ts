@@ -71,9 +71,9 @@ const REFUSED_COMMANDS: readonly CommandFixture[] = [
   { label: 'a start behind sudo', command: 'sudo vim notes.txt', },
   { label: 'a start behind xargs', command: 'printf notes.txt | xargs vim', },
   { label: 'a start behind eval', command: 'eval "vim notes.txt"', },
-  { label: 'a start behind find -exec', command: 'find . -name notes.txt -exec vim {} \\;', },
+  { label: 'a start behind find -exec', command: String.raw`find . -name notes.txt -exec vim {} \;`, },
   { label: 'a start whose word is quoted', command: '"vim" notes.txt', },
-  { label: 'a start whose word is escaped', command: '\\vim notes.txt', },
+  { label: 'a start whose word is escaped', command: String.raw`\vim notes.txt`, },
   { label: 'a start whose word is split by quotes', command: 'v"im" notes.txt', },
   { label: 'a start in a command the parser rejects', command: 'vim notes.txt "unterminated', },
 ];
