@@ -4500,10 +4500,11 @@ function carriedFoldersOf({ paths, }: {
  The shapes a text writes one folder's own name in, besides the paths a move rewrites: a path segment, a module segment
  and an element of a run of quoted path segments.
 
- A path segment is read with the boundaries the move's own whole-path rewrite uses, and a slash before it is a longer path
- and no spelling of this one: a folder's files that land under a shelf keep the folder's own name as a segment there
+ A path segment is read with the boundaries the move's own whole-path rewrite uses, and any character of a longer segment
+ before it is no separator: a folder's files that land under a shelf keep the folder's own name as a segment there
  (`src/the_parts_of_a_root_scan/the_zfs_kernel_gate/gate_paths.rs`), `merge/word_merge_corpus/` stays when `merge/`'s files
- leave, and `src/lock/index_lock.rs` is the path the rewrites list carries. A module segment is counted only under the
+ leave, `src/lock/index_lock.rs` is the path the rewrites list carries, and a name a longer segment carries (`config` in
+ `~/.config/`) names no folder of this crate. A module segment is counted only under the
  crate's own name, so `std::process::Command` names another crate's module, and a segment that names a folder standing
  inside this one names that folder rather than this one, so `crate::invocation::typed_network_command_relay::Relay` is no
  spelling of `invocation` while this move carries no part of the child. A word is counted only where it stands as one
@@ -4547,7 +4548,7 @@ function spellingsOfAFolderIn({ text, name, sourceRoot, childFolders, }: {
   const patterns: readonly { readonly spelling: string; readonly pattern: RegExp; }[] = [
     {
       spelling: `${name}/`,
-      pattern: new RegExp(`(?<![A-Za-z0-9_/-])${spelled}/(?![A-Za-z0-9_*-])`, 'gu',),
+      pattern: new RegExp(`(?<![A-Za-z0-9_/.-])${spelled}/(?![A-Za-z0-9_*-])`, 'gu',),
     },
     {
       spelling: `crate::${name}::`,
@@ -4734,7 +4735,7 @@ export function spellingsThatDisagree({ path, before, after, carried, rewrites, 
        spelling of this one.
        */
       return new RegExp(
-        `(?<![A-Za-z0-9_/-])${escapeForRegExp({ text: spelling, },)}(?![A-Za-z0-9_*-])`,
+        `(?<![A-Za-z0-9_/.-])${escapeForRegExp({ text: spelling, },)}(?![A-Za-z0-9_*-])`,
         'u',
       ).test(after,);
     },);

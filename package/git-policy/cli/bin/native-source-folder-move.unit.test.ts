@@ -3015,6 +3015,46 @@ await describe({
     },),
 
     it({
+      name: 'reads no folder name that a longer segment carries, which a reader\'s own home folder spells',
+      fn: async () => {
+        /**
+         The file's text before the move and after it: the crate's own configuration module is rewritten, and a page's
+         sentence names a file of the person's home folder, whose own segment is `.config`.
+         */
+        const before: string = [
+          'export const ONE_LITERAL = \'src/config/the_settings_file.rs\';',
+          'export const A_HOME_FILE = \'~/.config/monochromatic-dev/repository-link.json\';',
+          '',
+        ].join('\n',);
+        const after: string = [
+          'export const ONE_LITERAL = \'src/your_settings_for_this_wrapper/the_settings_file.rs\';',
+          'export const A_HOME_FILE = \'~/.config/monochromatic-dev/repository-link.json\';',
+          '',
+        ].join('\n',);
+        expect(spellingsThatDisagree({
+          path: 'bin/a_page_of_the_settings.ts',
+          before,
+          after,
+          carried: [
+            {
+              from: 'config',
+              to: ['src/your_settings_for_this_wrapper/',],
+              under: ['src/config',],
+            },
+          ],
+          rewrites: [
+            {
+              from: 'src/config/the_settings_file.rs',
+              to: 'src/your_settings_for_this_wrapper/the_settings_file.rs',
+            },
+          ],
+          sourceRoot: '',
+          childFolders: new Set(),
+        },),).toEqual([],);
+      },
+    },),
+
+    it({
       name: 'leaves the mover\'s own file as it stands, whose examples are its own sentences',
       fn: async () => {
         const fixture = await makeFixture();
