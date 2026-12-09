@@ -38,6 +38,18 @@
 //! when they can be read
 //! ```
 
+// Whether one byte is the line feed that ends one listed ref.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
+// Whether one byte is the NUL that ends one field of a listed ref.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// The package's own reader of Git's ref files,
 /// which answers without a Git start.
 use crate::repo_read::repo_read_refs::{
@@ -61,20 +73,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// Whether one byte is the line feed that ends one listed ref.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-fn is_line_feed_byte(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
-/// Whether one byte is the NUL that ends one field of a listed ref.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// What:
 ///  One real ref at invocation.

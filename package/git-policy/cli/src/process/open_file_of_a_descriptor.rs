@@ -106,6 +106,23 @@ fn mount_id_of(
     };
 }
 
+/// How many bytes of a mount table this reads:
+/// the kernel's own,
+/// under `/proc/<pid>/mountinfo`.
+/// Why:
+///  The number of mounts is the system's state and not this command's:
+/// a container's namespace can hold tens of thousands of entries,
+/// and each one is read into this process's memory whole.
+///  Measured on this host on 2026-11-12:
+/// this process's own table was 5,250 bytes.
+///  A table past the bound is refused rather than read,
+///  and a caller that refuses a mount it cannot see treats the file as one that may be held.
+///  The number stands here rather than read from the program's own reader,
+///  because a library the placement data lifts may name no file of the program
+///  (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  section "Verdict for each library").
+const MOUNT_TABLE_LIMIT: u64 = 4 << 20;
+
 /// What:
 ///  The type of the mount with this number in the process's own mount table,
 ///  when the table names it.
@@ -115,7 +132,7 @@ fn mount_id_of(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// readPlainTextAt(`${process}/mountinfo`, 4 << 20).split('\n').find(line => Number(line) === mntId)?.split(' - ')[1].split(' ')[0]
+/// readTextAt(`${process}/mountinfo`, 4 << 20).split('\n').find(line => Number(line) === mntId)?.split(' - ')[1].split(' ')[0]
 /// ```
 #[cfg(target_os = "linux")]
 fn file_system_of_mount(
@@ -123,11 +140,10 @@ fn file_system_of_mount(
     mount: u64,
 ) -> std::io::Result<Option<String>> {
     // The table's length is the system's state, not this command's: a process of a container host can hold tens of
-    //  thousands of mounts, and one past the bound is refused rather than read whole
-    //  (`crate::foundation::plain_file::MOUNT_TABLE_LIMIT`).
-    let table: String = crate::foundation::plain_file::read_plain_text_at(
+    //  thousands of mounts, and one past the bound is refused rather than read whole (`MOUNT_TABLE_LIMIT`).
+    let table: String = crate::process::process_tree_thread_child_lists::read_proc_text_at(
         process.join("mountinfo").as_path(),
-        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
+        MOUNT_TABLE_LIMIT,
     )?;
     for line in table.lines() {
         let fields: Vec<&str> = line.split(' ').collect();

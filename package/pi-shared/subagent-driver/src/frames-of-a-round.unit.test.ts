@@ -24,6 +24,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  EVERY_SCRIPT_AND_SEARCH_IS_BOUNDED,
   NO_SYNTHETIC_HOST_LOAD,
   PLAIN_GIT_SENTENCE,
   ROUND_FRAME_NAMES,
@@ -36,6 +37,23 @@ import {
   wordCountOf,
   worktreeOfARound,
 } from '../dist/final/node/index.mjs';
+
+/**
+ The first words of the paragraph every frame carries about the cgroup one build, lint, test or container gets.
+ */
+const SCOPED_COMMAND_PARAGRAPH_START = 'Run each build, lint, test and container';
+
+/**
+ The paragraph every frame carries about that cgroup, word for word: the one sentence of a brief that bounds a command the
+ round's own agent starts.
+
+ A scope is a control group beside the run's unit, so the unit's own swap cap does not reach it and a script that ran away inside
+ one would page this machine out with nothing bounding it. This paragraph is what caps that swap, which is why the test below
+ holds every frame to it word for word rather than to any part of it.
+ */
+const SCOPED_COMMAND_PARAGRAPH = 'Run each build, lint, test and container in its own `systemd-run --user --scope '
+  + '--slice=agent-work.slice` with `MemoryMax`, `MemorySwapMax` set to the same value as `MemoryMax`, `CPUQuota`, `TasksMax`, '
+  + '`IOWeight=1` and `RuntimeMaxSec`.';
 
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
@@ -211,11 +229,32 @@ await describe({
       ],
     },),
     describe({
+      name: 'the paragraph every frame carries about a command\'s own cgroup',
+      children: ROUND_FRAME_NAMES.map(function namesItIn(frame,) {
+        return it({
+          name: `names MemorySwapMax at the MemoryMax value, from ${frame}`,
+          fn: async () => {
+            /**
+             Every line of the frame that opens the paragraph.
+             */
+            const opening = frameTextOf({ frame, },)
+              .split('\n',)
+              .filter(function isTheParagraph(line,) {
+                return line.startsWith(SCOPED_COMMAND_PARAGRAPH_START,);
+              },);
+            // One line, so a frame cannot carry a second paragraph a round would have to tell from this one.
+            expect(opening,).toHaveLength(1,);
+            expect(opening[0],).toBe(SCOPED_COMMAND_PARAGRAPH,);
+          },
+        },);
+      },),
+    },),
+    describe({
       name: 'a prompt written from each frame',
       children: [
         ...ROUND_FRAME_NAMES.map(function writesOne(frame,) {
           return it({
-            name: `carries the ban on synthetic host load, the plain-git sentence and the scratch-folder lines, from ${frame}`,
+            name: `carries the ban on synthetic host load, the bounded-scripts sentence, the plain-git sentence and the scratch-folder lines, from ${frame}`,
             fn: async () => {
               /**
                The prompt the frame writes.
@@ -238,6 +277,7 @@ await describe({
                 name: 'routing-eleven-open-issues',
               },);
               expect(prompt,).toContain(NO_SYNTHETIC_HOST_LOAD,);
+              expect(prompt,).toContain(EVERY_SCRIPT_AND_SEARCH_IS_BOUNDED,);
               expect(prompt,).toContain(PLAIN_GIT_SENTENCE,);
               expect(prompt,).toContain(`the run's scratch folder is \`${scratch}/\``,);
               expect(prompt,).toContain('is deleted a day after its last change',);
@@ -315,12 +355,13 @@ await describe({
              */
             const whole = [
               NO_SYNTHETIC_HOST_LOAD,
+              EVERY_SCRIPT_AND_SEARCH_IS_BOUNDED,
               PLAIN_GIT_SENTENCE,
               `the run's scratch folder is \`${scratch}/\``,
               'is deleted a day after its last change',
             ].join('\n',);
             expect(sentencesMissingFrom({ prompt: whole, scratchFolder: scratch, },),).toEqual([],);
-            expect(sentencesMissingFrom({ prompt: '', scratchFolder: scratch, },),).toHaveLength(4,);
+            expect(sentencesMissingFrom({ prompt: '', scratchFolder: scratch, },),).toHaveLength(5,);
             expect(sentencesMissingFrom({ prompt: whole.replace(PLAIN_GIT_SENTENCE, '',), scratchFolder: scratch, },),).toEqual([
               'the rule that Git is run as the plain word',
             ],);

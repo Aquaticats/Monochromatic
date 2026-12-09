@@ -51,4 +51,4 @@ public static class CliGitRestartManager {
   }
 }
 '@
-[Console]::Out.Write([CliGitRestartManager]::Query($env:CLI_GIT_RM_TARGET))
+[Console]::Out.Write([CliGitRestartManager]::Query($env:__THE_TARGET_VARIABLE__))

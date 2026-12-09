@@ -14,38 +14,74 @@
 
 /// The one path of the host's Git that the binary tests share.
 use crate::testing::test_support::REAL_GIT;
+/// The bound and the bounded query every fixture Git run here goes through:
+/// the query ends a Git that never answers,
+/// and answers what a descendant of it still holds.
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
 /// `OsStr` is borrowed operating-system text (siblings:
 /// `OsString`,
 /// which owns its bytes,
 /// and `&str`/`String`,
 /// which must be UTF-8).
-use std::ffi::OsStr;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 /// `Path` is a borrowed filesystem path of raw OS bytes.
 use std::path::Path;
-/// The command builder and the finished child every fixture Git run is.
-use std::process::{
-    Command,
-    Output,
-};
+/// The finished child every fixture Git run is.
+use std::process::Output;
 
 /// Run real Git in a fixture with no system or global configuration and a fixed identity.
+/// The wait is the bounded one of `real_git_within`,
+/// so a Git that never answers costs this control its bound instead of the whole run.
 pub(crate) fn git_output<S: AsRef<OsStr>>(
     directory: &Path,
     arguments: &[S],
 ) -> Output {
-    return Command::new(REAL_GIT)
-        .current_dir(directory)
-        .env_clear()
-        .env("PATH", "/usr/bin:/bin")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .env("GIT_AUTHOR_NAME", "Fixture")
-        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
-        .env("GIT_COMMITTER_NAME", "Fixture")
-        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
-        .args(arguments)
-        .output()
-        .expect("native Git fixture command");
+    // The environment every fixture Git run gets, as the pairs the bounded query takes.
+    let environment: Vec<(OsString, OsString)> = [
+        ("PATH", "/usr/bin:/bin"),
+        ("GIT_CONFIG_NOSYSTEM", "1"),
+        ("GIT_CONFIG_GLOBAL", "/nonexistent-global-config"),
+        ("GIT_AUTHOR_NAME", "Fixture"),
+        ("GIT_AUTHOR_EMAIL", "fixture@example.invalid"),
+        ("GIT_COMMITTER_NAME", "Fixture"),
+        ("GIT_COMMITTER_EMAIL", "fixture@example.invalid"),
+    ]
+    .map(|(name, value)| return (OsString::from(name), OsString::from(value)))
+    .to_vec();
+    // The arguments as the words a command line is given.
+    let words: Vec<OsString> = arguments
+        .iter()
+        .map(|argument| {
+            let word: &OsStr = argument.as_ref();
+            return OsString::from(word);
+        })
+        .collect();
+    let answer: QueryAnswer = real_git_within(
+        Path::new(REAL_GIT),
+        Some(directory),
+        environment.as_slice(),
+        words.as_slice(),
+        None,
+        FIXTURE_GIT_BOUND,
+    );
+    assert_eq!(
+        answer.ending,
+        QueryEnding::Itself,
+        "the Git query {words:?} did not answer within {FIXTURE_GIT_BOUND:?}: the bound ended it"
+    );
+    // The unbounded wait read the pipes to their end, so a pipe a descendant still holds truncates the answer this
+    // control reads: that is a failure here and not a shorter answer.
+    assert!(
+        !answer.held_open,
+        "the Git query {words:?} ended, and a descendant of it still holds its output"
+    );
+    return answer.output;
 }
 
 /// Run real Git in a fixture and require success.

@@ -27,7 +27,7 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
     PRIVATE_DIRECTORY_MODE,
     protect_path,
 };
-use crate::foundation::scratch_location::REPOSITORY_SCRATCH_NAME;
+use crate::foundation::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
 use crate::service::service_fault::hooks::{
     HoldOnAnyThread,
     hold_on_any_thread,
@@ -67,7 +67,7 @@ fn scratch_with(
     fresh: &str,
 ) -> (PathBuf, PathBuf) {
     let root: PathBuf = fixture("repository-scratch-sweep");
-    let directory: PathBuf = root.join(REPOSITORY_SCRATCH_NAME);
+    let directory: PathBuf = root.join(REPOSITORY_SCRATCH.current);
     std::fs::create_dir_all(&directory).expect("the repository scratch directory");
     protect_path(directory.as_path(), PRIVATE_DIRECTORY_MODE).expect("private");
     let stale_path: PathBuf = directory.join(stale);
@@ -90,7 +90,7 @@ fn another_scratch_with(
     stale: &str,
 ) -> (PathBuf, PathBuf) {
     let root: PathBuf = fixture(name);
-    let directory: PathBuf = root.join(REPOSITORY_SCRATCH_NAME);
+    let directory: PathBuf = root.join(REPOSITORY_SCRATCH.current);
     std::fs::create_dir_all(directory.as_path()).expect("the repository scratch directory");
     protect_path(directory.as_path(), PRIVATE_DIRECTORY_MODE).expect("private");
     let stale_path: PathBuf = directory.join(stale);
@@ -135,7 +135,7 @@ fn a_repository_without_a_scratch_directory_ends_quietly() {
     let root: PathBuf = fixture("repository-scratch-sweep-absent");
     start(root.as_path());
     assert!(
-        !root.join(REPOSITORY_SCRATCH_NAME).exists(),
+        !root.join(REPOSITORY_SCRATCH.current).exists(),
         "a collection makes nothing"
     );
     remove(root.as_path());

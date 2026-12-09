@@ -10,6 +10,7 @@
 //! each control starts a service of its own at a throwaway socket and runs the built wrapper against it.
 
 use super::commit::{
+    COMMIT_BOUND_SECONDS,
     git_text,
     remove_settled,
     wrapped_commit,
@@ -19,6 +20,7 @@ use super::service_commit::{
     runtime_for,
     start,
 };
+use super::service_landing_lock::output_within_patience;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_running_a_command_and_reading_the_answer::{
@@ -26,6 +28,8 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -117,14 +121,14 @@ fn a_service_commit_warns_that_configured_hooks_never_run() {
     );
     let name: String = format!("client-hooks-{}", std::process::id());
     let _service: Running = start(&fixture, name.as_str());
-    let output: Output = served(
+    let mut command: Command = served(
         &fixture,
         &repo,
         name.as_str(),
         &["commit", "--quiet", "-m", "second", "--", "a.txt"],
-    )
-    .output()
-    .expect("the wrapped commit runs");
+    );
+    let output: Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(output.status.success(), "{stderr}");
     assert_eq!(
@@ -193,14 +197,14 @@ fn the_summary_line_of_a_service_commit_has_the_name_length_git_gives() {
         }
         let name: String = format!("client-abbrev-{label}-{}", std::process::id());
         let _service: Running = start(&fixture, name.as_str());
-        let output: Output = served(
+        let mut command: Command = served(
             &fixture,
             &repo,
             name.as_str(),
             &["commit", "-m", "second", "--", "a.txt"],
-        )
-        .output()
-        .expect("the wrapped commit runs");
+        );
+        let output: Output = output_of_within_bound(&mut command, commit_ceiling())
+            .expect("the wrapped commit runs");
         assert!(
             output.status.success(),
             "{}",
@@ -236,7 +240,7 @@ fn a_commit_git_builds_prints_one_summary_line_and_quiet_prints_none() {
     git(&fixture, repo.as_path(), &["config", "core.abbrev", "11"]);
     let name: String = format!("client-built-{}", std::process::id());
     let _service: Running = start(&fixture, name.as_str());
-    let built: Output = served(
+    let mut command: Command = served(
         &fixture,
         &repo,
         name.as_str(),
@@ -248,9 +252,9 @@ fn a_commit_git_builds_prints_one_summary_line_and_quiet_prints_none() {
             "--",
             "a.txt",
         ],
-    )
-    .output()
-    .expect("the wrapped commit runs");
+    );
+    let built: Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
     assert!(
         built.status.success(),
         "{}",
@@ -277,8 +281,9 @@ fn a_commit_git_builds_prints_one_summary_line_and_quiet_prints_none() {
         let mut arguments: Vec<&str> = vec!["commit"];
         arguments.extend_from_slice(options);
         arguments.extend_from_slice(&["--cleanup=scissors", "-m", "silent", "--", "a.txt"]);
-        let quiet: Output = served(&fixture, &repo, name.as_str(), arguments.as_slice())
-            .output()
+        let mut quiet_command: Command =
+            served(&fixture, &repo, name.as_str(), arguments.as_slice());
+        let quiet: Output = output_of_within_bound(&mut quiet_command, commit_ceiling())
             .expect("the wrapped commit runs");
         assert!(
             quiet.status.success(),
@@ -311,14 +316,14 @@ fn a_root_commit_and_a_detached_head_are_worded_as_git_words_them() {
     );
     let name: String = format!("client-states-{}", std::process::id());
     let _service: Running = start(&fixture, name.as_str());
-    let first: Output = served(
+    let mut root_command: Command = served(
         &fixture,
         &unborn,
         name.as_str(),
         &["commit", "-m", "the root", "--", "a.txt"],
-    )
-    .output()
-    .expect("the wrapped commit runs");
+    );
+    let first: Output = output_of_within_bound(&mut root_command, commit_ceiling())
+        .expect("the wrapped commit runs");
     assert!(
         first.status.success(),
         "{}",
@@ -343,14 +348,14 @@ fn a_root_commit_and_a_detached_head_are_worded_as_git_words_them() {
         &["checkout", "--quiet", "--detach"],
     );
     std::fs::write(unborn.join("a.txt"), b"first\nsecond\n").expect("edit");
-    let detached: Output = served(
+    let mut detached_command: Command = served(
         &fixture,
         &unborn,
         name.as_str(),
         &["commit", "-m", "adrift", "--", "a.txt"],
-    )
-    .output()
-    .expect("the wrapped commit runs");
+    );
+    let detached: Output = output_of_within_bound(&mut detached_command, commit_ceiling())
+        .expect("the wrapped commit runs");
     assert!(
         detached.status.success(),
         "{}",
@@ -374,15 +379,30 @@ fn a_root_commit_and_a_detached_head_are_worded_as_git_words_them() {
 /// A service process that is stopped,
 /// with its runtime directory removed,
 /// when the control ends.
+/// `Option<Child>` is a child this value gives away to the wait that reaps it (sibling:
+/// `Child`,
+/// which a `Drop` cannot hand out of itself).
 pub(super) struct Held {
-    pub(super) child: Child,
+    /// The service's process,
+    /// until the hold's own end takes it to reap it.
+    pub(super) child: Option<Child>,
     runtime: PathBuf,
 }
 
 impl Drop for Held {
     fn drop(&mut self) {
-        let _killed = self.child.kill();
-        let _waited = self.child.wait();
+        // What: `take` moves the child out of the hold, since the reap below needs the child itself.
+        // Why:  `wait_within` ends the child at its bound and reaps it, and a `Drop` cannot move a plain field out.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = this.child; if (held === undefined) return; held.kill(); waitWithin(held, PATIENCE);
+        // ```
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        let _waited = wait_within(child, PATIENCE);
         let _removed = std::fs::remove_dir_all(&self.runtime);
     }
 }
@@ -454,7 +474,7 @@ fn service_with_git_and_variables_and_stderr(
     }
     let child: Child = spawn_owned(&mut command).expect("the service starts");
     let held: Held = Held {
-        child,
+        child: Some(child),
         runtime,
     };
     let began: Instant = Instant::now();
@@ -499,6 +519,20 @@ pub(super) fn service_with_git(
 /// How long a control waits for a state it started,
 /// far beyond what a healthy run needs.
 const PATIENCE: Duration = Duration::from_secs(60);
+
+/// The ceiling one wrapped commit of these controls is waited under,
+/// as `output_of_within_bound` takes it.
+/// Why `COMMIT_BOUND_SECONDS`:
+///  `wrapped_commit` writes that bound into every wrapped commit of this target as its own `/usr/bin/timeout` line,
+///  so this wait ends at the bound the command's own line states,
+///  and a commit the line allows is never ended by this control first.
+pub(super) fn commit_ceiling() -> Duration {
+    return Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the commit bound is a number of seconds"),
+    );
+}
 
 /// A Git for the service that stops the landing at its branch move,
 /// with the index held,
@@ -596,8 +630,9 @@ fn an_index_writer_waits_for_the_service_to_finish_landing_and_says_so() {
     let early: Option<std::process::ExitStatus> =
         adding_child.try_wait().expect("the add can be watched");
     std::fs::write(&release, b"").expect("release");
-    let added_status: std::process::ExitStatus = adding_child.wait().expect("the add ends");
-    let landed: Output = landing_child.wait_with_output().expect("the commit ends");
+    let added_status: std::process::ExitStatus =
+        wait_within(adding_child, PATIENCE).expect("the add ends within the control's patience");
+    let landed: Output = output_within_patience(landing_child);
     let stderr: String = reader.join().expect("the add's standard error is read");
     assert_eq!(
         early, None,
@@ -652,7 +687,8 @@ fn a_stale_mark_of_the_service_is_not_waited_for() {
         .expect("the age is set");
     let mut adding: Command = wrapped_commit(&fixture, &repo, &["add", "b.txt"]);
     adding.env("CLI_GIT_WAIT_NOTICE_SECONDS", "1");
-    let added: Output = adding.output().expect("the add runs");
+    let added: Output =
+        output_of_within_bound(&mut adding, commit_ceiling()).expect("the add runs");
     let stderr: String = String::from_utf8_lossy(&added.stderr).into_owned();
     assert!(!added.status.success(), "{stderr}");
     assert!(
@@ -674,7 +710,8 @@ fn a_foreign_index_lock_is_not_called_the_commit_service() {
     std::fs::write(repo.join(".git/index.lock"), b"").expect("a foreign lock");
     let mut adding: Command = wrapped_commit(&fixture, &repo, &["add", "b.txt"]);
     adding.env("CLI_GIT_WAIT_NOTICE_SECONDS", "1");
-    let added: Output = adding.output().expect("the add runs");
+    let added: Output =
+        output_of_within_bound(&mut adding, commit_ceiling()).expect("the add runs");
     let stderr: String = String::from_utf8_lossy(&added.stderr).into_owned();
     assert!(!added.status.success(), "{stderr}");
     assert!(!stderr.contains("commit service"), "{stderr}");

@@ -53,6 +53,7 @@ use crate::supervisor_registry::{
     Occupied,
     waiting_for,
 };
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::{
     OsStr,
     OsString,
@@ -62,6 +63,7 @@ use std::os::unix::process::ExitStatusExt as _;
 use std::process::{
     Child,
     Command,
+    Output,
 };
 
 /// How long a command this wait has ended may take to be reaped.
@@ -192,7 +194,7 @@ pub fn wait_under_bound(
                 //  the line's own `timeout` can be what ended it (`ending_of_an_exit_read_first`).
                 // The claim comes before the reap for the same reason as the other arm's.
                 let claimed: Option<String> = take_kill(id);
-                let status: std::process::ExitStatus = reaped(&mut child);
+                let status: std::process::ExitStatus = reaped(child);
                 (
                     ending_of_an_exit_read_first(line, started, status),
                     claimed,
@@ -207,7 +209,7 @@ pub fn wait_under_bound(
                     //  the two timers keep one value and this wait's deadline is the earlier one,
                     //  so a `SIGKILL` that arrives here is the bound's, never a command's own death long before it.
                     let claimed: Option<String> = take_kill(id);
-                    let status: std::process::ExitStatus = reaped(&mut child);
+                    let status: std::process::ExitStatus = reaped(child);
                     let by_the_bound: Ending = if status.signal() == Some(libc::SIGKILL) {
                         Ending::AtTheBound
                     } else {
@@ -227,7 +229,7 @@ pub fn wait_under_bound(
                     ended.unwrap_or_else(|error| {
                         panic!("the ending of the command {id} cannot be read: {error}")
                     });
-                    (Ending::AtTheBound, claimed, reaped(&mut child))
+                    (Ending::AtTheBound, claimed, reaped(child))
                 }
             }
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
@@ -397,7 +399,11 @@ fn wait_for_the_exit(pid: libc::pid_t) -> std::io::Result<()> {
 
 /// Whether the child has exited,
 /// without reaping it.
-fn exited_without_reaping(pid: libc::pid_t) -> bool {
+/// Whether the child this wait holds has ended without reaping it.
+/// Why a look rather than a wait:
+///  a control that must act while the command runs needs to know it ended and must leave it unreaped,
+///  so the wait that follows can still name its process number and its group.
+pub fn exited_without_reaping(pid: libc::pid_t) -> bool {
     let mut ended: libc::siginfo_t = unsafe { std::mem::zeroed() };
     // SAFETY: as `wait_for_the_exit`; `WNOHANG` makes the look answer at once,
     //  and `WNOWAIT` keeps the child unreaped either way.
@@ -412,10 +418,10 @@ fn exited_without_reaping(pid: libc::pid_t) -> bool {
     return answered == 0 && unsafe { ended.si_pid() } != 0;
 }
 
-/// Reap the child this wait holds and answer what it came to.
-fn reaped(child: &mut Child) -> std::process::ExitStatus {
-    return child
-        .wait()
+/// Reap the child this wait holds and answer what it came to,
+/// within the window a command this wait ended is given to be reaped (`REAPING`).
+fn reaped(child: Child) -> std::process::ExitStatus {
+    return wait_within(child, REAPING)
         .expect("a command this wait holds unreaped is reaped at once");
 }
 
@@ -507,6 +513,31 @@ pub fn line_bound_of(command: &Command) -> LineBound {
     return LineBound {
         kept,
         stated,
+    };
+}
+
+/// What:
+///  `wait_under_bound`'s answer as the plain `Output` a control reads,
+///  for a child the control started itself and owns,
+///  under a bound the control states.
+/// Why:
+///  A control that must own its child (to act while the command runs) still wants the two pipes afterwards,
+///  and `Child::wait_with_output` waits with no bound of its own;
+///  this face gives that control the same answer under the bound it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfTheWait(child, ADD_WAIT); // { status, stdout, stderr }
+/// ```
+pub fn output_of_the_wait(
+    child: Child,
+    bound: std::time::Duration,
+) -> Output {
+    let answer: Answer = wait_under_bound(child, None, LineBound::kept_for(bound), &[]);
+    return Output {
+        status: answer.status,
+        stdout: answer.stdout,
+        stderr: answer.stderr,
     };
 }
 

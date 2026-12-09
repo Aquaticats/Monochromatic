@@ -84,13 +84,14 @@ pub(crate) const SHORTEST_SLEEP: Duration = Duration::from_millis(1);
 ///  So the caller states the quiet window,
 /// the notice grace,
 /// the quiet window of a connected transfer,
-/// and the name of the variable that changes the window,
+/// the name of the variable that changes the window
+/// and the words a notice of a wait begins with,
 ///  and the production entry of the program builds them from its own kinds of step;
 ///  a control states short ones and reads the notices from a buffer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WatchTerms = { limitMs: number; cadence: Cadence; notices: Writable; connectedWindowMs: number; variable: string };
+/// type WatchTerms = { limitMs: number; cadence: Cadence; notices: Writable; connectedWindowMs: number; variable: string; messagePrefix: string };
 /// ```
 pub struct WatchTerms {
     /// The quiet window:
@@ -111,6 +112,14 @@ pub struct WatchTerms {
     /// The name of the variable that changes the quiet window,
     ///  which the sentence of a stopped wait names (the caller's own figure).
     pub window_variable: &'static str,
+    /// What a notice of this wait starts with,
+    ///  such as `monochromatic-git-policy-cli`,
+    ///  and the colon and space that follow it
+    ///  (the caller's own words).
+    /// Why the caller gives it:
+    ///  a library that names the program in its own sentences cannot stand beside another program,
+    ///  so the program says what its notices are called and this file only builds them.
+    pub message_prefix: &'static str,
 }
 
 /// What:
@@ -201,14 +210,22 @@ impl Marks {
                 self.since = Some(at);
                 self.ticker = Ticker::new(cadence);
                 self.printed = 0;
+                // What: The clock of this wait, with the two windows its caller stated: the quiet one, and the one a tree
+                //       whose connection is open is waited for.
+                // Why:  Both are the caller's figures (`WatchTerms`), so the watcher names no bound of the program's.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // clock = Clock.start(pid, { kind: 'progress', stall: window }, connectedWindow).withoutWallFallback();
+                // ```
                 self.clock = Some(
                     Clock::start(
                         self.pid,
                         Patience::Progress {
                             stall: self.window,
+                            connected: self.connected_window,
                         },
                     )
-                    .with_connected_window(self.connected_window)
                     .without_wall_fallback(),
                 );
             }
@@ -290,6 +307,35 @@ pub(crate) fn the_wait_after_the_kill(
 pub trait AfterTheStop: Send + Sync {
     /// Run after the child and the processes below it are gone.
     fn after_the_stop(&self);
+}
+
+/// What:
+///  What a step's caller wants written down about the child a watched run starts,
+///  handed to the run as a value.
+/// Why:
+///   A lock file a Git that was killed left behind is explained by the record of the children this process started,
+///  and that record is the program's,
+///  above this library;
+/// a value the caller hands in writes the note without the run naming the record or the folder it lives in.
+///  The run writes the note between the child's start and the publication of its number,
+/// and that order is the one issue 6535 fixed:
+///  a client that ends the child signals the number it finds in the cell a caller holds,
+/// so a note written after that signal names a process that has already exited,
+///  for which the platform reports no birth identity,
+/// the note is dropped,
+/// and the record holds nothing that explains a lock this child took.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface NoteTheChildStarted { noteTheChildStarted(pid: number): void }
+/// ```
+pub trait NoteTheChildStarted: Send + Sync {
+    /// Write down that this process started `pid`,
+    /// before its number can reach a client that ends it.
+    fn note_the_child_started(
+        &self,
+        pid: u32,
+    );
 }
 
 /// What:
@@ -385,6 +431,35 @@ pub(crate) async fn stop_process(
     // What the caller wanted done after the stop reads and removes files in the repository, which can wait on a disk, so it
     // runs on the blocking pool; where no thread can start it is not run (the owner, 2026-11-07, "Fail plainly": no inline
     // run of a call that can wait on storage), and the next Git command that meets such a lock names it.
+    after_the_stop_of(pid, after_the_stop).await;
+}
+
+/// What:
+///  Runs what a caller asked to happen once a stop has ended its child and everything below it,
+///  and says so when the pool that runs it refused a thread.
+/// Why:
+///   The action reads and removes files in the repository,
+///   which can wait on a disk,
+///   so it runs on the blocking pool
+///   and never on the worker that polls tasks;
+///   where no thread can start it is not run
+///   (the owner,
+///   2026-11-07,
+///   "Fail plainly":
+///   no inline run of a call that can wait on storage);
+///   the next Git command that meets such a lock names it.
+///   Two stops of this library hand their caller's value here,
+///   so one body says that
+///   and one line reports a pool that refused it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runBlockingJob(afterTheStop?.afterTheStop); // a refusal is logged, never thrown
+/// ```
+pub(crate) async fn after_the_stop_of(
+    pid: u32,
+    after_the_stop: Option<Arc<dyn AfterTheStop>>,
+) {
     let Some(the_action) = after_the_stop else {
         return;
     };
@@ -393,9 +468,9 @@ pub(crate) async fn stop_process(
     })
     .await
     {
-        crate::foundation::diagnostic_log::debug(
-            "childWatch",
-            format!(
+        tracing::debug!(
+            tag = "childWatch",
+            message = format!(
                 "what the caller wanted done after the stop of step {pid} did not run: {error}"
             )
             .as_str(),

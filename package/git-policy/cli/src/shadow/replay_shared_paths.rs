@@ -12,6 +12,12 @@
 //! await listSharedPaths({ gitPath, shadowPath, mergeBase, current, prepared });
 //! ```
 
+// Whether one byte is the NUL byte that ends each field of a `-z` listing.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// Shadow runs for the two listings.
 use crate::shadow::replay_shadow::run_shadow_checked;
 /// The shadow runner's context and failure.
@@ -24,13 +30,6 @@ use std::path::Path;
 
 /// Git's absent-entry mode in raw diff output.
 const ABSENT_MODE: &str = "000000";
-
-/// Whether one byte is the NUL byte that ends each field of a `-z` listing.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// What:
 ///  One tree entry:

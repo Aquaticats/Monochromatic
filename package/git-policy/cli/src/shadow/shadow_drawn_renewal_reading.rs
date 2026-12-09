@@ -35,7 +35,7 @@
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// The call that sets an entry's modification time to now,
 /// which every release before this reading reads.
-use crate::foundation::scratch_location::renew;
+use crate::foundation::scratch_location_renewal::renew;
 /// The reading of the clocks a renewal writes.
 use crate::landing::claim_time::ClaimTime;
 /// The age a tree nothing renewed is removed at.

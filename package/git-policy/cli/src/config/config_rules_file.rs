@@ -26,6 +26,18 @@
 //! // const rulesFile = parseRulesFile(option); // throws RulesFileRefusal
 //! ```
 
+// What:
+//  Whether one character is `/`,
+//  the separator of the option's components.
+// Why:
+//   A named predicate for `split`,
+//  because `rust/avoidable-closure` reports a closure argument that a named function could replace;
+//  the syntax-only anonymous-function ban this once cited was removed on 2026-10-18
+//  (`doc/decision/rust-closure-lint-dylint.md`).
+//
+// The answer is the shared one: `is_slash_character`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash_character;
+
 /// What:
 ///  Why a `rulesFile` value was refused.
 ///  `#[derive(...)]` generates copying,
@@ -90,23 +102,6 @@ pub fn rules_file_refusal_reason(refusal: RulesFileRefusal) -> &'static str {
 }
 
 /// What:
-///  Whether one character is `/`,
-///  the separator of the option's components.
-/// Why:
-///   A named predicate for `split`,
-///  because `rust/avoidable-closure` reports a closure argument that a named function could replace;
-///  the syntax-only anonymous-function ban this once cited was removed on 2026-10-18
-///  (`doc/decision/rust-closure-lint-dylint.md`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isSlash = (character: string) => character === '/';
-/// ```
-fn is_slash(character: char) -> bool {
-    return character == '/';
-}
-
-/// What:
 ///  Whether `text` starts with an ASCII letter and a colon,
 ///  as `C:` does.
 /// Why:
@@ -157,7 +152,7 @@ pub fn check_rules_file(value: &str) -> Result<(), RulesFileRefusal> {
     if value.contains('\0') {
         return Err(RulesFileRefusal::Nul);
     }
-    for component in value.split(is_slash) {
+    for component in value.split(is_slash_character) {
         if component.is_empty() {
             return Err(RulesFileRefusal::EmptyComponent);
         }

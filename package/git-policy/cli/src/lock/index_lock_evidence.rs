@@ -36,7 +36,6 @@
 use crate::lock::git_command_name::names_git_command;
 /// Open-holder scans.
 use crate::lock::holder_scan_evidence::HolderEvidence;
-use crate::lock::index_lock_holders::scan_platform_holders;
 /// Process start times.
 use crate::process::process_start::{
     ProcessStart,
@@ -521,6 +520,67 @@ pub(crate) struct HoldersWalk {
 /// ```ts
 /// async function gatherIndexLockEvidence({ realIndexPath, sources }): Promise<IndexLockEvidence | typeof LOCK_ABSENT>;
 /// ```
+/// What:
+///  The environment variable the Restart Manager script reads the lock's path from,
+///  which the scan hands in rather than spelling.
+/// Why:
+///  The name is this program's, so it stands here in the program and the library takes it as an argument
+///  (`index_lock_holders.rs`, `scan_restart_manager_holders`).
+///  The Windows route that reads it is untested: no gate compiles or runs that branch
+///  (the crate does not build for Windows; README, Requirements).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RESTART_MANAGER_TARGET_VARIABLE = 'CLI_GIT_RM_TARGET';
+/// ```
+pub const RESTART_MANAGER_TARGET_VARIABLE: &str = "CLI_GIT_RM_TARGET";
+
+/// What:
+///  The holder scan this program hands to every caller that takes one as a value,
+///  with the program's own variable name filled in.
+/// Why:
+///  A scan travels as a function value (`gather_with`, `Platform::scan`, `remove_if_unheld`),
+///  and the name of the variable the Windows route reads is the program's,
+///  so one named function here carries it and every value use names this function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theHolderScan = (path, device, inode) => scanPlatformHolders(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE);
+/// ```
+pub fn the_holder_scan(
+    lock_path: &Path,
+    device: u64,
+    inode: u64,
+) -> HolderEvidence {
+    return crate::lock::index_lock_holders::scan_platform_holders(
+        lock_path,
+        device,
+        inode,
+        RESTART_MANAGER_TARGET_VARIABLE,
+    );
+}
+
+/// What:
+///  The bounded holder scan the program hands to every caller that takes one as a value,
+///  with the program's own variable name filled in, and its reason as `the_holder_scan`'s.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theBoundedHolderScan = (path, device, inode) => scanPlatformHoldersBounded(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE);
+/// ```
+pub fn the_bounded_holder_scan(
+    lock_path: &Path,
+    device: u64,
+    inode: u64,
+) -> HolderEvidence {
+    return crate::lock::index_lock_holders::scan_platform_holders_bounded(
+        lock_path,
+        device,
+        inode,
+        RESTART_MANAGER_TARGET_VARIABLE,
+    );
+}
+
 pub fn gather_with(
     real_index: &Path,
     resolve: fn(i64) -> PidProcess,
@@ -621,7 +681,7 @@ fn gather_when(
 /// await gatherIndexLockEvidence({ realIndexPath })
 /// ```
 pub fn gather_index_lock_evidence(real_index: &Path) -> std::io::Result<Option<Evidence>> {
-    return gather_with(real_index, host_pid_process, scan_platform_holders);
+    return gather_with(real_index, host_pid_process, the_holder_scan);
 }
 
 /// Evidence controls stay out of the release executable.

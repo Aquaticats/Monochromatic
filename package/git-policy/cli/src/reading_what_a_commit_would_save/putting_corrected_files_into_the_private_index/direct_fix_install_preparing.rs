@@ -33,10 +33,8 @@ use crate::running_every_check_in_order::the_built_in_policies::direct_fix_insta
 };
 /// The correction to prepare,
 ///  and the site it is prepared as.
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::{
-    InstallChange,
-    Prepared,
-};
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
+use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_judging::Prepared;
 /// The write of a new file that installs the corrected bytes.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_writes::write_new;
 /// The conversion of Git pathname bytes to a native path.

@@ -19,8 +19,13 @@
 //! const replaceTheCleansOwn = (path, before, after, keptIn) => Restored; // never replaces an unkept file
 //! ```
 
-/// Import the staged copy the checked-out bytes are taken from.
-use crate::repair::package_repair_cargo_lock_keeping_the_bytes::stage_the_checkout;
+/// Import the staged copy the checked-out bytes are taken from,
+/// and the write the program handed this repair,
+/// which the staging is made with.
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::{
+    ExclusiveWrite,
+    stage_the_checkout,
+};
 /// Import the name a file taken aside is moved to.
 use crate::repair::package_repair_cargo_lock_names::a_free_staging_name;
 /// Import the borrowed and owned filesystem paths a step names.
@@ -61,7 +66,7 @@ pub(super) enum Restored {
 ///   A window between a last look and a write cannot be closed from outside the writer,
 ///  but it can be made to lose nothing:
 ///  the checked-out bytes are staged in the displaced directory and exchanged with the lock by
-///  `renameat2(RENAME_EXCHANGE)` (`rename_that_never_replaces.rs`),
+///  `renameat2(RENAME_EXCHANGE)` (`rustix::fs::renameat_with`),
 ///  which leaves the file that stood there under the staged name.
 ///  When that file holds the bytes the reading named it is the clean's own,
 ///  and it goes
@@ -78,13 +83,14 @@ pub(super) enum Restored {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// replaceTheCleansOwn(path, before, after, keptIn) // never replaces an unkept file
+/// replaceTheCleansOwn(path, before, after, keptIn, write) // never replaces an unkept file
 /// ```
 pub(super) fn replace_the_clean_s_own(
     path: &Path,
     before: Option<&[u8]>,
     after: Option<&[u8]>,
     kept_in: Option<&Path>,
+    write: ExclusiveWrite,
 ) -> Restored {
     #[cfg(test)]
     BETWEEN_THE_READING_AND_THE_RESTORE.with(|hook| {
@@ -94,7 +100,7 @@ pub(super) fn replace_the_clean_s_own(
     });
     return match (before, after, kept_in) {
         (Some(checkout), Some(read), Some(directory)) => {
-            exchange_the_file_read(path, checkout, read, directory)
+            exchange_the_file_read(path, checkout, read, directory, write)
         }
         // The clean created a lock the checkout has not, so the file goes, and a write that landed since keeps its file.
         (None, Some(read), Some(directory)) => take_the_file_away(path, read, directory),
@@ -116,15 +122,16 @@ pub(super) fn replace_the_clean_s_own(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const staged = stageTheCheckout(dir, lock, checkout); await exchange(staged, lock); return judge(staged, read);
+/// const staged = stageTheCheckout(dir, lock, checkout, write); await exchange(staged, lock); return judge(staged, read);
 /// ```
 fn exchange_the_file_read(
     path: &Path,
     checkout: &[u8],
     read: &[u8],
     directory: &Path,
+    write: ExclusiveWrite,
 ) -> Restored {
-    let staged: PathBuf = match stage_the_checkout(directory, path, checkout) {
+    let staged: PathBuf = match stage_the_checkout(directory, path, checkout, write) {
         Ok(staged) => staged,
         Err(reason) => return Restored::LeftAsFound(reason),
     };
@@ -143,13 +150,13 @@ fn exchange_the_file_read(
                 )),
             };
         }
-        if !crate::foundation::rename_that_never_replaces::rename_unsupported(&error) {
+        if !rename_unsupported(&error) {
             return Restored::LeftAsFound(format!(
                 "{} could not be replaced ({error})",
                 path.display()
             ));
         }
-        return replace_after_a_second_look(path, checkout, read, directory);
+        return replace_after_a_second_look(path, checkout, read, directory, write);
     }
     return judge_the_displaced(path, staged.as_path(), read);
 }
@@ -179,14 +186,105 @@ fn the_exchange(
             return Err(std::io::Error::from_raw_os_error(libc::EXDEV));
         }
     }
-    return crate::foundation::rename_that_never_replaces::exchange(from, to);
+    return exchange(from, to);
+}
+
+/// What:
+///  The rename that swaps two names in one step:
+///  `rustix`'s `renameat_with` with `RENAME_EXCHANGE`,
+///  a published crate's call,
+///  and the same one kernel request.
+///  `&Path` lends each name.
+/// Why:
+///   Afterwards each name holds what the other held,
+///  so whatever stood at the target is handed back instead of being overwritten unseen,
+///  and a comparison and a rename are two steps whatever order they are in.
+///  The published crate makes the one kernel request this step needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// renameat2(CWD, from, CWD, to, RENAME_EXCHANGE)
+/// ```
+#[cfg(target_os = "linux")]
+fn exchange(
+    from: &Path,
+    to: &Path,
+) -> std::io::Result<()> {
+    // What: `renameat_with` is the published crate's `renameat2(2)`, `CWD` says each name is read from this
+    //  process's own working folder, and `RenameFlags::EXCHANGE` is the one flag this step asks.
+    // Why: one request means the two names are never both absent, so a kill leaves one of them holding what it had.
+    // In TS: `renameat2(AT_FDCWD, from, AT_FDCWD, to, 2)`
+    return rustix::fs::renameat_with(
+        rustix::fs::CWD,
+        from,
+        rustix::fs::CWD,
+        to,
+        rustix::fs::RenameFlags::EXCHANGE,
+    )
+    // What: `map_err` replaces the crate's `Errno` with the standard library's `std::io::Error` for the same number.
+    // Why: every caller of this step reads the kernel's own answer, and `Errno` is not the type they hold.
+    // In TS: `.catch((error) => { throw error; })`
+    .map_err(std::io::Error::from);
+}
+
+/// What:
+///  The same exchange on a platform whose kernel offers no `renameat2`:
+///  one `Unsupported` answer,
+///  which the caller reads as a filesystem that cannot exchange.
+/// Why:
+///   Nothing is guessed at where the kernel call is not there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error('unsupported');
+/// ```
+#[cfg(not(target_os = "linux"))]
+fn exchange(
+    _from: &Path,
+    _to: &Path,
+) -> std::io::Result<()> {
+    return Err(std::io::Error::from(std::io::ErrorKind::Unsupported));
+}
+
+/// Whether a refused exchange says the filesystem cannot swap two names (renameat2(2):
+/// `EINVAL`),
+/// and not that a name was taken or the storage failed.
+/// What:
+///  The three answers a kernel or a filesystem gives when it does not know the request:
+///  `EINVAL`,
+///  `ENOSYS`
+///  and `EOPNOTSUPP`,
+///  each read from the standard library's own error.
+/// Why:
+///   Such a filesystem takes the second look this caller keeps for it rather than reporting a repair the wrapper
+///  cannot make;
+///  `Unsupported` is the answer the platform with no `renameat2` gives above.
+///  The program has a function of its own that answers this (`foundation/rename_that_never_replaces.rs`),
+///  and this file may name no file of the program and the two libraries share no call,
+///  so these ten lines stand here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// [EINVAL, ENOSYS, EOPNOTSUPP].includes(error.code)
+/// ```
+fn rename_unsupported(error: &std::io::Error) -> bool {
+    if error.kind() == std::io::ErrorKind::Unsupported {
+        return true;
+    }
+    #[cfg(unix)]
+    {
+        return matches!(error.raw_os_error(), Some(code) if code == libc::EINVAL || code == libc::ENOSYS || code == libc::EOPNOTSUPP);
+    }
+    #[cfg(not(unix))]
+    {
+        return false;
+    }
 }
 
 /// Whether a refused exchange says the two names are on different filesystems.
 /// Why:
 ///   `EXDEV` is the answer a linked worktree whose Git directory the main checkout holds gives,
-/// and it is the one refusal the caller answers differently (`rename_that_never_replaces.rs`,
-/// `rename_unsupported`).
+/// and it is the one refusal the caller answers differently (`rename_unsupported`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -225,9 +323,10 @@ fn replace_after_a_second_look(
     checkout: &[u8],
     read: &[u8],
     directory: &Path,
+    write: ExclusiveWrite,
 ) -> Restored {
     // The exchange's staging file went, so the bytes are staged again for this step.
-    let staged: PathBuf = match stage_the_checkout(directory, path, checkout) {
+    let staged: PathBuf = match stage_the_checkout(directory, path, checkout, write) {
         Ok(staged) => staged,
         Err(reason) => return Restored::LeftAsFound(reason),
     };
@@ -269,7 +368,7 @@ fn judge_the_displaced(
         let _dropped = std::fs::remove_file(displaced);
         return Restored::TheCheckoutIsBack;
     }
-    if let Err(error) = crate::foundation::rename_that_never_replaces::exchange(displaced, path) {
+    if let Err(error) = exchange(displaced, path) {
         // The exchange that would have put the write back failed, so the checked-out bytes are in place and the write is kept.
         return Restored::LeftAsFound(format!(
             "the bytes written after the reading could not be put back at {} ({error}), so they are kept at {} and the checked-out lock is in its place",

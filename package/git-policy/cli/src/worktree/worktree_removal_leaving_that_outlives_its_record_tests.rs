@@ -428,7 +428,9 @@ fn the_leaving_of_one_removal_is_named_by_one_id() {
 #[test]
 fn a_subvolume_a_removal_moves_out_of_a_tree_is_named_by_a_leaving_record() {
     let Some(root): Option<PathBuf> =
-        crate::subvolume::fs_btrfs_test_support::btrfs_fixture("leaving-moved-out-of-a-tree")
+        crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(
+            "leaving-moved-out-of-a-tree",
+        )
     else {
         return;
     };

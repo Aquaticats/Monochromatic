@@ -16,6 +16,14 @@
 //! const args = stateQueryArguments(prefix); const state = stateAnswer(output.stdout);
 //! ```
 
+// Whether a byte of the state query's answer ends a path.
+// Why:
+//   The answer is one path per line,
+//  and a named predicate reads as the one test it is.
+//
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 use crate::command::rule_abort_operation::{
     OPERATION_STATE_NAMES,
     OperationState,
@@ -124,7 +132,7 @@ pub fn state_from_presence(present: [bool; 7]) -> OperationState {
 pub fn state_answer(answer: &[u8]) -> Result<StateAnswer, String> {
     let names: usize = OPERATION_STATE_NAMES.len() + 1 + RESTORED_REVISION_NAMES.len();
     let mut paths: Vec<&[u8]> = Vec::<&[u8]>::with_capacity(names);
-    for line in answer.split(is_line_feed) {
+    for line in answer.split(is_line_feed_byte) {
         if line.is_empty() {
             continue;
         }
@@ -150,19 +158,6 @@ pub fn state_answer(answer: &[u8]) -> Result<StateAnswer, String> {
         state: state_from_presence(present),
         restored_paths: records,
     });
-}
-
-/// Whether a byte of the state query's answer ends a path.
-/// Why:
-///   The answer is one path per line,
-///  and a named predicate reads as the one test it is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isLineFeed = (byte: number): boolean => byte === 0x0a;
-/// ```
-fn is_line_feed(byte: &u8) -> bool {
-    return *byte == b'\n';
 }
 
 /// What:

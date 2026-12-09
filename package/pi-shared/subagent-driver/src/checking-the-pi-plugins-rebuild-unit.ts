@@ -1,7 +1,8 @@
 /**
  The third step of the two units: saying whether every part of the rebuild on a move stands, without changing anything. It lives beside
  `the-steps-of-the-pi-plugins-rebuild-unit.ts`, which holds the install and the removal, because a file holds one step's worth of
- questions and their wording; `install-the-pi-plugins-rebuild-unit.ts` is the command a person runs.
+ questions and their wording; `install-the-pi-plugins-rebuild-unit.ts` is the command a person runs, and
+ `comparing-the-words-a-running-unit-is-given.ts` holds what a unit file and the manager's copy of it are compared by.
 
  @module
  */
@@ -10,21 +11,34 @@ import { join, } from 'node:path';
 import {
   complaintOf,
   textIfThere,
+  type TextOfAFile,
 } from './reading-the-main-checkout-before-a-refresh.ts';
-import type { RunCommand, } from './run-command.ts';
+import type {
+  CommandOutput,
+  RunCommand,
+} from './run-command.ts';
 import {
   COMMAND_MILLISECONDS,
-  heldUnits,
 } from './a-manager-command-of-the-pi-plugins-rebuild-unit.ts';
 import type {
   UnitReport,
   UnitStep,
 } from './what-a-step-of-the-pi-plugins-rebuild-unit-is-given.ts';
 import {
+  type ComparedSetting,
+  COMPARED_SETTINGS,
+  theAnswersIn,
+  theDisagreementsOf,
+} from './comparing-the-words-a-running-unit-is-given.ts';
+import {
   INSTALL_COMMAND,
   PATH_UNIT_NAME,
   SERVICE_UNIT_NAME,
 } from './the-pi-plugins-rebuild-unit.ts';
+import {
+  theLingeringAnswerOf,
+  whenTheManagerNextReadsItsUnitFiles,
+} from './when-the-manager-next-reads-its-unit-files.ts';
 
 //region What the check is given
 
@@ -68,6 +82,53 @@ export type CheckStep = UnitStep & {
   readonly program: string;
 };
 
+/**
+ The record of a user manager reading a unit file only when it first loads that unit, which every sentence that says when a changed file
+ counts cites.
+ */
+export const READS_THE_FILE_RECORD_PATH
+  = 'doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md';
+
+/**
+ One unit the check was given, with what the file at the place it is installed at holds.
+ */
+type InstalledUnit = {
+  /**
+   The unit's own name.
+   */
+  readonly unitName: string;
+
+  /**
+   The text this checkout renders for it.
+   */
+  readonly text: string;
+
+  /**
+   The place the unit is installed at.
+   */
+  readonly path: string;
+
+  /**
+   What the file at that place holds, which holds no text when no file is there.
+   */
+  readonly file: TextOfAFile;
+};
+
+/**
+ One question the check asked the manager, and what the manager answered it.
+ */
+type AnsweredQuestion = {
+  /**
+   The question as it was asked.
+   */
+  readonly question: AskedQuestion;
+
+  /**
+   What the manager printed and how the command ended.
+   */
+  readonly answered: CommandOutput;
+};
+
 //endregion
 
 //region The check
@@ -107,25 +168,12 @@ export async function checkTheUnits({
   report,
 }: CheckStep,): Promise<number> {
   /**
-   The units the manager holds, asked before any other question about them: every other question loads the file on disk into the manager,
-   and a unit loaded by this check is one the manager then holds, so this answer is about what it held before this run began. What is done
-   with it is the one thing the check can say: see the note in the report line at the end of this step.
-   */
-  const held = await heldUnits({
-    unitNames: [...units.keys(),],
-    run,
-  },);
-  /**
-   The lines the manager listed at the beginning of this run, which is what the last line says the check does not cover.
-   */
-  const { lines: heldLines, } = held;
-  /**
    Each installed unit with what the file there holds, read side by side.
    */
   const installed = await Promise.all([...units,].map(async function readUnit([unitName, text,]: readonly [
     string,
     string
-  ],) {
+  ],): Promise<InstalledUnit> {
     /**
      The path the unit is installed at.
      */
@@ -137,7 +185,7 @@ export async function checkTheUnits({
       unitName,
       text,
       path,
-      there: (await textIfThere({ path, },)).text,
+      file: await textIfThere({ path, },),
     };
   },),);
   /**
@@ -151,16 +199,21 @@ export async function checkTheUnits({
    Every part that does not stand, one line each in the order a person reads them, which is what makes the exit code one.
    */
   const problems: string[] = [];
-  for (const part of installed) {
-    if (part.there === undefined) {
+  for (const {
+    unitName,
+    text,
+    path,
+    file,
+  } of installed) {
+    if (file.text === undefined) {
       problems.push(
-        `${part.path} is not there, so ${part.unitName} is not installed: run ${INSTALL_COMMAND} from the main checkout`,
+        `${path} is not there, so ${unitName} is not installed: run ${INSTALL_COMMAND} from the main checkout`,
       );
       continue;
     }
-    if (part.there !== part.text) {
+    if (file.text !== text) {
       problems.push(
-        `${part.path} is not what this checkout renders now, so it names another checkout, another interpreter, another limit, or an`
+        `${path} is not what this checkout renders now, so it names another checkout, another interpreter, another limit, or an`
           + ` older version of this package: run ${INSTALL_COMMAND} again from the main checkout`,
       );
     }
@@ -187,9 +240,9 @@ export async function checkTheUnits({
         PATH_UNIT_NAME,
       ],
       good: 'enabled',
-      what: `${PATH_UNIT_NAME} is not enabled, so a login starts nothing`,
-      mend: `run ${INSTALL_COMMAND} from the main checkout, which enables it, starts the watch, and makes the manager read the`
-        + ' files this checkout renders without asking it to reload',
+      what: `${PATH_UNIT_NAME} is not enabled, so no login and no boot starts the watch`,
+      mend: `run ${INSTALL_COMMAND} from the main checkout, which enables it and starts the watch: whether the manager then runs`
+        + " these files' words or older ones is what this check says on its next run",
     },
     {
       words: [
@@ -198,8 +251,8 @@ export async function checkTheUnits({
       ],
       good: 'active',
       what: `${PATH_UNIT_NAME} is not active, so no move of main starts the rebuild`,
-      mend: `run ${INSTALL_COMMAND} from the main checkout, which starts the watch and makes the manager read the files this`
-        + ' checkout renders without asking it to reload',
+      mend: `run ${INSTALL_COMMAND} from the main checkout, which starts the watch: whether the manager then runs these files'`
+        + ' words or older ones is what this check says on its next run',
     },
     {
       words: [
@@ -214,22 +267,58 @@ export async function checkTheUnits({
     },
   ];
   /**
-   What the manager answered to each of them, asked side by side.
+   What the manager answered to each of the three questions, and what it answered about the words it holds for each unit, asked side by
+   side: a question about a unit the manager does not hold loads that unit from the file, which answers about the file and not about a
+   copy nobody holds, so both readings answer the question each one is for. None of them changes a file or starts a unit.
    */
-  const answers = await Promise.all(asked.map(async function askOne(question: AskedQuestion,) {
-    return {
-      question,
-      answered: await run({
+  const [answers, theWordsHeld,] = await Promise.all([
+    Promise.all(asked.map(async function askOne(question: AskedQuestion,): Promise<AnsweredQuestion> {
+      return {
+        question,
+        answered: await run({
+          command: 'systemctl',
+          words: [
+            '--user',
+            '--no-ask-password',
+            ...question.words,
+          ],
+          timeoutMilliseconds: COMMAND_MILLISECONDS,
+        },),
+      };
+    },),),
+    Promise.all(installed.map(async function askAboutTheWords(part,) {
+      /**
+       The settings this unit's file makes that the check compares.
+       */
+      const settings = COMPARED_SETTINGS[part.unitName] ?? [];
+      if (settings.length === 0) {
+        return {
+          part,
+          answers: new Map<string, string>(),
+        };
+      }
+      /**
+       What the manager answered about the copy it holds.
+       */
+      const answered = await run({
         command: 'systemctl',
         words: [
           '--user',
           '--no-ask-password',
-          ...question.words,
+          'show',
+          ...settings.map(function namesTheProperty(setting: ComparedSetting,) {
+            return `--property=${setting.property}`;
+          },),
+          part.unitName,
         ],
         timeoutMilliseconds: COMMAND_MILLISECONDS,
-      },),
-    };
-  },),);
+      },);
+      return {
+        part,
+        answers: theAnswersIn(answered.stdout,),
+      };
+    },),),
+  ],);
   for (const {
     question,
     answered,
@@ -243,6 +332,75 @@ export async function checkTheUnits({
       problems.push(`${question.what} (${answeredWord || complaintOf({ answered, },)}): ${question.mend}`);
     }
   }
+  /**
+   Whether the manager says the watch is running, which is the state the words question is about: a watch that does not run runs no
+   words at all, and the line above is what a person reads about it.
+   */
+  const theWatchRuns = answers.some(function saysTheWatchIsActive({
+    question,
+    answered,
+  },) {
+    /**
+     The one word the manager answered with, which is the state the question asked for.
+     */
+    const answeredWord = answered.stdout
+      .trim();
+    return (question.words[0] === 'is-active') && (answeredWord === question.good);
+  },);
+  /**
+   Each setting where the words the manager holds are not the file's, and the settings that were compared at all.
+   */
+  const wordsThatDiffer: string[] = [];
+  /**
+   The settings this check read from both sides, which the last line names.
+   */
+  const compared: string[] = [];
+  for (const {
+    part,
+    answers: aboutTheCopy,
+  } of theWordsHeld) {
+    /**
+     The unit's own name, the place it is installed at, and what the file there holds.
+     */
+    const {
+      unitName,
+      path,
+      file,
+    } = part;
+    if (file.text === undefined) {
+      continue;
+    }
+    /**
+     What this unit's file and the manager's copy disagree on.
+     */
+    const comparison = theDisagreementsOf({
+      unitName,
+      text: file.text,
+      answers: aboutTheCopy,
+    },);
+    compared.push(...comparison.compared,);
+    for (const {
+      setting,
+      theManager,
+      theFile,
+    } of comparison.disagreements) {
+      wordsThatDiffer.push(`${setting} is ${theManager} as the manager holds it, where ${path} sets ${theFile}`);
+    }
+  }
+  if (theWatchRuns && (wordsThatDiffer.length > 0)) {
+    /**
+     Whether the account lingers, which is what decides whether a login reads the files again or only a boot does.
+     */
+    const lingering = await theLingeringAnswerOf({ run, },);
+    problems.push(
+      `${PATH_UNIT_NAME} runs with OLDER words than the files in ${unitDirectory} hold now: ${wordsThatDiffer.join('; ',)}. A manager`
+        + ' reads a unit file when it first loads that unit, and reads it again on no step but a reload, so the watch keeps the words'
+        + ` it read until the manager next reads its unit files, which is ${whenTheManagerNextReadsItsUnitFiles({ lingering, },)}, or`
+        + ` after a reload you run with \`systemctl --user daemon-reload\` (${READS_THE_FILE_RECORD_PATH}). No step of`
+        + ` ${INSTALL_COMMAND} makes that manager read a file it already holds: an install there gives you the watch back on the`
+        + ' older words and says so',
+    );
+  }
   for (const line of problems) {
     report(line,);
   }
@@ -251,10 +409,9 @@ export async function checkTheUnits({
   }
   report(
     `the rebuild on a move of main stands: ${PATH_UNIT_NAME} and ${SERVICE_UNIT_NAME} are in ${unitDirectory} as this checkout`
-      + ` renders them, ${program} is there, ${reflog} is there, ${PATH_UNIT_NAME} is enabled and active, and the last run of`
-      + ` ${SERVICE_UNIT_NAME} succeeded. This says nothing about which words the manager runs: it reads a unit file when it first loads`
-      + ` the unit, so a unit it already holds${heldLines.length > 0 ? ` (${String(heldLines.length,)} of them here)` : ''} keeps the`
-      + ' words it read until the next --install makes it let go of them',
+      + ` renders them, ${program} is there, ${reflog} is there, ${PATH_UNIT_NAME} is enabled and active, the last run of`
+      + ` ${SERVICE_UNIT_NAME} succeeded, and the words the manager holds are the file's, as far as the settings this check reads from`
+      + ` both sides say (${compared.join(', ',)})`,
   );
   return 0;
 }

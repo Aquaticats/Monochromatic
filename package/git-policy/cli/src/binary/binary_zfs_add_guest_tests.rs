@@ -44,6 +44,20 @@
 
 #![cfg(target_os = "linux")]
 
+/// What:
+///  `wait_under_bound` is the crate's bounded wait for a child a caller started itself,
+///  and `Answer` and `LineBound` are what it takes and answers.
+/// Why:
+///  the bound a site of this file gets is a `Duration` beside the wait, and the wait's own reading
+///  of a command's line states none, so the bound is passed whole;
+///  `main`'s re-export removal names each item at the module that defines it, so the two names
+///  come from the file that defines them and the wait from the file that holds it.
+use crate::support_observation_bound::wait_under_bound;
+use crate::support_observation_bound_what_the_wait_answers_with::{
+    Answer,
+    LineBound,
+};
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::worktree_clone_binding_record::{
     BindingRecord,
     FolderIdentity,
@@ -103,6 +117,101 @@ const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
 
 /// How long the arm waits for one phase of the add or for a mount.
 const WAIT: Duration = Duration::from_secs(60);
+
+/// What:
+///  `COMMAND_CEILING` is how long one program this file starts may take before the arm ends it.
+/// Why:
+///  every wait of this file has a bound of its own,
+///  and a `zfs` a full pool holds, or an add that never answers, would otherwise hold a whole guest run;
+///  the value is the crate's own wall clock for one command the harness runs,
+///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`, ten minutes),
+///  which is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
+///  and the same clock the supervisor's own `timeout` line gives a wrapped command.
+///  What this bound gives up is the supervisor's progress window:
+///  these commands are started without the shared `timeout` line,
+///  so a program that is alive and making no progress spends the whole clock before the arm fails,
+///  which is a failure at a named ceiling and never a hang.
+///  `WAIT` above stays the smaller window for the arm's own poll of one phase,
+///  which is the control's own patience beside the code's ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMMAND_CEILING = supervisorLimits.SHARED.backstop; // 600_000 ms
+/// ```
+const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
+
+/// What:
+///  `fn the_child_has_ended_without_reaping(child: &Child) -> bool` answers whether the add this arm started has
+///  ended, read from the process's own record so the child stays unreaped for the wait that follows.
+/// Why:
+///  the arm mounts the clone while the add runs, so it looks at the add on every turn of its poll,
+///  and `Child::try_wait` reaps the add on the turn it ended,
+///  which leaves the bounded wait beside it with no process whose start time it can read.
+///  `/proc/<pid>/stat`'s third field is the process's state, and `Z` (a zombie) or `X` (gone) is a process that has
+///  ended and is not yet reaped.
+///  A record that is not there is an ending too: the process left and nothing of it is left to wait for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theChildHasEndedWithoutReaping(child: ChildProcess): boolean {
+///   const stat = read(`/proc/${child.pid}/stat`);
+///   if (stat === null) return true;
+///   return ['Z', 'X'].includes(stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3));
+/// }
+/// ```
+fn the_child_has_ended_without_reaping(child: &Child) -> bool {
+    let record: String = match std::fs::read_to_string(format!("/proc/{}/stat", child.id())) {
+        Ok(text) => text,
+        // What: no record of this number is the process having gone.
+        // Why:  a number that names no process cannot be waited for any longer, and the arm goes on to its read.
+        Err(_gone) => return true,
+    };
+    // What: `rsplit_once(')')` cuts the record after the command's own name, which is written in brackets and may
+    //  hold a space or a bracket of its own.
+    // Why:  the state is the first word after that name, and a name nobody cut off would be read as the state.
+    let Some((_, after_the_name)) = record.rsplit_once(')') else {
+        return true;
+    };
+    let Some(state) = after_the_name.split_whitespace().next() else {
+        return true;
+    };
+    return state == "Z" || state == "X";
+}
+
+/// What:
+///  `fn output_of_the_started_child(child: Child) -> Output` waits for a child this file started itself and answers
+///  its status and both streams.
+/// Why:
+///  the add runs while the arm mounts its clone, so the add's wait cannot be the one `output_of_within_bound` makes;
+///  this wait drains both pipes on threads of its own, bounds the wait by `COMMAND_CEILING`,
+///  and at the bound ends the child and says so rather than waiting for ever.
+///  `None` for the group because the child is started by a plain `spawn` and leads no process group.
+///  `refuse_a_second_ending` is the crate's own reading of the answer, so an add that reached the ceiling fails by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = waitUnderBound(child, null, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
+/// answer.refuseASecondEnding(); return answer.output;
+/// ```
+fn output_of_the_started_child(child: Child) -> Output {
+    let answer: Answer = wait_under_bound(
+        child,
+        None,
+        LineBound {
+            kept: COMMAND_CEILING,
+            stated: None,
+        },
+        // What: no input, because this arm's commands are given theirs before the wait.
+        // Why:  an empty slice leaves the child's standard input as the caller set it.
+        b"",
+    );
+    answer.refuse_a_second_ending("the add this arm started", None);
+    return Output {
+        status: answer.status,
+        stdout: answer.stdout,
+        stderr: answer.stderr,
+    };
+}
 
 /// The variable naming which half of a split arm this run is.
 const PHASE_VARIABLE: &str = "CLI_GIT_ZFS_ADD_PHASE";
@@ -359,7 +468,11 @@ impl Fixture {
         program: &str,
         arguments: &[&str],
     ) -> Output {
-        return Command::new(program)
+        // What: one OpenZFS program of the guest, built as the command the bounded wait takes.
+        // Why:  a pool command a full pool or a busy dataset holds answering would hold the guest run, and the arm's
+        //  ceiling is what ends it.
+        let mut command: Command = Command::new(program);
+        command
             .args(arguments)
             .env(
                 "PATH",
@@ -371,9 +484,9 @@ impl Fixture {
             .env(
                 "LD_LIBRARY_PATH",
                 format!("{}/lib", self.sbin.trim_end_matches("/sbin")),
-            )
-            .output()
-            .unwrap_or_else(|error| panic!("{program} {arguments:?} could not start: {error}"));
+            );
+        return output_of_within_bound(&mut command, COMMAND_CEILING)
+            .unwrap_or_else(|error| panic!("{program} {arguments:?} could not run: {error}"));
     }
 
     /// Run one `zfs` command and require success.
@@ -457,7 +570,10 @@ impl Fixture {
         &self,
         arguments: &[&str],
     ) {
-        let output: Output = Command::new("/usr/bin/git")
+        // What: one real Git command of the fixture, built as the command the bounded wait takes.
+        // Why:  a Git a lock or a slow disk holds answering would hold the guest run, and the arm's ceiling ends it.
+        let mut command: Command = Command::new("/usr/bin/git");
+        command
             .current_dir(self.root.as_path())
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
@@ -468,9 +584,9 @@ impl Fixture {
             .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
             .env("GIT_COMMITTER_NAME", "Fixture")
             .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
-            .args(arguments)
-            .output()
-            .unwrap_or_else(|error| panic!("git {arguments:?} could not start: {error}"));
+            .args(arguments);
+        let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .unwrap_or_else(|error| panic!("git {arguments:?} could not run: {error}"));
         assert!(
             output.status.success(),
             "git {arguments:?} was refused ({:?}): stdout `{}`, stderr `{}`",
@@ -537,12 +653,12 @@ impl Fixture {
         &self,
         name: &str,
     ) -> Output {
-        let mut child: Child = self
+        let child: Child = self
             .add_command(name, None)
             .spawn()
             .expect("the add starts");
-        self.mount_when_the_clone_appears(name, &mut child);
-        return child.wait_with_output().expect("the add ends");
+        self.mount_when_the_clone_appears(name, &child);
+        return output_of_the_started_child(child);
     }
 
     /// While the add runs,
@@ -550,13 +666,16 @@ impl Fixture {
     fn mount_when_the_clone_appears(
         &self,
         name: &str,
-        child: &mut Child,
+        child: &Child,
     ) {
         let clone: String = self.clone(name);
         let slot: PathBuf = self.slot(name);
         let started: Instant = Instant::now();
         while started.elapsed() < WAIT {
-            if let Some(_status) = child.try_wait().expect("the add is asked how it is") {
+            // What: the poll asks whether the add ended, read without reaping it.
+            // Why:  `Child::try_wait` would reap the add, and the bounded wait beside this poll reads the add's own
+            //  start time from the process's record.
+            if the_child_has_ended_without_reaping(child) {
                 return;
             }
             if self.dataset_stands(clone.as_str())
@@ -564,17 +683,19 @@ impl Fixture {
                 && slot.is_dir()
                 && !self.mounted_at(slot.as_path())
             {
-                let mounted: Output = Command::new("/usr/bin/mount")
-                    .args([
-                        "-t",
-                        "zfs",
-                        "-o",
-                        "nosuid,nodev",
-                        clone.as_str(),
-                        slot.to_str().expect("a text path"),
-                    ])
-                    .output()
-                    .expect("mount starts");
+                // What: the mount of the add's clone at its slot, built as the command the bounded wait takes.
+                // Why:  a `mount` the kernel holds answering would hold the guest run.
+                let mut mount: Command = Command::new("/usr/bin/mount");
+                mount.args([
+                    "-t",
+                    "zfs",
+                    "-o",
+                    "nosuid,nodev",
+                    clone.as_str(),
+                    slot.to_str().expect("a text path"),
+                ]);
+                let mounted: Output = output_of_within_bound(&mut mount, COMMAND_CEILING)
+                    .expect("the mount runs and answers within the arm's ceiling");
                 let _ = mounted;
             }
             std::thread::sleep(POLL);
@@ -620,7 +741,12 @@ impl Fixture {
     ) {
         let slot: PathBuf = self.slot(name);
         if self.mounted_at(slot.as_path()) {
-            let _unmounted = Command::new("/usr/bin/umount").arg(slot.as_path()).status();
+            // What: the cleanup's own `umount`, built as the command the bounded wait takes.
+            // Why:  a `umount` the kernel holds answering would hold the guest run, and the ceiling ends it.
+            let mut command: Command = Command::new("/usr/bin/umount");
+            command.arg(slot.as_path());
+            let _unmounted: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+                .expect("the cleanup unmount runs and answers within the arm's ceiling");
         }
         let clone: String = self.clone(name);
         let _destroyed: Output = self.zfs(&["destroy", clone.as_str()]);
@@ -638,7 +764,10 @@ impl Fixture {
                 let _gone: Output = self.zfs(&["destroy", snapshot]);
             }
         }
-        let _removed = Command::new("/usr/bin/git")
+        // What: the registration's own `git worktree remove`, built as the command the bounded wait takes.
+        // Why:  a Git that waits for a lock would hold the guest run, and the arm's ceiling ends it.
+        let mut remove: Command = Command::new("/usr/bin/git");
+        remove
             .current_dir(self.root.as_path())
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
@@ -650,8 +779,9 @@ impl Fixture {
                 "--force",
                 "--force",
                 slot.to_str().expect("a text path"),
-            ])
-            .status();
+            ]);
+        let _removed: Output = output_of_within_bound(&mut remove, COMMAND_CEILING)
+            .expect("the cleanup removal runs and answers within the arm's ceiling");
         let records: PathBuf = self
             .common()
             .join("monochromatic-git-policy-cli")
@@ -676,7 +806,10 @@ impl Fixture {
         let clone: String = self.clone(name);
         let _destroyed: Output = self.zfs(&["destroy", clone.as_str()]);
         let slot: PathBuf = self.slot(name);
-        let _removed = Command::new("/usr/bin/git")
+        // What: the registration's own `git worktree remove`, built as the command the bounded wait takes.
+        // Why:  a Git that waits for a lock would hold the guest run, and the arm's ceiling ends it.
+        let mut remove: Command = Command::new("/usr/bin/git");
+        remove
             .current_dir(self.root.as_path())
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
@@ -688,8 +821,9 @@ impl Fixture {
                 "--force",
                 "--force",
                 slot.to_str().expect("a text path"),
-            ])
-            .status();
+            ]);
+        let _removed: Output = output_of_within_bound(&mut remove, COMMAND_CEILING)
+            .expect("the cleanup removal runs and answers within the arm's ceiling");
         for form in ["binding", "origin-inventory", "clone-inventory"] {
             let _gone: std::io::Result<()> =
                 std::fs::remove_file(self.home().join(format!("{name}.{form}")));
@@ -707,10 +841,12 @@ impl Fixture {
         if !self.mounted_at(slot.as_path()) {
             return false;
         }
-        let unmounted: Output = Command::new("/usr/bin/umount")
-            .arg(slot.as_path())
-            .output()
-            .expect("the unmount runs");
+        // What: this arm's own unmount of one slot's clone, built as the command the bounded wait takes.
+        // Why:  a `umount` the kernel holds answering would hold the guest run.
+        let mut command: Command = Command::new("/usr/bin/umount");
+        command.arg(slot.as_path());
+        let unmounted: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the unmount runs and answers within the arm's ceiling");
         assert!(
             unmounted.status.success(),
             "the clone at {} cannot be unmounted: {}",
@@ -780,11 +916,13 @@ impl Fixture {
         }
         if !loaded.is_empty() {
             for module in ["zfs", "spl"] {
-                let _removed: Output = Command::new("/usr/sbin/modprobe")
-                    .args(["--remove", module])
-                    .output()
+                // What: the removal of one loaded module, built as the command the bounded wait takes.
+                // Why:  a `modprobe` that waits for a reference to go would hold the guest run.
+                let mut remove: Command = Command::new("/usr/sbin/modprobe");
+                remove.args(["--remove", module]);
+                let _removed: Output = output_of_within_bound(&mut remove, COMMAND_CEILING)
                     .unwrap_or_else(|error| {
-                        panic!("modprobe --remove {module} could not start: {error}")
+                        panic!("modprobe --remove {module} could not run: {error}")
                     });
             }
         }
@@ -794,10 +932,12 @@ impl Fixture {
             .to_string();
         for module in ["spl", "zfs"] {
             let path: String = format!("/lib/modules/{kernel}/extra/{module}.ko");
-            let inserted: Output = Command::new("/usr/sbin/insmod")
-                .arg(path.as_str())
-                .output()
-                .unwrap_or_else(|error| panic!("insmod {path} could not start: {error}"));
+            // What: the insertion of one module, built as the command the bounded wait takes.
+            // Why:  an `insmod` the kernel holds would hold the guest run.
+            let mut insert: Command = Command::new("/usr/sbin/insmod");
+            insert.arg(path.as_str());
+            let inserted: Output = output_of_within_bound(&mut insert, COMMAND_CEILING)
+                .unwrap_or_else(|error| panic!("insmod {path} could not run: {error}"));
             assert!(
                 inserted.status.success(),
                 "insmod {path} was refused: {}",
@@ -818,10 +958,12 @@ impl Fixture {
     /// as the driver's pool step did,
     /// because a clone mounted below it must not propagate to a peer.
     fn make_the_checkout_private(&self) {
-        let made: Output = Command::new("/usr/bin/mount")
-            .args(["--make-rprivate", self.root.to_str().expect("a text path")])
-            .output()
-            .expect("the mount runs");
+        // What: the `mount --make-rprivate` of the checkout, built as the command the bounded wait takes.
+        // Why:  a `mount` the kernel holds answering would hold the guest run.
+        let mut command: Command = Command::new("/usr/bin/mount");
+        command.args(["--make-rprivate", self.root.to_str().expect("a text path")]);
+        let made: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the mount runs and answers within the arm's ceiling");
         assert!(
             made.status.success(),
             "the checkout's mount cannot be made private: {}",
@@ -841,10 +983,12 @@ impl Fixture {
             };
             let path: String = point.replace("\\040", " ");
             if path.starts_with(prefix.as_str()) {
-                let _unmounted: Output = Command::new("/usr/bin/umount")
-                    .arg(path.as_str())
-                    .output()
-                    .expect("the unmount runs");
+                // What: the unmount of one folder below the checkout, built as the command the bounded wait takes.
+                // Why:  a `umount` the kernel holds answering would hold the guest run.
+                let mut command: Command = Command::new("/usr/bin/umount");
+                command.arg(path.as_str());
+                let _unmounted: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+                    .expect("the unmount runs and answers within the arm's ceiling");
             }
         }
     }
@@ -951,21 +1095,27 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
         std::fs::read_to_string(slot.join("plain.txt")).expect("the tracked file"),
         "plain\n"
     );
-    let status: Output = Command::new("/usr/bin/git")
+    // What: the filled worktree's own `git status`, built as the command the bounded wait takes.
+    // Why:  a Git that waits for a lock would hold the guest run, and the arm's ceiling ends it.
+    let mut status_command: Command = Command::new("/usr/bin/git");
+    status_command
         .current_dir(slot.as_path())
-        .args(["status", "--porcelain"])
-        .output()
-        .expect("status runs");
+        .args(["status", "--porcelain"]);
+    let status: Output = output_of_within_bound(&mut status_command, COMMAND_CEILING)
+        .expect("the status runs and answers within the arm's ceiling");
     assert_eq!(
         String::from_utf8_lossy(status.stdout.as_slice()).trim(),
         "",
         "the filled worktree is clean"
     );
-    let listed: Output = Command::new("/usr/bin/git")
+    // What: the checkout's own `git worktree list`, built as the command the bounded wait takes.
+    // Why:  a Git that waits for a lock would hold the guest run.
+    let mut listed_command: Command = Command::new("/usr/bin/git");
+    listed_command
         .current_dir(fixture.root.as_path())
-        .args(["worktree", "list", "--porcelain"])
-        .output()
-        .expect("list runs");
+        .args(["worktree", "list", "--porcelain"]);
+    let listed: Output = output_of_within_bound(&mut listed_command, COMMAND_CEILING)
+        .expect("the listing runs and answers within the arm's ceiling");
     assert!(
         String::from_utf8_lossy(listed.stdout.as_slice())
             .contains(slot.display().to_string().as_str()),
@@ -1022,17 +1172,22 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
         "the inventory is bounded by the add's snapshot"
     );
     // T25: prune keeps a locked registration whose underlay pointer is gone.
-    let unmounted: Output = Command::new("/usr/bin/umount")
-        .arg(slot.as_path())
-        .output()
-        .expect("the unmount runs");
+    // What: the arm's own unmount of the whole slot, built as the command the bounded wait takes.
+    // Why:  a `umount` the kernel holds answering would hold the guest run.
+    let mut unmount: Command = Command::new("/usr/bin/umount");
+    unmount.arg(slot.as_path());
+    let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+        .expect("the unmount runs and answers within the arm's ceiling");
     assert!(unmounted.status.success(), "the clone unmounts");
     let _pointer_gone: std::io::Result<()> = std::fs::remove_file(slot.join(".git"));
-    let pruned: Output = Command::new("/usr/bin/git")
+    // What: the checkout's own `git worktree prune`, built as the command the bounded wait takes.
+    // Why:  a Git that waits for a lock would hold the guest run.
+    let mut prune: Command = Command::new("/usr/bin/git");
+    prune
         .current_dir(fixture.root.as_path())
-        .args(["worktree", "prune", "--verbose"])
-        .output()
-        .expect("prune runs");
+        .args(["worktree", "prune", "--verbose"]);
+    let pruned: Output = output_of_within_bound(&mut prune, COMMAND_CEILING)
+        .expect("the prune runs and answers within the arm's ceiling");
     assert!(
         pruned.status.success(),
         "prune succeeds: {}",
@@ -1088,12 +1243,15 @@ fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
     ];
     for (step, left) in arms {
         let name: String = format!("kill-{step}");
-        let mut child: Child = fixture
+        let child: Child = fixture
             .add_command(name.as_str(), Some(step))
             .spawn()
             .expect("the add starts");
-        fixture.mount_when_the_clone_appears(name.as_str(), &mut child);
-        let killed: Output = child.wait_with_output().expect("the killed add ends");
+        fixture.mount_when_the_clone_appears(name.as_str(), &child);
+        // What: the killed add's own status and streams, from the bounded wait for a child this arm started.
+        // Why:  `Child::wait_with_output` waits with no end, and a kill the add's switch never made would hold the
+        //  guest run.
+        let killed: Output = output_of_the_started_child(child);
         assert_eq!(
             killed.status.signal(),
             Some(libc::SIGKILL),
@@ -1218,12 +1376,16 @@ fn a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration() 
         "the add reached the capture before the bound"
     );
     // The filler takes the pool's free space with zeros that do not compress.
-    let _filled: Output = Command::new("/usr/bin/dd")
-        .args(["if=/dev/zero", "of=/root/zfs-filler/fill", "bs=1M"])
-        .output()
-        .expect("dd fills the pool");
+    // What: the `dd` that takes the pool's free space, built as the command the bounded wait takes.
+    // Why:  the filler writes until the pool refuses, and a `dd` past that would hold the guest run.
+    let mut filler_command: Command = Command::new("/usr/bin/dd");
+    filler_command.args(["if=/dev/zero", "of=/root/zfs-filler/fill", "bs=1M"]);
+    let _filled: Output = output_of_within_bound(&mut filler_command, COMMAND_CEILING)
+        .expect("dd runs and answers within the arm's ceiling");
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
-    let output: Output = child.wait_with_output().expect("the add ends");
+    // What: the add's own status and streams, from the bounded wait for a child this arm started.
+    // Why:  the add is held at its capture until the arm releases it, so its wait is the one bounded helper's.
+    let output: Output = output_of_the_started_child(child);
     // The pool is freed before any assertion, so a failed arm never leaves the
     // next one with no space.
     let _gone: Output = fixture.zfs(&["destroy", "-r", "-f", filler.as_str()]);
@@ -1310,25 +1472,30 @@ impl Fixture {
         name: &str,
         commit: Option<&str>,
     ) -> Output {
-        let mut child: Child = self
+        let child: Child = self
             .add_command_at(name, commit)
             .spawn()
             .expect("the add starts");
-        self.mount_when_the_clone_appears(name, &mut child);
-        return child.wait_with_output().expect("the add ends");
+        self.mount_when_the_clone_appears(name, &child);
+        // What: the add's own status and streams, from the bounded wait for a child this arm started.
+        // Why:  `Child::wait_with_output` waits with no end.
+        return output_of_the_started_child(child);
     }
 
     /// The commit `HEAD` names in the checkout,
     /// as hexadecimal.
     fn head_commit(&self) -> String {
-        let output: Output = Command::new("/usr/bin/git")
+        // What: the checkout's own `git rev-parse HEAD`, built as the command the bounded wait takes.
+        // Why:  a Git that waits for a lock would hold the guest run, and the arm's ceiling ends it.
+        let mut command: Command = Command::new("/usr/bin/git");
+        command
             .current_dir(self.root.as_path())
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
             .env("HOME", self.home_folder())
-            .args(["rev-parse", "HEAD"])
-            .output()
-            .expect("rev-parse runs");
+            .args(["rev-parse", "HEAD"]);
+        let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("rev-parse runs and answers within the arm's ceiling");
         assert!(
             output.status.success(),
             "the checkout's HEAD cannot be read: {}",
@@ -1346,11 +1513,14 @@ impl Fixture {
         name: &str,
     ) -> String {
         let slot: PathBuf = self.slot(name);
-        let output: Output = Command::new("/usr/bin/git")
+        // What: the slot's own `git status --porcelain`, built as the command the bounded wait takes.
+        // Why:  a Git that waits for a lock would hold the guest run.
+        let mut command: Command = Command::new("/usr/bin/git");
+        command
             .current_dir(slot.as_path())
-            .args(["status", "--porcelain"])
-            .output()
-            .expect("status runs");
+            .args(["status", "--porcelain"]);
+        let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the status runs and answers within the arm's ceiling");
         return String::from_utf8_lossy(output.stdout.as_slice())
             .trim()
             .to_string();

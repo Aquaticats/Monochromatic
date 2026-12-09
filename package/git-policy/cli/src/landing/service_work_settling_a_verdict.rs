@@ -44,7 +44,7 @@ use std::path::Path;
 ///  Gives up the programs and transport settings each record of this push held,
 ///  because none of those records can run that push again.
 /// Why:
-///   The values live only in this service's memory (`service_push_programs_held_in_memory`),
+///   The values live only in this service's memory (`push_record_waiting_for_its_programs`),
 /// and one of them can hold a password:
 /// a push that was made,
 /// that failed for good,
@@ -60,7 +60,7 @@ use std::path::Path;
 /// ```
 fn forget_the_programs_of(members: &[Claimed]) {
     for member in members {
-        crate::service::service_push_programs_held_in_memory::forget(
+        crate::landing::push_record_waiting_for_its_programs::forget(
             member.item.git_dir.as_path(),
             member.item.id().as_str(),
         );
@@ -206,7 +206,7 @@ pub(super) async fn settle_after_the_push(
             // Why:  A plan queues this same record id again, so its next try needs exactly these values, and one that dropped them
             //  would search the manager's list instead: `git-lfs` it cannot find, and a transport nobody chose. A plan carries only
             //  the newest record of the branch, and a push no plan carries is over, so every other record keeps nothing
-            //  (`service_push_programs_held_in_memory`).
+            //  (`push_record_waiting_for_its_programs`).
             let over: &[Claimed] = if planned_again {
                 &members[..members.len().saturating_sub(1)]
             } else {

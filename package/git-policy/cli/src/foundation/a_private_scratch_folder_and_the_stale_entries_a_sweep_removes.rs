@@ -53,8 +53,13 @@ use std::time::{
     SystemTime,
 };
 
-/// The tag of this module's diagnostics.
-pub(crate) const TAG: &str = "monochromatic-git-policy-cli";
+/// The tag of this module's diagnostics,
+///  which names the job these lines are about: the scratch folder and its sweep.
+/// Why:
+///  The program's own name is the field every rendered line already carries,
+///  which the program states, so the tag says nothing about it
+///  and a library that wrote the program's name here could not stand beside another program.
+pub(crate) const TAG: &str = "scratch";
 
 /// How old an entry must be before a preparation removes it:
 ///  far longer than any command of the wrapper runs,

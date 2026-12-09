@@ -43,7 +43,7 @@ use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::lock::index_writer_forward::CoordinatedForward;
+use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 use crate::merge::merge_second_pass_conflicts::Conflict;
 use crate::merge::merge_second_pass_finish::plan_finish;
 /// The finish a resolved operation is ended by,

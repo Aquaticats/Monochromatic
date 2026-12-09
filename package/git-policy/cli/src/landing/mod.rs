@@ -341,9 +341,6 @@
 //!   never prepared again from the worktree.
 //! - `claim_time.rs`:
 //!   the clocks a claim's lease is judged by.
-//! - `held_push_holder_and_verdict.rs`:
-//!   which command will decide a held commit's post-commit checks,
-//!   and the verdict that command left.
 //! - `service_amend_replayed_the_commit_made_again.rs`:
 //!   the commit an amend makes on the branch as it is now:
 //!   where it is written,
@@ -512,6 +509,7 @@
 //! - `push_record_waiting_for_its_programs.rs`:
 //!   the field a push record of a moved branch carries while the programs its push must run with are still on their way,
 //!   the rule that keeps a round from claiming such a record before they arrive,
+//!   the memory of the values each push in flight still has,
 //!   and the sentence a command says about one.
 //! - `the_record_of_an_owed_index_update.rs`:
 //!   the index update one landed batch still owes:
@@ -839,6 +837,7 @@ pub mod work_item_record;
 
 /// The field a push record of a moved branch carries while the programs its push must run with are still on their way,
 /// the rule that keeps a round from claiming such a record before they arrive,
+/// the memory of the values each push in flight still has,
 /// and the sentence a command says about one.
 pub mod push_record_waiting_for_its_programs;
 
@@ -1641,10 +1640,6 @@ pub mod service_handoff_queued_push_words;
 
 /// Whether Git's own record of a branch's remote says a held push's commit has reached it.
 pub mod held_push_commit_on_the_remote;
-
-/// Which command will decide a held commit's post-commit checks,
-/// and the verdict that command left.
-pub mod held_push_holder_and_verdict;
 
 /// The wake a command gives the service when it releases a held push by itself.
 pub mod held_push_release_wakes_the_service;

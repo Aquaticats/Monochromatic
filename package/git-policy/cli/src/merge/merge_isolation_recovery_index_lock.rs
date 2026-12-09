@@ -23,11 +23,11 @@ use crate::landing::service_index_unheld_removal::{
     remove_if_the_owner_is_gone,
 };
 use crate::lock::index_holder_wait::wait_for_index_release_while_finishing_a_merge;
+use crate::lock::index_lock_evidence::the_bounded_holder_scan;
 use crate::lock::index_lock_evidence_words::{
     THE_ENDING_SAYS_IT,
     dead_owner_diagnostic,
 };
-use crate::lock::index_lock_holders::scan_platform_holders_bounded;
 use crate::lock::index_lock_looks::{
     CLEARS_A_DEAD_OWNERS_LOCK,
     IndexLook,
@@ -176,7 +176,7 @@ fn clear_the_lock_a_gone_owner_left(git_dir: &Path) -> bool {
         remove_if_the_owner_is_gone(
             &SYSTEM,
             git_dir.join("index").as_path(),
-            &scan_platform_holders_bounded
+            &the_bounded_holder_scan
         ),
         Unheld::Removed(_)
     );

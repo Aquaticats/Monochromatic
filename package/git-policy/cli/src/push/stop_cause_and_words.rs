@@ -176,7 +176,8 @@ pub(crate) fn floor_clause(
 /// what was run,
 /// the server it named,
 /// how a person allows it longer,
-/// and the names of the two settings a stop may point at.
+/// the names of the two settings a stop may point at,
+/// and the word its line begins with.
 /// Why:
 ///   The words of a stop are this file's job and the names in them are the program's:
 /// the variable that sets the stall window,
@@ -186,7 +187,7 @@ pub(crate) fn floor_clause(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PushStopWords = { label: string; named?: string; advice: string; stallVariable: string; minimumRateVariable: string };
+/// type PushStopWords = { label: string; named?: string; advice: string; stallVariable: string; minimumRateVariable: string; messagePrefix: string };
 /// ```
 pub(crate) struct PushStopWords<'a> {
     /// What was run,
@@ -202,6 +203,13 @@ pub(crate) struct PushStopWords<'a> {
     pub(crate) stall_variable: &'a str,
     /// The name of the variable that sets the least traffic a window must carry.
     pub(crate) minimum_rate_variable: &'a str,
+    /// What the line begins with,
+    /// the colon and space that follow it included,
+    /// which is the program's own word for itself.
+    /// Why the caller gives it:
+    ///  a library that names the program in its own sentences cannot be lifted beside another program,
+    ///  so the program says what its lines are called and this file only builds them.
+    pub(crate) message_prefix: &'a str,
 }
 
 /// What:
@@ -236,20 +244,22 @@ pub(crate) fn stalled_reason(
     };
     return match report.window {
         StopWindow::Stall => format!(
-            "monochromatic-git-policy-cli: {label} made no progress for {} seconds and was stopped (limit=stall, bytes_moved={}, \
+            "{}: {label} made no progress for {} seconds and was stopped (limit=stall, bytes_moved={}, \
              elapsed_seconds={}); {}. {PUSH_QUEUED_LINE} {STOPPED_DELIVERY_IS_NOT_KNOWN}. Hint: if you were pushing over a slow or \
              offline connection, your commit is already saved; push again when the connection works.",
+            words.message_prefix,
             report.limit.as_secs(),
             report.moved,
             report.elapsed.as_secs(),
             words.advice
         ),
         StopWindow::Connected => format!(
-            "monochromatic-git-policy-cli: {label} held its connection to {other_end} open for {} seconds {} and was stopped \
+            "{}: {label} held its connection to {other_end} open for {} seconds {} and was stopped \
              (limit=connected, carried_bytes={}, minimum_bytes_per_window={}, elapsed_seconds={}); {} does not change this window, \
              which is fixed at {} seconds.{} {PUSH_QUEUED_LINE} {STOPPED_DELIVERY_IS_NOT_KNOWN}. Hint: a remote that keeps the \
              connection open for longer than this stops every attempt, and the retry settles whether the push landed; your commit is \
              already saved.",
+            words.message_prefix,
             report.limit.as_secs(),
             traffic_clause(report),
             report.carried,

@@ -20,6 +20,8 @@
 
 /// The place of the lock.
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
+/// The bounded scan of open descriptors.
+use crate::lock::index_lock_evidence::the_bounded_holder_scan;
 /// Evidence about the holder of a lock:
 /// the two records a look reads,
 /// and the words they are reported in.
@@ -35,8 +37,6 @@ use crate::lock::index_lock_evidence_words::{
     blocker_words,
     dead_owner_diagnostic,
 };
-/// The bounded scan of open descriptors.
-use crate::lock::index_lock_holders::scan_platform_holders_bounded;
 /// What came of a wait,
 /// which a look also answers in when it does not wait.
 use crate::lock::index_wait_outcome::IndexWait;
@@ -91,7 +91,7 @@ pub(crate) fn look_at(
 /// The evidence of the host:
 /// the Git lock PID file and the bounded scan of open descriptors.
 pub(crate) fn gather_here(real_index: &Path) -> std::io::Result<Option<Evidence>> {
-    return gather_with(real_index, host_pid_process, scan_platform_holders_bounded);
+    return gather_with(real_index, host_pid_process, the_bounded_holder_scan);
 }
 
 /// Write `bytes` to `out`,

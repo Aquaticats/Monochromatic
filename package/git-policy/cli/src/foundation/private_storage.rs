@@ -228,7 +228,8 @@ fn publish_by_checked_rename(
 ///  A lock is placed and an earlier name is moved to its current name by this step:
 ///  when the target exists the call fails and both names stay,
 /// so no data is written over.
-///  The sibling `exchange` of `rename_that_never_replaces.rs` replaces a name and hands back what stood there;
+///  The lift's own exchange replaces a name and hands back what stood there
+///  (`package_repair_cargo_lock_never_replacing.rs`);
 /// this one refuses to replace anything.
 ///  A platform without `renameat2` answers `Unsupported`,
 /// which the caller reads through `rename_that_never_replaces::rename_unsupported`.

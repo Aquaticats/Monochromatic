@@ -22,6 +22,12 @@
 //! const message = withoutConflictsHint(bytes);
 //! ```
 
+// Whether one byte is the line feed that ends a line of a message.
+// `&u8` borrows the byte,
+// as `split_inclusive` hands it over.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 use std::ffi::OsString;
 use std::path::Path;
 /// What:
@@ -101,12 +107,6 @@ pub fn ending_command_of(git_dir: &Path) -> Option<&'static str> {
         return Some("`git commit`");
     }
     return None;
-}
-/// Whether one byte is the line feed that ends a line of a message.
-/// `&u8` borrows the byte,
-/// as `split_inclusive` hands it over.
-fn is_line_feed_byte(byte: &u8) -> bool {
-    return *byte == b'\n';
 }
 
 /// What:

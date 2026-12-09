@@ -201,7 +201,7 @@ pub fn promote_the_push(
     // A record an earlier release held is named by the kind and the commit alone, and it is this push's.
     for name in [item.id(), item.id_before_the_branch()] {
         // The pass is written into the record before it runs: a command killed in this gap leaves a record whose own words say the
-        //  checks passed, and a later command releases it from them (`held_push_holder_and_verdict.rs`). The record then names this
+        //  checks passed, and a later command releases it from them (`transaction_owner.rs`). The record then names this
         //  command, which is the retry's own when a retry is what finishes the commit.
         if crate::landing::work_item_holding_the_verdicts_and_the_promotion::record_pass(
             work_dir.as_path(),
@@ -255,7 +255,7 @@ pub fn forget_the_push(
     let item: WorkItem = push_item(handoff, landed, reference);
     // The refusal is written into the record before it is settled: a command killed in this gap leaves a record whose own words say
     //  the gate refused this commit, and a later command settles it into the same verdict instead of leaving it held
-    //  (`held_push_holder_and_verdict.rs`).
+    //  (`transaction_owner.rs`).
     for name in [item.id(), item.id_before_the_branch()] {
         if crate::landing::work_item_holding_the_verdicts_and_the_promotion::record_refusal(
             work_dir.as_path(),
@@ -291,7 +291,7 @@ pub fn forget_the_push(
         // What: The service is told that these records can no longer run, so it gives up the programs and transport settings it
         //  holds against them.
         // Why:  They live in the service's memory alone, and the service learns nothing else from a record this command removed:
-        //  one of the values can hold a password (`service_push_programs_held_in_memory`). A record kept because its verdict could
+        //  one of the values can hold a password (`push_record_waiting_for_its_programs`). A record kept because its verdict could
         //  not be written keeps its values too, so this runs only when the record went.
         let gone: [String; 2] = [item.id(), item.id_before_the_branch()];
         wake.forget_programs(handoff.git_dir.as_path(), gone.as_slice());
@@ -348,7 +348,7 @@ fn push_item(
         tries: 0,
         // The record a landing held already says whether the request's command chose a transport; this one is written only when
         //  nothing was held, and then this command is what asked for the push, so its own environment answers.
-        transport: crate::service::service_push_programs_held_in_memory::of_this_process()
+        transport: crate::service::service_protocol_programs_of_a_request::of_this_process()
             .transport,
     };
 }

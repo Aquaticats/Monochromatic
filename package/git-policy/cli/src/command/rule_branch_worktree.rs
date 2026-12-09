@@ -22,6 +22,15 @@
 //! // decideBranchWorktree(['switch', '-c', 'topic']) => { kind: 'creates', command: 'switch' }
 //! ```
 
+// Named predicate for splitting output into lines;
+//  `&u8` borrows one byte.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
+// Named predicate for finding the end of a remote's name.
+// The answer is the shared one: `is_slash`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+
 /// What:
 ///  `use` brings names from sibling files into this file;
 ///  `super::` means "the parent
@@ -256,17 +265,6 @@ pub fn remote_guess_query_arguments(
     return arguments;
 }
 
-/// Named predicate for splitting output into lines;
-///  `&u8` borrows one byte.
-fn is_line_feed(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
-/// Named predicate for finding the end of a remote's name.
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
-}
-
 /// What:
 ///  Whether a listed ref is `refs/remotes/<remote>/<target>` with a remote name of
 ///       one path segment.
@@ -320,7 +318,7 @@ pub fn remote_guess_creates_branch(
     // `usize` counts the remote branches of that name.
     let mut remotes: usize = 0;
     // `.split(f)` cuts the bytes at each line break.
-    for line in stdout.split(is_line_feed) {
+    for line in stdout.split(is_line_feed_byte) {
         if line.strip_prefix(LOCAL_BRANCH_PREFIX) == Some(target) {
             return false;
         }

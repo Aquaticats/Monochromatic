@@ -101,8 +101,26 @@ pub fn output_watched(
     waiting_for: &str,
     terms: WatchTerms,
     bound: StepBound,
+    // What:     the note of the started child this run writes, or nothing.
+    // Why:      every face that starts a child can be handed the note, so no caller of this library loses it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteTheChildStarted: ((pid: number) => void) | undefined
+    // ```
+    note_the_child_started: Option<
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
+    >,
 ) -> std::io::Result<Output> {
-    return output_watched_stopping(command, waiting_for, waiting_for, terms, true, bound);
+    return output_watched_stopping(
+        command,
+        waiting_for,
+        waiting_for,
+        terms,
+        true,
+        bound,
+        note_the_child_started,
+    );
 }
 
 /// What:
@@ -126,8 +144,26 @@ pub fn output_watched_stopping(
     terms: WatchTerms,
     stoppable: bool,
     bound: StepBound,
+    // What:     the note of the started child this run writes, or nothing.
+    // Why:      every face that starts a child can be handed the note, so no caller of this library loses it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteTheChildStarted: ((pid: number) => void) | undefined
+    // ```
+    note_the_child_started: Option<
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
+    >,
 ) -> std::io::Result<Output> {
-    return output_watched_within(command, waiting_for, ledger_step, terms, stoppable, bound);
+    return output_watched_within(
+        command,
+        waiting_for,
+        ledger_step,
+        terms,
+        stoppable,
+        bound,
+        note_the_child_started,
+    );
 }
 
 /// What:
@@ -159,6 +195,17 @@ pub fn output_watched_within(
     terms: WatchTerms,
     stoppable: bool,
     bound: StepBound,
+    // What:     the note of the started child this run writes, or nothing.
+    // Why:      the run writes it between the child's start and the publication of its number, and only its caller
+    //           knows where a note is written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteTheChildStarted: ((pid: number) => void) | undefined
+    // ```
+    note_the_child_started: Option<
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
+    >,
 ) -> std::io::Result<Output> {
     return output_watched_within_for_a_stop(
         command,
@@ -169,6 +216,7 @@ pub fn output_watched_within(
         bound,
         false,
         None,
+        note_the_child_started,
         None,
     );
 }
@@ -200,10 +248,23 @@ pub fn output_watched_within_for_a_stop(
     after_the_stop: Option<
         std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
     >,
+    // What:     the note of the started child this run writes, or nothing, beside the after-stop value.
+    // Why:      the run writes it between the child's start and the publication of its number, and only its caller
+    //           knows where a note is written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteTheChildStarted: ((pid: number) => void) | undefined
+    // ```
+    note_the_child_started: Option<
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
+    >,
     started_child: Option<TheChildACallerWatches<'_>>,
 ) -> std::io::Result<Output> {
     // The words of a quiet ending are the caller's variable's, and the terms are moved into the watch below.
     let window_variable: &'static str = terms.window_variable;
+    // What the caller calls this program, which every line this file adds to a capture begins with.
+    let message_prefix: &'static str = terms.message_prefix;
     let ceiling: Option<Duration> = match bound {
         StepBound::EndAt(limit) => Some(limit),
         StepBound::LeaveRunning {
@@ -238,11 +299,11 @@ pub fn output_watched_within_for_a_stop(
         release_write_ends(command);
     }
     let child: Child = spawned?;
-    // The repository's record names this Git before the cell below can hand its id to a client that ends it: an abandon
+    // The caller's note names this Git before the cell below can hand its id to a client that ends it: an abandon
     //  signals the id it finds there, and a note written after that signal names a process that has already exited, for
     //  which the platform reports no birth identity, so the note is dropped and the record holds nothing that explains a
     //  lock this child took (issue 6535).
-    crate::lock::lock_holder_records::note_child_started(child.id());
+    note_the_child_started.inspect(|note| note.note_the_child_started(child.id()));
     let published_child: Option<i32> = match started_child.as_ref() {
         Some(cell) => {
             let published: i32 = child.id().try_into().unwrap_or(i32::MAX);
@@ -260,7 +321,7 @@ pub fn output_watched_within_for_a_stop(
                 Err(current) if current == cell.abandoned => {
                     // SAFETY: `published` is the id `spawn_retrying` just returned, so the child exists and is this process's.
                     let _ = unsafe { libc::kill(published, libc::SIGKILL) };
-                    crate::foundation::diagnostic_log::debug("childWatch", format!("{waiting_for} was abandoned before its child was published, so child {published} is ended at publication").as_str());
+                    tracing::debug!(tag = "childWatch", message = format!("{waiting_for} was abandoned before its child was published, so child {published} is ended at publication").as_str());
                 }
                 Err(_published_by_somebody_else) => {}
             }
@@ -348,7 +409,7 @@ pub fn output_watched_within_for_a_stop(
             }
             match receiver.recv_timeout(after.saturating_add(extra)) {
                 Ok(finished) => match finished {
-                    Ok(status) => Ok(output_of(status, captured.as_ref())),
+                    Ok(status) => Ok(output_of(status, captured.as_ref(), message_prefix)),
                     Err(error) => Err(error),
                 },
                 Err(_timeout_or_gone) => {
@@ -387,13 +448,13 @@ pub fn output_watched_within_for_a_stop(
                 ended
             }
             None => Err(std::io::Error::other(
-                "a step that is ended at its ceiling had no pipes to read: a defect of monochromatic-git-policy-cli",
+                "a step that is ended at its ceiling had no pipes to read: a defect of the wrapper",
             )),
         },
         StepBound::Unbounded => {
             let mut waited_for: Child = child;
             match waited_for.wait() {
-                Ok(status) => Ok(output_of(status, captured.as_ref())),
+                Ok(status) => Ok(output_of(status, captured.as_ref(), message_prefix)),
                 Err(error) => Err(error),
             }
         }

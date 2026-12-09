@@ -18,6 +18,10 @@ import type {
 } from './run-command.ts';
 import { SERVICE_UNIT_NAME, } from './the-pi-plugins-rebuild-unit.ts';
 import type { UnitReport, } from './the-steps-of-the-pi-plugins-rebuild-unit.ts';
+import {
+  type LingeringAnswer,
+  whenTheManagerNextReadsItsUnitFiles,
+} from './when-the-manager-next-reads-its-unit-files.ts';
 
 /**
  How long one manager command of a step may take, which is the bound `run-command.ts` ships for a question of the machine.
@@ -118,6 +122,40 @@ export async function runOrExplain({
     report(`${step} failed, so ${state}: ${complaintOf({ answered, },)}`,);
   }
   return answered;
+}
+
+/**
+ What a person reads when an install stopped the watch and the manager kept the copies it had read, which no step of that install can make
+ it replace without a reload.
+
+ The watch is started again before this is printed, with the words the manager holds, so the sentence says that the machine is no worse
+ than it was found, which words a move of main runs, and when the file the install wrote is read: at the manager's next read of its unit
+ files, whose moment depends on whether the account lingers, or after a reload the person runs. It is one sentence, because it is the
+ answer to one question: what stands now, and when does the file count.
+
+ @param heldLines - the manager's own lines for the units it kept
+
+ @param lingering - what the login manager answered about whether the account lingers, which decides whether a login reads the files
+ again or only a boot does
+
+ @returns the sentence, for one report line
+
+ @example
+ ```ts
+ report(theWatchRunsWithTheOlderWords({ heldLines: stillHeld.lines, lingering: 'no', },),);
+ ```
+ */
+export function theWatchRunsWithTheOlderWords({
+  heldLines,
+  lingering,
+}: {
+  readonly heldLines: readonly string[];
+  readonly lingering: LingeringAnswer;
+},): string {
+  return 'the watch runs again, with the OLDER words the manager holds as it read them'
+    + ` (${heldLines.join(' | ',)}), so a move of main still starts a rebuild and the file this install wrote is read when the`
+    + ` manager next reads its unit files, which is ${whenTheManagerNextReadsItsUnitFiles({ lingering, },)}, or after a reload a`
+    + ` person runs with \`systemctl --user daemon-reload\` (${RELOAD_RECORD_PATH}).`;
 }
 
 /**
@@ -261,7 +299,9 @@ export async function waitForTheManagerToLetGo({
 }
 
 /**
- What a person reads when the manager still holds these units as it read them after the steps that make it let go.
+ What a person reads when the manager still holds these units as it read them after the steps that make the install's files the ones it
+ reads, which is the state the removal ends in: the files are gone and the copies it holds are what the manager's next read of its
+ files reads again.
 
  It names the units as the manager itself lists them, then the two steps that reach a state in which the manager reads the files: the wait
  ending by itself (a service run that is going ends at its own bound) or the person's own reload. The reload is named as theirs and not

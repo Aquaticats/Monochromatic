@@ -214,7 +214,7 @@ impl crate::landing::work_item_recovery::GivenUpNotice for SkipNotice<'_> {
     ///   Nothing reads a record in `failed`,
     /// so keeping it longer would leave a file nothing removes;
     /// and the programs of a push live only in this service's memory and are keyed by that record
-    ///  (`service_push_programs_held_in_memory`),
+    ///  (`push_record_waiting_for_its_programs`),
     /// so a push the recovery gave up on keeps none of them either,
     ///  and one of them can hold a password.
     ///
@@ -233,7 +233,7 @@ impl crate::landing::work_item_recovery::GivenUpNotice for SkipNotice<'_> {
             );
         }
         if given_up.kind == WorkKind::Push {
-            crate::service::service_push_programs_held_in_memory::forget(
+            crate::landing::push_record_waiting_for_its_programs::forget(
                 given_up.git_dir.as_path(),
                 given_up.id().as_str(),
             );

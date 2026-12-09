@@ -18,6 +18,16 @@
 //! // const unset = await attributes.textUnset([Buffer.from('seed/case')]);
 //! ```
 
+// What:
+//  Whether one byte is the NUL byte that ends each field of `git check-attr -z` output.
+//  `&u8` borrows the byte,
+// as `split` hands it over.
+// Why:
+//   `split` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// Import the layer's failure type and its causes.
 use crate::candidate::candidate_error::{
     CandidateError,
@@ -136,21 +146,6 @@ fn attribute_failure(
         failure,
         format!("monochromatic-git-policy-cli could not read the text attribute of candidate files: {detail}").as_str(),
     );
-}
-
-/// What:
-///  Whether one byte is the NUL byte that ends each field of `git check-attr -z` output.
-///  `&u8` borrows the byte,
-/// as `split` hands it over.
-/// Why:
-///   `split` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNulByte = (byte: number) => byte === 0;
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// What:

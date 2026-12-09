@@ -24,6 +24,21 @@ use std::os::unix::ffi::OsStringExt;
 use std::path::PathBuf;
 use std::process::Command;
 
+/// The longest the shell that clears one quoted lock name is waited for.
+/// Why:
+///  The shell removes one file named on its own command line.
+///  That is quicker than the quickest Git query the crate bounds at `PLUMBING_STEP_CEILING`:
+///  two minutes,
+///  twelve times the longest read step of the service's landings.
+///  So a control's wait for it takes that bound rather than one of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const QUOTED_CLEAR_BOUND = PLUMBING_STEP_CEILING;
+/// ```
+const QUOTED_CLEAR_BOUND: std::time::Duration =
+    crate::service::wait_ceilings::PLUMBING_STEP_CEILING;
+
 /// A finding with the facts the notice words,
 /// and none that vary between runs.
 fn found(
@@ -77,23 +92,43 @@ fn quoted_names_name_exactly_their_files_in_a_real_shell() {
         let bystander: PathBuf = directory.join("bystander");
         std::fs::write(target.as_path(), "").expect("target");
         std::fs::write(bystander.as_path(), "").expect("bystander");
-        let command: String = format!("cd \"$1\" && rm -- {}", shell_quote(Path::new(&name)));
-        let ran = Command::new("bash")
+        let command_line: String = format!("cd \"$1\" && rm -- {}", shell_quote(Path::new(&name)));
+        // What: a `Command` is the description of a program to start: the program, its directory and its arguments, all
+        //       put in before it runs.
+        // Why: the bounded helper below starts a command it is handed, so the shell line is built first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command('bash', ['-c', line, 'bash', directory]);
+        // ```
+        let mut command: Command = Command::new("bash");
+        command
             .arg("-c")
-            .arg(command.as_str())
+            .arg(command_line.as_str())
             .arg("bash")
-            .arg(directory.as_os_str())
-            .output()
-            .expect("start bash");
+            .arg(directory.as_os_str());
+        // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it
+        //       ends the child and names the program and the bound it waited for.
+        // Why: `Command::output` waits with no end, and a shell that hung would hold the whole run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ran = outputOfWithinBound(command, QUOTED_CLEAR_BOUND);
+        // ```
+        let ran = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+            &mut command,
+            QUOTED_CLEAR_BOUND,
+        )
+        .expect("start bash");
         assert!(
             ran.status.success(),
-            "{command}: {}",
+            "{command_line}: {}",
             String::from_utf8_lossy(&ran.stderr)
         );
-        assert!(!target.exists() && bystander.exists(), "{command}");
+        assert!(!target.exists() && bystander.exists(), "{command_line}");
         assert!(
             !directory.join("pwned").exists() && !root.join("pwned").exists(),
-            "{command} ran something"
+            "{command_line} ran something"
         );
         assert!(
             !shell_quote(Path::new(&name)).contains('\u{1b}'),

@@ -22,12 +22,44 @@ use super::{
     record_names_this_wrapper,
 };
 use crate::foundation::wrapper_names_old_and_new::PROGRAM;
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran `mkfifo` with no ceiling held the whole suite when that program never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::REAL_GIT;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+
+/// What:
+///  How long one command of this control may run before the wait ends it.
+/// Why:
+///  The crate gives one command of a control sixty seconds
+///  (`FIXTURE_GIT_BOUND`,
+///  `testing/fixture_git_query_bounds.rs`),
+///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
+///  4.74 s;
+///  `mkfifo` writes one directory entry and answers in milliseconds,
+///  and a program that has not answered in this long is a child the control would otherwise hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN = FIXTURE_GIT_BOUND; // 60 s
+/// ```
+const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN: std::time::Duration = FIXTURE_GIT_BOUND;
 use std::path::{
     Path,
     PathBuf,
@@ -257,10 +289,13 @@ fn unusable_candidates_are_skipped() {
         CandidateKind::Unusable
     );
     let pipe: PathBuf = root.join("pipe");
-    let made = std::process::Command::new("mkfifo")
-        .arg(&pipe)
-        .status()
-        .expect("mkfifo");
+    let mut mkfifo: std::process::Command = std::process::Command::new("mkfifo");
+    mkfifo.arg(&pipe);
+    // What: the pipe is made under this control's own ceiling, so an `mkfifo` that never answers fails here.
+    let made: std::process::ExitStatus =
+        output_of_within_bound(&mut mkfifo, A_COMMAND_OF_THIS_CONTROL_IS_GIVEN)
+            .expect("mkfifo")
+            .status;
     assert!(made.success());
     std::fs::set_permissions(&pipe, std::fs::Permissions::from_mode(0o755)).expect("mode");
     assert_eq!(

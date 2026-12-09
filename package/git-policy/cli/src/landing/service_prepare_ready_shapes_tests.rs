@@ -18,7 +18,7 @@
 /// The directory under control,
 /// and the place it is made.
 use super::Scratch;
-use crate::foundation::scratch_location::REPOSITORY_SCRATCH_NAME;
+use crate::foundation::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -83,7 +83,7 @@ fn the_scratch_tree_is_made_where_the_sweep_covers_it() {
     assert_eq!(
         scratch.0,
         common
-            .join(REPOSITORY_SCRATCH_NAME)
+            .join(REPOSITORY_SCRATCH.current)
             .join("monochromatic-git-policy-cli-service-0a1b2c3d")
     );
     drop(scratch);
@@ -127,7 +127,7 @@ fn an_unusable_repository_scratch_directory_falls_back_to_the_git_directory() {
     // A link where the repository scratch directory goes is refused by the privacy check.
     let elsewhere: PathBuf = root.join("elsewhere");
     std::fs::create_dir_all(&elsewhere).expect("elsewhere");
-    std::os::unix::fs::symlink(&elsewhere, git_dir.join(REPOSITORY_SCRATCH_NAME))
+    std::os::unix::fs::symlink(&elsewhere, git_dir.join(REPOSITORY_SCRATCH.current))
         .expect("a link in place of the directory");
     let name: &str = "monochromatic-git-policy-cli-service-0a1b2c3d";
     let scratch: Scratch =

@@ -13,29 +13,36 @@
 //! ```
 
 use crate::process::child_awaited_through_a_pidfd::OwnedChild;
+use crate::process::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
 use crate::process::stop_of_the_service_noticed_by_its_children::{
     StopArm,
     Unfinished,
     begin_unfinished_work,
 };
+use crate::push::child_watch_clock_marks_and_stopping::AfterTheStop;
 use std::process::ExitStatus;
+use std::sync::Arc;
 
 /// What:
 ///  Waits for `owned` to exit and returns its status;
 /// when `stop` is told first,
-/// ends the child with the grace every stop of a child has,
+/// ends the child and every process it started with this library's own stop,
+/// hands that stop the value the caller built for what a stopped step leaves behind,
 /// and returns the error that says the stop did it.
 /// Why:
-///  A child that outlived the service's shutdown would be left running by the process that ends right after it.
+///  A child that outlived the service's shutdown would be left running by the process that ends right after it,
+///  and the stop that ends it is the library's,
+///  so no file of this library names the program's stop of a push or its lock ledger.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// return await Promise.race([child.exited, stopTold(arm).then(() => { await stopChild(child, STOP_GRACE); throw endedByTheStop(what); })]);
+/// return await Promise.race([child.exited, stopTold(arm).then(async () => { await stopOwnedChild(child, afterTheStop); throw endedByTheStop(what); })]);
 /// ```
 pub async fn wait_until_exit_or_stop(
     mut owned: OwnedChild,
     mut stop: Option<StopArm>,
     what: &str,
+    after_the_stop: Option<Arc<dyn AfterTheStop>>,
 ) -> std::io::Result<ExitStatus> {
     let Some(arm) = stop.as_mut() else {
         return owned.wait().await;
@@ -43,7 +50,7 @@ pub async fn wait_until_exit_or_stop(
     return tokio::select! {
         biased;
         () = arm.stop_told() => {
-            crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push(owned, crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE, crate::lock::stopped_git_locks::LockLedger::none()).await;
+            stop_owned_child(owned, after_the_stop).await;
             Err(crate::push::child_watch_step_bounds_and_errors::ended_by_the_stop(what))
         }
         finished = owned.wait() => finished,

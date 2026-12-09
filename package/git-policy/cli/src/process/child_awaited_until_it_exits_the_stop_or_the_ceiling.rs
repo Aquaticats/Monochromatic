@@ -38,13 +38,12 @@ use crate::invocation::forwarding::{
     ChildOutcome,
     outcome_of,
 };
-/// The locks a stopped push leaves,
-/// none of which this wait claims:
-/// the step runs on a private copy of the index.
-use crate::lock::stopped_git_locks::LockLedger;
 /// The child,
 /// held here until it is reaped.
 use crate::process::child_awaited_through_a_pidfd::OwnedChild;
+/// The library's own stop of a child this wait owns,
+/// which ends the step's tree and runs the caller's after-stop value once it is gone.
+use crate::process::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
 /// Ending what the step started,
 /// each through a descriptor opened while its number still named it,
 /// and what that came to.
@@ -69,8 +68,11 @@ use crate::process::waiting_for_a_step_the_kernel_holds::{
     HowTheStallEnded,
     until_it_ends_or_the_hold_bound,
 };
-/// The grace a stopped child gets before a task of the runtime collects it.
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+/// What a caller asks to happen once a stop has ended the step's child,
+/// which no file of this library writes itself:
+/// the program hands it in,
+/// and the library runs it.
+use crate::push::child_watch_clock_marks_and_stopping::AfterTheStop;
 /// What one look at the step says about the kernel holding it,
 /// the look itself,
 /// the one decision this ceiling shares with the notice's thread,
@@ -86,11 +88,10 @@ use crate::push::child_watch_step_bounds_and_errors::{
     WhatTheLookSays,
     WhyTheStepWasWaitedFor,
 };
-/// The stop of a push,
-/// which a stop of the service asks for.
-use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
 /// The queue the command's lines go through,
 /// which a wait that lasts hands its line to.
+/// `Arc` shares the caller's after-stop value with every branch that ends the step.
+use std::sync::Arc;
 use std::sync::mpsc::SyncSender;
 /// Time spans and the monotonic clock.
 use std::time::{
@@ -200,9 +201,12 @@ async fn a_control_holds_the_step_until_it_ended(owned: &OwnedChild) {
 /// Why:
 ///   A ceiling is not one number any more:
 ///  a step waiting for a disk is slow and not stuck,
-///  so the bound it is ended at is later than the bound it is noticed at
-///  (`wait_ceilings::SCRATCH_COMMIT_STEP_STALL_CEILING`),
+///  so the bound it is ended at is later than the bound it is noticed at,
 ///  and both are counted from the step's own start.
+///  Both arrive from the caller,
+///  which is the one place that decides a bound for its own kind of step:
+///  this library picks neither,
+///  so it names no rule of the program's for the bound of a stalled step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -258,20 +262,26 @@ pub struct WhatTheCeilingIsTold<'a> {
 
 impl Ceilings {
     /// What:
-    ///  The two bounds of a step whose ceiling is `ceiling`.
+    ///  The two bounds of a step whose ceiling is `ceiling` and whose bound after a stall the caller measured as
+    ///  `while_the_kernel_holds_it`.
     /// Why:
-    ///   The callers name one ceiling,
-    ///  and the longer bound is the one this package measured,
-    ///  or the ceiling itself when a person set one that is later.
+    ///   The callers name one ceiling and the rule that turns it into the bound a held step is waited for,
+    ///  and this library picks neither:
+    ///  the rule belongs to the program,
+    ///  which is where a person's setting and the package's own measurement meet,
+    ///  so the two figures arrive together and no file of this library names that rule.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const ceilings = Ceilings.of(ceiling);
+    /// const ceilings = Ceilings.of(ceiling, stallCeilingOf(ceiling));
     /// ```
-    pub fn of(ceiling: Duration) -> Self {
+    pub fn of(
+        ceiling: Duration,
+        while_the_kernel_holds_it: Duration,
+    ) -> Self {
         return Self {
             usually: ceiling,
-            while_the_kernel_holds_it: crate::service::wait_ceilings::stall_ceiling_of(ceiling),
+            while_the_kernel_holds_it,
         };
     }
 }
@@ -287,6 +297,10 @@ impl Ceilings {
 ///  so a ceiling that no notice thread enforces is still a ceiling.
 ///  The step is signalled and reaped here,
 ///  never by a number read at the ceiling.
+///  `after_the_stop` is the caller's answer to what a stop of this step leaves behind:
+///  the wait hands it to the library's own stop,
+///  which runs it once the step's tree is gone,
+///  and the wait itself names no folder of the program's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -303,6 +317,7 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
     ceilings: Ceilings,
     what: &str,
     told: WhatTheCeilingIsTold<'_>,
+    after_the_stop: Option<Arc<dyn AfterTheStop>>,
 ) -> std::io::Result<(ChildOutcome, Option<CeilingStop>)> {
     let WhatTheCeilingIsTold {
         look,
@@ -317,7 +332,7 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
         Some(arm) => tokio::select! {
             biased;
             () = arm.stop_told() => {
-                stop_push(owned, STOP_GRACE, LockLedger::none()).await;
+                stop_owned_child(owned, after_the_stop.clone()).await;
                 return Err(crate::push::child_watch_step_bounds_and_errors::ended_by_the_stop(what));
             }
             finished = owned.wait() => Some(finished?),
@@ -363,7 +378,7 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
                     // The bound came and the kernel still held it: the step is ended here as any step at its ceiling is.
                     HowTheStallEnded::TheBound => waited = began.elapsed(),
                     HowTheStallEnded::TheStopOfTheService => {
-                        stop_push(owned, STOP_GRACE, LockLedger::none()).await;
+                        stop_owned_child(owned, after_the_stop.clone()).await;
                         return Err(
                             crate::push::child_watch_step_bounds_and_errors::ended_by_the_stop(
                                 what,

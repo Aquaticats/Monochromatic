@@ -18,8 +18,24 @@
 //! export const LOCK_FILE = 'toolchain.lock.json';
 //! ```
 
-/// Import the one size every file this repair reads is bounded by.
-use crate::foundation::plain_file::SMALL_FILE_LIMIT;
+/// The bytes of one file of the launcher directory this repair reads,
+///  past which the file at that name is no lock or record it can read.
+/// Why:
+///  Measured on this repository on 2026-11-13:
+///  its lock is 63,625 bytes,
+///  so this bound is sixteen times it,
+///  and every path the kernel accepts is at most 4,096 bytes (`getconf PATH_MAX /`,
+///  measured 2026-11-25),
+///  so a record this release writes stays some hundred bytes.
+///  The bound is written here rather than borrowed from the program's own file reader,
+///  because a library the placement data lifts cannot name a file of the program
+///  (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  section "Verdict for each library").
+///  A file past it is refused rather than read into memory,
+///  and a refusal leaves the file alone,
+///  which is what a lock or a record this release cannot read already gets.
+const READING_BYTES_AT_MOST: u64 = 1 << 20;
+
 /// The bytes of a `toolchain.lock.json` this repair reads,
 ///  past which the lock is no lock it can read.
 ///  Measured on this repository on 2026-11-13:
@@ -29,7 +45,7 @@ use crate::foundation::plain_file::SMALL_FILE_LIMIT;
 ///  A longer lock is refused rather than read,
 /// and a refusal is the answer an unreadable lock already gets:
 /// every launcher record stays counted.
-pub(super) const LONGEST_LOCK: u64 = SMALL_FILE_LIMIT;
+pub(super) const LONGEST_LOCK: u64 = READING_BYTES_AT_MOST;
 
 /// The bytes of a launcher record this release reads,
 /// past which the file at that name is no record it can read.
@@ -39,13 +55,13 @@ pub(super) const LONGEST_LOCK: u64 = SMALL_FILE_LIMIT;
 /// measured 2026-11-25),
 /// so a record this release writes stays some hundred bytes
 /// and the longest one a kernel can hand a writer stays under ten kilobytes.
-///  The bound is `SMALL_FILE_LIMIT`,
-/// the one the lock and a registration's `gitdir` are read at,
-/// because the record is read the way those are;
+///  The bound is `READING_BYTES_AT_MOST`,
+/// the one the lock is read at,
+/// because the record is read the way the lock is;
 /// a file past it is refused rather than read into memory,
 /// and a refusal leaves the record alone,
 /// which is what a record this release cannot read already gets.
-pub(super) const LONGEST_RECORD: u64 = SMALL_FILE_LIMIT;
+pub(super) const LONGEST_RECORD: u64 = READING_BYTES_AT_MOST;
 
 /// Tag used for diagnostics from this module.
 pub(super) const TAG: &str = "packageRepairToolchain";

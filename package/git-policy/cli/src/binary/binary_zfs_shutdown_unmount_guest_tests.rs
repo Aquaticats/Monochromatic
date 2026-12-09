@@ -47,6 +47,8 @@ use super::zfs_sweep_guest::{
     required,
 };
 use git_policy_cli::foundation::iso_time::now_iso;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
 use git_policy_cli::worktree_clone_mount_protocol::clone_mount_readiness::{
     ReadinessRecord,
@@ -80,8 +82,11 @@ use std::process::{
     Child,
     ChildStdout,
     Command,
+    ExitStatus,
+    Output,
     Stdio,
 };
+use std::time::Duration;
 
 /// The variable the guest driver sets.
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST";
@@ -110,6 +115,30 @@ const DESIRED_STATE: &str = "org.monochromatic:git-worktree-clone-mount-desired-
 /// The intent value both clones carry,
 /// which is a `mount` request the pass never rewrites.
 const INTENT: &str = "v1:00112233445566778899aabbccddeeff:mount";
+
+/// How long a holding child this arm stopped may take to be reaped.
+/// Why the crate's stop grace:
+///  the holder is a `sh` this arm killed one line before,
+///  and `STOP_GRACE` is the crate's own bound for a child that was asked to go
+///  (`push::child_watch_clock_marks_and_stopping::STOP_GRACE`,
+///  `package/git-policy/cli/src/push/child_watch_clock_marks_and_stopping.rs:79`),
+///  five seconds.
+///  A `SIGKILL`ed child is reaped at once,
+///  so the window covers the kernel and the scheduler alone.
+const A_STOPPED_HOLDERS_END_CEILING: Duration =
+    git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+
+/// How long one `umount` of this arm is given to answer.
+/// Why the crate's own backstop:
+///  the unmount is a kernel call that answers at once once no holder stands,
+///  and the crate's bound for one command is the supervisor's shared backstop
+///  (`supervisor_limits::SHARED.backstop`,
+///  `package/git-policy/cli/src/binary/binary_supervisor_limits.rs:60` to `:64`),
+///  ten minutes,
+///  which is the figure `NATIVE_GIT_BOUND_SECONDS` names
+///  (`binary/binary_support_program_names_and_time_bound.rs:93`).
+///  A mount the kernel will not let go then fails this arm by name instead of holding the guest run.
+const AN_UNMOUNTS_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// Whether this run is inside the guest.
 fn guest() -> bool {
@@ -221,7 +250,10 @@ impl Holder {
     /// so no child outlives the assertion that reads the mount.
     fn end(mut self) {
         let _killed: std::io::Result<()> = self.child.kill();
-        let _waited: std::io::Result<std::process::ExitStatus> = self.child.wait();
+        // The reap is waited for within `A_STOPPED_HOLDERS_END_CEILING`, so a child the kernel will not let go names
+        //  that window instead of holding the arm.
+        let _waited: std::io::Result<ExitStatus> =
+            wait_within(self.child, A_STOPPED_HOLDERS_END_CEILING);
     }
 }
 
@@ -442,6 +474,9 @@ fn the_shutdown_unmount_guest_arm() {
 /// Unmount one folder this arm mounted,
 /// and nothing else.
 fn unmount_ignoring(folder: &Path) {
-    let _taken: std::io::Result<std::process::ExitStatus> =
-        Command::new("umount").arg(folder).status();
+    let mut command: Command = Command::new("umount");
+    command.arg(folder);
+    // The unmount is waited for within `AN_UNMOUNTS_CEILING`; a refusal is this arm's to ignore, and a mount the
+    //  kernel will not let go still names the window rather than holding the arm.
+    let _taken: std::io::Result<Output> = output_of_within_bound(&mut command, AN_UNMOUNTS_CEILING);
 }

@@ -161,20 +161,6 @@ pub(crate) mod fixture_zfs_binding_record;
 #[cfg(target_os = "linux")]
 pub(crate) mod standing_slot_mounts;
 
-/// The destruction plan's writer,
-/// named once here for the plan helper both test targets include by `#[path]`:
-/// that helper reaches these names through `super::`,
-/// and the `native_binary` crate declares the same module over its own paths to them;
-/// never part of the release executable,
-/// which holds no test-only module to mark this one against.
-pub(crate) mod the_destruction_plans_writer {
-    pub(crate) use crate::worktree_clone_removal_proof_and_plan::plan_record::{
-        PlanAttempt,
-        PlanSnapshot,
-    };
-    pub(crate) use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
-}
-
 /// The destruction plan a control plants,
 /// published by the removal's own writer;
 /// never part of the release executable,
@@ -224,3 +210,19 @@ pub(crate) mod the_copies_the_test_folders_library_keeps_tests;
 /// which reads the same six names.
 #[cfg(test)]
 pub(crate) mod the_statements_of_the_run;
+
+/// What:
+///  The btrfs fixture root a run states,
+///  and the name it states the absence by,
+///  shared by the controls that need a btrfs fixture.
+/// Why:
+///  A control that needs a btrfs file system and quietly returns passes a run in which it never ran,
+///  so one file decides whether this host has one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the-btrfs-fixture-root-a-run-states.ts: btrfsFixture(name), BTRFS_ABSENT_ACKNOWLEDGED_VARIABLE
+/// ```
+#[cfg(test)]
+#[cfg(unix)]
+pub(crate) mod the_btrfs_fixture_root_a_run_states;

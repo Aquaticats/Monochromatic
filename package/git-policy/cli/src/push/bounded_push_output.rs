@@ -18,6 +18,10 @@
 //! { text: readKeptOutput(await readFile(outputPath, 'utf8')), cut }
 //! ```
 
+// Whether a byte ends a line.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 /// The failure a run's own read is reported with.
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// The removal of the one trailing line break a captured run leaves.
@@ -64,7 +68,7 @@ pub(crate) fn read_output(file: &mut File) -> Result<(String, bool), SingleFligh
     let kept: usize = bytes
         .get(..limit)
         .and_then(|head| {
-            return head.iter().rposition(is_line_feed);
+            return head.iter().rposition(is_line_feed_byte);
         })
         .map_or(0, |at| {
             return at + 1;
@@ -73,11 +77,6 @@ pub(crate) fn read_output(file: &mut File) -> Result<(String, bool), SingleFligh
         String::from_utf8_lossy(bytes.get(..kept).unwrap_or_default()).into_owned(),
         true,
     ));
-}
-
-/// Whether a byte ends a line.
-fn is_line_feed(byte: &u8) -> bool {
-    return *byte == b'\n';
 }
 
 /// What:

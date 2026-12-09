@@ -23,7 +23,10 @@
 //! for (const point of [...lockSteps, ...batchPoints]) { await killServiceAt(point, { refuse: ['link', 'linkat', 'renameat2'] }); await expectRecovered(point); }
 //! ```
 
-use super::super::commit::remove_settled;
+use super::super::commit::{
+    packs_a_directory_holds_complete,
+    remove_settled,
+};
 use super::super::fault::{
     COMMIT_ARGUMENTS,
     Effect,
@@ -94,6 +97,9 @@ fn kill_case(point: &str) -> Result<(), String> {
         ..ServiceLaunch::default()
     };
     let repo: PathBuf = staged_repository(&fixture, "repo");
+    // The packs the pack directory holds complete before the faulted command starts.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let output: Output = run_watched(
         &fixture,
         &mut unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS),
@@ -167,8 +173,13 @@ fn kill_case(point: &str) -> Result<(), String> {
             return format!("{label}: {error}");
         })?;
     }
-    let verdict: Result<(), String> =
-        recovers_after_service_death(&fixture, repo.as_path(), label.as_str(), said.as_str());
+    let verdict: Result<(), String> = recovers_after_service_death(
+        &fixture,
+        repo.as_path(),
+        label.as_str(),
+        said.as_str(),
+        packs_before.as_slice(),
+    );
     remove_settled(&fixture);
     return verdict;
 }

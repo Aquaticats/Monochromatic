@@ -15,10 +15,8 @@
 use crate::foundation::blocking_job::BlockingJobError;
 use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 use crate::landing::service_work_acceptable_records_and_claims::work_directory;
-use crate::repair::package_repair_prewarm::{
-    PrewarmEntry,
-    hand_over_in_a_job,
-};
+use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
+use crate::repair::package_repair_prewarm::hand_over_in_a_job;
 use crate::repair::package_repair_report::{
     Finding,
     Outcome,

@@ -9,6 +9,9 @@
 //! so a reader checks each of those in a file that adds one.
 
 use super::*;
+/// The bound a control gives the stream's last line,
+///  which the program's caller passes in.
+use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 use crate::source_guard::{
     HoldingLine,
     MayHold,
@@ -123,7 +126,8 @@ impl Write for StoppedReader {
 #[test]
 fn a_reader_that_takes_every_line_receives_them_in_order() {
     let kept: KeptLines = KeptLines::default();
-    let mut stream = NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(kept.clone()));
+    let mut stream =
+        NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(kept.clone()), WARNING_WRITE_CEILING);
     let _first = writeln!(stream, "This commit is next.");
     let _second = writeln!(stream, "Waiting for 2 earlier commits.");
     stream.finish();
@@ -143,7 +147,8 @@ fn a_reader_that_takes_every_line_receives_them_in_order() {
 #[test]
 fn a_line_handed_over_in_pieces_reaches_the_reader_whole() {
     let kept: KeptLines = KeptLines::default();
-    let mut stream = NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(kept.clone()));
+    let mut stream =
+        NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(kept.clone()), WARNING_WRITE_CEILING);
     let _head = write!(stream, "Waiting for ");
     let _tail = write!(stream, "3 earlier commits.");
     let _flushed = stream.flush();
@@ -154,6 +159,50 @@ fn a_line_handed_over_in_pieces_reaches_the_reader_whole() {
         "Waiting for 3 earlier commits.\nThis commit is next.\n"
     );
 }
+
+/// What:
+///  `finish` waits the bound its caller stated,
+///  and a bound a control states is the one the end answers to.
+/// Why:
+///   The stream takes the bound as an argument since this round,
+///  and a control that hands one shorter than the program's ceiling is what shows the field is read:
+///  an end that held the program's 250 ms itself would fail here.
+///  The reader holds a line, so the end has to wait for it and is measured.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ended = start(heldReader, A_SHORT_CEILING); ended.write(line); const began = now(); ended.finish(); expect(now() - began).toBeLessThan(A_SHORT_CEILING * 4)
+/// ```
+#[test]
+fn the_end_waits_the_bound_the_caller_stated() {
+    let kept: KeptLines = KeptLines::default();
+    let (held_sender, held) = mpsc::channel::<()>();
+    let (release_sender, release) = mpsc::channel::<()>();
+    let reader: StoppedReader = StoppedReader {
+        held: held_sender,
+        release,
+        kept: kept.clone(),
+        took: 0,
+    };
+    let mut stream = NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(reader), A_SHORT_CEILING);
+    let _line = writeln!(stream, "Waiting for the commit to land.");
+    assert!(
+        held.recv_timeout(PATIENCE).is_ok(),
+        "a line reached the reader, which then held it"
+    );
+    let ending: Instant = Instant::now();
+    stream.finish();
+    let took: Duration = ending.elapsed();
+    assert!(
+        took < A_SHORT_CEILING * 4 && took < WARNING_WRITE_CEILING,
+        "the end answers to the caller's bound and not to the program's ceiling: {took:?}"
+    );
+    drop(release_sender);
+}
+
+/// The bound this control states,
+///  which is shorter than the program's ceiling so a stream that held the program's would fail above.
+const A_SHORT_CEILING: Duration = Duration::from_millis(20);
 
 /// What:
 ///  A reader that stopped taking lines holds neither the writer nor the end of the command,
@@ -173,7 +222,8 @@ fn a_reader_that_stopped_taking_lines_holds_neither_the_writer_nor_the_end() {
         kept: kept.clone(),
         took: 0,
     };
-    let mut stream = NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(reader));
+    let mut stream =
+        NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(reader), WARNING_WRITE_CEILING);
     // Far more lines than the stream may hold waiting for the writer, so a line is dropped.
     let saying: Instant = Instant::now();
     for number in 0..(LINES_WAITING_FOR_THE_WRITER * 4) {
@@ -226,6 +276,7 @@ fn a_stream_with_no_writer_says_nothing_and_counts_every_line() {
         buffered: Vec::new(),
         dropped: 0,
         finished: std::sync::mpsc::channel::<()>().1,
+        finishes_at_most: WARNING_WRITE_CEILING,
     };
     let saying: Instant = Instant::now();
     for _line in 0..8 {
@@ -269,7 +320,7 @@ fn the_commit_command_hands_its_waiting_notices_to_this_stream() {
     };
     let submission: String = squeeze(include_str!("../landing/service_commit_waiting_notices.rs"));
     assert!(
-        submission.contains(&squeeze("NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(crate::foundation::standard_error_descriptor::StandardErrorDescriptor))")),
+        submission.contains(&squeeze("NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(crate::foundation::standard_error_descriptor::StandardErrorDescriptor), WARNING_WRITE_CEILING,)")),
         "the submission starts the stream of its waiting notices on this process's standard error descriptor"
     );
     assert!(

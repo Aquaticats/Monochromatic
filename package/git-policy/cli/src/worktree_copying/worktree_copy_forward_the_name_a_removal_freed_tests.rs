@@ -13,7 +13,7 @@ use super::*;
 // import { subvolumeCreateAt } from '../fs_btrfs_ioctl';
 // ```
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-// What:     `use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;` imports the fixture root a control
+// What:     `use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;` imports the fixture root a control
 //           that needs the btrfs ioctls is given, and the loud report where there is none.
 // Why:      A subvolume can be made only on btrfs, so the control names its fixture and returns
 //           where this run acknowledged that there is none.
@@ -22,7 +22,7 @@ use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 // ```ts
 // import { btrfsFixture } from '../fs_btrfs_test_support';
 // ```
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 // What:     `use crate::testing::test_support::{REAL_GIT, fixture, git, isolated_overlay, remove, repository};`
 //           imports the fixture maker and the helpers that start real Git hermetically.
 // Why:      The route is served through real Git, so the control makes the repository,

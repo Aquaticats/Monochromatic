@@ -410,6 +410,20 @@ mod packaged_uses_links_tests;
 #[path = "no_library_file_names_a_program_step_record_tests.rs"]
 mod no_library_file_names_a_program_step_record_tests;
 
+/// No release file of the five libraries names a program file for the five values the program now hands in:
+/// the plan's stand-alone check for those libraries,
+/// read over the thirteen files that had such a use.
+#[cfg(test)]
+#[path = "no_library_file_names_a_program_file_for_a_value_the_program_hands_in_tests.rs"]
+mod no_library_file_names_a_program_file_for_a_value_the_program_hands_in_tests;
+
+/// No release file of the five libraries writes the program's own name,
+/// one of its `CLI_GIT_` variable names or one of its message prefixes,
+/// with an excuse list that can only shrink.
+#[cfg(test)]
+#[path = "no_library_file_writes_the_programs_name_or_its_variable_names_tests.rs"]
+mod no_library_file_writes_the_programs_name_or_its_variable_names_tests;
+
 /// The add route names no entry that destroys a clone,
 /// an origin snapshot or a snapshot set,
 /// which is why its grant table refuses six and warns on the three a removal
@@ -543,6 +557,41 @@ pub(crate) mod the_policy_folder_stands_no_more_tests;
 #[cfg(test)]
 #[path = "no_lifted_library_file_names_a_program_text_helper_tests.rs"]
 pub(crate) mod no_lifted_library_file_names_a_program_text_helper_tests;
+
+/// The ban on a release file the placement data puts in a lifted library naming the program's diagnostic door
+/// (`foundation/diagnostic_log`) or its error-line macro (`service_error!`),
+/// which the owner's answer of 2026-11-07 closes by `tracing`;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_lifted_library_file_names_the_programs_diagnostic_door_tests.rs"]
+pub(crate) mod no_lifted_library_file_names_the_programs_diagnostic_door_tests;
+
+/// The ban on a release file the placement data puts in a lifted library naming the program's file-saving helpers,
+/// `plain_file`,
+/// `rename_that_never_replaces`,
+/// `private_storage`,
+/// which the verdict for `safe-file-saving` folds into the program and the lift cannot carry;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_lifted_library_file_names_a_program_file_saving_helper_tests.rs"]
+pub(crate) mod no_lifted_library_file_names_a_program_file_saving_helper_tests;
+
+/// The ban on a release file the placement data puts in a lifted library naming the program's folder-saving helpers,
+/// `a_record_made_durable_with_a_sync` and `a_record_or_folder_the_account_alone_may_read_and_write`,
+/// which the verdict for `safe-file-saving` folds into the program and the lift cannot carry;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_lifted_library_file_names_a_program_folder_saving_helper_tests.rs"]
+pub(crate) mod no_lifted_library_file_names_a_program_folder_saving_helper_tests;
+
+/// The ban on a release file the placement data puts in a lifted library naming the program's stop of a push,
+/// the lock files a stopped push can leave,
+/// or the rule that picks the bound a stalled step is waited for,
+/// which `starting-and-watching-programs`' lift cannot carry;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests.rs"]
+pub(crate) mod no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests;
 
 /// The ban on a file of the library target outside an index file re-exporting a name by name,
 /// with the two statements it still excuses;

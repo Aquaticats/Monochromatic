@@ -15,6 +15,12 @@
 //! const scan = Scan.of(database, format, budget); const commit = scan.commit(name); scan.compare(tree, parents);
 //! ```
 
+// Whether one byte is the line feed that ends a line of a commit.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 /// The kind of an object,
 /// and the length of a name in this format.
 use crate::repo_read::repo_read_object::{
@@ -227,13 +233,6 @@ impl<'a> Scan<'a> {
         }
         return Some(());
     }
-}
-
-/// Whether one byte is the line feed that ends a line of a commit.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-fn is_line_feed_byte(byte: &u8) -> bool {
-    return *byte == b'\n';
 }
 
 /// Whether one byte is the `>` that closes the email address of a committer line.

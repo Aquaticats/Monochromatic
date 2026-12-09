@@ -159,6 +159,7 @@ fn a_push_over_http_waits_for_a_silent_server_check_and_lands() {
         repo.as_path(),
         Patience::Progress {
             stall: STALL,
+            connected: Duration::ZERO,
         },
     );
     assert_eq!(attempt.exit_code, 0, "{}", attempt.output);
@@ -197,6 +198,7 @@ fn the_same_silence_behind_a_local_path_is_still_a_stall() {
         repo.as_path(),
         Patience::Progress {
             stall: STALL,
+            connected: Duration::ZERO,
         },
     );
     assert_eq!(attempt.exit_code, STOPPED_EXIT_CODE, "{}", attempt.output);
@@ -292,6 +294,7 @@ fn a_server_that_holds_the_connection_without_answering_is_waited_for() {
                 repo.as_path(),
                 Patience::Progress {
                     stall: STALL,
+                    connected: Duration::ZERO,
                 },
             );
         });
@@ -466,6 +469,7 @@ fn a_server_that_takes_the_connection_and_answers_nothing_is_ended_at_the_connec
                 repo.as_path(),
                 Patience::Progress {
                     stall: STALL,
+                    connected: Duration::ZERO,
                 },
                 extra.as_slice(),
             );
@@ -553,6 +557,7 @@ fn a_push_over_http_is_not_stopped_for_time_while_the_server_checks() {
         repo.as_path(),
         Patience::Progress {
             stall: STALL,
+            connected: Duration::ZERO,
         },
     );
     assert_eq!(attempt.exit_code, 0, "{}", attempt.output);

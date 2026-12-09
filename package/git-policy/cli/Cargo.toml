@@ -113,6 +113,11 @@ test-only-switches = []
 monochromatic-zfs-request-to-openzfs-kernel-device = { path = "../../zfs/request-to-openzfs-kernel-device", version = "=0.1.0-alpha.1" }
 # The native tool uses the already adopted comment-preserving JSONC foundation.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.1.3" }
+# The dependent-version planner the `mono/dependent-version-bump` check reads: the policy-bound lifecycle, decision
+# and commit path stay in this crate, and the planning of a dependent's bump is round 11's third lift
+# (`doc/planning/cli-git-source-layout-target-tree.md`, "Which libraries are lifted"). The program's own test modules
+# read its in-memory workspace, so the dependency is not test-only.
+monochromatic-dependent-version-bump-check = { path = "../../dependent-version-bump-check/core-rust", version = "=0.1.0" }
 # The pure catalog specifier rule behind the `mono/catalog-specifiers` policy: manifest bytes in, findings out.
 # The pnpm wrapper shares it, so the policy never re-implements the grammar (doc/handover/catalog-specifier-policy.md).
 monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }
@@ -163,6 +168,11 @@ similar = { workspace = true, default-features = false }
 # stay off: its process type can report a failed start after the child has started, and its signal handling cannot read
 # who sent a signal (the plan, "What tokio cannot do as the code needs").
 tokio = { workspace = true, features = ["rt", "rt-multi-thread", "net", "time", "fs", "io-util", "sync", "macros"] }
+
+# The one output a lifted library's lines reach: a library names no file of this program, so it says its lines through
+# `tracing`, and this program installs the output that builds and masks them (`foundation/diagnostic_log.rs`; the owner's
+# answer of 2026-11-07 on how a library writes log lines).
+tracing = { workspace = true }
 
 # The SHA-1 and SHA-256 digests of the index checksum, the lock claims and the content hashes, from the published RustCrypto
 # crates in place of the hand-written functions (owner, 2026-11-07: "Digests: sha1 + sha2"). `sha2` is already in the lockfile.
@@ -306,6 +316,7 @@ sysinfo = { version = ">=0.40.5", default-features = false }
 tempfile = ">=3.27.0"
 tokio = ">=1.54.1"
 tower-service = ">=0.3.3"
+tracing = ">=0.1.44"
 webpki-roots = ">=1.0.12"
 zbus = { version = ">=6.6.0", default-features = false }
 

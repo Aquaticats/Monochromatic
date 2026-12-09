@@ -23,6 +23,16 @@
 //! //   => { assumeUnchanged: ['f.txt'], skipWorktree: [] }
 //! ```
 
+// What:
+//  Whether a byte separates two fields of an entry's header.
+// Why:
+//  The mark,
+//  the mode,
+//  the object and the stage are separated by single spaces.
+//
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
 /// The bound on one query's arguments and the exact bytes of a path in a text.
 use crate::command::rule_worktree_dirty::{
     IGNORED_PATHS_QUERY_BYTES,
@@ -149,7 +159,7 @@ fn marked_entries(listing: &[u8]) -> Result<(Vec<MarkedEntry>, Vec<Vec<u8>>), St
             ));
         };
         let header: &[u8] = &path[..tab];
-        let mut fields = header.split(is_space);
+        let mut fields = header.split(is_space_byte);
         let (Some(mark), Some(mode), Some(object), Some(stage), None) = (
             fields.next(),
             fields.next(),
@@ -499,21 +509,6 @@ pub(super) fn failed(
 /// ```
 pub(super) fn is_tab(byte: &u8) -> bool {
     return *byte == b'\t';
-}
-
-/// What:
-///  Whether a byte separates two fields of an entry's header.
-/// Why:
-///  The mark,
-///  the mode,
-///  the object and the stage are separated by single spaces.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isSpace = (byte: number) => byte === 0x20;
-/// ```
-pub(super) fn is_space(byte: &u8) -> bool {
-    return *byte == b' ';
 }
 
 /// What:

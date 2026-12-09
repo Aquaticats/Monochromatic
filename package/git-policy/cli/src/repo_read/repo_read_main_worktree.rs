@@ -16,6 +16,16 @@
 //! // const main = mainWorktreeFromAnswer(await git([...globalPrefix, 'worktree', 'list', '--porcelain', '-z']));
 //! ```
 
+// What:
+//  Whether one byte ends a line of the NUL-separated listing.
+// Why:
+//   `split` takes the predicate itself,
+//  so the test is a named function instead of a closure that
+//       captures nothing.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::repo_read::git_metadata::path_from_git_bytes;
 /// The captured-query runner's output type and its byte helpers.
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
@@ -62,21 +72,6 @@ pub fn main_worktree_query_arguments(global_prefix: &[OsString]) -> Vec<OsString
 }
 
 /// What:
-///  Whether one byte ends a line of the NUL-separated listing.
-/// Why:
-///   `split` takes the predicate itself,
-///  so the test is a named function instead of a closure that
-///       captures nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNul = (byte: number): boolean => byte === 0;
-/// ```
-fn is_nul(byte: &u8) -> bool {
-    return *byte == b'\0';
-}
-
-/// What:
 ///  The main worktree's path from the query's answer.
 ///  `&MetadataOutput` borrows what Git printed and how it ended.
 /// Why:
@@ -107,7 +102,7 @@ pub fn main_worktree_from_answer(output: &MetadataOutput) -> Result<PathBuf, Str
         ));
     }
     // `.split(...)` cuts every line at a NUL; `.next()` takes the first one.
-    let first_line: &[u8] = recorded.split(is_nul).next().unwrap_or(recorded);
+    let first_line: &[u8] = recorded.split(is_nul_byte).next().unwrap_or(recorded);
     // `strip_prefix` is `Some(rest)` when the line starts with the prefix.
     let path_bytes: &[u8] = first_line
         .strip_prefix(WORKTREE_PREFIX)

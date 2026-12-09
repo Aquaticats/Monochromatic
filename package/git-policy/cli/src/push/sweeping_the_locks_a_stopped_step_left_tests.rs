@@ -53,6 +53,7 @@ fn terms() -> WatchTerms {
         on_a_landing: false,
         connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
+        message_prefix: "monochromatic-git-policy-cli",
     };
 }
 
@@ -104,6 +105,7 @@ fn a_step_the_watch_ends_runs_the_action_its_caller_handed_it() {
         false,
         after,
         None,
+        None,
     );
     assert!(
         watched.is_err(),
@@ -127,6 +129,7 @@ fn a_step_the_watch_ends_runs_the_action_its_caller_handed_it() {
         true,
         StepBound::EndAt(ceiling),
         false,
+        None,
         None,
         None,
     );

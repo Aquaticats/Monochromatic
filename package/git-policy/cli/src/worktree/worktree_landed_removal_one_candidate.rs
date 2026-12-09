@@ -28,12 +28,14 @@ use crate::worktree::worktree_added_by_the_wrapper::added_by_the_wrapper;
 use crate::worktree::worktree_command_facts::RemovePlan;
 use crate::worktree::worktree_landed_registrations::RegisteredWorktree;
 use crate::worktree::worktree_landed_removal_records::LandedPlace;
+use crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::{
+    nested_worktree_reason,
+    worktrees_inside,
+};
 use crate::worktree::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree;
 use crate::worktree::worktree_removal_second_look::{
     SecondLook,
-    nested_worktree_reason,
     why_the_worktree_stays_and_the_programs_it_went_past,
-    worktrees_inside,
 };
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::hand_over_worktree_removal;
 use crate::worktree::worktree_remove_operations::RemoveOperations;

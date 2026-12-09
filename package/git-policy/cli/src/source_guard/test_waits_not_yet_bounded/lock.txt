@@ -11,22 +11,4 @@
 # deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
 # `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `lock/` pays this file, by one round that
 # deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
-lock/abandoned_lock_proving_tests.rs | drop | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/abandoned_lock_proving_tests.rs | end_a_helper | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/abandoned_lock_proving_tests.rs | a_lock_a_non_dumpable_writer_of_this_account_holds_open_is_kept | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/abandoned_lock_proving_tests.rs | a_lock_only_a_reader_holds_open_is_cleared_because_a_reader_cannot_write_into_it | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/git_stop_lock_tests.rs | assert_after_stop | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/index_holder_wait_tests.rs | gone_process_id | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 lock/index_lock_holders_tests.rs | a_real_child_holding_the_lock_is_found_on_linux | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/lock_holder_records_tests.rs | a_record_of_a_finished_command_is_swept_and_one_a_lock_needs_is_kept | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/single_owner_claim_tests.rs | only_one_of_many_simultaneous_claimants_holds_the_item | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/stale_ref_lock_killed_git.rs | kill | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/stale_ref_lock_killed_git.rs | drop | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/stale_ref_lock_killed_git.rs | drop | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/stale_ref_lock_message_tests.rs | quoted_names_name_exactly_their_files_in_a_real_shell | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/stale_ref_locks_tests.rs | ended_pid | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/stopped_git_locks_tests.rs | ended_member | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/stopped_git_locks_tests.rs | a_lock_named_by_a_running_process_stays | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/stopped_git_locks_tests.rs | in_a_container_view_a_running_member_keeps_its_lock | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/stopped_git_locks_tests.rs | a_lock_whose_pid_file_names_a_running_member_is_not_claimed | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/stopped_git_locks_tests.rs | a_lock_whose_pid_file_went_first_stays_and_is_named | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

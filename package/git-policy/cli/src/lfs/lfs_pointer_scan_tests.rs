@@ -229,13 +229,40 @@ fn a_merge_names_what_neither_parent_holds_and_each_object_once() {
     remove(root.as_path());
 }
 
+/// The longest one fixture Git query of these controls runs before the bound ends it.
+/// Why:
+///  Every query here is one fixture Git command:
+///  a commit,
+///  a checkout,
+///  or a merge.
+///  The crate's own bound for one such query is `FIXTURE_GIT_BOUND`:
+///  sixty seconds,
+///  more than ten times the longest disk stall one `fsync` of a trivial command showed on this host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LFS_FIXTURE_GIT_BOUND = FIXTURE_GIT_BOUND;
+/// ```
+const LFS_FIXTURE_GIT_BOUND: std::time::Duration =
+    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+
 /// Run Git in `repo` with the author and committer dates fixed to `date` (a raw Unix time and zone).
 fn dated(
     repo: &Path,
     arguments: &[&str],
     date: &str,
 ) {
-    let output = std::process::Command::new(crate::testing::test_support::REAL_GIT)
+    // What: a `Command` is the description of a program to start: the program, its directory, its environment and its
+    //       arguments, all put in before it runs.
+    // Why: the bounded helper below starts a command it is handed, so the fixture query is built first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command(REAL_GIT, { cwd: repo, args: arguments });
+    // ```
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    command
         .current_dir(repo)
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
@@ -247,9 +274,20 @@ fn dated(
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
         .env("GIT_AUTHOR_DATE", date)
         .env("GIT_COMMITTER_DATE", date)
-        .args(arguments)
-        .output()
-        .expect("git starts");
+        .args(arguments);
+    // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it ends
+    //       the child and names the program and the bound it waited for.
+    // Why: `Command::output` waits with no end, and a fixture Git that hung would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, LFS_FIXTURE_GIT_BOUND);
+    // ```
+    let output = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        LFS_FIXTURE_GIT_BOUND,
+    )
+    .expect("git starts");
     assert!(
         output.status.success(),
         "git {arguments:?}: {}",

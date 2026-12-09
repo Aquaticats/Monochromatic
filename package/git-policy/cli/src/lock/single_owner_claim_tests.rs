@@ -176,14 +176,28 @@ fn only_one_of_many_simultaneous_claimants_holds_the_item() {
         NO_SUCH_BIRTH,
     );
     let claimants: usize = std::thread::available_parallelism().map_or(2, std::num::NonZero::get);
-    let barrier: std::sync::Arc<std::sync::Barrier> =
-        std::sync::Arc::new(std::sync::Barrier::new(claimants));
+    // What: `Rendezvous` is a point every one of `claimants` threads must reach, and an arrival gives up after its own
+    //       patience and says it did, where `std::sync::Barrier` has no bound and a serial run would hang.
+    // Why: the claimants must arrive together for the claim to be contended, and a run where one never arrives has to
+    //      fail this control instead of holding it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gate = new Rendezvous(claimants);
+    // ```
+    let gate: std::sync::Arc<crate::testing::parallel_test_support::Rendezvous> =
+        std::sync::Arc::new(crate::testing::parallel_test_support::Rendezvous::new(
+            claimants,
+        ));
     let handles: Vec<std::thread::JoinHandle<Option<OwnerClaim>>> = (0..claimants)
         .map(|_index: usize| {
-            let (claimant_directory, claimant_barrier) =
-                (directory.clone(), std::sync::Arc::clone(&barrier));
+            let (claimant_directory, claimant_gate) =
+                (directory.clone(), std::sync::Arc::clone(&gate));
             return std::thread::spawn(move || {
-                claimant_barrier.wait();
+                assert!(
+                    claimant_gate.arrive(),
+                    "every claimant must arrive at the gate inside its patience"
+                );
                 return match take_claim(claimant_directory.as_path(), prefix()).expect("no failure")
                 {
                     ClaimOutcome::Held(claim) => Some(claim),

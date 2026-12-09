@@ -187,7 +187,7 @@ pub(crate) fn object(entries: Vec<(&str, Value)>) -> String {
 /// const programsJson = (programs) => programs === null ? null : ({ transport: programs.transport, variables: programs.variables, notText: programs.notText });
 /// ```
 pub(crate) fn programs_json(
-    programs: Option<&crate::service::service_push_programs_held_in_memory::PushPrograms>
+    programs: Option<&crate::service::service_protocol_programs_of_a_request::PushPrograms>
 ) -> Value {
     let Some(carried) = programs else {
         return Value::Null;

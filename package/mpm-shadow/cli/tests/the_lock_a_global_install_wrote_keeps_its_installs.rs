@@ -49,6 +49,28 @@ use mpm_shadow::toolchain::scope::{
 };
 
 /// What:
+/// The variable that names the directory a run reads as this account's process table,
+/// and the name of the folder inside the fixture that such a run reads.
+/// Why:
+/// The prune keeps every copy a process that hides what it runs may have opened,
+/// so the prune this fixture runs hands the pass a table the fixture owns;
+/// a named table that exists and holds nothing names no process and keeps nothing,
+/// and the folder has to exist,
+/// because one this run cannot list keeps every copy.
+/// The variable's name is spelled here as well as in the crate because an integration test links the library
+/// without its test-only items.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+/// const A_TABLE_THAT_NAMES_NO_PROCESS = 'a-table-that-names-no-process';
+/// ```
+const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+
+/// The name of the folder inside the fixture that stands for this account's process table.
+const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
+
+/// What:
 /// The row the machine-wide lock names,
 /// whose version directory is the copy a checkout removes today.
 /// Why:
@@ -172,7 +194,13 @@ impl Fixture {
     fn new() -> Fixture {
         let directory: tempfile::TempDir =
             tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a fixture root");
-        for under in ["home", "config", "data", "work"] {
+        for under in [
+            "home",
+            "config",
+            "data",
+            "work",
+            A_TABLE_THAT_NAMES_NO_PROCESS,
+        ] {
             fs::create_dir_all(directory.path().join(under)).expect("make the fixture's folders");
         }
         let fixture: Fixture = Fixture {
@@ -312,7 +340,11 @@ impl Fixture {
                     .to_string_lossy()
                     .to_string(),
             )
-            .env("PATH", "/usr/bin:/bin");
+            .env("PATH", "/usr/bin:/bin")
+            .env(
+                A_TABLE_A_CONTROL_NAMES,
+                self.directory.path().join(A_TABLE_THAT_NAMES_NO_PROCESS),
+            );
         return command.output().expect("run mpm-shadow");
     }
 

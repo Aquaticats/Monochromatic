@@ -134,6 +134,24 @@ impl StartDirectory {
     }
 
     /// What:
+    ///  The two outcomes this type holds,
+    ///  as the values a library file may carry them as:
+    ///  the directory,
+    ///  or the operating system's own words for why there is none.
+    /// Why:
+    ///   A library may name no file of the program,
+    ///  so a request that travels into one carries the two outcomes as `PathBuf` and `String`,
+    ///  and the program converts the one read here rather than reading the process's directory a second time.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// start.intoOutcome() // { path } | { unreadable }
+    /// ```
+    pub(crate) fn into_outcome(self) -> Result<PathBuf, String> {
+        return self.outcome;
+    }
+
+    /// What:
     ///  Why there is no directory,
     ///  in the operating system's own words,
     ///  or nothing when there is one.

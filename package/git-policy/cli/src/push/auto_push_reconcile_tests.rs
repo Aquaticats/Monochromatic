@@ -53,6 +53,23 @@ use std::path::{
 };
 use std::time::Duration;
 
+/// The longest a control here waits for a child it has killed to be reaped.
+/// Why:
+///  The child is this control's own,
+///  so its ending is the control's wait and not a promise of the code:
+///  six times `STOP_GRACE`,
+///  the grace a stopped child is given before it is killed (`push/child_watch_clock_marks_and_stopping.rs`),
+///  because a child the kernel holds is reaped inside that grace,
+///  and a control's wait is a multiple of the bound the code owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RECONCILE_CONTROL_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
+/// ```
+const RECONCILE_CONTROL_CHILD_DEADLINE: Duration = Duration::from_secs(
+    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+);
+
 /// A function-like value with the right shape is a merge push in these controls:
 /// the shipped callers write a small struct that holds the state.
 impl<Push: FnMut(&Destination, &str) -> Result<PushAttempt, SingleFlightError> + Send> MergePusher
@@ -3231,7 +3248,18 @@ fn a_leaked_private_fetch_ref_is_swept_and_a_live_ones_kept() {
         "the ref of a live process is kept: {left}"
     );
     let _killed = living.kill();
-    let _reaped = living.wait();
+    // What: `wait_within` reaps the child on this thread, and at its bound it kills the child and names the program it
+    //       left running.
+    // Why: `Child::wait` waits with no end, and a child the kernel held would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(living, RECONCILE_CONTROL_CHILD_DEADLINE);
+    // ```
+    let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+        living,
+        RECONCILE_CONTROL_CHILD_DEADLINE,
+    );
     remove(&s.root);
 }
 

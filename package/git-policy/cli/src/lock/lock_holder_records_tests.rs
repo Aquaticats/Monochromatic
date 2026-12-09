@@ -261,9 +261,19 @@ fn a_record_of_a_finished_command_is_swept_and_one_a_lock_needs_is_kept() {
     let gone: i64 = i64::from(helper.id());
     let identity: String = identity_of_process(gone).expect("its identity while it waits");
     helper.kill().expect("the helper is ended");
-    helper
-        .wait()
-        .expect("the helper is collected once it ended");
+    // What: `wait_within` reaps the helper on this thread at its bound, so a helper the kernel held fails this control
+    //       instead of holding the run.
+    // Why: the same ceiling the two collects of this file already give a helper they ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const collected = waitWithin(helper, Duration.seconds(THE_CEILING_OF_THE_HELPERS_COLLECT));
+    // ```
+    wait_within(
+        helper,
+        Duration::from_secs(THE_CEILING_OF_THE_HELPERS_COLLECT),
+    )
+    .expect("the helper is collected once it ended");
     // One record of a command that ended, and one whose number a standing lock still names.
     std::fs::write(
         folder.join("finished"),

@@ -1,6 +1,23 @@
 //! Controls for reading the processes below one process and signalling them safely.
 
 use super::*;
+/// What:
+///  `wait_within` collects a child this control owns,
+///  ending it at the ceiling it is given
+///  (siblings a reader might expect:
+///  `Child::wait`,
+///  which waits for ever;
+///  `try_wait`,
+///  which only looks).
+/// Why:
+///  Every reap in this file follows the control's own kill or its own group's kill,
+///  so each takes a bound of the crate's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from './child-waited-for-within-a-ceiling.ts'
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::member_signalled_through_its_pidfd::{
     Delivered,
     kill_members,
@@ -8,10 +25,29 @@ use crate::process::member_signalled_through_its_pidfd::{
     terminate_members,
 };
 use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
+use crate::process::process_tree_thread_child_lists::read_proc_text_at;
+/// What:
+///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
+///  (sibling a reader might expect:
+///  `CHILD_TEST_DEADLINE`,
+///  which bounds a child that is expected to work).
+/// Why:
+///  The shell and the sleepers here are killed before they are reaped,
+///  which is the state that constant's doc sizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping.ts'
+/// ```
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use std::io::{
     BufRead,
     BufReader,
 };
+use std::path::PathBuf;
 use std::process::{
     Child,
     Command,
@@ -57,7 +93,7 @@ fn shell_with_a_sleeper() -> (Child, i32) {
 /// so their cleanup must not depend on it:
 /// a version of it that signals
 ///  nothing would otherwise leave the sleeper running for its whole life and the shell's wait blocked on it.
-fn reap(shell: &mut Child) {
+fn reap(mut shell: Child) {
     let group: i32 = i32::try_from(shell.id()).expect("a process number");
     // A shell that was already collected has nothing left, and its group number may by now belong to another group.
     if shell.try_wait().expect("the shell is polled").is_none() {
@@ -66,7 +102,15 @@ fn reap(shell: &mut Child) {
         // when it was just polled; a failure only means everything in the group ended meanwhile.
         unsafe { libc::kill(-group, libc::SIGKILL) };
     }
-    shell.wait().expect("the shell is collected");
+    // What: `wait_within(shell, STOP_GRACE)` collects the shell this cleanup killed, under the crate's stop grace, and the
+    //  `expect` judges that it was reaped.
+    // Why:  a shell the kernel will not release must fail the control at that bound rather than hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(shell, STOP_GRACE).expect('the shell is collected');
+    // ```
+    wait_within(shell, STOP_GRACE).expect("the shell is collected");
 }
 
 /// The shell's status once it ends,
@@ -118,7 +162,7 @@ fn a_descendant_is_found_and_signalled() {
     // The shell's `wait` returns when the sleeper has ended, so this is the event the checks below need.
     let status: Option<ExitStatus> = status_within_bound(&mut shell);
     let sleeper_ended: bool = !still_running(member);
-    reap(&mut shell);
+    reap(shell);
     assert_eq!(
         delivered,
         vec![Delivered::Sent; found.len()],
@@ -147,7 +191,7 @@ fn the_named_wrappers_end_the_found_members() {
         ),
         ("kill_members", kill_members),
     ] {
-        let (mut shell, sleeper): (Child, i32) = shell_with_a_sleeper();
+        let (shell, sleeper): (Child, i32) = shell_with_a_sleeper();
         let root: i32 = i32::try_from(shell.id()).expect("a process number");
         let found: Vec<TreeMember> = descendants_of(root);
         let member: &TreeMember = found
@@ -164,7 +208,7 @@ fn the_named_wrappers_end_the_found_members() {
         }
         let ended: bool = !still_running(member);
         // Reaps the shell whatever happened.
-        reap(&mut shell);
+        reap(shell);
         assert!(ended, "{name} ended the sleeper");
     }
 }
@@ -174,7 +218,7 @@ fn the_named_wrappers_end_the_found_members() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_reused_number_is_not_signalled() {
-    let (mut shell, sleeper): (Child, i32) = shell_with_a_sleeper();
+    let (shell, sleeper): (Child, i32) = shell_with_a_sleeper();
     let root: i32 = i32::try_from(shell.id()).expect("a process number");
     let found: Vec<TreeMember> = descendants_of(root);
     let real: &TreeMember = found
@@ -190,7 +234,7 @@ fn a_reused_number_is_not_signalled() {
     assert!(!still_running(&stale));
     signal_members(&[stale], libc::SIGKILL);
     let left_alone: bool = still_running(real);
-    reap(&mut shell);
+    reap(shell);
     assert!(
         left_alone,
         "the process with the other start time was left alone"
@@ -210,7 +254,14 @@ fn a_leaf_has_no_descendants() {
         Vec::<TreeMember>::new()
     );
     sleeper.kill().expect("sleep is killed");
-    sleeper.wait().expect("sleep is collected");
+    // What: `wait_within(sleeper, STOP_GRACE)` collects the killed sleeper under the crate's stop grace.
+    // Why:  a sleeper the kernel will not release must fail here by name rather than hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(sleeper, STOP_GRACE).expect('sleep is collected');
+    // ```
+    wait_within(sleeper, STOP_GRACE).expect("sleep is collected");
 }
 
 /// What:
@@ -224,7 +275,7 @@ fn a_leaf_has_no_descendants() {
 #[cfg(target_os = "linux")]
 #[test]
 fn the_cheap_walk_finds_the_descendants_the_pass_finds() {
-    let (mut shell, sleeper): (Child, i32) = shell_with_a_sleeper();
+    let (shell, sleeper): (Child, i32) = shell_with_a_sleeper();
     let root: i32 = i32::try_from(shell.id()).expect("a process number");
     let by_pass: Vec<i32> = descendants_of(root)
         .iter()
@@ -234,7 +285,7 @@ fn the_cheap_walk_finds_the_descendants_the_pass_finds() {
         .collect();
     let by_walk: Vec<i32> = descendant_numbers_from_thread_lists(root)
         .expect("this kernel has the per-thread child lists");
-    reap(&mut shell);
+    reap(shell);
     assert!(
         by_pass.contains(&sleeper),
         "the pass found the sleeper: {by_pass:?}"
@@ -248,6 +299,82 @@ fn the_cheap_walk_finds_the_descendants_the_pass_finds() {
         by_pass.len(),
         "both find the same number of processes: {by_walk:?} against {by_pass:?}"
     );
+}
+
+/// What:
+///  The one read of the kernel's own text files,
+///  on the arms it owns:
+///  a link is refused,
+///  a file of exactly the bound is read and one byte more is refused,
+///  a pipe with no writer answers at once instead of waiting,
+///  and bytes that are not text are refused.
+/// Why:
+///  Both readers of this library read the kernel's own small text files through this one function,
+///  and each arm decides whether a thread's child list or a process's mount table is read at all:
+///  a name under `/proc` a person cannot make a link,
+///  and the mount table's reader is that same body,
+///  so the arms are asked where a fixture can hold them.
+///  A pipe must answer at once because a wait there would hold whichever command owns the worktree
+///  (`crate::foundation::plain_file`'s own reason,
+///  held here for this read since it names no program file).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(readProcTextAt(throughALink, bound)).toReject('ELOOP');
+/// expect(readProcTextAt(exactlyTheBound, bytes.length)).toEqual(bytes);
+/// expect(readProcTextAt(exactlyTheBound, bytes.length - 1)).toReject('too large');
+/// expect(readProcTextAt(aPipe, bound)).toReject();
+/// expect(readProcTextAt(notText, bound)).toReject('it is not text');
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn the_read_of_the_kernels_own_text_refuses_a_link_a_pipe_and_bytes_that_are_not_text() {
+    let root: PathBuf = fixture("read-the-kernels-own-text");
+    let held: PathBuf = root.join("held");
+    let through_a_link: PathBuf = root.join("linked");
+    let bytes: &[u8] = b"7 1 0:43 / / rw - btrfs none rw\n";
+    std::fs::write(held.as_path(), bytes).expect("the file a link names");
+    std::os::unix::fs::symlink(held.as_path(), through_a_link.as_path()).expect("a link");
+    assert!(
+        read_proc_text_at(through_a_link.as_path(), 4096).is_err(),
+        "a link is refused: the type is taken from the open handle, and the open refuses a link"
+    );
+    let exact: u64 = u64::try_from(bytes.len()).expect("a bound");
+    assert_eq!(
+        read_proc_text_at(held.as_path(), exact).expect("a file of exactly the bound is read"),
+        String::from_utf8_lossy(bytes),
+        "the file of exactly the bound is read whole"
+    );
+    assert!(
+        read_proc_text_at(held.as_path(), exact - 1).is_err(),
+        "one byte past the bound is refused"
+    );
+    let stalled: PathBuf = root.join("stalled");
+    let name: std::ffi::CString =
+        std::ffi::CString::new(std::os::unix::ffi::OsStrExt::as_bytes(stalled.as_os_str()))
+            .expect("no NUL in a fixture path");
+    // SAFETY: `name` is a NUL-terminated string that outlives the call.
+    let made: libc::c_int = unsafe { libc::mkfifo(name.as_ptr(), 0o600) };
+    assert_eq!(made, 0, "mkfifo {}", stalled.display());
+    let answered: Option<std::io::Result<String>> =
+        finished_within_at(std::time::Duration::from_secs(10), move || {
+            return read_proc_text_at(stalled.as_path(), 4096);
+        });
+    assert!(
+        answered.is_some_and(|answer| return answer.is_err()),
+        "a pipe with no writer is refused at once instead of waiting for one"
+    );
+    let not_text: PathBuf = root.join("not-text");
+    std::fs::write(not_text.as_path(), [0xff, 0xfe, 0x7d]).expect("bytes that are not text");
+    let words: String = match read_proc_text_at(not_text.as_path(), 4096) {
+        Ok(text) => panic!("bytes that are not text were read as {text:?}"),
+        Err(error) => error.to_string(),
+    };
+    assert!(
+        words.contains("it is not text"),
+        "the refusal says the bytes are not text: {words}"
+    );
+    remove(root.as_path());
 }
 
 /// How long a control waits for a process it did not signal to still be there,
@@ -291,7 +418,14 @@ fn a_number_reused_before_the_signal_is_not_signalled() {
     }
     if killed.is_none() {
         sleeper.kill().expect("cleanup");
-        sleeper.wait().expect("reaped");
+        // What: `wait_within` collects the killed sleeper under `STOP_GRACE`.
+        // Why:  the cleanup of a member that was left alone must end the child and not wait on it for ever.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reaped = waitWithin(sleeper, STOP_GRACE);
+        // ```
+        let _reaped = wait_within(sleeper, STOP_GRACE);
     }
     assert!(
         killed.is_none(),
@@ -316,7 +450,15 @@ fn use_of_names_a_process_and_holds_what_it_uses() {
     let pid: i32 = i32::try_from(sleeper.id()).expect("a process number");
     let used: ProcessUse = use_of(pid).expect("a running process is read");
     sleeper.kill().expect("sleep is killed");
-    sleeper.wait().expect("sleep is collected");
+    // What: `wait_within(sleeper, STOP_GRACE)` collects the killed sleeper under the crate's stop grace.
+    // Why:  the control read what the process used before this reap, and a sleeper the kernel will not release must not
+    //  hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(sleeper, STOP_GRACE).expect('sleep is collected');
+    // ```
+    wait_within(sleeper, STOP_GRACE).expect("sleep is collected");
     assert_eq!(used.name, "sleep");
     assert_ne!(used.state, 'Z', "a running process is not a zombie");
 }

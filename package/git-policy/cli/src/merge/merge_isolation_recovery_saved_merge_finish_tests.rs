@@ -43,11 +43,40 @@ use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 use crate::merge::merge_isolation_take_asides_finish::TakenOnDisk;
 use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
 use crate::merge::merge_isolation_the_merges_paths_judged::Standing;
+/// What:
+///  `wait_within` waits for a child this control started itself,
+///  for no longer than the ceiling it is given,
+///  and at that ceiling kills the child and answers an error naming what was left running.
+/// Why:
+///  A control that waited on a child with no ceiling held the whole suite when the child never ended
+///  (issue 6436),
+///  and the ceiling this helper is given is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
 use std::path::PathBuf;
+
+/// What:
+///  How long a control waits for a child of its own that it has just signalled.
+/// Why:
+///  A child that has been signalled ends at once on this machine,
+///  and the crate's own window for reaping a `SIGKILL`ed child is five seconds
+///  (`REAPING`,
+///  `testing/fixture_git_query_bounds.rs`),
+///  so this ceiling is six of those windows and only stops a hang.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CEILING_OF_A_CONTROLS_WAIT = seconds(30);
+/// ```
+const THE_CEILING_OF_A_CONTROLS_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// What:
 ///  A saved merge whose branch advanced is kept and named,
@@ -464,7 +493,8 @@ fn a_file_a_process_holds_open_is_kept_and_a_file_nothing_holds_is_removed() {
     );
     // With the writer gone, nothing proves a write can still arrive, and the private name goes.
     writer.kill().expect("the writer ends");
-    writer.wait().expect("reaped");
+    // What: the killed writer is reaped under this control's own ceiling, so a child the kernel delays cannot hold the run.
+    wait_within(writer, THE_CEILING_OF_A_CONTROLS_WAIT).expect("reaped");
     let mut afterwards: Vec<u8> = Vec::new();
     finish_asides(
         &place(&world),
@@ -649,7 +679,7 @@ fn a_saved_merge_that_is_partly_installed_stops_the_command() {
     let refused = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
         .expect_err("a partly installed merge stops the command");
     writer.kill().expect("the process ends");
-    writer.wait().expect("reaped");
+    wait_within(writer, THE_CEILING_OF_A_CONTROLS_WAIT).expect("reaped");
     assert!(
         refused.0.contains("partly installed"),
         "it says the merge is partly installed: {}",

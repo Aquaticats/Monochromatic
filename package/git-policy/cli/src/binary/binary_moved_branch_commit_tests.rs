@@ -175,7 +175,16 @@ fn a_first_commit_lands_on_a_branch_another_session_created_meanwhile() {
     );
     git(&fixture, &repo, &["fsck", "--strict", "--no-dangling"]);
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the service handle's own end, which kills each of its children and reaps it.
+    // Why:  a wait on the handle here would wait with no end on children this file cannot reach, and the handle's own end
+    //       runs at this point either way: the one ledger line for that wait stands in
+    //       `binary_service_commit_tests.rs`, whose round pays it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // service.close();   // the handle's own end: kill and reap every child it started
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -309,7 +318,10 @@ fn a_patch_commit_lands_the_selection_and_the_message_it_captured_on_a_branch_th
     );
     git(&fixture, &repo, &["fsck", "--strict", "--no-dangling"]);
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -391,7 +403,10 @@ fn a_patch_commit_git_builds_lands_its_selection_on_a_branch_that_moved() {
     );
     git(&fixture, &repo, &["fsck", "--strict", "--no-dangling"]);
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -540,7 +555,10 @@ fn a_commit_that_reuses_another_commit_lands_on_a_branch_that_moved() {
     );
     git(&fixture, &repo, &["fsck", "--strict", "--no-dangling"]);
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -686,7 +704,10 @@ fn a_reword_fixup_lands_on_a_branch_that_moved_with_the_branchs_own_tree() {
     );
     git(&fixture, &repo, &["fsck", "--strict", "--no-dangling"]);
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -769,6 +790,9 @@ fn a_commit_rebuilt_on_a_moved_branch_holds_nobody_with_its_standard_error_full(
         "the pipe was read by nobody, so every byte this control put in it is still there"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }

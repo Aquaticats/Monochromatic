@@ -20,6 +20,10 @@
 
 #![cfg(unix)]
 
+// Whether `byte` is the path separator `/`.
+// The answer is the shared one: `is_slash`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+
 use crate::repo_read::repo_read_tree::{
     FlatEntry,
     MODE_GITLINK,
@@ -244,11 +248,6 @@ impl PathFilter {
 /// Whether the two bytes are `//`.
 fn is_double_slash(pair: &[u8]) -> bool {
     return pair == b"//";
-}
-
-/// Whether `byte` is the path separator `/`.
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
 }
 
 /// Whether a path component is `.` or `..`.

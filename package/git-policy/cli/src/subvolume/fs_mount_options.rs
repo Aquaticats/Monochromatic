@@ -29,6 +29,16 @@
 //! const allowed = facts.superOptions.includes('user_subvol_rm_allowed');
 //! ```
 
+// Whether `byte` is a space,
+// the separator between mountinfo fields.
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
+// Whether `byte` is a newline,
+// the separator between mountinfo lines.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
@@ -149,18 +159,6 @@ fn is_comma(byte: &u8) -> bool {
     return *byte == b',';
 }
 
-/// Whether `byte` is a space,
-/// the separator between mountinfo fields.
-fn is_space(byte: &u8) -> bool {
-    return *byte == b' ';
-}
-
-/// Whether `byte` is a newline,
-/// the separator between mountinfo lines.
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
 /// Whether `byte` is one of the octal digits `0` to `7`.
 fn is_octal_digit(byte: &u8) -> bool {
     return (b'0'..=b'7').contains(byte);
@@ -200,7 +198,7 @@ fn split_options(field: &[u8]) -> Vec<String> {
 /// function parseLine(line: Uint8Array): MountFacts | undefined;
 /// ```
 fn parse_line(line: &[u8]) -> Option<MountFacts> {
-    let fields: Vec<&[u8]> = line.split(is_space).collect();
+    let fields: Vec<&[u8]> = line.split(is_space_byte).collect();
     let mut separator_at: Option<usize> = None;
     for (position, field) in fields.iter().enumerate() {
         if *field == b"-" {
@@ -241,7 +239,10 @@ fn parse_line(line: &[u8]) -> Option<MountFacts> {
 /// const parseMountTable = (text: Uint8Array): MountFacts[] => lines(text).map(parseLine).filter(Boolean);
 /// ```
 pub fn parse_mount_table(text: &[u8]) -> Vec<MountFacts> {
-    return text.split(is_newline).filter_map(parse_line).collect();
+    return text
+        .split(is_line_feed_byte)
+        .filter_map(parse_line)
+        .collect();
 }
 
 /// What:

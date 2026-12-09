@@ -83,6 +83,19 @@ impl LineBound {
         kept: UNSTATED_BOUND,
         stated: None,
     };
+
+    /// What:
+    ///  The pair for a child a control started itself and waits for under `bound`,
+    ///  a bound no `/usr/bin/timeout` line of this harness states.
+    /// Why a constructor:
+    ///  a caller that holds its own child states one bound and nothing stated,
+    ///  and the pair is written once here rather than at every such call.
+    pub const fn kept_for(bound: std::time::Duration) -> LineBound {
+        return LineBound {
+            kept: bound,
+            stated: None,
+        };
+    }
 }
 
 /// Who ended one command this wait ran.

@@ -36,12 +36,20 @@ use crate::support_fixture_directories::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
 use git_policy_cli::invocation::global_arguments::global_layout;
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Output;
+use std::process::{
+    Command,
+    Output,
+};
+/// A span of time,
+/// which is what bounds this file's own wait.
+use std::time::Duration;
 
 /// The variable that names the file the stand-in Git appends to.
 const LOG_VARIABLE: &str = "CLI_GIT_TEST_ARGV_LOG";
@@ -61,6 +69,39 @@ fn install_logging_git(fixture: &Fixture) {
     );
 }
 
+/// What:
+///  The bound one wrapped commit of these controls runs under,
+///  read as a span from the text its own command line states.
+/// Why:
+///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
+///  and the command line `bounded_for` builds carries exactly that `timeout`,
+///  so the control's wait names that same bound rather than a number of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCommitCeiling(): number { return Number(COMMIT_BOUND_SECONDS) * 1000; }   // throws when it is no number
+/// ```
+fn a_commit_ceiling() -> Duration {
+    // What: the bound as a count of seconds, parsed from the text the command line takes.
+    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(COMMIT_BOUND_SECONDS);
+    // ```
+    let seconds: u64 = COMMIT_BOUND_SECONDS
+        .parse()
+        .expect("the commit bound is a count of seconds");
+    // What: the span those seconds name.
+    // Why:  the wait below takes a span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1000;
+    // ```
+    return Duration::from_secs(seconds);
+}
+
 /// Runs a wrapped command whose real Git is the logging stand-in and returns what it showed with every start it made.
 fn run_logged(
     fixture: &Fixture,
@@ -73,18 +114,42 @@ fn run_logged(
     let mut path: OsString = fixture.root.join("bin").into_os_string();
     path.push(":");
     path.push(fixture.root.join("shim"));
-    let output: Output = bounded_for(
+    // What: the wrapped command, built here so this file's own wait can take it.
+    // Why:  `output_of_within_bound` waits for the command it is handed, and `.output()` waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = boundedFor(fixture, binGit, path, COMMIT_BOUND_SECONDS).cwd(repo).args(arguments);
+    // ```
+    let mut command: Command = bounded_for(
         fixture,
         fixture.root.join("bin/git").as_path(),
         path.as_os_str(),
         COMMIT_BOUND_SECONDS,
-    )
-    .current_dir(repo)
-    .args(arguments)
-    .env("XDG_RUNTIME_DIR", runtime_for(service))
-    .env(LOG_VARIABLE, &log)
-    .output()
-    .expect("the wrapped command runs");
+    );
+    command
+        .current_dir(repo)
+        .args(arguments)
+        .env("XDG_RUNTIME_DIR", runtime_for(service))
+        .env(LOG_VARIABLE, &log);
+    // What: the wait, under the bound the command's own `timeout` line states.
+    // Why:  a wrapped command that never answers must fail this control at the bound rather than hold the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, aCommitCeiling());
+    // ```
+    // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+    // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+    //  and this crate's style is one declared ceiling handed to every call that waits under it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = a_commit_ceiling();
+    // ```
+    let bound: Duration = a_commit_ceiling();
+    let output: Output = output_of_within_bound(&mut command, bound)
+        .expect("the wrapped command runs and ends within the bound its own line states");
     let starts: Vec<Vec<String>> = std::fs::read_to_string(&log)
         .expect("the log")
         .lines()
@@ -458,7 +523,15 @@ fn no_commit_the_wrapper_builds_has_its_own_option_after_the_separator() {
         );
     }
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the service is dropped here rather than waited for, because its own `Drop` kills and reaps every child it
+    //  started (`binary_service_commit_tests.rs`), and that reap is the line the support file's ledger already names.
+    // Why:  a call to the support type's `wait` was a wait of this file that no bound of this file could end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps the children
+    // ```
+    drop(service);
     remove_settled(&fixture);
     assert!(found.is_empty(), "{}", found.join("\n"));
 }
@@ -495,7 +568,15 @@ fn no_other_command_the_wrapper_builds_has_its_own_option_after_the_separator() 
         );
     }
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the service is dropped here rather than waited for, because its own `Drop` kills and reaps every child it
+    //  started (`binary_service_commit_tests.rs`), and that reap is the line the support file's ledger already names.
+    // Why:  a call to the support type's `wait` was a wait of this file that no bound of this file could end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps the children
+    // ```
+    drop(service);
     remove_settled(&fixture);
     assert!(
         started > 0,

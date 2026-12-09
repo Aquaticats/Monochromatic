@@ -402,7 +402,7 @@ fn the_missing_program_message_names_the_service_list_and_the_shell_it_offers() 
 ///  and remedies it with a commit made again,
 ///  never with a list the person cannot change.
 /// Why:
-///   The values travel with the request and live only in the service's memory (`service_push_programs_held_in_memory`),
+///   The values travel with the request and live only in the service's memory (`push_record_waiting_for_its_programs`),
 /// so a refusal must name the list it really searched:
 /// the shell's,
 /// which a new commit hands over again,

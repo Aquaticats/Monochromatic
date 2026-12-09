@@ -16,6 +16,16 @@
 //! const changed = await changedPaths(context, root); // throws the reason Git could not say
 //! ```
 
+// What:
+//  Whether a byte is NUL,
+// the end of each entry of Git's `-z` output.
+// Why:
+//   Status entries are split on it,
+// and a path may hold any other byte.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
@@ -83,21 +93,6 @@ impl ChangedPaths {
     pub fn has_changes(&self) -> bool {
         return self.count > 0;
     }
-}
-
-/// What:
-///  Whether a byte is NUL,
-/// the end of each entry of Git's `-z` output.
-/// Why:
-///   Status entries are split on it,
-/// and a path may hold any other byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// byte === 0
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// What:

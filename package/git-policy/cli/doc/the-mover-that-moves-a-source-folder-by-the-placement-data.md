@@ -30,6 +30,10 @@ the crate's name and the crate root's level,
 wrote its own page beside this one:
 `the-mover-places-a-file-at-its-whole-path-groups-and-the-crate-root-2026-12-08.md`.
 
+The round that taught the mover to split a folder's index into one index for each target folder,
+and to remove the old index in the same commit,
+wrote `the-mover-splits-an-index-into-one-index-for-each-target-folder-2026-12-08.md`.
+
 ## The commits
 
 Each line is a commit of the branch,

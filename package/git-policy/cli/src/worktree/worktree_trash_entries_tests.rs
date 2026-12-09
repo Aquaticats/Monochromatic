@@ -407,11 +407,30 @@ impl Gate {
         };
     }
 
-    /// Wait until the control opens the gate.
-    fn wait(&self) {
+    /// Wait until the control opens the gate,
+    /// but no longer than `patience`.
+    fn wait(
+        &self,
+        patience: std::time::Duration,
+    ) {
         let mut open = self.open.lock().expect("the gate");
         while !*open {
-            open = self.changed.wait(open).expect("the gate");
+            // What: `wait_timeout` is the standard library's `wait` with a bound on the sleep, and it answers the guard
+            //  it took back beside whether the bound ran out.
+            // Why:  a gate nobody opens would hold this control for ever, and the patience turns that into a failure
+            //  that names the gate instead.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const [held, waited] = condvar.waitTimeout(open, patience); if (waited.timedOut) throw new Error(...);
+            // ```
+            let (held, waited) = self.changed.wait_timeout(open, patience).expect("the gate");
+            assert!(
+                !waited.timed_out(),
+                "the gate was never opened within {} s",
+                patience.as_secs()
+            );
+            open = held;
         }
     }
 
@@ -463,7 +482,15 @@ fn a_trash_removal_leaves_one_place_for_a_step_that_answers_a_client() {
             let one_removal: Arc<RemoveOne> = Arc::new(
                 move |_label: &Path, _parent: &File, _name: &std::ffi::OsStr, _expected| {
                     entered_by_the_removal.fetch_add(1, Ordering::SeqCst);
-                    gate_for_the_removal.wait();
+                    // What: the removal waits at the gate for no longer than `PATIENCE`, which this line hands it.
+                    // Why:  a control that never opens the gate must fail with that wait's own name instead of holding
+                    //  the suite.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // gate.wait(PATIENCE);
+                    // ```
+                    gate_for_the_removal.wait(PATIENCE);
                     return Ok(crate::worktree::worktree_trash_remove::Removal::Removed);
                 },
             );

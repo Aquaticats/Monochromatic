@@ -35,6 +35,26 @@
 //! const hooksPath = snapshot.pathValue('core.hookspath'); // 'unhandled' means: ask Git
 //! ```
 
+// What:
+//  Whether one byte is the line feed that separates a key from its value in one record.
+//  `&u8` borrows the byte,
+// as `position` hands it over.
+// Why:
+//   `position` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
+// What:
+//  Whether one byte is the NUL byte that ends each field of the listing.
+//  `&u8` borrows the byte,
+// as `split` hands it over.
+// Why:
+//   `split` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// The components one `core.fsync` value makes Git flush.
 use crate::config::config_fsync::FsyncComponents;
 use crate::config::config_snapshot_value_conversions::canonical_bool;
@@ -161,36 +181,6 @@ fn split_record(record: &[u8]) -> (&[u8], Option<&[u8]>) {
         Some(newline) => (&record[..newline], Some(&record[newline + 1..])),
         None => (record, None),
     };
-}
-
-/// What:
-///  Whether one byte is the line feed that separates a key from its value in one record.
-///  `&u8` borrows the byte,
-/// as `position` hands it over.
-/// Why:
-///   `position` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isLineFeedByte = (byte: number) => byte === '\n'.charCodeAt(0);
-/// ```
-fn is_line_feed_byte(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
-/// What:
-///  Whether one byte is the NUL byte that ends each field of the listing.
-///  `&u8` borrows the byte,
-/// as `split` hands it over.
-/// Why:
-///   `split` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNulByte = (byte: number) => byte === 0;
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 impl ConfigSnapshot {

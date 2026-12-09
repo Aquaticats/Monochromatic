@@ -38,6 +38,18 @@ import {
   nameInTree,
 } from './the-crate-split-rounds-left-lines.ts';
 import { dependencyOn, } from './the-crate-split-rounds-left-manifest-dependency-lines.ts';
+import { programPackagesIn, } from './the-crate-split-rounds-left-what-the-program-may-take.ts';
+import {
+  cratePathOf,
+  libraryCrateNameOf,
+  libraryManifestPathOf,
+  libraryPackageFolderOf,
+} from './the-crate-split-rounds-left-names-of-a-lifted-package.ts';
+import {
+  packageSourceCountOf,
+  whatALiftedPackageHolds,
+  whyThePackageFallsShort,
+} from './the-crate-split-rounds-left-what-a-lifted-package-holds.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
 import {
   type Placements,
@@ -48,7 +60,6 @@ import {
   CORE_RUST_FOLDER,
   type CrateSources,
   PACKAGE_FOLDER,
-  PACKAGE_NAME_PREFIX,
   PLACEMENT_DATA,
   PROGRAM_MANIFEST,
   type ReadingContext,
@@ -60,133 +71,14 @@ import {
   readText,
   sourceRootOf,
 } from './the-crate-split-rounds-left-sources.ts';
-import {
-  type ExpectedFiles,
-  expectedFilesOf,
-  noExpectedFiles,
-  pathsNoFileStandsAtOf,
-  unplacedFilesSentenceOf,
-} from './the-crate-split-rounds-left-the-path-a-lifted-file-stands-at.ts';
+import { unplacedFilesSentenceOf, } from './the-crate-split-rounds-left-the-path-a-lifted-file-stands-at.ts';
+import { pathsThePlacingGivesALibrary, } from './the-crate-split-rounds-left-the-paths-a-lift-owes.ts';
 import {
   readLiftedLibrarySources,
   type LiftedLibrarySources,
 } from './the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts';
 import { declaredFilesOf, } from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
-
-/**
- The ending a Rust source carries, which is what a library's package is asked to hold.
- */
-const RUST_ENDING = '.rs';
-
-/**
- The name of the manifest every Cargo package publishes itself with.
- */
-const MANIFEST_FILE = 'Cargo.toml';
-
-/**
- The folder a library's package sits in, under `package/<job>`.
-
- @param root - repository root the package folders are read from
-
- @param library - the library's job name, which the plan gives its package folder
-
- @returns absolute path of the folder the library's crate stands in
-
- @example
- ```ts
- const folder = libraryPackageFolderOf({ root: '/repo', library: 'safe-file-saving' });
- ```
- */
-export function libraryPackageFolderOf({
-  root,
-  library,
-}: {
-  readonly root: string;
-  readonly library: string;
-},): string {
-  return join(
-    root,
-    'package',
-    library,
-    CORE_RUST_FOLDER,
-  );
-}
-
-/**
- The manifest one library publishes itself with, at the location the owner answered for on 2026-11-15.
-
- @param root - repository root the package folders are read from
-
- @param library - the library's job name, which the plan gives its package folder
-
- @returns absolute path of the library's own `Cargo.toml`
-
- @example
- ```ts
- const manifest = libraryManifestPathOf({ root: '/repo', library: 'safe-file-saving' });
- ```
- */
-export function libraryManifestPathOf({
-  root,
-  library,
-}: {
-  readonly root: string;
-  readonly library: string;
-},): string {
-  return join(
-    libraryPackageFolderOf({
-      root,
-      library,
-    },),
-    MANIFEST_FILE,
-  );
-}
-
-/**
- The crate name one library publishes itself under, which the plan gives as `monochromatic-<job>`.
-
- @param library - the library's job name, which the plan gives its package folder
-
- @returns the crate name the program's manifest names the library by
-
- @example
- ```ts
- const name = libraryCrateNameOf({ library: 'safe-file-saving' });
- ```
- */
-export function libraryCrateNameOf({ library, }: {
-  readonly library: string;
-},): string {
-  return `${PACKAGE_NAME_PREFIX}${library}`;
-}
-
-/**
- The spelling a Rust file names a library's crate by, which is the crate name with underscores.
-
- A crate named `monochromatic-safe-file-saving` is `monochromatic_safe_file_saving` in a Rust path, so a program file names
- the library's crate by writing that name and a `::` after it.
-
- @param library - the library's job name, which the plan gives its package folder
-
- @returns the text a program file writes to name the library's crate
-
- @example
- ```ts
- const written = cratePathOf({ library: 'safe-file-saving' });
- ```
- */
-export function cratePathOf({ library, }: {
-  readonly library: string;
-},): string {
-  /**
-   The crate's name with the underscores Rust spells a hyphen with.
-   */
-  const identifier = libraryCrateNameOf({ library, },)
-    .split('-',)
-    .join('_',);
-  return `${identifier}::`;
-}
 
 /**
  One library's lift, as the facts of the tree answer it and as the line prints them.
@@ -238,7 +130,31 @@ export type LiftedLibraryReading = {
    */
   readonly manifestNames: boolean;
   /**
-   Whether every one of the five facts holds.
+   Whether a `README.md` stands beside the library's manifest, which step 10 asks the lift to write with the job line in its
+   first paragraph.
+   */
+  readonly readmeStands: boolean;
+  /**
+   Whether a `mise.toml` stands beside the library's manifest, which step 10 asks for like a sibling package's.
+   */
+  readonly miseStands: boolean;
+  /**
+   The library crates its own files write by crate name whose manifest entry is no path dependency pinned to one version,
+   named as the line names them, and none when every one of them is one.
+   */
+  readonly unpinnedDependencies: readonly string[];
+  /**
+   The dependency entries of its manifest that name the program's package or a crate the plan folds into the program,
+   named as a reader searches the manifest, and none when its manifest names neither.
+   */
+  readonly programDependencies: readonly string[];
+  /**
+   The files of its own package that write the program crate's name, which name a crate it cannot reach once it is lifted.
+   */
+  readonly programPaths: readonly string[];
+  /**
+   Whether every fact the tree can answer about the lift holds: the five the lift's files and manifest answer, the two files
+   step 10 asks beside the manifest, its dependency tables, and no path of its files into the program.
    */
   readonly lifted: boolean;
   /**
@@ -404,12 +320,23 @@ export async function liftedLibraryReadingsOf({
     );
   }
   /**
-   The program's manifest's lines, which say which libraries it depends on.
+   The program's manifest, whole, which says which libraries it depends on and what its own package is called.
    */
-  const programManifest = linesOf({ text: await readText({ path: join(
+  const programManifestText = await readText({ path: join(
     root,
     PROGRAM_MANIFEST,
-  ), },), },);
+  ), },);
+  /**
+   The program's manifest's lines, which say which libraries it depends on.
+   */
+  const programManifest = linesOf({ text: programManifestText, },);
+  /**
+   The package names a lifted package may not depend on, and the path a file writes the program crate's name by.
+   */
+  const forbidden = programPackagesIn({
+    text: programManifestText,
+    folded: data.folded,
+  },);
   return await Promise.all(libraries.map(async function readingOf(library) {
     /**
      The manifest this library would publish itself with.
@@ -485,34 +412,52 @@ export async function liftedLibraryReadingsOf({
       ? undefined
       : declaredFilesOf({ sources: ownPackage, },);
     /**
-     The paths inside its package a file must stand at, and the folders the shelf file names no row for.
+     The paths inside its package a file must stand at, and the paths no file stands at, which the placing names.
      */
-    const expected: ExpectedFiles = data.stands === undefined
-      ? noExpectedFiles()
-      : expectedFilesOf({
-        library,
-        packageFolder: libraryPackageFolderOf({
-          root,
-          library,
-        },),
-        stands: data.stands,
-        level,
-        placements,
-        rows: rowsOfCrate.get(library,) ?? [],
-        given: given.get(library,) ?? [],
-        crateDeclarations,
-        crateUnderOf: underOf,
-        packageSourceFolder: ownPackage?.sourceFolder
-          ?? '',
-        ...(packageDeclarations === undefined ? {} : { packageDeclarations, }),
-      },);
+    const placed = await pathsThePlacingGivesALibrary({
+      root,
+      library,
+      data,
+      level,
+      placements,
+      rows: rowsOfCrate.get(library,)
+        ?? [],
+      given: given.get(library,)
+        ?? [],
+      crateDeclarations,
+      crateUnderOf: underOf,
+      ...(ownPackage === undefined ? {} : { ownPackage }),
+      ...(packageDeclarations === undefined ? {} : { packageDeclarations }),
+    },);
+    /**
+     What its manifest, its page, its task file and its own files say about the lift, which step 10 asks beside the facts
+     above.
+     */
+    const packageFacts = await whatALiftedPackageHolds({
+      root,
+      library,
+      manifest: asked.stands
+        ? await readText({ path: manifest, },)
+        : '',
+      manifestStands: asked.stands,
+      texts: ownPackage?.texts
+        ?? new Map<string, string>(),
+      siblingLibraries: data.lifted,
+      programPackages: forbidden.programPackages,
+      ...(forbidden.programCratePath === undefined ? {} : { programCratePath: forbidden.programCratePath }),
+    },);
+    /**
+     The rows of the plan's data that name this library, which is what the line's count of places prints.
+     */
+    const places = rowsOfCrate.get(library,);
+    /**
+     The paths inside its package a file must stand at.
+     */
+    const owedPaths = placed.expected;
     /**
      The paths inside its package that no file stands at.
      */
-    const pathsNoFileStandsAt = await pathsNoFileStandsAtOf({
-      root,
-      paths: expected.paths,
-    },);
+    const { pathsNoFileStandsAt } = placed;
     /**
      One sentence for each fact that does not hold.
      */
@@ -554,8 +499,8 @@ export async function liftedLibraryReadingsOf({
     const unplaced = packageStandsWithSource
       ? unplacedFilesSentenceOf({
         library,
-        expected,
-        pathsNoFileStandsAt,
+        expected: placed.expected,
+        pathsNoFileStandsAt: placed.pathsNoFileStandsAt,
         shelfReadable: data.stands !== undefined,
         ...(data.standsProblem === undefined ? {} : { shelfProblem: data.standsProblem, }),
       },)
@@ -567,65 +512,34 @@ export async function liftedLibraryReadingsOf({
         String(programFilesNaming.length,)
       } files of the program name`,);
     }
+    if (packageStandsWithSource) {
+      /**
+       One sentence for each fact step 10 asks the package to hold that does not hold.
+       */
+      const short = whyThePackageFallsShort({
+        packageFacts,
+        named,
+      },);
+      why.push(...short,);
+    }
     return {
       library,
       manifest: named,
       manifestStands: asked.stands,
       packageSources,
-      namedPlaces: rowsOfCrate.get(library,)
-        ?.length
-        ?? 0,
+      namedPlaces: places === undefined ? 0 : places.length,
       stillStanding,
       pathsNoFileStandsAt,
-      filesExpected: expected.count,
+      filesExpected: owedPaths.count,
       programFilesNaming,
       manifestNames,
+      readmeStands: packageFacts.readmeStands,
+      miseStands: packageFacts.miseStands,
+      unpinnedDependencies: packageFacts.unpinnedDependencies,
+      programDependencies: packageFacts.programDependencies,
+      programPaths: packageFacts.programPaths,
       lifted: why.length === 0,
       why,
     };
   },),);
-}
-
-/**
- How many Rust sources a library's package holds of its own.
-
- A package folder that does not stand holds none, which is the state of a library no round has touched.
-
- @param root - repository root the package folders are read from
-
- @param library - the library's job name, which the plan gives its package folder
-
- @returns how many `.rs` files stand under `package/<job>/core-rust`
-
- @throws Error when a folder of the package cannot be read
-
- @example
- ```ts
- const held = await packageSourceCountOf({ root: '/repo', library: 'safe-file-saving' });
- ```
- */
-async function packageSourceCountOf({
-  root,
-  library,
-}: {
-  readonly root: string;
-  readonly library: string;
-},): Promise<number> {
-  /**
-   The library's package folder.
-   */
-  const folder = libraryPackageFolderOf({
-    root,
-    library,
-  },);
-  if (!await isDirectory({ path: folder, },))
-    return 0;
-  /**
-   Every file the package holds.
-   */
-  const files = await sourceTreeFiles({ root: folder, },);
-  return files.filter(function isSource(file) {
-    return file.endsWith(RUST_ENDING,);
-  },)
-    .length;
 }

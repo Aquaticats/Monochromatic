@@ -29,6 +29,10 @@
 //! function leaveForALaterCommand(held: HeldJournal, last: Round | undefined, from: number, current: string): LogFold;
 //! ```
 
+// Whether a byte ends a line.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 /// The journal a fold holds,
 /// and the round it records.
 use crate::foundation::earlier_log_lines_journal_held_and_recorded::{
@@ -97,15 +101,10 @@ pub(crate) fn read_range(
     return Ok(bytes);
 }
 
-/// Whether a byte ends a line.
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
 /// The place of the first line end in `bytes`,
 /// or nothing when there is none.
 fn first_newline_in(bytes: &[u8]) -> Option<usize> {
-    return bytes.iter().position(is_newline);
+    return bytes.iter().position(is_line_feed_byte);
 }
 
 /// Whether `block` starts at the start of a line of `haystack`,

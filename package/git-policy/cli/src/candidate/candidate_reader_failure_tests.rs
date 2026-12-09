@@ -105,6 +105,7 @@ fn a_process_that_never_answers_is_announced_then_stopped_at_the_bound() {
             on_a_landing: false,
             connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
     )
     .expect("stand-in starts");
