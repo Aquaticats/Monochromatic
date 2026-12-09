@@ -290,6 +290,10 @@ const TEXTS_THAT_END_IN_A_WHOLE_CALL: readonly (readonly [name: string, text: st
     callWithArgument(elementClosing('parameter',).repeat(MANY_CALLS,),),
   ],
   [
+    'a whole call, words, and then a closing tag of a parameter and of a call, which read as the end of the first argument (the price of an argument that may hold anything)',
+    `${callWithArgument('x',)}\nand then some words\n${elementClosing('parameter',)}${elementClosing('invoke',)}`,
+  ],
+  [
     'twenty thousand calls that each hold a closing tag of their own parameter in their argument',
     callWithArgument(`${elementClosing('parameter',)} x`,).repeat(MANY_CALLS,),
   ],

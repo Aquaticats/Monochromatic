@@ -12,7 +12,8 @@
 
  A message ends in such a call when it holds no tool call of its own and its text, from some position to its last character, is call
  markup: the elements, their attributes, the gaps between them, and what a `parameter` element holds, which is the argument and may be
- anything at all, markup included. What stands before that position does not matter, because a model that wrote a sentence and then
+ anything at all, markup included, and a closing tag of its own parameter too, as an edit of a file that holds such markup writes it:
+ the argument ends at the closing tag after which the text is whole calls to its last character. What stands before that position does not matter, because a model that wrote a sentence and then
  its call as text has made no call either, and the second run of this round ended that way. Words after a call, or between a call and
  the end, are the message's own: a report that quotes a call and goes on is no call that was not made. A report whose last words are a
  quoted call is read as one, which the README states as the price.
@@ -49,12 +50,13 @@ type Chain =
 
 /**
  Where the reading of a text stands after the tags it has gone over: where it looks for the next `<`, the call that is standing
- between tags, and whether a call is inside an argument waiting for the closing tag of its parameter.
+ between tags, and whether a call is inside an argument that a closing tag of its parameter may end.
 
  The reading never looks for where the tail begins. A tail may begin at any tag that opens a call, and the readings that began at
  two such tags and stand at the same place in the same state go on as one, because what they read from there is the same. So no more
  than two stand at once: one between tags, which dies at the first character that is no tag of a call, and one inside an argument,
- which waits for a closing tag of its parameter, and every call that opens inside that argument starts a reading of its own.
+ which any closing tag of its parameter may end and none does end for good, because the argument may go on past it, and every call that
+ opens inside that argument starts a reading of its own.
  */
 type Reading = {
   readonly cursor: number;
@@ -131,8 +133,9 @@ function chainContinuedBy({
  Moves a reading past the one candidate for a tag it found, and past the tag when it is one.
 
  A tag that is no more than a `<` with words after it breaks the call that was standing, and an argument goes on over it. A tag that is
- one goes on from a call that was due at it, closes the argument that was waiting when it closes a parameter, opens an argument when
- it opens a parameter of a call that was due at it, and starts a call of its own when it opens one.
+ one goes on from a call that was due at it, lets the call that waited inside an argument go on from there when it closes a parameter
+ (and leaves the argument open, which may go on past it), opens an argument when it opens a parameter of a call that was due at it, and
+ starts a call of its own when it opens one.
 
  @param text - the text read
 
@@ -170,9 +173,9 @@ function readingAfter({
     from: tag.end,
   },);
   /**
-   Whether this tag is the closing tag of the parameter whose argument a call is waiting inside.
+   Whether this tag is a closing tag of the parameter whose argument a call is waiting inside, where the argument may end.
    */
-  const closesTheArgument = reading.inArgument && tag.closing
+  const mayEndTheArgument = reading.inArgument && tag.closing
     && (tag.element === 'parameter');
   /**
    Whether this tag opens the parameter of a call that was standing between tags and due at it.
@@ -185,8 +188,8 @@ function readingAfter({
       .next
       === at);
   /**
-   The call standing between tags after this tag: one that waited for the closing tag now has it, one that was due at this tag goes
-   on, and a tag that opens a call starts one, whatever stands before it.
+   The call standing between tags after this tag: one that waited inside an argument goes on from the closing tag it has now, one that
+   was due at this tag goes on, and a tag that opens a call starts one, whatever stands before it.
    */
   const continued = chainContinuedBy({
     chain: reading.chain,
@@ -203,8 +206,8 @@ function readingAfter({
   } : NO_CHAIN;
   return {
     cursor: tag.end,
-    inArgument: (reading.inArgument && (!closesTheArgument)) || opensAnArgument,
-    chain: closesTheArgument ? {
+    inArgument: reading.inArgument || opensAnArgument,
+    chain: mayEndTheArgument ? {
       mode: 'in-call',
       next,
     } : ((continued.mode === 'none') ? started : continued),
@@ -222,7 +225,9 @@ function readingAfter({
  once from the start, and the call is taken for the tail when the cursor reaches it. A character is read a bounded number of times: by
  the search for `<`, by the read of the tag it stands in, and by the scan of a quoted value that opens at the nearest tag before it (at
  most one for each kind of quote), so the time is linear in the text whatever the text holds. The space is the reading's three
- fields: nothing recurses and nothing is copied.
+ fields: nothing recurses and nothing is copied. An argument may go on past any closing tag of its own parameter, and that adds no
+ read: the reading that waits is one boolean that no closing tag clears, and each closing tag starts the one call standing between tags
+ in place of the one before it, so the cursor still goes over each tag once.
 
  @param text - the text of a message
 
