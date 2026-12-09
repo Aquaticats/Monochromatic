@@ -2175,7 +2175,12 @@ function indexTargetOf({
    have.
    */
   const rows: readonly string[] = [...new Set([
-    ...rowTargetsOf({ data, files, folder, declaredFolders, },),
+    ...rowTargetsOf({
+      data,
+      files,
+      folder,
+      declaredFolders,
+    },),
     ...decidedTargetsOf({
       data,
       decided,
@@ -2204,13 +2209,13 @@ function indexTargetOf({
    folder: a move splits that folder's index, and each target folder's index carries the lines its own files' modules are
    declared by.
    */
-  const name: string | undefined = named.length === 1 ? named[0] : undefined;
+  const only = named.length === 1 ? named[0] : undefined;
   /**
    The one target folder, and the folder's own name where there is none.
    */
-  const chosen: { readonly crate: string; readonly folder: string; } | undefined = name === undefined
+  const chosen = only === undefined
     ? undefined
-    : folderNamed({ target: name, },);
+    : folderNamed({ target: only, },);
   return {
     found: chosen !== undefined,
     crate: chosen?.crate ?? '',
@@ -2500,7 +2505,12 @@ export function carriedLinesOf({ text, }: {
  rowTargetsOf({ data, files, folder: 'lock', declaredFolders }); // ['cli/the_notes']
  ```
  */
-function rowTargetsOf({ data, files, folder, declaredFolders, }: {
+function rowTargetsOf({
+  data,
+  files,
+  folder,
+  declaredFolders,
+}: {
   readonly data: PlacementData;
   readonly files: readonly SourceFile[];
   readonly folder: string;
@@ -2531,7 +2541,11 @@ function rowTargetsOf({ data, files, folder, declaredFolders, }: {
  index nor the target folder this index is read from (`layout-placement/README.md`: an index carries the lines of the
  modules its own folder holds, and a nested folder's index carries the lines of its own).
 
- @param options - the file's path under `src/`, the folder the index stands in and the names its `mod` lines declare
+ @param path - the file's path under `src/`
+
+ @param folder - the folder the index stands in
+
+ @param declaredFolders - the names the index's own `mod` lines declare
 
  @returns whether the folder's index holds the file
 
@@ -2540,23 +2554,42 @@ function rowTargetsOf({ data, files, folder, declaredFolders, }: {
  theFolderHoldsTheFile({ path: 'lock/read.rs', folder: 'lock', declaredFolders }); // true
  ```
  */
-function theFolderHoldsTheFile({ path, folder, declaredFolders, }: {
+function theFolderHoldsTheFile({
+  path,
+  folder,
+  declaredFolders,
+}: {
   readonly path: string;
   readonly folder: string;
   readonly declaredFolders: ReadonlySet<string>;
 },): boolean {
+  /**
+   The folder the file's path names, which is `.` for a file at the source root's own level.
+   */
   const named: string = dirname(path,);
+  /**
+   The folder the file stands in, which is the folder the walk named for a file at the source root's own level.
+   */
   const standing: string = named === '.' ? folder : named;
   if (standing === folder) return true;
   /**
-   The file's folder below the folder the index stands in, which is nothing when the file stands outside it.
+   The start every path below the folder the index stands in carries.
    */
-  const below: string | undefined = folder === ''
-    ? (standing === '.' ? undefined : standing)
-    : (standing.startsWith(`${folder}/`,) ? standing.slice(folder.length + 1,) : undefined);
-  if (below === undefined) return false;
-  const [first,] = below.split('/',);
-  return first !== undefined && declaredFolders.has(first,);
+  const prefix: string = folder === '' ? '' : `${folder}/`;
+  if (!standing.startsWith(prefix,)) return false;
+  /**
+   The file's folder below the folder the index stands in, whose first segment is the name a `mod` line declares.
+   */
+  const below: string = standing.slice(prefix.length,);
+  if (below === '') return false;
+  /**
+   The first segment of the file's folder below the index's folder, which is the name a `mod` line declares.
+   */
+  const declared: string = below.slice(
+    0,
+    below.includes('/',) ? below.indexOf('/',) : below.length,
+  );
+  return declaredFolders.has(declared,);
 }
 
 /**
@@ -2571,11 +2604,20 @@ function theFolderHoldsTheFile({ path, folder, declaredFolders, }: {
  declaredNamesOf({ text }); // ['lock_holder', 'the_lock']
  ```
  */
-function declaredNamesOf({ text, }: {
+function declaredNamesOf({
+  text,
+}: {
   readonly text: string;
 },): ReadonlySet<string> {
-  const names: Set<string> = new Set();
-  for (const item of parseOldIndex({ text, },).items) {
+  /**
+   Each name a `mod` line of the index declares, once.
+   */
+  const names: Set<string> = new Set<string>();
+  /**
+   The index read into its carried items, of which only the `mod` lines name a file or a folder.
+   */
+  const parsed = parseOldIndex({ text, },);
+  for (const item of parsed.items) {
     if (item.kind !== 'mod') continue;
     names.add(item.name,);
   }
@@ -2607,7 +2649,13 @@ function declaredNamesOf({ text, }: {
  decidedTargetsOf({ data, decided, files, folder: 'lock', declaredFolders }); // ['cli/the_notes']
  ```
  */
-function decidedTargetsOf({ data, decided, files, folder, declaredFolders, }: {
+function decidedTargetsOf({
+  data,
+  decided,
+  files,
+  folder,
+  declaredFolders,
+}: {
   readonly data: PlacementData;
   readonly decided: ReadonlyMap<string, PlacementRow>;
   readonly files: readonly SourceFile[];
