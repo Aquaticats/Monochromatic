@@ -6152,6 +6152,44 @@ path = "src/native/source_folder/first_module_tests.rs"
       },
     },),
 
+    it({
+      name: 'keeps the path a code file names as a folder of its own, which a page would name by every target folder',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        await writeFile(
+          join(
+            fixture.root,
+            'bin',
+            'fixture_paths.ts',
+          ),
+          [
+            'export const folder: string = \'src/native/parent_folder/child_folder/\';',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/parent_folder',
+          message: 'refactor(cli): the fixture parent folder moves, and the code file keeps its own sentence',
+        },),);
+        /**
+         The code file the move read, which keeps the path it wrote: a list of every target folder is a page's sentence,
+         not a program's.
+         */
+        const text: string = await readFile(
+          join(
+            fixture.root,
+            'bin',
+            'fixture_paths.ts',
+          ),
+          'utf8',
+        );
+        expect(text,).toContain('src/native/parent_folder/child_folder/',);
+        expect(text,).not.toContain('src/native/target_one/,',);
+      },
+    },),
+
     //endregion The folder paths the two release documents name
 
   ],
