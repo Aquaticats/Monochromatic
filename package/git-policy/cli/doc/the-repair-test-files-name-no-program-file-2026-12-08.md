@@ -736,3 +736,54 @@ learn. Neither of those names a program file.
 
 `gl-r5` is destroyed (`nothing of the prefix 'gl-' is left standing: 1 ended, and the listing read again named none`)
 and a fresh listing of the prefix names none, kept in a private file. The worktree is clean at `4b95b940ad`.
+
+## The sixth run, 2026-12-09: main merged, one file settled, every run green
+
+Both rounds this round stood on have merged: the waits round as `ff78c1aca4` and the repair's own work as
+`c45ea5d3d7`. Tip: **`8ca2cf0be9`**, the merge of `origin/main` at `c45ea5d3d7`.
+
+### The one file that met, as settled
+
+`src/transaction/the_repairs_a_new_worktree_gets_tests.rs`, one hunk. This round's side keeps:
+
+```text
+use crate::repair::package_repair::repair_copied_folder;
+use crate::repair::package_repair_report::Finding;
+```
+
+and main's side of that hunk is empty, because main's own copy of the controls stands in
+`repair/package_repair_tests.rs`. Everything else stays as the fifth run settled it: the bounded
+`finished_within_at(FIXTURE_GIT_BOUND, move || return command.output())` for the fixture Git's `git init`,
+`a_repository_at`'s `pub(crate)` reach, and the `the_program()` seam that hands
+`package_repair_relink_hand_over::the_repair_served_by_this_program()` to `the_repair_of_with`.
+
+The repair round's fifth run (`268265f1e5`, merged as `7e2165158b`) changed
+`repair/package_repair_prewarm_job_names.rs` and `repair/package_repair_prewarm_job_tests.rs`, neither of which this
+round moved, so no control this round re-homed carries a change of that run.
+
+### The runs, each once, on `8ca2cf0be9`, commit first and exit last in each log
+
+- **check, every target**: **exit 0** (`six-check.log`).
+- **clippy, every target, warnings denied**: **exit 0** (`six-clippy.log`).
+- **format check**: **exit 0**, no diff (`six-format.log`).
+- **the whole `source_guard` module**: **exit 0**, `Summary [ 25.868s] 321 tests run: 321 passed, 12305 skipped`
+  (`six-guard.log`).
+- **the whole library target**: **exit 0**, `Summary [ 265.307s] 12569 tests run: 12569 passed (1 slow), 57 skipped`
+  (`six-library.log`). No FAIL.
+- **this round's modules by their real paths**: **exit 0**, `Summary [ 5.223s] 73 tests run: 73 passed, 12553 skipped`
+  (`six-modules.log`).
+- **the TypeScript control**: **exit 0** with its cases PASS, the count still reading **0**
+  (`six-control.log`; its own line `[PASS] reads every test file the placement data places in the repair library, finds
+  no test file ...`).
+- the executable's whole target is not owed: none of this round's files is mounted by its `#[path]` lines outside
+  `src/binary/`.
+
+### Not verified
+
+- Nothing beyond the one settled file was re-read of main's merges; no other file met.
+- The two fixture controls an earlier note ruled not to change are unchanged.
+
+### Nothing of this run is left running
+
+`gl-r6` is destroyed (`nothing of the prefix 'gl-' is left standing: 1 ended, and the listing read again named none`)
+and a fresh listing of the prefix names none, kept in a private file. The worktree is clean at `8ca2cf0be9`.
