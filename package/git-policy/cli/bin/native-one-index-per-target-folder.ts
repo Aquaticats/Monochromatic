@@ -94,6 +94,9 @@ export function oneIndexPerTargetFolder({
   const items = carriedItemsOf({
     parsed,
     placements,
+    everyTargetFolder: [...new Set([...placements.values(),].map(function folderOf(placement): string {
+      return placement.targetFolder;
+    },),),],
   },);
   /**
    Each carried list entry, and the findings the list gave.

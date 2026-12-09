@@ -2372,6 +2372,49 @@ under the section named.
   Two of its four searches are pinned by no control.
   The round runs again for those two controls,
   and for one paragraph on what the reader does not see.
+- Recorded at 2026-12-08T22:29:54-05:00:
+  the third split of a file over the budget merged as `38adc3c7a5` at 22:20.
+  Its merge owner reads 15 files over the budget on the merged tree.
+- The rehearsal of one shelf of the placement ended.
+  Of its four new folders it named one and declined three.
+  Each decline came with a small move of items that would end the need for the folder.
+  At that rate round 9 of the split would wait for dozens of rounds of code.
+  So the session decided how a new folder is named,
+  with the owner's veto open:
+  every new folder gets a name and a sentence.
+  A folder of one file is named for what that file does.
+  A folder whose files share no job gets the best name they allow,
+  and its round marks the name as forced and says why.
+  The move of items that would end the need for such a folder is written as a brief.
+  Those briefs are not on the split's path,
+  and none is queued before the names are in.
+- The placement was solved again on `main` at `38adc3c7a5` and did not change.
+  It gives 122 new folders for 441 files,
+  and every key of the accepted result stands.
+  Twenty-two rounds that only read have been naming 118 of the folders since 22:27.
+  Each row belongs to exactly one round,
+  and every piece of one folder is named by the same round.
+  The rehearsal's round names its own four rows again under the same decision.
+  Each round runs one check on its names before it ends.
+  The session showed that check clean on the rehearsal's result and red on seven planted faults.
+  A later round writes the shelves' sentences,
+  and one more writes everything into the data.
+- The rehearsal met ten things its hand-over lacked.
+  Three are in every naming round's brief.
+  One round is queued and a second waits behind it for three more,
+  which the round that writes the data rests on:
+  the check of the group data accepts a placeholder as a sentence,
+  two readers of that data disagree when a group's child keeps the shelf's name,
+  and some unit test files of the tools print no line when they pass.
+  One is a message of the wrapper that waits until after the split:
+  a push printed the remote's rejection and then said that it succeeded,
+  while the remote already held the commit.
+- The session ran the driver's whole unit suite once on `main` with both of the evening's driver merges.
+  It printed 532 lines of passing tests and none of a failing one.
+- The mover widens an item's reach when another file only holds the same word in a comment.
+  A merge owner met it for one function of the service's start.
+  It makes one item wider than it needs and loses nothing.
+  It is stated here and gets no round of its own.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
