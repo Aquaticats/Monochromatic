@@ -210,14 +210,14 @@ fn a_service_is_told_by_its_start_arguments_and_its_instance() {
 /// and one that cannot be read says no.
 #[test]
 fn an_empty_or_missing_process_table_says_no() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("warm-proc-table");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("warm-proc-table");
     assert!(!service_process_runs("abc", root.as_path()));
     assert!(!service_process_runs("abc", root.join("nothing").as_path()));
     let own: PathBuf = root.join("4242");
     std::fs::create_dir_all(&own).expect("process directory");
     std::fs::write(own.join("cmdline"), b"x\0service\0run\0--instance\0abc\0").expect("cmdline");
     assert!(service_process_runs("abc", root.as_path()));
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -232,7 +232,7 @@ fn an_empty_or_missing_process_table_says_no() {
 ///  `WARM_SCAN_CEILING`).
 #[test]
 fn a_look_whose_read_never_answers_gives_the_request_up_at_its_ceiling() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("warm-scan-held");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("warm-scan-held");
     let process: PathBuf = root.join("4242");
     std::fs::create_dir_all(process.as_path()).expect("a process folder");
     a_command_line_nothing_writes(process.join("cmdline").as_path());
@@ -258,7 +258,7 @@ fn a_look_whose_read_never_answers_gives_the_request_up_at_its_ceiling() {
         waited < WARM_SCAN_CEILING * 4,
         "the wait is the ceiling and not a wait of its own: {waited:?}"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:

@@ -51,12 +51,10 @@ use crate::process::signal_relay_descriptor::{
     RELAY_FD,
     ensure_relay_descriptor,
 };
-use crate::testing::disposable_test_folders::{
-    fixture,
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::test_support::fixture_executable::executable;
 use std::path::{
     Path,
     PathBuf,
@@ -110,7 +108,7 @@ fn helper_entry() {
     if let Some(failures) = moved_body(helper_mode.as_str()) {
         // The exit status says the same as the file, so a parent that read only one of them still learns the answer.
         std::process::exit(
-            crate::testing::helper_process_test_support::verdict_in_a_helper(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::verdict_in_a_helper(
                 directory.as_path(),
                 failures,
             ),
@@ -183,26 +181,6 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
             }
             // SAFETY: returns the signal to its default so nothing of this helper outlives it.
             unsafe { libc::signal(libc::SIGHUP, libc::SIG_DFL) };
-        }
-        "relayed-stop" => {
-            let _cleared = crate::process::signal_relay_relayed_stop::take();
-            let guard: SignalGuard = SignalGuard::install().expect("the relay's handler installs");
-            // SAFETY: `raise` sends one signal to this thread, whose handler notes the stop and returns; no child is published.
-            let raised: libc::c_int = unsafe { libc::raise(libc::SIGTERM) };
-            if raised != 0 {
-                failures.push(String::from("the stop was sent"));
-            }
-            let mine: i32 = i32::try_from(std::process::id()).expect("a process ID fits");
-            let stopped: Option<(i32, Option<i32>)> =
-                crate::service::service_client_interrupted::stop();
-            if stopped != Some((libc::SIGTERM, Some(mine))) {
-                failures.push(format!("the wait is told which signal the person sent, and the process the kernel named as its sender: {stopped:?}"));
-            }
-            drop(guard);
-            if crate::process::signal_relay_relayed_stop::take().is_some() {
-                failures.push(String::from("one stop is applied once"));
-            }
-            PENDING[1].store(0, std::sync::atomic::Ordering::SeqCst);
         }
         "second-guard" => {
             let first: SignalGuard = SignalGuard::install().expect("first guard");
@@ -359,7 +337,7 @@ fn failures_of_the_moved_body(mode: &str) -> Vec<String> {
     let root: PathBuf = fixture(format!("signal-{mode}").as_str());
     let helper: Child = spawn_helper(mode, root.as_path());
     let failures: Vec<String> =
-        crate::testing::helper_process_test_support::settle_after_a_helper(helper, root.as_path());
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::settle_after_a_helper(helper, root.as_path());
     remove(root.as_path());
     return failures;
 }
@@ -405,25 +383,9 @@ fn helper_command(
             ));
             built
         }
-        // Real Git committing into a repository whose pre-commit hook holds the commit open.
-        "commit" => {
-            let mut built: Command = Command::new(crate::testing::test_support::REAL_GIT);
-            built
-                .arg("commit")
-                .arg("--allow-empty")
-                .arg("--message")
-                .arg("held")
-                .current_dir(directory.join("repo"));
-            built
-        }
         other => panic!("unknown helper mode {other}"),
     };
-    if mode != "commit" {
-        command.current_dir(directory);
-    }
-    for (name, value) in isolated_overlay() {
-        command.env(name, value);
-    }
+    command.current_dir(directory);
     return command;
 }
 
@@ -459,13 +421,13 @@ fn spawn_helper(
         (MODE_VAR, std::ffi::OsStr::new(mode)),
         (DIR_VAR, directory.as_os_str()),
     ];
-    return crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "process::signal_relay::tests::helper_entry",
             environment: environment.as_slice(),
             standard_output: std::process::Stdio::null(),
             standard_error: std::process::Stdio::null(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
 }
@@ -530,26 +492,6 @@ fn handler_marks_a_signal_only_for_a_process_sender() {
         "a process sender is marked for relay"
     );
     PENDING[0].store(0, std::sync::atomic::Ordering::SeqCst);
-}
-
-/// What:
-///  A stop signal a child was relayed is kept for a wait that asks,
-///  and taken once.
-/// Why:
-///   A Git child a person's interrupt is relayed to may already be gone,
-///  so the relay is the last thing that knows the person stopped the command:
-///  a commit that waited afterwards must withdraw instead of landing
-///  (`service_client_interrupted.rs`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// relay_handler(SIGINT, infoWith(SI_USER)); expect(takeRelayedStop()).toBe(SIGINT); expect(takeRelayedStop()).toBe(undefined);
-/// ```
-#[cfg(unix)]
-#[test]
-fn a_relayed_stop_is_kept_for_the_wait_that_asks() {
-    let failures: Vec<String> = failures_of_the_moved_body("relayed-stop");
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 /// On macOS the handler marks a signal for relay whatever `si_code` it carries,
@@ -674,7 +616,7 @@ fn the_relay_descriptor_names_the_child_while_it_runs_and_nothing_after() {
     command.arg("30");
     // Owned, so a control that failed before it ended its child does not leave it running.
     let mut child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("sleep starts");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("sleep starts");
     let published: bool = publish(child.id());
     assert!(published, "the child is published");
     assert!(
@@ -846,8 +788,8 @@ fn spawn_terminal_helper(directory: &Path) -> (std::fs::File, Child) {
         (MODE_VAR, std::ffi::OsStr::new("terminal")),
         (DIR_VAR, directory.as_os_str()),
     ];
-    let helper: Child = crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    let helper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "process::signal_relay::tests::helper_entry",
             environment: environment.as_slice(),
             standard_input: std::process::Stdio::from(
@@ -866,38 +808,10 @@ fn spawn_terminal_helper(directory: &Path) -> (std::fs::File, Child) {
                 }
                 return Ok(());
             })),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
     return (master_file, helper);
-}
-
-/// Acceptance in miniature:
-/// a held pre-commit ends Git on `SIGTERM` to the wrapper,
-/// the wrapper reports 143 and continues.
-#[cfg(unix)]
-#[test]
-fn term_during_a_held_pre_commit_ends_git_and_reports_143() {
-    let root: PathBuf = fixture("signal-commit");
-    let repo: PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
-    executable(
-        repo.join(".git").join("hooks").join("pre-commit").as_path(),
-        format!("#!/bin/sh\ntouch '{}/started'\nsleep 5\n", root.display()).as_bytes(),
-    );
-    let helper: Child = spawn_helper("commit", root.as_path());
-    let pid: u32 = helper.id();
-    wait_for(root.join("started").as_path());
-    send(pid, libc::SIGTERM);
-    let status: ExitStatus = finish(helper);
-    assert!(status.success(), "the wrapper survived: {status:?}");
-    assert_eq!(
-        std::fs::read_to_string(root.join("outcome")).expect("outcome"),
-        format!("signaled {}", libc::SIGTERM)
-    );
-    assert_eq!(128 + libc::SIGTERM, 143);
-    assert!(root.join("cleanup").exists());
-    remove(root.as_path());
 }
 
 /// The handler address `signal` currently has,

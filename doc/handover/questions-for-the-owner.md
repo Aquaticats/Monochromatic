@@ -2415,6 +2415,175 @@ under the section named.
   A merge owner met it for one function of the service's start.
   It makes one item wider than it needs and loses nothing.
   It is stated here and gets no round of its own.
+- Recorded at 2026-12-08T22:49:44-05:00:
+  the mover's mends merged as `3e4c77f79d` at 22:33.
+  Its merge owner made a real sweep of its own on a clone of the merged tree.
+  It moved 66 folders and placed 4430 files with no refusal.
+  The moved tree does not compile yet,
+  and the round that builds it has the four modules that break it.
+  The round that moves single files after a row changes runs again on `main`,
+  to show its command on a fully moved tree.
+- The session holds every merge of Rust since 22:49,
+  until the lift of the test folders has merged.
+  The lift's tip holds the tip of `main` with a clean dry merge.
+  It was brought up to `main` six times,
+  and each time it ran its checks again on a very large change.
+  A round that waits behind it pays one short run after it.
+  That is the smaller price,
+  and the lift is what four of the eight rounds not done wait for.
+  Commits that hold no Rust still land,
+  and they oblige the lift to nothing.
+- The merge owner of the fix to round 13's reader held it a second time,
+  for a state of today's tree.
+  The reader finds a crate's name as plain text,
+  so it finds `bytes::` inside `path_bytes::`.
+  152 files keep the `bytes` line of the manifest,
+  and 151 of them keep it only by such a match.
+  Its one real use stands in a file that is to leave the crate.
+  After that the split's command would read round 13 done with one line left over.
+  The round runs a third time:
+  a crate is read as named only where its name begins a word,
+  with a control that is red first.
+- A unit test of the package's tools was red on `main` and on no list.
+  It reads a constant from a Rust file by a fixed path,
+  and a merge of the afternoon moved the constant to another file.
+  Nothing before a merge starts those tests.
+  A round is queued that makes the test find the constant wherever the crate declares it.
+- The real move changes the path of about 4,400 files at once,
+  and nobody had looked at what outside the source folder names them.
+  A round that only reads measures it on a moved clone since 22:46:
+  the tools' unit tests on a moved and an unmoved tree,
+  every old path in tasks and lists and pages,
+  what the mover rewrites by itself,
+  and what the placement data must look like after the move.
+- One naming round ended on a provider's error after 77 turns.
+  The loop that resumes such rounds takes it.
+  The other naming rounds that have started run.
+- Recorded at 2026-12-08T23:34:59-05:00:
+  the lift of the test folders merged as `6c3bcdfad4` at 23:28.
+  The split's command on `main` reads 6 of 13 rounds done,
+  with round 10 among them.
+  Round 12 reads 12 test waits with no bound where it read 18.
+  The session lifted its hold on merges of Rust at 23:30.
+- These merged as well:
+  the four dead links as `58e38aa97e`,
+  with round 9 at 944 tolerated findings,
+  and the fix of round 13's reader as `20743398de`.
+  The dead links' merge changed the order in which the mover takes folders.
+  Its merge owner made one real sweep in the new order before the merge,
+  and it closed.
+  One comment of that merge was false,
+  and the session corrected it in `72e3ee982a`.
+- The six rounds that stood on the lift caught up with its branch before it merged,
+  and not after.
+  The session measured that each lacked more than a hundred of its commits,
+  and that four of the six did not merge clean.
+- Every other round of Rust in flight makes one short run on the new `main`.
+  The lift moved 41 files of test support into a package.
+  A test that still names one by its old path does not compile,
+  and no dry merge shows that.
+  The session measured each round first:
+  three no longer merge clean,
+  and two carry such a name.
+- The driver round for the stalled tool call is held and not merged.
+  Its merge owner ran it against the editor itself.
+  The editor still waits,
+  because it waits for its input to be readable before it reads.
+  The round had shown its line with a stand-in that reads at once.
+  The line also puts a process between a command and the tool,
+  and a late one loses the last lines of a failing command.
+  The round runs again:
+  the line goes,
+  the stand-in becomes true to the editor,
+  and two other ways are measured.
+  One of them hands a round an environment in which an editor returns at once,
+  which costs a command nothing.
+- The round on the line of a kept worktree is read and ready,
+  and it does not end the red it was started for.
+  A login session that starts in about half a second is still named first.
+  The mend is the line that names every process that keeps the worktree.
+  The session had decided that line for after the split.
+  It is a red control of `main`,
+  so its round is briefed now and starts when the first has merged.
+- The measurement for the question about leftover folders is in.
+  Five folders of landed worktrees stand on this machine,
+  with about 20 gibibytes and 213,080 files.
+  139,751 files are covered by the ignore rules,
+  63,637 hold the bytes `main` holds,
+  and 9,692 are neither.
+  The step that names such a folder once also counts a program as its reader.
+  So a command of an agent takes the one notice and a person sees none.
+  Both go to the owner in one question after the split.
+- The second link of round 9's chain was held for two things.
+  It no longer merges clean with the lift,
+  and it adds two findings of the folder rule.
+  The allow list may only shrink,
+  so the round writes the link the rule asks for or puts the item elsewhere.
+- Recorded at 2026-12-08T23:57:45-05:00:
+  a correction of the line of 23:34 on the second link of round 9's chain.
+  It offered the link as one way out of the two findings of the folder rule.
+  The merge owner measured that way:
+  the link alone leaves one finding,
+  because a tolerated loop may only lose uses.
+  So the use itself leaves that folder,
+  with no new pair,
+  no larger loop,
+  and the same answer when Git is killed by a signal.
+- The test of the claim lease merged as `8025ca3726`,
+  and its three failures are gone from `main`.
+  It finds the constant by searching the crate,
+  so the split's move does not break it again.
+- A ruling that lowers a gate,
+  written into the merge owners' bounds at 23:57.
+  After its short run on the new `main`,
+  a round owes whole test runs by what that run changed.
+  Imports that only name the lift's new paths owe none.
+  A changed test file of the library owes the library's whole run once,
+  and not the executable's.
+  The executable's tests link the library built without its test files,
+  and the four files they mount by path are the exception.
+  A changed visibility word or comment owes none.
+  Changed release code owes all six runs.
+- The notice clock's round took one path to the program out,
+  and wrote another into a test,
+  so round 5 stayed at 149.
+  Its merge owner advised merging it as it stood.
+  The session ruled that it mends the one test line first,
+  because the round exists to lower that count.
+- The leftover-folder round is held for two things.
+  Its new file had no placement,
+  and every command that speaks to a person read all 1,439 failure records a second time.
+  The session lifted the round's ban on the placement data for that one file.
+  The round also writes its sentence before it takes its record,
+  and keeps the sentence in the journal.
+  So a person whose command ran under an agent still has one place to read it.
+  That answers part of the question kept for the owner,
+  and the owner can undo it.
+- The round on the logging test is held.
+  Its cause was never made to happen in the code it mended,
+  and no run printed its new failure text.
+  The session allowed it one change in another package:
+  a constant of the test-folders package becomes public,
+  because a test of the program reads it.
+- The repair test files' round is held.
+  Its own counting test fails on its own tip,
+  with 10 paths left of 43,
+  and its report said none.
+  Nobody had run that test after the round's last four merges.
+- The branch scan read a placeholder Rust path in a comment as a network address.
+  The session read the line and ruled it no hold.
+  It rewords the comment on `main` after that merge,
+  so that later scans stay clean.
+- A round is queued for a test that fails now and then on `main`.
+  One reading of the record folder opens one record once more in some whole runs.
+  Four runs met it,
+  and two of them stand on commits of `main`.
+- The placement was solved again on `main` at `8025ca3726`,
+  after the lift.
+  Every row is the one the naming rounds were given,
+  line for line,
+  so no name lost its row.
+  22 of 23 name files are in and pass the check.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

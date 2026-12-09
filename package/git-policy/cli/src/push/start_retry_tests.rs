@@ -31,7 +31,7 @@ use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// ```ts
 /// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
 /// ```
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 /// What:
 ///  Reads the action this process has for a signal,
 ///  and the word for it,
@@ -39,7 +39,7 @@ use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 /// Why:
 ///  The action belongs to the whole process,
 ///  and reading it changes nothing.
-use crate::testing::signal_disposition_of_the_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::signal_disposition_of_the_process::{
     the_disposition_of,
     the_word_for,
 };

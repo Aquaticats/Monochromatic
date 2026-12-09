@@ -27,7 +27,7 @@ use crate::landing::service_index_reclaim::reclaim;
 use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id;
 use crate::process::process_identity::ProcessIdentityError;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 
 /// A machine ID that is no host's here.
 const MACHINE_A: &str = "0123456789abcdef0123456789abcdef";

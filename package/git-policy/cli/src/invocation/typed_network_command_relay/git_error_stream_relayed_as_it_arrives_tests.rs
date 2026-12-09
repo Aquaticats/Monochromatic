@@ -30,11 +30,11 @@ use crate::invocation::typed_network_command_relay::the_relayed_bytes::KEPT_TAIL
 // import { ChildTest, passed } from '../../child-test-process';
 // ```
 use crate::invocation::forwarding::ChildOutcome;
-use crate::testing::child_test_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     passed,
 };
-use crate::testing::test_process_owner::own_group_of_number;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::own_group_of_number;
 // What: `Stdio` is how one of a child's streams is connected, and `From<OwnedFd>` builds it from a terminal's slave.
 // Why:  One child gets a pseudo-terminal's slave as its standard error and the other keeps the plain pipe.
 use std::process::Stdio;
@@ -55,7 +55,7 @@ const GRANDCHILD_HOLD_SECONDS: u32 = 30;
 ///  A signal is delivered at once and the kernel withdraws a killed process in its own time,
 ///  so this bound judges the kernel and not the child,
 ///  and five seconds is what the shared waits give such work
-///  (`testing/test_support_wait_bounds.rs`).
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/the_bounds_a_controls_wait_gives_up_under.rs`).
 const ENDED_WITHIN: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// What:
@@ -160,7 +160,7 @@ fn the_kept_tail_is_the_stream_s_end_and_no_more() {
 #[test]
 fn a_process_that_outlives_the_child_does_not_hold_the_relay() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("relay-ends-with-the-child");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("relay-ends-with-the-child");
     let group_file: std::path::PathBuf = root.join("group");
     // What: `$$` is the shell's own process number, which is also the number of the group it leads, and the job it puts
     //  in the background stays in that group.
@@ -279,7 +279,7 @@ fn end_the_group(group: libc::pid_t) {
             "the group {group} still holds a process {:?} after the child ended",
             began.elapsed()
         );
-        std::thread::sleep(crate::testing::test_support::test_support_wait_bounds::WAIT_LOOK_EVERY);
+        std::thread::sleep(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::WAIT_LOOK_EVERY);
     }
 }
 

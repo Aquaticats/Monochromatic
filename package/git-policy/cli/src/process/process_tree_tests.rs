@@ -40,9 +40,9 @@ use crate::process::process_tree_thread_child_lists::read_proc_text_at;
 /// import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping.ts'
 /// ```
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
-use crate::testing::disposable_test_folders::fixture;
-use crate::testing::disposable_test_folders::remove;
-use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use std::io::{
     BufRead,
     BufReader,
@@ -78,7 +78,7 @@ fn shell_with_a_sleeper() -> (Child, i32) {
         .stdin(Stdio::null())
         .stdout(Stdio::piped());
     let mut shell: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the shell starts");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the shell starts");
     let mut line: String = String::new();
     BufReader::new(shell.stdout.take().expect("piped stdout"))
         .read_line(&mut line)
@@ -245,7 +245,7 @@ fn a_reused_number_is_not_signalled() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_leaf_has_no_descendants() {
-    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut sleeper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("sleep starts");
@@ -315,7 +315,7 @@ fn the_cheap_walk_finds_the_descendants_the_pass_finds() {
 ///  and the mount table's reader is that same body,
 ///  so the arms are asked where a fixture can hold them.
 ///  A pipe must answer at once because a wait there would hold whichever command owns the worktree
-///  (`crate::foundation::plain_file`'s own reason,
+///  (`foundation/plain_file.rs`'s own reason,
 ///  held here for this read since it names no program file).
 ///
 /// In TS you'd write (pseudocode):
@@ -397,7 +397,7 @@ const STILL_THERE_BOUND: Duration = Duration::from_millis(500);
 #[cfg(target_os = "linux")]
 #[test]
 fn a_number_reused_before_the_signal_is_not_signalled() {
-    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut sleeper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("sleep starts");
@@ -443,7 +443,7 @@ fn a_number_reused_before_the_signal_is_not_signalled() {
 #[cfg(target_os = "linux")]
 #[test]
 fn use_of_names_a_process_and_holds_what_it_uses() {
-    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut sleeper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("sleep starts");

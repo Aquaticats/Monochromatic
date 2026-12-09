@@ -32,11 +32,11 @@ use crate::push::push_failure_notice_record_text::notice_directory;
 use crate::push::push_failure_notice_words::PushOutcome;
 use crate::shadow::shadow_pool::pool_root_for;
 use crate::subvolume::fs_beneath_names::handle_path;
-use crate::testing::disposable_test_folders::{
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     age,
     an_empty_process_table,
-    fixture,
     remove,
     saying_its_program_is,
 };
@@ -121,6 +121,17 @@ fn a_repository_with_a_worktree_and_ignore_rules(
     name: &str,
     rules: &str,
 ) -> Landed {
+    // What: `the_run_states_this()` hands the library this run's statements before its first fixture is made:
+    //       the root the run named, which folders it keeps, and which absences it acknowledges.
+    // Why: The library answers its own default root under the build folder until a program states the run, and a
+    //      fixture made below that default is on no btrfs, so the three controls of a volume under a landed worktree
+    //      would fail although the run named a root on btrfs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // theRunStatesThis(); // idempotent: the first statement wins
+    // ```
+    crate::testing::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture(name);
     let main: PathBuf = repository(root.as_path(), "main");
     let tracked: PathBuf = main.join("README.md");

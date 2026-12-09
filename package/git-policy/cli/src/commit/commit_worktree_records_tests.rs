@@ -9,7 +9,7 @@ use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_pr
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// The object format a repository hashes its blobs under.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -55,7 +55,7 @@ fn context() -> GitContext {
         global_prefix: Vec::new(),
         // The context names no repository, so input files are made in the scratch directory beside the fixtures.
         common_dir: Some(
-            crate::testing::fixture_support_shared_by_both_test_targets::fixture_root(),
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root(),
         ),
         step_record: CurrentStepRecord::nothing(),
     };
@@ -484,7 +484,7 @@ fn only_a_stage_zero_entry_is_settled() {
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
     let mut child: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("update-index");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("update-index");
     std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), entries.as_bytes())
         .expect("write");
     // What: the status of the `git update-index` that was fed the entry list, waited for under `REAL_GIT_BOUND`.

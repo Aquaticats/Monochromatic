@@ -42,7 +42,7 @@ use super::service_landing_support::{
 use crate::service_landing_support_the_record_a_landing_writes::finished;
 use crate::service_landing_support_what_a_repository_holds::text_of_within;
 use crate::support_fixture_directories::fixture;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_directories::in_a_fixture_root_taking_any_name_within;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::native_git_output;

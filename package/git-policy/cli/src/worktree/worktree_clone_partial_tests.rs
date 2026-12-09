@@ -64,7 +64,7 @@ use std::path::{
 /// function cloneCapableFixture(name: string): string | undefined;
 /// ```
 fn clone_capable_fixture(name: &str) -> Option<PathBuf> {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
     let from: PathBuf = root.join("probe-from");
     let to: PathBuf = root.join("probe-to");
     std::fs::write(from.as_path(), b"probe\n").expect("the probe's file");
@@ -207,7 +207,7 @@ fn dirty_repository(root: &Path) -> Dirty {
         );
     }
     std::os::unix::fs::symlink("kept.txt", repo.join("link")).expect("link");
-    crate::testing::disposable_test_folders::age(repo.join("link").as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(repo.join("link").as_path());
     commit_all(repo.as_path(), "the commit the person edits");
     std::fs::write(repo.join("edited.txt"), PERSONAL_EDIT).expect("the person's change");
     std::fs::write(repo.join("staged.txt"), STAGED_BYTES).expect("the staged change");
@@ -454,7 +454,7 @@ fn the_unchanged_paths_are_cloned_and_the_changed_ones_written() {
         0o755,
         "the cloned file keeps the mode Git's checkout writes"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// The index the partial clone installs records the files the clones made,
@@ -512,7 +512,7 @@ fn the_index_records_the_files_the_clones_made() {
         link_entry.stored.ino, source_link.stored.ino,
         "a link's entry keeps the source's inode"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// A path a conversion rule of its own reaches is written by Git,
@@ -580,7 +580,7 @@ fn a_path_a_conversion_rule_reaches_is_written_by_git() {
         std::fs::read(dirty.repo.join("notes.txt")).expect("the source's file"),
         "the source's file holds the blob, so a clone of it would fail here"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// A path written after its entry was recorded is written by Git:
@@ -605,7 +605,7 @@ fn a_path_written_after_its_entry_was_recorded_is_written() {
         std::fs::read(dirty.destination.join("kept.txt")).expect("the commit's bytes"),
         KEPT
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// The flow runs where no file can be reflinked:
@@ -613,14 +613,14 @@ fn a_path_written_after_its_entry_was_recorded_is_written() {
 /// and the paths Git writes are the same.
 #[test]
 fn the_flow_runs_where_no_file_can_be_cloned() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("clone-partial-empty");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("clone-partial-empty");
     let repository: PathBuf = std::fs::canonicalize(
         crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo"),
     )
     .expect("canonical");
     tracked(repository.as_path(), "empty.txt", b"");
     std::os::unix::fs::symlink("empty.txt", repository.join("link")).expect("link");
-    crate::testing::disposable_test_folders::age(repository.join("link").as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(repository.join("link").as_path());
     tracked(repository.as_path(), "edited.txt", COMMITTED_EDIT);
     // Unchanged paths, so the changed-file cut stays above the path this control changes. They are empty, like the
     // fixture's own file, because the point of this control is a clone that needs no FICLONE at all: a root that cannot
@@ -667,7 +667,7 @@ fn the_flow_runs_where_no_file_can_be_cloned() {
         git_text(dirty.destination.as_path(), &["status", "--porcelain=v1"]),
         ""
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -899,7 +899,7 @@ fn a_path_staged_after_the_source_check_is_refused() {
         refusal.contains("is staged in the source and would have been cloned"),
         "{refusal}"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -1042,7 +1042,7 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
         copied.is_empty(),
         "nothing was copied into the destination: {copied:?}"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// A source with changes whose new `HEAD` holds a later commit is cloned from the source's own tree,
@@ -1133,7 +1133,7 @@ fn a_new_head_that_differs_is_brought_in_after_the_clones() {
         git_text(dirty.destination.as_path(), &["status", "--porcelain=v1"]),
         ""
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -1229,7 +1229,7 @@ fn a_staged_addition_reaches_no_destination_in_the_one_turn_arm_the_runtime_refu
             part.written, changed,
             "forced={forced}: every path the source's own status names is Git's, and the staged addition is one of them"
         );
-        crate::testing::disposable_test_folders::remove(root.as_path());
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
     }
 }
 
