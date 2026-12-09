@@ -10,7 +10,7 @@
 //! as the
 //!  operating system's socket activation would leave it;
 //! the wrapper finds the socket and uses it.
-use crate::testing::the_statements_of_the_run::{
+use crate::support_fixture_directories::the_statements_of_the_run::{
     THE_COMMIT_CONTROL,
     the_run_states_this_control_ran_elsewhere,
 };
