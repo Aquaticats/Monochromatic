@@ -31,14 +31,14 @@ use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::{
 /// The checks these four facts answer,
 /// and the states they answer.
 use crate::health::doctor_zfs_route::{
-    BootProtectionFacts,
-    BootSetupFacts,
-    CancelCommandFacts,
-    CheckOutcome,
-    SanoidReport,
-    check_boot_protection,
-    check_cancel_command,
-    check_service_unit,
+    boot_protection_checks::BootProtectionFacts,
+    boot_protection_checks::check_boot_protection,
+    boot_setup_checks::check_service_unit,
+    boot_setup_facts::BootSetupFacts,
+    cancel_command_checks::CancelCommandFacts,
+    cancel_command_checks::check_cancel_command,
+    check_outcome::CheckOutcome,
+    sanoid_report::SanoidReport,
 };
 
 /// What:

@@ -2653,6 +2653,201 @@ under the section named.
   A command waits on that test.
   The notice clock's round runs once more,
   because `b8e90155ec` changed its test file and nobody had compiled the two together.
+- Recorded at 2026-12-09T01:20:16-05:00:
+  seven rounds merged since the last list.
+  The driver's answer to a tool call written as text names a way out since `320e473adc`.
+  No model has been sent the new words.
+  A run that only quoted a call and is not finished meets neither of its two conditions,
+  and that is stated here and gets no round.
+- The kept-line control merged as `77b68f3580` and does not end its red.
+  Another round mends it and is running.
+- The mover of one file merged as `43de65958b`.
+  Its merge owner made one real sweep on a clone:
+  66 folders moved and 4392 files placed.
+  Its form for every file stops at five cases,
+  and a round for those is written and waits for the round that makes the moved tree compile.
+- The look at the leavings folder merged as `37198d64e9`.
+  It mends one red of `main` that came and went.
+  Its merge owner found four other looks of the same shape,
+  each able to remove a file another command still writes.
+  They are one round,
+  written and held behind the repair's own work.
+- The control of a routed line merged as `f3479a41cc`.
+  The round made the cause happen on purpose in the mended body.
+  No log shows that the three earlier reds were that same loss.
+- The notice clock merged as `4a42fed875`.
+  Round 5 reads 65 paths that name the program,
+  by the session's own run on that commit.
+- The leftover folder of a landed worktree merged as `51bac4ec9d`.
+  A command names such a folder once and removes no folder.
+  The sentence is also kept in the journal,
+  because a pipe counts as a reader and an agent's command spends the sentence.
+  Two limits are named and not held.
+  The journal drops the entry's two fields,
+  so only the message carries the facts.
+  The send is not answered,
+  so a full journal loses the sentence with the record.
+  Five folders stand in that state today.
+  What a person wants done with them stays a question for the owner after the split.
+- The session corrected two lines of its own.
+  `5af9b50347` takes an unshown cause out of a page of the driver.
+  `00a1826333` rewords one comment of the mover that a scan read as an address.
+- A decision on starts.
+  A round that waits for another round's merge now starts when that round's run ends,
+  on that round's pushed branch,
+  with a note that says so.
+  It saves the hour of the merge read.
+  The start is made only when the run ended in the normal way.
+  Started so:
+  the lift of the library that starts and watches programs,
+  the two wait settings,
+  and the scratch sweep.
+  Armed so:
+  the lock-copy names behind the repair's own work,
+  and three later mends of the mover.
+  The lift of the package repair is not started so,
+  because the rounds it stands on still change.
+- A decision on conflicts.
+  A merge owner now resolves a conflict that lies wholly in doc or comment lines of one Rust file.
+  The owner shows that the code is equal with either side taken,
+  that the words are true of the merged tree,
+  and that the formatter passes.
+  No run is owed for it.
+  The case that made it:
+  one round was held three times in one night for merges that landed while it was read,
+  the third time for four doc lines.
+  A second file or one line of code in the conflict is still a stop.
+- The round on the repair's test files is read in two parts.
+  Part one is held for one lint finding of its new check.
+  Two of its fixtures are made by the package's own function and ignore a stated test folder.
+  The text is the same on `main` and nothing is lost,
+  so that is named and not held.
+  The round runs once more when the round on the last test waits has ended its run.
+- The survey of what the real move breaks outside the source folder wrote seven rounds.
+  One changes a test file of `package/container-limit/core`,
+  as an earlier round of this session did for the earlier move.
+  The round on the two readers outside the crate ended.
+  Both readers now find a file by its name wherever its folder is.
+  The split also renames files,
+  and the fuzz reader then finds 10 of its 21.
+  Decided:
+  the move itself updates those names in its own commit,
+  because only the mover knows the old name and the new.
+  The move's brief asks that the fuzz reader finds 21 of 21 on the moved tree.
+- The last naming round had ended with the provider's error at 22:46 and nothing resumed it.
+  The session found it two hours later and ran it again.
+  All 23 naming rounds are in.
+  One round gathered them:
+  122 new folders with 122 different names and no placeholder sentence.
+  The round that writes them into the placement data is queued.
+- The scanner of held briefs never saw the survey's seven briefs,
+  because its pattern reads a date in the folder's name and that folder had none.
+  A dated copy made them visible and two were queued at once.
+- The owner's standing question on running more at once was answered at 00:50.
+  Measured:
+  nothing waited to start,
+  about 20 of 30 threads were in use,
+  and 9.8 GiB of 62 were free.
+  Memory and the disk are the limit.
+  What cost time was one dead round and rounds that waited for a merge.
+  The session had told the owner that a whole-repository lint was the largest consumer on the machine.
+  That was not shown.
+  The lint was asked for once by a brief and runs under a cap of two threads and 12 GiB.
+  Later briefs leave that step out.
+- Named and given no round while the split runs.
+  One unit test of the package's tools fails only in a whole run of the tools' suite.
+  A sweep stopped once when another Git command took the index lock,
+  and the move's brief will say that nothing else of Git runs in its worktree.
+  One module of the round on the child's outcome was in no filter of its last short run.
+  Its 23 controls passed in the whole run before and its files are unchanged.
+- Two small rounds outside the split are at their merge owners.
+  The guardrail refuses a shell command that starts an editor measured to wait for ever.
+  Nineteen of 130 unit test files of the wrapper's tools printed nothing when they passed,
+  and one round gives each a suite name and a check.
+- Recorded at 2026-12-09T02:12:07-05:00:
+  round 12 reads done.
+  Its last round merged as `ff78c1aca4`.
+  The session's own run on `aa3757e7cc` reads seven of thirteen rounds done.
+  Round 2 reads 14 files over the budget,
+  round 5 reads 58 paths that name the program,
+  and round 9 reads 942 findings.
+- Merged since the last list:
+  `a453951b06` the named pass lines of the tools' unit tests,
+  `df5839013d` the re-export block of one index,
+  `4102bb42d0` the child's outcome,
+  `78bee20aa5` the driver's quiet-window test,
+  `1ab45fc2a4` the two readers outside the crate,
+  `db373a90be` the layout rules of the test-folders package,
+  and `4e3f2eed59` the tests that find a Rust file by its module.
+- `4102bb42d0` is unsigned.
+  Its merge owner wrote the commit by hand to resolve a conflict in doc lines.
+  `main` is not rewritten.
+  A comment on the commit says why it is unsigned and what was checked.
+  The merge owners' brief and their rules now say that a merge is made by `git merge` alone.
+- That conflict's resolution differs from the session's ruling.
+  The merge owner checked the merged tree as told and found the ruled lines untrue there.
+  The two rounds stacked on that branch were sent the corrected lines.
+- Since `df5839013d` a stale path to one of 142 names builds on an older branch and not after the merge.
+  Every merge owner of a round of Rust runs one pattern on the merged tree first.
+- The order of the two repair rounds is reversed.
+  The repair's own work merges first.
+  The round on the repair's test files settles the three files they share in its running run.
+- The first library lift went back for three things.
+  A tooling test that reads nothing once the files are lifted follows the lift.
+  One field is narrowed.
+  The test-folders library becomes an optional dependency turned on by a feature,
+  so that the program's release build compiles no test library.
+- The second library lift ended its first run in 50 minutes and does not build yet.
+  Its first read lists twelve mends.
+  Decided:
+  the child's ending has one home,
+  the file the plan names for it.
+  The same ruling on the test-folders library holds for it.
+- The guardrail's editor rule is held.
+  It refused `command -v vi`,
+  which looks a name up and starts nothing.
+  It runs again for that and four small things.
+- The automatic starts of a round beside its base now start only after a run that ended in the normal way.
+- The owner asked why the work was slow and whether effort was scaled.
+  It was not,
+  for runs and reads.
+  Measured over 21 rounds merged that night:
+  half took more than 2.6 hours,
+  and ten took three or more runs.
+  Of their 27 extra runs,
+  17 were started because a base had moved.
+  The owner asked for the rule in `AGENTS.md`,
+  general and in at most three rules.
+  Rules `BG1`,
+  `BG2` and `BG3` are in it since `aa3757e7cc`,
+  with the reasons in `doc/philosophy/agents.md`.
+- A decision on reads.
+  The bounds every merge owner is given now size the read and the send-back to what a change can break.
+  A moved base alone earns no new run.
+  A small round gets a short read of a few hundred words and lands by the merge owners' own merge script.
+  The first two short reads took about 100,000 tokens and five minutes each.
+- A comment-only change of the lint configuration is no hold.
+  The check exists so that no lint rule is loosened without approval,
+  and the parsed configuration is equal on both sides.
+  The merge message of `db373a90be` begins with a stray note of its reader.
+  A comment on the commit says to read it as absent.
+- The owner asked whether `AGENTS.md` reaches the session again after each compaction.
+  It does,
+  so no hook was added.
+  A hook that prints it would put a second copy in the context.
+- For the owner after the split.
+  The file of project instructions is 2235 lines long,
+  and Claude Code's documentation advises under 200 lines.
+  A proposal is to move the rules that matter only for some files into rule files,
+  each loaded when such a file is touched.
+- For the owner after the split.
+  The skill on writing tests tells a file with one module to give its suite an empty name.
+  The new check covers only the tools' folder.
+- A round that builds `main`'s tip for every target and runs its test targets whole is queued.
+  About eighty commits of the crate landed since `main` was last built whole.
+- Named and given no round.
+  A command of about a megabyte of repeated wrapper words does not come back from the shell analyzer in 90 seconds.
+  A function defined to run an editor and never called is refused by the guardrail's rule.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

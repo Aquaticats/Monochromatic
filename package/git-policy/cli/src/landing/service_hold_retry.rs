@@ -30,10 +30,8 @@ use crate::foundation::scratch_location::scratch_file;
 ///  which this program states and the library spells none of.
 use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::invocation::forwarding::{
-    ChildOutcome,
     exit_code,
     git_command,
-    outcome_of,
     run_real_git,
 };
 /// Who a real-Git start runs for:
@@ -44,6 +42,8 @@ use crate::landing::service_index_wait::{
     foreign_holds,
     wait_for_service_hold_within,
 };
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::outcome_of;
 use crate::push::start_retry::RetryStart;
 use crate::push::wait_progress::Cadence;
 use crate::service::wait_ceilings::SERVICE_HOLD_CEILING;

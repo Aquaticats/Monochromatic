@@ -24,6 +24,24 @@ use super::watchdog::look_now;
 use super::watchdog::watch;
 use super::readers::current_thread_id;
 use super::watchdog::SAMPLE_INTERVAL;
+/// What:
+///  This library's own wait for a child,
+///  the grace it gives a child it has just killed,
+///  and the deadline it gives a child of a test.
+/// Why:
+///  The helper control below ends its `sleep` itself and then reaps it,
+///  and the shell of the pipe-holder control would otherwise wait with no end,
+///  so both take this library's bounds rather than a number this file picked;
+///  a file of this library names no part of the program whose tests use it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin, A_KILLED_CHILD_IS_GIVEN } from './the_ceiling_a_control_gives_a_child_or_a_command';
+/// // import { CHILD_TEST_DEADLINE } from './child_test_process';
+/// ```
+use crate::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
+use crate::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::A_KILLED_CHILD_IS_GIVEN;
+use crate::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::wait_within;
 use crate::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     arm_watchdog,
     fixture,
@@ -38,6 +56,7 @@ use crate::folders_child_processes_and_sinks_a_test_throws_away::helper_process_
 use crate::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::{
     WaitingFor,
+    finished_within_at,
     wait_until_for,
 };
 use std::io::Write as _;
@@ -821,6 +840,14 @@ fn the_started_process_verdict() -> Vec<String> {
             "this system counts no task's work, so nothing is measured",
         )];
     };
+    // What: the child's handle, borrowed mutably by the kill below and then taken by value by the bounded wait.
+    // Why:  the wait that ends it is the crate's own, and it owns the child from there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawnOwned(new Command('sleep', ['60']));
+    // child.kill();
+    // ```
     let mut child: std::process::Child =
         match spawn_owned(std::process::Command::new("sleep").arg("60")) {
             Ok(child) => child,
@@ -828,7 +855,17 @@ fn the_started_process_verdict() -> Vec<String> {
         };
     let looked: Option<Look> = look(reader);
     let killed: std::io::Result<()> = child.kill();
-    let reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    // What: `wait_within(child, A_KILLED_CHILD_IS_GIVEN)` reaps the killed child within the grace this library gives a
+    //       child it has just killed, instead of a bare `wait()` that ends only when the kernel lets the child go.
+    // Why:  a helper process that the kernel holds would otherwise hold this control for ever, and the failure below
+    //       names what could not be reaped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, A_KILLED_CHILD_IS_GIVEN);
+    // ```
+    let reaped: std::io::Result<std::process::ExitStatus> =
+        wait_within(child, A_KILLED_CHILD_IS_GIVEN);
     let mut failures: Vec<String> = Vec::new();
     if let Err(error) = killed {
         failures.push(format!("the child is killed: {error}"));
@@ -1368,13 +1405,41 @@ fn child_that_leaves_a_pipe_holder() {
     // so the holder outlives this child and keeps the child's output open.
     // The parent ends the holder once it has read the line,
     // so nothing of the run outlives the control.
-    let shell: std::process::ExitStatus = std::process::Command::new("sh")
-        .args([
-            "-c",
-            format!("sleep {} & echo \"holder $!\"", PIPE_HOLDER_LIFE.as_secs()).as_str(),
-        ])
-        .status()
-        .expect("a shell starts a process that holds this child's output");
+    // What: a `Command` names the program and the words it is started with, and a `mut` binding lets the wait below
+    //       take it by value.
+    // Why:  the shell's own standard streams must stay this child's, because the holder it starts has to inherit them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('sh');
+    // command.args(['-c', `sleep ${PIPE_HOLDER_LIFE} & echo "holder $!"`]);
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("sh");
+    command.args([
+        "-c",
+        format!("sleep {} & echo \"holder $!\"", PIPE_HOLDER_LIFE.as_secs()).as_str(),
+    ]);
+    // What: `finished_within_at(CHILD_TEST_DEADLINE, move || command.status())` runs the shell on a thread of its own
+    //       under the crate's deadline for a child of a test, and answers its ending or nothing when the deadline
+    //       passed.
+    // Why:  a bare `.status()` waits with no end. The shell's streams are not captured here:
+    //       the holder it starts in the background has to inherit this child's own standard output for the pipe to
+    //       stay open after the shell is gone, and a captured run (`output_of_within_bound`) would move that pipe onto
+    //       a file of its own and leave nothing for the holder to hold.
+    //       No reader of a pipe is owed here: nothing reads the shell's words, and the line it prints is read by the
+    //       control above from this child's own output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shell = finishedWithinAt(CHILD_TEST_DEADLINE, () => command.status());   // undefined at the deadline
+    // ```
+    let shell: std::process::ExitStatus =
+        finished_within_at(
+            CHILD_TEST_DEADLINE,
+            move || return command.status(),
+        )
+        .expect("a shell starts a process that holds this child's output, within the crate's deadline for a child test")
+        .expect("the shell that starts the holder ends");
     assert!(
         shell.success(),
         "the shell that starts the holder ended with {shell}"

@@ -37,6 +37,23 @@
 //! ```
 
 /// What:
+///  The crate's own wait for a child,
+///  given the ceiling it ends the child at,
+///  and the grace it gives a child it has just killed to be reaped in.
+/// Why:
+///  `finished` ends a child that outlived its deadline and then reaps it,
+///  so the grace the crate's wait allows a killed child is the span that reap owes,
+///  and a child the kernel never lets go is handed to the reaper instead of holding the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin, A_KILLED_CHILD_IS_GIVEN } from './the_ceiling_a_control_gives_a_child_or_a_command';
+/// ```
+use super::the_ceiling_a_control_gives_a_child_or_a_command::{
+    A_KILLED_CHILD_IS_GIVEN,
+    wait_within,
+};
+/// What:
 ///  `OsStr` is borrowed operating-system text of raw bytes (sibling:
 ///  `String`,
 ///  an owned UTF-8 buffer).
@@ -142,7 +159,7 @@ use super::test_process_owner::own_group;
 /// Why:
 ///  A run under `cargo test` has no per-test limit,
 ///  so a child that hangs holds the whole run;
-/// 120 s is the length of the window the run's own watchdog reads (`QUIET_WINDOW` in `testing/disposable_test_folders.rs`),
+/// 120 s is the length of the window the run's own watchdog reads (`QUIET_WINDOW` in this folder's `disposable_test_folders.rs`),
 /// so a child that shows nothing is failed here with its own name before the watchdog ends the run,
 /// and the container gate stops any test after five minutes (`.config/nextest.toml`),
 /// which leaves room for this file's message to reach the log.
@@ -166,8 +183,14 @@ pub const LOOK_EVERY: Duration = Duration::from_millis(20);
 ///  none skipped.
 /// Why:
 ///  A name that matches no test ends with success and runs nothing,
-/// so only this line proves the child ran the test the control meant.
-const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
+/// so only this line proves the child ran the test the control meant,
+///  and a control that states in its own failure whether that assertion passed reads this same line
+///  rather than reading the child's streams a second way:
+///  that control is
+///  `git_policy_cli::foundation::diagnostic_log::tests::a_routed_line_in_a_process_that_states_no_entry_says_the_plain_diagnostic_line`,
+///  which no file of this package can reach,
+///  so this constant is `pub` and not `pub(crate)`.
+pub const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
 
 /// What:
 ///  A program that runs the test binary as its own argument,
@@ -414,7 +437,17 @@ pub fn finished(request: ChildTest<'_>) -> Option<Output> {
         if begun.elapsed() >= deadline {
             // The child is killed and then reaped, so the group `spawn_owned` owns holds no process the control lost.
             let _killed: std::io::Result<()> = child.kill();
-            let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+            // What: `wait_within(child, A_KILLED_CHILD_IS_GIVEN)` reaps the killed child within the grace this library
+            //       gives a child it has just killed.
+            // Why:  a bare `wait()` on a child the kernel holds would hold the whole run, and this control has already
+            //       answered nothing at its deadline, so nothing of it may wait without an end.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // waitWithin(child, A_KILLED_CHILD_IS_GIVEN);
+            // ```
+            let _reaped: std::io::Result<std::process::ExitStatus> =
+                wait_within(child, A_KILLED_CHILD_IS_GIVEN);
             return None;
         }
         std::thread::sleep(LOOK_EVERY);

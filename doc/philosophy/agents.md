@@ -1144,3 +1144,73 @@ A wait is what is left when none of those is possible,
 and only then does `NWC` say how to wait.
 The incident's measurements are in `doc/troubleshooting/ivpn-3-15-inverse-split-tunnel-overrides-wireguard.md`,
 "Name lookups ride the tunnel for every program".
+
+#### Pre-response checklist: why spending follows what a change can break (BG1, BG2, BG3)
+
+Recorded 2026-12-09T02:00:05-05:00.
+The owner asked that night,
+ of a run of merges that felt slow:
+ "How is it so slow?
+ Are you not applying the "scale effort" rules?"
+The sizing rules of 2026-12-02 were being applied to findings (what earns a round at all),
+ and not to the runs,
+ reads and agents every change then went through.
+The owner then asked for the rule in `AGENTS.md`,
+ "general,
+ preferably more general to token saving",
+ and "at most 3 rules",
+ "generally budget-saving".
+
+What was measured,
+ over the rounds of the Git wrapper merged between 2026-12-08T22:00 and 2026-12-09T01:45 (offset -05:00):
+
+- 21 rounds merged;
+  half took more than 2.6 hours from their first start to their merge,
+  and 10 took three or more runs.
+- Those 10 had 27 runs beyond their first:
+  17 were started because `main`,
+  or the branch a round stood on,
+  had moved;
+  6 for a real defect or unfinished work;
+  4 because a provider,
+  the driver or a memory limit ended a run.
+- One round of 3 files and 76 changed lines took 4 runs and 5.6 hours.
+- The merge read itself took 29 minutes at the median,
+  so the reruns cost more than the reads.
+
+`BG1` says what to size by.
+Size alone is a poor guide in both directions:
+ the round of 76 lines needed none of what it got,
+ while two real catches of the same night were in small changes
+ (a guard for every agent's shell that refused `command -v vi`,
+ and a tooling test that read nothing once a library had been lifted).
+What a change can break is the measure:
+ whatever runs in every shell or on every commit earns a real call with ordinary inputs whatever its size,
+ and a change of paths or pages earns a script and a look at its logs.
+
+`BG2` names the largest waste that was measured.
+A base that moved is no evidence about the work standing on it.
+The merge not being clean,
+ a file both changed,
+ or a name the base retired:
+ each of those is evidence,
+ and each can be read by one command.
+
+`BG3` names who does the work.
+That night one stale line of a table was confirmed by a reader;
+ the habit was a round and a read of it,
+ hours;
+ it was mended by hand and checked by the package's own tasks in about five minutes (`37de970fdf`).
+The same holds for counting,
+ diffing and sorting (a script),
+ for a second look at one piece of work (the agent that already holds it,
+ by message),
+ and for a brief (the task,
+ what decides it,
+ and paths to the rest).
+
+These rules do not lower the bar the sizing rules set for a state a real run met,
+ or one that loses work:
+ that still gets its fix and its control.
+They say that everything around the fix is paid for,
+ and is bought only when it can find something.

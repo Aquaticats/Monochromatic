@@ -1576,6 +1576,26 @@ because a walk that descends one link builds that tree forty times over:
 `binary/binary_worktree_clone_zfs_measurement_tests.rs` read 163,706 files and 1,658,426,907 bytes of `src`
 where the tree held 4,110 files and 49,829,839 bytes.
 
+A test that needs one Rust file by the module that declares it goes through
+`bin/rust-source-file-of-module.ts` (`rustSourceFileOfModule`):
+it reads the module tree of every target `Cargo.toml` declares,
+through the shared `scanTargetModules` of `@monochromatic-dev/mutation-test-cli-cargo-mutants`,
+and answers the one file whose module carries the name asked for,
+with the module path that names it.
+A `uses` link is no `mod` declaration and is never read,
+so nothing here multiplies through the link folders,
+and a name is the one part of a module a split leaves alone:
+three tests that named the box their file stood in read nothing on a clone of `main`
+that the every-folder move had run over on 2026-12-09.
+Two files declaring one name,
+and no file declaring it,
+are refused with a sentence naming the name,
+the count and each place,
+so a planted copy in another box fails rather than passing as the crate's own,
+and a module the move **renamed** is refused the same way:
+that red names the split round that owes the new name,
+because the name is what a test reads.
+
 A planted control names one file and one needle in it,
 and a needle goes stale without anything renaming it:
 a split moves the guard into a sibling file,
