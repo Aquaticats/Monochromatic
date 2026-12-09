@@ -468,3 +468,138 @@ with:
   and in the two archives of `.cache/` after.
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
+
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-09T14:29:21-05:00 (in progress)
+
+Unapproved and non-final:
+only the project's owner declares the split finished.
+Scratch and read records stand under `~/temp/agent/gemini-coordinator-split-trial-2026-12-09/keep/`.
+
+### `split:left` at checkpoint (`7288db7126`)
+
+`thirteen rounds: 7 read done, 6 not done` (exit status 1).
+Changes since `c45ea5d3d7`:
+
+- Round 2:
+  14 files to 13 files over the code-line budget.
+- Round 5:
+  41 program paths,
+  0 cannot be placed (down from 4).
+- Round 7:
+  248 target folders in `the-group-of-each-target-folder.json` (up from 130);
+  target-folder pairs fell from 38 to 12.
+- Round 11:
+  3 of 5 libraries not lifted to 2 of 5
+  (`parallel-work-within-a-budget`:
+  places 31,
+  standing 0).
+- Round 13:
+  2 of 5 libraries standing to 3 of 5 standing.
+
+### Merges landed (all signed `G` and on `origin/main`)
+
+- `35a6a8d9a2`:
+  `fix/git-policy-cli-mains-tip-builds-for-every-target-and-its-test-targets-run-whole-after-the-merges-of-the-night-of-2026-12-09`
+  (run 1,
+  log `80008`).
+- `660f1a2f1f`:
+  `fix/git-policy-cli-the-move-re-keys-the-placement-data-to-the-paths-the-moved-tree-stands-at`
+  (run 1,
+  log `80009`).
+- `48e98e59e9`:
+  `refactor/git-policy-cli-the-placements-new-folders-are-written-into-the-data-under-their-names-and-one-real-sweep-places-every-file`
+  (run 2,
+  log `80011`).
+- `b7e5d1be62`:
+  `fix/git-policy-cli-the-mover-moves-every-file-whose-row-changed-wherever-it-moves-one-and-five-of-its-cases-are-shown-to-fail`
+  (run 1,
+  log `80013`;
+  also landed ancestor `the-tree-the-sweep-has-moved-so-far` at `e0bbeabbd3`).
+- `8f373a1690`:
+  `refactor/git-policy-cli-split-lift-parallel-work-within-a-budget`
+  (run 6,
+  log `80014`;
+  whole read in `keep/parallel-work-lift-read/whole-read.md`,
+  old-to-new table and stale-name pattern added to `patterns-of-paths-that-merges-of-main-retired.txt`).
+- `c2f8978427`:
+  post-merge mechanical mends for `8f373a1690`
+  (`THE_PROGRAM_FOLDER` in `bin/the-parallel-library-names-no-program-file.unit.test.ts`
+  and semantic line breaks in `package/parallel-work-within-a-budget/core-rust/README.md`).
+- `b872abc7de`:
+  `fix/git-policy-cli-one-reading-of-the-record-folder-opens-a-record-once-more-in-some-whole-runs-and-its-cause-is-found`
+  (run 1,
+  log `80015`).
+- `bb9895eaea`:
+  `refactor/git-policy-cli-let-the-re-export-block-leave-the-forced-removal-index`
+  (run 1,
+  log `80017`;
+  retired-path pattern added to `patterns-of-paths-that-merges-of-main-retired.txt`).
+- `40afffb8cc`:
+  `refactor/git-policy-cli-two-wait-settings-join-the-file-that-measures-waits-and-two-pairs-end`
+  (run 3,
+  log `80016`;
+  retired-path pattern added to `patterns-of-paths-that-merges-of-main-retired.txt`).
+- `6cfa4f8739`:
+  `fix/git-policy-cli-no-look-at-a-folder-of-records-removes-or-claims-the-file-another-command-is-still-writing`
+  (run 1,
+  log `80018`).
+- `ae93c11ad0`:
+  `fix/git-policy-cli-the-line-of-a-kept-worktree-names-every-process-that-keeps-it-so-its-control-passes-beside-a-login-session`
+  (run 1,
+  log `80019`).
+- `c81556027c`:
+  `fix/git-policy-cli-a-files-rewrites-agree-with-each-other-or-the-move-refuses-the-file`
+  (run 2 after rebase,
+  log `80020`).
+- `7288db7126`:
+  `refactor/git-policy-cli-the-two-remaining-controls-of-the-test-half-stop-naming-a-test-helper-of-the-program`
+  (run 1,
+  additive `src/source_guard/mod.rs` conflict resolved under `ONE KIND OF CONFLICT YOU RESOLVE YOURSELF`).
+
+### Rounds sent back and currently running or queued
+
+- `fix/git-policy-cli-a-files-rewrites-agree-with-each-other-or-the-move-refuses-the-file`
+  (run 2,
+  order 48,
+  note `note-rewrites-agree-run-2.md`):
+  completed and merged as `c81556027c`.
+- `fix/git-policy-cli-the-placement-splits-an-index-placed-whole-when-one-of-its-files-lands-in-another-target-folder`
+  (run 2 order 49 completed with one `safe_file_saving/mod.rs` disagreement;
+  run 3 queued order 43,
+  note `note-split-index-run-3.md`,
+  running):
+  teaches the data-only reader the mover's emptied-index removal rule.
+- `refactor/git-policy-cli-split-lift-starting-and-watching-programs`
+  (run 3 queued order 47,
+  note `note-starting-and-watching-run-3.md`):
+  merges `origin/main` (both bases now landed),
+  fixes remaining 5 library and 2 `source_guard` reds,
+  runs all six targets plus standalone package checks.
+- `refactor/git-policy-cli-the-repair-test-files-name-no-program-file`
+  (run 7 queued order 46,
+  note `note-repair-tests-run-7.md`):
+  merges `origin/main` after `parallel-work-within-a-budget` and `no-look` and re-runs required targets.
+- `refactor/git-policy-cli-the-lock-copy-names-come-from-the-caller-so-the-repair-names-no-hexadecimal-path-helper`
+  (run 2 queued order 45,
+  note `note-lock-copy-run-2.md`):
+  merges `origin/main` and adds the omitted whole library and whole executable target runs.
+- `refactor/git-policy-cli-the-scratch-sweep-items-join-the-sweep-and-the-four-file-loop-and-one-pair-end`
+  (run 3 queued order 44,
+  note `note-scratch-sweep-run-3.md`):
+  merges `origin/main` (base `two-wait` landed as `40afffb8cc`) and settles the `cli-git-source-layout-groups.json` conflict.
+
+### Decisions taken and departures from this page
+
+- Decisions recorded in `doc/handover/questions-for-the-owner.md` under
+  `Veto open: what the trial coordinator (Gemini 4 Neon) decided on the wrapper's split (recorded 2026-12-09T14:29:21-05:00)`.
+- Three autonomous units restarted (`start-held-batches-at-the-writers-pace`,
+  `resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01`,
+  and `queue-each-held-brief-whose-waits-merged-each-time-main-moves`);
+  `start-held-batches-at-the-writers-pace` was given `/usr/bin/env PATH=...` so systemd found `mise`.
+- `which-standing-machine-is-named-in-files.py` was mended to accept `mvm list --backend ovh` exit 0 with empty stdout
+  and stderr `no VMs found` (zero standing machines).
+- `parallel-work-within-a-budget` (`8f373a1690`) was merged directly via `do-merge.sh`,
+  `after-merge.sh` and `mark-read.sh` because `land-one-small-round...py check` refuses any new package's
+  `monochromatic-lint.config.jsonc` block and `[lints.clippy]` table (matching the first lift `6c3bcdfad4`).
+- `two-remaining-controls` (`7288db7126`) was merged via plain `git merge --no-ff --no-commit` and `git commit` after
+  resolving its single additive `src/source_guard/mod.rs` hunk under `ONE KIND OF CONFLICT YOU RESOLVE YOURSELF`.

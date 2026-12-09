@@ -24,6 +24,51 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Veto open: what the trial coordinator (Gemini 4 Neon) decided on the wrapper's split (recorded 2026-12-09T14:29:21-05:00)
+
+Each choice below was taken under the owner's standing word
+("Make decisions yourself until after the split.").
+Say so here to change or undo any of them.
+
+- On the `safe_file_saving/mod.rs` disagreement that `the-placement-splits-an-index-placed-whole` run 2 met after
+  merging `48e98e59e9` (`new-folders`):
+  teach the data-only reader
+  (`package/git-policy/cli/bin/the-crate-split-rounds-left-placement-rules.ts`)
+  the mover's index-removal rule for an emptied outer index whose held files all land in another target folder,
+  rather than weakening `the-two-readers-of-the-placement-data-place-every-file-alike.unit.test.ts` to skip removed
+  indexes (queued as run 3 of `split-index`).
+- Two older finished branches are held for withdrawal rather than rebased or merged:
+  - `fix/git-policy-cli-the-folder-rule-allow-list-rewrites-every-kind-of-line-a-split-folder-touches-with-a-proof`
+    (run 1,
+    2958 Rust files,
+    580 conflicts):
+    its mover allow-list rewrites
+    (`namesGroupProof`,
+    `summaryMissingLines`,
+    `pathAttributeRewritesOf`,
+    line deduplication,
+    `group-file` and `link` handling) already stand on `main`,
+    and its 2958 Rust files are an unmerged 14-folder sweep on a stale tree from before `04231482c7`.
+  - `refactor/git-policy-cli-four-items-move-into-the-two-service-files-after-the-push-retry-round-and-two-pairs-end`
+    (run 1,
+    4 conflicts):
+    its own report states both target pairs remained and the receiving file crossed `rust/max-lines` (308 over 300),
+    and `48e98e59e9` (`new-folders`) already removed those pairs from the remaining 12 target-folder pairs.
+- Two post-merge mechanical mends were committed directly on `main` as `c2f8978427` right after landing the
+  `parallel-work-within-a-budget` lift (`8f373a1690`),
+  verified green before committing:
+  `THE_PROGRAM_FOLDER` in `package/git-policy/cli/bin/the-parallel-library-names-no-program-file.unit.test.ts`
+  was updated from `running_git_for_a_transaction` to `the_word_a_typed_line_names_and_running_git_for_it`
+  (renamed by `48e98e59e9`),
+  and `package/parallel-work-within-a-budget/core-rust/README.md` was wrapped for `markdown/semantic-line-breaks`.
+- The scratch check helper
+  `~/temp/agent/merge-owner-digest-2026-11-29/stretch-ten-lane-b/which-standing-machine-is-named-in-files.py`
+  was mended to accept `mvm list --backend ovh` exit 0 with empty standard output and standard error `no VMs found`
+  (zero standing machines),
+  while still refusing any non-zero exit,
+  unexpected standard error,
+  or non-empty unparsed output.
+
 ## On the split's own path, not asked: whether twelve oversized files may be split before the move (recorded 2026-12-08T10:54:03-05:00)
 
 Not asked,
