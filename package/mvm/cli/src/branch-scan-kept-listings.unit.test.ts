@@ -968,6 +968,103 @@ function isAnUppercaseLetter(character: string,): boolean {
 }
 
 /**
+ One text with every run of spaces and tabs collapsed to a single space, which is
+ what an echo of a listing, `tr -s` or a copy out of a rendered page leaves of the
+ printer's own separators.
+
+ @param text - the text to collapse
+
+ @returns the text, one space wherever a run of spaces or tabs stood
+
+ @example
+ ```ts
+ collapsedToOneSpace('zz-ov-01   active  (2 vCPUs, 8 GiB)'); // 'zz-ov-01 active (2 vCPUs, 8 GiB)'
+ ```
+ */
+function collapsedToOneSpace(text: string,): string {
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function collapse(): string {
+    /**
+     The text written so far.
+     */
+    let collapsed = '';
+    /**
+     Whether the character under the cursor closes a run of spaces or tabs.
+     */
+    let afterARun = false;
+    for (const character of text) {
+      /**
+       Whether this character separates two parts of a row.
+       */
+      const separates = (character === ' ') || (character === '\t');
+      if (separates) {
+        if (!afterARun) collapsed += ' ';
+        afterARun = true;
+        continue;
+      }
+      collapsed += character;
+      afterARun = false;
+    }
+    return collapsed;
+  })();
+}
+
+/**
+ One text with every run of two or more spaces turned into a single tab, which is a
+ listing a person or a tool re-separated where the printer wrote its wide
+ separators. A single space stays a space, because the printer writes one between a
+ number and its unit.
+
+ @param text - the text to collapse
+
+ @returns the text, one tab wherever a run of two or more spaces stood
+
+ @example
+ ```ts
+ collapsedToOneTab('zz-ov-01   active  (2 vCPUs, 8 GiB)'); // 'zz-ov-01\tactive\t(2 vCPUs, 8 GiB)'
+ ```
+ */
+function collapsedToOneTab(text: string,): string {
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function collapse(): string {
+    /**
+     The text written so far.
+     */
+    let collapsed = '';
+    /**
+     How many spaces the run under the cursor holds, and 0 when none is running.
+     */
+    let spacesInTheRun = 0;
+    for (const character of text) {
+      if (character === ' ') {
+        spacesInTheRun += 1;
+        continue;
+      }
+      if (spacesInTheRun === 1) collapsed += ' ';
+      else if (spacesInTheRun > 1) collapsed += '\t';
+      spacesInTheRun = 0;
+      collapsed += character;
+    }
+    if (spacesInTheRun === 1) collapsed += ' ';
+    else if (spacesInTheRun > 1) collapsed += '\t';
+    return collapsed;
+  })();
+}
+
+/**
+ The separators a line puts between two rows or between a row and a sentence: what a
+ copy leaves, what the printer writes, one more space, and a tab.
+
+ @example
+ ```ts
+ SEPARATORS_IN_A_JOINED_LINE[0]; // ' '
+ ```
+ */
+const SEPARATORS_IN_A_JOINED_LINE: readonly string[] = [' ', '  ', '   ', '\t',];
+
+/**
  The lines one shape generated, and what each rule answers for them.
 
  @example
@@ -1387,10 +1484,8 @@ await describe({
           rowsWithAPlace[2] ?? '',
         ];
         /**
-         A row with no clause, followed on the same line by the words of each of the
-         round's two kinds: a state no printer writes, and prose behind one space.
-         These are the lines the round lets through, which is what the two kinds
-         say, and the control checks each line is of its own kind.
+         A row with no clause, its own state kept, followed on the same line by a
+         sentence behind one space: prose, which this rule still lets through.
          */
         const proseAfterAState: string[] = [];
         for (const row of aRowOfEachClause) {
@@ -1418,18 +1513,59 @@ await describe({
           }
         }
         /**
-         A row with no clause, followed by a state word no printer writes, and the
-         three words a sentence puts after it.
+         A label and one of the words main knows and no printer writes, followed by a
+         sentence and by nothing a printer's row carries: the line this rule lets
+         through when it holds no size clause and no place clause at all.
          */
         const statesNoPrinterWrites: string[] = [];
-        for (const row of aRowOfEachClause) {
-          /**
-           The row's label and the printer's two spaces before its state.
-           */
-          const upToTheState = row.slice(0, labelLengthOf({ line: row, },) + 3,);
-          for (const state of MAIN_ONLY_STATE_WORDS) {
-            for (const words of ['in the plan', 'in the root of the tree', 'and it stopped',]) {
-              statesNoPrinterWrites.push(`${upToTheState} ${state}  ${words}`,);
+        for (const state of MAIN_ONLY_STATE_WORDS) {
+          for (const words of ['in the plan', 'in the root of the tree', 'and it stopped',]) {
+            statesNoPrinterWrites.push(`${'zz-ov-01'.padEnd(24,)} ${state} ${words}`,);
+          }
+        }
+        /**
+         Every row a printer wrote, its separators collapsed to one space and to one
+         tab: what an echo, `tr -s` or a copy out of a rendered page leaves.
+         */
+        const collapsedRows = rowsWithAClause.map(function toOneSpace(row,) {
+          return collapsedToOneSpace(row,);
+        },);
+        /**
+         The same rows, their separators turned into tabs.
+         */
+        const tabbedRows = rowsWithAClause.map(function toOneTab(row,) {
+          return collapsedToOneTab(row,);
+        },);
+        /**
+         Every row, before and behind a row with no clause and behind a sentence,
+         with each separator: the shape a reflowed paragraph or a copy leaves, and the
+         shape that was let through until this run.
+         */
+        const joinedRows: string[] = [];
+        for (const first of [
+          ...withoutAClause,
+          ...withoutAClause.map(function withASentence(bare,) {
+            return `${bare} as the log says and then`;
+          },),
+        ]) {
+          for (const row of rowsWithAClause) {
+            for (const separator of SEPARATORS_IN_A_JOINED_LINE) {
+              joinedRows.push(`${first}${separator}${row}`, `${first}${separator}${collapsedToOneSpace(row,)}`,);
+            }
+          }
+        }
+        /**
+         A printer-exact row and a collapsed row after a label and one of the words
+         main knows and no printer writes, with each separator.
+         */
+        const afterAWordNoPrinterWrites: string[] = [];
+        for (const word of MAIN_ONLY_STATE_WORDS) {
+          for (const row of rowsWithAClause) {
+            for (const separator of SEPARATORS_IN_A_JOINED_LINE) {
+              afterAWordNoPrinterWrites.push(
+                `${'zz-ov-01'.padEnd(24,)} ${word}${separator}${row}`,
+                `${'zz-ov-01'.padEnd(24,)} ${word}${separator}${collapsedToOneSpace(row,)}`,
+              );
             }
           }
         }
@@ -1450,8 +1586,12 @@ await describe({
           },),
           { family: 'a row joined to a row with no clause', kind: 'a printer shape', lines: pairs, },
           { family: 'a place-only row whose region is lower case', kind: 'a printer shape', lines: lowercased, },
-          { family: 'a state word no printer writes', kind: 'a state no printer writes', lines: statesNoPrinterWrites, },
-          { family: 'a word of prose after a state', kind: 'prose after a state', lines: proseAfterAState, },
+          { family: 'a row whose separators are one space', kind: 'a printer shape', lines: collapsedRows, },
+          { family: 'a row whose separators are one tab', kind: 'a printer shape', lines: tabbedRows, },
+          { family: 'a row joined behind any separator', kind: 'a printer shape', lines: joinedRows, },
+          { family: 'a row after a word no printer writes', kind: 'a printer shape', lines: afterAWordNoPrinterWrites, },
+          { family: 'a printer state and prose after it', kind: 'prose after a state', lines: proseAfterAState, },
+          { family: 'a word no printer writes and prose after it', kind: 'a state no printer writes', lines: statesNoPrinterWrites, },
         ];
         /**
          What the two rules answer for every shape.
