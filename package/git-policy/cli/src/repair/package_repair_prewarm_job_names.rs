@@ -18,11 +18,13 @@
 //! const stagingOf = (destination: string) => `${destination}${STAGING_SUFFIX}`;
 //! ```
 
-/// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
-use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
-/// Import the staging suffix the add and this job share.
-use crate::repair::package_repair_prewarm::STAGING_SUFFIX;
+/// Import the one exclusive,
+/// synced write the program makes for a record this repair keeps,
+/// which the marker is published with.
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
+/// Import the entry one workspace's filling is asked for,
+/// which the library the split gives the repair owns.
+use crate::repair::package_repair_prewarm_entry::PrewarmEntry;
 /// Import the owned file-name buffer a suffixed name is built in.
 use std::ffi::OsString;
 /// Import native paths.
@@ -32,6 +34,159 @@ use std::path::{
 };
 /// Tag used for diagnostics from this module.
 pub(super) const TAG: &str = "packageRepairPrewarmJob";
+
+/// The suffix the service clones into beside a workspace's build directory,
+/// which the add's own move of the copied state uses too.
+pub const STAGING_SUFFIX: &str = ".monochromatic-prewarm";
+
+/// What:
+///  The environment variable that points a `cargo clean` at a build directory other than the one the workspace's
+///  configuration resolves.
+/// Why:
+///  The filling deletes only from directories of its own,
+///  and a literal path given this way is used verbatim `doc/decision/cargo-build-dir-host-cache.md` records that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BUILD_DIRECTORY_VARIABLE = 'CARGO_BUILD_BUILD_DIR';
+/// ```
+pub const BUILD_DIRECTORY_VARIABLE: &str = "CARGO_BUILD_BUILD_DIR";
+
+/// What:
+///  The environment variable that names the target directory a `cargo clean` deletes from,
+///  so the filling deletes nothing from the worktree's own.
+/// Why:
+///  `cargo clean --package` removes final artifacts from the target directory as well as intermediates from the build
+///  directory,
+///  and the worktree's target directory may hold what a build made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TARGET_DIRECTORY_VARIABLE = 'CARGO_TARGET_DIR';
+/// ```
+pub const TARGET_DIRECTORY_VARIABLE: &str = "CARGO_TARGET_DIR";
+
+/// What:
+///  A name no other run has taken yet:
+/// the name this run works from,
+/// this process and the moment it asked.
+/// Why:
+///   Nothing may be removed that this job cannot prove it made,
+/// and a name no other run has taken yet is proof enough:
+/// the clone refuses a destination that exists,
+/// and this run removes only the names it chose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anOwnName = (usual) => `${usual}-${process.pid}-${nanos.toString(16)}`;
+/// ```
+fn a_name_of_this_runs_own(usual: &Path) -> PathBuf {
+    let since_the_epoch: std::time::Duration = std::time::SystemTime::now()
+        .duration_since(std::time::SystemTime::UNIX_EPOCH)
+        .unwrap_or_default();
+    let nanos: u128 = since_the_epoch.as_nanos();
+    let mut named: OsString = usual.as_os_str().to_os_string();
+    named.push(format!("-{}-{nanos:x}", std::process::id()));
+    return PathBuf::from(named);
+}
+
+/// What:
+///  Read a whole regular file of at most `limit` bytes,
+///  never through a final link,
+///  and never waiting for a writer when the name holds a named pipe.
+///  `Result<Vec<u8>, std::io::Error>` is the bytes or the operating system's own reason,
+///  and the sibling a reader might expect is a reason type of the program's own,
+///  which a library file may not name.
+/// Why:
+///   The marker's name is a convention anyone can type,
+///   so only the text this job wrote proves anything,
+///   and a named pipe at that name would hold a plain read for ever:
+///   the open answers at once and the handle's own metadata is what says whether it is a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const bytes = readRegularFile(marker, MARKER_TEXT.length + 1); // throws the system's own reason
+/// ```
+fn read_a_regular_file_without_waiting(
+    path: &Path,
+    limit: u64,
+) -> std::io::Result<Vec<u8>> {
+    // What: `Read` gives the handle `.read_to_end`, and `OpenOptionsExt` gives it `.custom_flags`.
+    // Why:  the no-follow and no-block open flags are Unix open options, and the bytes are read in one pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // import { open, constants } from 'node:fs/promises';
+    // ```
+    use std::io::Read as _;
+    use std::os::unix::fs::OpenOptionsExt as _;
+    let mut options: std::fs::OpenOptions = std::fs::OpenOptions::new();
+    options.read(true);
+    options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    let file: std::fs::File = options.open(path)?;
+    let metadata: std::fs::Metadata = file.metadata()?;
+    if !metadata.is_file() {
+        return Err(std::io::Error::from(std::io::ErrorKind::InvalidData));
+    }
+    if metadata.len() > limit {
+        return Err(std::io::Error::from(std::io::ErrorKind::InvalidData));
+    }
+    let mut bytes: Vec<u8> = Vec::new();
+    let mut bounded: std::io::Take<std::fs::File> = file.take(limit.saturating_add(1));
+    bounded.read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > limit {
+        return Err(std::io::Error::from(std::io::ErrorKind::InvalidData));
+    }
+    return Ok(bytes);
+}
+
+/// What:
+///  Move `from` to `to` in one step that refuses a name already there
+///  (`renameat2(AT_FDCWD, from, AT_FDCWD, to, RENAME_NOREPLACE)`).
+/// Why:
+///   A rename that replaces would publish this run's bytes over a file somebody else made,
+///   and one system call is what makes "only when the name is free" true of this run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// renameat2(AT_FDCWD, from, AT_FDCWD, to, RENAME_NOREPLACE)
+/// ```
+pub(super) fn rename_only_where_the_name_is_free(
+    from: &Path,
+    to: &Path,
+) -> std::io::Result<()> {
+    return rustix::fs::renameat_with(
+        rustix::fs::CWD,
+        from,
+        rustix::fs::CWD,
+        to,
+        rustix::fs::RenameFlags::NOREPLACE,
+    )
+    .map_err(std::io::Error::from);
+}
+
+/// What:
+///  Whether a refused rename says the filesystem knows no rename that never replaces (`EINVAL`,
+///  `ENOSYS`,
+///  `EOPNOTSUPP`),
+///  and not that the name was taken or that the storage failed.
+/// Why:
+///   Such a filesystem takes the second call a caller keeps for it rather than reporting a repair the wrapper cannot make,
+///   and another library file of this folder keeps its own copy of these ten lines for the same reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// [EINVAL, ENOSYS, EOPNOTSUPP].includes(error.code)
+/// ```
+pub(super) fn no_rename_without_replacing(error: &std::io::Error) -> bool {
+    if error.kind() == std::io::ErrorKind::Unsupported {
+        return true;
+    }
+    return matches!(
+        error.raw_os_error(),
+        Some(code) if code == libc::EINVAL || code == libc::ENOSYS || code == libc::EOPNOTSUPP
+    );
+}
 
 /// What:
 ///  The staging directory a workspace's build directory is cloned into.
@@ -129,7 +284,7 @@ Both are the wrapper's own and are removed or published when the filling ends.\n
 /// ```
 pub(super) fn marker_claims(marker: &Path) -> bool {
     let limit: u64 = (MARKER_TEXT.len() as u64).saturating_add(1);
-    return matches!(crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(marker, limit), Ok(text) if text == MARKER_TEXT);
+    return matches!(read_a_regular_file_without_waiting(marker, limit), Ok(text) if text == MARKER_TEXT);
 }
 
 /// What:
@@ -177,7 +332,10 @@ pub(super) struct TheNames {
 ///
 /// Leftovers this job's marker claims that cannot be removed,
 /// and a marker that cannot be written.
-pub(super) fn names_for(destination: &Path) -> Result<TheNames, String> {
+pub(super) fn names_for(
+    destination: &Path,
+    write: ExclusiveWrite,
+) -> Result<TheNames, String> {
     let usual: PathBuf = staging_of(destination);
     let usual_target: PathBuf = target_of(usual.as_path());
     let marker: PathBuf = marker_of(usual.as_path());
@@ -195,7 +353,7 @@ pub(super) fn names_for(destination: &Path) -> Result<TheNames, String> {
         // Somebody else's file or directory holds one of the names, so this run stages under names of its own.
         return Ok(names_of_this_runs_own(usual.as_path()));
     }
-    return match write_marker(marker.as_path())? {
+    return match write_marker(marker.as_path(), write)? {
         TheMarkersAnswer::WrittenByThisRun => Ok(TheNames {
             staging: usual,
             target: usual_target,
@@ -232,30 +390,6 @@ fn names_of_this_runs_own(usual: &Path) -> TheNames {
     };
 }
 
-/// What:
-///  A staging name for a workspace whose usual name another directory holds:
-/// the usual name,
-/// this process and the moment it asked.
-/// Why:
-///   Nothing may be removed that this job cannot prove it made,
-/// and a name no other run has taken yet is proof enough:
-/// the clone refuses a destination that exists,
-/// and this run removes only the names it chose.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const anOwnName = (usual) => `${usual}-${process.pid}-${nanos.toString(16)}`;
-/// ```
-fn a_name_of_this_runs_own(usual: &Path) -> PathBuf {
-    let since_the_epoch: std::time::Duration = std::time::SystemTime::now()
-        .duration_since(std::time::SystemTime::UNIX_EPOCH)
-        .unwrap_or_default();
-    let nanos: u128 = since_the_epoch.as_nanos();
-    let mut named: OsString = usual.as_os_str().to_os_string();
-    named.push(format!("-{}-{nanos:x}", std::process::id()));
-    return PathBuf::from(named);
-}
-
 /// What a run's exclusive write of one marker came to.
 /// Why:
 ///   The marker is removed when the filling ends,
@@ -273,9 +407,15 @@ pub(crate) enum TheMarkersAnswer {
 }
 
 /// What:
-///  Write the marker that claims the two names of one workspace,
+///  Write the marker that claims the two names of one workspace with the write a caller hands in,
 /// and say whether it is this run's.
 /// Why:
+///   The write is the program's own (`exclusive_write` of a repair's request),
+///   which publishes by a rename that refuses to replace,
+///   then a hard link,
+///   and then, on a file system that answers neither, a checked rename under a held name:
+///   the three ways the project kept (`doc/planning/cli-git-full-tokio.md`, "Keep the fallback"),
+///   so a library file keeps no copy of them and none can drift from the program's.
 ///   An exclusive write makes two fillings of one workspace agree on one marker instead of replacing
 /// each other's,
 /// and the answer says which of them made it:
@@ -287,11 +427,11 @@ pub(crate) enum TheMarkersAnswer {
 ///
 /// A marker that cannot be written,
 /// because what the names might hold can then no longer be told from somebody's work.
-pub(crate) fn write_marker(marker: &Path) -> Result<TheMarkersAnswer, String> {
-    return match crate::foundation::private_storage::write_private_file_unsynced(
-        marker,
-        MARKER_TEXT,
-    ) {
+pub(crate) fn write_marker(
+    marker: &Path,
+    write: ExclusiveWrite,
+) -> Result<TheMarkersAnswer, String> {
+    return match write(marker, MARKER_TEXT) {
         Ok(()) => Ok(TheMarkersAnswer::WrittenByThisRun),
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
             Ok(TheMarkersAnswer::WrittenByAnother)
@@ -321,10 +461,11 @@ pub(super) fn give_back(names: &TheNames) {
     if let Err(reason) = remove_if_any(names.target.as_path()) {
         // The filling itself is done and published, and this directory is this job's own: the next filling of the same
         //  workspace clears it.
-        debug(
-            TAG,
-            format!("{reason}; the filling is done and the directory stays for the next one")
-                .as_str(),
+        tracing::debug!(
+            tag = TAG,
+            message =
+                format!("{reason}; the filling is done and the directory stays for the next one")
+                    .as_str(),
         );
     }
     let Some(marker) = names.marker.as_ref() else {
@@ -333,9 +474,9 @@ pub(super) fn give_back(names: &TheNames) {
     match std::fs::remove_file(marker.as_path()) {
         Ok(()) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => debug(
-            TAG,
-            format!(
+        Err(error) => tracing::debug!(
+            tag = TAG,
+            message = format!(
                 "{} could not be removed after the filling ({error})",
                 marker.display()
             )
@@ -396,10 +537,11 @@ pub(super) fn give_back_what_a_killed_filling_left(entry: &PrewarmEntry) {
     };
     if let Err(reason) = remove_if_any(names.staging.as_path()) {
         // Nothing of the worktree depends on this directory; the next filling of the same workspace tries again.
-        debug(
-            TAG,
-            format!("{reason}; a staging copy a killed filling left stays for the next one")
-                .as_str(),
+        tracing::debug!(
+            tag = TAG,
+            message =
+                format!("{reason}; a staging copy a killed filling left stays for the next one")
+                    .as_str(),
         );
     }
     give_back(&names);
