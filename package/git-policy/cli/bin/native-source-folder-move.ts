@@ -7621,6 +7621,36 @@ async function planIndexes({
       usesRow: block?.usesRow,
     },);
   }
+  /**
+   Each child folder that lands inside a target folder this move writes an index for, declared in that index.
+
+   A child folder's `mod` line is dropped from the index it left, because a folder that leaves the crate root for a shelf
+   is declared by the shelf's index or by the crate root. A child folder that stays inside its parent lands in the parent's
+   own target folder, which is the one folder that declares it, and no other line declares it anywhere.
+   */
+  for (const [path, text] of texts) {
+    /**
+     The target folder's own path under the crate's root, which a child folder's own index stands inside.
+     */
+    const folder: string = dirname(path,).replace(/^src\//u, '',);
+    for (const child of placements) {
+      if (!child.target.endsWith('/mod.rs',) || child.target === path) continue;
+      /**
+       The child folder's own path, which stands inside this target folder.
+       */
+      const inside: string = dirname(child.target,);
+      if (dirname(inside,) !== folder) continue;
+      /**
+       The name the folder is declared by, which its own last segment gives.
+       */
+      const name: string = lastSegment({ path: inside, },);
+      if (new RegExp(`\\bmod ${name};`, 'u',).test(text,)) continue;
+      texts.set(
+        path,
+        `${text.endsWith('\n',) ? text : `${text}\n`}\npub mod ${name};\n`,
+      );
+    }
+  }
   return {
     reports,
     texts,
