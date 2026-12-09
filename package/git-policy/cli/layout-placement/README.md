@@ -271,8 +271,9 @@ and where they differ:
   the refusal names the file,
   the folder or the line's whole text,
   and the refusal of a line the move cannot prove says the two ways to write it;
-- `--file` moves the files a person names, in one commit,
-  moves no other file of the folder,
+- `--file` moves the files a person names,
+  in one commit,
+  and moves no other file of the folder,
   and refuses two folders named in one run;
 - `--every-file` walks every folder under the source root that holds a Rust file,
   in code unit order,
