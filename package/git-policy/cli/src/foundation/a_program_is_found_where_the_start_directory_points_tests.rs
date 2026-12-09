@@ -32,11 +32,7 @@ fn finds_the_first_executable_in_search_order() {
     executable(second.join("tool").as_path(), b"#!/bin/sh\nexit 0\n");
     let search: OsString = std::env::join_paths([&first, &second]).expect("search path");
     assert_eq!(
-        find_program(
-            "tool",
-            Some(search.as_os_str()),
-            &Ok(PathBuf::from("/"))
-        ),
+        find_program("tool", Some(search.as_os_str()), &Ok(PathBuf::from("/"))),
         Some(first.join("tool"))
     );
     remove(&root);
@@ -79,28 +75,13 @@ fn reports_missing_and_non_executable_programs_as_absent() {
     std::fs::write(root.join("plain"), b"data").expect("plain file");
     let search: OsString = root.clone().into_os_string();
     assert_eq!(
-        find_program(
-            "absent",
-            Some(search.as_os_str()),
-            &Ok(PathBuf::from("/"))
-        ),
+        find_program("absent", Some(search.as_os_str()), &Ok(PathBuf::from("/"))),
         None
     );
     assert_eq!(
-        find_program(
-            "plain",
-            Some(search.as_os_str()),
-            &Ok(PathBuf::from("/"))
-        ),
+        find_program("plain", Some(search.as_os_str()), &Ok(PathBuf::from("/"))),
         None
     );
-    assert_eq!(
-        find_program(
-            "plain",
-            None,
-            &Ok(PathBuf::from("/"))
-        ),
-        None
-    );
+    assert_eq!(find_program("plain", None, &Ok(PathBuf::from("/"))), None);
     remove(&root);
 }
