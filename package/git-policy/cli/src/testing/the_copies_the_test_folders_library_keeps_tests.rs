@@ -77,7 +77,7 @@ fn the_copies_answer_what_this_program_answers() {
         THE_LIBRARYS_INTERVAL, THIS_PROGRAMS_INTERVAL,
         "the library's look interval is not this program's"
     );
-    for line in LINES_A_KERNEL_PRINTS {
+    for line in LINES_A_KERNEL_PRINTS.iter().copied() {
         assert_eq!(
             the_library_reads_a_line(line),
             this_program_reads_a_line(line),

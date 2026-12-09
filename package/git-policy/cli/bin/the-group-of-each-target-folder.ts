@@ -9,10 +9,12 @@
  - a target folder one of those four sources names and the record has no row for,
  - a row or a child that names a folder none of them holds,
  - a group that holds one folder only,
+ - a group one of whose children keeps the group's own name,
  - a name that is not a Rust module name,
  - a row whose shelf is not the shelf that names it,
  - a library crate whose spelled folder or whose own rows disagree with the lifts file,
- - a row whose `what_it_holds` is absent, empty, more than one sentence, or only the folder's name in other words.
+ - a row whose `what_it_holds` is absent, empty, more than one sentence, a placeholder that begins `To be named`, or
+   only the folder's name in other words.
 
  Nothing here moves a file or reads the tree's sources: the placement data is a goal, and this is the goal's own shape.
  */
@@ -418,6 +420,47 @@ function isOneSentence(text: string,): boolean {
      */
     const next = body[index + 1] ?? '';
     if ((next === ' ') || (next === '\t'))
+      return false;
+  }
+  return true;
+}
+
+/**
+ The words a patch of the placement data writes where a folder's name is not decided yet, which say nothing about what
+ the folder holds.
+ */
+const WORDS_A_PLACEHOLDER_SENTENCE_BEGINS_WITH: readonly string[] = [
+  'to',
+  'be',
+  'named',
+];
+
+/**
+ Whether a sentence begins with the words a patch writes where a folder's name is not decided yet.
+
+ Such a sentence says nothing about the folder, and the four rules every sentence of what a folder holds meets do not
+ refuse it: it is one sentence, it is not empty, and every word of it carries a subject of its own.
+
+ @param sentence - the sentence the row holds
+
+ @returns whether the sentence begins as a placeholder
+
+ @example
+ ```ts
+ beginsAsAPlaceholder({ sentence: 'To be named: the files that leave this folder, 9 of them.' });
+ ```
+ */
+function beginsAsAPlaceholder({
+  sentence,
+}: {
+  readonly sentence: string;
+},): boolean {
+  /**
+   The words of the sentence, read the way every comparison of words in this module reads them.
+   */
+  const words = wordsOf({ text: sentence, },);
+  for (let index = 0; index < WORDS_A_PLACEHOLDER_SENTENCE_BEGINS_WITH.length; index += 1) {
+    if (words[index] !== WORDS_A_PLACEHOLDER_SENTENCE_BEGINS_WITH[index])
       return false;
   }
   return true;
@@ -938,6 +981,8 @@ export function findingsOfTheGroup({
       findings.push(`the row ${key} holds no sentence saying what it holds`);
     else if (!isOneSentence(sentence,))
       findings.push(`the row ${key} says what it holds in more than one sentence`);
+    else if (beginsAsAPlaceholder({ sentence, },))
+      findings.push(`the row ${key} says what it holds in a placeholder sentence beginning "to be named"`);
     else if (onlyRepeatsTheFolderName({
       sentence,
       folder: row.folder,
@@ -970,11 +1015,21 @@ export function findingsOfTheGroup({
   }
 
   for (const [name, shelf] of theGroup.shelves) {
-    if (shelf.kind === 'group' && shelf.children.length < 2)
-      findings.push(`the group ${name} holds one folder only, and a group holds two or more`);
-    if (shelf.kind === 'entry' && (shelf.children.length !== 1 || shelf.children[0] !== name))
+    /**
+     The folders this shelf holds, which a group and an entry read alike.
+     */
+    const { children, } = shelf;
+    if (shelf.kind === 'group') {
+      if (children.length < 2)
+        findings.push(`the group ${name} holds one folder only, and a group holds two or more`);
+      if (children.includes(name,)) {
+        findings.push(`the group ${name} holds a folder named for the group itself, which the mover and the split's reader`
+          + ` place at different paths: give the folder that keeps the old contents a name of its own`);
+      }
+    }
+    if (shelf.kind === 'entry' && (children.length !== 1 || children[0] !== name))
       findings.push(`the entry ${name} is no entry of one folder named for itself`);
-    for (const spelled of [name, ...shelf.children,]) {
+    for (const spelled of [name, ...children,]) {
       if (!MODULE_NAME.test(spelled,) || RUST_KEYWORDS.has(spelled,))
         findings.push(`${spelled} is no Rust module name`);
     }
