@@ -3018,17 +3018,17 @@ await describe({
       name: 'reads no folder name that a longer segment carries, which a reader\'s own home folder spells',
       fn: async () => {
         /**
-         The file's text before the move and after it: the crate's own configuration module is rewritten, and a page's
-         sentence names a file of the person's home folder, whose own segment is `.config`.
+         The file's text before the move and after it: the crate's own configuration module is rewritten, and a page names
+         the home folder a reader's settings stand in, whose own segment is `.config` and which ends there.
          */
         const before: string = [
           'export const ONE_LITERAL = \'src/config/the_settings_file.rs\';',
-          'export const A_HOME_FILE = \'~/.config/monochromatic-dev/repository-link.json\';',
+          'export const THE_HOME_FOLDER = \'~/.config/\';',
           '',
         ].join('\n',);
         const after: string = [
           'export const ONE_LITERAL = \'src/your_settings_for_this_wrapper/the_settings_file.rs\';',
-          'export const A_HOME_FILE = \'~/.config/monochromatic-dev/repository-link.json\';',
+          'export const THE_HOME_FOLDER = \'~/.config/\';',
           '',
         ].join('\n',);
         expect(spellingsThatDisagree({
