@@ -4,7 +4,7 @@ Unapproved and non-final:
 this page is the record of one round's work,
 and only the project's owner declares work complete.
 
-STACKED ON `origin/refactor/git-policy-cli-the-work-item-s-own-words-leave-the-after-commit-folders-and-four-pairs-end` AT `f4fc64649e6da3921788cb466df2f02323248c5a`,
+STACKED ON `origin/refactor/git-policy-cli-the-work-item-s-own-words-leave-the-after-commit-folders-and-four-pairs-end` AT `18cdf674d8064049346a5255b95ebee4308e1bae`,
 WHICH HAD NOT MERGED when this page was written.
 
 The round is `git-policy-cli-five-items-move-to-the-files-of-the-folders-that-need-them-and-three-pairs-of-folders-stop-using-each-other`,
@@ -68,6 +68,10 @@ Three of the brief's premises were already false at its own base:
 - the instance-naming group,
   into the new file `service/the_name_a_worktrees_service_instance_answers_to.rs`
   (commit `244f5b40f3`).
+  The folder is named `the_name_a_worktrees_service_instance_answers_to` and not the brief's
+  `making_the_name_a_worktrees_service_instance_answers_to`,
+  because it holds the name itself with the hash and the length and the error that make it,
+  and the other target folders are named for what they hold.
   Rule:
   functions that do work and that several folders call move together into a folder of their own,
   when that folder uses neither folder of the pair.
@@ -141,7 +145,11 @@ line 902).
 Both fail inside the fixture's own `cargo build --offline`,
 with `failed to select a version for the requirement 'serde = "^1"'`,
 `version 1.0.229 is yanked`,
-and both PASSED on this round's own tip minutes earlier on the same machine and the same code.
+and both PASSED on this round's own tip,
+minutes earlier,
+on the FIRST machine (`jh-r1`);
+the red run is on the second one (`jh-r2`),
+and its log shows the provider's yanked `serde` as the cause.
 No file of `repair/` is in this round's diff.
 
 ## What is open

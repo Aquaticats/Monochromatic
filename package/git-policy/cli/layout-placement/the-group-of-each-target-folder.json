@@ -985,7 +985,7 @@
       "crate": "cli",
       "folder": "the_name_a_worktrees_service_instance_answers_to",
       "stands_under": "the_background_commit_helper",
-      "why": "Three of the target folders that read the name stand under this shelf, and a name given to an instance belongs beside the service program itself.",
+      "why": "Four of the target folders that read the name stand under this shelf, and a name given to an instance belongs beside the service program itself.",
       "what_it_holds": "Makes the name one worktree's commit service instance answers to, from that worktree's own Git directory, and the error a Git directory that cannot be reached gives."
     },
     "cli/the_pointer_a_prune_keeps": {

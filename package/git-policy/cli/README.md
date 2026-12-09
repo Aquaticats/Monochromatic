@@ -12540,6 +12540,8 @@ the 8 unmapped instances have neither a note nor a journal record that hashes to
 or whose repository was deleted whole),
 so they stay.
 An instance is a one-way 128-bit FNV-1a hash of the worktree's real Git directory (`service_instance.rs`),
+(note added 2026-12-08: the instance-name items of that file now stand in
+`service/the_name_a_worktrees_service_instance_answers_to.rs`),
 and neither the unit file nor the running process names that directory,
 so nothing can map one of them back;
 the three answers open to the owner,
