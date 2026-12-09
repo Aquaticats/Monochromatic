@@ -487,7 +487,7 @@ await describe({
         expect(answer.unsplit,).toEqual([],);
         const [index] = answer.indexes;
         if (index === undefined) throw new Error('the fixture owes one index',);
-        expect(index.text,).toContain('//! - `a_file.rs`:');
+        expect(index.text,).toContain('pub mod a_file;');
         expect(index.text,).not.toContain('a_child_folder/');
       },
     },),
