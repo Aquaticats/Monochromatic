@@ -1620,17 +1620,21 @@ and a branch of a few thousand files answers in a second or two.
   in `src/branch-scan-kept-listings-on-main.ts`,
   and refuses a line it refused when the line carries a printer's size clause
   or a printer's place clause anywhere after its label,
-  behind any whitespace and whatever words stand between,
+  whatever character stands before the clause
+  and whatever words stand between,
   so a shape found one at a time cannot leave the next one open.
-  A size clause is a parenthesis behind whitespace,
+  A size clause is a parenthesis,
   a number and ` vCPUs` or ` GiB`.
   A place clause is `in`,
   a space and a word with a mark of a region's own,
   which is an uppercase letter,
   a digit or a hyphen;
-  and a word of lowercase letters alone is one too
+  a word of lowercase letters alone is one too
   when the printer's two spaces stand before it,
-  which keeps a sentence's single-space ` in the` prose.
+  which keeps a sentence's single-space ` in the` prose;
+  and a row a wrap or a log's truncation ends right after `in `,
+  or at a hyphen of its region,
+  carries a place clause too.
   So the only line that matcher refused and this class lets through is this:
   a line that carries neither clause anywhere.
   That is prose,
