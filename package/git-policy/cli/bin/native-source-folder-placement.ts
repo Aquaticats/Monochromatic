@@ -2180,6 +2180,7 @@ function placeIndexFile({
       file,
       placements,
       group,
+      data,
     },);
   }
   /**
@@ -2375,22 +2376,24 @@ type IndexTargetChoice = {
  sentence, and answers one index's text for each folder plus every line it cannot split. A line it cannot split, or a
  target folder whose sentence no record holds, refuses the folder by the module's own sentence before any file moves.
 
- @param options - the index file, each placed file of its folder and the group file
+ @param options - the index file, each placed file of its folder, the group file and the planning data, whose folder table
+ names a child folder that already stands at its own target
 
- @returns one index for each target folder that receives material, and each target folder the module reported without
- refusing, or the sentences that refuse the folder
+ @returns one index for each target folder that receives material, each target folder the module reported without
+ refusing, the old index's paragraph, or the sentences that refuse the folder
 
  @example
  ```ts
- const answer = splitIndex({ file, placements, group });
+ const answer = splitIndex({ file, placements, group, data });
  ```
  */
-export function splitIndex({ file, placements, group, }: {
+export function splitIndex({ file, placements, group, data, }: {
   readonly file: SourceFile;
   readonly placements: readonly FilePlacement[];
   readonly group: TheGroupOfEachTargetFolder;
+  readonly data: PlacementData;
 },):
-  | { readonly indexes: readonly SplitIndexPlacement[]; readonly reported: readonly string[]; }
+  | { readonly indexes: readonly SplitIndexPlacement[]; readonly reported: readonly string[]; readonly oldParagraph: string; }
   | { readonly refusals: readonly string[]; } {
   /**
    One index for each target folder that receives a module of the old index, and each target folder the module reports.
@@ -2401,6 +2404,7 @@ export function splitIndex({ file, placements, group, }: {
     placements: declaredModulesOf({
       file,
       placements,
+      data,
     },),
     preambles: preamblesOf({
       placements,
@@ -2457,6 +2461,7 @@ export function splitIndex({ file, placements, group, }: {
     reported: answer.reportedTargetFolders.map(function sentence(report): string {
       return report.message;
     },),
+    oldParagraph: answer.oldParagraph,
   };
 }
 
@@ -2468,18 +2473,20 @@ export function splitIndex({ file, placements, group, }: {
  A `mod` line that names a file by a `#[path]` attribute is keyed by the name it declares, because that is the name the
  line is read by, and its placement is the placed file the attribute names.
 
- @param options - the old index's file and each placed file of its folder
+ @param options - the old index's file, each placed file of its folder and the planning data, whose folder table names a
+ child folder of the index's own folder that already stands at its own target
 
  @returns each name the index looks up, and where the file it names goes
 
  @example
  ```ts
- const placements = declaredModulesOf({ file, placements });
+ const placements = declaredModulesOf({ file, placements, data });
  ```
  */
-function declaredModulesOf({ file, placements, }: {
+function declaredModulesOf({ file, placements, data, }: {
   readonly file: SourceFile;
   readonly placements: readonly FilePlacement[];
+  readonly data: PlacementData;
 },): ReadonlyMap<string, DeclaredModulePlacement> {
   /**
    The placement of each module of the folder, keyed by the module's own name.
@@ -2531,7 +2538,39 @@ function declaredModulesOf({ file, placements, }: {
     },).find(function isFile(value): boolean {
       return value !== '';
     },) ?? '';
-    if (named === '') continue;
+    if (named === '') {
+      /**
+       The prefix every path of a file standing in the old index's own folder begins with.
+       */
+      const besideTheIndex: string = indexFolder === '.' ? '' : `${indexFolder}/`;
+      /**
+       Whether any file this move places stands where the declaration names one: the module's own file beside the index,
+       or a file below the folder of its own name.
+       */
+      const standsHere: boolean = placements.some(function isNamed(placement): boolean {
+        return placement.source === `${besideTheIndex}${item.name}.rs`
+          || placement.source.startsWith(`${besideTheIndex}${item.name}/`,);
+      },);
+      /**
+       Whether the planning data gives the folder this line names a target of its own, which says that the line declares a
+       folder of the old index's own folder whose files stand somewhere else already: a child folder a sweep moved before
+       its parent, whose declaration the parent's index still carries. Such a line belongs to no index this move writes,
+       and is dropped as a folder standing inside the moved one is. A name the data does not hold is refused as ever, so a
+       declaration that names nothing the tree or the data knows is never silently lost.
+       */
+      const oneOfItsOwn: boolean = sourceFolderTargetsOf({
+        data,
+        folder: `${besideTheIndex}${item.name}`,
+      },).length > 0;
+      if (!standsHere && oneOfItsOwn) {
+        declared.set(item.name, {
+          targetFolder: item.name,
+          targetModule: item.name,
+          aFolderOfItsOwn: true,
+        },);
+      }
+      continue;
+    }
     /**
      The module name the file's own name gives, which its placement is keyed by.
      */
