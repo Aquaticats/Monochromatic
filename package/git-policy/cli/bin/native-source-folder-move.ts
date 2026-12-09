@@ -458,6 +458,15 @@ interface PathRewrite {
    writes a path nothing stands at.
    */
   readonly aWholePath?: boolean | undefined;
+  /**
+   Whether the new path is every target folder the folder's files stand in, which is a reader's sentence and no
+   program's.
+
+   A page says where a reader finds a folder's files, so it names each of them. A program's own source, a task's file and
+   a ledger name a folder as a place, and a list of them is no path a program or a person can use, so each keeps the path
+   it wrote.
+   */
+  readonly aListOfEveryTargetFolder?: boolean | undefined;
 }
 
 /**
@@ -2504,6 +2513,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
         theFolderGoes,
       },),
       bareFolder: !path.endsWith('.ts',),
+      namesEveryTargetFolder: path.endsWith('.md',),
       pathAttributes: pathAttributeRewritesOf({
         source: pathUnderCrate,
         placements,
@@ -3393,8 +3403,8 @@ function productionTextOf({ text, path }: {
 /**
  The rewritten text of one file, with every module path and source path the moved folder's names stand for.
 
- @param options - the file's text, the old folder's name, the placements, the path rewrites, the re-export rewrites and
- whether the bare name is rewritten
+ @param options - the file's text, the old folder's name, the placements, the path rewrites, the re-export rewrites,
+ whether the bare name is rewritten, and whether the file is a page that names every target folder
 
  @returns the text with every path rewritten
 
@@ -3403,7 +3413,7 @@ function productionTextOf({ text, path }: {
  const next = rewriteText({ text, folder: 'lock', placements, paths, bareFolder: true });
  ```
  */
-export function rewriteText({ text, folder, sourceFolder = folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], includes = new Map(), bracedUses = [], bareFolder, theFolderGoes = true, }: {
+export function rewriteText({ text, folder, sourceFolder = folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], includes = new Map(), bracedUses = [], bareFolder, theFolderGoes = true, namesEveryTargetFolder = false, }: {
   readonly text: string;
   readonly folder: string;
   readonly sourceFolder?: string | undefined;
@@ -3416,6 +3426,7 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
   readonly bracedUses?: readonly PathRewrite[] | undefined;
   readonly bareFolder: boolean;
   readonly theFolderGoes?: boolean | undefined;
+  readonly namesEveryTargetFolder?: boolean | undefined;
 },): string {
   /**
    The text as each `super::` path, each `#[path]` value, each re-exported name and each source path rewrites it, longest
@@ -3463,6 +3474,7 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
   }
   if (!theFolderGoes) next = pairsOf(next,);
   for (const path of [...bracedUses, ...pathAttributes, ...superRewrites, ...reexports, ...paths,]) {
+    if (path.aListOfEveryTargetFolder === true && !namesEveryTargetFolder) continue;
     next = path.aWholePath === true
       ? next.replace(
         new RegExp(
@@ -4047,12 +4059,17 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
   if (theFolderGoes) {
     for (const [folder, targets,] of homes) {
       if (targets.includes('.',)) continue;
+      /**
+       The folders this folder's files stand in, each as a line writes it.
+       */
+      const written: readonly string[] = targets.toSorted().map(function underSource(target): string {
+        return `src/${target}/`;
+      },);
       paths.push({
         from: `src/${folder}/`,
-        to: targets.toSorted().map(function underSource(target): string {
-          return `src/${target}/`;
-        },).join(', ',),
+        to: written.join(', ',),
         aWholePath: true,
+        ...(written.length > 1 ? { aListOfEveryTargetFolder: true, } : {}),
       },);
     }
     /**
