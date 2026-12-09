@@ -248,8 +248,10 @@ taken out again:
 
 The deadline plant first answered `still-running`,
 and a run that no bound the watch reads can end never ends:
-the suite had to be killed at its own fifteen-minute bound,
+the scope that ran the suite ended it with SIGTERM after 1795.88 s,
+and its unit reported a bound of thirty minutes and `Result=timeout`,
 so that plant was replaced by the one above.
+Why the unit's bound read thirty minutes where the command named fifteen is not established.
 
 ## What was run on the merged tip
 
