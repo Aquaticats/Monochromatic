@@ -37,13 +37,13 @@
 //! ```
 
 use crate::conflict::conflict_side_state::conflicted_paths;
+use crate::foundation::a_finished_command::CoordinatedForward;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 use crate::merge::merge_second_pass_conflicts::Conflict;
 use crate::merge::merge_second_pass_finish::plan_finish;
 /// The finish a resolved operation is ended by,

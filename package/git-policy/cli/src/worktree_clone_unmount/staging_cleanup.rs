@@ -30,8 +30,8 @@ use super::staged_folder_identity::{
 use super::staging_claim::{
     ClaimRefusal,
     StagingClaim,
-    read_claim,
 };
+use super::staging_claim_file::read_claim;
 use super::staging_folder_name::{
     staging_claim_name,
     staging_folder_name,

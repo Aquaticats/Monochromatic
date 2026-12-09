@@ -190,7 +190,6 @@ missing-link src/landing -> src/standards_review
 missing-link src/landing -> src/subvolume
 missing-link src/landing -> src/transaction
 missing-link src/landing -> src/worktree
-missing-link src/landing -> src/worktree_copying
 missing-link src/lfs -> src/command
 missing-link src/lfs -> src/commit
 missing-link src/lfs -> src/config
@@ -609,7 +608,6 @@ uses src/landing -> src/standards_review
 uses src/landing -> src/subvolume
 uses src/landing -> src/transaction
 uses src/landing -> src/worktree
-uses src/landing -> src/worktree_copying
 uses src/lfs -> src/command
 uses src/lfs -> src/commit
 uses src/lfs -> src/config
