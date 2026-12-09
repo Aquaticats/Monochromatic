@@ -829,7 +829,7 @@ fn disk_wait_probe() {
 /// holding for `hold`,
 /// then `then`,
 /// and creating `announce` from inside the hold when it names a path.
-pub(crate) fn disk_wait_command(
+pub fn disk_wait_command(
     hold: Duration,
     then: &str,
     announce: Option<&std::path::Path>,

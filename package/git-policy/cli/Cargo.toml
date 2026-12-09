@@ -235,6 +235,11 @@ monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/
 # its own. A `#[cfg(test)]` module of a dependency is not compiled when this crate builds its tests, so this build
 # asks for the feature that compiles them (`package/parallel-work-within-a-budget/core-rust/Cargo.toml`).
 monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
+# The program watch library's own test hooks: the stop a control records on its thread, the step a control decides
+# about, and the reading of the run-progress limit a control holds. A `#[cfg(test)]` module of a dependency is not
+# compiled when the depending crate builds its tests, so this crate's test target asks for the feature that compiles
+# them (`package/starting-and-watching-programs/core-rust/Cargo.toml`), the way it asks the job budget library.
+monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

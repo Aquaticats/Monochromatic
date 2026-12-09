@@ -33,7 +33,7 @@ use std::ffi::c_int;
 /// const packed = (signal: number, sender?: number): bigint => BigInt(signal) | (sender === undefined ? 0n : BigInt(sender + 1) << 32n);
 /// ```
 #[cfg(unix)]
-pub(crate) fn packed(
+pub fn packed(
     signal: c_int,
     sender: Option<i32>,
 ) -> u64 {
@@ -57,7 +57,7 @@ pub(crate) fn packed(
 /// const [signal, sender] = unpacked(word); // [SIGTERM, 4242] or []
 /// ```
 #[cfg(unix)]
-pub(crate) fn unpacked(word: u64) -> Option<(c_int, Option<i32>)> {
+pub fn unpacked(word: u64) -> Option<(c_int, Option<i32>)> {
     let signal: c_int = c_int::try_from(word & u64::from(u32::MAX)).unwrap_or(0);
     if signal == 0 {
         return None;

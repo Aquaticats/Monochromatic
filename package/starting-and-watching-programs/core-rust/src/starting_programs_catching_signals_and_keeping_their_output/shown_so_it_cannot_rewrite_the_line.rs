@@ -48,7 +48,7 @@
 /// type TheWrappingAroundTheName = 'nothing' | 'parentheses' | 'backticks';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum TheWrappingAroundTheName {
+pub enum TheWrappingAroundTheName {
     /// A pair of parentheses:
     /// `(git)`.
     Parentheses,
@@ -89,7 +89,7 @@ pub(crate) enum TheWrappingAroundTheName {
 ///   return [...text].map((c) => c === '\\' ? '\\\\' : closing.includes(c) ? `\\${c}` : c >= ' ' && c <= '~' ? c : escapeDefault(c)).join('');
 /// }
 /// ```
-pub(crate) fn shown_so_it_cannot_rewrite_the_line(
+pub fn shown_so_it_cannot_rewrite_the_line(
     text: &str,
     wrapping: TheWrappingAroundTheName,
 ) -> String {

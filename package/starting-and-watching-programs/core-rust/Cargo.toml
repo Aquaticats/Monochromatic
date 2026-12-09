@@ -32,6 +32,14 @@ shadow_reuse = "deny"
 shadow_same = "deny"
 shadow_unrelated = "deny"
 
+# The switch a build of a test target turns on and no release does: four modules carry the hooks a control uses to
+# record a stop on its own thread, to decide about a step, and to hold a run's limit, and they are behind
+# `cfg(any(test, feature = "test-only-switches"))`. A `#[cfg(test)]` module of a dependency is not compiled when the
+# depending crate builds its tests, so the program's test target turns this on from its dev-dependency line
+# (`package/git-policy/cli/Cargo.toml`), the way it turns on the job budget library's switch.
+[features]
+test-only-switches = []
+
 [lib]
 name = "monochromatic_starting_and_watching_programs"
 path = "src/lib.rs"

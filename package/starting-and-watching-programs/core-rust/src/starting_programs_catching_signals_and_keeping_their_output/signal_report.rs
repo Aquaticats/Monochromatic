@@ -125,7 +125,7 @@ pub(crate) fn read_report(info: *mut libc::siginfo_t) -> (bool, Option<i32>) {
 /// senderInReport(info) // info ? (info.fromProcess ? info.pid : undefined) : undefined
 /// ```
 #[cfg(target_os = "linux")]
-pub(crate) fn sender_in_report(info: *mut libc::siginfo_t) -> Option<i32> {
+pub fn sender_in_report(info: *mut libc::siginfo_t) -> Option<i32> {
     if info.is_null() {
         return None;
     }
@@ -141,7 +141,7 @@ pub(crate) fn sender_in_report(info: *mut libc::siginfo_t) -> Option<i32> {
 /// and the systems this one is not:
 /// without the accessor the record says the signal and no sender.
 #[cfg(not(target_os = "linux"))]
-pub(crate) fn sender_in_report(_info: *mut libc::siginfo_t) -> Option<i32> {
+pub fn sender_in_report(_info: *mut libc::siginfo_t) -> Option<i32> {
     return None;
 }
 

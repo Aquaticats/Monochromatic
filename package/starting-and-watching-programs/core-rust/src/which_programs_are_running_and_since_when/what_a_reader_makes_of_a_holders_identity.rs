@@ -37,7 +37,7 @@ use crate::which_programs_are_running_and_since_when::telling_one_process_from_a
 
 /// What a reader makes of the holder an identity names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum HolderState {
+pub enum HolderState {
     /// No such process,
     /// a process born since,
     /// or a boot that has ended.
@@ -64,7 +64,7 @@ pub(crate) enum HolderState {
 /// type WhyUnknown = 'no process named' | 'birth shape' | 'boot shape' | ... ;
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum WhyUnknown {
+pub enum WhyUnknown {
     /// The record names no process at all.
     NoProcessNamed,
     /// The start tick is not the platform's spelling of one.
@@ -108,7 +108,7 @@ pub(crate) enum WhyUnknown {
 /// ```ts
 /// holderStateIn(holder, view, ask) // HolderState
 /// ```
-pub(crate) fn holder_state_in(
+pub fn holder_state_in(
     holder: Option<(i64, HolderParts<'_>)>,
     view: &ReaderView<'_>,
     ask: &dyn Fn(i64) -> Result<Option<String>, ProcessIdentityError>,
@@ -189,7 +189,7 @@ pub(crate) fn holder_state_in(
 ///  that is not this reader's (or none is valid),
 /// or it names none and a boot other than this one,
 /// or it names no process at all.
-pub(crate) fn holder_is_elsewhere_in(
+pub fn holder_is_elsewhere_in(
     holder: Option<(i64, HolderParts<'_>)>,
     view: &ReaderView<'_>,
 ) -> bool {

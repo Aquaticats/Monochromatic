@@ -170,7 +170,7 @@ const EXITED_LINUX_STATES: &[&str] = &["Z", "X"];
 const LINUX_START_FIELD_INDEX: usize = 19;
 
 /// The prefix every Linux birth identity carries before its start tick.
-pub(crate) const LINUX_IDENTITY_PREFIX: &str = "linux:";
+pub const LINUX_IDENTITY_PREFIX: &str = "linux:";
 
 /// What:
 ///  Whether `text` is the kernel's spelling of a process's start tick:
@@ -217,7 +217,7 @@ fn is_kernel_tick(text: &str) -> bool {
 /// isBirthIdentity(' linux:8423337') // false, the same tick behind a space
 /// isBirthIdentity('gone') // true, a text this reader has no grammar for
 /// ```
-pub(crate) fn is_birth_identity(birth: &str) -> bool {
+pub fn is_birth_identity(birth: &str) -> bool {
     #[cfg(target_os = "linux")]
     {
         let Some(tick) = birth.strip_prefix(LINUX_IDENTITY_PREFIX) else {

@@ -83,7 +83,7 @@ use std::time::Instant;
 /// }
 /// ```
 #[cfg(unix)]
-pub(crate) async fn stop_owned_child(
+pub async fn stop_owned_child(
     mut owned: OwnedChild,
     after_the_stop: Option<Arc<dyn AfterTheStop>>,
 ) {
@@ -219,7 +219,7 @@ mod tests;
 /// the child is left as it was.
 // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
 #[cfg(not(unix))]
-pub(crate) async fn stop_owned_child(
+pub async fn stop_owned_child(
     _owned: OwnedChild,
     after_the_stop: Option<Arc<dyn AfterTheStop>>,
 ) {

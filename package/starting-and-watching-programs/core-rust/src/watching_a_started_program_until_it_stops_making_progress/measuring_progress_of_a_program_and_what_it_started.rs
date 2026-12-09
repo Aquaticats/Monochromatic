@@ -351,14 +351,14 @@ impl Clock {
 
     /// When the stall window now being judged began,
     /// for the control that names the moment a push whose remote closed is owed a whole window from (issue 6350).
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     pub(crate) fn window_began(&self) -> Instant {
         return self.window_began;
     }
 
     /// The same clock as on a system that counts no bytes,
     /// for the control of that fallback.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     pub fn unmeasured(mut self) -> Self {
         self.meter = None;
         return self;
@@ -543,7 +543,7 @@ impl Clock {
     /// ```ts
     /// clock.judgedAfter(elapsedMs)
     /// ```
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     pub(crate) fn judged_after(
         &mut self,
         elapsed: Duration,
@@ -578,12 +578,12 @@ impl Clock {
 /// const held = holdLimitForAnOrdering({ reached: () => lockExists(), ceilingMs: 18_000 });
 /// // Clock.check(): return elapsed >= limit && !held.isHolding();
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 use std::cell::RefCell;
 
 /// The ordering a run's limit is held for,
 /// and how long the hold may last.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub(crate) struct LimitHeldForAnOrdering {
     /// Whether the ordering the control needs has happened.
     pub(crate) reached: fn() -> bool,
@@ -591,7 +591,7 @@ pub(crate) struct LimitHeldForAnOrdering {
     pub(crate) ceiling: Duration,
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 thread_local! {
     /// The ordering the limit of a run on this thread is held for,
     /// and when the hold began;
@@ -607,7 +607,7 @@ thread_local! {
 /// and every run
 ///  after the guard drops,
 /// reaches its limit by time as before.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub(crate) fn hold_limit_for_an_ordering(held: LimitHeldForAnOrdering) -> LimitHoldGuard {
     LIMIT_HELD_FOR.with(|slot| {
         *slot.borrow_mut() = Some((held, Instant::now()));
@@ -616,10 +616,10 @@ pub(crate) fn hold_limit_for_an_ordering(held: LimitHeldForAnOrdering) -> LimitH
 }
 
 /// Ends the hold of this thread's limit when dropped.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub(crate) struct LimitHoldGuard;
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 impl Drop for LimitHoldGuard {
     fn drop(&mut self) {
         LIMIT_HELD_FOR.with(|slot| {
@@ -630,7 +630,7 @@ impl Drop for LimitHoldGuard {
 
 /// Whether a control on this thread is holding the limit for an ordering that has not happened yet,
 /// and is still inside its ceiling.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 fn limit_is_held() -> bool {
     let held: Option<bool> = LIMIT_HELD_FOR.with(|slot| {
         let installed = slot.borrow();
@@ -642,7 +642,7 @@ fn limit_is_held() -> bool {
 
 /// Whether `limit` has passed since the run started,
 /// on a run whose control may be holding it for an ordering.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub(crate) fn limit_has_passed(
     elapsed: Duration,
     limit: Duration,
@@ -661,10 +661,10 @@ pub(crate) fn limit_has_passed(
 
 /// The controls of the hold above,
 ///  which stay out of the release executable as the hold does.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 #[path = "push_progress_limit_held_for_an_ordering_tests.rs"]
 mod limit_held_for_an_ordering_tests;
 /// Progress behavior is controlled in the test module.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 #[path = "measuring_progress_of_a_program_and_what_it_started_tests.rs"]
 pub(crate) mod tests;

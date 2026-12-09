@@ -684,7 +684,7 @@ pub struct TheStallTheWordsName<'a> {
 /// the decisions it states,
 /// and the words it writes,
 /// all of them the control's own and none of them the program's.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 #[path = "child_watch_step_bounds_and_errors_values_a_control_hands.rs"]
 pub(crate) mod values_a_control_hands;
 

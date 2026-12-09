@@ -85,13 +85,13 @@ pub(crate) fn note(
 /// const stop = [relayedStop, relayedSender]; relayedStop = 0; relayedSender = 0; stop
 /// ```
 #[cfg(unix)]
-pub(crate) fn take() -> Option<(c_int, Option<i32>)> {
+pub fn take() -> Option<(c_int, Option<i32>)> {
     return unpacked(RELAYED_STOP.swap(0, std::sync::atomic::Ordering::SeqCst));
 }
 
 /// The taken stop of a system that relays no signal.
 #[cfg(not(unix))]
-pub(crate) fn take() -> Option<(std::os::raw::c_int, Option<i32>)> {
+pub fn take() -> Option<(std::os::raw::c_int, Option<i32>)> {
     return None;
 }
 

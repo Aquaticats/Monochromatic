@@ -476,7 +476,7 @@ pub async fn tell_the_stop_and_wait_for_the_work(bound: Duration) -> Settled {
 /// ```ts
 /// await wake.read(); stopped.broadcast();
 /// ```
-pub(crate) async fn tell_the_stop() {
+pub async fn tell_the_stop() {
     wait_for_the_wake().await;
     told().send_replace(true);
 }
@@ -492,7 +492,7 @@ pub(crate) async fn tell_the_stop() {
 /// ```ts
 /// return await timeout(bound, unfinished.reachesZero()) ? 'completely' : 'at the bound';
 /// ```
-pub(crate) async fn wait_for_the_work(bound: Duration) -> Settled {
+pub async fn wait_for_the_work(bound: Duration) -> Settled {
     return match tokio::time::timeout(bound, all_work_settled()).await {
         Ok(()) => Settled::Completely,
         Err(_elapsed) => Settled::AtTheBound,

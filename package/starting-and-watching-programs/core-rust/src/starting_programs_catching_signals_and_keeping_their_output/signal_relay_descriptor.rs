@@ -112,6 +112,6 @@ pub(crate) fn point_relay_at(child: Option<&std::os::fd::OwnedFd>) -> io::Result
 /// A pidfd for the process with this number,
 /// or nothing when the system gives none.
 #[cfg(target_os = "linux")]
-pub(crate) fn pidfd_of(pid: rustix::process::Pid) -> Option<std::os::fd::OwnedFd> {
+pub fn pidfd_of(pid: rustix::process::Pid) -> Option<std::os::fd::OwnedFd> {
     return rustix::process::pidfd_open(pid, rustix::process::PidfdFlags::empty()).ok();
 }

@@ -122,7 +122,7 @@ pub enum StopCause {
 /// ```ts
 /// carried === 0 ? 'with nothing moving' : `carrying only ${carried} bytes, less than the ${minimum} bytes ...`
 /// ```
-pub(crate) fn traffic_clause(report: &StopReport) -> String {
+pub fn traffic_clause(report: &StopReport) -> String {
     if report.carried == 0 {
         return String::from("with nothing moving");
     }
@@ -189,7 +189,7 @@ pub(crate) fn floor_clause(
 /// ```ts
 /// type PushStopWords = { label: string; named?: string; advice: string; stallVariable: string; minimumRateVariable: string; messagePrefix: string };
 /// ```
-pub(crate) struct PushStopWords<'a> {
+pub struct PushStopWords<'a> {
     /// What was run,
     /// as the notice of the wait names it.
     pub(crate) label: &'a str,
@@ -232,7 +232,7 @@ pub(crate) struct PushStopWords<'a> {
 /// ```ts
 /// `${label} held its connection to ${server ? `the server \`${server}\`` : 'the remote'} open ... fixed at ${limit} seconds`
 /// ```
-pub(crate) fn stalled_reason(
+pub fn stalled_reason(
     words: &PushStopWords<'_>,
     report: &StopReport,
 ) -> String {

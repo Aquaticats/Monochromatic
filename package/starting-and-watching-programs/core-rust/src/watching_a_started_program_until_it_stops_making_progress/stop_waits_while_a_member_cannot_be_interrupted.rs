@@ -51,15 +51,15 @@ pub const STOP_CEILING: Duration =
 /// What a control may change on its own thread:
 /// which members count as uninterruptible,
 /// and the ceiling.
-#[cfg(test)]
-pub(crate) struct ControlRules {
+#[cfg(any(test, feature = "test-only-switches"))]
+pub struct ControlRules {
     /// Whether a member counts as uninterruptible.
     pub(crate) blocked: fn(&TreeMember) -> bool,
     /// The ceiling a stop on this thread uses.
     pub(crate) ceiling: Duration,
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 thread_local! {
     /// The rules of the control running on this thread;
     /// nothing outside a control.
@@ -67,8 +67,8 @@ thread_local! {
 }
 
 /// Puts `rules` in force on this thread until the returned guard drops.
-#[cfg(test)]
-pub(crate) fn rules_for_this_thread(rules: ControlRules) -> RulesGuard {
+#[cfg(any(test, feature = "test-only-switches"))]
+pub fn rules_for_this_thread(rules: ControlRules) -> RulesGuard {
     CONTROL_RULES.with(|slot| {
         *slot.borrow_mut() = Some(rules);
     });
@@ -76,10 +76,10 @@ pub(crate) fn rules_for_this_thread(rules: ControlRules) -> RulesGuard {
 }
 
 /// Ends the control's rules when dropped.
-#[cfg(test)]
-pub(crate) struct RulesGuard;
+#[cfg(any(test, feature = "test-only-switches"))]
+pub struct RulesGuard;
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 impl Drop for RulesGuard {
     fn drop(&mut self) {
         CONTROL_RULES.with(|slot| {
@@ -92,7 +92,7 @@ impl Drop for RulesGuard {
 /// the real one,
 /// or a control's.
 fn ceiling_in_force() -> Duration {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     if let Some(ceiling) = CONTROL_RULES.with(|slot| {
         return slot.borrow().as_ref().map(|rules| {
             return rules.ceiling;
@@ -107,7 +107,7 @@ fn ceiling_in_force() -> Duration {
 /// the real state,
 /// or a control's.
 fn member_is_blocked(member: &TreeMember) -> bool {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     if let Some(blocked) = CONTROL_RULES.with(|slot| {
         return slot.borrow().as_ref().map(|rules| {
             return rules.blocked;
@@ -145,6 +145,6 @@ pub fn escalation_waits(
 }
 
 /// Controls stay out of the release executable.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 #[path = "stop_waits_while_a_member_cannot_be_interrupted_tests.rs"]
 mod tests;

@@ -409,7 +409,7 @@ impl RetryStart for Command {
 /// function theActionInPlace(signal: number): Sigaction { return sigaction(signal, null); }
 /// ```
 #[cfg(unix)]
-pub(crate) fn the_action_in_place(signal: libc::c_int) -> libc::sigaction {
+pub fn the_action_in_place(signal: libc::c_int) -> libc::sigaction {
     // What: `std::mem::zeroed()` starts an all-zero action, which the read overwrites whole.
     // Why:  the call writes the action into this variable, so its first value never matters.
     // SAFETY: every field of `sigaction` is an integer or a set of signals, for which all zeroes are valid.
@@ -438,7 +438,7 @@ pub(crate) fn the_action_in_place(signal: libc::c_int) -> libc::sigaction {
 /// function putTheActionBack(signal: number, action: Sigaction): void { sigaction(signal, action, null); }
 /// ```
 #[cfg(unix)]
-pub(crate) fn put_the_action_back(
+pub fn put_the_action_back(
     signal: libc::c_int,
     action: &libc::sigaction,
 ) {

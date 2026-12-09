@@ -69,7 +69,7 @@ use std::sync::{
 /// ```ts
 /// class ALookAControlStates implements ALookAtTheStep { answer: WhatTheLookSays; asked = 0; whatItSays() { this.asked += 1; return this.answer; } }
 /// ```
-pub(crate) struct ALookAControlStates {
+pub struct ALookAControlStates {
     /// What every look answers.
     pub(crate) answer: WhatTheLookSays,
     /// How many looks were made.
@@ -146,7 +146,7 @@ impl ALookAtTheStep for ALookAControlStates {
 /// ```ts
 /// class ALookWhoseFirstLookFails implements ALookAtTheStep { then: WhatTheLookSays; asked = 0; whatItSays() { return this.asked++ === 0 ? 'could-not-look' : this.then; } }
 /// ```
-pub(crate) struct ALookWhoseFirstLookFails {
+pub struct ALookWhoseFirstLookFails {
     /// What every look after the first answers.
     pub(crate) then: WhatTheLookSays,
     /// How many looks were made.
@@ -211,7 +211,7 @@ impl ALookAtTheStep for ALookWhoseFirstLookFails {
 /// ```ts
 /// class ADecisionNothingIsDecidedAbout implements TheOneDecisionTwoEnforcersMake { whatIsDecided() { return 'undecided'; } standAside(stall) { return { stoodAside: stall }; } theUsualCeilingEndsIt() { return true; } }
 /// ```
-pub(crate) struct ADecisionNothingIsDecidedAbout;
+pub struct ADecisionNothingIsDecidedAbout;
 
 impl TheOneDecisionTwoEnforcersMake for ADecisionNothingIsDecidedAbout {
     /// The decision as it stands:
@@ -289,7 +289,7 @@ impl TheOneDecisionTwoEnforcersMake for ADecisionAlreadyStoodAside {
 /// ```ts
 /// class TheWordsAControlWrites implements TheLinesAboutAStep { heldStep: string; stall: string; told?: { number: number; name: string }; theKernelHoldsTheStep(h) { this.told = h.held; return this.heldStep; } theStallIsWaitedFor() { return this.stall; } }
 /// ```
-pub(crate) struct TheWordsAControlWrites {
+pub struct TheWordsAControlWrites {
     /// The whole line the wait is to say about a step the kernel holds.
     pub(crate) held_step: String,
     /// The whole line the wait is to say about a ceiling that stood aside.

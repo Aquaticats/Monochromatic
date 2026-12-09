@@ -158,7 +158,7 @@ thread_local! {
 
 /// Make the next signal answer `errno`.
 #[cfg(all(test, target_os = "linux"))]
-pub(crate) fn refuse_the_next_signal_with(errno: i32) {
+pub fn refuse_the_next_signal_with(errno: i32) {
     SIGNAL_REFUSALS.with(|armed| {
         armed.set(Some(errno));
     });
@@ -191,7 +191,7 @@ thread_local! {
 /// State that the task a pin names has not ended,
 /// as no control can make the kernel withhold a notification.
 #[cfg(all(test, target_os = "linux"))]
-pub(crate) fn state_the_task_has_not_ended() {
+pub fn state_the_task_has_not_ended() {
     THE_TASK_LIVES.with(|held| {
         held.set(true);
     });
@@ -200,7 +200,7 @@ pub(crate) fn state_the_task_has_not_ended() {
 /// Let the kernel's own answer through again,
 /// which every control does before it returns.
 #[cfg(all(test, target_os = "linux"))]
-pub(crate) fn let_the_task_end_be_noticed() {
+pub fn let_the_task_end_be_noticed() {
     THE_TASK_LIVES.with(|held| {
         held.set(false);
     });
@@ -209,8 +209,8 @@ pub(crate) fn let_the_task_end_be_noticed() {
 /// The descriptor the kernel makes for `pid`,
 /// or nothing where it refuses one at a limit or under a sandbox.
 #[cfg(target_os = "linux")]
-pub(crate) fn pidfd_of(pid: i32) -> Option<std::os::fd::OwnedFd> {
-    #[cfg(test)]
+pub fn pidfd_of(pid: i32) -> Option<std::os::fd::OwnedFd> {
+    #[cfg(any(test, feature = "test-only-switches"))]
     if a_descriptor_is_refused() {
         return None;
     }
@@ -219,7 +219,7 @@ pub(crate) fn pidfd_of(pid: i32) -> Option<std::os::fd::OwnedFd> {
 }
 
 /// Controls stay out of the release executable.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 #[path = "member_signalled_through_its_pidfd_tests.rs"]
 mod tests;
 
@@ -339,7 +339,7 @@ pub fn signal_through(
     descriptor: &std::os::fd::OwnedFd,
     signal: i32,
 ) -> Delivered {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     if let Some(refused) = a_signal_is_refused() {
         return a_refusal_means(Some(refused));
     }
@@ -386,7 +386,7 @@ fn a_refusal_means(errno: Option<i32>) -> Delivered {
 /// ```
 #[cfg(target_os = "linux")]
 pub fn has_ended(descriptor: &std::os::fd::OwnedFd) -> bool {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     if THE_TASK_LIVES.with(std::cell::Cell::get) {
         return false;
     }

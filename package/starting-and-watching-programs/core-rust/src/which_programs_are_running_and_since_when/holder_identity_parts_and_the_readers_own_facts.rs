@@ -43,11 +43,11 @@ use std::sync::OnceLock;
 /// ```ts
 /// const BOOT_SEPARATOR = '#';
 /// ```
-pub(crate) const BOOT_SEPARATOR: char = '#';
+pub const BOOT_SEPARATOR: char = '#';
 
 /// The length of a boot ID without its dashes,
 /// and of a machine ID.
-pub(crate) const BOOT_ID_LENGTH: usize = 32;
+pub const BOOT_ID_LENGTH: usize = 32;
 
 /// Where a machine ID is kept,
 /// in the order they are tried (`/var/lib/dbus/machine-id` is the older place and often a link to the first).
@@ -83,7 +83,7 @@ fn is_lowercase_hex_digit(byte: &u8) -> bool {
 /// ```ts
 /// /^[0-9a-f]{32}$/.test(text)
 /// ```
-pub(crate) fn is_boot_id(text: &str) -> bool {
+pub fn is_boot_id(text: &str) -> bool {
     return text.len() == BOOT_ID_LENGTH && text.as_bytes().iter().all(is_lowercase_hex_digit);
 }
 
@@ -92,7 +92,7 @@ pub(crate) fn is_boot_id(text: &str) -> bool {
 /// An uppercase text,
 /// an all-zero one and a fresh image's `uninitialized` are no evidence of a machine,
 /// and reading one as an ID would make hosts look like one machine.
-pub(crate) fn is_machine_id(text: &str) -> bool {
+pub fn is_machine_id(text: &str) -> bool {
     return text.len() == BOOT_ID_LENGTH
         && text.as_bytes().iter().all(is_lowercase_hex_digit)
         && !text.trim_start_matches('0').is_empty();
@@ -144,7 +144,7 @@ fn read_boot_id() -> String {
 /// The boot ID of this host's current boot,
 /// without dashes,
 /// or nothing when it cannot be read.
-pub(crate) fn current_boot_id() -> &'static str {
+pub fn current_boot_id() -> &'static str {
     static BOOT_ID: OnceLock<String> = OnceLock::new();
     return BOOT_ID.get_or_init(read_boot_id).as_str();
 }
@@ -191,7 +191,7 @@ pub(crate) fn machine_id_from(paths: &[&Path]) -> String {
 /// The machine ID of this host,
 /// read once,
 /// or nothing when it cannot be read.
-pub(crate) fn current_machine_id() -> &'static str {
+pub fn current_machine_id() -> &'static str {
     #[cfg(test)]
     if let Some(injected) = test_machine::injected() {
         return injected;
@@ -216,7 +216,7 @@ pub(crate) mod test_machine;
 /// ```ts
 /// /^pid:\[(\d+)\]$/.exec(text)?.[1]
 /// ```
-pub(crate) fn scope_of_link(text: &str) -> Option<String> {
+pub fn scope_of_link(text: &str) -> Option<String> {
     let number: &str = text.strip_prefix("pid:[")?.strip_suffix(']')?;
     return is_pid_scope(number).then_some(number.to_string());
 }
@@ -239,7 +239,7 @@ fn read_pid_scope() -> Option<String> {
 
 /// The PID namespace of this process as `/proc/self/ns/pid` names it (the number inside `pid:[...]`),
 /// once.
-pub(crate) fn current_pid_scope() -> Option<&'static str> {
+pub fn current_pid_scope() -> Option<&'static str> {
     static SCOPE: OnceLock<Option<String>> = OnceLock::new();
     return SCOPE.get_or_init(read_pid_scope).as_deref();
 }
@@ -277,7 +277,7 @@ fn is_space(byte: &u8) -> bool {
 /// ```ts
 /// Number(stat.split(' ')[0])
 /// ```
-pub(crate) fn pid_of_stat(stat: &[u8]) -> Option<i64> {
+pub fn pid_of_stat(stat: &[u8]) -> Option<i64> {
     let digits: &[u8] = stat.split(is_space).next()?;
     return std::str::from_utf8(digits).ok()?.parse::<i64>().ok();
 }
@@ -288,7 +288,7 @@ pub(crate) fn pid_of_stat(stat: &[u8]) -> Option<i64> {
 ///
 /// `ProcMismatch` naming both numbers when `/proc` belongs to another PID namespace,
 /// and `MalformedStat` when the record names no PID.
-pub(crate) fn check_procfs_view(
+pub fn check_procfs_view(
     stat: &[u8],
     own: u32,
 ) -> Result<(), ProcessIdentityError> {
@@ -307,7 +307,7 @@ pub(crate) fn check_procfs_view(
 /// Whether the record `read` returned from `/proc/self/stat` numbers the process `own` as the operating system does:
 /// a record that could not be read,
 /// one that names no PID and one that names another PID do not.
-pub(crate) fn procfs_agrees_with(
+pub fn procfs_agrees_with(
     read: std::io::Result<Vec<u8>>,
     own: u32,
 ) -> bool {
@@ -342,7 +342,7 @@ fn read_procfs_agreement() -> bool {
 /// type HolderParts = { birth: string; boot?: string; scope?: string; machine?: string };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct HolderParts<'a> {
+pub struct HolderParts<'a> {
     /// The birth identity,
     /// which is the platform's own spelling of a start tick.
     pub(crate) birth: &'a str,
@@ -369,7 +369,7 @@ pub(crate) struct HolderParts<'a> {
 /// ```ts
 /// const [birth, boot, scope, machine] = identity.split('#');
 /// ```
-pub(crate) fn split_identity(identity: &str) -> HolderParts<'_> {
+pub fn split_identity(identity: &str) -> HolderParts<'_> {
     let mut parts = identity.splitn(4, BOOT_SEPARATOR);
     let birth: &str = parts.next().unwrap_or(identity);
     return HolderParts {
@@ -397,7 +397,7 @@ pub(crate) fn has_a_birth_of_this_platform(parts: &HolderParts<'_>) -> bool {
 
 /// What a reader can say about its own numbering of processes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct ReaderView<'a> {
+pub struct ReaderView<'a> {
     /// The boot ID of the host now,
     /// empty where it cannot be read.
     pub(crate) boot: &'a str,
@@ -419,7 +419,7 @@ pub(crate) struct ReaderView<'a> {
 /// ```ts
 /// currentReaderView() // { boot: currentBootId(), scope: currentPidScope(), machine, procfsAgrees }
 /// ```
-pub(crate) fn current_reader_view() -> ReaderView<'static> {
+pub fn current_reader_view() -> ReaderView<'static> {
     return ReaderView {
         boot: current_boot_id(),
         scope: current_pid_scope(),
@@ -439,7 +439,7 @@ pub(crate) fn current_reader_view() -> ReaderView<'static> {
 /// ```ts
 /// const nonEmpty = (text: string) => text === '' ? undefined : text;
 /// ```
-pub(crate) fn non_empty(text: &str) -> Option<&str> {
+pub fn non_empty(text: &str) -> Option<&str> {
     return if text.is_empty() { None } else { Some(text) };
 }
 
