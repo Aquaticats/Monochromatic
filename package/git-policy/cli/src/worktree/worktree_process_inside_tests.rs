@@ -1454,7 +1454,10 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
     );
     assert!(
         !before.as_ref().is_some_and(|working| {
-            return working.pid == helper.id();
+            return working
+                .processes
+                .iter()
+                .any(|one| return one.pid == helper.id());
         }),
         "the file is not open yet, so nothing the table says names the helper: {before:?}"
     );
