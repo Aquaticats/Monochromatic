@@ -103,3 +103,24 @@ pub(crate) fn the_run_states_this() {
 fn the_run_states_this_once(statements: TheStatementsOfTheRun) {
     hand_the_statements_to_the_library(statements);
 }
+
+/// What:
+///  Whether this run states that `control` ran elsewhere,
+///  with this run's statements handed to the library first.
+/// Why:
+///  A control asks this before it makes any fixture,
+///  so nothing has installed the statements yet;
+///  the library fixes its first reading,
+///  and an ask answered before the install would say "nothing stated" for a run that states the place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theRunStatesThisControlRanElsewhere(control: string): boolean {
+///   theRunStatesThis();
+///   return theLibrary.theRunStatesThisControlRanElsewhere(control);
+/// }
+/// ```
+pub(crate) fn the_run_states_this_control_ran_elsewhere(control: &str) -> bool {
+    the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::the_run_states_this_control_ran_elsewhere(control);
+}

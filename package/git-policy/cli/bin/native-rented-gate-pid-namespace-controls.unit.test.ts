@@ -49,18 +49,15 @@ const packageDirectory = join(
 );
 
 /**
- The Rust file that holds the four names the suite's statement covers, which the crate split's round 10
- moved out of this package into the test-folders library, found the way the workspace holds it.
+ The Rust file that holds the four names the suite's statement covers,
+ which is this package's own test support: the library names no part of a program, so the four names stand
+ where the program reads them.
  */
 const RUST_STATEMENT_FILE = join(
   packageDirectory,
-  '..',
-  '..',
-  'disposable-test-folders',
-  'core-rust',
   'src',
-  'folders_child_processes_and_sinks_a_test_throws_away',
-  'pid_namespace_controls_that_ran_elsewhere.rs',
+  'testing',
+  'the_statements_of_the_run.rs',
 );
 
 /**

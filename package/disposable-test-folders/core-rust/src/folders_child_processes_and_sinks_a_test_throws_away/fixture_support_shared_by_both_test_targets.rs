@@ -842,7 +842,7 @@ pub fn restore_owner_access(_root: &Path) {}
 /// ```ts
 /// const REMOVAL_TRIES = 50;
 /// ```
-pub const REMOVAL_TRIES: usize = 50;
+pub(crate) const REMOVAL_TRIES: usize = 50;
 
 /// The pause between two tries of a removal.
 /// Why:
@@ -854,7 +854,7 @@ pub const REMOVAL_TRIES: usize = 50;
 /// ```ts
 /// const REMOVAL_PAUSE = 100; // milliseconds
 /// ```
-pub const REMOVAL_PAUSE: std::time::Duration = std::time::Duration::from_millis(100);
+pub(crate) const REMOVAL_PAUSE: std::time::Duration = std::time::Duration::from_millis(100);
 
 /// What:
 ///  Remove the tree at `root` with `attempt`,
