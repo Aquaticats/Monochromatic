@@ -449,6 +449,53 @@ await describe({
     },),
 
     it({
+      name: 'leaves out a list entry that names a folder of the index\'s own folder, and refuses nothing',
+      fn: async () => {
+        await using scratch = await makeScratch({ name: 'folder-entry', },);
+        const text = await writeIndex({
+          scratch,
+          name: 'folder-entry',
+          index: [
+            '//! What:',
+            '//!  The fixture folder whose list names a folder beside its file.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `a_file.rs`:',
+            '//!   one file of the folder.',
+            '//! - `a_child_folder/`:',
+            '//!   a folder of the index\'s own folder, whose own index lists its files.',
+            '',
+            'pub mod a_file;',
+            '',
+            'pub mod a_child_folder;',
+            '',
+          ].join('\n',),
+        },);
+        /**
+         The answer the index gives, whose list names one file and one folder.
+         */
+        const answer = oneIndexPerTargetFolder({
+          text,
+          folder: 'folder-entry',
+          placements: new Map([
+            ['a_file', { targetFolder: 'the_folder', targetModule: 'a_file', },],
+            ['a_child_folder', { targetFolder: 'the_folder', targetModule: 'a_child_folder', aFolderOfItsOwn: true, },],
+          ],),
+          preambles: new Map([
+            ['the_folder', [sentenceFor({ targetFolder: 'the_folder', },),],],
+          ],),
+        },);
+        expect(answer.unsplit,).toEqual([],);
+        const [index] = answer.indexes;
+        if (index === undefined) throw new Error('the fixture owes one index',);
+        expect(index.text,).toContain('//! - `a_file.rs`:');
+        expect(index.text,).not.toContain('a_child_folder/');
+      },
+    },),
+
+    it({
       name: 'carries a use item whose whole path names another folder unchanged, in each index, and refuses nothing',
       fn: async () => {
         await using scratch = await makeScratch({ name: 'foreign-use', },);
