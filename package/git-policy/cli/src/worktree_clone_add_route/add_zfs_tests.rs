@@ -21,7 +21,8 @@ use crate::source_guard::{
     lines_calling_one_of,
     lines_holding_one_of,
     lines_no_entry_excuses,
-    release_sources_under,
+    modules_the_scope_no_longer_reads,
+    release_sources_named,
 };
 use crate::worktree_clone_add_route::add_zfs_pool_answers::{
     ObjectIdentity,
@@ -232,26 +233,40 @@ fn a_clone_whose_mountpoint_is_not_the_pair_is_reported() {
 }
 
 /// What:
-///  `THE_ADD_ZFS_MODULE` names the release sources of the pool route's calls:
-///  the folder of the add route the route lives in.
+///  `THE_ADD_ZFS_MODULE` names the release sources of the pool route's calls by module name:
+///  the route itself and every receiver a split made of it,
+///  whose own names begin `add_zfs`.
 /// Why:
 ///  The ban below is about the pool route,
 ///  and the alpha.48 split moved nine items out of `add_zfs.rs` into `add_zfs_pool_answers.rs` and
 ///  `add_zfs_inventories.rs`,
-///  so the scope is stated as the folder rather than as the one file it used to be
+///  so the scope is stated as the module's name rather than as the one file it used to be
 ///  (issue 6599).
-///  A prefix of the file names covers the files the split made and nothing else:
-///  a route file named without that prefix is one this ban would not read,
-///  so the scope is the folder the route is made in,
-///  which covers every name a later split gives a receiver.
-///  A file this ban does not read is one outside `worktree_clone_add_route/`,
-///  which is what a route moved to another folder would be.
+///  A file answers for the name where its own name is that name or begins it on an underscore,
+///  so a receiver a later split makes from the route is covered without a second list,
+///  and a move that carries the route into another folder changes nothing this ban reads.
+///  A route file named without the name is one this ban does not read,
+///  and `THE_TREE_MODULES` is what fails when the files the split made stop answering to it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_ADD_ZFS_MODULE = ['worktree_clone_add_route/'];
+/// const THE_ADD_ZFS_MODULE = ['add_zfs'];
 /// ```
-const THE_ADD_ZFS_MODULE: &[&str] = &["worktree_clone_add_route/"];
+const THE_ADD_ZFS_MODULE: &[&str] = &["add_zfs"];
+
+/// What:
+///  `THE_TREE_MODULES` is every module the pool route was split into,
+///  which the reading of `THE_ADD_ZFS_MODULE` must still answer for.
+/// Why:
+///  A name that stops matching is a scope that quietly shrank,
+///  and the ban would pass over no file at all;
+///  a receiver a split renames fails here, and the round that renames it writes the new name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_TREE_MODULES = ['add_zfs', 'add_zfs_pool_answers', 'add_zfs_inventories'];
+/// ```
+const THE_TREE_MODULES: &[&str] = &["add_zfs", "add_zfs_pool_answers", "add_zfs_inventories"];
 
 /// What:
 ///  `THE_CLONE_REQUEST` is the one call that makes the clone.
@@ -329,7 +344,14 @@ const SCOPE_ANCHORS: &[(&str, &str)] = &[(
 #[test]
 fn the_clone_request_sends_no_property() {
     let sources: Vec<(String, String)> =
-        release_sources_under(THE_ADD_ZFS_MODULE).expect("the crate's release sources");
+        release_sources_named(THE_ADD_ZFS_MODULE).expect("the crate's release sources");
+    let unread: Vec<String> =
+        modules_the_scope_no_longer_reads(sources.as_slice(), THE_TREE_MODULES);
+    assert!(
+        unread.is_empty(),
+        "these modules of the pool route answer to no release file, so the ban reaches less than it says:\n{}",
+        unread.join("\n")
+    );
     let abandoned: Vec<String> =
         anchors_the_scope_no_longer_holds(sources.as_slice(), SCOPE_ANCHORS);
     assert!(
@@ -405,7 +427,7 @@ const NO_PROPERTY_LIST: &[&str] = &[
 fn the_scan_flags_a_property_in_a_receiver_file() {
     for spelling in SPELLINGS_OF_A_PROPERTY_LIST {
         let planted: Vec<(String, String)> = vec![(
-            String::from("worktree_clone_add_route/add_zfs_planted.rs"),
+            String::from("add_zfs_planted.rs"),
             format!("fn planted(list: &mut NvList) {{\n    {spelling}\n}}\n"),
         )];
         let holding: Vec<HoldingLine> =
@@ -417,7 +439,7 @@ fn the_scan_flags_a_property_in_a_receiver_file() {
     }
     for fine in NO_PROPERTY_LIST {
         let planted: Vec<(String, String)> = vec![(
-            String::from("worktree_clone_add_route/add_zfs.rs"),
+            String::from("add_zfs.rs"),
             format!("fn planted() {{\n    {fine}\n}}\n"),
         )];
         assert!(
@@ -427,7 +449,7 @@ fn the_scan_flags_a_property_in_a_receiver_file() {
         );
     }
     let request: Vec<(String, String)> = vec![(
-        String::from("worktree_clone_add_route/add_zfs.rs"),
+        String::from("add_zfs.rs"),
         String::from("fn made() { let _clone = self.device.clone(target, origin, None); }\n"),
     )];
     assert!(

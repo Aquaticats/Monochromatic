@@ -19,16 +19,21 @@
 //! before any repository is built.
 //!
 //! The ban holds over every release source of the commit path,
-//! which is stated as the two folders that path is made of plus the three files outside them,
-//! so a file a split makes inside those folders is covered without anyone remembering it
+//! which is stated as the modules the path's files declare plus the ban's own words,
+//! so a file a split makes inside those modules is covered without anyone remembering it
 //! (issue 6599:
 //! the ban named ten files,
 //! and the split of `commit/commit_command.rs` and `landing/service_commit.rs` left four receivers
 //! no ban read).
-//! A file outside those two folders and the three named files is one this ban does not read,
+//! The folders that path stood in scatter into other folders when the split's move carries them,
+//! and a module name is what such a move leaves alone,
+//! so the scope is read by module name (`THE_COMMIT_PATH_MODULES`) and by the words a violation writes
+//! (`commit_path_sources`).
+//! A commit-path file that neither names one of those words nor stands under one of those module names
+//! is one this ban does not read,
 //! and `SCOPE_ANCHORS` is what proves the scope still reaches the commit path;
 //! a file that moves a hook entry out of it is found by a reader and by no rule here.
-//! Two files of those folders make a link for a reason that is not a hook,
+//! Two files of the path make a link for a reason that is not a hook,
 //! and `MAY_HOLD` records each use by the line it is written on and the reason it may.
 //! A link is banned by its name where a line spells it as a call,
 //! as a path's last segment,
@@ -64,9 +69,12 @@ use super::{
     lines_calling_one_of,
     lines_holding_one_of,
     lines_no_entry_excuses,
+    module_name_of,
+    modules_the_scope_no_longer_reads,
     pinned_code_lines,
-    release_sources_under,
 };
+/// The one walk of this crate's release sources, which the scope below filters by module name and by the ban's words.
+use crate::source_guard::no_lifted_library_file_names_a_program_text_helper_tests::sources_with_text;
 
 /// The executable entry point,
 /// whole.
@@ -161,41 +169,73 @@ const MAIN_CODE: &[&str] = &[
 ];
 
 /// What:
-///  `COMMIT_PATH_SCOPE` names the release sources of the commit path:
-///  the two folders the path is made of,
-///  and the three files outside them that decide what a commit's Git is started with or how a hook is found.
+///  `THE_COMMIT_PATH_MODULES` is every module the commit path's ban was written about,
+///  by its own name:
+///  the three outside the two folders that decide what a commit's Git is started with or how a hook is found,
+///  and the two files `MAY_HOLD` names.
 /// Why:
-///  The ban is over the commit path and not over the whole tree,
+///  The ban below is over the commit path and not over the whole tree,
 ///  because the wrapper starts Git and links names elsewhere by design,
-///  and a folder prefix covers every file a later split makes inside it.
+///  and the folders that path was made of scatter into the target folders of the split's move.
+///  A module name is what a move leaves alone,
+///  so a file here is found wherever it stands,
+///  and a module that stops answering to a release file fails the check below rather than passing as a scope of nothing.
+///  What this does not read is a commit-path file that neither names one of the ban's own words nor stands under one of
+///  these module names, which is what the doc of `commit_path_sources` says beside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const COMMIT_PATH_SCOPE = ['commit/', 'landing/', 'health/external_hooks.rs', 'invocation/hooks_off.rs', 'shadow/shadow_config.rs'];
+/// const THE_COMMIT_PATH_MODULES = ['external_hooks', 'hooks_off', 'shadow_config', 'conclusion_copy', 'service_index_placement'];
 /// ```
-const COMMIT_PATH_SCOPE: &[&str] = &[
-    "commit/",
-    "landing/",
-    "health/external_hooks.rs",
-    "invocation/hooks_off.rs",
-    "shadow/shadow_config.rs",
+const THE_COMMIT_PATH_MODULES: &[&str] = &[
+    "external_hooks",
+    "hooks_off",
+    "shadow_config",
+    "conclusion_copy",
+    "service_index_placement",
 ];
 
 /// What:
-///  `COMMIT_PATH_FILES_OUTSIDE_THE_FOLDERS` is the part of that scope a folder does not cover.
+///  `THE_COMMIT_PATH_WORDS` are the words a file of the commit path writes to do what this ban forbids,
+///  and the only words it reads to choose the files it reads:
+///  the hook path setting the commit neutralises,
+///  the way Git's hook runner is started,
+///  and the entry writer's own two names.
 /// Why:
-///  The three files are named one by one,
-///  so a run that no longer reads one of them fails here rather than passing over a file that moved.
+///  A lane over the ban's own `FORBIDDEN_IN_COMMIT_PATH` would also choose files that name a raw literal start or the
+///  executable's own path for their own work (the program that reads the process table starts `ps` by its literal name,
+///  and the file that resolves the real Git names `current_exe`),
+///  so the words that choose the files and the words that are findings are two lists.
+///  A file of the commit path that writes a hook entry through a name another file hands it writes none of these words
+///  and is not read; the three modules outside the ban's own files are why `THE_COMMIT_PATH_MODULES` names files as
+///  well.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const COMMIT_PATH_FILES_OUTSIDE_THE_FOLDERS = ['health/external_hooks.rs', 'invocation/hooks_off.rs', 'shadow/shadow_config.rs'];
+/// const THE_COMMIT_PATH_WORDS = ['hooksPath', 'write_hook_dispatch', 'hook_entry_name', 'hook_dispatch::', 'format!("core.hooksPath={}"', '"hook", "run"', 'PreparationHooks'];
 /// ```
-const COMMIT_PATH_FILES_OUTSIDE_THE_FOLDERS: &[&str] = &[
-    "health/external_hooks.rs",
-    "invocation/hooks_off.rs",
-    "shadow/shadow_config.rs",
+const THE_COMMIT_PATH_WORDS: &[&str] = &[
+    "hooksPath",
+    "write_hook_dispatch",
+    "hook_entry_name",
+    "hook_dispatch::",
+    "format!(\"core.hooksPath={}\"",
+    "\"hook\", \"run\"",
+    "PreparationHooks",
 ];
+
+/// What:
+///  `THE_TREE_MODULES` is every module of that list the scope must still answer for by name.
+/// Why:
+///  A lane over the ban's own words selects the files that name them,
+///  so a file whose own words change would leave the scope unnoticed;
+///  these names are what fails instead of a scope that quietly shrank.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_TREE_MODULES = [...THE_COMMIT_PATH_MODULES];
+/// ```
+const THE_TREE_MODULES: &[&str] = THE_COMMIT_PATH_MODULES;
 
 /// What:
 ///  `SCOPE_ANCHORS` is the text that proves the scope still reaches the code this ban is about.
@@ -314,41 +354,66 @@ const MAY_HOLD: &[MayHold] = &[
 /// What:
 ///  `commit_path_sources()` is every release source of the commit path,
 ///  each as its `/`-separated identity and its text,
-///  read through the one walk of the crate's sources.
+///  read through the one walk of the crate's sources:
+///  the files that name one of `THE_COMMIT_PATH_WORDS`,
+///  and the modules `THE_COMMIT_PATH_MODULES` names.
 /// Why:
-///  A ban over a folder reads the folder,
+///  A ban over a place reads the place,
 ///  never a list of the files somebody remembered,
-///  so a split's receivers are covered the day the split lands.
+///  so a split's receivers are covered the day the split lands;
+///  the folders the commit path was made of scatter into the target folders of the split's move,
+///  and a module name and the words a violation must write are what a move leaves alone.
+///  A file of the commit path that writes its hook entry through a name another file hands it writes none of these
+///  words and is not read,
+///  and neither is a call a macro of another file expands to;
+///  that is what this scope does not cover.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const commitPathSources = () => releaseSourcesUnder(COMMIT_PATH_SCOPE);
+/// const commitPathSources = () => sourcesWithText(sourceRoot()).filter(([file, text]) => THE_COMMIT_PATH_MODULES.some((name) => moduleNameOf(file) === name) || THE_COMMIT_PATH_WORDS.some((word) => text.includes(word)));
 /// ```
 fn commit_path_sources() -> Vec<(String, String)> {
-    return release_sources_under(COMMIT_PATH_SCOPE).expect("the crate's release sources");
-}
-
-/// What:
-///  `files_the_scope_no_longer_reads(sources)` is every one of the three named files the walk did not answer
-///  with.
-/// Why:
-///  Those three are the whole of the scope a folder does not cover,
-///  so a run that stopped reading one of them has a scope which quietly shrank.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const filesTheScopeNoLongerReads = (sources) => COMMIT_PATH_FILES_OUTSIDE_THE_FOLDERS.filter((name) => !sources.some(([file]) => file === name));
-/// ```
-fn files_the_scope_no_longer_reads(sources: &[(String, String)]) -> Vec<String> {
-    return COMMIT_PATH_FILES_OUTSIDE_THE_FOLDERS
+    let root: std::path::PathBuf = super::source_scan_tests::source_root();
+    // What: every release source of the crate with its text, read one file at a time through the one walk.
+    // Why:  the lane and the named modules are two readings of the same list, so the tree is read once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sources = sourcesWithText(sourceRoot());
+    // ```
+    let sources: Vec<(String, String)> =
+        sources_with_text(root.as_path()).expect("this crate's release sources");
+    // What: the pairs the ban reads: a module the ban names, or a file that says one of the ban's words.
+    // Why:  a violation writes one of the words, and a file the ban is about is found by its module name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const chosen = sources.filter(([file, text]) => named(file) || saysAWord(text));
+    // ```
+    let chosen: Vec<(String, String)> = sources
         .iter()
-        .filter(|name| {
-            return !sources.iter().any(|(file, _)| {
-                return file == *name;
-            });
+        .filter(|(relative, text)| {
+            let named: bool = THE_COMMIT_PATH_MODULES
+                .iter()
+                .any(|name| return module_name_of(relative.as_str()) == *name);
+            let says_a_word: bool = THE_COMMIT_PATH_WORDS
+                .iter()
+                .any(|word| return text.contains(*word));
+            return named || says_a_word;
         })
-        .map(|name| return String::from(*name))
+        .map(|(relative, text)| return (relative.clone(), text.clone()))
         .collect();
+    let unread: Vec<String> = modules_the_scope_no_longer_reads(chosen.as_slice(), THE_TREE_MODULES);
+    assert!(
+        unread.is_empty(),
+        "these modules of the commit path answer to no release file, so the ban reaches less than it says:\n{}",
+        unread.join("\n")
+    );
+    assert!(
+        !chosen.is_empty(),
+        "no release file of this crate names the commit path's words, so this ban reads nothing"
+    );
+    return chosen;
 }
 
 /// What:
@@ -442,16 +507,15 @@ fn every_entry_of_the_list_still_excuses_a_line() {
     );
 }
 
-/// The scope still reads the three files a folder does not cover,
+/// The scope still reads the modules the commit path's ban was written about,
 /// and still reaches the hook paths the commit path decides.
 #[test]
 fn the_scope_still_reads_the_commit_path_it_is_about() {
     let sources: Vec<(String, String)> = commit_path_sources();
-    let unread: Vec<String> = files_the_scope_no_longer_reads(sources.as_slice());
+    let unread: Vec<String> = modules_the_scope_no_longer_reads(sources.as_slice(), THE_TREE_MODULES);
     assert!(
         unread.is_empty(),
-        "these files are outside the two folders and are no longer release sources, so the ban reaches less \
-         than it says:\n{}",
+        "these modules of the commit path answer to no release file, so the ban reaches less than it says:\n{}",
         unread.join("\n")
     );
     let unanchored: Vec<String> =
@@ -473,7 +537,7 @@ fn the_scan_flags_every_forbidden_token_in_code_and_none_in_comments() {
     for token in FORBIDDEN_IN_COMMIT_PATH {
         let planted_code: String = format!("fn planted() {{\n    let _ = {token};\n}}\n");
         let sources: Vec<(String, String)> =
-            vec![(String::from("commit/planted.rs"), planted_code)];
+            vec![(String::from("planted.rs"), planted_code)];
         let holding = lines_holding_one_of(sources.as_slice(), FORBIDDEN_IN_COMMIT_PATH);
         assert!(
             lines_no_entry_excuses(holding.as_slice(), MAY_HOLD)
@@ -483,7 +547,7 @@ fn the_scan_flags_every_forbidden_token_in_code_and_none_in_comments() {
         );
         let planted_comment: String = format!("// {token} is explained here\nfn fine() {{}}\n");
         let commented: Vec<(String, String)> =
-            vec![(String::from("commit/planted.rs"), planted_comment)];
+            vec![(String::from("planted.rs"), planted_comment)];
         assert!(
             lines_holding_one_of(commented.as_slice(), FORBIDDEN_IN_COMMIT_PATH).is_empty(),
             "{token} in a comment"
@@ -547,7 +611,7 @@ fn the_ban_fails_on_every_spelling_of_a_link_and_on_no_reading_of_one() {
     let mut caught: Vec<&str> = Vec::new();
     for spelling in SPELLINGS_OF_A_LINK {
         let planted: Vec<(String, String)> = vec![(
-            String::from("commit/planted.rs"),
+            String::from("planted.rs"),
             format!("fn planted() {{\n    {spelling}\n}}\n"),
         )];
         let holding = lines_calling_one_of(planted.as_slice(), LINKS_A_FILE_MAY_NOT_MAKE);
@@ -573,7 +637,7 @@ fn the_ban_fails_on_every_spelling_of_a_link_and_on_no_reading_of_one() {
     }
     for reading in READINGS_OF_A_NAME {
         let planted: Vec<(String, String)> = vec![(
-            String::from("commit/planted.rs"),
+            String::from("planted.rs"),
             format!("fn planted() {{\n    {reading}\n}}\n"),
         )];
         assert!(
@@ -583,7 +647,7 @@ fn the_ban_fails_on_every_spelling_of_a_link_and_on_no_reading_of_one() {
     }
     for call in LINKS_A_FILE_MAY_NOT_MAKE {
         let commented: Vec<(String, String)> = vec![(
-            String::from("commit/planted.rs"),
+            String::from("planted.rs"),
             format!("// a {call} here is explained and makes nothing\nfn fine() {{}}\n"),
         )];
         assert!(
@@ -599,7 +663,7 @@ fn the_ban_fails_on_every_spelling_of_a_link_and_on_no_reading_of_one() {
 #[test]
 fn the_ban_reads_a_receiver_of_the_split_and_the_entry_names_the_line_it_excuses() {
     let split: Vec<(String, String)> = vec![(
-        String::from("landing/a_receiver_the_split_made.rs"),
+        String::from("a_receiver_the_split_made.rs"),
         String::from(
             "fn planted(a: &std::path::Path, b: &std::path::Path) {\n    let _ = std::fs::hard_link(a, b);\n}\n",
         ),
@@ -682,7 +746,7 @@ const STARTS_THE_PATH_MAY_MAKE: &[&str] =
 fn the_ban_reads_a_start_however_the_type_is_written() {
     for spelling in SPELLINGS_OF_A_START {
         let planted: Vec<(String, String)> = vec![(
-            String::from("commit/planted.rs"),
+            String::from("planted.rs"),
             format!("fn planted() {{\n    {spelling}\n}}\n"),
         )];
         let holding = lines_holding_one_of(planted.as_slice(), FORBIDDEN_IN_COMMIT_PATH);
@@ -693,7 +757,7 @@ fn the_ban_reads_a_start_however_the_type_is_written() {
     }
     for fine in STARTS_THE_PATH_MAY_MAKE {
         let planted: Vec<(String, String)> = vec![(
-            String::from("invocation/hooks_off.rs"),
+            String::from("hooks_off.rs"),
             format!("fn planted() {{\n    {fine}\n}}\n"),
         )];
         assert!(
