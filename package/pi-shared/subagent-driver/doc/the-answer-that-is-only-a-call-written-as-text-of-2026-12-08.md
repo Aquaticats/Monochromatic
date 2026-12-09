@@ -3,7 +3,10 @@
 Recorded 2026-12-08T12:03:22-05:00,
 and extended 2026-12-08T12:09:12-05:00 with the second run that met the same state.
 This record holds two runs' last assistant messages whole,
-so a fixture can copy the shapes after the run folders expire.
+so a fixture can copy the shapes after the run folders expire:
+`src/a-call-written-as-text-fixture.ts` is that copy,
+and a script compared each of its two texts with the run's own `summary.json` and with the text this page keeps,
+and found each equal.
 
 ## What the state is
 
@@ -99,8 +102,9 @@ both parameters are closed,
 and the call is an `edit` of two parameters rather than a `bash` of one.
 The value of the first parameter is a JSON payload,
 and the placeholders it holds are that round's own work in progress,
-copied here with the message because this record keeps the text whole.
-which shows that a parameter's value may hold anything at all.
+copied here with the message because this record keeps the text whole,
+which shows that a parameter's value may hold anything at all,
+call markup of its own included.
 
 ## What the runs' feeds record of them
 
@@ -115,6 +119,23 @@ answered no while the message said nothing writable:
 `lastAnswerWasEmpty` is `(message.text === '')`,
 and both texts are longer than a thousand characters
 (`src/observe-pi-events.ts`).
+
+## What the driver does with it
+
+The driver reads each assistant message for this shape,
+and a run whose last message is only a call written as text is sent one line that says no call was made and asks for it again as a call,
+instead of ending `idle`.
+The package's README says it in its section "How a run ends",
+and `src/an-answer-that-is-only-a-call-written-as-text.ts` holds the reading,
+which is true for both texts above and false for a report that quotes the same markup inside its own words.
+This record is what that reading's definition was taken from:
+it covers the marker `｜DSML｜`,
+the element names `invoke`,
+`parameter` and `calls`,
+and a message that holds nothing else.
+It does not cover a message of one sentence and then a call written as text,
+and it does not cover another model's way of writing a call as text,
+because no run has shown either.
 
 ## The searches that found no issue
 
