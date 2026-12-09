@@ -2737,6 +2737,84 @@ await describe({
     },),
 
     it({
+      name: 'writes no fanned-out line whose use stands only in a test-only item, so the folder still moves',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A use of the group folder that stands in production code, in the first target folder's file.
+         */
+        await addUseTo({
+          fixture,
+          file: 'split_folder/alpha.rs',
+          use: 'crate::the_group::a_module::Named',
+        });
+        /**
+         A use of the same folder that stands under `#[cfg(test)]`, in the second target folder's file, which the layout
+         rules read as no use at all.
+         */
+        const beta: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'split_folder',
+          'beta.rs',
+        );
+        await writeFile(
+          beta,
+          `${await readFile(
+            beta,
+            'utf8',
+          )}#[cfg(test)]
+mod tests {
+    use crate::the_group::a_module::Named;
+
+    #[test]
+    fn a_control() {
+        let _ = Named;
+    }
+}
+`,
+        );
+        /**
+         The ledger line the moved folder's use of the group folder owes, which fans out into one line per target folder
+         whose files name it.
+         */
+        await appendAllowLines({
+          fixture,
+          lines: ['missing-link src/native/split_folder -> src/native/the_group',],
+        },);
+        /**
+         The refusal the move gave, which is the empty text when it moved.
+         */
+        let refusal = '';
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/split_folder',
+            message: 'refactor(cli): the fixture split folder fans a line out over a test-only use',
+          },),);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        /**
+         The ledger after the move, whose one line names the target folder whose production code makes the use.
+         */
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        expect(refusal,).toBe('',);
+        expect(allowList,).toContain('missing-link src/native/target_one -> src/native/the_group',);
+        expect(allowList,).not.toContain('missing-link src/native/target_two -> src/native/the_group',);
+      },
+    },),
+
+    it({
       name: 'records the file pair of every `missing-link` line beyond the first and of every `link` line beyond the first',
       fn: async () => {
         const fixture = await makeFixture();
@@ -4664,11 +4742,12 @@ await describe({
         /**
          The group file, whose group gains the target folder this move writes and whose shelf lists it.
          */
-        const group: typeof FIXTURE_GROUP = structuredClone(FIXTURE_GROUP,);
-        group.shelves.a_group_of_two_folders.children = [
-          ...group.shelves.a_group_of_two_folders.children,
-          'same_name_folder',
-        ];
+        const group: {
+          shelves: Record<string, { kind: string; purpose: string; children: string[]; }>;
+          target_folders: Record<string, { crate: string; folder: string; stands_under: string; why: string; what_it_holds?: string; }>;
+          libraries: typeof FIXTURE_GROUP.libraries;
+        } = structuredClone(FIXTURE_GROUP,);
+        group.shelves.a_group_of_two_folders?.children.push('same_name_folder',);
         group.target_folders['cli/same_name_folder'] = {
           crate: 'cli',
           folder: 'same_name_folder',
