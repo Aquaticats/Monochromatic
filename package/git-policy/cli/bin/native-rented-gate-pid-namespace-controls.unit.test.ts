@@ -49,13 +49,15 @@ const packageDirectory = join(
 );
 
 /**
- The Rust file that holds the four names the suite's statement covers.
+ The Rust file that holds the four names the suite's statement covers,
+ which is this package's own test support: the library names no part of a program, so the four names stand
+ where the program reads them.
  */
 const RUST_STATEMENT_FILE = join(
   packageDirectory,
   'src',
   'testing',
-  'pid_namespace_controls_that_ran_elsewhere.rs',
+  'the_statements_of_the_run.rs',
 );
 
 /**

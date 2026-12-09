@@ -6,8 +6,8 @@
 use super::*;
 use crate::invocation::action::PushForward;
 use crate::push::auto_push_single_flight::PushGit;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
@@ -371,7 +371,7 @@ fn an_integration_that_stops_on_a_failed_command_names_it_for_the_person() {
     commit_file(&race.local, "local.txt", "local\n");
     let before = oid(&race.remote, &race.default);
     let signer: PathBuf = race.root.join("failing-signer");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         signer.as_path(),
         format!("#!/bin/sh\necho '{SIGNER_WORDS}' >&2\nexit 1\n").as_bytes(),
     );
@@ -568,7 +568,7 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
     if std::env::var_os(PUSH_SIGNAL_CHILD_VARIABLE).is_some() {
         let root: PathBuf = fixture("push-signal");
         let stand_in: PathBuf = root.join("git");
-        crate::testing::test_support::fixture_executable::executable(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
             stand_in.as_path(),
             b"#!/bin/sh\nkill -TERM $$\n",
         );
@@ -614,10 +614,10 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
     // The child ends by the signal on purpose, so this asks for its ending rather than for a passing test.
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(PUSH_SIGNAL_CHILD_VARIABLE, std::ffi::OsStr::new("1"))];
-    let output: std::process::Output = crate::testing::child_test_process::finished(crate::testing::child_test_process::ChildTest {
+    let output: std::process::Output = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "push::the_stacking_of_a_failed_push::tests::a_push_whose_git_a_signal_ended_keeps_the_signal",
         environment: environment.as_slice(),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     })
     .expect("the child push ends within the deadline");
     assert_eq!(

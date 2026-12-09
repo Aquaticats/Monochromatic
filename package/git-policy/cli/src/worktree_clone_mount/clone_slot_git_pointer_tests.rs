@@ -34,7 +34,7 @@ struct Fixture {
 impl Fixture {
     /// The fixture's own folders under this process's temporary root.
     fn new(name: &str) -> Self {
-        let checkout: PathBuf = crate::testing::disposable_test_folders::fixture(
+        let checkout: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
             format!("git-pointer-{name}").as_str(),
         )
         .join("checkout");

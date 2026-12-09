@@ -67,7 +67,7 @@ use crate::conflict::discarded_report::doctor_section;
 use crate::conflict::discarded_store::Store;
 use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
 use crate::foundation::iso_time::format_iso_milliseconds;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// What:
 ///  `wait_until` waits for a condition a control states,
 ///  for as long as the run keeps working,
@@ -83,7 +83,7 @@ use crate::testing::disposable_test_folders::remove;
 /// ```ts
 /// const held = waitUntil(() => arrived.load(SeqCst) >= SHARED_PASSES);
 /// ```
-use crate::testing::test_support::test_support_wait_bounds::wait_until;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
 /// `MetadataExt` reads an entry's device,
 /// inode and change time as the system reports them.
 use std::os::unix::fs::MetadataExt;

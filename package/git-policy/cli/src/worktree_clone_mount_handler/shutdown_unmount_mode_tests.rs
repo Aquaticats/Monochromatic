@@ -97,7 +97,7 @@ fn this_uid() -> u32 {
 ///  writes no readiness record of this machine
 ///  and opens no store or device of it.
 fn fixture_places(name: &str) -> ShutdownUnmountPlaces {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture(
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
         format!("shutdown-unmount-mode-{name}").as_str(),
     );
     let checkout: PathBuf = root.join("checkout");
@@ -319,7 +319,7 @@ fn a_configuration_that_cannot_be_used_is_the_modes_refusal() {
 ///  and it is the mask every other control of this file has run under.
 #[test]
 fn a_fixture_configuration_under_the_usual_mask_is_read_by_the_pass() {
-    crate::testing::umask_child_test_support::run_the_body_under_umask(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "a_fixture_configuration_under_the_usual_mask_is_read_by_the_pass",
         0o022,
@@ -339,7 +339,7 @@ fn a_fixture_configuration_under_the_usual_mask_is_read_by_the_pass() {
 ///  (`package/git-policy/cli/doc/the-zfs-routes-fourteen-controls-each-shown-red-once-and-doctors-two-arms-pinned.md`).
 #[test]
 fn a_fixture_configuration_under_a_group_write_mask_is_read_by_the_pass() {
-    crate::testing::umask_child_test_support::run_the_body_under_umask(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "a_fixture_configuration_under_a_group_write_mask_is_read_by_the_pass",
         0o002,

@@ -4,8 +4,8 @@
 //! and the records it refuses for good.
 
 use super::*;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
@@ -370,7 +370,7 @@ fn a_worktree_whose_git_is_a_named_pipe_is_refused_at_once() {
     };
     let requested: WorkItem = item.clone();
     let answered =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return snapshot_ahead(&requested);
         });
     let Some(verdict) = answered else {

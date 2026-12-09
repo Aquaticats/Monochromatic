@@ -54,7 +54,7 @@ fn fingerprint() -> ProbeFingerprint {
 /// One fixture directory of this control's own.
 fn place(name: &str) -> FirstAttachPlace {
     let directory: PathBuf =
-        crate::testing::disposable_test_folders::fixture(format!("first-attach-{name}").as_str());
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(format!("first-attach-{name}").as_str());
     return FirstAttachPlace::at(directory);
 }
 

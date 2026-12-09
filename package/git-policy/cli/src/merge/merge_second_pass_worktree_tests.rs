@@ -42,7 +42,7 @@ use crate::repo_read::repo_read_index::{
     IndexEntry,
     parse_index,
 };
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
@@ -220,7 +220,7 @@ fn the_closing_words_say_whether_a_conflict_remains() {
 #[test]
 fn the_ending_command_is_the_one_the_state_files_name() {
     let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture("second-pass-ending-command");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("second-pass-ending-command");
     let git_dir: PathBuf = root.join("git");
     std::fs::create_dir_all(git_dir.join("rebase-merge")).expect("the rebase state");
     assert_eq!(

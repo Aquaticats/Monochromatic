@@ -42,7 +42,7 @@ use crate::index::index_stat::{
     StatData,
 };
 use crate::landing::service_land_follow::index_reset::IndexPaths;
-use crate::testing::disposable_test_folders::age;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
@@ -576,12 +576,12 @@ fn a_change_list_short_of_the_figure_proves_and_one_at_it_carries() {
     let borrowed: Vec<&str> = changed.iter().map(String::as_str).collect();
     let proved: PathBuf = built.root.join("proved");
     let carried: PathBuf = built.root.join("carried");
-    crate::testing::fixture_repository_copy::copy_a_fixture_repository(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_repository_copy::copy_a_fixture_repository(
         built.repo.as_path(),
         proved.as_path(),
         None,
     );
-    crate::testing::fixture_repository_copy::copy_a_fixture_repository(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_repository_copy::copy_a_fixture_repository(
         built.repo.as_path(),
         carried.as_path(),
         None,
@@ -1049,7 +1049,7 @@ fn a_carried_landing_is_the_proof_landing_in_every_field_but_the_stat_data() {
     }
     let carrying: PathBuf = copy_of(&built);
     let proving: PathBuf = built.root.join("proving");
-    crate::testing::fixture_repository_copy::copy_a_fixture_repository(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_repository_copy::copy_a_fixture_repository(
         built.repo.as_path(),
         proving.as_path(),
         None,

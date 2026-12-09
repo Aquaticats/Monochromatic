@@ -29,7 +29,7 @@ use super::support::{
     wrapper_first_path,
 };
 use super::worktree_copy::repository_with_rules;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,
     remove,
@@ -41,7 +41,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 /// The crate's command wait that keeps a ceiling.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 /// The crate's one way to wait for a child within a ceiling of its own.
@@ -295,8 +295,8 @@ impl Held {
             .expect("the held add finishes within the bound its own command line carries");
         let output: Output = Output {
             status,
-            stdout: super::child_test_process::what_the_pipe_holds(stdout_pipe),
-            stderr: super::child_test_process::what_the_pipe_holds(stderr_pipe),
+            stdout: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(stdout_pipe),
+            stderr: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(stderr_pipe),
         };
         return Observed {
             code: output.status.code(),

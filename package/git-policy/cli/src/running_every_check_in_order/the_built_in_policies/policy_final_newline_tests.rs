@@ -40,7 +40,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     scripted_facts,
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
@@ -258,7 +258,7 @@ fn the_check_reports_each_noncanonical_text_file() {
     std::fs::create_dir_all(repo.join("pkg/dist/final/node")).expect("bundle directory");
     std::fs::write(repo.join("pkg/dist/final/node/index.mjs"), b"bundle").expect("bundle");
     let script: PathBuf = repo.join("script.sh");
-    crate::testing::test_support::fixture_executable::executable(script.as_path(), b"#!/bin/sh");
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(script.as_path(), b"#!/bin/sh");
     let mut facts: ScriptedFacts = scripted_facts();
     facts.candidates_repository = Some(repo.clone());
     let lifecycle: LifecycleContent =

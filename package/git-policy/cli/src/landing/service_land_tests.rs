@@ -31,8 +31,8 @@ use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
 };
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
@@ -1068,7 +1068,7 @@ fn an_absent_pid_number_is_waited_for_and_changes_nothing() {
     let lock: PathBuf = world.repo.join(".git/index.lock");
     std::fs::write(&lock, "foreign").expect("foreign lock");
     let gone =
-        crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
             .expect("a short process");
     let gone_pid: u32 = gone.id();
     // What: the child is this control's own and is waited for by `wait_within` under a ceiling, while `git_with_index`
@@ -3068,7 +3068,7 @@ fn a_landing_keeps_an_earlier_stage_of_another_path() {
     let mut world: World = world("service-land-keeps-stage");
     std::fs::write(world.repo.join("elsewhere.txt"), "staged earlier\n").expect("write");
     // An entry recorded in the second of the lock's copy is racily clean and sends the update to Git; this one is older.
-    crate::testing::disposable_test_folders::age(world.repo.join("elsewhere.txt").as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(world.repo.join("elsewhere.txt").as_path());
     git(world.repo.as_path(), &["add", "elsewhere.txt"]);
     let (mut recording, log) = recording_context(world.root.as_path());
     recording.overlay.retain(|(name, _)| {
@@ -3349,7 +3349,7 @@ fn a_branch_switched_while_the_lock_is_awaited_stops_the_landing() {
 /// The bound only ends a run that is already broken:
 /// a landing that never says the word stopped before its wait,
 /// and a control that waited without one would be held until the test watchdog ends the process
-/// (`testing/disposable_test_folders.rs`,
+/// (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/disposable_test_folders.rs`,
 /// `QUIET_WINDOW`,
 /// two minutes with no sign of work).
 /// It is the ceiling the shipped landing gives a foreign holder

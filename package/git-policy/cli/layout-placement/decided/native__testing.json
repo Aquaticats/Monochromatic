@@ -288,20 +288,20 @@
     "why": "Holds the totals one look gathers over the tasks it found: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
   "native/testing/run_progress_one_look.rs": {
-    "crate": "starting-and-watching-programs",
-    "folder": "watching_a_started_program_until_it_stops_making_progress",
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "run_progress_one_look",
     "why": "It is test-only support that reads this library's progress of a push, and the test-folders library stands below every library and may use none of them."
   },
   "native/testing/run_progress_readers.rs": {
-    "crate": "starting-and-watching-programs",
-    "folder": "watching_a_started_program_until_it_stops_making_progress",
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "run_progress_readers",
     "why": "It is test-only support that reads this library's quiet thread, and the test-folders library stands below every library and may use none of them."
   },
   "native/testing/run_progress_watchdog.rs": {
-    "crate": "starting-and-watching-programs",
-    "folder": "watching_a_started_program_until_it_stops_making_progress",
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "run_progress_watchdog",
     "why": "It is test-only support that reads this library's progress of a push and its quiet thread, and the test-folders library stands below every library and may use none of them."
   },
@@ -412,5 +412,35 @@
     "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "umask_child_test_support",
     "why": "Runs a control's body in a child started under a chosen umask: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/copying_a_fixture_repository_tests.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "copying_a_fixture_repository_tests",
+    "why": "The controls of the one way a control copies a fixture's Git repository, which stayed with this program because they build their repository through this program's own Git fixture."
+  },
+  "native/testing/fixture_root_taking_any_name_of_unit_tests.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "fixture_root_taking_any_name_of_unit_tests",
+    "why": "The unit-test half of the fixture root that takes any name, which this program's own targets mount and the library's root reader serves."
+  },
+  "native/testing/the_copies_the_test_folders_library_keeps_tests.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "the_copies_the_test_folders_library_keeps_tests",
+    "why": "The control that holds the three facts the test-folders library keeps as copies of this program's own to the values they copy."
+  },
+  "native/testing/the_statements_of_the_run.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "the_statements_of_the_run",
+    "why": "The statements this program's test runs make about themselves, read here and handed to the test-folders library."
+  },
+  "native/testing/the_words_a_printed_command_holds_tests.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "the_words_a_printed_command_holds_tests",
+    "why": "The controls of the parser a printed command is read with, whose subject left for the library and whose quoting this program's repair folder holds."
   }
 }
