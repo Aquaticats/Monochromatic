@@ -29,6 +29,7 @@ use crate::foundation::diagnostic_log::debug;
 use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::repair::package_repair_pnpm::repair_pnpm_awaiting;
+use crate::repair::package_repair_relink_here::RelinkTool;
 use crate::repair::package_repair_relink_job_worktree_proof::{
     HeldWorktree,
     refusal_of_a_replaced_or_unregistered_worktree,
@@ -36,7 +37,6 @@ use crate::repair::package_repair_relink_job_worktree_proof::{
 };
 use crate::repair::package_repair_relink_record::{
     RelinkEntry,
-    RelinkTool,
     SearchPathOfTheAdd,
     decode,
 };
@@ -45,6 +45,7 @@ use crate::repair::package_repair_report::{
     Outcome,
 };
 use crate::repair::package_repair_request::RepairEnvironment;
+use crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 use crate::repair::package_repair_toolchain::install::repair_toolchain_awaiting;
 
 /// Tag used for diagnostics from this module.
@@ -66,10 +67,11 @@ async fn relink_one(
     tool: RelinkTool,
     root: &std::path::Path,
     environment: &RepairEnvironment,
+    the_program: &std::sync::Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> Option<Finding> {
     return match tool {
         RelinkTool::Pnpm => repair_pnpm_awaiting(root, environment).await,
-        RelinkTool::Toolchain => repair_toolchain_awaiting(root, environment).await,
+        RelinkTool::Toolchain => repair_toolchain_awaiting(root, environment, the_program).await,
     };
 }
 
@@ -116,6 +118,11 @@ pub(crate) async fn relink_with(
         Err(refusal) => return verdict_for_a_refusal(refusal),
     };
     let as_the_add_left_it: RepairEnvironment = environment_as_the_add_left_it(&entry, environment);
+    // What: the program's own part of the repair, which the toolchain lane asks for a notice a killed pass left.
+    // Why:  this service process is a program of its own, so it builds the one value the lane takes rather than reading
+    //       it from anywhere else.
+    let the_program: std::sync::Arc<dyn TheProgramsOwnPartOfARepair> =
+        crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
     let mut failures: Vec<String> = Vec::new();
     let mut repaired: usize = 0;
     for tool in &entry.tools {
@@ -124,7 +131,7 @@ pub(crate) async fn relink_with(
         if let Some(verdict) = refusal_of_a_replaced_or_unregistered_worktree(item, &entry, &held) {
             return verdict;
         }
-        match relink_one(*tool, held.path(), &as_the_add_left_it).await {
+        match relink_one(*tool, held.path(), &as_the_add_left_it, &the_program).await {
             // The worktree no longer needs this tool, which a person's own command may have seen to.
             None => debug(
                 TAG,
