@@ -2859,7 +2859,7 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
       );
     }
   }
-  for (const path of [...pathAttributes, ...superRewrites, ...reexports, ...paths,]) {
+  for (const path of [...pathAttributes, ...superRewrites, ...paths,]) {
     next = replaceWholePath({
       text: next,
       from: path.from,
@@ -2886,6 +2886,18 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
       ),
       modulePathOf({ placement, },),
     );
+  }
+  /**
+   The re-exported names and the moved indexes' own paths are rewritten after the module paths above: a folder's own path
+   stands at the beginning of every `folder::module` pair, and a rewrite of it that ran first would leave the module's name
+   where the pair's module was meant, so the module rewrite would meet no pair at all.
+   */
+  for (const path of reexports) {
+    next = replaceWholePath({
+      text: next,
+      from: path.from,
+      to: path.to,
+    },);
   }
   const first: FilePlacement | undefined = placements[0];
   if (first !== undefined && placements.every(function oneFolder(placement): boolean {
@@ -3493,14 +3505,14 @@ function replaceWholePath({ text, from, to }: {
    */
   const endsAtASeparator: boolean = /[:/."']$/u.test(from,);
   /**
-   The old path, as a search that only meets it where it stands whole.
+   The old path, as a search that only meets it where it stands whole. No path is met where a name character stands before
+   it: a folder named `markdown` stands at the end of a module named `policy_markdown`, and a rewrite of the folder that
+   met it there would rename the module's own name.
    */
-  const pattern: RegExp = endsAtASeparator
-    ? new RegExp(escapeForRegExp({ text: from, },), 'gu',)
-    : new RegExp(
-      `(?<![A-Za-z0-9_])${escapeForRegExp({ text: from, },)}(?![A-Za-z0-9_])`,
-      'gu',
-    );
+  const pattern: RegExp = new RegExp(
+    `(?<![A-Za-z0-9_])${escapeForRegExp({ text: from, },)}${endsAtASeparator ? '' : '(?![A-Za-z0-9_])'}`,
+    'gu',
+  );
   return text.replace(pattern, function stand(): string {
     return to;
   },);
