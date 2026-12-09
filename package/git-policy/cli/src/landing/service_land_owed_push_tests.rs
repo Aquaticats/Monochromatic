@@ -78,10 +78,7 @@ fn a_landed_commit_holds_its_push_where_no_round_runs_it() {
     };
     assert!(!already);
     let git_dir: PathBuf = world.repo.join(".git");
-    let work_dir: PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(
-            git_dir.as_path(),
-        );
+    let work_dir: PathBuf = crate::landing::work_item_record::work_directory(git_dir.as_path());
     let id: String = crate::landing::work_item_record::WorkItem {
         kind: WorkKind::Push,
         repository: world.repo.clone(),
@@ -158,9 +155,7 @@ fn a_held_push_stays_held_when_the_service_restarts() {
     land_with_failed_index(&world, 1, &[landed]);
     let commit: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let work_dir: PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(
-            world.repo.join(".git").as_path(),
-        );
+        crate::landing::work_item_record::work_directory(world.repo.join(".git").as_path());
     let held_name: String = crate::landing::work_item_record::WorkItem {
         kind: WorkKind::Push,
         repository: world.repo.clone(),
@@ -248,9 +243,7 @@ fn every_command_says_which_commit_is_held() {
     );
     // The record itself is still held: a notice is not a release.
     let work_dir: PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(
-            world.repo.join(".git").as_path(),
-        );
+        crate::landing::work_item_record::work_directory(world.repo.join(".git").as_path());
     let held_name: String = crate::landing::work_item_record::WorkItem {
         kind: WorkKind::Push,
         repository: world.repo.clone(),
@@ -360,10 +353,7 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
     let repo: PathBuf =
         crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
-    let work_dir: PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(
-            git_dir.as_path(),
-        );
+    let work_dir: PathBuf = crate::landing::work_item_record::work_directory(git_dir.as_path());
     let holder: String = String::from("11520000/4242/linux:1700000000");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));
