@@ -4,7 +4,17 @@
 //! keeps the reading the first one wrote instead of failing on a file that is already there.
 
 use super::*;
-use crate::testing::disposable_test_folders::fixture;
+// What:     `use crate::testing::test_support::fixture;` imports the program's own way of making a
+//           fixture directory for one control.
+// Why:      The test folders library is a package of its own since the lift of 6c3bcdfad4, and the
+//           program's wrapper is the one way a control here makes a fixture, so that the run's
+//           statements reach the library before the directory is made.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { fixture } from '../testing/test_support';
+// ```
+use crate::testing::test_support::fixture;
 
 /// What:
 ///  One registration and the worktree two commands of one repository prove.
@@ -29,7 +39,8 @@ struct Handed {
 }
 
 /// What:
-///  A registration, a worktree and the two checkouts two commands run in,
+///  A registration,
+///  a worktree and the two checkouts two commands run in,
 ///  all of them real directories under one fixture.
 /// Why:
 ///  A comparison is a path a later command reads back,
@@ -67,7 +78,8 @@ fn one_registration_and_two_checkouts(name: &str) -> Handed {
 /// Why:
 ///  This is the state round
 ///  `git-policy-cli-four-items-leave-the-merge-and-lock-files-that-the-other-folder-reads-and-two-pairs-end`
-///  met on 2026-12-08, where the wrapper refused a hand-over of another round's landed
+///  met on 2026-12-08,
+///  where the wrapper refused a hand-over of another round's landed
 ///  worktree with a sentence about a file it could not write.
 ///
 /// In TS you'd write (pseudocode):
@@ -136,8 +148,8 @@ fn the_same_comparison_twice_is_one_record() {
 /// What:
 ///  The identity record still names the two directories the record was written for.
 /// Why:
-///  The identity is what tells the worktree the proof was made for from one a person added at the
-///  same path, and a change to the two records' writes may not leave it out.
+///  The identity tells the worktree the proof was made for from one a person added at the same path,
+///  and a change to the two records' writes may not leave it out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

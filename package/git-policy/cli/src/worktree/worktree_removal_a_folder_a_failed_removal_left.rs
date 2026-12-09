@@ -40,6 +40,17 @@
 //! const said: string[] = theFoldersAFailedRemovalLeft(commonDir); // one line per record this command took
 //! ```
 
+// What:     `use crate::foundation::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;`
+//           imports the one call that writes a line a command printed once into the journal.
+// Why:      The record is taken once the sentence is out, and a person whose command's standard error
+//           was a program's capture has no other place to read it: the journal keeps the line itself,
+//           as the forced removal of a clone already does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { keepTheLineInTheJournal } from '../foundation/a_line_a_command_printed_once_kept_in_the_journal';
+// ```
+use crate::foundation::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;
 use crate::foundation::plain_file::read_plain_text;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::{
@@ -48,7 +59,6 @@ use crate::landing::work_item_record::{
 };
 use crate::landing::work_item_state_directories_and_claim_names::{
     FAILED,
-    entries_oldest_first,
     state_directory,
 };
 // What:     `use crate::worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;`
@@ -231,35 +241,96 @@ pub(crate) fn a_folders_first_names(folder: &Path) -> (Vec<String>, bool) {
 }
 
 /// What:
-///  One sentence for every record of a handed-over removal whose folder still stands
-///  while no registration serves it,
-///  each record taken as its sentence is made.
+///  The prefix every record of a removal begins with,
+///  which is the name of the work it asks for.
 /// Why:
-///   The sentence is the person's only statement about that folder,
-///  so it is made while the record that decides it is still read,
-///  and the record is removed by the command that prints it:
-///  two commands that read the same record must not both print,
-///  and this command says it once.
-///  A folder that is not there is a removal that finished,
-///  and one a registration still serves belongs to the queue and the service,
-///  so both are left exactly as they are.
+///  A speaking command must not open every record of the queue to find the handful that are a removal's:
+///  `failed` held 1439 records on this machine on 2026-12-08 and 46 of them were a removal's.
+///  The work item's record is published at its own id,
+///  which begins with the kind's name:
+///  `work_item_kinds_and_their_names.rs` writes `WorkKind::SubvolumeDelete` as `subvolume-delete`,
+///  so the name alone tells this step's records from a relink's,
+///  a push's,
+///  a review's,
+///  a trash's,
+///  a prewarm's,
+///  and a maintenance item's.
+///  The name does not tell a whole-worktree removal from a renamed subvolume's leaving,
+///  because both are `subvolume-delete-`,
+///  and the reference the record holds is what separates them,
+///  which costs the one read of a record that the name already allowed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theFoldersAFailedRemovalLeft(commonDir: Path): string[]; // one line per record this command took
+/// const A_REMOVALS_NAME_BEGINS = 'subvolume-delete-';
 /// ```
-pub(crate) fn the_folders_a_failed_removal_left(common_dir: &Path) -> Vec<String> {
-    // What:     the lines this command prints, one per record it took.
-    // Why:      a command says every folder it met, in the order the records were written.
+const A_REMOVALS_NAME_BEGINS: &str = "subvolume-delete-";
+
+/// What:
+///  What one command's pass over `failed` came to:
+///  how many records it opened and decoded,
+///  and how many of them it took.
+/// Why:
+///  The two are the whole of what this step costs and does,
+///  and a control holds each of them:
+///  a folder of other kinds' records must leave `read` at the one removal's own,
+///  and a sentence that did not reach the stream must leave `taken` at nought.
+///  `read` is counted when a record's own bytes are read,
+///  before any field is decoded,
+///  because the cost the filter saves is the open and the read and not the decode alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheStepsAnswer = { read: number; taken: number };
+/// ```
+pub(crate) struct TheStepsAnswer {
+    /// The records this pass opened and decoded.
+    pub(crate) read: u32,
+    /// The records this command took with its sentence.
+    pub(crate) taken: u32,
+}
+
+/// What:
+///  One sentence for every record of a handed-over removal whose folder still stands
+///  while nothing the repository registers serves it,
+///  each record taken as its sentence is out.
+/// Why:
+///   The sentence is the person's only statement about that folder,
+///  so it is written before the record that decides it goes:
+///  a write that did not reach the stream keeps the record for the next command,
+///  and two commands that read the same record never both print it,
+///  because the command that takes the record is the one whose write came out.
+///  `write` answers whether the line reached the stream,
+///  which is what the command's own stderr writer answers.
+///  The line is also kept in the journal,
+///  so a person whose command's standard error was another program's still has one place to read it.
+///  A folder that is not there is a removal that finished,
+///  one a registration still serves belongs to the queue and the service,
+///  and one whose pointer stands is one the repository may still serve.
+///  That last one keeps its record,
+///  and nothing is said about it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theFoldersAFailedRemovalLeft(commonDir: Path, write: (line: string) => boolean): { read: number; taken: number };
+/// ```
+pub(crate) fn the_folders_a_failed_removal_left(
+    common_dir: &Path,
+    write: &mut dyn FnMut(&str) -> bool,
+) -> TheStepsAnswer {
+    // What:     what this pass came to, which the caller ignores and a control holds.
+    // Why:      the two counts are the whole of what the step read and took.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const said: string[] = [];
+    // const answer: TheStepsAnswer = { read: 0, taken: 0 };
     // ```
-    let mut said: Vec<String> = Vec::new();
+    let mut answer: TheStepsAnswer = TheStepsAnswer {
+        read: 0,
+        taken: 0,
+    };
     // What:     the folder the queue keeps its records in, and the one state of it this step reads.
-    // Why:      one listing of `failed` is the whole of what a command looks at when nothing was refused,
-    //           and a repository with no such folder pays one failed open.
+    // Why:      a repository with no such folder pays one failed open and nothing else.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -267,16 +338,33 @@ pub(crate) fn the_folders_a_failed_removal_left(common_dir: &Path) -> Vec<String
     // ```
     let work: PathBuf = work_directory(common_dir);
     let failed: PathBuf = state_directory(work.as_path(), FAILED);
-    // What:     every record of `failed`, oldest first, with the moment each was written,
-    //           which this step does not read and the record's name it does.
-    // Why:      `entries_oldest_first` is the one order every reader of the queue uses,
-    //           so two commands that meet two records say them in the same order.
+    // What:     the names of the records whose work is a removal's, gathered from one listing,
+    //           with no `stat` per entry and no read of any other record.
+    // Why:      the folder holds every kind of work this repository queues, and a speaking command
+    //           runs this step: opening 1439 records to find 46 is a cost every command pays.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const [id, writtenAt] of entriesOldestFirst(work, FAILED)) { ... }
+    // const names: string[] = []; for (const entry of readdirSync(failed)) if (entry.startsWith(A_REMOVALS_NAME_BEGINS)) names.push(entry); names.sort();
     // ```
-    for (id, _queued) in entries_oldest_first(work.as_path(), FAILED) {
+    let mut names: Vec<String> = Vec::new();
+    if let Ok(listing) = std::fs::read_dir(failed.as_path()) {
+        for entry in listing.flatten() {
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with(A_REMOVALS_NAME_BEGINS) {
+                names.push(name);
+            }
+        }
+    }
+    // What:     one order over the names, so two commands that meet two records say them alike.
+    // Why:      the listing's own order is the filesystem's, and a sorted list is the same on every run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // names.sort();
+    // ```
+    names.sort();
+    for id in names {
         // What:     the file one record is published at, named by the record's own id.
         // Why:      the id is the record's idempotency key, so the same work always reaches the same file.
         //
@@ -296,6 +384,15 @@ pub(crate) fn the_folders_a_failed_removal_left(common_dir: &Path) -> Vec<String
         let Ok(text) = read_plain_text(record.as_path()) else {
             continue;
         };
+        // What:     this record was opened and its bytes read, which is what the point of the name filter is:
+        //           only a record whose name says a removal reaches this line.
+        // Why:      a control counts the reads, so a folder of other kinds' records must not raise it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // answer.read += 1;
+        // ```
+        answer.read = answer.read.saturating_add(1);
         // What:     the record's own fields, decoded by the one reader every state of the queue shares,
         //           or the loop goes on when the file is not a record of this release's shape.
         // Why:      `continue` rather than a failure: a file another writer left is not this command's to read.
@@ -307,10 +404,10 @@ pub(crate) fn the_folders_a_failed_removal_left(common_dir: &Path) -> Vec<String
         let Ok(item) = WorkItem::decode(text.as_str()) else {
             continue;
         };
-        // What:     whether this record is a whole-worktree removal, told apart from the record of a
-        //           renamed subvolume the leaving step reads and from a push, a review or a relink.
-        // Why:      this step says one sentence about one folder, and every other kind of record
-        //           belongs to the step that owns it.
+        // What:     whether this record is a whole-worktree removal, told apart from a renamed
+        //           subvolume's leaving, which the leave step queues again.
+        // Why:      the name allowed this record's kind; the reference it holds decides which step's
+        //           work it is.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -351,14 +448,31 @@ pub(crate) fn the_folders_a_failed_removal_left(common_dir: &Path) -> Vec<String
             Ok(found) if found.is_dir() => {}
             _ => continue,
         }
-        // What:     why the repository does not serve this folder as a worktree, which is the
-        //           sentence's plain reason, or nothing when it still does.
-        // Why:      a worktree the repository still registers is one the queue and the
-        //           service still act on, and this step would only say what they say better.
+        // What:     whether the worktree's own pointer file stands at the path, which is the first
+        //           recording a registration is read through.
+        // Why:      a pointer that is not there is the reading this step acts on and a decided one:
+        //           no later reading of the registration can find anything but that it is missing.
+        //           A pointer that stands is a worktree the repository may still serve, or one whose
+        //           records this command cannot decide about, and then nothing is said and the
+        //           record stays for a command that can.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let reason: string;
+        // const pointer = path.join(target, '.git');
+        // const standing = lstatSync(pointer, { throwIfNoEntry: false });
+        // if (standing !== undefined) continue;
+        // ```
+        match std::fs::symlink_metadata(target.join(".git").as_path()) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            _ => continue,
+        }
+        // What:     why the repository does not serve this folder as a worktree, in its own words.
+        // Why:      the sentence's plain reason is the recording that is missing, named as the
+        //           proof names it, and a reply that serves the path would contradict the pointer
+        //           reading above.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
         // const served = registeredWorktree(commonDir, target);
         // if (served.ok) continue; else reason = served.reason;
         // ```
@@ -373,44 +487,70 @@ pub(crate) fn the_folders_a_failed_removal_left(common_dir: &Path) -> Vec<String
         // ```ts
         // const { names, more } = aFoldersFirstNames(target);
         // ```
-        let (names, more): (Vec<String>, bool) = a_folders_first_names(target.as_path());
-        // What:     the one sentence about the folder, made while the record that decides it has been read.
-        // Why:      the words of every report of this subject stand in one file, so two steps cannot
-        //           describe one state in two ways.
+        let (top, more): (Vec<String>, bool) = a_folders_first_names(target.as_path());
+        // What:     the one sentence about the folder.
+        // Why:      the words of every report of this subject stand in one function, so two steps
+        //           cannot describe one state in two ways.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const line = aRemovalThatDidNotFinishLeftAFolderReport(commonDir, target, reason, names, more);
+        // const line = aRemovalThatDidNotFinishLeftAFolderReport(commonDir, target, reason, top, more);
         // ```
         let line: String = a_removal_that_did_not_finish_left_a_folder_report(
             common_dir,
             target.as_path(),
             reason.as_str(),
-            names.as_slice(),
+            top.as_slice(),
             more,
         );
-        // What:     whether this command is the one that took the record, which is the one that prints.
-        // Why:      the sentence is said once: a record another command removed is a sentence that
-        //           command already printed, and a record that cannot be removed stays for the
-        //           command that can.
+        // What:     whether the line reached the stream this command says its words on.
+        // Why:      a stream that took no line leaves the person's one sentence unsaid, so the record
+        //           stays and the next command says it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // try { rmSync(record); said.push(line); } catch { /* the next command says it */ }
+        // if (!write(line)) continue;
+        // ```
+        if !write(line.as_str()) {
+            continue;
+        }
+        // What:     the same line kept in the journal, one entry of the wrapper's own identifier.
+        // Why:      a command whose standard error is another program's capture leaves no place to read
+        //           the sentence later, and the journal is what this program keeps for exactly that.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // keepTheLineInTheJournal(line, [['worktree', target], ['record', record]]);
+        // ```
+        let _kept: bool = keep_the_line_in_the_journal(
+            line.as_str(),
+            &[
+                ("worktree", target.display().to_string()),
+                ("record", record.display().to_string()),
+            ],
+        );
+        // What:     whether this command is the one that took the record, which is the one that said it.
+        // Why:      the sentence is said once: a record another command removed is a sentence that
+        //           command already wrote, and a record that cannot be removed stays for the command
+        //           that can.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { rmSync(record); taken += 1; } catch { /* the next command says it */ }
         // ```
         match std::fs::remove_file(record.as_path()) {
-            Ok(()) => said.push(line),
+            Ok(()) => answer.taken = answer.taken.saturating_add(1),
             Err(_kept_for_the_next_command) => {}
         }
     }
-    // What:     the lines this command says, which its caller writes to standard error.
-    // Why:      the step decides nothing about the command's ending, so its answer is what to say.
+    // What:     what this pass read and took.
+    // Why:      the step decides nothing about the command's ending, so its answer is these two counts.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return said;
+    // return answer;
     // ```
-    return said;
+    return answer;
 }
 
 /// Controls of the folder a failed removal left stay out of the release executable.

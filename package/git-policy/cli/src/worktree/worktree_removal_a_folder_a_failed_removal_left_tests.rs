@@ -10,7 +10,18 @@
 
 use super::*;
 use crate::foundation::private_storage::write_private_file_unsynced;
-use crate::testing::disposable_test_folders::fixture;
+// What:     `use crate::testing::test_support::fixture;` imports the program's own way of making a
+//           fixture directory for one control.
+// Why:      The test folders library that used to hold this function is a package of its own since
+//           the lift of 6c3bcdfad4, and a fixture made through the library's own function would land
+//           in the build's target folder: the program's wrapper hands the run's statements over
+//           first, so this is the one way a control of this program makes one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { fixture } from '../testing/test_support';
+// ```
+use crate::testing::test_support::fixture;
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item;
 
 /// What:
@@ -21,7 +32,11 @@ use crate::worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_
 ///  The state the folder is in decides what a person does with it,
 ///  and a control reads the same shape:
 ///  the names the real folder held on 2026-12-08,
-///  which are `.cache`, `.claude`, `.idea`, `.slopo.local.dir`, `SECURITY.md`,
+///  which are `.cache`,
+///  `.claude`,
+///  `.idea`,
+///  `.slopo.local.dir`,
+///  `SECURITY.md`,
 ///  and the two `*.local.md` files.
 ///
 /// In TS you'd write (pseudocode):
@@ -147,6 +162,28 @@ fn the_record_of_the_removal(standing: &Standing) -> (WorkItem, PathBuf) {
 }
 
 /// What:
+///  One command's pass over the records,
+///  with the lines it wrote collected,
+///  which is what a command whose stream takes every line answers.
+/// Why:
+///  The step writes each line through the command's own stream and takes the record only then,
+///  so a control hands it a writer that keeps the line and answers that it reached the stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCommandThatSaysItsLines(commonDir: string): { answered: TheStepsAnswer; said: string[] };
+/// ```
+fn a_command_that_says_its_lines(common_dir: &Path) -> (TheStepsAnswer, Vec<String>) {
+    let mut said: Vec<String> = Vec::new();
+    let answered: TheStepsAnswer =
+        the_folders_a_failed_removal_left(common_dir, &mut |line: &str| {
+            said.push(line.to_owned());
+            return true;
+        });
+    return (answered, said);
+}
+
+/// What:
 ///  One later command of another worktree reads the records,
 ///  and says one sentence naming the folder,
 ///  what stands in it,
@@ -164,11 +201,17 @@ fn the_record_of_the_removal(standing: &Standing) -> (WorkItem, PathBuf) {
 fn a_later_command_names_the_folder_a_failed_removal_left_once() {
     let standing: Standing = a_folder_a_failed_removal_left("a-failed-removal-names-its-folder");
     let (_item, record): (WorkItem, PathBuf) = the_record_of_the_removal(&standing);
-    let said: Vec<String> = the_folders_a_failed_removal_left(standing.common_dir.as_path());
+    let (answered, said): (TheStepsAnswer, Vec<String>) =
+        a_command_that_says_its_lines(standing.common_dir.as_path());
     assert_eq!(
         said.len(),
         1,
         "one record is one sentence; the command said {said:?}"
+    );
+    assert_eq!(
+        answered.taken, 1,
+        "one record is taken with its sentence; the step took {}",
+        answered.taken
     );
     let line: &str = said[0].as_str();
     assert!(
@@ -225,9 +268,12 @@ fn a_later_command_names_the_folder_a_failed_removal_left_once() {
 fn the_command_after_the_one_that_said_it_says_nothing() {
     let standing: Standing = a_folder_a_failed_removal_left("a-failed-removal-says-it-once");
     let (_item, _record): (WorkItem, PathBuf) = the_record_of_the_removal(&standing);
-    let first: Vec<String> = the_folders_a_failed_removal_left(standing.common_dir.as_path());
+    let (first_answer, first): (TheStepsAnswer, Vec<String>) =
+        a_command_that_says_its_lines(standing.common_dir.as_path());
     assert_eq!(first.len(), 1, "the first command says it: {first:?}");
-    let second: Vec<String> = the_folders_a_failed_removal_left(standing.common_dir.as_path());
+    assert_eq!(first_answer.taken, 1, "and takes the one record it said");
+    let (_second_answer, second): (TheStepsAnswer, Vec<String>) =
+        a_command_that_says_its_lines(standing.common_dir.as_path());
     assert!(
         second.is_empty(),
         "the second command says nothing about a record the first took: {second:?}"
@@ -267,7 +313,8 @@ fn a_folder_a_registration_serves_is_left_alone() {
         format!("{}/.git\n", standing.left.display()),
     )
     .expect("the registration's back-link");
-    let said: Vec<String> = the_folders_a_failed_removal_left(standing.common_dir.as_path());
+    let (_answered, said): (TheStepsAnswer, Vec<String>) =
+        a_command_that_says_its_lines(standing.common_dir.as_path());
     assert!(
         said.is_empty(),
         "a worktree this repository still serves is the queue's and the service's: {said:?}"
@@ -295,7 +342,8 @@ fn a_record_whose_folder_is_gone_says_nothing() {
     let (_item, _record): (WorkItem, PathBuf) = the_record_of_the_removal(&standing);
     std::fs::remove_dir_all(standing.left.as_path())
         .expect("the folder goes, as a removal takes it");
-    let said: Vec<String> = the_folders_a_failed_removal_left(standing.common_dir.as_path());
+    let (_answered, said): (TheStepsAnswer, Vec<String>) =
+        a_command_that_says_its_lines(standing.common_dir.as_path());
     assert!(
         said.is_empty(),
         "nothing stands at the path, so there is no folder to name: {said:?}"
@@ -326,9 +374,166 @@ fn a_leaving_of_a_renamed_subvolume_is_another_steps() {
     std::fs::remove_file(record.as_path()).expect("the record of the whole-worktree removal goes");
     write_private_file_unsynced(record.as_path(), renamed.encode().as_bytes())
         .expect("the record of a renamed subvolume");
-    let said: Vec<String> = the_folders_a_failed_removal_left(standing.common_dir.as_path());
+    let (_answered, said): (TheStepsAnswer, Vec<String>) =
+        a_command_that_says_its_lines(standing.common_dir.as_path());
     assert!(
         said.is_empty(),
         "a renamed subvolume's leaving is read by the step that queues its delete: {said:?}"
+    );
+}
+
+/// What:
+///  A stream that took no line leaves the record for the next command,
+///  and the step says it took nothing.
+/// Why:
+///  A command's standard error can be a pipe whose reader stopped,
+///  a closed terminal,
+///  or the null device;
+///  a sentence that did not reach a reader must not take the only record that names the folder,
+///  or the person's one statement is gone with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answered = theFoldersAFailedRemovalLeft(commonDir, () => false);
+/// expect(answered.taken).toBe(0); expect(recordExists).toBe(true);
+/// ```
+#[test]
+fn a_stream_that_took_no_line_keeps_the_record() {
+    let standing: Standing = a_folder_a_failed_removal_left("a-stream-that-took-no-line");
+    let (_item, record): (WorkItem, PathBuf) = the_record_of_the_removal(&standing);
+    let mut said: Vec<String> = Vec::new();
+    let answered: TheStepsAnswer =
+        the_folders_a_failed_removal_left(standing.common_dir.as_path(), &mut |line: &str| {
+            said.push(line.to_owned());
+            return false;
+        });
+    assert_eq!(
+        answered.taken, 0,
+        "a line the stream did not take is no sentence said, so no record is taken"
+    );
+    assert!(
+        record.exists(),
+        "the record stands for the next command that can say it"
+    );
+    assert_eq!(said.len(), 1, "the line was made and handed to the stream");
+}
+
+/// What:
+///  A pointer file that stands keeps the record and says nothing,
+///  because the repository may still serve that worktree and this command cannot decide.
+/// Why:
+///  `registered_worktree` answers a permission,
+///  an input-output error or a full descriptor table
+///  with the same words as a registration that is not there (`worktree_registration_proof.rs`,
+///  `RegistrationRefusal::Undecided`),
+///  and a step that read those words as "gone" would name a folder
+///  of a worktree the repository still holds and take the record the service still needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(join(where.left, '.git'), `gitdir: ${where.registration}\n`);
+/// expect(theFoldersAFailedRemovalLeft(where.commonDir, alwaysTrue)).toEqual({ read: 1, taken: 0 });
+/// ```
+#[test]
+fn a_pointer_that_stands_keeps_the_record_and_says_nothing() {
+    let standing: Standing = a_folder_a_failed_removal_left("a-pointer-that-stands");
+    let (_item, record): (WorkItem, PathBuf) = the_record_of_the_removal(&standing);
+    std::fs::write(
+        standing.left.join(".git").as_path(),
+        format!("gitdir: {}\n", standing.registration.display()),
+    )
+    .expect("the pointer the step reads first");
+    let (answered, said): (TheStepsAnswer, Vec<String>) =
+        a_command_that_says_its_lines(standing.common_dir.as_path());
+    assert!(
+        said.is_empty(),
+        "nothing is said about a folder this command cannot prove the repository no longer serves: {said:?}"
+    );
+    assert_eq!(
+        answered.taken, 0,
+        "and its record is left for the command that can decide about it"
+    );
+    assert!(
+        record.exists(),
+        "the record of a worktree whose pointer stands is still there"
+    );
+}
+
+/// What:
+///  A folder of other kinds' records costs the one read of this step's own.
+/// Why:
+///  `failed` holds every kind of work this repository queues,
+///  and a speaking command runs this step;
+///  the record's name begins with its kind's name,
+///  so the step opens the removal's records and no other,
+///  which is what the file names allow (the name separates a removal from a relink,
+///  a push,
+///  a review,
+///  a trash,
+///  a prewarm and a maintenance item,
+///  and only the reference inside a `subvolume-delete-`
+///  record separates a whole-worktree removal from a renamed subvolume's leaving).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const kind of ['relink', 'push', 'review', 'trash', 'prewarm', 'maintenance']) writeOneRecord(kind);
+/// const answered = theFoldersAFailedRemovalLeft(where.commonDir, alwaysTrue);
+/// expect(answered.read).toBe(1); expect(answered.taken).toBe(1);
+/// ```
+#[test]
+fn a_folder_of_other_kinds_records_costs_one_read() {
+    let standing: Standing = a_folder_a_failed_removal_left("a-folder-of-other-kinds");
+    let (_item, _record): (WorkItem, PathBuf) = the_record_of_the_removal(&standing);
+    let failed: PathBuf = state_directory(
+        work_directory(standing.common_dir.as_path()).as_path(),
+        FAILED,
+    );
+    // One record of each other kind the queue holds on this machine, each published at its own kind's name.
+    let others: [&str; 6] = [
+        "relink",
+        "push",
+        "review",
+        "trash",
+        "prewarm",
+        "maintenance",
+    ];
+    for (index, kind) in others.iter().enumerate() {
+        let other: PathBuf = failed.join(format!("{kind}-{index}-one-of-another-kind"));
+        write_private_file_unsynced(
+            other.as_path(),
+            format!("{{\"v\":1,\"kind\":\"{kind}\"}}\n").as_bytes(),
+        )
+        .expect("a record of another kind");
+    }
+    let (answered, said): (TheStepsAnswer, Vec<String>) =
+        a_command_that_says_its_lines(standing.common_dir.as_path());
+    assert_eq!(
+        answered.read,
+        1,
+        "the step opens the one removal's record and none of the {} others",
+        others.len()
+    );
+    assert_eq!(
+        answered.taken, 1,
+        "and it takes that one, whose folder stands and whose registration is gone"
+    );
+    assert_eq!(said.len(), 1, "with its one sentence");
+    let mut records_left: usize = 0;
+    for entry in std::fs::read_dir(failed.as_path())
+        .expect("the failed state folder")
+        .flatten()
+    {
+        let name: String = entry.file_name().to_string_lossy().into_owned();
+        for kind in others {
+            if name.starts_with(format!("{kind}-").as_str()) {
+                records_left = records_left.saturating_add(1);
+                break;
+            }
+        }
+    }
+    assert_eq!(
+        records_left,
+        others.len(),
+        "every other kind's record stands where it was"
     );
 }

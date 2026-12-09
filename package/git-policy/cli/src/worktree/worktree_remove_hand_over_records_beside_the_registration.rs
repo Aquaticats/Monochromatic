@@ -216,7 +216,8 @@ pub(crate) fn record_what_the_service_compares(
 ///  and the worktree was kept with a reason that names a file rather than the worktree:
 ///  on 2026-12-08 the wrapper printed exactly that about another round's landed worktree
 ///  (round `git-policy-cli-four-items-leave-the-merge-and-lock-files-that-the-other-folder-reads-and-two-pairs-end`,
-///  its kept `merge-origin-main-2.log`, line 48).
+///  its kept `merge-origin-main-2.log`,
+///  line 48).
 ///  The record beside a registration is the worktree's own,
 ///  so the first command that wrote it decided what the proof is compared with,
 ///  and a later command keeps that reading rather than replacing it:
