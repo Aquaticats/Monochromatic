@@ -66,7 +66,7 @@ pub struct ServiceHost {
     pub(crate) service_binary: PathBuf,
     /// The real Git the service runs.
     pub(crate) git: PathBuf,
-    /// The worktree's instance name (`service_instance::instance_of`).
+    /// The worktree's instance name (`the_name_a_worktrees_service_instance_answers_to::instance_of`).
     pub(crate) instance: String,
     /// The worktree's own Git directory,
     /// written beside the socket so the sweep of removed worktrees knows whose service it is.

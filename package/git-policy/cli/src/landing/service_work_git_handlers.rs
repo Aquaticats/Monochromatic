@@ -23,7 +23,7 @@
 //! function review(handlers: GitHandlers, item: WorkItem): Verdict { /* ... */ }
 //! ```
 
-use super::service_work_handlers_and_verdicts::Verdict;
+use super::work_item_kinds_and_their_names::Verdict;
 /// The synchronous configuration read,
 /// which only the control that builds the push's Git without the runtime asks.
 #[cfg(test)]

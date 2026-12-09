@@ -85,16 +85,31 @@ pub(crate) fn git_output<S: AsRef<OsStr>>(
 }
 
 /// Run real Git in a fixture and require success.
+///
+/// What a failure says:
+///  the words the command was given,
+///  the exit status it ended with,
+///  and its standard error quoted,
+///  so an empty standard error reads as the empty text it is rather than as a line that stops after its colon.
+/// Why:
+///  A red of `worktree::worktree_ladder_target_tree_skip::tests::a_target_tree_that_changes_a_link_is_skipped_before_any_copy`
+///  was met with `git ["commit", ...] failed:` and nothing after it,
+///  which names neither the status that failed nor whether the command said anything,
+///  and every control that starts Git through this function reads the same sentence.
 pub(crate) fn git<S: AsRef<OsStr>>(
     directory: &Path,
     arguments: &[S],
 ) -> Output {
     let output: Output = git_output(directory, arguments);
+    // What: the command's standard error as text, with the replacement character where a byte is not text.
+    // Why:  a fixture's Git should say text, and a byte that is not text must still be shown rather than dropped.
+    let standard_error: std::borrow::Cow<'_, str> =
+        String::from_utf8_lossy(output.stderr.as_slice());
     assert!(
         output.status.success(),
-        "git {:?} failed: {}",
+        "git {:?} failed: its status was {}, and its standard error was {standard_error:?}",
         arguments.iter().map(AsRef::as_ref).collect::<Vec<&OsStr>>(),
-        String::from_utf8_lossy(&output.stderr)
+        output.status
     );
     return output;
 }
