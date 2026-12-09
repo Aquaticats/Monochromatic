@@ -16,7 +16,8 @@ use crate::source_guard::{
     lines_calling_one_of,
     lines_holding_one_of,
     lines_no_entry_excuses,
-    release_sources_under,
+    modules_the_scope_no_longer_reads,
+    release_sources_named,
 };
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -205,33 +206,51 @@ fn a_filesystem_without_directory_sync_counts_as_synced() {
 }
 
 /// What:
-///  `THE_MODULE` names the release sources of the private-record module:
+///  `THE_MODULE` names the release sources of the private-record module by module name:
 ///  the publish itself,
-///  the files `private_storage.rs` re-exports from,
+///  the files it was split into,
 ///  the publish over a taken name,
 ///  and the folder whose entries a private read lists.
+///  A file answers for a name here where its own name is that name or begins it on an underscore,
+///  so `private_storage_replacing_a_record` is `private_storage`'s.
 /// Why:
 ///  The ban below is about the module,
 ///  and the alpha.48 split spread that module over files of its own,
-///  so the scope is stated as prefixes rather than as the one file it used to be:
-///  a file a later split makes beside them is covered without anyone remembering it
-///  (issue 6599).
-///  A file of the module named without one of these prefixes is one this ban does not read,
-///  and no folder closes that:
-///  the folder they live in (`foundation/`) holds other files that link and name a random identifier for their own
-///  work,
-///  so the folder would be a ban on code that is no record writer;
-///  `SCOPE_ANCHORS` is what fails when these prefixes stop reaching the module's publish,
-///  and a reader checks the name of a new file of this module against these prefixes.
+///  so the scope is stated as the modules rather than as the one file it used to be:
+///  a receiver a later split makes from one of them is covered without anyone remembering it,
+///  and a move that carries the module into another folder changes nothing this ban reads.
+///  A module of this family named here that the tree no longer holds,
+///  and a file of it named without one of these names,
+///  are what `THE_TREE_MODULES` fails on;
+///  a link or a staging name in a file of this folder that is no part of the module is outside this ban,
+///  which is why the scope is the module's names and not the folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_MODULE = ['foundation/private_storage', 'foundation/a_record_', 'foundation/entries_of_one_open_folder.rs'];
+/// const THE_MODULE = ['private_storage', 'a_record', 'entries_of_one_open_folder'];
 /// ```
-const THE_MODULE: &[&str] = &[
-    "foundation/private_storage",
-    "foundation/a_record_",
-    "foundation/entries_of_one_open_folder.rs",
+const THE_MODULE: &[&str] = &["private_storage", "a_record", "entries_of_one_open_folder"];
+
+/// What:
+///  `THE_TREE_MODULES` is every module file of that family the tree must still hold,
+///  which the reading of `THE_MODULE` names by its own name.
+/// Why:
+///  A name that stops matching is a scope that quietly shrank,
+///  and the ban would pass over no file at all;
+///  a file a split renames fails here,
+///  and the round that renames it writes the new name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_TREE_MODULES = ['private_storage', 'private_storage_replacing_a_record', 'a_record_made_durable_with_a_sync', 'a_record_or_folder_the_account_alone_may_read_and_write', 'a_record_read_with_the_reason_it_was_refused', 'entries_of_one_open_folder'];
+/// ```
+const THE_TREE_MODULES: &[&str] = &[
+    "private_storage",
+    "private_storage_replacing_a_record",
+    "a_record_made_durable_with_a_sync",
+    "a_record_or_folder_the_account_alone_may_read_and_write",
+    "a_record_read_with_the_reason_it_was_refused",
+    "entries_of_one_open_folder",
 ];
 
 /// What:
@@ -330,7 +349,14 @@ fn lines_the_module_may_not_hold(sources: &[(String, String)]) -> Vec<HoldingLin
 #[test]
 fn the_exclusive_publish_is_the_tempfile_crates_and_the_module_links_nothing() {
     let sources: Vec<(String, String)> =
-        release_sources_under(THE_MODULE).expect("the crate's release sources");
+        release_sources_named(THE_MODULE).expect("the crate's release sources");
+    let unread: Vec<String> =
+        modules_the_scope_no_longer_reads(sources.as_slice(), THE_TREE_MODULES);
+    assert!(
+        unread.is_empty(),
+        "these modules of the private-record family answer to no release file, so the ban reaches less than it says:\n{}",
+        unread.join("\n")
+    );
     let abandoned: Vec<String> =
         anchors_the_scope_no_longer_holds(sources.as_slice(), SCOPE_ANCHORS);
     assert!(
@@ -391,7 +417,7 @@ const READINGS_OF_A_NAME: &[&str] = &[
 fn the_scan_flags_a_link_in_a_receiver_file() {
     for spelling in SPELLINGS_OF_A_LINK {
         let planted: Vec<(String, String)> = vec![(
-            String::from("foundation/a_record_planted.rs"),
+            String::from("a_record_planted.rs"),
             format!(
                 "fn planted(from: &std::path::Path, to: &std::path::Path) {{\n    {spelling}\n}}\n"
             ),
@@ -407,7 +433,7 @@ fn the_scan_flags_a_link_in_a_receiver_file() {
     }
     for reading in READINGS_OF_A_NAME {
         let planted: Vec<(String, String)> = vec![(
-            String::from("foundation/private_storage.rs"),
+            String::from("private_storage.rs"),
             format!("fn planted() {{\n    {reading}\n}}\n"),
         )];
         assert!(
@@ -416,7 +442,7 @@ fn the_scan_flags_a_link_in_a_receiver_file() {
         );
     }
     let publish: Vec<(String, String)> = vec![(
-        String::from("foundation/private_storage.rs"),
+        String::from("private_storage.rs"),
         String::from(
             "fn published(staged: tempfile::NamedTempFile) { staged.persist_noclobber(path); }\n",
         ),
