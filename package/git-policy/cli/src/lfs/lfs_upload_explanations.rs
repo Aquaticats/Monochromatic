@@ -421,3 +421,9 @@ pub fn explained(
         output,
     };
 }
+
+/// Controls for the words a stopped upload is explained in stay out of the release executable.
+#[cfg(test)]
+#[cfg(unix)]
+#[path = "lfs_upload_explanations_tests.rs"]
+mod tests;

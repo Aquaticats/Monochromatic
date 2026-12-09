@@ -67,9 +67,6 @@ group-file src/invocation wrapped_command.rs
 group-file src/invocation wrapped_command_notices_snapshots_and_manual_push.rs
 group-file src/invocation wrapper_controls.rs
 group-file src/invocation wrapper_invocation.rs
-link src/checkout_boot_units/uses/testing not-a-source-folder
-link src/the_dataset_the_checkout_sits_on/uses/testing not-a-source-folder
-link src/worktree_clone_removal_cancel/uses/testing not-a-source-folder
 missing-link src/account_companion -> src/foundation
 missing-link src/account_companion -> src/process
 missing-link src/account_companion -> src/start_probe
@@ -440,7 +437,6 @@ summary-missing src/invocation src/lock
 summary-missing src/invocation src/process
 summary-missing src/invocation src/push
 summary-missing src/invocation src/service
-unused-link src/worktree_clone_removal_cancel/uses/lock
 uses src/account_companion -> src/foundation
 uses src/account_companion -> src/process
 uses src/account_companion -> src/start_probe

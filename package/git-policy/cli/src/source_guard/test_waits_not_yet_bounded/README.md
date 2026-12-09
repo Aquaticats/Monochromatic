@@ -33,15 +33,16 @@ after the round that pays them.
 A folder whose sites stand in more than one hundred test files takes one file for each round that pays them,
 because one file would have put every one of those rounds in one file.
 
-What the folder holds today is what the tree still owes:
-on 2026-12-08 it held `process.txt` for `src/process/`,
-`push.txt` for `src/push/` and `subvolume.txt` for `src/subvolume/`,
-and every other folder's file had been paid and deleted,
-the folders `testing/`,
+What the folder holds is what the tree still owes,
+and on 2026-12-09 it held none:
+every folder's file had been paid and deleted,
+`process.txt` and `push.txt` and `subvolume.txt` among them,
+and the folders `testing/`,
 `foundation/`,
 `repair/`,
-`lock/` and `worktree/` among them,
-with the sites of the test-folders library paid at the paths its files stand at now.
+`lock/` and `worktree/` with their sites of the test-folders library paid at the paths those files
+stand at now,
+so this folder holds this page alone and round 12 of the split reads done.
 
 A round that meets a wait it cannot bound writes one line in this folder in the same commit,
 in a file named for the folder or the round,

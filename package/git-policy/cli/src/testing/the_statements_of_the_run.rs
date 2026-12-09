@@ -81,13 +81,20 @@ pub(crate) fn the_run_states_this() {
             PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE_VARIABLE,
         )
         .ok(),
-        pid_namespace_controls: {
-            let mut four: [String; 4] = Default::default();
-            for (slot, name) in four.iter_mut().zip(THE_FOUR_PID_NAMESPACE_CONTROLS.iter()) {
-                *slot = (*name).to_owned();
-            }
-            four
-        },
+        // What: `from_fn` builds the library's fixed four from this slice, one name per place.
+        // Why:  The library's record holds four names, and the constant is this file's list of them;
+        //       a slice that ever held fewer stops here rather than leaving a place empty.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // pidNamespaceControls: Array.from({ length: 4 }, (_, index) => THE_FOUR_PID_NAMESPACE_CONTROLS[index]);
+        // ```
+        pid_namespace_controls: std::array::from_fn(|index| {
+            return THE_FOUR_PID_NAMESPACE_CONTROLS
+                .get(index)
+                .expect("the four controls the statement covers")
+                .to_string();
+        }),
     });
 }
 

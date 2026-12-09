@@ -121,15 +121,20 @@ fn runnable_strace() -> Option<PathBuf> {
         // What: `finished_within_at(THE_TRACER_ANSWERS_WITHIN, move || return command.output())` runs the tracer on its
         //       own thread under this library's span for one command a control builds, and answers what it said, or
         //       nothing when the span ran out before it answered.
-        // Why:  `.is_some()` is the whole judgement here, so a tracer that does not answer within the span is no tracer
-        //       a control may run under: it ends as the absent case and never holds the run.
+        // Why:  a tracer that answers `--version` is the one a control may run under, and both a tracer that does not
+        //       answer within the span and one whose start failed are no tracer: the first ends as the absent case and
+        //       never holds the run, and the second keeps the answer the plain `.output().is_ok()` gave before this
+        //       library's bound was put around it, where a start that failed was no tracer either.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return finishedWithinAt(THE_TRACER_ANSWERS_WITHIN, () => command.output()) !== undefined;
+        // const ran = finishedWithinAt(THE_TRACER_ANSWERS_WITHIN, () => command.output());
+        // return ran !== undefined && ran.ok !== undefined;
         // ```
-        return finished_within_at(THE_TRACER_ANSWERS_WITHIN, move || return command.output())
-            .is_some();
+        return matches!(
+            finished_within_at(THE_TRACER_ANSWERS_WITHIN, move || return command.output()),
+            Some(Ok(_))
+        );
     });
 }
 
@@ -182,7 +187,7 @@ pub fn strace_available_or_acknowledged(control: &str) -> bool {
 ///   A control cannot change this process's environment beside the other controls of its binary,
 /// so the arms that prove
 ///  this rule run it with the absence and the statement a host without the tracer has
-/// (`testing/strace_the_controls_run_under_tests.rs`).
+/// (`strace_the_controls_run_under_tests.rs` in this folder).
 /// The environment itself is proved where a child process can set it.
 ///
 /// In TS you'd write (pseudocode):
