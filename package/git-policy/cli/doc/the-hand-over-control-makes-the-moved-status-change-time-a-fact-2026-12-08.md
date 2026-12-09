@@ -408,17 +408,40 @@ and the 200-write probe that shows the mechanism was made on another machine's f
 this workstation's ZFS,
 and not on the guest where the reds happened.
 
-### What `main` took after these runs
+### The runs after the words of the resume of 2026-12-08, and what `main` brought
 
-The runs above are on `9ccb490e2f`.
-`origin/main` moved on while they ran,
-to `0ef24abe8e` at 2026-12-08T19:43:20-05:00 (clock read of the commit),
-which is 75 commits further and carries files of this crate that these six runs did not build.
-This round made no further merge:
-`main` takes Rust of this crate faster than one set of six runs takes,
-so a set merged into the newest `main` is stale on arrival,
-and the honest record is the commit each set was made on.
-The coordination that merges this branch decides what a later merge owes.
+The six runs above stand on `9ccb490e2f`,
+and the session's ruling of 2026-12-08T16:50:58-05:00 lets them stand for a tip
+that differs in words only,
+once the check,
+the clippy and the module run are made on that tip after merging `main`.
+This round's second run made them twice:
+on `3a0b8b4282` (the branch merged with `origin/main` `af773e3ef9`) and again on `23ce40299b` (the branch merged with
+`origin/main` `eb62f91ab1`,
+which is 98 files of this crate further),
+and each of the two,
+by name:
+
+- check for every target:
+  exit 0.
+- clippy with warnings denied:
+  exit 0,
+  with no line carrying `warning`.
+- `worktree::worktree_remove_hand_over::tests`:
+  `Summary [   0.482s] 36 tests run: 36 passed, 12602 skipped`,
+  exit 0,
+  with this file's control PASS at 0.179 s and the deterministic control PASS at 0.011 s.
+- the format check:
+  exit 0 and no file named.
+
+Of those three merges,
+one changed a code line of the file this round mends,
+and it was `main`'s own:
+`491edec570` re-pathed `work_directory` and `Verdict` in four use lines and two call sites of it,
+which is why the check,
+the clippy and the module run are what compile and run that re-path.
+Everything this round itself changed in that file is a comment line:
+`git diff -U0` of its word commit names 34 changed lines and every one starts with `//` or `///`.
 
 ## The merges of `origin/main`, and what each brought into this round's places
 
