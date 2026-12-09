@@ -130,7 +130,7 @@ pub(super) struct Entry {
 /// ```ts
 /// const PARALLEL_MIN_ENTRIES = PARALLEL_BREAK_EVEN_ENTRIES;
 /// ```
-pub(super) const PARALLEL_MIN_ENTRIES: usize =
+pub(crate) const PARALLEL_MIN_ENTRIES: usize =
     crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
 
 /// What a clone made and what it left out.

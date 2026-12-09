@@ -67,17 +67,16 @@ const THE_LIBRARY = 'fix-packages-after-copying-a-folder';
 const THE_PROGRAM = 'cli';
 
 /**
- The nine test files the round's measurement names, by their module names, which the round's move keeps or drops.
+ The test files the placement data places in the library once the controls that need the program have gone: the four
+ whose controls make no fixture and read no program helper.
+
+ A case asserts the reading reached exactly these, so a tree whose placement stopped placing them, or a move that took one
+ of them out by accident, fails here instead of passing as a tree with no use.
  */
-const THE_NINE_TEST_FILES: readonly string[] = [
-  'package_repair_cargo_lock_tests',
-  'package_repair_cargo_tests',
-  'package_repair_command_tests',
-  'package_repair_pnpm_tests',
-  'package_repair_tests',
-  'package_repair_toolchain_tests',
-  'package_repair_touches_only_its_own_worktree_tests',
-  'package_repair_tree_clone_tests',
+const THE_LIBRARYS_TEST_FILES: readonly string[] = [
+  'package_repair_cargo_concurrent_tests',
+  'package_repair_report_tests',
+  'package_repair_toolchain_copy_removal_tests',
   'shell_quote_tests',
 ];
 
@@ -636,13 +635,13 @@ await describe({
     //region The checkout this control stands in
 
     it({
-      name: 'reads the test files the placement data places in the repair library',
+      name: 'reads every test file the placement data places in the repair library',
       fn: async () => {
         const reading = await programPathsOfTheLibrarysTestFiles({
           root: REPOSITORY_ROOT,
           library: THE_LIBRARY,
         },);
-        expect(reading.testFiles,).toBeGreaterThanOrEqual(THE_NINE_TEST_FILES.length,);
+        expect([...reading.names,].sort(),).toEqual([...THE_LIBRARYS_TEST_FILES,].sort(),);
       },
     },),
 
@@ -772,7 +771,7 @@ await describe({
         },);
         expect(reading.testFiles,).toBe(0,);
         expect(reading.programPaths,).toEqual([],);
-        expect(reading.testFiles >= THE_NINE_TEST_FILES.length,).toBe(false,);
+        expect(reading.testFiles >= THE_LIBRARYS_TEST_FILES.length,).toBe(false,);
       },
     },),
 

@@ -51,8 +51,3 @@ pub fn is_inside_the_worktree(
         Err(_absent) => true,
     };
 }
-
-/// Controls stay out of the release executable.
-#[cfg(test)]
-#[path = "package_repair_touches_only_its_own_worktree_tests.rs"]
-mod tests;

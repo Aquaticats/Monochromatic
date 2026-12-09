@@ -12,11 +12,14 @@ use crate::repair::package_repair_cargo_one_workspace::CargoTool;
 use crate::repair::package_repair_cargo_one_workspace::Done;
 use crate::repair::package_repair_cargo_one_workspace::repair_workspace_awaiting;
 use crate::repair::package_repair_cargo_workspaces::Workspace;
-use crate::repair::package_repair_cargo::tests::metadata_of;
-use crate::repair::package_repair_cargo::tests::recording_cargo;
+use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::metadata_of;
+use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::recording_cargo;
 use crate::repair::package_repair_command_answers::ToolLimits;
 use crate::repair::package_repair_prewarm_job::names::staging_of;
 use crate::repair::package_repair_step_times::StepTimesMeasured;
+use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::A_NOTICE_WRITE_NO_CONTROL_REACHES;
+use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::A_START_NO_CONTROL_REACHES;
+use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::NO_NOTICE_INSIDE_A_CONTROL;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
@@ -67,14 +70,14 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
     let tool: CargoTool = CargoTool {
         program: cargo,
         limits: ToolLimits {
-            window: std::time::Duration::from_secs(60),
-            // The program's own window for a tool whose connection is open.
-            connected_window: std::time::Duration::from_secs(150),
-            ceiling: std::time::Duration::from_secs(60),
-            // No notice is printed inside this control, so its bound is the longest one a control here gives.
-            notice_after: std::time::Duration::from_secs(3600),
-            start: std::time::Duration::from_secs(60),
-            notice_write_ceiling: std::time::Duration::from_millis(250),
+            window: A_START_NO_CONTROL_REACHES,
+            // The program's own window for a tool whose connection is open, which the app's own control types out
+            // because the type it builds has no constant for it.
+            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            ceiling: A_START_NO_CONTROL_REACHES,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     };
     let workspace: Workspace = Workspace {

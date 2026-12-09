@@ -411,12 +411,6 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
     };
 }
 
-// The owned string and path a control builds its fixture from.
-#[cfg(test)]
-use std::ffi::OsString;
-#[cfg(test)]
-use std::path::PathBuf;
-
 /// What:
 ///  The patience one repair tool runs under:
 ///  how long it may show no sign of work,
@@ -436,15 +430,10 @@ use std::path::PathBuf;
 /// ```ts
 /// const patienceOf = (limits) => ({ kind: 'progress', stall: limits.window, connected: limits.connected_window });
 /// ```
-fn patience_of(limits: &ToolLimits) -> Patience {
+pub(crate) fn patience_of(limits: &ToolLimits) -> Patience {
     return Patience::Progress {
         stall: limits.window,
         // A repair tool that holds a connection open and shows no sign of work is bound by the window the program hands in.
         connected: limits.connected_window,
     };
 }
-
-/// Command controls stay out of the release executable.
-#[cfg(test)]
-#[path = "package_repair_command_tests.rs"]
-mod tests;

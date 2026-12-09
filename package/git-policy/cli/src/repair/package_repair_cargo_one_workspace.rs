@@ -94,15 +94,15 @@ pub(super) const TAG: &str = "packageRepairCargo";
 /// type CargoTool = { program: string; limits: { windowMs: number; ceilingMs: number } };
 /// ```
 #[derive(Clone)]
-pub(super) struct CargoTool {
+pub(crate) struct CargoTool {
     /// The Cargo program found on the person's search path.
-    pub(super) program: PathBuf,
+    pub(crate) program: PathBuf,
     /// The quiet window and the ceiling of one run.
-    pub(super) limits: ToolLimits,
+    pub(crate) limits: ToolLimits,
 }
 
 /// What a repair of one workspace did.
-pub(super) enum Done {
+pub(crate) enum Done {
     /// Nothing was needed;
     /// the text says why.
     Skipped,
@@ -142,7 +142,7 @@ pub(super) enum Done {
 /// ```ts
 /// async function repairWorkspace(tool: CargoTool, workspace: Workspace, destinationRoot: string, source: string, keptIn: string | undefined, write: ExclusiveWrite): Promise<Done>;
 /// ```
-pub(super) async fn repair_workspace_awaiting(
+pub(crate) async fn repair_workspace_awaiting(
     tool: &CargoTool,
     workspace: &Workspace,
     destination_root: &Path,

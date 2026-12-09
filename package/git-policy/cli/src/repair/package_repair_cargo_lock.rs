@@ -260,8 +260,3 @@ fn put_the_checkout_back(
         (Restored::TheCheckoutIsBack, None) => None,
     };
 }
-
-/// Controls stay out of the release executable.
-#[cfg(test)]
-#[path = "package_repair_cargo_lock_tests.rs"]
-mod tests;

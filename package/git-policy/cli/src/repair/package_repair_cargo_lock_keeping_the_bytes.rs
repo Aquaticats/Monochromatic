@@ -268,7 +268,7 @@ pub type ExclusiveWrite = fn(&Path, &[u8]) -> std::io::Result<()>;
 /// ```ts
 /// const dir = join(keptIn, DISPLACED_DIRECTORY, hexOf(lock)); mkdir(dir); const copy = nextFree(join(dir, 'Cargo.lock')); write(copy, bytes); syncDirectory(dir); return copy;
 /// ```
-pub(super) fn keep_the_bytes(
+pub(crate) fn keep_the_bytes(
     kept_in: &Path,
     lock: &Path,
     bytes: &[u8],
