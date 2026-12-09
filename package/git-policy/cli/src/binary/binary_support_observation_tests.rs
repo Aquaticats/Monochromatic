@@ -1144,9 +1144,7 @@ fn wait_with_moves(
     let git_dir: PathBuf = repository.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
     let work: PathBuf =
-        git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory(
-            git_dir.as_path(),
-        );
+        git_policy_cli::landing::work_item_record::work_directory(git_dir.as_path());
     for state in [PENDING, RECOVERING, CLAIMED, DONE, FAILED] {
         std::fs::create_dir_all(work.join(state)).expect("a state folder");
     }
