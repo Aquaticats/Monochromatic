@@ -31,7 +31,7 @@
   },
   "native/worktree_copying/one_mended_command_of_each_program_tests.rs": {
     "crate": "cli",
-    "folder": "extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command",
+    "folder": "copying_ignored_files_around_one_git_command",
     "file": "one_mended_command_of_each_program_tests",
     "why": "The control of one mended command of each program the copying path rewrites, which stands beside the two of the five program files it names."
   }
