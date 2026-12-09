@@ -1979,6 +1979,42 @@ under the section named.
   The control of the detached start fails late,
   with a sentence about a missing process,
   when a service never leaves the session.
+- Recorded at 2026-12-08T19:43:19-05:00:
+  two rounds merged between 19:35 and 19:39:
+  `27c4c9058f`,
+  and `204003df62`.
+  The first is the control of the commit that met the start wait,
+  with words that say what a plant measured and that the five reds' own order is not measured.
+  The second is the fix of the branch scan's listing rule.
+- The session ruled against the reader of that fix,
+  who held its fourth run for one family of lines,
+  and the reader merged it on that ruling.
+  The rule on `main` refused 2,070 of the 5,934 rows the tools print;
+  the merged rule refuses all of them and every collapsed row.
+  What still passes is a mixed line met in no corpus:
+  an ordinary space after the first word and another character before the size.
+  Two sentences of the package's README and one commit message say more than the code does;
+  the merge message says so,
+  the commit carries a corrective comment,
+  and a round is written for the gap and the two sentences.
+- Four of the 19 files over the budget of 300 code lines can be split today,
+  measured file by file on an export by a read-only round.
+  The session's decision of 2026-12-07 had parked all of them behind the move;
+  three rounds now split those four.
+  Thirteen files wait for the move,
+  with their splits written and held.
+- Two folder indexes over the budget are not freed by the move:
+  every file of each folder goes to one target folder.
+  Decided:
+  each index loses its re-export block,
+  and every consumer names the defining file,
+  which is the plan's own remedy for a hidden re-export.
+  Both rounds wait for the lift of the test folders,
+  because they re-point several hundred names.
+- The budget of code lines stays on every file,
+  an index among them.
+  The round that read the files asked whether an index is the right thing to measure so:
+  no lint rule is loosened on the session's word.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
