@@ -29,6 +29,7 @@ import {
   type Plant,
   plants,
 } from './planted-table.ts';
+import { sourceFileOfModule, } from './source-file-of-module.ts';
 
 // Scratch lives inside the package's gitignored node_modules/.monochromatic, never the system temporary directory,
 // whose backing device is unknowable.
@@ -180,6 +181,8 @@ async function controls({ root, }: {
 
  @param plant - plant
 
+ @param file - the path the plant's file stands at, which the refusal names
+
  @param original - its file's text
 
  @returns the edited text
@@ -188,9 +191,11 @@ async function controls({ root, }: {
  */
 function planted({
   plant,
+  file,
   original,
 }: {
   readonly plant: Plant;
+  readonly file: string;
   readonly original: string;
 }): string {
   return plant.edits
@@ -206,7 +211,7 @@ function planted({
         .length
         - 1;
       if (occurrences !== 1)
-        throw new NativeVerificationError(`Planted control "${plant.name}" matches ${occurrences} times in ${plant.file}; it must match exactly once.`);
+        throw new NativeVerificationError(`Planted control "${plant.name}" matches ${occurrences} times in ${file}; it must match exactly once.`);
       return text.replace(
         edit.from,
         edit.to,
@@ -241,11 +246,17 @@ async function runPlant({
   readonly index: number;
 }): Promise<PlantObservation> {
   /**
-   The planted file inside the disposable copy.
+   The planted file inside the disposable copy, found by the module its crate declares: the finder answers the path from
+   the tree's root, and the copy's root is joined back on, so no read or write can reach the repository the copy was made
+   from.
    */
   const path = join(
     root,
-    plant.file,
+    await sourceFileOfModule({
+      root,
+      crate: plant.crate,
+      module: plant.module,
+    },),
   );
   /**
    The file's text before the plant, written back afterwards.
@@ -258,6 +269,7 @@ async function runPlant({
     path,
     planted({
       plant,
+      file: path,
       original,
     }),
   );
@@ -287,7 +299,7 @@ async function runPlant({
     .join(', ')}` : 'NOT noticed'}`);
   return {
     name: plant.name,
-    file: plant.file,
+    file: path,
     edits: plant.edits,
     ...(run.status === undefined ? {} : { status: run.status, }),
     failed: run.failed,
