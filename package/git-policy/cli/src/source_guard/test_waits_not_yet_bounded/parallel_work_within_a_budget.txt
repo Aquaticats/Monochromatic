@@ -1,5 +1,0 @@
-# The child waits of the job budget library that are given no bound yet.
-# The guard reads every such package whose manifest stands at package/<job>/core-rust/Cargo.toml,
-# so a site of a lifted package is one line here, with its path from the repository top level.
-
-package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/side_by_side_on_the_current_task_tests.rs | joins_the_wave | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto a real wait

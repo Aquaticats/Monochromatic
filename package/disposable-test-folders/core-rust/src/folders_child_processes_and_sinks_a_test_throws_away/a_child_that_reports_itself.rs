@@ -97,6 +97,24 @@ use super::child_test_process::{
     the_one_test_it_ran_passed,
     what_the_pipe_holds,
 };
+/// What:
+///  The one wait this library gives a child,
+///  and the grace it gives a child it has just killed to be reaped in.
+/// Why:
+///  A child the kernel never lets go holds the run for ever,
+///  and this file's own reap runs after it ended the child itself,
+///  so the grace the library's wait allows a killed child is the span that reap owes;
+///  a file of this library names no part of the program whose tests use it,
+///  so both stand here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin, A_KILLED_CHILD_IS_GIVEN } from './the_ceiling_a_control_gives_a_child_or_a_command';
+/// ```
+use super::the_ceiling_a_control_gives_a_child_or_a_command::{
+    A_KILLED_CHILD_IS_GIVEN,
+    wait_within,
+};
 
 /// What:
 ///  Wait,
@@ -260,7 +278,17 @@ pub fn passed_after_being_told(
             // The child is killed and then reaped, so the group the thread's fixtures own holds no process the
             // control lost.
             let _killed: std::io::Result<()> = child.kill();
-            let _reaped: std::io::Result<ExitStatus> = child.wait();
+            // What: `wait_within(child, A_KILLED_CHILD_IS_GIVEN)` is the library's wait for a child, given the grace it
+            //       gives a child that was just killed.
+            // Why:  the child is already gone or the kernel is holding it, and a bare `wait()` on a child the kernel
+            //       never lets go would hold this run for ever; a child still there at the grace is left to the system
+            //       and the error says what was waited for.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const reaped = waitWithin(child, A_KILLED_CHILD_IS_GIVEN);
+            // ```
+            let _reaped: std::io::Result<ExitStatus> = wait_within(child, A_KILLED_CHILD_IS_GIVEN);
             panic!(
                 "the child test {name} did not end within {} s of its end being asked for, so it was killed",
                 CHILD_TEST_DEADLINE.as_secs_f64()
