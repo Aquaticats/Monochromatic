@@ -12,11 +12,10 @@
 //! type ForwardedRun = { kind: 'ran'; code: number } | { kind: 'killed'; signal: number } | { kind: 'failed'; stderr: string; code: number };
 //! ```
 
-use crate::invocation::forwarding::{
-    ChildOutcome,
-    run_real_git,
-};
+use crate::foundation::a_finished_command::ForwardedRun;
+use crate::invocation::forwarding::run_real_git;
 use crate::invocation::hooks_off::StartOwner;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;
@@ -24,40 +23,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// What:
-///  How one forwarded run ended.
-/// Why:
-///   Only a run that failed before or after Git needs its own text;
-/// otherwise the status is Git's,
-/// and a Git that
-///  was ended by a signal is this process's to end by (`Killed`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ForwardedRun = { exitCode: number } | { signal: number } | { stderr: string; exitCode: number };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum ForwardedRun {
-    /// Git ran (and the copy,
-    /// when one applied,
-    /// finished);
-    /// this is the exit status.
-    Ran(i32),
-    /// Git was ended by this signal,
-    /// so this process ends by it too;
-    /// a wrapper cannot always die of the same signal,
-    /// but [`crate::invocation::forwarding::end_as_git_ended`] does where it can.
-    Killed(i32),
-    /// The run could not start or settle;
-    /// the standard error text and exit status.
-    Failed {
-        /// Text for standard error.
-        stderr: String,
-        /// Exit status.
-        code: i32,
-    },
-}
 
 /// What:
 ///  The repository's common Git directory,

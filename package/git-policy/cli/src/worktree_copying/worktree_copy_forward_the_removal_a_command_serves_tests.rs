@@ -23,6 +23,7 @@
 //! ```
 
 use super::a_typed_removal_of_git_work_refused;
+use crate::foundation::a_finished_command::ForwardedRun;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -41,7 +42,6 @@ use crate::worktree_copying::worktree_copy_forward::{
     TheRunsOwnSteps,
     run_forwarded_git_with_its_own_steps,
 };
-use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 use crate::worktree_copying::worktree_removal_of_a_bound_clone::{
     BoundSlotRemovalAnswer,
     TheSlotRemoval,
