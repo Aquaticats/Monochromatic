@@ -41,9 +41,11 @@
 //! ```
 
 use crate::foundation::plain_file::read_plain_text;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_record::{
+    WorkItem,
+    work_directory,
+};
 use crate::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     entries_oldest_first,
