@@ -61,7 +61,7 @@ use crate::worktree_clone_binding_record::registration_home::{
     claim_prefix,
     home_folder,
 };
-use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
+use crate::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
     TheRequestThatEndsHolders,

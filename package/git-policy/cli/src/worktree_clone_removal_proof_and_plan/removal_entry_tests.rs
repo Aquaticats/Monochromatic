@@ -23,6 +23,11 @@
 //! ```
 
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
+use crate::worktree_clone_forced_removal::forced_removal_words::{
+    CALLER_PROPERTY,
+    FORCE_PROPERTY,
+};
+use crate::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
@@ -1478,12 +1483,8 @@ fn the_values_the_removal_handed(unmount: &ScriptedUnmount) -> ValuesHanded {
         "the removal asked for its unmount exactly once, so it handed one list of values"
     );
     let list: &NvList = &carried[0];
-    let caller: Option<String> = list
-        .get_str(crate::worktree_clone_forced_removal::CALLER_PROPERTY)
-        .map(String::from);
-    let force: Option<String> = list
-        .get_str(crate::worktree_clone_forced_removal::FORCE_PROPERTY)
-        .map(String::from);
+    let caller: Option<String> = list.get_str(CALLER_PROPERTY).map(String::from);
+    let force: Option<String> = list.get_str(FORCE_PROPERTY).map(String::from);
     return ValuesHanded {
         names: list.iter().map(|pair| return pair.name.clone()).collect(),
         caller,
@@ -1563,16 +1564,13 @@ fn a_removal_spelled_with_two_forces_hands_its_intent_the_callers_value_and_the_
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: Some(&crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas),
+        forced_arm: Some(&TheForcedArmThisBuildHas),
     })
     .expect("two forces pass this removal's refusals");
     let handed: ValuesHanded = the_values_the_removal_handed(&unmount);
     assert_eq!(
         handed.names,
-        Vec::from([
-            String::from(crate::worktree_clone_forced_removal::CALLER_PROPERTY),
-            String::from(crate::worktree_clone_forced_removal::FORCE_PROPERTY),
-        ]),
+        Vec::from([String::from(CALLER_PROPERTY), String::from(FORCE_PROPERTY),]),
         "the intent is written with the caller's value and the force word, and nothing else"
     );
     let caller: String = handed.caller.expect("two forces write the caller's value");
@@ -1646,15 +1644,13 @@ fn a_removal_spelled_with_one_force_hands_its_intent_the_callers_value_alone() {
         force: RemovalForce::of_count(1),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: Some(&crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas),
+        forced_arm: Some(&TheForcedArmThisBuildHas),
     })
     .expect("one force passes this removal's refusals");
     let handed: ValuesHanded = the_values_the_removal_handed(&unmount);
     assert_eq!(
         handed.names,
-        Vec::from([String::from(
-            crate::worktree_clone_forced_removal::CALLER_PROPERTY
-        )]),
+        Vec::from([String::from(CALLER_PROPERTY)]),
         "one force writes the caller's value and no force word"
     );
     let caller: String = handed.caller.expect("one force writes the caller's value");
@@ -1692,7 +1688,7 @@ fn a_removal_spelled_with_no_force_hands_no_value_and_still_files_its_intent() {
         force: RemovalForce::none(),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: Some(&crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas),
+        forced_arm: Some(&TheForcedArmThisBuildHas),
     })
     .expect("a removal with no force enters");
     let handed: ValuesHanded = the_values_the_removal_handed(&unmount);
