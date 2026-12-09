@@ -88,7 +88,9 @@ fn a_folder_a_failed_removal_left(name: &str) -> Standing {
         .join("worktrees")
         .join("a-worktree-whose-branch-landed");
     let other_worktree: PathBuf = root.join("the-worktree-the-command-runs-in");
-    let registration: PathBuf = common_dir.join("worktrees").join("a-registration-that-went");
+    let registration: PathBuf = common_dir
+        .join("worktrees")
+        .join("a-registration-that-went");
     for folder in [common_dir.as_path(), other_worktree.as_path()] {
         std::fs::create_dir_all(folder).expect("a folder of the fixture");
     }
@@ -98,8 +100,11 @@ fn a_folder_a_failed_removal_left(name: &str) -> Standing {
         // A name with a dot and no extension is the copy of an ignored directory, which holds one file of its own.
         if one.starts_with('.') {
             std::fs::create_dir_all(inside.as_path()).expect("an ignored directory");
-            std::fs::write(inside.join("build-output"), b"the copy of an ignored folder\n")
-                .expect("an ignored file");
+            std::fs::write(
+                inside.join("build-output"),
+                b"the copy of an ignored folder\n",
+            )
+            .expect("an ignored file");
             continue;
         }
         std::fs::write(inside.as_path(), b"what stood there\n").expect("a file of the folder");
@@ -244,7 +249,10 @@ fn the_command_after_the_one_that_said_it_says_nothing() {
 fn a_folder_a_registration_serves_is_left_alone() {
     let standing: Standing = a_folder_a_failed_removal_left("a-failed-removal-serves-a-worktree");
     let (_item, record): (WorkItem, PathBuf) = the_record_of_the_removal(&standing);
-    let admin: PathBuf = standing.common_dir.join("worktrees").join("still-registered");
+    let admin: PathBuf = standing
+        .common_dir
+        .join("worktrees")
+        .join("still-registered");
     std::fs::create_dir_all(admin.as_path()).expect("a registration");
     // Git's own two files: the worktree's `.git` names the registration, and the registration's `gitdir` names that `.git`
     //  file back, which is what `registered_worktree` proves before it answers a registration.
@@ -284,7 +292,8 @@ fn a_folder_a_registration_serves_is_left_alone() {
 fn a_record_whose_folder_is_gone_says_nothing() {
     let standing: Standing = a_folder_a_failed_removal_left("a-failed-removal-whose-folder-went");
     let (_item, _record): (WorkItem, PathBuf) = the_record_of_the_removal(&standing);
-    std::fs::remove_dir_all(standing.left.as_path()).expect("the folder goes, as a removal takes it");
+    std::fs::remove_dir_all(standing.left.as_path())
+        .expect("the folder goes, as a removal takes it");
     let said: Vec<String> = the_folders_a_failed_removal_left(standing.common_dir.as_path());
     assert!(
         said.is_empty(),
@@ -305,7 +314,8 @@ fn a_record_whose_folder_is_gone_says_nothing() {
 /// ```
 #[test]
 fn a_leaving_of_a_renamed_subvolume_is_another_steps() {
-    let standing: Standing = a_folder_a_failed_removal_left("a-failed-removal-of-a-renamed-subvolume");
+    let standing: Standing =
+        a_folder_a_failed_removal_left("a-failed-removal-of-a-renamed-subvolume");
     let (item, record): (WorkItem, PathBuf) = the_record_of_the_removal(&standing);
     let renamed: WorkItem = WorkItem {
         branch_ref: String::from("refs/worktree/cli-git-service/delete"),
