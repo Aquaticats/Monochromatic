@@ -254,13 +254,13 @@ so that plant was replaced by the one above.
 ## What was run on the merged tip
 
 The whole unit suite of the package,
-run once on the round's last source commit `52550ba01f`,
-after a merge of `origin/main`:
-exit 0,
+run on each of the two tips the round's last two merges of `origin/main` made,
+`52550ba01f` and `d926119f68`:
+exit 0 both times,
 532 PASS lines,
 no FAIL line,
-467.51 s.
-Its type check exits 0,
+467.51 s and 488.50 s.
+Its type check exits 0 on both tips,
 and exits 1 with `error TS2322: Type 'string' is not assignable to type 'number'.` on a line planted for it.
 Its oxlint run reads 0 warnings and 0 errors,
 beside one parse warning about `task.ts`,
