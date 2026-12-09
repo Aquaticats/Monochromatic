@@ -28,6 +28,13 @@ use crate::subvolume::fs_btrfs_ioctl::{
 };
 use crate::subvolume::fs_btrfs_test_support::removal_allowed;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+/// Import the published-file writer the broken-record control fills a record through.
+use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+/// Import the maker and the writer whose sibling this control holds and whose publication it then makes.
+use crate::subvolume::subvolume_file_write_steps::{
+    staging_sibling_beside,
+    write_beside_then_rename,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
@@ -492,6 +499,122 @@ fn btrfs_a_removal_killed_after_the_mark_is_finished_by_the_next_command() {
     assert!(
         !record_path(common_dir.as_path(), std::ffi::OsStr::new("wt")).exists(),
         "and its record with it"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The finish leaves the sibling a record's writer is still filling exactly where it stands.
+///  It drops the record of a destroy that did not happen,
+///  and the writer's own publication then lands.
+/// Why:
+///  The folder is the one `record_destroy_with_owner` fills through `write_beside_then_rename`,
+///  whose staging name is the record's own name plus `.tmp.` and two numbers.
+/// This look read every name of the folder as a destroy record:
+///  the sibling another command had yet to publish was read as a record that cannot be used,
+///  said so to the person,
+///  and removed,
+///  so that command's record of a destroy was lost whole.
+///  The sibling is made by the writer's own function,
+///  and held here exactly as the writer holds it between making it and renaming it,
+///  so no name of this shape is typed into the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [sibling, handle] = stagingSiblingBeside(record);      // empty, as the writer leaves it
+/// expect(finishInterruptedDestroys(common)).toEqual([]);        // the record goes, the sibling stays
+/// expect(read(sibling)).toEqual(before);
+/// await writeBesideThenRename(record, bytes);                   // the writer's publication lands
+/// expect(read(record)).toEqual(bytes);
+/// ```
+#[test]
+fn the_finish_leaves_the_staging_file_of_a_record_where_it_stands() {
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("recorded-destroy-staging-file");
+    let common_dir: PathBuf = root.join("common");
+    let admin: PathBuf = common_dir.join("worktrees/wt");
+    std::fs::create_dir_all(admin.as_path()).expect("the registration");
+    let identity = identity_of(&std::fs::File::open(admin.as_path()).expect("the registration"))
+        .expect("its identity");
+    let worktree: PathBuf = root.join("wt");
+    std::fs::create_dir_all(worktree.as_path()).expect("the worktree");
+    record_destroy_with_owner(
+        common_dir.as_path(),
+        std::ffi::OsStr::new("wt"),
+        &identity,
+        worktree.as_path(),
+        Some("1:ended"),
+    )
+    .expect("the record of the destroy");
+    let record: PathBuf = record_path(common_dir.as_path(), std::ffi::OsStr::new("wt"));
+    let bytes: Vec<u8> = std::fs::read(record.as_path()).expect("the record's bytes");
+    let (sibling, handle): (PathBuf, File) =
+        staging_sibling_beside(record.as_path()).expect("the writer's sibling beside the record");
+    assert_ne!(
+        sibling, record,
+        "the writer fills a name of its own and renames it over the record"
+    );
+    let before: Vec<u8> = std::fs::read(sibling.as_path()).expect("the sibling's bytes");
+    let problems: Vec<String> = finish_interrupted_destroys(common_dir.as_path());
+    assert!(
+        problems.is_empty(),
+        "the look says nothing about a record still being written: {problems:?}"
+    );
+    assert_eq!(
+        std::fs::read(sibling.as_path()).ok(),
+        Some(before),
+        "the sibling another command is filling stands where it stood, byte for byte"
+    );
+    assert!(
+        !record.exists(),
+        "the record of a destroy that did not happen is still dropped"
+    );
+    drop(handle);
+    write_beside_then_rename(record.as_path(), bytes.as_slice())
+        .expect("the writer publishes its sibling over the record");
+    assert_eq!(
+        std::fs::read(record.as_path()).expect("the record's bytes after the publication"),
+        bytes,
+        "the publication landed, so the record is the one the writer wrote"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A published record that holds no destroy record this build wrote is still answered with its one line,
+///  and is still forgotten.
+/// Why:
+///  The mend passes over a name that is a writer's sibling and no other.
+/// A record another release or a person published under a registration's own name must still reach the person once,
+///  and must still leave the folder,
+///  rather than being read by every command for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await replacePrivateFile(record, 'this file is no destroy record\n');
+/// expect(finishInterruptedDestroys(common).length).toBe(1); expect(exists(record)).toBe(false);
+/// ```
+#[test]
+fn a_published_record_that_is_no_destroy_record_is_still_answered_and_still_forgotten() {
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("recorded-destroy-broken-record");
+    let common_dir: PathBuf = root.join("common");
+    let folder: PathBuf = common_dir.join(RECORD_FOLDER);
+    std::fs::create_dir_all(folder.as_path()).expect("the records' folder");
+    let record: PathBuf = record_path(common_dir.as_path(), std::ffi::OsStr::new("wt"));
+    replace_private_file_unsynced(record.as_path(), b"this file is no destroy record\n")
+        .expect("a published record of another shape");
+    let problems: Vec<String> = finish_interrupted_destroys(common_dir.as_path());
+    assert_eq!(
+        problems.len(),
+        1,
+        "the record that cannot be used is said once: {problems:?}"
+    );
+    assert!(
+        problems[0].contains("cannot be used"),
+        "and the line is the one this look says of it: {problems:?}"
+    );
+    assert!(
+        !record.exists(),
+        "a published record that cannot be used is still forgotten"
     );
     remove(root.as_path());
 }
