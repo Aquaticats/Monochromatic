@@ -9,8 +9,8 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
-import { promisify, } from 'node:util';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import { env, } from 'node:process';
 import {
   answer,
@@ -39,19 +39,9 @@ const SHELL_PATH = '/bin/bash';
 const TOOL_CALL_ID = 'call-1';
 
 /**
- Specialized promisified `execFile`, typed through Node's own adapter contract.
+ The status this play keeps of a command whose process left none, which is what a shell killed by a signal leaves.
  */
-const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
-
-/**
- The same `execFile`, awaited: what this play runs the command with.
- */
-const execFileAsync = promisifyExecFile(execFile,);
-
-/**
- The status a command that failed reports when the value it failed with carries none.
- */
-const STATUS_A_FAILED_COMMAND_REPORTS_WITHOUT_ONE = 1;
+const STATUS_A_COMMAND_REPORTS_WITHOUT_ONE = 1;
 
 /**
  Reads the command this play's `bash` call runs.
@@ -72,68 +62,13 @@ function commandToRun(): string {
 }
 
 /**
- What the value an awaited `execFile` rejected with carries of the command's own end.
- */
-type TheEndOfAFailedCommand = {
-  /**
-   The status the shell left, which is a number whenever the shell itself ran.
-   */
-  readonly code?: unknown;
+ Runs one command the guard allowed, in the folder this session works in, with the standard input Pi's own bash tool gives it.
 
-  /**
-   What the command printed before it failed.
-   */
-  readonly stdout?: unknown;
-};
-
-/**
- Says whether a value is one an awaited `execFile` rejected with, which carries the failed command's own fields.
-
- @param value - what the await rejected with
-
- @returns whether its fields can be read
-
- @example
- ```ts
- const usable = isTheEndOfAFailedCommand(rejection,);
- ```
- */
-function isTheEndOfAFailedCommand(value: unknown,): value is TheEndOfAFailedCommand {
-  return ((typeof value) === 'object') && (value !== null);
-}
-
-/**
- Reads the status and the output a command that failed left, when the value the call failed with carries them.
-
- @param error - what awaiting the shell rejected with
-
- @returns the status and the output, each read only when it is of the type the shell puts there
- */
-function outcomeOfAFailedCommand({ error, }: { readonly error: unknown },): {
-  readonly status: number;
-  readonly output: string;
-} {
-  if (!isTheEndOfAFailedCommand(error,)) {
-    return {
-      status: STATUS_A_FAILED_COMMAND_REPORTS_WITHOUT_ONE,
-      output: '',
-    };
-  }
-  /**
-   The fields the failed command left, whose types the ternaries below read before either is used as a status or as output.
-   */
-  const {
-    code,
-    stdout,
-  } = error;
-  return {
-    status: ((typeof code) === 'number') ? code : STATUS_A_FAILED_COMMAND_REPORTS_WITHOUT_ONE,
-    output: ((typeof stdout) === 'string') ? stdout : '',
-  };
-}
-
-/**
- Runs one command the guard allowed, in the folder this session works in.
+ Pi's bash tool spawns its shell with `stdio: [commandFromStdin ? "pipe" : "ignore", "pipe", "pipe"]`
+ (`dist/core/tools/bash.js:82` of the installed `@earendil-works/pi-coding-agent` 1.8.0), so a command that reads its standard
+ input to its end finds the null device there. An awaited `execFile` gives it a pipe that nothing writes to and nothing closes
+ instead, and a program that reads such a pipe waits for good: on 2026-12-08 an editor held a run for seven hours and thirty-six
+ minutes on one. So this play hands the command what Pi hands it, and a test of a command that reads its input sees Pi's state.
 
  @param command - the shell command
 
@@ -143,25 +78,48 @@ async function runTheCommand(command: string,): Promise<{
   readonly status: number;
   readonly output: string;
 }> {
-  try {
-    /**
-     What the command printed, which a landed call leaves in the record.
-     */
-    const ended = await execFileAsync(
-      SHELL_PATH,
-      [
-        '-c',
-        command,
+  /**
+   The shell's process, whose input is the null device and whose output this play keeps the way Pi keeps it.
+   */
+  const child = spawn(
+    SHELL_PATH,
+    [
+      '-c',
+      command,
+    ],
+    {
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
       ],
+    },
+  );
+  /**
+   What the command printed, which a landed call leaves in the record.
+   */
+  let output = '';
+  child.stdout
+    ?.setEncoding('utf8',);
+  child.stdout
+    ?.on(
+      'data',
+      function keepWhatWasPrinted(chunk: string,) {
+        output += chunk;
+      },
     );
-    return {
-      status: 0,
-      output: ended.stdout,
-    };
-  }
-  catch (error) {
-    return outcomeOfAFailedCommand({ error, },);
-  }
+  // The standard error is drained and dropped, which is what this play kept of it before too: a command's own words on that
+  // stream reach no record here, and Pi's own tool keeps them.
+  child.stderr
+    ?.resume();
+  /**
+   What the process reported when it closed, which is its status or the signal that ended it.
+   */
+  const [status,] = await once(child, 'close',) as readonly unknown[];
+  return {
+    status: ((typeof status) === 'number') ? status : STATUS_A_COMMAND_REPORTS_WITHOUT_ONE,
+    output,
+  };
 }
 
 /**
