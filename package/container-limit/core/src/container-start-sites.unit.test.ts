@@ -1050,7 +1050,19 @@ await describe({
     it({
       name: 'refuses a module name that several tracked source files of the wrapper carry',
       fn: async () => {
-        expect(() => sourceFileOfModule('mod',),).toThrow('tracked source files named mod.rs',);
+        /**
+         The tracked source files of the wrapper whose own name is `mod`, which the crate carries many of.
+         */
+        const modFiles = trackedFiles.filter(function isAModuleIndex(path,) {
+          return path.startsWith(`${WRAPPER_CRATE}/src/`,)
+            && (basename(
+              path,
+              '.rs',
+            )
+              === 'mod');
+        },);
+        expect(modFiles.length,).toBeGreaterThan(1,);
+        expect(() => sourceFileOfModule('mod',),).toThrow(`holds ${String(modFiles.length,)} tracked source files named mod.rs`,);
       },
     },),
   ],
