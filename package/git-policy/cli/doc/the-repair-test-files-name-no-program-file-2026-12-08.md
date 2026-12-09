@@ -420,3 +420,110 @@ The rented machine is destroyed (`keep/resume-destroy-1.log`: `nothing of the pr
 and the listing read again named none`), and `mise exec -- mvm --backend ovh list --prefix gl-` printed no line holding
 the prefix (kept in a private file, never a committed one). The merge worktree
 `/home/user/Monochromatic/.claude/worktrees/tmp-arm1-lift-and-main` is removed, and the worktree is clean.
+
+## The run that brings the round up to the lift, 2026-12-08 late
+
+The lift's tip merged: `origin/refactor/git-policy-cli-split-test-folders-library` at **`33eca03047`**
+(2026-12-08T22:35:41-05:00, which holds `main` as of `3e4c77f79d`). The merge is `a18a153be8`. No `origin/main` of its
+own was merged: the lift's tip holds it, as the session's note orders.
+
+**The files that met: one.**
+
+- `package/git-policy/cli/src/transaction/the_repairs_a_new_worktree_gets_tests.rs`: the lift moved two items and the
+  wrapper's own word-level pass took the lift's lines: `landing::service_work_acceptable_records_and_claims::work_directory`
+  became `landing::work_item_record::work_directory`, and `landing::service_work_handlers_and_verdicts::Verdict` became
+  `landing::work_item_kinds_and_their_names::Verdict`. Both sides' intent stays, because the control's own body is the same
+  and only the names it reaches changed; the file compiles against both moves (`keep/lift-merge-33eca03047.log`).
+
+The lift's five own mends came with it and needed nothing of mine: `run_progress_tests.rs`'s compile, its package's
+formatting, the three waits `main` had bounded, the four container-only controls' skips, and the one test-name string
+that lost a `crate::`.
+
+### The runs, each once, on the tip `a18a153be8`
+
+Each is `mise run //package/git-policy/cli:<task> -- gl-r2` with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex` in a
+`systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax=14G CPUQuota=300% TasksMax=2048 IOWeight=100
+RuntimeMaxSec=3480`; every log is in `keep/`.
+
+- **check, every target**: **exit 0**, `Finished dev profile ... in 50.30s` (`keep/lift-check-1-at-a18a153be8.log`).
+- **clippy, every target, warnings denied**: **exit 0**, no finding (`keep/lift-clippy-1-at-a18a153be8.log`).
+- **format check**: **exit 0**, no diff (`keep/lift-format-check-1-at-a18a153be8.log`).
+- **the whole `source_guard` module**: **exit 0**, `Summary [ 24.386s] 315 tests run: 315 passed, 12286 skipped`
+  (`keep/lift-source-guard-at-a18a153be8.log`), with
+  `source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded` **PASS** at line 368.
+- **the tests of every module whose file this round changed**, by module-path filters in the library target:
+  **exit 0**, `Summary [ 14.143s] 243 tests run: 243 passed, 12358 skipped`
+  (`keep/lift-modules-at-a18a153be8.log`). This round's own controls by name:
+
+```
+foundation::start_directory::a_program_is_found_where_the_start_directory_points_tests::                 3 PASS
+foundation::start_directory::the_pnpm_repair_of_a_worktree_that_starts_there_tests::                     5 PASS
+foundation::start_directory::the_toolchain_repair_of_a_worktree_that_starts_there_tests::                21 PASS
+foundation::hexadecimal_of_bytes::every_real_shell_reads_every_kind_of_word_to_the_same_bytes_tests::    1 PASS
+transaction::the_git_facts_a_package_repair_is_given::the_repairs_a_new_worktree_gets_tests::            15 PASS
+transaction::the_git_facts_a_package_repair_is_given::the_manifest_folders_a_repair_is_given_tests::     2 PASS
+repair::package_repair_prewarm_job::a_staged_workspace_waits_at_its_prewarm_name_tests::                 1 PASS
+worktree::worktree_finish_commands::a_real_git_removes_the_worktree_the_mark_names_tests::               1 PASS
+worktree::add_timing::a_repairs_steps_reach_the_adds_own_timing_record_tests::                           1 PASS
++ the modules that stayed: foundation::start_directory::tests:: 3, worktree::shell_quote::tests:: 5,
+  repair::package_repair_cargo::tests:: 15, repair::package_repair_command::tests:: 31
+```
+
+**Which ruling covers the two whole test targets.** The paragraph
+`A WHOLE RUN ON AN OLDER COMMIT OF THE ROUND'S OWN BRANCH IS READ, NOT MADE AGAIN, FOR A ROUND THAT CHANGED TEST FILES OF
+ONE TEST TARGET ONLY` does **not** govern this round: its release files changed, so point (1) of that paragraph fails.
+The paragraph `WHOLE RUNS MADE BEFORE A ROUND'S LAST MERGE OF main, FOR A ROUND THAT CHANGED RELEASE CODE` governs, and
+its five points are shown here, so the two whole runs made on `a21cc55274`
+(`keep/resume-whole-library-at-a21cc55274.log`, `12540 tests run: 12537 passed, 3 failed, 56 skipped`, and
+`keep/resume-whole-executable-at-a21cc55274.log`, `1568 tests run: 1568 passed, 4 skipped`, exit 0) stand:
+
+1. **This round's own files are unchanged since**, but what the lift's merge of `main` brought to two of them:
+   `git diff a21cc55274 HEAD` over every file this round changed lists only this report's page and two import lines, both
+   the lift's own moves (`work_directory` to `landing::work_item_record`, `Verdict` to
+   `landing::work_item_kinds_and_their_names`), whose commit is the lift's, not this round's.
+2. **The tip compiles, lints and keeps its guards**: check, clippy, the format check and the whole `source_guard`
+   module, each exit 0 on `a18a153be8`, above.
+3. **This round's own modules pass on the tip**: the filtered run above, 243 of 243.
+4. **Nothing the merges brought leans on what this round changed.** The items whose reach this round widened are
+   `read_at_most`, `read_text_at_most`, `LONGEST_RECORD`, `LOCK_FILE`, `names_and_bounds` and `object_identity`, each
+   `pub(super)` becoming `pub(crate)`, and the files this round added are five `#[cfg(test)] #[path]` sidecars and one
+   ledger file. The 336 files the merge brought that this round did not change were searched for those six names: four
+   hold one of the words, and none of them uses an item: `doc/planning/cli-git-source-layout-groups.json` and
+   `package/git-policy/cli/SPEC.md` are data and prose, `repair/package_repair_prewarm_job_tests.rs` names them in
+   comments, and `source_guard/items_nameable_from_outside_release.txt` is the published-names list, whose control
+   (`source_guard`) is green in point 2. A widening of a reach and a `mod` line add no name another file can now break.
+5. **This round changed no behaviour a test outside its modules asserts**: every line its release files changed is a
+   `mod` declaration, a `#[cfg(test)] #[path]` line, or `pub(super)` becoming `pub(crate)`. No wait, bound, message,
+   exit status or written file changed (a scan of the diff for `Duration::`, `from_secs`, `from_millis`, `ceiling`,
+   `bound`, `exit`, `message`, `println`, `eprintln` finds only the `mod` line).
+
+### `split:left` on two exports, each alone in a capped scope
+
+- the lift's tip `33eca03047`: `keep/lift-split-left-lift.log`;
+- this tip `a18a153be8`: `keep/lift-split-left-tip.log`.
+
+`thirteen rounds: 6 read done, 7 not done` on both. The lines that differ, and nothing else does:
+
+- **round 5** `split-libraries-stand-alone`: the lift reads `286 library files`, `1727 paths in library files`, of which
+  **`149 name the program`**; this tip reads `283 library files`, `1644 paths`, **`116 name the program`**. So round 5's
+  count is lower by **33 paths that name the program** and 83 in all, and no other part of the line changes.
+- **rounds 1, 4, 6 and 8**: `read 4530 source files` becomes `read 4536`, the six test files this round adds. No other
+  part of those lines changes.
+- **round 12** `split-test-waits-<folder>`: `read 4744 files` becomes `read 4751`; 12 waits are given no bound on both.
+- **round 2** differs only in the arm's own absolute path inside the linter's message.
+
+No line that the lift's arm reads done reads not done on this tip.
+
+### What this run did not verify
+
+- The whole library and whole executable targets were not made again on `a18a153be8`; their `a21cc55274` runs stand
+  under the five points above. What no run covers is this round's tests under a whole run's load on the lift's newer
+  `main`.
+- The lift's branch moved while this run went; if its tip is no longer `33eca03047`, this branch does not hold the
+  newer commit, and nothing was chased.
+
+### Nothing of this run is left running
+
+The machine `gl-r2` is destroyed (`keep/lift-destroy-1.log`: `nothing of the prefix 'gl-' is left standing: 1 ended, and
+the listing read again named none`) and a fresh listing of the prefix names none, kept in a private file in the scratch
+folder and never in a committed one. The worktree is clean.
