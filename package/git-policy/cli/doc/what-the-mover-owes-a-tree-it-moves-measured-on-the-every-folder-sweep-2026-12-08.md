@@ -126,3 +126,67 @@ in a capped scope):
 
 That growth is what the split's round on folder lists and links meets after the move;
 no mend of it stands here.
+
+## What the resumed run measured
+
+The round stood again on 2026-12-09 on the branch merged with `main` at `00a1826333`,
+and the mover moved the whole tree again on a fresh clone of its tip (66 folders,
+0 refused,
+4,386 placements,
+exit 0).
+Four builds followed,
+and the error count went 15,
+15,
+8,
+and 8 on the last tree:
+the counts below are measured,
+not read.
+
+What the resumed run ended:
+
+- a module that takes another name where it lands,
+  named by its bare name in a body (`useNamesKept`):
+  the `use` item of a renamed module keeps the name the file wrote it under,
+  written `as <the name the file wrote>`;
+  the ten errors of `package_repair_command.rs` naming `quiet_ledger` are gone from the build after it;
+- a path that names a module by the name a `#[path]` line declares (`declaredPairs`):
+  the move reads every declaring file,
+  the files it places and the indexes a split answered,
+  and writes the declared name's pair to the file's own target folder;
+- a child folder that stays inside its parent (`planIndexes`):
+  the target folder's index gains the child's `pub mod` line.
+  This mend has no unit fixture:
+  the small fixture's data shape gives a child folder no target folder of its own.
+
+What the resumed run could not end,
+and where it stopped:
+
+- an index placed whole at the folder's one entry while one of the folder's files lands elsewhere.
+  The rule that splits the index was written and measured:
+  it ends 43 of the first build's errors,
+  and it turns three cases of the placement's
+  own unit test red (`takes the one target of the folder a file immediately stands in, and the index of that folder with
+  it`,
+  `keeps the refusal of a nested folder whose own entry names several targets`,
+  and `reads no nested folder's decided row for the index of the folder above it`),
+  because the split of a folder that holds a child folder must follow that child's own entry.
+  The rule is reverted and belongs to a round of its own,
+  with those three cases as its controls.
+- the last build's eight errors stand in five kinds:
+  four name `source_scan_tests::tree` from
+  `checking_the_source_tree_against_the_rules/mod.rs:526` (the release function stands in the index beside a `#[cfg(test)]`
+  gate the split carried with a mod line),
+  one `unresolved import` at `:614`,
+  one `super::crate::` path at
+  `worktree_process_inside_tests.rs:1535` (a rewrite wrote `super::` in front of a crate path),
+  one private function at `package_repair_cargo_hand_over.rs:19` (a user mounted by `#[path]` into another folder,
+  which the widening reads as the
+  folder it lands in) and one private method at `worktree_copy_stage_claim_reaping.rs:160` (the mover widens no method).
+
+The two layout rules on the moved tree read 693 `rust/folder-uses-links` and 129 `rust/file-order-in-folder` against 48
+and 15 on the tree before the move,
+as the first run measured;
+this run ran the linter over its own changed files and got no finding on them.
+
+Unapproved and non-final:
+the owner declares completion.
