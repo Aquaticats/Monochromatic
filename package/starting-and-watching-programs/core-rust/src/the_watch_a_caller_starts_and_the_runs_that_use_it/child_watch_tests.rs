@@ -824,8 +824,12 @@ fn the_root_is_pinned_when_its_child_starts() {
     // The stopping is two files since the pin of a step's root moved beside it, and a pin taken at stopping time would be in either.
     let stopping: String = format!(
         "{}\n{}\n",
-        include_str!("child_watch_clock_marks_and_stopping.rs"),
-        include_str!("child_watch_signalling_only_the_child_that_was_started.rs")
+        include_str!(
+            "../watching_a_started_program_until_it_stops_making_progress/watch_clock_marks_and_stopping.rs"
+        ),
+        include_str!(
+            "../watching_a_started_program_until_it_stops_making_progress/child_watch_signalling_only_the_child_that_was_started.rs"
+        )
     );
     let watch_code: String = watch
         .lines()
@@ -2355,7 +2359,7 @@ fn a_watched_step_that_finished_inside_its_ceiling_is_answered() {
 #[cfg(target_os = "linux")]
 #[test]
 fn each_stream_is_found_by_its_own_pipe() {
-    let module: String = include_str!("../process/step_output_read_whole_through_pipes.rs")
+    let module: String = include_str!("../starting_programs_catching_signals_and_keeping_their_output/step_output_read_whole_through_pipes.rs")
         .lines()
         .filter(|line| {
             return !line.trim_start().starts_with("//");

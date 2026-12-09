@@ -106,7 +106,9 @@ pub(crate) fn read_report(info: *mut libc::siginfo_t) -> (bool, Option<i32>) {
     if !is_process_sender(code) {
         return (false, None);
     }
-    return (true, sender_in_report(info));
+    // SAFETY: `info` was read above, so it is a valid `siginfo_t` the kernel passed.
+    let sender: Option<i32> = unsafe { sender_in_report(info) };
+    return (true, sender);
 }
 
 /// What:
@@ -124,8 +126,10 @@ pub(crate) fn read_report(info: *mut libc::siginfo_t) -> (bool, Option<i32>) {
 /// ```ts
 /// senderInReport(info) // info ? (info.fromProcess ? info.pid : undefined) : undefined
 /// ```
+/// # Safety
+///  `info` is null or a valid pointer to the `siginfo_t` a signal handler was given, which stays readable for the call.
 #[cfg(target_os = "linux")]
-pub fn sender_in_report(info: *mut libc::siginfo_t) -> Option<i32> {
+pub unsafe fn sender_in_report(info: *mut libc::siginfo_t) -> Option<i32> {
     if info.is_null() {
         return None;
     }
@@ -140,8 +144,11 @@ pub fn sender_in_report(info: *mut libc::siginfo_t) -> Option<i32> {
 /// The systems whose kernel names a signal's sender,
 /// and the systems this one is not:
 /// without the accessor the record says the signal and no sender.
+/// # Safety
+///  `info` is null or a valid pointer to the `siginfo_t` a signal handler was given; no system but the kernel's own
+///  names a sender here, so nothing is read.
 #[cfg(not(target_os = "linux"))]
-pub fn sender_in_report(_info: *mut libc::siginfo_t) -> Option<i32> {
+pub unsafe fn sender_in_report(_info: *mut libc::siginfo_t) -> Option<i32> {
     return None;
 }
 

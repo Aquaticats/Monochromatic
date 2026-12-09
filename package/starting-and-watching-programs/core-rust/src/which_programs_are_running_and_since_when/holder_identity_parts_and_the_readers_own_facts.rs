@@ -201,10 +201,10 @@ pub fn current_machine_id() -> &'static str {
 }
 
 /// A machine ID a control gives this thread in place of the host's,
-/// so that a control does not depend on the host having one.
+/// so that a control does not depend on the host having one:
+/// the module its own decided row places in this folder, taken here under the name this file reads it by.
 #[cfg(any(test, feature = "test-only-switches"))]
-#[path = "holder_identity_parts_machine_id_test_support.rs"]
-pub mod test_machine;
+use super::holder_identity_parts_machine_id_test_support as test_machine;
 
 /// The number inside the `pid:[...]` a `/proc/self/ns/pid` link reads,
 /// when the text is exactly that with digits only.

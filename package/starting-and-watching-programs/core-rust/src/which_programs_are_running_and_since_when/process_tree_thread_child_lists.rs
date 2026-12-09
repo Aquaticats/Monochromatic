@@ -109,7 +109,7 @@ const NOT_TEXT: &str = "it is not text";
 /// ```ts
 /// function readProcTextAt(path: string, limit: number): string;
 /// ```
-pub(super) fn read_proc_text_at(
+pub(crate) fn read_proc_text_at(
     path: &Path,
     limit: u64,
 ) -> std::io::Result<String> {

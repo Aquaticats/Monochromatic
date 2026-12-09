@@ -345,7 +345,7 @@ fn a_push_in_disk_wait_longer_than_the_stall_window_is_not_stopped() {
 /// The name this binary's probe test answers to:
 /// the program's own test binary starts it with `--exact`,
 /// and the library's probe cannot be started from here, so this sidecar carries the probe.
-const PROGRAM_PROBE_NAME: &str = concat!(module_path!(), "::disk_wait_probe");
+const PROGRAM_PROBE_NAME: &str = "push::push_patience_tests::disk_wait_probe";
 
 /// How long the probe's child sleeps before it creates its announcement,
 /// so the announcement is made from inside the hold.

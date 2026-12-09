@@ -120,10 +120,14 @@ extern "C" fn note_the_stop(
     // ```ts
     // if (stop.swap(pack(signal, senderOf(info))) === 0) { wake(); return }
     // ```
+    // SAFETY: `info` is the `siginfo_t` the kernel handed this handler, which stays readable for the call.
+    let sender: Option<i32> = unsafe {
+        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_report::sender_in_report(info)
+    };
     if STOP.swap(
         monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_word::packed(
             signal,
-            monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_report::sender_in_report(info),
+            sender,
         ),
         Ordering::SeqCst,
     ) == 0

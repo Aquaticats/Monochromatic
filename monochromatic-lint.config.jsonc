@@ -164,6 +164,23 @@
       },
     },
   },
+  // The doc comments this lift owes, counted rather than written: the files it moved stood under
+  // `package/git-policy/cli/src`, which the incumbent Rust gate never checked, and 156 items of them carry no
+  // rustdoc (the count, by file, is in the round's report). The exemption is the one round 10 gave the test-folders
+  // library for the same reason, kept beside it so a later round finds both: it is the same code the incumbent gate
+  // never ran, and the doc comments it owes are a round of their own. The Markdown rules still judge this package's
+  // doc comments, so the exemption is this rule alone.
+  {
+    "name": "rustdoc-owed-parallel-work-within-a-budget",
+    "files": [
+      "package/parallel-work-within-a-budget/core-rust/src/**/*.rs",
+    ],
+    "rules": {
+      "rust/require-rustdoc": {
+        "severity": "off",
+      },
+    },
+  },
   // The IDE has no finding left, so it holds the line at error severity.
   {
     "name": "closure-check-ide",

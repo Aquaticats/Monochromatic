@@ -13,25 +13,44 @@ the four libraries round 11 lifts are registered together by the round after the
 
 ## What it holds
 
-Three folders,
+Eight folders,
 one for each thing a caller asks this library:
 
 - `src/starting_programs_catching_signals_and_keeping_their_output/`:
-  a child started with the standard library and awaited through a pidfd,
-  the pipes its two streams are read through,
-  the output kept in anonymous files,
-  and the signals a caller relays to it.
+  starts children,
+  relays signals
+  and keeps their output in files.
 - `src/watching_a_started_program_until_it_stops_making_progress/`:
-  a watcher task that looks at a started program and the programs it started,
-  the clock marks that say when it last showed work,
-  the stop that ends it after a grace,
-  and the watch's step bounds and their words.
+  watches a child
+  and ends it when it shows no sign of work.
 - `src/which_programs_are_running_and_since_when/`:
-  a process's birth identity and start time,
-  the tree of processes below it,
-  the processes using a file or a folder,
-  the network connections it holds,
-  and the parsers that read a lock holder scan's answer.
+  process facts:
+  birth identity,
+  start time,
+  tree,
+  users of a file,
+  and network connections.
+- `src/a_start_that_is_tried_again_and_output_that_outlives_the_command/`:
+  starts a child again when the kernel refuses it for lack of processes,
+  and keeps what a child writes in two anonymous files,
+  so that output outlives the command that started the child.
+- `src/holding_a_child_waiting_for_it_and_reading_an_open_file_through_it/`:
+  holds the child a caller owns,
+  awaited on the runtime through a descriptor that names it,
+  waits for a child at a ceiling,
+  and reads the file an open descriptor refers to.
+- `src/reaping_a_step_that_a_kill_signal_did_not_end/`:
+  waits for a step whose ceiling's kill signal did not end it,
+  reaps it there,
+  and says once that the kernel has not released it.
+- `src/the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets/`:
+  holds the processes below one process,
+  the device number and the inode number of the file an open descriptor refers to,
+  and the connected sockets of this machine with the bytes each moved.
+- `src/the_watch_a_caller_starts_and_the_runs_that_use_it/`:
+  holds the watch a caller starts,
+  which prints a notice while a wait lasts,
+  and the two one-shot runs of a whole step that use it.
 
 ## What it does not do
 
@@ -47,12 +66,9 @@ lints
 and tests from its own folder,
 with its own `Cargo.toml` and `Cargo.lock`,
 and names the crates it uses as path dependencies pinned to one version.
-`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`
-is the program's guide;
-this crate follows the same rules,
-and its own `mise.toml` holds the same tasks as its siblings.
+Its own `mise.toml` holds the same tasks as its siblings.
 
 Unapproved and non-final:
-what this page says was checked when the crate was lifted out of the Git wrapper
+what this page says was checked when the crate was lifted out of the program
 (round 11 of the crate split),
 and only the project's owner declares the split finished.
