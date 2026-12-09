@@ -334,7 +334,7 @@ path = "src/native/main.rs"
       'pub mod delta;',
       '',
       'pub use alpha::Alpha;',
-      'pub use beta::Beta;',
+      'pub use beta::{ the_name_one, the_name_two, Beta };',
       '',
     ].join('\n',),
   );
@@ -386,6 +386,10 @@ path = "src/native/main.rs"
       'use super::alpha::Alpha;',
       '/// The beta value, which only the folder sees until a file of it leaves.',
       'pub(super) struct Beta;',
+      '/// The first name the folder re-exports from this file.',
+      'pub fn the_name_one() {}',
+      '/// The second name the folder re-exports from this file.',
+      'pub fn the_name_two() {}',
       '/// Names the sibling that leaves by `super::`.',
       'pub fn beta() { let _ = Alpha; }',
       '',
@@ -401,9 +405,10 @@ path = "src/native/main.rs"
     ),
     [
       '//! The file that makes a folder no move has made.',
+      'use crate::first_folder::{ the_name_one, the_name_two };',
       'use crate::testing::test_support::fixture;',
       '/// The delta value.',
-      'pub fn delta() { fixture(); }',
+      'pub fn delta() { let _ = (fixture(), the_name_one, the_name_two); }',
       '',
     ].join('\n',),
   );
@@ -869,7 +874,8 @@ await describe({
         expect(left,).toContain('pub mod beta;',);
         expect(left,).not.toContain('pub mod alpha;',);
         expect(left,).not.toContain('pub use alpha::Alpha;',);
-        expect(left,).toContain('pub use beta::Beta;',);
+        expect(left,).toContain('the_name_one',);
+        expect(left,).toContain('pub use beta::',);
         expect(left,).not.toContain('`alpha.rs`',);
         expect(left,).toContain('`beta.rs`',);
         /**
@@ -1116,6 +1122,28 @@ await describe({
         expect(staying.modulePath,).toBe('making_a_clone_of_a_worktree_with_zfs',);
         expect(staying.targetFolder,).toBe('making_a_clone_of_a_worktree_with_zfs',);
         expect(staying.target,).toBe('making_a_clone_of_a_worktree_with_zfs/companion_buffers_tests.rs',);
+      },
+    }),
+
+    it({
+      name: 'leaves a braced item of a folder\'s re-exported names as it stands when no file of that folder leaves',
+      fn: async () => {
+        const fixture = await makeMovedTree();
+        /**
+         The moved file names two names the folder it names re-exports from a file that stays: the item's own folder
+         keeps standing, so the braced item needs no rewrite, and a reader of the whole tree is no refusal.
+         */
+        const report: MoveReport = await moveSourceFiles(fileMoveOptions({
+          fixture,
+          sourceFolder: 'native/first_folder',
+          files: ['native/first_folder/delta.rs',],
+        },),);
+        expect(report.placements.map(function targetOf(placement): string {
+          return `${placement.source} -> ${placement.target}`;
+        },),).toEqual(['native/first_folder/delta.rs -> native/third_folder/delta.rs',],);
+        const moved: string = (await textOf({ root: fixture.root, path: 'src/native/third_folder/delta.rs', },)) ?? '';
+        expect(moved,).toContain('the_name_one',);
+        expect(moved,).toContain('the_name_two',);
       },
     }),
 

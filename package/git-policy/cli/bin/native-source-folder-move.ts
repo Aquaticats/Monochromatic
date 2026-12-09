@@ -4192,13 +4192,17 @@ function bracedUseRewritesOf({ text, source, oldFolder, placements, theFolderGoe
       const placement: FilePlacement | undefined = placements.find(function isThis(one): boolean {
         return one.module === module && !one.source.endsWith('/mod.rs',);
       },);
-      if (placement === undefined) {
-        throw new SourceFolderMoveRefusal(
-          `'${source}' names '${leaf}' in the braced item '${prefix}${leaves.join(', ',)}}', and no file of the folder '${oldFolder}' is the module it names: the move cannot tell which folder that name belongs to`,
-        );
-      }
-      targets.add(placement.targetFolder,);
+      /**
+       A leaf that is no module of the folder names a name the folder's own index re-exports, which stays where it stands
+       when the folder keeps standing: the item's own folder is the folder the leaf belongs to.
+       */
+      targets.add(placement === undefined ? oldFolder : placement.targetFolder,);
     }
+    /**
+     An item whose every leaf stays in the folder it already names needs no rewrite: reading a whole tree meets such items
+     everywhere, and a move that carries nothing there owes them nothing.
+     */
+    if (targets.size === 1 && targets.has(oldFolder,)) continue;
     if (targets.size !== 1) {
       throw new SourceFolderMoveRefusal(
         `'${source}' names the braced item '${prefix}${leaves.join(', ',)}}', whose leaves land in ${String(targets.size,)} folders (${[...targets,].join(', ')}): a braced item names one folder, so it is split by hand before this move`,
