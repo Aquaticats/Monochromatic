@@ -825,7 +825,7 @@
       "crate": "cli",
       "folder": "running_the_large_file_upload_before_a_push",
       "stands_under": "uploading_large_files",
-      "why": "Holds the lfs upload, plan, precheck, program and explanation files, the run of the upload before a push, split from cli/uploading_large_files so that the files which use what lfs_pre_push decides can stand above the files that only find what a push would send.",
+      "why": "Holds the lfs upload, plan, precheck, program and explanation files, the run of the upload before a push: the key that outlives a solve is cli/uploading_large_files (now cli/reading_what_a_push_would_upload), above it, forced by lfs/lfs_interactive.rs uses lfs/lfs_push_precheck.rs, and it stands under the shelf uploading_large_files.",
       "what_it_holds": "Runs the Git LFS upload a push needs before the push itself starts: checks that git-lfs can start, works out what it sends, runs it as one child it owns, says why an upload failed or was refused, and pushes once the upload is done."
     },
     "cli/saving_copies_of_what_a_command_would_throw_away": {
