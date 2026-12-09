@@ -2947,7 +2947,7 @@ function theRowOfASidecar({
     };
   }
   if ((subject === undefined) || (subjectFile === undefined) || (subjectOwn === undefined)
-    || subjectIsAnIndexOfSeveralTargets) {
+    || (subjectIsAnIndexOfSeveralTargets && subjectOwn.targets.length > 0)) {
     return { byItsOwnRules: true, };
   }
   /**
