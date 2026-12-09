@@ -177,6 +177,7 @@ impl WorkingProcesses {
             let of_this_folder: Vec<&WorkingProcess> = self
                 .processes
                 .iter()
+                .take(1)
                 .filter(|one| return one.folder == folder)
                 .collect();
             // What: a kind no process gave is said in no sentence.
