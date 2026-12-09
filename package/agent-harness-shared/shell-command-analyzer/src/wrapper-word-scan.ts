@@ -290,6 +290,49 @@ function isNumberWord(word: string,): boolean {
 }
 
 /**
+ Checks whether one option word asks a wrapper to report how a name would be found.
+
+ `command -v name` and `command -V name` are answered by the shell's own `command`
+ builtin, which prints where the name would be found and stops there,
+ so the words after such an option are names to look up and no program runs.
+ Only a wrapper that declares the letters (`command` alone) answers true,
+ and every other wrapper's `-v` keeps its own meaning, as `sudo -v` renews credentials.
+
+ @param word - option word being inspected
+
+ @param wrapper - wrapper specification the word belongs to
+
+ @returns whether the word asks for a name lookup, which runs no program
+
+ @example
+ ```ts
+ optionWordAsksForANameLookup({ word: '-pv', wrapper: commandWrapper, }); // true
+ optionWordAsksForANameLookup({ word: '-v', wrapper: sudoWrapper, }); // false
+ ```
+ */
+function optionWordAsksForANameLookup({
+  word,
+  wrapper,
+}: {
+  readonly word: string;
+  readonly wrapper: CommandWrapper;
+},): boolean {
+  /**
+   Letters this wrapper's option words answer a lookup with, when it has any.
+   */
+  const letters = wrapper.nameLookupOptionLetters;
+  if (letters === undefined)
+    return false;
+  for (const character of word) {
+    if (character === '-')
+      continue;
+    if (letters.has(character,))
+      return true;
+  }
+  return false;
+}
+
+/**
  Reads the words of the program a wrapper launches, once the scan reaches it.
  
  A wrapper that reparses its remaining words as shell source contributes that
@@ -419,6 +462,12 @@ function wrappedCommandWords({
       }
 
       if ((!optionsEnded) && word.startsWith('-',)) {
+        // A wrapper asked to look a name up runs nothing, so no program follows this word.
+        if (optionWordAsksForANameLookup({
+          word,
+          wrapper,
+        },))
+          return [];
         if (wrapper.defaultSearchPathFlags
           .has(word,)) {
           scan.usesDefaultSearchPath = true;
