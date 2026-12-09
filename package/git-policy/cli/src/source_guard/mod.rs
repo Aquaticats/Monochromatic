@@ -593,6 +593,14 @@ pub(crate) mod no_lifted_library_file_names_a_program_folder_saving_helper_tests
 #[path = "no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests.rs"]
 pub(crate) mod no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests;
 
+/// The ban on either of the two control files split round 5 leaves in
+/// `starting-and-watching-programs` naming a file the placement data puts in the program,
+/// which that library's lift cannot carry;
+/// never in the release build.
+#[cfg(test)]
+#[path = "the_two_controls_that_named_a_program_test_helper_name_none_of_the_program_tests.rs"]
+pub(crate) mod the_two_controls_that_named_a_program_test_helper_name_none_of_the_program_tests;
+
 /// The ban on a file of the library target outside an index file re-exporting a name by name,
 /// with the two statements it still excuses;
 /// never in the release build.
