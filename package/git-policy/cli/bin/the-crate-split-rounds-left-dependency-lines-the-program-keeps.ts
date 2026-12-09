@@ -34,6 +34,14 @@
  library counts as that library's. The crate names that fold into the program are the program's, as `isTheProgram` reads
  them, so their files count as files of the program and no folded name is ever a library that took something.
 
+ What reading the code does not see is stated here rather than read. A crate named only in a string literal, in an
+ attribute's string (`#[serde(with = "sysinfo::m")]`), in a doc test (`/// use sysinfo::System;`) or in a raw string
+ (`r#"sysinfo::System"#`) is no use of that crate, so a library whose only mention of a crate stands in one of those is
+ not read as having taken it, and a program file that needs a crate only through one of those has its line named as one
+ to lose; a crate reached only through an alias (`use sysinfo as sys;`) is not found in the alias's name; and no word
+ boundary stands before the path, so `my_sysinfo::` is read as `sysinfo::`. No file of this tree meets any of those
+ today, and none of them loses work, so the reading states them and holds no code for them.
+
  The library files are read where a lift leaves them, in each library's own package, by the reading round 5 added
  (`the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts`); the program crate's own walk stays the crate's walk.
  */
