@@ -47,13 +47,16 @@
 //!   the call names a receipt carries and one refusal's words.
 //! - `staging_calls_contract.rs`:
 //!   the trait every staging call and its control keeps.
+//! - `staging_calls_the_handles.rs`:
+//!   the kernel handles a folder is named by,
+//!   the descriptor path a bind takes,
+//!   and the two kernel files the calls read.
 //! - `staging_calls.rs`:
 //!   the kernel calls:
 //!   the bind,
 //!   propagation change,
 //!   move,
-//!   unmount and handle reads,
-//!   with the two kernel files they read.
+//!   unmount and handle reads.
 //! - `slot_walk_calls.rs`:
 //!   the checkout's root,
 //!   the two final hops and the fresh lookup.
@@ -153,6 +156,10 @@ pub mod user_cache_pin_home_and_cache;
 
 /// The `user-cache` pin's check against the cache's mount.
 pub mod user_cache_pin;
+
+/// The kernel handles a folder is named by,
+/// and the two kernel files the calls read.
+pub mod staging_calls_the_handles;
 
 /// The kernel calls the unmount route makes,
 /// behind one trait.

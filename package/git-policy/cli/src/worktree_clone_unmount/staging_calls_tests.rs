@@ -13,10 +13,8 @@
 //! expect(live.boot()).not.toBe('');
 //! ```
 
-use super::{
-    LiveStagingCalls,
-    MOUNT_NAMESPACE_PATH,
-};
+use super::LiveStagingCalls;
+use super::staging_calls_the_handles::MOUNT_NAMESPACE_PATH;
 use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use std::os::unix::fs::MetadataExt;
 
