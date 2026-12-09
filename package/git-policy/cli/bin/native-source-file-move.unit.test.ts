@@ -1049,6 +1049,35 @@ await describe({
     }),
 
     it({
+      name: 'refuses a row that names a folder the group file holds no row for, and names the folder',
+      fn: async () => {
+        const fixture = await makeMovedTree();
+        await writeData({
+          dataPath: fixture.dataPath,
+          placements: {
+            ...FIXTURE_PLACEMENTS,
+            alpha: ['cli', 'a_folder_no_row_holds', 'alpha',],
+          },
+        },);
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
+        let refusal: Error | undefined;
+        try {
+          await moveSourceFiles(fileMoveOptions({
+            fixture,
+            sourceFolder: 'native/first_folder',
+            files: ['native/first_folder/alpha.rs',],
+          },),);
+        }
+        catch (error) {
+          refusal = error as Error;
+        }
+        expect(refusal,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect((refusal as Error).message,).toContain('which layout-placement/the-group-of-each-target-folder.json does not hold as a target folder',);
+        expect(await treeOf({ root: fixture.root, },),).toEqual(before,);
+      },
+    }),
+
+    it({
       name: 'refuses a braced use list whose leaves land in two folders, and writes nothing',
       fn: async () => {
         const fixture = await makeMovedTree();
