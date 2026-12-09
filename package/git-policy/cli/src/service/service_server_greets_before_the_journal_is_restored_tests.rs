@@ -194,7 +194,7 @@ fn a_client_is_greeted_beaten_and_landed_while_the_journals_plan_gives_no_answer
     // Why:  the hold names the read of that plan, so it is this control's hold and no other control's (issue 6497).
     let plans: std::path::PathBuf = world
         .journal
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     // The journal's read answers only when this control lets it go.
     let (reached, let_go) = crate::service::service_fault::hooks::hold_the_point(
         read_at_a_start_point(plans.as_path()).as_str(),

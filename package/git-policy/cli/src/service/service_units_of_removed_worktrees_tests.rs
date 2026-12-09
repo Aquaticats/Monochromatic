@@ -687,7 +687,7 @@ fn a_journal_with_a_plan(
         };
     crate::push::push_retry_store::save(
         journal
-            .join(crate::push::push_retry_pauses::PLAN_DIRECTORY)
+            .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY)
             .as_path(),
         &plan,
     )
@@ -752,7 +752,7 @@ fn a_service_of_a_gone_worktree_ends_the_plan_of_that_repository_and_keeps_the_j
     assert!(
         crate::push::push_retry_store_loaded::load(
             journal
-                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY)
+                .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY)
                 .as_path()
         )
         .is_empty(),
@@ -832,7 +832,7 @@ fn a_journal_that_keeps_a_plan_of_a_repository_that_is_there_stays() {
         };
     crate::push::push_retry_store::save(
         journal
-            .join(crate::push::push_retry_pauses::PLAN_DIRECTORY)
+            .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY)
             .as_path(),
         &kept_plan,
     )
@@ -849,7 +849,7 @@ fn a_journal_that_keeps_a_plan_of_a_repository_that_is_there_stays() {
     let plans: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
         crate::push::push_retry_store_loaded::load(
             journal
-                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY)
+                .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY)
                 .as_path(),
         );
     assert_eq!(

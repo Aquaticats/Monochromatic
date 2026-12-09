@@ -558,6 +558,14 @@ pub(crate) mod the_policy_folder_stands_no_more_tests;
 #[path = "no_lifted_library_file_names_a_program_text_helper_tests.rs"]
 pub(crate) mod no_lifted_library_file_names_a_program_text_helper_tests;
 
+/// The ban on a release file the placement data puts in a lifted library naming the program's diagnostic door
+/// (`foundation/diagnostic_log`) or its error-line macro (`service_error!`),
+/// which the owner's answer of 2026-11-07 closes by `tracing`;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_lifted_library_file_names_the_programs_diagnostic_door_tests.rs"]
+pub(crate) mod no_lifted_library_file_names_the_programs_diagnostic_door_tests;
+
 /// The ban on a release file the placement data puts in a lifted library naming the program's file-saving helpers,
 /// `plain_file`,
 /// `rename_that_never_replaces`,
@@ -567,6 +575,23 @@ pub(crate) mod no_lifted_library_file_names_a_program_text_helper_tests;
 #[cfg(test)]
 #[path = "no_lifted_library_file_names_a_program_file_saving_helper_tests.rs"]
 pub(crate) mod no_lifted_library_file_names_a_program_file_saving_helper_tests;
+
+/// The ban on a release file the placement data puts in a lifted library naming the program's folder-saving helpers,
+/// `a_record_made_durable_with_a_sync` and `a_record_or_folder_the_account_alone_may_read_and_write`,
+/// which the verdict for `safe-file-saving` folds into the program and the lift cannot carry;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_lifted_library_file_names_a_program_folder_saving_helper_tests.rs"]
+pub(crate) mod no_lifted_library_file_names_a_program_folder_saving_helper_tests;
+
+/// The ban on a release file the placement data puts in a lifted library naming the program's stop of a push,
+/// the lock files a stopped push can leave,
+/// or the rule that picks the bound a stalled step is waited for,
+/// which `starting-and-watching-programs`' lift cannot carry;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests.rs"]
+pub(crate) mod no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests;
 
 /// The ban on a file of the library target outside an index file re-exporting a name by name,
 /// with the two statements it still excuses;

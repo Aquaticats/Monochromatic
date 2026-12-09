@@ -492,8 +492,14 @@ fn the_notice_of_a_repair_tool_gives_up_its_stream_at_the_warnings_bound() {
     // The call is read without the blanks rustfmt places when it puts each argument on a line of its own.
     let code: String = words.split_whitespace().collect();
     assert!(
-        code.contains("write_within(REPAIR_NOTICE_WRITE_CEILING,StandardErrorDescriptor"),
-        "the repair's notice is written within this bound, through the descriptor that holds no lock"
+        code.contains("write_within(limits.notice_write_ceiling,StandardErrorDescriptor"),
+        "the repair's notice is written within the bound its caller hands it, through the descriptor that holds no lock"
+    );
+    // That bound is this file's, handed on where the program builds a repair's request.
+    let request: &str = include_str!("../repair/package_repair_prewarm_job.rs");
+    assert!(
+        request.contains("notice_write_ceiling: REPAIR_NOTICE_WRITE_CEILING"),
+        "the request the program builds carries this bound"
     );
 }
 
@@ -506,10 +512,17 @@ fn the_notice_of_a_repair_tool_gives_up_its_stream_at_the_warnings_bound() {
 #[test]
 fn a_repair_tool_start_is_bounded_by_the_service_start_wait() {
     assert_eq!(REPAIR_TOOL_START_CEILING, START_CEILING);
+    // The run reads the bound its caller hands it, which is one way to give it.
     let run: &str = include_str!("../repair/package_repair_command.rs");
     assert!(
-        run.contains("REPAIR_TOOL_START_CEILING"),
-        "the repair's run takes this bound"
+        run.contains("start_within(limits.start, starting)"),
+        "the repair's run takes the start bound from the limits its caller hands it"
+    );
+    // That bound is this file's, handed on where the program builds a repair's request.
+    let request: &str = include_str!("../repair/package_repair_prewarm_job.rs");
+    assert!(
+        request.contains("start_ceiling: REPAIR_TOOL_START_CEILING"),
+        "the request the program builds carries this bound"
     );
     let start: &str = include_str!("../repair/package_repair_start.rs");
     assert!(

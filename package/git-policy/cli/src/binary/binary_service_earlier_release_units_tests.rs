@@ -27,6 +27,7 @@ use super::binary_support_an_edited_repository_with_a_short_runtime_directory::{
     subject,
 };
 use super::commit::{
+    COMMIT_BOUND_SECONDS,
     git_text,
     wrapped_commit,
 };
@@ -38,6 +39,7 @@ use super::the_unit_files_an_earlier_release_left::{
 use crate::support_fixture_service::Fixture;
 use crate::support_running_a_command_and_reading_the_answer::git;
 use crate::test_process_owner::spawn_owned;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_instance::{
     LEGACY_SOCKET_RELATIVE,
     earlier_socket_unit_instance,
@@ -91,6 +93,14 @@ const A_UNIT_FILE_OF_THE_EARLIER_RELEASE: &str = "# Written by the git wrapper f
 /// const AN_OLDER_RELEASE = '0.5.4';
 /// ```
 const AN_OLDER_RELEASE: &str = "0.5.4";
+
+/// The ceiling one throwaway signing key of this control is made under,
+/// as `output_of_within_bound` takes it.
+/// Why sixty seconds:
+///  `ssh-keygen -q -t ed25519 -N '' -C fixture -f <key>` of this control's own command took 4 to 6 ms over twenty runs
+///  on a rented `c3-16-flex` machine (the round's `keep/measure-ssh-keygen-02-twenty-runs.log`),
+///  so sixty seconds is ten thousand times the slowest of them.
+const KEYGEN_CEILING: Duration = Duration::from_secs(60);
 
 /// What:
 ///  A program of this build's service,
@@ -201,7 +211,20 @@ fn a_commit(
         "DBUS_SESSION_BUS_ADDRESS",
         format!("unix:path={}", runtime.join("bus").display()),
     );
-    return command.output().expect("the wrapped commit runs");
+    // What: the wrapped commit, run under the ceiling its own `/usr/bin/timeout` line states
+    //       (`COMMIT_BOUND_SECONDS`).
+    // Why:  a commit whose service never answers fails this control by name instead of holding the test binary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return outputOfWithinBound(command, seconds(Number(COMMIT_BOUND_SECONDS)));
+    // ```
+    let ceiling: Duration = Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the commit bound is a number of seconds"),
+    );
+    return output_of_within_bound(&mut command, ceiling).expect("the wrapped commit runs");
 }
 
 /// What:
@@ -265,11 +288,19 @@ fn exited_within(
 fn a_signed_commit_replaces_a_running_0_5_4_service_whose_program_was_deleted() {
     let (fixture, repo, runtime) = prepared("upgrade-earlier-units");
     let key: PathBuf = fixture.root.join("signing-key");
-    let made: Output = Command::new("ssh-keygen")
+    // What: the throwaway signing key, made under this control's own `KEYGEN_CEILING`.
+    // Why:  a `ssh-keygen` that never answers fails this control by name instead of holding the test binary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const made = outputOfWithinBound(command, KEYGEN_CEILING);
+    // ```
+    let mut command: Command = Command::new("ssh-keygen");
+    command
         .args(["-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f"])
-        .arg(&key)
-        .output()
-        .expect("ssh-keygen starts");
+        .arg(&key);
+    let made: Output =
+        output_of_within_bound(&mut command, KEYGEN_CEILING).expect("ssh-keygen starts");
     assert!(
         made.status.success(),
         "{}",

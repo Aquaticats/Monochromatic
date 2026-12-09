@@ -8,11 +8,21 @@ use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 use crate::foundation::json_record::quote;
 use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a shell that never answers fails this control instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the `bash` this file starts.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
@@ -1844,11 +1854,27 @@ fn word_between<'a>(
 /// nothing
 ///  else proves it.
 fn shell_reads(word: &str) -> Vec<u8> {
-    let printed: std::process::Output = std::process::Command::new("bash")
+    // What: `Command::new` builds the shell that prints the word, which is the reader the claim is about.
+    // Why:  a quoted word is right when a real shell hands the word to `printf` as the same bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf('bash').args(['-c', `printf %s ${word}`]).stdin('ignore');
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("bash");
+    command
         .arg("-c")
         .arg(format!("printf %s {word}"))
-        .output()
-        .expect("start bash");
+        .stdin(std::process::Stdio::null());
+    // What: `output_of_within_bound` runs the shell and ends it at `CHILD_TEST_DEADLINE`.
+    // Why:  the bytes the shell wrote are what the control asserts on, and a shell that never answers must fail here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let printed: std::process::Output =
+        output_of_within_bound(&mut command, CHILD_TEST_DEADLINE).expect("start bash");
     return printed.stdout;
 }
 
@@ -1880,15 +1906,30 @@ fn the_lock_removal_instruction_clears_only_the_lock_it_names() {
     let destination: PathBuf = literal.join("topic");
     let text: String = finish_instructions(destination.as_path(), admin.as_path());
     let command: &str = word_between(text.as_str(), "`rm ", "` removes it,");
-    let ran: std::process::Output = std::process::Command::new("bash")
-        .arg("-c")
+    // What: `Command::new` builds the shell that runs the instruction the report printed.
+    // Why:  the instruction is for a person to paste into a shell, so only a real shell proves which lock it clears.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ran = commandOf('bash').args(['-c', `bucket=other; rm ${command}`]).stdin('ignore');
+    // ```
+    let mut ran: std::process::Command = std::process::Command::new("bash");
+    ran.arg("-c")
         .arg(format!("bucket=other; rm {command}"))
-        .output()
-        .expect("start bash");
+        .stdin(std::process::Stdio::null());
+    // What: `output_of_within_bound` runs the shell and ends it at `CHILD_TEST_DEADLINE`.
+    // Why:  a shell that never answers must fail this control at a stated ceiling instead of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const done = outputOfWithinBound(ran, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let done: std::process::Output =
+        output_of_within_bound(&mut ran, CHILD_TEST_DEADLINE).expect("start bash");
     assert!(
-        ran.status.success(),
+        done.status.success(),
         "{text}: {}",
-        String::from_utf8_lossy(&ran.stderr)
+        String::from_utf8_lossy(&done.stderr)
     );
     assert!(
         !admin.join(INDEX_LOCK).exists(),
@@ -2304,7 +2345,15 @@ fn a_record_whose_named_git_still_runs_is_kept_while_its_destination_is_absent()
     );
     // The Git that made nothing ends, and the record settles with nothing to report.
     git.kill().expect("the Git is killed");
-    let _reaped = git.wait().expect("the Git is collected");
+    // What: `wait_within` collects the ending of the Git this control killed, under `FIXTURE_GIT_BOUND`.
+    // Why:  the record settles on a Git that is gone, and a child that never ends must fail here instead of holding
+    //  the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(git, FIXTURE_GIT_BOUND);   // throws at the ceiling
+    // ```
+    let _reaped = wait_within(git, FIXTURE_GIT_BOUND).expect("the Git is collected");
     let after: Vec<String> =
         reap_abandoned_stages(common.as_path()).expect("reap after the Git ended");
     assert!(

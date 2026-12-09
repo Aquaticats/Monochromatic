@@ -22,8 +22,10 @@
 //! ```
 
 /// Import the bounded read of one plain file,
-/// which is how the `.git` file and the registration are read.
+/// which is how the `.git` file and the registration are read,
+/// and the bound both are read to.
 use crate::foundation::plain_file::{
+    GIT_FILE_LIMIT,
     read_plain_file,
     read_plain_text,
 };
@@ -37,8 +39,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// The most bytes of a `.git` pointer or a registration file that are read.
-pub const GIT_FILE_LIMIT: u64 = 1 << 16;
 
 /// What:
 ///  The facts about a worktree path that every mode needs.

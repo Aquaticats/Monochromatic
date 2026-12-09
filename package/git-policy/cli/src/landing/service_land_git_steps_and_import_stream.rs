@@ -337,7 +337,7 @@ use self::batch_text::{
 /// Why:
 ///   The intent of a batch is the only record a restart has of the command that will promote the landed commits'
 ///  held pushes,
-/// and a hold that names no command says a published commit may still be held (`held_push_holder_and_verdict.rs`).
+/// and a hold that names no command says a published commit may still be held (`transaction_owner.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -356,7 +356,7 @@ pub(crate) fn holders_of(batch: &[&CommitRequest]) -> Vec<String> {
 ///  in the order of the commits.
 /// Why:
 ///   The values that chose it are held only in the memory of the service that received them
-/// (`service_push_programs_held_in_memory`),
+/// (`push_record_waiting_for_its_programs`),
 /// so the intent must say that one was chosen
 ///  even though it can never hold which:
 /// a restart re-holds these pushes,

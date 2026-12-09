@@ -153,7 +153,7 @@ fn send_to_published_child(signal: c_int) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CeilingDuty = { told: ChildNumber; ceiling?: TheCeilingOfAWatchedStep };
+/// type CeilingDuty = { told: ChildNumber; ceiling?: TheCeilingOfAWatchedStep; afterTheStop?: AfterTheStop };
 /// ```
 pub struct CeilingDuty<'a> {
     /// The spot the step's number is published into the moment it starts.
@@ -162,6 +162,12 @@ pub struct CeilingDuty<'a> {
     /// and nothing when a message may be typed into an editor in it,
     /// so a step under no ceiling carries nothing a ceiling would need.
     pub ceiling: Option<TheCeilingOfAWatchedStep<'a>>,
+    /// What the program asks to happen once a stop has ended the step this duty watches,
+    /// and nothing when that step leaves nothing for a sweep.
+    ///  It travels here and not with the ceiling,
+    ///  because a step under no ceiling is stopped exactly as one under a ceiling is.
+    pub after_the_stop:
+        Option<std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>>,
 }
 
 /// What:
@@ -274,10 +280,11 @@ pub(super) async fn run_relayed(
             ceiling.ceilings,
             "a Git step of a commit",
             ceiling.told,
+            duty.after_the_stop,
         )
         .await?,
         None => (
-            crate::invocation::forwarding::outcome_of(crate::process::child_awaited_until_it_exits_or_the_service_is_stopped::wait_until_exit_or_stop(owned, stop, "a Git step of a commit").await?),
+            crate::invocation::forwarding::outcome_of(crate::process::child_awaited_until_it_exits_or_the_service_is_stopped::wait_until_exit_or_stop(owned, stop, "a Git step of a commit", duty.after_the_stop).await?),
             None,
         ),
     };
@@ -300,9 +307,9 @@ pub(super) fn publish(child_id: u32) -> bool {
         .and_then(pidfd_of);
     if let Err(error) = ensure_relay_descriptor() {
         // The commit must go on: without the descriptor the child is not relayed to, and the log says so.
-        crate::foundation::diagnostic_log::warn(
-            "signalRelay",
-            format!(
+        tracing::warn!(
+            tag = "signalRelay",
+            message = format!(
                 "no descriptor for the relay ({error}), so signals will not be relayed to the child"
             )
             .as_str(),
@@ -310,14 +317,14 @@ pub(super) fn publish(child_id: u32) -> bool {
         return false;
     }
     let Some(pidfd) = opened else {
-        crate::foundation::diagnostic_log::warn(
-            "signalRelay",
-            "the child could not be given a pidfd, so signals sent to this process will not be relayed to it",
+        tracing::warn!(
+            tag = "signalRelay",
+            message = "the child could not be given a pidfd, so signals sent to this process will not be relayed to it",
         );
         return false;
     };
     if let Err(error) = point_relay_at(Some(&pidfd)) {
-        crate::foundation::diagnostic_log::warn("signalRelay", format!("the relay could not be pointed at the child ({error}), so signals will not be relayed to it").as_str());
+        tracing::warn!(tag = "signalRelay", message = format!("the relay could not be pointed at the child ({error}), so signals will not be relayed to it").as_str());
         return false;
     }
     CHILD_PUBLISHED.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -346,9 +353,10 @@ pub(super) fn retire(published: bool) {
     }
     CHILD_PUBLISHED.store(false, std::sync::atomic::Ordering::SeqCst);
     if let Err(error) = point_relay_at(None) {
-        crate::foundation::diagnostic_log::warn(
-            "signalRelay",
-            format!("the relay could not be pointed away from the ended child: {error}").as_str(),
+        tracing::warn!(
+            tag = "signalRelay",
+            message = format!("the relay could not be pointed away from the ended child: {error}")
+                .as_str(),
         );
     }
 }

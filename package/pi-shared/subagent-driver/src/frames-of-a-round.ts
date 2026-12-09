@@ -15,7 +15,10 @@ import {
   ROUND_ON_A_PACKAGE_OF_THIS_REPOSITORY_FRAME,
 } from './briefs/round-on-a-package-of-this-repository-frame.ts';
 import { WRAPPER_ROUND_ON_A_RENTED_MACHINE_FRAME, } from './briefs/wrapper-round-on-a-rented-machine-frame.ts';
-import { NO_SYNTHETIC_HOST_LOAD, } from './rules-every-pi-brief-carries.ts';
+import {
+  EVERY_SCRIPT_AND_SEARCH_IS_BOUNDED,
+  NO_SYNTHETIC_HOST_LOAD,
+} from './rules-every-pi-brief-carries.ts';
 import { filledTemplate, } from './template-with-placeholders.ts';
 
 /**
@@ -243,6 +246,10 @@ export function sentencesMissingFrom({
     [
       'the ban on synthetic host load',
       NO_SYNTHETIC_HOST_LOAD
+    ],
+    [
+      'the sentence that every script and search a round starts is bounded, and what a command killed for memory was doing',
+      EVERY_SCRIPT_AND_SEARCH_IS_BOUNDED
     ],
     [
       'the rule that Git is run as the plain word',

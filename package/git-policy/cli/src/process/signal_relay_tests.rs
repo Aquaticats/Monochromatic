@@ -7,7 +7,40 @@
 //! Outside that mode `helper_entry` returns at once.
 
 use super::*;
+/// What:
+///  `wait_within` collects a child this control owns,
+///  ending it at the ceiling it is given
+///  (siblings a reader might expect:
+///  `Child::wait`,
+///  which waits for ever;
+///  `try_wait`,
+///  which only looks).
+/// Why:
+///  The relay control kills its child and then reaps it,
+///  so the reap takes a bound of the crate's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from './child-waited-for-within-a-ceiling.ts'
+/// ```
+#[cfg(target_os = "linux")]
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::signal_relay_child_published_to_the_handler::CeilingDuty;
+/// What:
+///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
+///  (sibling a reader might expect:
+///  `CHILD_TEST_DEADLINE`,
+///  which bounds a child that is expected to work).
+/// Why:
+///  The reap below follows the control's own `kill`,
+///  which is the one state that constant's doc sizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping.ts'
+/// ```
+#[cfg(target_os = "linux")]
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 
 use crate::process::signal_relay_child_published_to_the_handler::{
     CHILD_PUBLISHED,
@@ -254,6 +287,8 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
             let duty: CeilingDuty<'_> = CeilingDuty {
                 told: &told,
                 ceiling: None,
+                // No control here asks for an action once a stop has ended its child.
+                after_the_stop: None,
             };
             let waited = run_on_runtime(run_relayed(&mut command, false, duty));
             interrupter.join().expect("the interrupter finishes");
@@ -584,6 +619,7 @@ fn a_signal_pending_before_spawn_is_relayed_when_the_pid_is_published() {
                 CeilingDuty {
                     told: &told,
                     ceiling: None,
+                    after_the_stop: None,
                 },
             ))
             .expect("the runtime runs the child")
@@ -653,7 +689,15 @@ fn the_relay_descriptor_names_the_child_while_it_runs_and_nothing_after() {
         "the descriptor names nothing once the child is retired"
     );
     child.kill().expect("the control ends its child");
-    child.wait().expect("the child is reaped");
+    // What: `wait_within(child, STOP_GRACE)` collects the child this control killed, giving the kernel the stop's grace and
+    //  no more.
+    // Why:  a child the kernel will not release must fail here by name rather than hold the module.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(child, STOP_GRACE).expect('the child is reaped');
+    // ```
+    wait_within(child, STOP_GRACE).expect("the child is reaped");
 }
 
 /// A process that is a service leaves its stop signals to the service:
@@ -913,6 +957,8 @@ fn waiting_ends_at_the_childs_exit_and_reports_it() {
             let duty: CeilingDuty<'_> = CeilingDuty {
                 told: &told,
                 ceiling: None,
+                // No control here asks for an action once a stop has ended its child.
+                after_the_stop: None,
             };
             // The wait publishes the child's number to the relay statics, so it holds the same lock the other in-process controls do.
             let _statics: std::sync::MutexGuard<'_, ()> = hold_the_relay_statics();

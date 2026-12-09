@@ -40,6 +40,7 @@ use crate::support_fixture_service_start::{
 };
 use crate::support_running_a_command_and_reading_the_answer::repository;
 use crate::test_process_owner::spawn_owned;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::path::{
     Path,
     PathBuf,
@@ -64,16 +65,44 @@ const SETTLE: Duration = Duration::from_millis(500);
 
 /// Waits for `child` to end within `PATIENCE`,
 /// and gives its output;
-/// a child still running then is killed and the control fails.
+/// a child still running then is killed,
+/// reaped under the same bound,
+/// and the control fails.
+/// Why the pipes are taken before the wait:
+///  the reap takes the child by value,
+///  and the two pipes are what `wait_with_output` would have read,
+///  which the crate's non-blocking reader gives after the child has ended (`what_the_pipe_holds`).
 fn finished(mut child: Child) -> Output {
+    // What: the child's two pipes, taken out of it so the reap below can own the child and these still hold its bytes.
+    // Why:  a pipe a descendant of the child keeps open is read without waiting for its end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const out = child.stdout; const err = child.stderr;
+    // ```
+    let out: Option<std::process::ChildStdout> = child.stdout.take();
+    let err: Option<std::process::ChildStderr> = child.stderr.take();
     let began: Instant = Instant::now();
     loop {
-        if child.try_wait().expect("the child's state").is_some() {
-            return child.wait_with_output().expect("the child's output");
+        // What: `try_wait` answers the child's status once it has ended, and reaps it in that moment.
+        // Why:  the wait for the end is this control's own, and its bound is `PATIENCE`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const status = child.tryWait(); if (status !== undefined) return { status, stdout: whatThePipeHolds(out), stderr: whatThePipeHolds(err) };
+        // ```
+        if let Some(status) = child.try_wait().expect("the child's state") {
+            let stdout: Vec<u8> = crate::child_test_process::what_the_pipe_holds(out);
+            let stderr: Vec<u8> = crate::child_test_process::what_the_pipe_holds(err);
+            return Output {
+                status,
+                stdout,
+                stderr,
+            };
         }
         if began.elapsed() >= PATIENCE {
             let _killed = child.kill();
-            let _waited = child.wait();
+            let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
             panic!("the start was still running after {PATIENCE:?}: a refusal ends at once");
         }
         std::thread::sleep(Duration::from_millis(10));
@@ -301,7 +330,7 @@ fn the_same_start_with_the_real_git_listens() {
         std::thread::sleep(Duration::from_millis(10));
     }
     let _killed = child.kill();
-    let _waited = child.wait();
+    let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
     remove(&fixture);
     let _removed = std::fs::remove_dir_all(runtime.as_path());
 }

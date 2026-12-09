@@ -5,10 +5,12 @@
 
 use super::*;
 use crate::commit::commit_index_listings::list_unmerged_index_paths;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
@@ -35,12 +37,13 @@ fn staged_entries(
     repo: &Path,
     index: &Path,
 ) -> String {
-    let shown = std::process::Command::new(crate::testing::test_support::REAL_GIT)
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    command
         .current_dir(repo)
         .env("GIT_INDEX_FILE", index)
-        .args(["ls-files", "--stage"])
-        .output()
-        .expect("`ls-files` runs");
+        .args(["ls-files", "--stage"]);
+    let shown = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("`ls-files` runs");
     assert!(
         shown.status.success(),
         "{}",

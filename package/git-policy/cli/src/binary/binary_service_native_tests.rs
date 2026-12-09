@@ -34,6 +34,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use git_policy_cli::invocation::entry::RUNTIME_BUILD_PAUSE_VARIABLE;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use std::ffi::OsStr;
 use std::path::{
@@ -41,6 +42,10 @@ use std::path::{
     PathBuf,
 };
 use std::process::Output;
+/// `Duration` is a stretch of time (sibling:
+/// `Instant`,
+/// a reading of the clock).
+use std::time::Duration;
 
 fn finished(fixture: &Fixture) -> usize {
     return std::fs::read_dir(fixture.root.join("journal")).map_or(0, |entries| {
@@ -158,37 +163,81 @@ fn repository_with_programs(fixture: &Fixture) -> (PathBuf, String) {
     return (repo, start_commit);
 }
 
+/// What:
+///  A throwaway ed25519 signing key made in the fixture at `path`,
+///  run under this control's own `KEYGEN_CEILING` and answered as the program's output.
+///  `std::io::Result<std::process::Output>` is the output or the failure to run (sibling:
+///  `std::process::Output`,
+///  which only a program that ran can answer).
+/// Why:
+///  two controls of this file sign a commit with a key they make,
+///  and a `ssh-keygen` that never answers must end at a bound rather than hold the test binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function signingKey(path: string): Output { return outputOfWithinBound(command, KEYGEN_CEILING); }
+/// ```
+fn signing_key(path: &Path) -> std::io::Result<std::process::Output> {
+    let mut command = std::process::Command::new("ssh-keygen");
+    command
+        .args(["-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f"])
+        .arg(path);
+    return output_of_within_bound(&mut command, KEYGEN_CEILING);
+}
+
+/// The ceiling one throwaway signing key of this file's controls is made under,
+/// as `output_of_within_bound` takes it.
+/// Why sixty seconds:
+///  `ssh-keygen -q -t ed25519 -N '' -C fixture -f <key>` of this control's own command took 4 to 6 ms over twenty runs
+///  on a rented `c3-16-flex` machine (the round's `keep/measure-ssh-keygen-02-twenty-runs.log`),
+///  so sixty seconds is ten thousand times the slowest of them,
+///  and a key that never answers fails the control by name instead of measuring the host.
+const KEYGEN_CEILING: Duration = Duration::from_secs(60);
+
 fn edit_a(repo: &Path) {
     write(repo, "a.txt", "base\nedited\n");
 }
 
+/// What:
+///  One real-Git step of a control that is handed a repository and no fixture,
+///  run under the bound the shared backstop names and answered as its output.
+///  `std::io::Result<std::process::Output>` is the output or the failure to run (sibling:
+///  `std::process::Output`,
+///  which only a command that ran can answer).
+/// Why:
+///  a `Setup` fn of this file's control table is called with a repository alone,
+///  so it cannot reach `git`,
+///  which takes the fixture,
+///  and a step that never answers must end at a bound rather than hold the test binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gitStep(repo: string, words: string[]): Output { return outputOfWithinBound(command, SHARED.backstop); }
+/// ```
+fn git_step(
+    repo: &Path,
+    words: &[&str],
+) -> std::io::Result<std::process::Output> {
+    let mut command = std::process::Command::new("/usr/bin/git");
+    command.current_dir(repo).args(words);
+    return output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop);
+}
+
 fn edit_a_and_stage(repo: &Path) {
     edit_a(repo);
-    let output = std::process::Command::new("/usr/bin/git")
-        .current_dir(repo)
-        .args(["add", "a.txt"])
-        .output()
-        .expect("add");
+    let output = git_step(repo, &["add", "a.txt"]).expect("add");
     assert!(output.status.success());
 }
 
 fn edit_a_and_sign_by_configuration(repo: &Path) {
     edit_a(repo);
-    let output = std::process::Command::new("/usr/bin/git")
-        .current_dir(repo)
-        .args(["config", "commit.gpgsign", "true"])
-        .output()
-        .expect("config");
+    let output = git_step(repo, &["config", "commit.gpgsign", "true"]).expect("config");
     assert!(output.status.success());
 }
 
 fn edit_a_and_clean_up_by_configuration(repo: &Path) {
     edit_a(repo);
-    let output = std::process::Command::new("/usr/bin/git")
-        .current_dir(repo)
-        .args(["config", "commit.cleanup", "verbatim"])
-        .output()
-        .expect("config");
+    let output = git_step(repo, &["config", "commit.cleanup", "verbatim"]).expect("config");
     assert!(output.status.success());
 }
 
@@ -299,26 +348,41 @@ fn commits_git_builds_for_the_service_equal_the_transaction_commit() {
                 &repo,
                 &["reset", "--hard", "--quiet", start_commit.as_str()],
             );
-            let _unset = std::process::Command::new("/usr/bin/git")
-                .current_dir(&repo)
-                .args(["config", "--unset-all", "commit.gpgsign"])
-                .output();
-            let _unset_cleanup = std::process::Command::new("/usr/bin/git")
-                .current_dir(&repo)
-                .args(["config", "--unset-all", "commit.cleanup"])
-                .output();
+            // What: one real-Git step of the control, run under the bound the shared backstop names, its answer dropped.
+            // Why:  a `git config` that never answers fails this control by name instead of holding the test binary.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const unset = outputOfWithinBound(command, SHARED.backstop);
+            // ```
+            let _unset: std::io::Result<std::process::Output> =
+                git_step(repo.as_path(), &["config", "--unset-all", "commit.gpgsign"]);
+            let _unset_cleanup: std::io::Result<std::process::Output> =
+                git_step(repo.as_path(), &["config", "--unset-all", "commit.cleanup"]);
             git(&fixture, &repo, &["clean", "--force", "--quiet", "-d"]);
             (entry.prepare)(&repo);
             let before: usize = finished(&fixture);
             let output: Output = if through {
                 through_service(&fixture, &repo, name.as_str(), entry.command)
             } else {
-                direct(&fixture)
-                    .current_dir(&repo)
-                    .args(entry.command.iter().copied().filter(|word| {
-                        return *word != "--no-enforce-only";
-                    }))
-                    .output()
+                // What: the transaction's own `git`, given the bound the shared backstop names, which every `direct`
+                //       command's own `timeout` line states.
+                // Why:  a `direct` command cannot be handed to `real_git_within` from this target, and this bound is the
+                //       crate's own rather than the runner's five minutes.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const output = outputOfWithinBound(command, SHARED.backstop);
+                // ```
+                let mut command: std::process::Command = direct(&fixture);
+                command.current_dir(&repo).args(
+                    entry
+                        .command
+                        .iter()
+                        .copied()
+                        .filter(|word| return *word != "--no-enforce-only"),
+                );
+                output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
                     .expect("transaction")
             };
             if through {
@@ -352,7 +416,16 @@ fn commits_git_builds_for_the_service_equal_the_transaction_commit() {
         }
     }
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -387,11 +460,7 @@ fn an_ssh_signed_commit_lands_through_the_service_and_verifies() {
     let fixture: Fixture = fixture("service-native-ssh");
     let (repo, start_commit) = repository_with_programs(&fixture);
     let key: PathBuf = fixture.root.join("signing-key");
-    let made = std::process::Command::new("ssh-keygen")
-        .args(["-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f"])
-        .arg(&key)
-        .output()
-        .expect("ssh-keygen starts");
+    let made: std::process::Output = signing_key(key.as_path()).expect("ssh-keygen starts");
     assert!(
         made.status.success(),
         "{}",
@@ -434,10 +503,19 @@ fn an_ssh_signed_commit_lands_through_the_service_and_verifies() {
                 &["commit", "-m", "signed by ssh", "--", "a.txt"],
             )
         } else {
-            direct(&fixture)
+            // What: the oracle's own signed `git commit`, given the bound the shared backstop names, which a `direct`
+            //       command's own `timeout` line states.
+            // Why:  a `direct` command cannot be handed to `real_git_within` from this target.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const output = outputOfWithinBound(command, SHARED.backstop);
+            // ```
+            let mut command: std::process::Command = direct(&fixture);
+            command
                 .current_dir(&repo)
-                .args(["commit", "-m", "signed by ssh", "--", "a.txt"])
-                .output()
+                .args(["commit", "-m", "signed by ssh", "--", "a.txt"]);
+            output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
                 .expect("transaction")
         };
         assert!(
@@ -474,7 +552,16 @@ fn an_ssh_signed_commit_lands_through_the_service_and_verifies() {
     }
     assert_eq!(outcomes[0].0[6], "true", "signed");
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -488,11 +575,7 @@ fn ssh_signing_through(
     race: &str,
 ) -> PathBuf {
     let key: PathBuf = fixture.root.join("signing-key");
-    let made = std::process::Command::new("ssh-keygen")
-        .args(["-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f"])
-        .arg(&key)
-        .output()
-        .expect("ssh-keygen starts");
+    let made: std::process::Output = signing_key(key.as_path()).expect("ssh-keygen starts");
     assert!(
         made.status.success(),
         "{}",
@@ -657,7 +740,16 @@ fn a_signed_commit_is_built_again_on_the_new_tip_when_the_branch_moves() {
         "base\nedited"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -770,7 +862,16 @@ fn a_commit_built_again_prints_gits_summary_for_each_build_and_the_last_names_th
         "Git's output is not touched: {stdout}"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -833,7 +934,16 @@ fn a_branch_that_moves_more_often_than_a_count_allowed_still_lands_the_commit() 
         "base\nedited"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -881,7 +991,16 @@ fn a_branch_that_keeps_moving_stops_the_rebuilds_at_the_ceiling() {
         ""
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -979,7 +1098,16 @@ fn a_signed_amend_is_built_again_as_a_new_commit_until_the_ceiling_ends_the_bran
         "the branch moved, by the other session's commits only"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -1034,7 +1162,16 @@ fn an_abandoned_editor_lands_nothing_and_leaves_no_scratch_behind() {
         assert!(scratch.is_empty(), "{label}: left {scratch:?}");
     }
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -1107,7 +1244,16 @@ fn a_branch_that_moves_while_the_editor_is_open_is_built_again_from_the_typed_me
     let leftover: Vec<String> = crate::support_scratch_left_behind::left_behind(repo.as_path());
     assert!(leftover.is_empty(), "nothing is left behind: {leftover:?}");
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -1187,7 +1333,16 @@ fn a_typed_message_is_saved_only_when_the_branch_never_stops_moving() {
         "the typed text is what was saved"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -1228,7 +1383,16 @@ fn a_policy_that_rewrites_a_file_lands_the_editor_commit_through_the_service_and
         "edited: seed"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -1339,7 +1503,7 @@ fn a_switch_to_another_branch_while_the_editor_is_open_fails_the_commit_and_keep
     let scratch: Vec<String> = crate::support_scratch_left_behind::left_behind(repo);
     assert!(scratch.is_empty(), "left {scratch:?}");
     let _killed = scenario.service.kill();
-    let _waited = scenario.service.wait();
+    drop(scenario);
     remove_settled(&fixture);
 }
 
@@ -1447,6 +1611,6 @@ fn a_switch_to_another_branch_releases_the_attempt_tree_where_no_runtime_worker_
         crate::support_scratch_left_behind::left_behind(scenario.repo.as_path());
     assert!(scratch.is_empty(), "left {scratch:?}: {stderr}");
     let _killed = scenario.service.kill();
-    let _waited = scenario.service.wait();
+    drop(scenario);
     remove_settled(&fixture);
 }

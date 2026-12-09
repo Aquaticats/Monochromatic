@@ -225,6 +225,64 @@ macro_rules! service_error {
 }
 
 /// What:
+///  Says one line as an entry of the service's log,
+///  at the priority of the level the line was said with,
+///  which is what `service_error!` wrote before the split.
+/// Why:
+///   A file of the program's `foundation` folder may use no file of this folder,
+///   so the output layer over the tracer states a function instead of calling this one,
+///   and the program states this function at its start
+///   (`src/main.rs`,
+///  beside the call that installs the layer).
+///   The level's priority is decided here and nowhere else:
+///   the tracer has five levels and the service's log has three priorities,
+///   and an error stays the journal's error,
+///   a warning its warning,
+///   and everything quieter an event of the service's ordinary life.
+///   The entry is the one `log_entry` writes,
+///   so a service run delivers it to the journal with the `err` priority and `CLI_GIT_AT_MS`,
+///   and a wrapper run prints the service log's stamped line,
+///   exactly as `service_error!` did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sayItAsTheServiceLogSaysIt = (level, message) => { logEntry(priorityOf(level), message, []) };
+/// ```
+pub fn say_it_as_the_service_log_says_it(
+    level: &tracing::Level,
+    message: &str,
+) {
+    // What: the one write, whose delivery is the sink's business and never the caller's.
+    // Why:  a line that could not reach the journal must not turn into a failure of the command it describes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // logEntry(priorityOf(level), message, []);
+    // ```
+    let _delivered: Delivery = log_entry(priority_of(level), message, &[]);
+}
+
+/// What:
+///  `priority_of(level)` is the service log's priority of one of the tracer's levels.
+/// Why:
+///  The service's log has three priorities and the tracer five levels,
+///  and the entry keeps the seriousness the line was said with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const priorityOf = (level) => level === 'error' ? 'err' : level === 'warn' ? 'warning' : 'info';
+/// ```
+fn priority_of(level: &tracing::Level) -> Priority {
+    if *level == tracing::Level::ERROR {
+        return Priority::Error;
+    }
+    if *level == tracing::Level::WARN {
+        return Priority::Warning;
+    }
+    return Priority::Info;
+}
+
+/// What:
 ///  Writes one formatted line to the service's log,
 /// with its time.
 /// Why:
@@ -241,6 +299,11 @@ macro_rules! service_log {
         $crate::service::service_timing_log_entry::log(format!($($argument)*).as_str())
     };
 }
+
+/// The control of the route a line of a lifted library asks for stays out of the release executable.
+#[cfg(test)]
+#[path = "service_the_route_of_a_library_line_tests.rs"]
+mod tests;
 
 /// What a control sees of the entries the code under test writes,
 /// on the thread that runs it.

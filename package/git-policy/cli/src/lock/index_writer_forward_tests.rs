@@ -19,7 +19,11 @@ use crate::testing::test_support::{
 };
 use crate::worktree::worktree_command_facts::CopyFacts;
 use crate::worktree::worktree_identity::resolve_worktree_identity;
-use std::path::Path;
+/// `Path` borrows a filesystem path and `PathBuf` owns one.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The forward for `git add <path>` in a repository.
 fn add_forward(repo: &Path) -> CoordinatedForward {

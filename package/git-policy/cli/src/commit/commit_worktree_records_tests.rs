@@ -4,15 +4,42 @@ use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
+/// The wait of a child this control started,
+///  ended at a ceiling of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// The object format a repository hashes its blobs under.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::REAL_GIT;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::rc::Rc;
+/// `Duration` is a length of time (siblings:
+/// `Instant`,
+/// a point on the clock;
+/// `SystemTime`,
+/// a point a file records).
+use std::time::Duration;
+
+/// The bound every query of real Git and every wait on one in this file's controls runs under.
+/// Why `FIXTURE_GIT_BOUND`:
+///  it is this crate's own bound for one real-Git query of a control,
+///  sixty seconds sized from the longest `fsync` stall a trivial command showed on this host (4.74 s,
+///  `doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so this file names the crate's own constant rather than a number of its own.
+const REAL_GIT_BOUND: Duration = FIXTURE_GIT_BOUND;
 
 /// A context that runs the host's Git with no global options.
 fn context() -> GitContext {
@@ -34,6 +61,78 @@ fn context() -> GitContext {
     };
 }
 
+/// The object name Git gives `bytes` once it writes the blob into `repo`'s object database,
+/// under `REAL_GIT_BOUND`.
+/// Why `real_git_within`:
+///  it feeds the query's standard input from a thread of its own and ends the query at the bound,
+///  so a Git that never answers fails the control instead of holding the suite,
+///  and a writer that still holds the pipe cannot turn the answer into a panic.
+///  The two variables it is given make the query hermetic:
+///  no system or global configuration reaches it,
+///  so the object name is the same on every machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hashObject(repo, bytes) { const answer = realGitWithin(REAL_GIT, repo, HERMETIC, ['hash-object', '-w', '--stdin'], bytes, REAL_GIT_BOUND); assert(answer.ending === 'Itself'); return text(answer.output.stdout).trim(); }
+/// ```
+fn hash_object(
+    repo: &Path,
+    bytes: &[u8],
+) -> String {
+    // What: the two variables the query is given, which keep the host's own Git configuration out of the hash.
+    // Why:  `real_git_within` starts the query with an empty environment, so every variable it needs stands here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const environment = [['GIT_CONFIG_NOSYSTEM', '1'], ['GIT_CONFIG_GLOBAL', '/nonexistent-global-config']];
+    // ```
+    let environment: Vec<(OsString, OsString)> = vec![
+        (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
+        (
+            OsString::from("GIT_CONFIG_GLOBAL"),
+            OsString::from("/nonexistent-global-config"),
+        ),
+    ];
+    // What: the words `git hash-object` is run with, as owned operating-system text.
+    // Why:  `real_git_within` takes its arguments as `&[OsString]` and reads the blob from standard input.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arguments = ['hash-object', '-w', '--stdin'];
+    // ```
+    let arguments: Vec<OsString> = vec![
+        OsString::from("hash-object"),
+        OsString::from("-w"),
+        OsString::from("--stdin"),
+    ];
+    // What: the answer of that one query, which the helper ends at `REAL_GIT_BOUND`.
+    // Why:  `Some(bytes)` hands the blob to the query's standard input on a thread of the helper's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = realGitWithin(REAL_GIT, repo, environment, arguments, bytes, REAL_GIT_BOUND);
+    // ```
+    let answer: QueryAnswer = real_git_within(
+        Path::new(REAL_GIT),
+        Some(repo),
+        environment.as_slice(),
+        arguments.as_slice(),
+        Some(bytes),
+        REAL_GIT_BOUND,
+    );
+    // What: the status that says the query ended on its own rather than at the bound.
+    // Why:  a query the bound ended printed no object name, and this control must fail naming that rather than on
+    //       an empty answer.
+    assert_eq!(
+        answer.ending,
+        QueryEnding::Itself,
+        "`git hash-object` did not answer within its bound"
+    );
+    return String::from_utf8_lossy(answer.output.stdout.as_slice())
+        .trim()
+        .to_string();
+}
+
 /// A corrected file whose worktree copy still holds the original bytes is recorded with both blob names;
 ///  a copy that changed since,
 /// a missing copy and a symbolic link are not.
@@ -48,21 +147,15 @@ fn selected_corrections_are_recorded_only_while_the_worktree_holds_the_original(
     let index: PathBuf = repo.join(".git/index");
     // The private index holds the corrected blobs.
     let corrected = |name: &str, bytes: &[u8]| {
-        let blob = {
-            let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
-            command
-                .current_dir(&repo)
-                .args(["hash-object", "-w", "--stdin"])
-                .stdin(std::process::Stdio::piped())
-                .stdout(std::process::Stdio::piped());
-            let mut child: std::process::Child =
-                crate::testing::test_process_owner::spawn_owned(&mut command).expect("hash-object");
-            std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), bytes)
-                .expect("write");
-            String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
-                .trim()
-                .to_string()
-        };
+        // What: the object name Git gives `bytes` once it writes the blob into the repository.
+        // Why:  `hash_object` runs that one query under `REAL_GIT_BOUND`, so a Git that never answers fails here
+        //       instead of holding the suite.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const blob = hashObject(repo, bytes);
+        // ```
+        let blob: String = hash_object(repo.as_path(), bytes);
         git(
             repo.as_path(),
             &["update-index", "--cacheinfo", "100644", blob.as_str(), name],
@@ -114,21 +207,15 @@ fn a_correction_below_the_top_is_recorded_by_its_repository_relative_name() {
     git(repo.as_path(), &["add", "--", "sub/a.txt"]);
     let index: PathBuf = repo.join(".git/index");
     // The private index holds the corrected bytes, and the worktree copy still holds the original.
-    let corrected: String = {
-        let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
-        command
-            .current_dir(&repo)
-            .args(["hash-object", "-w", "--stdin"])
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped());
-        let mut child: std::process::Child =
-            crate::testing::test_process_owner::spawn_owned(&mut command).expect("hash-object");
-        std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), b"old\n")
-            .expect("write");
-        String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
-            .trim()
-            .to_string()
-    };
+    // What: the object name Git gives the corrected bytes once it writes the blob into the repository.
+    // Why:  `hash_object` runs that one query under `REAL_GIT_BOUND`, so a Git that never answers fails here
+    //       instead of holding the suite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const corrected = hashObject(repo, Buffer.from('old\n'));
+    // ```
+    let corrected: String = hash_object(repo.as_path(), b"old\n");
     git(
         repo.as_path(),
         &[
@@ -176,21 +263,15 @@ fn a_completion_record_reads_its_entry_under_the_callers_conflicting_glob_modes(
     std::fs::write(repo.join("a.txt"), b"old").expect("a");
     git(repo.as_path(), &["add", "--", "a.txt"]);
     let index: PathBuf = repo.join(".git/index");
-    let corrected: String = {
-        let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
-        command
-            .current_dir(&repo)
-            .args(["hash-object", "-w", "--stdin"])
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped());
-        let mut child: std::process::Child =
-            crate::testing::test_process_owner::spawn_owned(&mut command).expect("hash-object");
-        std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), b"old\n")
-            .expect("write");
-        String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
-            .trim()
-            .to_string()
-    };
+    // What: the object name Git gives the corrected bytes once it writes the blob into the repository.
+    // Why:  `hash_object` runs that one query under `REAL_GIT_BOUND`, so a Git that never answers fails here
+    //       instead of holding the suite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const corrected = hashObject(repo, Buffer.from('old\n'));
+    // ```
+    let corrected: String = hash_object(repo.as_path(), b"old\n");
     git(
         repo.as_path(),
         &[
@@ -248,20 +329,15 @@ fn a_changed_mode_or_an_unchanged_blob_gets_no_completion() {
     git(repo.as_path(), &["add", "--", "same.txt", "moded.txt"]);
     // `same.txt` keeps its bytes in the index; `moded.txt` gets other bytes and an executable mode.
     let blob = |bytes: &[u8]| -> String {
-        let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
-        command
-            .current_dir(&repo)
-            .args(["hash-object", "-w", "--stdin"])
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped());
-        let mut child: std::process::Child =
-            crate::testing::test_process_owner::spawn_owned(&mut command).expect("hash-object");
-        std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), bytes).expect("write");
-        return String::from_utf8_lossy(
-            child.wait_with_output().expect("output").stdout.as_slice(),
-        )
-        .trim()
-        .to_string();
+        // What: the object name Git gives `bytes` once it writes the blob into the repository.
+        // Why:  `hash_object` runs that one query under `REAL_GIT_BOUND`, so a Git that never answers fails here
+        //       instead of holding the suite.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return hashObject(repo, bytes);
+        // ```
+        return hash_object(repo.as_path(), bytes);
     };
     git(
         repo.as_path(),
@@ -308,21 +384,15 @@ fn a_case_insensitive_lookup_records_the_path_it_asked_about() {
     std::fs::write(repo.join("a.txt"), b"old").expect("a");
     git(repo.as_path(), &["add", "--", "A.txt", "a.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=both"]);
-    let corrected: String = {
-        let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
-        command
-            .current_dir(&repo)
-            .args(["hash-object", "-w", "--stdin"])
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped());
-        let mut child: std::process::Child =
-            crate::testing::test_process_owner::spawn_owned(&mut command).expect("hash-object");
-        std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), b"old\n")
-            .expect("write");
-        String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
-            .trim()
-            .to_string()
-    };
+    // What: the object name Git gives the corrected bytes once it writes the blob into the repository.
+    // Why:  `hash_object` runs that one query under `REAL_GIT_BOUND`, so a Git that never answers fails here
+    //       instead of holding the suite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const corrected = hashObject(repo, Buffer.from('old\n'));
+    // ```
+    let corrected: String = hash_object(repo.as_path(), b"old\n");
     // The private index holds the corrected bytes of `a.txt`, and the worktree copy still holds the original.
     git(
         repo.as_path(),
@@ -417,7 +487,14 @@ fn only_a_stage_zero_entry_is_settled() {
         crate::testing::test_process_owner::spawn_owned(&mut command).expect("update-index");
     std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), entries.as_bytes())
         .expect("write");
-    assert!(child.wait().expect("wait").success());
+    // What: the status of the `git update-index` that was fed the entry list, waited for under `REAL_GIT_BOUND`.
+    // Why:  a Git that never answers fails this control at the bound instead of holding the suite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(waitWithin(child, REAL_GIT_BOUND).expect('wait').success());
+    // ```
+    assert!(wait_within(child, REAL_GIT_BOUND).expect("wait").success());
     let index: PathBuf = repo.join(".git/index");
     let settled =
         settled_entry(&context(), repo.as_path(), index.as_path(), b"a.txt").expect("settled");

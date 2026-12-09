@@ -19,7 +19,7 @@ use crate::running_every_check_in_order::the_built_in_policies::direct_fix_insta
     content_of,
 };
 /// The site a message is about.
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::Prepared;
+use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_judging::Prepared;
 
 /// The start of every installation failure message.
 pub(crate) const INSTALL_FAILED: &str =

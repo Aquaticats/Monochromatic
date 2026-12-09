@@ -4,6 +4,15 @@
 //! and that the list of names is bounded.
 
 use super::*;
+/// The facts' line as the record states it,
+/// which stands beside the service's record shape now.
+use crate::service::service_timing_records::{
+    MAX_BELOW_NAMES,
+    SeenProgram,
+    scratch_steps_json,
+};
+/// Time spans and the ceiling of the step.
+use std::time::Duration;
 
 /// The facts of a build that was stopped at a ceiling after a program ran below it.
 fn stopped_facts() -> ScratchStepFacts {

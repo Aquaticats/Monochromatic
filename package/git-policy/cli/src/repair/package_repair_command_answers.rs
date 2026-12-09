@@ -53,18 +53,26 @@ pub struct ToolCommand {
 }
 
 /// What:
-///  How long a started program may stay silent and how long it may run in all.
+///  Every bound one started program runs under:
+/// how long it may stay silent,
+/// how long it may run in all,
+///  how long it may run before a line says what it waits for,
+///  how long its own start is given,
+///  and how long that line is given to be written.
 /// Why:
-///   Two bounds travel together:
+///   The bounds travel together because one call reads all of them:
 /// the quiet window ends a program that shows nothing,
-/// and the ceiling ends one that keeps showing
-///  something (owner,
+/// and the ceiling ends one that keeps showing something (owner,
 /// 2026-11-04,
-/// "Silence plus a ceiling (Recommended)").
+/// "Silence plus a ceiling (Recommended)");
+///  the notice's two bounds keep a wait that a person cannot see from reading as a hang,
+///  and the start's bound ends a program the machine never began.
+///  Every one of them is handed in by the caller that owns it,
+///  so no file of a run reads a ceiling for itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ToolLimits = { window: number; ceiling: number };
+/// type ToolLimits = { window: number; ceiling: number; noticeAfter: number; start: number; noticeWriteCeiling: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ToolLimits {
@@ -76,6 +84,15 @@ pub struct ToolLimits {
     /// The longest the program runs,
     /// whatever it shows.
     pub ceiling: Duration,
+    /// How long the program runs before one line says what it waits for,
+    /// where it runs and what ends it.
+    pub notice_after: Duration,
+    /// The longest the program's own start is waited for,
+    /// before the run ends as a start that gave no answer.
+    pub start: Duration,
+    /// The longest the line that says what the program waits for is given to be written,
+    /// so a reader that stopped draining holds no loop.
+    pub notice_write_ceiling: Duration,
 }
 
 /// What:

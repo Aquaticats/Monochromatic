@@ -2975,7 +2975,11 @@ copied from the old Bazzite deployment:
 - `/etc/systemd/system/mount-860.service`,
   enabled,
   wanted by `user@1000.service`,
-  so the drive unlocks and mounts at `/var/mnt/encrypted` when the owner logs in.
+  so the drive unlocks and mounts at `/var/mnt/encrypted` when the owner logs in
+  (at `/mnt/encrypted` since 2026-12-08T12:16:44-05:00,
+  with `/var/mnt/encrypted` left as a link to it;
+  the reason is in the section "Moved to `/mnt` on 2026-12-08" of
+  [`strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md`](../troubleshooting/strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md)).
   One line changed:
   it names the drive by its LUKS UUID and not by a device letter.
   Since 2026-12-08 its mount line also carries `x-gvfs-show`,
@@ -2993,7 +2997,7 @@ To check it:
 
 ```bash
 systemctl is-active mount-860.service
-findmnt /var/mnt/encrypted
+findmnt /mnt/encrypted
 ```
 
 Expect `active` and one Btrfs mount.

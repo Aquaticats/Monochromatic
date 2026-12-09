@@ -8,8 +8,21 @@
 //! one line per record,
 //! the exact values the two switches answer to,
 //! and the userinfo staying off a line.
+//!
+//! A child of this file ends as the program ends
+//! (`every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program_does`):
+//! a line is written by a thread of its own,
+//! so a body that returns and lets its process end loses the lines that thread had not reached,
+//! and each body here writes what waits before it returns,
+//! as `end_after_the_log` of `main.rs` does.
 
 use super::*;
+/// The program's own ceiling for one diagnostic line,
+///  which is the bound each child body of this file hands the wait at its end.
+use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
+/// Reading the child's stream of lines from a thread of this control's own,
+///  which is what lets it drain while the child is still there to write.
+use std::io::Read as _;
 
 /// The user and the password of the URL in the fake Git output;
 /// neither is a real credential.
@@ -37,8 +50,59 @@ const CHILD_VARIABLE: &str = "CLI_GIT_DIAGNOSTIC_CHILD";
 /// so the parent can tell that its stream was read.
 const CHILD_TAG: &str = "streamControl";
 
+/// The variable that marks the child process of the many-line control.
+const MANY_LINES_CHILD_VARIABLE: &str = "CLI_GIT_DIAGNOSTIC_MANY_LINES_CHILD";
+
+/// What the many-line child says on its standard output once it has said every line of its own:
+/// the report this control waits for before it reads that child's standard error.
+/// Gotcha:
+///  libtest writes the line naming the test it runs on standard output before it runs it,
+///  and that line carries no newline of its own,
+///  so the report is found in a line and never at its start.
+const MANY_LINES_REPORT_TAG: &str = "manyLinesSaid";
+
+/// What:
+///  How many warning lines the many-line child says:
+///  the queue's own capacity (`QUEUED_LINES`).
+/// Why:
+///   The queue takes every line and drops none up to its capacity,
+///  so a body that says exactly that many is short of nothing for a reason other than the end of its process,
+///  and a parent that reads fewer has read what the writing thread lost.
+///  A larger count would have the queue drop lines,
+///  and a shortfall would then say nothing about the end.
+const MANY_LINES: usize = crate::foundation::diagnostic_lines_off_the_calling_thread::QUEUED_LINES;
+
+/// What:
+///  The bytes of filler each of those lines carries beyond its own fields.
+/// Why:
+///   `MANY_LINES` of these are sixteen times the 65,536 bytes a pipe holds
+///  (`child_test_process::what_the_pipe_holds` names that figure for a child's stream),
+///  so a body that hands them over leaves most of them unwritten when it returns:
+///  the writing thread cannot have put more than a sixteenth of them in the stream,
+///  and what it did put there is what a reader that starts at the end finds.
+const MANY_LINE_FILLER_BYTES: usize = 4 * 1024;
+
+/// What:
+///  The path libtest answers to for this module's test `test_name`:
+///  the module path without the crate's own first segment,
+///  and the function's name.
+/// Why:
+///   `--exact` matches that text and nothing else,
+///  so the path is built once here instead of at each control that starts a child of this file.
+fn a_child_runs(test_name: &str) -> String {
+    let module: &str = module_path!();
+    return format!(
+        "{}::{test_name}",
+        module
+            .split_once("::")
+            .map_or(module, |(_, rest)| return rest)
+    );
+}
+
 /// The body the parent starts in a child:
-/// it prints one debug and one warning line carrying Git's words.
+/// it prints one debug and one warning line carrying Git's words,
+///  and ends as the program ends,
+///  by writing what waits.
 /// Run without the child's variable it returns at once and checks nothing.
 #[test]
 fn child_prints_a_debug_and_a_warning_line_naming_a_remote() {
@@ -47,18 +111,50 @@ fn child_prints_a_debug_and_a_warning_line_naming_a_remote() {
     }
     debug(CHILD_TAG, git_words_naming_a_remote().as_str());
     warn(CHILD_TAG, git_words_naming_a_remote().as_str());
+    // What: the end of this body is the end of the program's process, which waits once for what it handed over.
+    // Why:  a diagnostic line is written by a thread of its own, and a process that ends at once ends that thread
+    //       where it stands: whole library runs of 2026-12-08 lost this body's warning line that way, and the parent's
+    //       assertion reads an empty stream for it.
+    assert!(
+        crate::foundation::diagnostic_lines_off_the_calling_thread::write_what_waits(
+            WARNING_WRITE_CEILING
+        ),
+        "the two lines this body said are in the stream before it returns"
+    );
+}
+
+/// The body `every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program_does` starts:
+/// it says `MANY_LINES` warning lines,
+///  reports on its standard output when it has said them all,
+///  and ends as the program ends,
+///  by writing what waits.
+/// Run without the child's variable it returns at once and checks nothing.
+#[test]
+fn child_says_many_warning_lines_and_reports_when_it_has_said_them() {
+    if std::env::var_os(MANY_LINES_CHILD_VARIABLE).is_none() {
+        return;
+    }
+    let filler: String = "x".repeat(MANY_LINE_FILLER_BYTES);
+    for _line in 0..MANY_LINES {
+        warn(CHILD_TAG, filler.as_str());
+    }
+    // The report comes before this body ends, and the parent reads the child's standard error only after it.
+    println!("{MANY_LINES_REPORT_TAG} {MANY_LINES}");
+    // What: the end of this body is the end of the program's process, which waits once for what it handed over.
+    // Why:  without it most of the lines this body said are lost, which is what the parent counts
+    //       (`every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program_does`).
+    assert!(
+        crate::foundation::diagnostic_lines_off_the_calling_thread::write_what_waits(
+            WARNING_WRITE_CEILING
+        ),
+        "every line this body said is in the stream before it returns"
+    );
 }
 
 /// Standard error of a child that runs the test binary on `child_prints_a_debug_and_a_warning_line_naming_a_remote`,
 ///  with the verbose switch set or removed.
 fn child_stderr(verbose: bool) -> String {
-    let module: &str = module_path!();
-    let path: String = format!(
-        "{}::child_prints_a_debug_and_a_warning_line_naming_a_remote",
-        module
-            .split_once("::")
-            .map_or(module, |(_, rest)| return rest)
-    );
+    let path: String = a_child_runs("child_prints_a_debug_and_a_warning_line_naming_a_remote");
     let mut environment: Vec<(&str, &std::ffi::OsStr)> =
         vec![(CHILD_VARIABLE, std::ffi::OsStr::new("1"))];
     if verbose {
@@ -116,4 +212,301 @@ fn git_words_in_a_verbose_debug_line_reach_standard_error_without_the_userinfo()
         "{quiet}"
     );
     assert!(!quiet.contains(FAKE_PASSWORD), "{quiet}");
+}
+
+/// What:
+///  Every line the many-line child says reaches this control when that child ends as the program ends.
+/// Why:
+///   A diagnostic line is written by a thread of its own,
+///  and a process that ends at once loses the lines that thread had not reached:
+///  the warning line of `child_prints_a_debug_and_a_warning_line_naming_a_remote` was lost that way in whole
+///  library runs of 2026-12-08,
+///  and `git_words_in_a_verbose_debug_line_reach_standard_error_without_the_userinfo` failed at its warning
+///  assertion with a stream that held nothing.
+///  This control makes that loss a state of its own:
+///  the body says more lines than a stream holds,
+///  so the thread that writes them cannot have written them all when the body returns,
+///  and this counts what it read against what the body said.
+/// Gotcha:
+///   The child's standard error is read by a thread of this control's own,
+///  and that thread starts only once the child has reported that it said every line.
+///  A reader that drained the stream from the start would let the writing thread keep up,
+///  and the loss this control exists for would not be on purpose.
+#[test]
+fn every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program_does() {
+    let path: String =
+        a_child_runs("child_says_many_warning_lines_and_reports_when_it_has_said_them");
+    // The child's pass is this control's assertion, so this control waits for it itself rather than through `passed`:
+    //  `passed` reads both streams once the child is gone, and a child that says more than a stream holds blocks at
+    //  its own last line until a reader makes room.
+    let mut child: std::process::Child = crate::testing::child_test_process::started(
+        crate::testing::child_test_process::ChildTest {
+            exact_test: path.as_str(),
+            environment: &[(MANY_LINES_CHILD_VARIABLE, std::ffi::OsStr::new("1"))],
+            cleared_environment: &["MONOCHROMATIC_WARN", "MONOCHROMATIC_VERBOSE"],
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    );
+    let mut reports: std::process::ChildStdout =
+        child.stdout.take().expect("the child's report pipe");
+    let reported: Option<String> =
+        crate::testing::a_child_that_reports_itself::wait_until_a_child_reports(
+            &mut child,
+            &mut reports,
+            |line| return line.contains(MANY_LINES_REPORT_TAG),
+            crate::testing::child_test_process::CHILD_TEST_DEADLINE,
+            std::time::Instant::now(),
+        );
+    assert!(
+        reported.is_some(),
+        "the child says {MANY_LINES_REPORT_TAG} once it has said every line, and it ended without saying it"
+    );
+    // What: the child's lines are read by a thread of this control's own from here on.
+    // Why:  the child's stream is full when its body returns, so a child that ends as the program ends has lines to
+    //       write only while a reader makes room, and this thread is that reader.
+    let mut said: std::process::ChildStderr = child.stderr.take().expect("the child's line pipe");
+    let draining: std::thread::JoinHandle<String> = std::thread::spawn(move || {
+        let mut text: String = String::new();
+        said.read_to_string(&mut text)
+            .expect("the child's lines are read to the end of its stream");
+        return text;
+    });
+    let status: std::process::ExitStatus =
+        crate::process::child_waited_for_within_a_ceiling::wait_within(
+            child,
+            crate::testing::child_test_process::CHILD_TEST_DEADLINE,
+        )
+        .expect("the child ends within its deadline");
+    let lines: String = draining
+        .join()
+        .expect("the reader of the child's lines ends with them");
+    let output: std::process::Output = std::process::Output {
+        status,
+        stdout: crate::testing::child_test_process::what_the_pipe_holds(Some(reports)),
+        stderr: lines.clone().into_bytes(),
+    };
+    crate::testing::child_test_process::the_one_test_it_ran_passed(path.as_str(), &output);
+    let read: usize = lines
+        .lines()
+        .filter(|line| return line.starts_with("[warn]"))
+        .count();
+    assert_eq!(
+        read, MANY_LINES,
+        "every line the child said is in its stream before it ends: {read} of {MANY_LINES} were read"
+    );
+}
+
+/// The tag the event of the layer's own control states,
+///  so the line it reads can be told from every other line of the run.
+const LAYER_TAG: &str = "outputLayer";
+
+/// What:
+///  The program's own field of every line,
+///  which this control states in its own process and then holds the layer to.
+/// Why:
+///  The layer takes the field from the process's words,
+///  and so would a builder called with those words:
+///  a comparison of the two could not tell a layer that dropped the field from one that kept it.
+///  Stated here and written out below,
+///  the literal is the independent value,
+///  and a layer that passed another word fails by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_PROGRAMS_FIELD = 'monochromatic-git-policy-cli';
+/// ```
+const THE_PROGRAMS_FIELD: &str = "monochromatic-git-policy-cli";
+
+/// What:
+///  The longest a caller waits for its own line in this control,
+///  which none of its assertions is about.
+/// Why:
+///  The words a process states carry the bound as well as the field,
+///  and a bound no line here reaches keeps the queue's wait out of what this control measures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_BOUND_NO_LINE_REACHES = 250;
+/// ```
+const A_BOUND_NO_LINE_REACHES: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// The variable that marks the child of the fall-back control.
+const ROUTE_WITHOUT_AN_ENTRY_CHILD: &str = "CLI_GIT_ROUTE_WITHOUT_AN_ENTRY_CHILD";
+
+/// The words the fall-back control's event says,
+///  which the parent reads in the child's standard error.
+const ROUTE_WITHOUT_AN_ENTRY_MESSAGE: &str = "a kept record could not be named for the person";
+
+/// What:
+///  The body the fall-back control's parent starts:
+///  it installs the layer and says one error event that asks for the service log's route,
+///  in a process that states no function for that route.
+/// Why:
+///  The stated function is the program's,
+///  and this child's start is no `main`;
+///  a routed line must not be lost there,
+///  it must be said as the plain diagnostic line.
+/// Run without the child's variable it returns at once and checks nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!env.CLI_GIT_ROUTE_WITHOUT_AN_ENTRY_CHILD) return; installTheOutputLayer(); tracing.error({ tag: LAYER_TAG, message: ROUTE_WITHOUT_AN_ENTRY_MESSAGE, route: THE_SERVICE_LOG_ROUTE });
+/// ```
+#[test]
+fn child_says_a_routed_line_in_a_process_that_states_no_entry() {
+    if std::env::var_os(ROUTE_WITHOUT_AN_ENTRY_CHILD).is_none() {
+        return;
+    }
+    // The layer, and no function for the route: this process states none, as a fuzz target's or a library child's
+    //  start states none.
+    install_the_output_layer();
+    tracing::error!(
+        tag = LAYER_TAG,
+        message = ROUTE_WITHOUT_AN_ENTRY_MESSAGE,
+        route = THE_SERVICE_LOG_ROUTE
+    );
+}
+
+/// What:
+///  The fall-back's control:
+///  a line that asks for the service log's route in a process that stated no function for it says the plain
+///  diagnostic line,
+///  and loses nothing.
+/// Why:
+///  A process that installs the layer and states no entry is a test binary's child and a fuzz target,
+///  and a routed line there must still reach the person rather than vanish:
+///  the control reads the child's standard error for the line the builder builds for that very event.
+///  It runs in a child of its own because the stated function and the layer are stated once for a process,
+///  and another control of this suite states the function (`repair/package_repair_toolchain_copy_removal_tests.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runChild('child_says_a_routed_line_in_a_process_that_states_no_entry').stderr).toMatch(new RegExp(`^\\[error\\] \\[[^\\]]+\\] \\[${LAYER_TAG}\\] ${ROUTE_WITHOUT_AN_ENTRY_MESSAGE}$`, 'm'));
+/// ```
+#[test]
+fn a_routed_line_in_a_process_that_states_no_entry_says_the_plain_diagnostic_line() {
+    let path: String = a_child_runs("child_says_a_routed_line_in_a_process_that_states_no_entry");
+    let environment: Vec<(&str, &std::ffi::OsStr)> =
+        vec![(ROUTE_WITHOUT_AN_ENTRY_CHILD, std::ffi::OsStr::new("1"))];
+    // The child's pass is this control's assertion; what this reads is its standard error.
+    let output: std::process::Output =
+        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+            exact_test: path.as_str(),
+            environment: environment.as_slice(),
+            cleared_environment: &["MONOCHROMATIC_WARN", "MONOCHROMATIC_VERBOSE"],
+            ..crate::testing::child_test_process::ChildTest::default()
+        });
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    let found: Option<&str> = said.lines().find(|line| {
+        return line.starts_with("[error] ")
+            && line.contains(format!("[{LAYER_TAG}]").as_str())
+            && line.ends_with(ROUTE_WITHOUT_AN_ENTRY_MESSAGE);
+    });
+    assert!(
+        found.is_some(),
+        "a routed line in a process that states no entry must say the plain diagnostic line, and the child's standard error held none: {said}"
+    );
+}
+
+/// A tab is a control character:
+///  a line that kept it would let one record start a second column,
+///  or reach a terminal as a cursor motion.
+const A_CONTROL_CHARACTER: &str = "\t";
+
+/// What:
+///  `the_time_of_a_line(level, line)` is the time a line of one level states,
+///  or nothing when the line is not a line of that level in this layer's shape.
+/// Why:
+///  The layer stamps the time at the moment the event reaches it,
+///  so the expected line can be rebuilt only from the time the line itself carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theTimeOfALine = (level, line) => new RegExp(`^\\[${level}\\] \\[([^\\]]+)\\] `).exec(line)?.[1];
+/// ```
+fn the_time_of_a_line(
+    level: &str,
+    line: &str,
+) -> Option<String> {
+    // The line's own opening, which names its level and then its time.
+    let after_the_level: &str = line.strip_prefix(format!("[{level}] [").as_str())?;
+    // The line's own time, which the layer stamps at the moment the event reaches it.
+    let (time, _rest): (&str, &str) = after_the_level.split_once("] ")?;
+    return Some(String::from(time));
+}
+
+/// A line said through the output layer is the line the builder builds,
+///  with the userinfo of the URL hidden and the control character a space.
+#[test]
+fn a_line_said_through_the_output_layer_is_the_line_the_builder_builds_with_the_userinfo_hidden() {
+    // This thread's record, cleared so the line read below is this control's own.
+    let _cleared: Vec<String> =
+        crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    // The words this process's diagnostics are said under, stated as this program's start states them.
+    crate::foundation::diagnostic_lines_off_the_calling_thread::state_the_words(
+        crate::foundation::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
+            message_prefix: THE_PROGRAMS_FIELD,
+            longest_wait: A_BOUND_NO_LINE_REACHES,
+        },
+    );
+    // The field the layer will take, which this control's own process now holds, so the compare can fail on it.
+    assert_eq!(
+        prefix(),
+        THE_PROGRAMS_FIELD,
+        "this control's process states no program field, so the comparison below could not fail on it"
+    );
+    // The program's one output, installed before the event, as this program's start installs it.
+    install_the_output_layer();
+    // A message holding a URL with a user and a password, then one control character, then words.
+    let message: String = format!(
+        "git fetch said: https://{FAKE_USER}:{FAKE_PASSWORD}@example.invalid/team/repo.git/{A_CONTROL_CHARACTER}after the control character"
+    );
+    // One line of each of the two levels this crate says with a message, in the order they are said.
+    tracing::warn!(tag = LAYER_TAG, message = message.as_str());
+    tracing::error!(tag = LAYER_TAG, message = message.as_str());
+    let said: Vec<String> =
+        crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    assert_eq!(
+        said.len(),
+        2,
+        "two lines said through the output layer reached the record {said:?}, and a line said through the layer is one line of the queue's"
+    );
+    for (index, level) in ["warn", "error"].iter().enumerate() {
+        // The line itself, which is the subject of every assertion below.
+        let line: &str = said[index].as_str();
+        // The line's own time, which the layer stamped when the event reached it, so the builder rebuilds the rest.
+        let time: String =
+            the_time_of_a_line(level, line).expect("a line of this layer's shape at its level");
+        let expected: String = diagnostic_line(
+            level,
+            time.as_str(),
+            THE_PROGRAMS_FIELD,
+            LAYER_TAG,
+            message.as_str(),
+        );
+        assert_eq!(
+            line, expected,
+            "the layer's {level} line is not the line the builder builds for the same event"
+        );
+        assert!(
+            line.contains(LAYER_TAG),
+            "the line does not carry the event's tag: {line}"
+        );
+        assert!(
+            !line.contains(FAKE_USER) && !line.contains(FAKE_PASSWORD),
+            "the line carries the URL's userinfo: {line}"
+        );
+        assert!(
+            line.contains(crate::lfs::lfs_output_mask_url_parts::CREDENTIALS_MASK),
+            "the line does not say that the userinfo was hidden: {line}"
+        );
+        assert!(
+            !line.contains(A_CONTROL_CHARACTER),
+            "the line carries the control character: {line:?}"
+        );
+        assert!(
+            line.contains("after the control character"),
+            "the words after the control character are gone: {line}"
+        );
+    }
 }

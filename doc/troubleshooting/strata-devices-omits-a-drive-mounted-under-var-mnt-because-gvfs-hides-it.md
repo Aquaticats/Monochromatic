@@ -4,8 +4,10 @@ Status:
 cause found,
 and the workaround "Add `x-gvfs-show` to the unit's mount line" applied at the owner's choice on 2026-12-08T11:11:23-05:00;
 GIO now lists the drive's volume and mount,
-and nobody has yet looked at Strata's row;
-unapproved and non-final.
+and the owner saw its row in Strata's Devices section.
+The drive then moved to `/mnt/encrypted` at the owner's choice on 2026-12-08T12:16:44-05:00
+(section "Moved to `/mnt` on 2026-12-08").
+Unapproved and non-final.
 Investigated on 2026-12-08 by a Claude Code session;
 nobody else has checked this.
 The question put was whether AppArmor hides the drive from Strata;
@@ -403,12 +405,48 @@ Drive(2): Samsung SSD 860 EVO 4TB
 
 The audit log holds no line for the monitor's profile after the change;
 its newest such line is the remount check's at 2026-12-08T10:39:05-05:00.
-The row in Strata's Devices section is predicted from root cause step four and has not been looked at.
+The owner then saw the row in Strata's Devices section.
 To undo:
 remove `,x-gvfs-show` from the unit's line,
 run `sudo systemctl daemon-reload`,
-delete `/etc/apparmor.d/local/gvfs-udisks2-volume-monitor` and reload the profile;
+and delete `/etc/apparmor.d/local/gvfs-udisks2-volume-monitor` and reload the profile
+(that file was already deleted after the move to `/mnt`);
 the live mount keeps the option until the drive is next mounted.
+
+#### Moved to `/mnt` on 2026-12-08
+
+The drive sat at `/var/mnt/encrypted` because it came from Bazzite,
+an ostree system where `/mnt` is a link to `/var/mnt`
+(ostree's "[Adapting existing mainstream distributions](https://ostreedev.github.io/ostree/adapting-existing/#:~:text=%2Fmnt%20%E2%86%92%20%2Fvar%2Fmnt)" lists `/mnt` → `/var/mnt`),
+and `mount-860.service` was copied over on 2026-11-28 with only the drive name changed.
+A move to `/mnt` changes nothing for GVfs,
+whose `should_include()` has no `/mnt` case,
+so `x-gvfs-show` stays.
+It changes AppArmor:
+apparmor.d's `@{MOUNTS}` holds `/mnt/*/` and not `/var/mnt`,
+which is why the gvfs monitor and the session bus each needed a local rule.
+
+At 2026-12-08T12:16:44-05:00,
+with no process holding a file or working folder on the drive,
+`systemctl stop mount-860.service` unmounted it and closed `crypt_sda`;
+`sed` changed all seven `/var/mnt/encrypted` in the unit to `/mnt/encrypted`;
+the empty `/var/mnt/encrypted` folder became a link to `/mnt/encrypted`;
+and `systemctl start mount-860.service` unlocked the drive and mounted it there with the same options.
+GIO then listed `Mount(0): encrypted_storage -> file:///mnt/encrypted`.
+The gvfs monitor's local rule was removed
+(section "Two `/var/mnt` rules leave and two follow the 860 drive to `/mnt/encrypted`" of
+[`cachyos-apparmor-enforcement-workload-tuning.md`](cachyos-apparmor-enforcement-workload-tuning.md)):
+a `tmpfs` shown under `/mnt` then logged no refusal,
+and the same `tmpfs` under `/var/mnt` logged the 26-line burst again.
+At 2026-12-08T12:28:36-05:00 the unit was stopped and started once more with its new text,
+so its `ExecStop` unmounted `/mnt/encrypted` and closed `crypt_sda`,
+and its `ExecStart` mounted the drive there again;
+the audit log gained no refusal for `umount`,
+`cryptsetup`,
+`mount`,
+the gvfs monitor or `dbus-session`.
+The owner saw Strata's row before the move and again after it (2026-12-08T12:33-05:00);
+no boot has been watched with the new unit.
 
 Tradeoffs:
 

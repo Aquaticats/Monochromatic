@@ -120,7 +120,7 @@ pub fn hand_over_to_the_service(
     common_dir: &Path,
     destination: &Path,
     entry: &RelinkEntry,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &Result<PathBuf, String>,
 ) -> Result<WrittenRecord, NotTaken> {
     return hand_over_with(
         real_git,
@@ -154,7 +154,7 @@ pub fn hand_over_with(
     destination: &Path,
     entry: &RelinkEntry,
     reach: &Reach<'_>,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &Result<PathBuf, String>,
 ) -> Result<WrittenRecord, NotTaken> {
     let item: WorkItem = item_of(common_dir, destination, entry, start).map_err(not_written)?;
     let work_dir: PathBuf = work_directory(common_dir);
@@ -410,14 +410,14 @@ pub(super) fn hand_over_in_a_job(state: TheHandOver) -> Result<WrittenRecord, No
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheHandOver = [string, string, string, RelinkEntry, StartDirectory];
+/// type TheHandOver = [string, string, string, RelinkEntry, string | Error];
 /// ```
 pub(super) type TheHandOver = (
     PathBuf,
     PathBuf,
     PathBuf,
     RelinkEntry,
-    crate::foundation::start_directory::StartDirectory,
+    Result<PathBuf, String>,
 );
 
 /// Relink controls stay out of the release executable.

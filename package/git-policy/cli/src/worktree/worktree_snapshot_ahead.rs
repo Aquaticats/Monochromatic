@@ -71,16 +71,16 @@ use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_
 use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::subvolume::subvolume_sha::sha256;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-// What:     `use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE;`
+// What:     `use crate::worktree::worktree_snapshot_ahead_asks::DELETE_REFERENCE;`
 //           imports the reference a record of a subvolume delete carries.
-// Why:      The record this file enqueues is written by the file that owns it, and
-//           naming that file keeps the snapshots off the hand-over record.
+// Why:      The name of that reference is what the snapshot ahead's queue asks with, so it stands in
+//           the file that asks the service, and this file and the record it writes name it from there.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { DELETE_REFERENCE } from './worktree_removal_leaves_a_subvolume_for_the_service';
+// import { DELETE_REFERENCE } from './worktree_snapshot_ahead_asks';
 // ```
-use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE;
+use crate::worktree::worktree_snapshot_ahead_asks::DELETE_REFERENCE;
 use crate::worktree::worktree_snapshot_ahead_asks::{
     TAG,
     wake_the_service,

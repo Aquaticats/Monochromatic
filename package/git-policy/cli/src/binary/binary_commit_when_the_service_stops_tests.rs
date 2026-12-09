@@ -56,6 +56,7 @@ use git_policy_cli::landing::the_names_of_the_index_lock::{
     NOTICE_EVERY,
     NOTICE_VARIABLE as HOLDER_NOTICE_VARIABLE,
 };
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_client_listen_and_ask_to_retire::START_WAIT;
 use git_policy_cli::service::service_instance::socket_for;
 use git_policy_cli::service::service_protocol_encode_service_messages::encode_service;
@@ -97,6 +98,9 @@ use std::time::{
 
 /// How long a control waits for something that must happen,
 /// so a broken bound fails the control instead of holding the run.
+/// It is the bound one wrapped commit's own `/usr/bin/timeout` line states (`COMMIT_BOUND_SECONDS`),
+/// so this wait ends where the command's own line does,
+/// and it bounds the reap of a commit this control killed too.
 const PATIENCE: Duration = Duration::from_secs(120);
 
 /// How many files a control changes when it needs a request larger than one connection's buffers,
@@ -1168,7 +1172,14 @@ fn a_commit_killed_at_each_step_leaves_nothing_behind() {
             std::thread::sleep(Duration::from_millis(300));
         }
         let _killed = child.kill();
-        let _reaped = child.wait();
+        // What: the killed commit, reaped under `PATIENCE`: a `SIGKILL`ed child is reaped at once.
+        // Why:  `wait_within` takes the child by value, which a reaping wait needs, and ends it at the bound.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // child.kill(); const reaped = waitWithin(child, PATIENCE);
+        // ```
+        let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
         assert!(
             !index_locked(repo.as_path()),
             "a commit killed at {at} leaves no index lock"

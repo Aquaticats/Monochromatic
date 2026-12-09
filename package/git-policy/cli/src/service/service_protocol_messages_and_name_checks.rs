@@ -303,7 +303,7 @@ pub struct CommitRequest {
     /// and a retry uses it to tell which of two overlapping captures is the later.
     pub captured: u64,
     /// The command that will decide this commit's post-commit checks,
-    /// spelled as `held_push_holder_and_verdict::this_command` does,
+    /// spelled as `transaction_owner::this_command` does,
     /// or empty when it could not be read.
     /// The service holds the commit's push before it answers,
     /// and only the command that asked can say who will promote or
@@ -318,7 +318,7 @@ pub struct CommitRequest {
     /// which the person committing can neither see nor change,
     /// and `GIT_SSH_COMMAND` and `GIT_PROXY_COMMAND` can hold a password,
     /// so the values travel in this request and live only in the service's memory
-    /// (`service_push_programs_held_in_memory`).
+    /// (`push_record_waiting_for_its_programs`).
     /// Nothing of them reaches the journal,
     /// the intent or a work record:
     /// the intent names the worktree,
@@ -326,7 +326,7 @@ pub struct CommitRequest {
     /// and the record of a push keeps the flag alone.
     /// Nothing means the request of a release that did not carry them,
     /// and the push it queues searches the service's own list.
-    pub programs: Option<crate::service::service_push_programs_held_in_memory::PushPrograms>,
+    pub programs: Option<crate::service::service_protocol_programs_of_a_request::PushPrograms>,
 }
 
 /// A commit the service landed and when its bytes were captured,
@@ -466,18 +466,18 @@ pub enum ClientMessage {
         ///   A push record is a file and outlives this command,
         /// so the values that cannot be written travel beside it,
         /// in this message and in the service's memory alone
-        /// (`service_push_programs_held_in_memory`).
+        /// (`push_record_waiting_for_its_programs`).
         /// Empty for a wake about other work.
         push_programs: Vec<(
             String,
-            crate::service::service_push_programs_held_in_memory::PushPrograms,
+            crate::service::service_protocol_programs_of_a_request::PushPrograms,
         )>,
     },
     /// What:
     ///  The push records this command settled or removed can no longer run,
     ///  so the service gives up the programs and transport settings it holds against them.
     /// Why:
-    ///   The values live only in the service's memory (`service_push_programs_held_in_memory`),
+    ///   The values live only in the service's memory (`push_record_waiting_for_its_programs`),
     /// and a record a command of another process removed leaves nothing else to forget them by:
     /// the post-commit gate blocks a backup here in the committing wrapper,
     /// and one of the values can hold a password.

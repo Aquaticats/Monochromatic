@@ -34,6 +34,15 @@
 #       other, so it left `repo_read::repo_read_adapter` for `landing::landing_location`, which is the file that
 #       asks the question and the only writer of the name. Nothing outside this crate reads it and it was published
 #       before, so it keeps its reach and moves its line; the commit that moved the code is `5f6825f4b1`.
+# What changed on 2026-12-08, in the round that moves three items into the files of the folders that read them: three
+#       lines moved between modules and none joined or left the list. `LANDING_ATTEMPTS` left
+#       `landing::service_land_settings` for `service::service_client_the_failure_a_person_reads`, whose sentence for
+#       a branch that keeps changing names the count (`3e75f080f9`); `delete_subvolume_of` left
+#       `worktree::worktree_remove_hand_over_service_removal` for `landing::service_work_worktree_upkeep`, the one
+#       file that calls it (`e52265d3b7`); and `DELETE_REFERENCE` left
+#       `worktree::worktree_removal_leaves_a_subvolume_for_the_service` for `worktree::worktree_snapshot_ahead_asks`,
+#       which keeps the references the snapshot ahead asks with (`fa8b3bc1c0`). Each name was published before the
+#       move and is published after it, so each keeps its reach and moves its line, and this round published nothing.
 # What changed on 2026-11-27: this list keys every entry by its module path and member, and covers the shapes the
 #       first version of the reading could not see: a qualified function, a field, a method or an associated
 #       constant of a published type, a member whose declaration opens its body on a later line, and a re-export
@@ -119,11 +128,6 @@ config::config_error struct ConfigError
 config::config_parse fn parse_config
 config::config_schema enum MarkdownRule
 config::config_schema struct CliGitConfig
-dependent_version::dependent_version_content enum WhatMakesAPolicyCheckIncomplete
-dependent_version::dependent_version_imports fn imports_package
-dependent_version::dependent_version_manifest fn read_manifest_facts
-dependent_version::dependent_version_release fn json_quote_units
-dependent_version::dependent_version_text fn replace_manifest_version
 foundation::diagnostic_lines_off_the_calling_thread fn write_what_waits
 foundation::js_text fn trim_javascript_end
 foundation::json_record const MAX_SAFE_INTEGER
@@ -1402,7 +1406,6 @@ command::rule_linked_worktree_nested_repository_messages field NotSaved::failure
 command::rule_linked_worktree_nested_repository_messages field NotSaved::repositories
 command::rule_linked_worktree_nested_repository_messages field NotSaved::saved_root
 command::rule_linked_worktree_nested_repository_messages field NotSaved::still_moved
-command::rule_linked_worktree_nested_repository_messages fn kept_out_of_an_interactive_menu_notice
 command::rule_linked_worktree_nested_repository_messages fn nested_repository_not_saved_message
 command::rule_linked_worktree_nested_repository_messages fn saved_nested_repository_notice
 command::rule_linked_worktree_nested_repository_messages struct NotSaved
@@ -1467,10 +1470,10 @@ commit::capture_invocation_head_and_conclusion fn resolve_conclusion_kind
 commit::capture_invocation_head_and_conclusion fn resolve_symbolic_head
 commit::capture_invocation_ref_storage_and_base fn resolve_ref_commit
 commit::capture_invocation_ref_storage_and_base fn resolve_ref_format_with
-commit::commit_accounting field Accounting::named
-commit::commit_accounting field Accounting::unnamed
-commit::commit_accounting fn Accounting::within
-commit::commit_accounting struct Accounting
+commit::commit_timing field Accounting::named
+commit::commit_timing field Accounting::unnamed
+commit::commit_timing fn Accounting::within
+commit::commit_timing struct Accounting
 commit::commit_args fn normalise_commit_args
 commit::commit_args fn private_explicit_commit_args
 commit::commit_args fn private_selection_commit_args
@@ -1528,7 +1531,7 @@ commit::commit_index_builds field IndexBuild::kind
 commit::commit_index_builds field IndexBuild::stat_data_kept
 commit::commit_index_builds fn IndexBuildKind::word
 commit::commit_index_builds fn drain_index_builds
-commit::commit_index_builds fn index_builds_json
+commit::commit_timing_record_line fn index_builds_json
 commit::commit_index_builds fn note_index_build
 commit::commit_index_builds struct IndexBuild
 commit::commit_index_bytes fn IndexBytes::bytes
@@ -1595,28 +1598,28 @@ commit::commit_preparation fn run_native_commit_within
 commit::commit_preparation struct PreparationRequest
 commit::commit_preparation struct PreparedCommit
 commit::commit_prepare_part_durations const MAX_PREPARE_PARTS
-commit::commit_prepare_part_durations field PreparePart::children
-commit::commit_prepare_part_durations field PreparePart::name
-commit::commit_prepare_part_durations field PreparePart::took
+service::service_timing_records field PreparePart::children
+service::service_timing_records field PreparePart::name
+service::service_timing_records field PreparePart::took
 commit::commit_prepare_part_durations fn PreparePartClock::begin
 commit::commit_prepare_part_durations fn PreparePartClock::next
 commit::commit_prepare_part_durations fn drain_prepare_parts
 commit::commit_prepare_part_durations fn note_prepare_part
-commit::commit_prepare_part_durations fn prepare_parts_json
-commit::commit_prepare_part_durations struct PreparePart
+service::service_timing_records fn prepare_parts_json
+service::service_timing_records struct PreparePart
 commit::commit_prepare_part_durations struct PreparePartClock
-commit::commit_reach_trace const UNANNOUNCED
-commit::commit_reach_trace field ReachTrace::answered_by
-commit::commit_reach_trace field ReachTrace::elapsed
-commit::commit_reach_trace field ReachTrace::refused
-commit::commit_reach_trace field ReachTrace::releases_seen
-commit::commit_reach_trace field ReachTrace::retires_sent
-commit::commit_reach_trace field ReachTrace::start_waited
-commit::commit_reach_trace field ReachTrace::tries
-commit::commit_reach_trace fn ReachTrace::saw_release
-commit::commit_reach_trace fn holder_kind_after
-commit::commit_reach_trace fn holder_kind_of
-commit::commit_reach_trace struct ReachTrace
+service::service_timing_records const UNANNOUNCED
+service::service_timing_records field ReachTrace::answered_by
+service::service_timing_records field ReachTrace::elapsed
+service::service_timing_records field ReachTrace::refused
+service::service_timing_records field ReachTrace::releases_seen
+service::service_timing_records field ReachTrace::retires_sent
+service::service_timing_records field ReachTrace::start_waited
+service::service_timing_records field ReachTrace::tries
+service::service_timing_records fn ReachTrace::saw_release
+service::service_client_wait_for_the_answer fn holder_kind_after
+service::service_client_wait_for_the_answer fn holder_kind_of
+service::service_timing_records struct ReachTrace
 commit::commit_selection_staging_failure enum SelectionStagingFailure
 commit::commit_staged_additions field StagedAddition::mode
 commit::commit_staged_additions field StagedAddition::oid
@@ -1648,7 +1651,7 @@ commit::commit_stop_reason fn CommitStopReason::policy
 commit::commit_stop_reason fn CommitStopReason::unidentified
 commit::commit_stop_reason fn reason_of_events
 commit::commit_stop_reason fn reason_of_stop
-commit::commit_stop_reason fn stop_json
+commit::commit_timing_record_line fn stop_json
 commit::commit_stop_reason struct CommitStopReason
 commit::commit_timing const TIMING_FILE
 commit::commit_timing const TIMING_SCHEMA_VERSION
@@ -1854,32 +1857,32 @@ commit::rule_commit_sequencer fn sequencer_state
 commit::rule_commit_sequencer fn sequencer_state_when_query_fails
 commit::rule_commit_sequencer struct SequencerFacts
 commit::rule_commit_sequencer struct SequencerOutputError
-commit::scratch_commit_step const MAX_BELOW_NAMES
-commit::scratch_commit_step field ScratchStepFacts::armed
-commit::scratch_commit_step field ScratchStepFacts::below
-commit::scratch_commit_step field ScratchStepFacts::below_cpu
-commit::scratch_commit_step field ScratchStepFacts::below_unended
-commit::scratch_commit_step field ScratchStepFacts::below_unlisted
-commit::scratch_commit_step field ScratchStepFacts::blind_looks
-commit::scratch_commit_step field ScratchStepFacts::blocked_looks
-commit::scratch_commit_step field ScratchStepFacts::ceiling
-commit::scratch_commit_step field ScratchStepFacts::held_after_ceiling
-commit::scratch_commit_step field ScratchStepFacts::lines_dropped
-commit::scratch_commit_step field ScratchStepFacts::looks
-commit::scratch_commit_step field ScratchStepFacts::looks_found
-commit::scratch_commit_step field ScratchStepFacts::notice
-commit::scratch_commit_step field ScratchStepFacts::stall_ceiling
-commit::scratch_commit_step field ScratchStepFacts::stopped_after
-commit::scratch_commit_step field ScratchStepFacts::wrote
-commit::scratch_commit_step field SeenProgram::name
-commit::scratch_commit_step field SeenProgram::seen
-commit::scratch_commit_step fn ScratchStepFacts::credit
-commit::scratch_commit_step fn ScratchStepFacts::unarmed
+service::service_timing_records const MAX_BELOW_NAMES
+service::service_timing_records field ScratchStepFacts::armed
+service::service_timing_records field ScratchStepFacts::below
+service::service_timing_records field ScratchStepFacts::below_cpu
+service::service_timing_records field ScratchStepFacts::below_unended
+service::service_timing_records field ScratchStepFacts::below_unlisted
+service::service_timing_records field ScratchStepFacts::blind_looks
+service::service_timing_records field ScratchStepFacts::blocked_looks
+service::service_timing_records field ScratchStepFacts::ceiling
+service::service_timing_records field ScratchStepFacts::held_after_ceiling
+service::service_timing_records field ScratchStepFacts::lines_dropped
+service::service_timing_records field ScratchStepFacts::looks
+service::service_timing_records field ScratchStepFacts::looks_found
+service::service_timing_records field ScratchStepFacts::notice
+service::service_timing_records field ScratchStepFacts::stall_ceiling
+service::service_timing_records field ScratchStepFacts::stopped_after
+service::service_timing_records field ScratchStepFacts::wrote
+service::service_timing_records field SeenProgram::name
+service::service_timing_records field SeenProgram::seen
+service::service_timing_records fn ScratchStepFacts::credit
+service::service_timing_records fn ScratchStepFacts::unarmed
 commit::scratch_commit_step fn drain_scratch_steps
 commit::scratch_commit_step fn note_scratch_step
-commit::scratch_commit_step fn scratch_steps_json
-commit::scratch_commit_step struct ScratchStepFacts
-commit::scratch_commit_step struct SeenProgram
+service::service_timing_records fn scratch_steps_json
+service::service_timing_records struct ScratchStepFacts
+service::service_timing_records struct SeenProgram
 commit::scratch_step_ceiling_stop enum CeilingCame
 commit::scratch_step_ceiling_stop field TheCeiling::below_listed
 commit::scratch_step_ceiling_stop field TheCeiling::below_unended
@@ -2173,57 +2176,11 @@ conflict::discarded_store_records struct Identity
 conflict::discarded_store_records struct Interrupted
 conflict::discarded_store_records struct Tally
 conflict::where_discarded_copies_live const SAVED_DIRECTORY
-dependent_version::dependent_version_bundled fn bundled_development_edges
-dependent_version::dependent_version_content enum PlanError
-dependent_version::dependent_version_content enum TrackedMode
-dependent_version::dependent_version_content field ContentUnavailable::path
-dependent_version::dependent_version_content field ContentUnavailable::reason
-dependent_version::dependent_version_content field TrackedPath::mode
-dependent_version::dependent_version_content field TrackedPath::path
-dependent_version::dependent_version_content fn display_path
-dependent_version::dependent_version_content fn plan_error_message
-dependent_version::dependent_version_content struct ContentUnavailable
-dependent_version::dependent_version_content struct TrackedPath
-dependent_version::dependent_version_content trait WorkspaceContent
-dependent_version::dependent_version_graph field PlannedBump::bump
-dependent_version::dependent_version_graph field PlannedBump::directory
-dependent_version::dependent_version_graph field PlannedBump::name
-dependent_version::dependent_version_graph field WorkspaceNode::directory
-dependent_version::dependent_version_graph field WorkspaceNode::edge_names
-dependent_version::dependent_version_graph field WorkspaceNode::name
-dependent_version::dependent_version_graph field WorkspaceNode::version
-dependent_version::dependent_version_graph fn plan_dependent_bumps
-dependent_version::dependent_version_graph fn transitive_dependent_names
-dependent_version::dependent_version_graph fn utf16_order
-dependent_version::dependent_version_graph struct PlannedBump
-dependent_version::dependent_version_graph struct WorkspaceNode
 dependent_version::dependent_version_lifecycle fn LifecycleWorkspace::head_entry
 dependent_version::dependent_version_lifecycle fn LifecycleWorkspace::index_entry
 dependent_version::dependent_version_lifecycle fn lifecycle_workspace
 dependent_version::dependent_version_lifecycle fn tracked_mode
 dependent_version::dependent_version_lifecycle struct LifecycleWorkspace
-dependent_version::dependent_version_manifest field ManifestFacts::dev_dependency_names
-dependent_version::dependent_version_manifest field ManifestFacts::name
-dependent_version::dependent_version_manifest field ManifestFacts::runtime_dependency_names
-dependent_version::dependent_version_manifest field ManifestFacts::version
-dependent_version::dependent_version_manifest fn shape
-dependent_version::dependent_version_manifest fn strict_text
-dependent_version::dependent_version_manifest struct ManifestFacts
-dependent_version::dependent_version_paths const PNPR_CONFIG_PATH
-dependent_version::dependent_version_paths fn is_non_test_source_path
-dependent_version::dependent_version_paths fn is_workspace_manifest_path
-dependent_version::dependent_version_paths fn package_directory
-dependent_version::dependent_version_plan enum PlanOutcome
-dependent_version::dependent_version_plan field ManifestBump::mode
-dependent_version::dependent_version_plan field ManifestBump::original
-dependent_version::dependent_version_plan field ManifestBump::path
-dependent_version::dependent_version_plan field ManifestBump::planned
-dependent_version::dependent_version_plan field ManifestBump::replacement
-dependent_version::dependent_version_plan field WorkspaceBumpPlan::bumped_names
-dependent_version::dependent_version_plan field WorkspaceBumpPlan::bumps
-dependent_version::dependent_version_plan fn plan_workspace_bumps
-dependent_version::dependent_version_plan struct ManifestBump
-dependent_version::dependent_version_plan struct WorkspaceBumpPlan
 dependent_version::dependent_version_policy const DEPENDENT_VERSION_STALE_CODE
 dependent_version::dependent_version_policy const DEPENDENT_VERSION_UNSUPPORTED_CODE
 dependent_version::dependent_version_policy enum CandidateChange
@@ -2241,45 +2198,6 @@ dependent_version::dependent_version_policy fn should_plan
 dependent_version::dependent_version_policy struct Candidate
 dependent_version::dependent_version_policy struct DependentFinding
 dependent_version::dependent_version_policy struct DependentRequest
-dependent_version::dependent_version_publishable fn read_publishable_names
-dependent_version::dependent_version_release field ReleaseBump::from
-dependent_version::dependent_version_release field ReleaseBump::to
-dependent_version::dependent_version_release field UnsupportedVersion::name
-dependent_version::dependent_version_release field UnsupportedVersion::version
-dependent_version::dependent_version_release fn patch_bump_version
-dependent_version::dependent_version_release fn unsupported_message
-dependent_version::dependent_version_release struct ReleaseBump
-dependent_version::dependent_version_release struct UnsupportedVersion
-dependent_version::dependent_version_states field ManifestState::base_version
-dependent_version::dependent_version_states field ManifestState::bytes
-dependent_version::dependent_version_states field ManifestState::directory
-dependent_version::dependent_version_states field ManifestState::facts
-dependent_version::dependent_version_states field ManifestState::mode
-dependent_version::dependent_version_states field ManifestState::path
-dependent_version::dependent_version_states field ManifestState::text
-dependent_version::dependent_version_states fn bumped_names
-dependent_version::dependent_version_states fn duplicate_name
-dependent_version::dependent_version_states fn read_manifest_states
-dependent_version::dependent_version_states struct ManifestState
-dependent_version::dependent_version_yaml enum YamlNode
-dependent_version::dependent_version_yaml fn YamlNode::entry
-dependent_version::dependent_version_yaml fn YamlNode::items
-dependent_version::dependent_version_yaml fn YamlNode::text
-dependent_version::dependent_version_yaml fn parse_yaml_document
-dependent_version::dependent_version_yaml_lines const GENERATED_ITEM_GAP
-dependent_version::dependent_version_yaml_lines const GENERATED_MAX_INDENT
-dependent_version::dependent_version_yaml_lines field YamlLine::content
-dependent_version::dependent_version_yaml_lines field YamlLine::indent
-dependent_version::dependent_version_yaml_lines field YamlLine::number
-dependent_version::dependent_version_yaml_lines field YamlProblem::line
-dependent_version::dependent_version_yaml_lines field YamlProblem::reason
-dependent_version::dependent_version_yaml_lines fn YamlProblem::new
-dependent_version::dependent_version_yaml_lines fn is_item
-dependent_version::dependent_version_yaml_lines fn item_content
-dependent_version::dependent_version_yaml_lines fn read_lines
-dependent_version::dependent_version_yaml_lines fn split_key
-dependent_version::dependent_version_yaml_lines struct YamlLine
-dependent_version::dependent_version_yaml_lines struct YamlProblem
 running_every_check_in_order::running_policies_and_settling_their_corrections::may_a_fix_change_an_unselected_file const ADDED_PATH_HEAD_REASON
 running_every_check_in_order::running_policies_and_settling_their_corrections::may_a_fix_change_an_unselected_file const ADDED_PATH_MISSING_REASON
 running_every_check_in_order::running_policies_and_settling_their_corrections::may_a_fix_change_an_unselected_file const ADDED_PATH_STAGED_REASON
@@ -2349,7 +2267,10 @@ foundation::diagnostic_lines_off_the_calling_thread const QUEUED_LINES
 foundation::diagnostic_lines_off_the_calling_thread fn write
 foundation::diagnostic_lines_off_the_calling_thread fn write_bytes
 foundation::diagnostic_log fn debug
+foundation::diagnostic_log fn install_the_output_layer
+foundation::diagnostic_log fn state_the_service_log_entry
 foundation::diagnostic_log fn warn
+foundation::diagnostic_log type EntryOfTheServiceLog
 foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote fn diagnostic_line
 foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote fn verbose_enabled
 foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote fn warnings_suppressed
@@ -2517,6 +2438,7 @@ foundation::path_bytes_in_records fn read_path_field
 foundation::path_bytes_in_records fn read_path_list
 foundation::path_bytes_in_records fn text_in_one_line
 foundation::path_bytes_in_records fn write_field
+foundation::plain_file const GIT_FILE_LIMIT
 foundation::plain_file const MOUNT_TABLE_LIMIT
 foundation::plain_file const SMALL_FILE_LIMIT
 foundation::plain_file fn open_plain_file
@@ -3674,10 +3596,6 @@ invocation::startup_gate fn recover_for_command
 invocation::startup_gate fn recover_for_command_with_home
 invocation::startup_gate fn registry_note
 invocation::startup_gate fn shell_word
-invocation::typed_network_command_relay enum TypedNetworkCommandEnding
-invocation::typed_network_command_relay fn TypedNetworkCommandEnding::exit_code
-invocation::typed_network_command_relay fn relay_when_ssh_carries
-invocation::typed_network_command_relay fn sentence_after_a_refused_probe_of_a_push
 invocation::typed_network_command_relay::a_target_the_sentence_may_name field Target::connect
 invocation::typed_network_command_relay::a_target_the_sentence_may_name field Target::host
 invocation::typed_network_command_relay::a_target_the_sentence_may_name fn target_of
@@ -3691,11 +3609,14 @@ invocation::typed_network_command_relay::git_error_stream_relayed_as_it_arrives 
 invocation::typed_network_command_relay::git_error_stream_relayed_as_it_arrives fn start_relaying
 invocation::typed_network_command_relay::git_error_stream_relayed_as_it_arrives struct RelayedErrorStream
 invocation::typed_network_command_relay::git_error_stream_relayed_as_it_arrives struct RelayedStart
+invocation::typed_network_command_relay::the_ending_of_a_typed_network_command enum TypedNetworkCommandEnding
+invocation::typed_network_command_relay::the_ending_of_a_typed_network_command fn TypedNetworkCommandEnding::exit_code
 invocation::typed_network_command_relay::the_options_before_the_remote const CLONE_TABLE
 invocation::typed_network_command_relay::the_options_before_the_remote const FETCH_TABLE
 invocation::typed_network_command_relay::the_options_before_the_remote const PULL_TABLE
 invocation::typed_network_command_relay::the_options_before_the_remote enum TypedNetworkCommand
 invocation::typed_network_command_relay::the_options_before_the_remote fn remote_operand
+invocation::typed_network_command_relay::the_relay_for_a_typed_network_command fn relay_when_ssh_carries
 invocation::typed_network_command_relay::the_relayed_bytes fn make_non_blocking
 invocation::typed_network_command_relay::the_remote_a_typed_command_names enum RemoteRead
 invocation::typed_network_command_relay::the_remote_a_typed_command_names fn remote_read_for
@@ -3707,6 +3628,7 @@ invocation::typed_network_command_relay::the_sentence_after_the_refusal fn print
 invocation::typed_network_command_relay::the_sentence_after_the_refusal fn printed_for_this_command
 invocation::typed_network_command_relay::the_sentence_after_the_refusal fn refusal_in
 invocation::typed_network_command_relay::the_sentence_after_the_refusal fn remember_printed
+invocation::typed_network_command_relay::the_sentence_after_the_refusal fn sentence_after_a_refused_probe_of_a_push
 invocation::typed_network_command_relay::the_sentence_after_the_refusal fn sentence_for
 invocation::wrapped_command enum WrappedOutcome
 invocation::wrapped_command fn run_wrapped_command
@@ -3969,22 +3891,22 @@ landing::held_push_commit_on_the_remote field GitRemoteRecord::cwd
 landing::held_push_commit_on_the_remote struct GitRemoteRecord
 landing::held_push_commit_on_the_remote struct NothingAsked
 landing::held_push_commit_on_the_remote trait RemoteRecord
-landing::held_push_holder_and_verdict const HOLDER_FIELD
-landing::held_push_holder_and_verdict const REASON_FIELD
-landing::held_push_holder_and_verdict const VERDICT_FIELD
-landing::held_push_holder_and_verdict enum Verdict
-landing::held_push_holder_and_verdict field Holding::holder
-landing::held_push_holder_and_verdict field Holding::reason
-landing::held_push_holder_and_verdict field Holding::verdict
-landing::held_push_holder_and_verdict fn Holding::undecided
-landing::held_push_holder_and_verdict fn Verdict::name
-landing::held_push_holder_and_verdict fn Verdict::of
-landing::held_push_holder_and_verdict fn holding_in
-landing::held_push_holder_and_verdict fn pid_of
-landing::held_push_holder_and_verdict fn proven_gone
-landing::held_push_holder_and_verdict fn this_command
-landing::held_push_holder_and_verdict fn with_holding
-landing::held_push_holder_and_verdict struct Holding
+transaction::transaction_owner const HOLDER_FIELD
+transaction::transaction_owner const REASON_FIELD
+transaction::transaction_owner const VERDICT_FIELD
+transaction::transaction_owner enum Verdict
+transaction::transaction_owner field Holding::holder
+transaction::transaction_owner field Holding::reason
+transaction::transaction_owner field Holding::verdict
+transaction::transaction_owner fn Holding::undecided
+transaction::transaction_owner fn Verdict::name
+transaction::transaction_owner fn Verdict::of
+transaction::transaction_owner fn holding_in
+transaction::transaction_owner fn pid_of
+transaction::transaction_owner fn proven_gone
+transaction::transaction_owner fn this_command
+landing::work_item_holding_the_verdicts_and_the_promotion fn with_holding
+transaction::transaction_owner struct Holding
 landing::held_push_release_wakes_the_service field AskTheService::context
 landing::held_push_release_wakes_the_service struct AskTheService
 landing::held_push_release_wakes_the_service struct NothingWoken
@@ -4037,6 +3959,10 @@ landing::owed_index_update fn settled_path_of
 landing::owed_index_update fn write
 landing::push_record_of_a_moved_branch fn hand_over_push
 landing::push_record_of_a_moved_branch fn write_push_record
+landing::push_record_waiting_for_its_programs fn forget
+landing::push_record_waiting_for_its_programs fn forget_every
+landing::push_record_waiting_for_its_programs fn held
+landing::push_record_waiting_for_its_programs fn remember
 landing::service_amend field AmendSource::author
 landing::service_amend field AmendSource::base
 landing::service_amend field AmendSource::message
@@ -4097,7 +4023,7 @@ landing::service_claim_renewal_running fn ClaimRenewal::stop_on_the_calling_thre
 landing::service_claim_renewal_running fn DrivenRenewal::renew
 landing::service_claim_renewal_running struct ClaimRenewal
 landing::service_claim_renewal_running struct DrivenRenewal
-landing::service_claim_watch const LOOK_AGAIN_AFTER
+service::wait_ceilings const LOOK_AGAIN_AFTER
 landing::service_claim_watch const WATCH_DIRECTORY
 landing::service_claim_watch fn ClaimWatch::a_note_that_may_be_missing
 landing::service_claim_watch fn ClaimWatch::directories
@@ -4420,7 +4346,6 @@ landing::service_land_reflog fn Committed::action
 landing::service_land_reflog fn conclusion_copy
 landing::service_land_reflog fn kind
 landing::service_land_reflog fn message
-landing::service_land_settings const LANDING_ATTEMPTS
 landing::service_land_start enum IndexWitness
 landing::service_land_start fn decode
 landing::service_land_start fn encode
@@ -4560,7 +4485,7 @@ landing::service_replay_the_captured_change field MergeSite::object_directory
 landing::service_replay_the_captured_change field MergeSite::scratch
 landing::service_replay_the_captured_change field Retry::attempt
 landing::service_replay_the_captured_change field Retry::captured
-landing::service_replay_the_captured_change fn capture_stamp
+transaction::transaction_journal fn capture_stamp
 landing::service_replay_the_captured_change fn captured_tree
 landing::service_replay_the_captured_change fn retry_of
 landing::service_replay_the_captured_change fn retry_of_a_prepared_tree
@@ -4666,6 +4591,7 @@ landing::service_work_run_round fn run_round_on
 landing::service_work_slow_lane fn SlowLane::ask
 landing::service_work_slow_lane fn SlowLane::start
 landing::service_work_slow_lane struct SlowLane
+landing::service_work_worktree_upkeep fn delete_subvolume_of
 landing::the_memory_one_round_keeps const MEASURED_REPOSITORY_PEAK
 landing::the_memory_one_round_keeps const REPOSITORY_MEMORY
 landing::the_names_of_the_index_lock const NOTICE_EVERY
@@ -4771,6 +4697,7 @@ landing::work_item_state_directories_and_claim_names const DONE
 landing::work_item_state_directories_and_claim_names const FAILED
 landing::work_item_state_directories_and_claim_names const HELD
 landing::work_item_state_directories_and_claim_names const PENDING
+landing::work_item_state_directories_and_claim_names const PLAN_DIRECTORY
 landing::work_item_state_directories_and_claim_names const RECOVERING
 landing::work_item_state_directories_and_claim_names fn claim_file_name
 landing::work_item_state_directories_and_claim_names fn id_of_entry
@@ -4991,15 +4918,15 @@ lock::index_writer_commands fn is_index_writer
 lock::index_writer_commands fn matches_long
 lock::index_writer_commands fn option_tokens
 lock::index_writer_commands struct LongOption
-lock::index_writer_forward enum CoordinatedRun
-lock::index_writer_forward field CoordinatedForward::arguments
-lock::index_writer_forward field CoordinatedForward::command
-lock::index_writer_forward field CoordinatedForward::copy
-lock::index_writer_forward field CoordinatedForward::environment
-lock::index_writer_forward field CoordinatedForward::identity
-lock::index_writer_forward field CoordinatedForward::overlay
-lock::index_writer_forward field CoordinatedForward::real_git
-lock::index_writer_forward struct CoordinatedForward
+lock::index_writer_forward_run_types enum CoordinatedRun
+lock::index_writer_forward_run_types field CoordinatedForward::arguments
+lock::index_writer_forward_run_types field CoordinatedForward::command
+lock::index_writer_forward_run_types field CoordinatedForward::copy
+lock::index_writer_forward_run_types field CoordinatedForward::environment
+lock::index_writer_forward_run_types field CoordinatedForward::identity
+lock::index_writer_forward_run_types field CoordinatedForward::overlay
+lock::index_writer_forward_run_types field CoordinatedForward::real_git
+lock::index_writer_forward_run_types struct CoordinatedForward
 lock::lock_birth_times const BIRTH_TIME_VARIABLE
 lock::lock_birth_times enum BirthTimes
 lock::lock_birth_times fn birth_times_of
@@ -5311,12 +5238,9 @@ merge::merge_isolation_git_reads field Session::context
 merge::merge_isolation_git_reads fn Session::run
 merge::merge_isolation_git_reads fn Session::run_with_input
 merge::merge_isolation_git_reads fn Session::text
-merge::merge_isolation_git_reads fn editor_would_open
 merge::merge_isolation_git_reads fn lines_of
-merge::merge_isolation_git_reads fn parse_maybe_bool
 merge::merge_isolation_git_reads fn read_config
 merge::merge_isolation_git_reads fn read_fetch_head
-merge::merge_isolation_git_reads fn stdin_and_stdout_are_one_terminal
 merge::merge_isolation_git_reads fn unsaved_paths
 merge::merge_isolation_git_reads struct Session
 merge::merge_isolation_index_reading fn entries_by_path
@@ -5493,6 +5417,9 @@ merge::merge_second_pass_conflicts fn is_nul_byte
 merge::merge_second_pass_conflicts fn split_once
 merge::merge_second_pass_conflicts struct Conflict
 merge::merge_second_pass_conflicts struct Stage
+merge::merge_second_pass_finish fn editor_would_open
+merge::merge_second_pass_finish fn parse_maybe_bool
+merge::merge_second_pass_finish fn stdin_and_stdout_are_one_terminal
 merge::merge_second_pass_finish struct Finish
 merge::merge_second_pass_finish_stops const HARMLESS_MERGE_OPTIONS
 merge::merge_second_pass_finish_stops const HARMLESS_PICK_OPTIONS
@@ -5711,7 +5638,7 @@ reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index
 reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records field InstallOutcome::notices
 reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records struct InstallChange
 reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records struct InstallOutcome
-reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records struct Prepared
+running_every_check_in_order::the_built_in_policies::direct_fix_install_judging struct Prepared
 running_every_check_in_order::the_built_in_policies::direct_fix_install_writes fn exchange
 running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding const POST_COMMIT_BLOCKED_HINT
 running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding const SELF_HINTED
@@ -5874,6 +5801,7 @@ running_every_check_in_order::running_policies_and_settling_their_corrections::f
 running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command field TransformResult::events
 running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command field TransformResult::notices
 running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command fn apply_fixed_transforms
+running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command fn kept_out_of_an_interactive_menu_notice
 running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command struct TransformResult
 running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run fn policy_runs_on
 running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run fn policy_triggers
@@ -6046,6 +5974,7 @@ process::signal_relay struct SignalGuard
 process::signal_relay_child_published_to_the_handler field CeilingDuty::told
 process::signal_relay_child_published_to_the_handler struct CeilingDuty
 process::signal_relay_child_published_to_the_handler field CeilingDuty::ceiling
+process::signal_relay_child_published_to_the_handler field CeilingDuty::after_the_stop
 process::signal_relay_child_published_to_the_handler field TheCeilingOfAWatchedStep::ceilings
 process::signal_relay_child_published_to_the_handler field TheCeilingOfAWatchedStep::told
 process::signal_relay_child_published_to_the_handler struct TheCeilingOfAWatchedStep
@@ -6460,9 +6389,9 @@ push::push_progress fn Clock::check
 push::push_progress fn Clock::longest_quiet
 push::push_progress fn Clock::measures
 push::push_progress fn Clock::start
+push::push_progress fn Clock::with_connected_window
 push::push_progress fn Clock::take_wait_note
 push::push_progress fn Clock::wait_report
-push::push_progress fn Clock::with_connected_window
 push::push_progress fn Clock::with_minimum_rate
 push::push_progress fn Clock::without_wall_fallback
 push::push_progress struct Clock
@@ -6528,7 +6457,6 @@ push::push_retry_failure fn retried_failure_record
 push::push_retry_failure fn unrecognised_rejection
 push::push_retry_pauses const FIRST_PAUSE
 push::push_retry_pauses const LONGEST_PAUSE
-push::push_retry_pauses const PLAN_DIRECTORY
 push::push_retry_pauses const RETRY_VARIABLE
 push::push_retry_pauses fn first_pause_from
 push::push_retry_pauses fn pause_before
@@ -6701,12 +6629,14 @@ repair::package_repair_command fn run_refused
 repair::package_repair_command fn run_tool
 repair::package_repair_command fn run_tool_awaiting
 repair::package_repair_command fn run_tool_reaping
-repair::package_repair_command fn run_tool_reaping_started_within
 repair::package_repair_command_answers enum ToolEnd
 repair::package_repair_command_answers field ToolCommand::arguments
 repair::package_repair_command_answers field ToolCommand::directory
 repair::package_repair_command_answers field ToolCommand::set
 repair::package_repair_command_answers field ToolLimits::ceiling
+repair::package_repair_command_answers field ToolLimits::notice_after
+repair::package_repair_command_answers field ToolLimits::notice_write_ceiling
+repair::package_repair_command_answers field ToolLimits::start
 repair::package_repair_command_answers field ToolLimits::window
 repair::package_repair_command_answers field ToolRun::end
 repair::package_repair_command_answers field ToolRun::millis
@@ -6723,18 +6653,18 @@ repair::package_repair_prewarm const BUILD_DIRECTORY_VARIABLE
 repair::package_repair_prewarm const PREWARM_REFERENCE
 repair::package_repair_prewarm const STAGING_SUFFIX
 repair::package_repair_prewarm const TARGET_DIRECTORY_VARIABLE
-repair::package_repair_prewarm field PrewarmEntry::from
-repair::package_repair_prewarm field PrewarmEntry::members
-repair::package_repair_prewarm field PrewarmEntry::root
-repair::package_repair_prewarm field PrewarmEntry::staged_in
-repair::package_repair_prewarm field PrewarmEntry::to
-repair::package_repair_prewarm fn decode
+landing::work_item_names_a_writer_writes field PrewarmEntry::from
+landing::work_item_names_a_writer_writes field PrewarmEntry::members
+landing::work_item_names_a_writer_writes field PrewarmEntry::root
+landing::work_item_names_a_writer_writes field PrewarmEntry::staged_in
+landing::work_item_names_a_writer_writes field PrewarmEntry::to
+landing::work_item_names_a_writer_writes fn decode
 repair::package_repair_prewarm fn encode
 repair::package_repair_prewarm fn hand_over_to_the_service
 repair::package_repair_prewarm fn hand_over_with
 repair::package_repair_prewarm fn item_of
 repair::package_repair_prewarm fn object_name_of
-repair::package_repair_prewarm struct PrewarmEntry
+landing::work_item_names_a_writer_writes struct PrewarmEntry
 repair::package_repair_relink field NotTaken::queued
 repair::package_repair_relink field NotTaken::reason
 repair::package_repair_relink field WrittenRecord::id
@@ -6784,8 +6714,11 @@ repair::package_repair_report fn render
 repair::package_repair_report struct Finding
 repair::package_repair_report struct WhatTheRepairDid
 repair::package_repair_request field RepairEnvironment::ceiling
+repair::package_repair_request field RepairEnvironment::notice_after
+repair::package_repair_request field RepairEnvironment::notice_write_ceiling
 repair::package_repair_request field RepairEnvironment::quiet_window
 repair::package_repair_request field RepairEnvironment::search_path
+repair::package_repair_request field RepairEnvironment::start_ceiling
 repair::package_repair_request field RepairEnvironment::start_directory
 repair::package_repair_request field RepairEnvironment::workers
 repair::package_repair_request field RepairRequest::common_directory
@@ -6798,7 +6731,6 @@ repair::package_repair_request field RepairRequest::source
 repair::package_repair_request field RepairRequest::switch
 repair::package_repair_request field RepairSwitch::no_checkout
 repair::package_repair_request field RepairSwitch::quiet
-repair::package_repair_request fn RepairEnvironment::from_process
 repair::package_repair_request fn RepairEnvironment::limits
 repair::package_repair_request fn RepairEnvironment::path
 repair::package_repair_request fn RepairSwitch::from_arguments
@@ -7224,6 +7156,7 @@ service::service_client_settings_and_watches struct FreshScratch
 service::service_client_settings_and_watches struct ManagerWatch
 service::service_client_shadow_hand_out const DRAWN_ANSWER_DEADLINE
 service::service_client_shadow_hand_out fn ask_for_a_drawn_shadow
+service::service_client_the_failure_a_person_reads const LANDING_ATTEMPTS
 service::service_client_the_failure_a_person_reads fn failure_for
 service::service_client_the_failure_a_person_reads fn read_only_failure
 service::service_client_wake fn forget_programs
@@ -7444,22 +7377,18 @@ service::service_protocol_messages_and_name_checks struct CommitRequest
 service::service_protocol_messages_and_name_checks struct LandedCapture
 service::service_protocol_messages_and_name_checks struct LandingFigures
 service::service_protocol_messages_and_name_checks struct LandingSync
-service::service_push_programs_held_in_memory const CARRIED
-service::service_push_programs_held_in_memory const FROM_THE_REQUEST
-service::service_push_programs_held_in_memory const FROM_THE_SERVICE
-service::service_push_programs_held_in_memory const TRANSPORT
-service::service_push_programs_held_in_memory field PushPrograms::not_text
-service::service_push_programs_held_in_memory field PushPrograms::transport
-service::service_push_programs_held_in_memory field PushPrograms::variables
-service::service_push_programs_held_in_memory fn PushPrograms::as_pairs
-service::service_push_programs_held_in_memory fn PushPrograms::holds
-service::service_push_programs_held_in_memory fn forget
-service::service_push_programs_held_in_memory fn forget_every
-service::service_push_programs_held_in_memory fn held
-service::service_push_programs_held_in_memory fn of
-service::service_push_programs_held_in_memory fn of_this_process
-service::service_push_programs_held_in_memory fn remember
-service::service_push_programs_held_in_memory struct PushPrograms
+service::service_protocol_programs_of_a_request const CARRIED
+service::service_protocol_programs_of_a_request const FROM_THE_REQUEST
+service::service_protocol_programs_of_a_request const FROM_THE_SERVICE
+service::service_protocol_programs_of_a_request const TRANSPORT
+service::service_protocol_programs_of_a_request field PushPrograms::not_text
+service::service_protocol_programs_of_a_request field PushPrograms::transport
+service::service_protocol_programs_of_a_request field PushPrograms::variables
+service::service_protocol_programs_of_a_request fn PushPrograms::as_pairs
+service::service_protocol_programs_of_a_request fn PushPrograms::holds
+service::service_protocol_programs_of_a_request fn of
+service::service_protocol_programs_of_a_request fn of_this_process
+service::service_protocol_programs_of_a_request struct PushPrograms
 service::service_reply fn Reply::client_is_gone
 service::service_reply fn Reply::new
 service::service_reply fn Reply::send
@@ -7545,6 +7474,7 @@ service::service_timing_log_entry fn in_service
 service::service_timing_log_entry fn log
 service::service_timing_log_entry fn log_entry
 service::service_timing_log_entry fn set_context
+service::service_timing_log_entry fn say_it_as_the_service_log_says_it
 service::service_timing_log_entry fn sink
 service::service_timing_log_entry macro_rules service_error
 service::service_timing_log_entry macro_rules service_log
@@ -7667,7 +7597,6 @@ service::wait_ceilings const MERGE_LOCK_CEILING
 service::wait_ceilings const MOVED_BRANCH_REBUILD_CEILING
 service::wait_ceilings const NEVER_ENDED_STEP_SLOW_AFTER
 service::wait_ceilings const OBJECT_STEP_CEILING
-service::wait_ceilings const PHASE_PATIENCE
 service::wait_ceilings const PLUMBING_STEP_CEILING
 service::wait_ceilings const PREPARATION_READ_CEILING
 service::wait_ceilings const PROCESS_LOOK_CEILING
@@ -8784,6 +8713,7 @@ transaction::transaction_owner fn current_transaction_owner
 transaction::transaction_owner fn encode_transaction_owner
 transaction::transaction_owner fn parse_transaction_owner
 transaction::transaction_owner struct TransactionOwner
+transaction::transaction_phase const PHASE_PATIENCE
 transaction::transaction_phase const PHASE_SIGNAL_VARIABLE
 transaction::transaction_phase const TRANSACTION_TEST_PHASES
 transaction::transaction_phase enum Phase
@@ -9186,7 +9116,6 @@ worktree::worktree_convert_arguments struct ConvertArguments
 worktree::worktree_convert_budget const CONVERSION_MEMORY
 worktree::worktree_convert_budget const CONVERSION_STORAGE_CEILING
 worktree::worktree_convert_budget fn conversion_workers
-worktree::worktree_convert_candidate const GIT_FILE_LIMIT
 worktree::worktree_convert_candidate field Candidate::admin
 worktree::worktree_convert_candidate field Candidate::common
 worktree::worktree_convert_candidate field Candidate::git_file
@@ -9436,7 +9365,6 @@ worktree::worktree_removal_interrupted_destroy fn record_destroy
 worktree::worktree_removal_interrupted_destroy fn record_destroy_with_owner
 worktree::worktree_removal_interrupted_destroy fn record_destroyed
 worktree::worktree_removal_interrupted_destroy fn record_leaving
-worktree::worktree_removal_leaves_a_subvolume_for_the_service const DELETE_REFERENCE
 worktree::worktree_removal_leaves_a_subvolume_for_the_service const DELETING_PREFIX
 worktree::worktree_removal_leaves_a_subvolume_for_the_service fn deleting_name
 worktree::worktree_removal_leaves_a_subvolume_for_the_service fn removal_item
@@ -9481,7 +9409,6 @@ worktree::worktree_remove_hand_over_records_beside_the_registration const COMPAR
 worktree::worktree_remove_hand_over_records_beside_the_registration const IDENTITY_RECORD_NAME
 worktree::worktree_remove_hand_over_records_beside_the_registration fn path_bytes
 worktree::worktree_remove_hand_over_records_beside_the_registration fn removal_named_by
-worktree::worktree_remove_hand_over_service_removal fn delete_subvolume_of
 worktree::worktree_remove_notices const DESTROY_FORCED_HERE_NOTICE
 worktree::worktree_remove_notices const DESTROY_FORCED_NOTICE
 worktree::worktree_remove_notices const DESTROY_HERE_NOTICE
@@ -9538,6 +9465,7 @@ worktree::worktree_snapshot_ahead fn hand_over_to_the_service
 worktree::worktree_snapshot_ahead fn hand_over_with
 worktree::worktree_snapshot_ahead fn pool_folder
 worktree::worktree_snapshot_ahead_asks const AHEAD_REFERENCE
+worktree::worktree_snapshot_ahead_asks const DELETE_REFERENCE
 worktree::worktree_snapshot_ahead_asks field AheadService::ask
 worktree::worktree_snapshot_ahead_asks field AheadService::ceiling
 worktree::worktree_snapshot_ahead_asks field AheadService::hand_over
@@ -12974,7 +12902,6 @@ command::the_guarded_commands enum GuardedCommand
 conflict::discarded_store pub use other::Directory
 conflict::discarded_store pub use other::OpenFailure
 conflict::discarded_store pub use other::Store
-dependent_version::dependent_version_yaml_lines_scalar fn read_scalar
 landing::service_land_follow::index_reset enum IndexPaths
 landing::service_land_follow::index_reset fn reset_entries
 landing::service_land_follow::index_reset fn reset_entries_awaiting
@@ -13742,3 +13669,10 @@ lock::index_lock_evidence fn the_holder_scan
 lock::index_lock_holders const THE_TARGET_PLACEHOLDER
 repair::package_repair_command_answers field ToolLimits::connected_window
 repair::package_repair_request field RepairEnvironment::connected_window
+# New code of the round `git-policy-cli-the-watchers-take-a-value-that-notes-the-child-they-start-beside-the-after-stop-value`,
+# published because the round's own code is, one reason per name:
+#   publishes the value a caller hands a watched run, so that the note of the child it started is written between the
+#   start and the publication of that child's number, which is where the record of started children needs it; the faces
+#   of the watched run take that value. `TheNoteOfAStartedChild`, the program's own value, takes `pub(crate)`, because
+#   nothing outside this crate writes a note.
+push::child_watch_clock_marks_and_stopping trait NoteTheChildStarted

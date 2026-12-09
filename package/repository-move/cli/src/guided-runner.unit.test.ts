@@ -880,6 +880,24 @@ await describe({
           },
         },),
         it({
+          name: 'the mountpoint guard resolves the drive path, binds the filesystem that holds its parent folder rather than /var, and compares filesystems by device number',
+          fn: async () => {
+            await withConfig(async ({ config, },) => {
+              const stages = await cutoverStages({ c: config, stamp: 'S', },);
+              const guard = stages.find((s,) => s.id === 'c18-guard',) as Stage;
+              const command = await resolvedCommand({ stage: guard, config, },);
+              // Bazzite kept the 860 inside /var; on CachyOS the folder under /mnt/encrypted sits on the root filesystem.
+              expect(command,).not.toContain('mount --bind /var ',);
+              expect(command,).toContain(`drive=$(realpath --canonicalize-existing ${config.drive})`,);
+              expect(command,).toContain('holder=$(findmnt --noheadings --output TARGET --target "$(dirname "$drive")")',);
+              expect(command,).toContain('mount --bind "$holder" "$alias_dir"',);
+              // A ZFS dataset reports no UUID, so a UUID comparison would compare two empty texts.
+              expect(command,).not.toContain('--output UUID',);
+              expect(command,).toContain('--output MAJ:MIN',);
+            },);
+          },
+        },),
+        it({
           name: 'the window stops and checks the commit units under the earlier cli-git name and the renamed name, and the wrapper-state stage reads both state folders',
           fn: async () => {
             await withConfig(async ({ config, },) => {

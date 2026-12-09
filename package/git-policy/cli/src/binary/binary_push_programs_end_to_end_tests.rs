@@ -11,7 +11,7 @@
 //! a real Git and a push that carries an object prove that the service's push,
 //!  which nothing of the committing command survives,
 //! searches that list
-//! (`service_push_programs_held_in_memory`).
+//! (`push_record_waiting_for_its_programs`).
 //! The stand-in is the instrument:
 //! it writes whether the push's environment held the request marker,
 //! the service marker

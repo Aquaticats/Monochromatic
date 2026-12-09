@@ -17515,7 +17515,7 @@ A lock is abandoned when all of these hold (`src/lock/abandoned_lock_proving.rs`
   the kernel's own read lease is taken and refused while any program has the file open for writing,
   whatever account owns it and whether or not it is dumpable
   (`the_proof_that_nothing_can_write_into`,
-  `merge_isolation_take_asides_proof.rs`,
+  `abandoned_lock_proving.rs`,
   the proof a merge's asides are removed under).
   Holding the lease keeps a later writer out until both names are gone.
   A platform without leases keeps the scan of every readable process,
@@ -19693,7 +19693,8 @@ The step:
   live only in the memory of the service that runs the push,
   are keyed by that push record's own id,
   and are dropped when the record can no longer run
-  (`src/service/service_push_programs_held_in_memory.rs`).
+  (`src/service/service_protocol_programs_of_a_request.rs` for the value the message carries,
+  `src/landing/push_record_waiting_for_its_programs.rs` for the memory that holds it against the record).
   Nothing of them is written as a setting of a file or of a work item,
   because two are whole command lines that can hold a password:
   the owner's decision of 2026-11-12T11:58:45-05:00 is "Memory only".
@@ -29526,7 +29527,10 @@ and the comparison with `$GIT_COMMON_DIR/config` is `src/running_every_check_in_
 
 `mono/dependent-version-bump` reads the publish set from the generated registry configuration
 (`package/config/pnpr/config.yaml`) as the document format it is,
-never as a line of text (`dependent_version_publishable.rs`).
+never as a line of text
+(`dependent_version_publishable.rs`,
+which round 11 lifted into the library `monochromatic-dependent-version-bump-check`:
+`package/dependent-version-bump-check/core-rust/src/planning_version_bumps_of_dependents/`).
 Every `packages:` list under an `auth.oidc[]` workload is the set,
 because a package any trusted CI identity may publish is published;
 the names are read in document order without repeats,
@@ -29540,6 +29544,8 @@ so that template is the reader's whole specification:
 `dependent_version_yaml` and `dependent_version_yaml_lines` accept exactly the
 line forms it writes and refuse every other line by name and number,
 never keeping text they would have to guess at.
+Both stand in the library `monochromatic-dependent-version-bump-check` since round 11 lifted them,
+under `package/dependent-version-bump-check/core-rust/src/planning_version_bumps_of_dependents/`.
 The accepted forms are a blank line,
 a comment line beginning `#`,
 `key: value`,

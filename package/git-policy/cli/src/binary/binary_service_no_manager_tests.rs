@@ -17,6 +17,7 @@
 //! and the person is told what native Git tells them there.
 
 use super::commit::{
+    COMMIT_BOUND_SECONDS,
     git_text,
     remove_settled,
     wrapped_commit,
@@ -41,6 +42,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_direct,
     stderr_of,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
@@ -55,6 +57,10 @@ use std::path::{
     PathBuf,
 };
 use std::process::Output;
+/// `Duration` is a stretch of time (sibling:
+/// `Instant`,
+/// a reading of the clock).
+use std::time::Duration;
 
 /// A repository with one committed file and an edit of it waiting for a commit.
 fn edited(name: &str) -> (Fixture, PathBuf) {
@@ -109,7 +115,21 @@ fn a_commit_with_no_service_manager_starts_the_service_itself_and_lands() {
     command
         .env_remove("XDG_RUNTIME_DIR")
         .env_remove("DBUS_SESSION_BUS_ADDRESS");
-    let output: Output = command.output().expect("the wrapped commit runs");
+    // What: the wrapped commit, run under the ceiling its own `/usr/bin/timeout` line states
+    //       (`COMMIT_BOUND_SECONDS`).
+    // Why:  a commit whose started service never answers fails this control by name instead of holding the test binary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, seconds(Number(COMMIT_BOUND_SECONDS)));
+    // ```
+    let ceiling: Duration = Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the commit bound is a number of seconds"),
+    );
+    let output: Output =
+        output_of_within_bound(&mut command, ceiling).expect("the wrapped commit runs");
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert_eq!(output.status.code(), Some(0), "{stderr}");
     assert_eq!(

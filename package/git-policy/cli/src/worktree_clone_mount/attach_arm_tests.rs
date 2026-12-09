@@ -71,6 +71,7 @@ use super::slot_identity_store_publication::{
     publish_parent_identity_under_root_control,
     publish_slot_identity_under_root_control,
 };
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
 use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount::clone_slot_walk_after_the_attach::{
@@ -87,6 +88,7 @@ use std::path::{
     PathBuf,
 };
 use std::process::Output;
+use std::time::Duration;
 
 //region The guest and its fixture
 
@@ -136,6 +138,12 @@ const REFUSAL_SLOTS: &[&str] = &[
 /// a link at each of the two parent folders,
 /// and the parent escape the walk refuses as a name.
 const REFUSAL_ARMS: usize = REFUSAL_SLOTS.len() + 3;
+
+/// The wait one program this arm runs as the guest's account is given,
+/// which only stops a hang:
+///  `runuser` and the program behind it answer at once,
+///  and no promise of the release's sizes this wait.
+const A_HARNESSES_COMMAND_DEADLINE: Duration = Duration::from_secs(30);
 
 /// What:
 ///  Whether this run is inside the guest the recipe made,
@@ -220,9 +228,17 @@ fn as_the_account(
     account: &str,
     program: &[&str],
 ) -> Output {
+    // What: the command that runs the program as the guest's account, under the arm's own command wait.
+    // Why:  a program that never answered would hold the arm, and a control waits for its child with a bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('runuser', ['--user', account, '--', ...program]);
+    // ```
     let mut command: std::process::Command = std::process::Command::new("runuser");
     command.args(["--user", account, "--"]).args(program);
-    return command.output().expect("the program runs");
+    return output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE)
+        .expect("the program runs");
 }
 
 /// The words of a program's standard output,

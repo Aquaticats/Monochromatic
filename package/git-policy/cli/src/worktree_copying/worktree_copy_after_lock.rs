@@ -107,8 +107,11 @@ fn repair_created(
     let Some(source) = after.source_root.as_deref() else {
         return;
     };
+    // What: the environment this command hands every repair it starts.
+    // Why:  one add repairs every worktree it created, and each is handed the one value, so the process's directory is
+    //       read once per environment built here and no file of the repair reads it.
     let environment: RepairEnvironment =
-        RepairEnvironment::from_process(crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW);
+        crate::repair::package_repair_prewarm_job::the_environment_of_this_process();
     for root in &after.created {
         // What: the person's switches, read before Git is asked for the repair's manifests.
         // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it

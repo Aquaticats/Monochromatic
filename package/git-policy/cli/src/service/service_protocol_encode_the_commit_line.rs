@@ -135,7 +135,7 @@ pub fn commit_request_fits(request: &CommitRequest) -> bool {
     // A request that already carries a list keeps it, so a caller that gave one is not overruled by this process's environment.
     if delivered.programs.is_none() {
         delivered.programs =
-            Some(crate::service::service_push_programs_held_in_memory::of_this_process());
+            Some(crate::service::service_protocol_programs_of_a_request::of_this_process());
     }
     // The reader counts the line break it reads as part of the line, so the break is part of the budget here too.
     return commit_line(&delivered).len() + 1 <= MAX_LINE_BYTES;

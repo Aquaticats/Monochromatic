@@ -28,6 +28,7 @@ use crate::support_native_git_command::direct_held;
 use crate::support_observation::observe;
 use crate::support_running_a_command_and_reading_the_answer::git;
 use crate::test_process_owner::spawn_owned;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::path::{
     Path,
     PathBuf,
@@ -35,6 +36,7 @@ use std::path::{
 use std::process::{
     Child,
     Command,
+    Output,
     Stdio,
 };
 use std::time::{
@@ -44,14 +46,66 @@ use std::time::{
 
 const PATIENCE: Duration = Duration::from_secs(60);
 
+/// The output of `child`,
+/// waited for under `PATIENCE`:
+/// the two pipes are taken from the child,
+/// `wait_within` ends it at the bound and reaps it,
+/// and what each pipe holds is read once the child has ended.
+/// Why this shape and not `wait_with_output`:
+///  the child here is a foreign `git commit` this file started through a helper and cannot rebuild for
+///  `output_of_within_bound`,
+/// a child still running at the bound must be ended and named by the control rather than hold it,
+/// and a descendant of the holder can keep a pipe open,
+/// which the crate's pipe reader answers with `WouldBlock` instead of waiting (`what_the_pipe_holds`).
+pub(super) fn output_within_patience(mut child: Child) -> Output {
+    // What: the child's two pipes, taken out of it so the reap below can own the child and these still hold its bytes.
+    // Why:  `wait_within` takes the child by value and drops what is left of it, and the read after the reap needs them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const out = child.stdout; const err = child.stderr;
+    // ```
+    let out: Option<std::process::ChildStdout> = child.stdout.take();
+    let err: Option<std::process::ChildStderr> = child.stderr.take();
+    let status: std::process::ExitStatus = wait_within(child, PATIENCE)
+        .expect("the foreign commit ends within the control's patience");
+    // What: what each pipe holds, read without waiting for a writer that never comes.
+    // Why:  a descendant of the holder can hold a pipe open after the holder is gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = { status, stdout: whatThePipeHolds(out), stderr: whatThePipeHolds(err) };
+    // ```
+    let stdout: Vec<u8> = crate::child_test_process::what_the_pipe_holds(out);
+    let stderr: Vec<u8> = crate::child_test_process::what_the_pipe_holds(err);
+    return Output {
+        status,
+        stdout,
+        stderr,
+    };
+}
+
 /// A service process that is stopped when the control ends,
 /// whether it passed or panicked.
-pub(super) struct Held(Child);
+/// `Option<Child>` is a child this value gives away to the wait that reaps it (sibling:
+/// `Child`,
+/// which a `Drop` cannot hand out of itself).
+pub(super) struct Held(Option<Child>);
 
 impl Drop for Held {
     fn drop(&mut self) {
-        let _killed = self.0.kill();
-        let _waited = self.0.wait();
+        // What: `take` moves the child out of the hold, since the reap below needs the child itself.
+        // Why:  `wait_within` ends the child at its bound and reaps it, which a borrow cannot do.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = this.held; if (held === undefined) return; held.kill(); waitWithin(held, PATIENCE);
+        // ```
+        let Some(mut child) = self.0.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        let _waited = wait_within(child, PATIENCE);
     }
 }
 
@@ -105,7 +159,7 @@ pub(super) fn service_with_arguments(
         assert!(began.elapsed() < PATIENCE, "the service never listened");
         std::thread::sleep(Duration::from_millis(10));
     }
-    return Held(child);
+    return Held(Some(child));
 }
 
 /// A foreign `git commit` of `b.txt` whose editor runs `editor_body` (a shell script that ends by writing the message into
@@ -252,7 +306,7 @@ fn a_commit_waits_for_a_foreign_commit_that_holds_the_index_and_lands_on_top_of_
         wrapped_commit(&fixture, &repo, &["commit", "-m", "mine", "--", "a.txt"]);
     command.env("XDG_RUNTIME_DIR", runtime_for(name.as_str()));
     let served = observe(&mut command, b"");
-    let held = holder.wait_with_output().expect("the foreign commit ends");
+    let held: Output = output_within_patience(holder);
     assert!(
         held.status.success(),
         "the holder's own commit succeeds: {}",
@@ -333,7 +387,7 @@ fn a_foreign_holder_proven_alive_is_waited_for_until_it_lets_go_and_the_commit_l
             std::fs::write(&release, b"").expect("the foreign commit is told to let go");
         },
     );
-    let held = holder.wait_with_output().expect("the foreign commit ends");
+    let held: Output = output_within_patience(holder);
     assert!(
         held.status.success(),
         "{}",
@@ -494,7 +548,7 @@ fn the_service_sends_heartbeats_to_a_request_that_waits_behind_a_long_foreign_ho
     };
     let answered = submit(&config, &request, &mut notices);
     letting_go.join().expect("releaser");
-    let held = holder.wait_with_output().expect("the foreign commit ends");
+    let held: Output = output_within_patience(holder);
     assert!(
         held.status.success(),
         "{}",

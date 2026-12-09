@@ -21,6 +21,9 @@ use crate::landing::held_commit_record::{
     write,
 };
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a Git that never answers fails this control instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::push::push_failure_notice::{
     orphaned_push_failures,
     record_push_failure,
@@ -37,6 +40,7 @@ use crate::testing::disposable_test_folders::{
     remove,
     saying_its_program_is,
 };
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
@@ -268,14 +272,30 @@ fn commit_is_there(
     repository: &Path,
     commit: &str,
 ) -> bool {
-    return std::process::Command::new(REAL_GIT)
+    // What: `std::process::Command::new` builds the fixture Git that is asked whether an object is there.
+    // Why:  only the Git that holds the object answers whether its own maintenance still holds it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf(REAL_GIT).arg('-C').arg(repository).args(['cat-file', '-e', commit]).stdin('ignore');
+    // ```
+    let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
+    command
         .arg("-C")
         .arg(repository)
         .args(["cat-file", "-e", commit])
-        .output()
-        .expect("Git can be asked whether a commit is there")
-        .status
-        .success();
+        .stdin(std::process::Stdio::null());
+    // What: `output_of_within_bound` runs the question and ends it at `FIXTURE_GIT_BOUND`.
+    // Why:  the status it answered is the evidence, and a Git that never answers must fail here instead of holding
+    //  the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = outputOfWithinBound(command, FIXTURE_GIT_BOUND);   // throws at the ceiling
+    // ```
+    let answer: std::process::Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)
+        .expect("Git can be asked whether a commit is there");
+    return answer.status.success();
 }
 
 /// Plant the lock file a refused update leaves on the reference `name`,
@@ -3488,10 +3508,27 @@ fn age_what_the_worktree_holds(worktree: &Path) {
             age(path.as_path());
         }
     }
-    let _refreshed = std::process::Command::new(REAL_GIT)
+    // What: `std::process::Command::new` builds the fixture Git that refreshes the index the proof reads.
+    // Why:  the aged times are only the proof's evidence once Git has recorded them in the index.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf(REAL_GIT).args(['update-index', '--refresh']).cwd(worktree).stdin('ignore');
+    // ```
+    let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
+    command
         .args(["update-index", "--refresh"])
         .current_dir(worktree)
-        .output();
+        .stdin(std::process::Stdio::null());
+    // What: `output_of_within_bound` runs the refresh and ends it at `FIXTURE_GIT_BOUND`.
+    // Why:  a best-effort refresh changes nothing a control asserts on, and a Git that never answers must still not
+    //  hold the run, so the answer is let go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // outputOfWithinBound(command, FIXTURE_GIT_BOUND);
+    // ```
+    let _refreshed = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND);
 }
 
 /// What:

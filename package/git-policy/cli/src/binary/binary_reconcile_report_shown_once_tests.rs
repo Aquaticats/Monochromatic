@@ -41,6 +41,8 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     RECOVERING,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::push::push_failure_notice_record_text::notice_directory;
 use std::ffi::OsStr;
 use std::path::{
@@ -58,6 +60,39 @@ use std::time::{
 
 /// The longest a control waits for anything.
 const PATIENCE: Duration = Duration::from_secs(90);
+
+/// What:
+///  The bound one commit of these controls runs under,
+///  read as a span from the text its own command line states.
+/// Why:
+///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
+///  and the command line `wrapped_commit` builds carries exactly that `timeout`,
+///  so the control's wait names that same bound rather than a number of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCommitCeiling(): number { return Number(COMMIT_BOUND_SECONDS) * 1000; }   // throws when it is no number
+/// ```
+fn a_commit_ceiling() -> Duration {
+    // What: the bound as a count of seconds, parsed from the text the command line takes.
+    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(COMMIT_BOUND_SECONDS);
+    // ```
+    let seconds: u64 = super::commit::COMMIT_BOUND_SECONDS
+        .parse()
+        .expect("the commit bound is a count of seconds");
+    // What: the span those seconds name.
+    // Why:  the wait below takes a span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1000;
+    // ```
+    return Duration::from_secs(seconds);
+}
 
 /// A repository with one tracked file,
 /// a bare remote that has the branch,
@@ -171,7 +206,18 @@ fn commit_through(
         &["commit", "--quiet", "-m", content.trim(), "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
-    let output: Output = command.output().expect("the wrapped commit runs");
+    // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+    // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+    //  and this crate's style is one declared ceiling handed to every call that waits under it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = a_commit_ceiling();
+    // ```
+    let bound: Duration = a_commit_ceiling();
+    let output: Output = output_of_within_bound(&mut command, bound).expect(
+        "the wrapped commit runs and ends within the bound every commit of this target carries",
+    );
     assert!(
         output.status.success(),
         "{}",

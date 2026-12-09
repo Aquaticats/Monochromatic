@@ -64,7 +64,7 @@ const VALUE_OPTIONS: &[&str] = &["-b", "-B", "--reason"];
 /// Owner pick 9 of that audit,
 ///  the coordinator's under the owner's delegation and open to the owner's veto:
 /// end only on no progress.
-const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);
+pub(crate) const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);
 
 /// The longest one package-manager tool of a worktree repair (`pnpm install`,
 /// `cargo metadata`,
@@ -229,18 +229,25 @@ pub fn workers_for(available: usize) -> usize {
 }
 
 /// What:
-///  What a repair reads from the process:
+///  Everything a repair holds of the process that started it:
 /// the search path tools are found on,
-/// how long a tool may be quiet,
-/// and how many threads
-///  the repairs may use.
+/// the bounds every tool and every notice of one runs under,
+/// how many threads the repairs may use,
+/// and the directory that process was started in,
+/// as a path or as the operating system's own words for why there is none.
 /// Why:
 ///   Tests give fixtures instead of the real environment,
-/// and the wrapper never reads the process more than once.
+/// and the wrapper reads the process once per environment it builds,
+///  so every value here is read where a caller builds a repair's request and handed to the repair as a value.
+///  The directory travels as the two outcomes `PathBuf` and `String` carry rather than as the program's own type
+///  (the program's `foundation/start_directory.rs`),
+///  because a library may name no file of the program:
+///  the repair reads no directory and reads no ceiling of its own,
+///  so the library stands alone and no file of it asks the process again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RepairEnvironment = { searchPath?: string; quietWindow: number; workers: number };
+/// type RepairEnvironment = { searchPath?: string; quietWindow: number; connectedWindow: number; ceiling: number; noticeAfter: number; startCeiling: number; noticeWriteCeiling: number; workers: number; startDirectory: string | Error };
 /// ```
 #[derive(Clone, Debug)]
 pub struct RepairEnvironment {
@@ -254,49 +261,50 @@ pub struct RepairEnvironment {
     ///  a library that read the program's own ceiling could not stand beside another program.
     pub connected_window: Duration,
     /// The longest one tool runs,
-    /// whatever it shows (`wait_ceilings.rs`,
-    /// `REPAIR_TOOL_CEILING`).
+    /// whatever it shows (`REPAIR_TOOL_CEILING`).
     pub ceiling: Duration,
+    /// How long a tool of this repair runs before a line says what it waits for,
+    /// which the program's `REPAIR_TOOL_NOTICE_AFTER` gives.
+    pub notice_after: Duration,
+    /// How long a tool of this repair is given to start,
+    /// which the program's `REPAIR_TOOL_START_CEILING` gives.
+    pub start_ceiling: Duration,
+    /// How long the line that says what a tool waits for is given to be written,
+    /// which the program's `REPAIR_NOTICE_WRITE_CEILING` gives.
+    pub notice_write_ceiling: Duration,
     /// The most threads the repairs use together.
     pub workers: usize,
     /// The directory the process that repairs was started in,
-    ///  read once there;
+    ///  read where the program builds that request,
+    ///  once per repair environment;
     ///  a relative search path entry of a tool names a directory of it.
+    ///  The outcome is the path,
+    ///  or the operating system's own words for why a process has no directory to name.
     ///  A control names the fixture its repair happens in.
-    pub start_directory: crate::foundation::start_directory::StartDirectory,
+    pub start_directory: Result<PathBuf, String>,
 }
 
 impl RepairEnvironment {
     /// What:
-    ///  The environment of this process.
+    ///  The bounds one tool of this repair runs under,
+    ///  which are the six durations this environment carries.
     /// Why:
-    ///   The person's environment decides which pnpm,
-    /// Cargo and mpm-shadow run.
+    ///   One tool is run by one call,
+    ///  and that call takes every bound it reads as one value,
+    ///  so a ceiling has one owner and no file of a run reads one for itself.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// RepairEnvironment.fromProcess();
+    /// const limits = (environment) => ({ window: environment.quietWindow, connectedWindow: environment.connectedWindow, ceiling: environment.ceiling, noticeAfter: environment.noticeAfter, start: environment.startCeiling, noticeWriteCeiling: environment.noticeWriteCeiling });
     /// ```
-    pub fn from_process(connected_window: Duration) -> RepairEnvironment {
-        let available: usize =
-            std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
-        return RepairEnvironment {
-            search_path: std::env::var_os("PATH"),
-            quiet_window: TOOL_QUIET_WINDOW,
-            connected_window,
-            ceiling: REPAIR_TOOL_CEILING,
-            workers: workers_for(available),
-            start_directory:
-                crate::foundation::start_directory::StartDirectory::read_from_the_process(),
-        };
-    }
-
-    /// The three bounds one tool runs under.
     pub fn limits(&self) -> ToolLimits {
         return ToolLimits {
             window: self.quiet_window,
             connected_window: self.connected_window,
             ceiling: self.ceiling,
+            notice_after: self.notice_after,
+            start: self.start_ceiling,
+            notice_write_ceiling: self.notice_write_ceiling,
         };
     }
 
@@ -330,7 +338,10 @@ pub fn with_the_persons_path(environment: &RepairEnvironment) -> Vec<(OsString, 
 
 /// What:
 ///  The variable a tool's children find their programs on.
-const PATH_VARIABLE: &str = "PATH";
+/// Why:
+///  The program reads the person's path out of this variable where the repair begins,
+///  so the name is spelled once here and the repair names it.
+pub(crate) const PATH_VARIABLE: &str = "PATH";
 
 /// What:
 ///  Everything one repair needs.

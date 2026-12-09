@@ -9,19 +9,24 @@
  them:
 
  ```sh
- # package/git-policy/cli: one command per action, with the machine's name after it
- mise run //package/git-policy/cli:native:rented:check -- zh-r1
- mise run //package/git-policy/cli:native:rented:clippy -- zh-r1
- mise run //package/git-policy/cli:native:rented:test -- zh-r1 <test name filter>
- mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 <test name filter>
- mise run //package/git-policy/cli:native:rented:destroy -- zh-r1
+ # package/git-policy/cli: one command per action, with the machine's name after it; the sample name is refused on
+ # purpose, so a pasted example reaches no provider
+ mise run //package/git-policy/cli:native:rented:check -- sample-r1
+ mise run //package/git-policy/cli:native:rented:clippy -- sample-r1
+ mise run //package/git-policy/cli:native:rented:test -- sample-r1 <test name filter>
+ mise run //package/git-policy/cli:native:rented:test:binary -- sample-r1 <test name filter>
+ mise run //package/git-policy/cli:native:rented:destroy -- sample-r1
  ```
 
- A call makes the machine when no machine of that name is listed, prepares it once, pushes this worktree's snapshot and
- runs the action's `cargo` line, sending the machine's own output to this call's output as it arrives and ending with
- the action's exit status. The machine's build folder outlives the call, so a second call compiles only what changed,
- and `destroy` takes the machine away. A call that is interrupted says which machine stands and the line that deletes
- it.
+ A call makes the machine when the listing holds no machine of the round's prefix, prepares it once, pushes this
+ worktree's snapshot and runs the action's `cargo` line, sending the machine's own output to this call's output as it
+ arrives and ending with the action's exit status. The machine's build folder outlives the call, so a second call
+ compiles only what changed. A create refuses to stand beside another machine of the round's prefix, because one round
+ keeps one machine at a time, and `destroy` ends every machine of that prefix: it lists the prefix, ends one name at a
+ time, says which machine a failed step left and goes on to the names after it, and lists the prefix again before it says
+ nothing is left, so a round that typed two names leaves neither behind. A listing that fails ends the call nonzero in
+ the words of the step that asked it, which names the listing and what a person runs next. A call that is interrupted
+ says which machine stands and the line that deletes it.
 
  The machine is made and taken away by the guest recipe this package already borrows for its guest arms
  (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`): its `create` refuses a name a listing already
@@ -47,22 +52,18 @@ import {
 } from './mvm-guest-backend.ts';
 import { startDetachedGuestScript, } from './mvm-guest-detached-script.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
-import { recipe as runRecipeStep, } from './mvm-guest-host-command.ts';
-import { runGuestRecipeStep, } from './mvm-guest-recipe-step.ts';
 import {
   type RentedAction,
   actionScriptOf,
   cargoWordsOf,
 } from './native-rented-machine-command.ts';
+import { makeTheMachineWhenNoneIsListed, } from './native-rented-machine-create-of-the-round.ts';
 import {
   peakMemoryOfTheMachine,
   writeToThisCall,
 } from './native-rented-machine-peak-memory.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
-import {
-  machineListing,
-  refusalOfAListingThatCouldNotBeRead,
-} from './native-rented-machine-listing.ts';
+import { destroyTheMachinesOfTheRound, } from './native-rented-machine-destroy-of-the-round.ts';
 import {
   announceTheMachineOnInterrupt,
   deleteRequestOf,
@@ -84,7 +85,7 @@ import {
 } from './native-rented-machine-worktree-snapshot.ts';
 
 /**
- What one command line asks this script to do: one action, or the removal of the machine.
+ What one command line asks this script to do: one action, or the removal of every machine of the round's prefix.
  */
 export type RentedStep = RentedAction | 'destroy';
 
@@ -182,7 +183,8 @@ export type RentedOptions = {
    */
   readonly step: RentedStep;
   /**
-   The machine the call names, which every step of the call reaches and no other.
+   The machine the call names, whose first three characters are the round's machine-name prefix and which every step of
+   the call reaches first.
    */
   readonly name: string;
   /**
@@ -222,7 +224,7 @@ function isRentedStep(word: string,): word is RentedStep {
 
  @example
  ```ts
- withoutTheBackendWord({ words: ['--backend', 'ovh', 'zh-r1'] }); // ['zh-r1']
+ withoutTheBackendWord({ words: ['--backend', 'ovh', 'sample-r1'] }); // ['sample-r1']
  ```
  */
 function withoutTheBackendWord({ words, }: { readonly words: readonly string[]; },): readonly string[] {
@@ -255,7 +257,7 @@ function withoutTheBackendWord({ words, }: { readonly words: readonly string[]; 
 
  @example
  ```ts
- rentedOptionsOf({ argv: ['check', '--backend', 'ovh', 'zh-r1'] }); // { step: 'check', name: 'zh-r1', filterWords: [] }
+ rentedOptionsOf({ argv: ['check', '--backend', 'ovh', 'sample-r1'] }); // { step: 'check', name: 'sample-r1', filterWords: [] }
  ```
  */
 export function rentedOptionsOf({ argv, }: { readonly argv: readonly string[]; },): RentedOptions {
@@ -309,6 +311,14 @@ export function rentedOptionsOf({ argv, }: { readonly argv: readonly string[]; }
 }
 
 //region The steps of one call
+
+/**
+ The step that makes one round's machine, which stands in `bin/native-rented-machine-create-of-the-round.ts` and is named
+ here because the rented gate's call makes its machine through this module's name.
+
+ {@inheritDoc makeTheMachineWhenNoneIsListed}
+ */
+export { makeTheMachineWhenNoneIsListed, } from './native-rented-machine-create-of-the-round.ts';
 
 /**
  The backend whose commands run as the machine's own account, which is the account the container gate's controls run as.
@@ -505,71 +515,6 @@ export async function runTheAction({
   },);
 }
 
-/**
- Make the machine when none of this name is listed, and leave every other call's machine alone.
-
- A listing that could not be read is an answer of its own and never a listing that names no machine: the provider
- answered, `mvm` failed, and this call has nothing to say about which machines stand. So it refuses, says what the
- listing said, and creates nothing, which is what the record of issue 6829 asks for: a call whose listing met a 500
- tried to make the machine it already had, and ended on the recipe's `already exists` guard with no provider named
- anywhere in its output.
-
- @param chosen - the machine the call names and its host-side log folder
-
- @param backend - the backend whose listing answers and whose recipe step creates, which every caller hands the backend
-   it resolved
-
- @param createWords - the words the recipe's `create` step takes beside the machine's name and log folder, which is where
-   a caller chooses what the machine is made from; a call that names none leaves the recipe's own default
-
- @returns whether this call made the machine
-
- @throws RentedMachineError when the listing could not be read, which creates nothing
-
- @throws RentedMachineError when the recipe's create step refused, which removes what it asked a provider for
-
- @example
- ```ts
- const made = await makeTheMachineWhenNoneIsListed({ chosen, backend });
- ```
- */
-export async function makeTheMachineWhenNoneIsListed({
-  chosen,
-  backend,
-  createWords = [],
-}: {
-  readonly chosen: GuestFacts;
-  readonly backend: GuestBackend;
-  readonly createWords?: readonly string[];
-},): Promise<boolean> {
-  /**
-   What the backend's listing says about this call's machine.
-   */
-  const listing = await machineListing({
-    chosen,
-    backend,
-  },);
-  if (listing.kind === 'unreadable') {
-    throw new RentedMachineError(refusalOfAListingThatCouldNotBeRead({
-      name: chosen.name,
-      listing,
-    },),);
-  }
-  if (listing.kind === 'listed') {
-    console.error(`git-policy rented machine: '${chosen.name}' is listed already, so this call uses it`,);
-    return false;
-  }
-  console.error(`git-policy rented machine: making '${chosen.name}'`,);
-  await runGuestRecipeStep({
-    name: chosen.name,
-    logDirectory: chosen.logDir,
-    step: 'create',
-    extraArgumentWords: createWords,
-    backend,
-  },);
-  return true;
-}
-
 //endregion The steps of one call
 
 //region The call
@@ -579,13 +524,15 @@ export async function makeTheMachineWhenNoneIsListed({
 
  @param argv - the words after the script's path
 
- @returns the action's own exit status, and zero for a `destroy`
+ @returns the action's own exit status, and for a `destroy` zero when the listing read after it named no machine of the
+   round's prefix and a nonzero status while one stands
 
  @throws RentedMachineError when the call cannot go on, which names the machine and what a person does next
 
  @example
  ```ts
- const status = await main({ argv: ['check', 'zh-r1'] });
+ // The page's sample name is refused before any machine is asked about, so a pasted example rents nothing.
+ const status = await main({ argv: ['check', 'sample-r1'] });
  ```
  */
 export async function main({ argv, }: { readonly argv: readonly string[]; },): Promise<number> {
@@ -618,13 +565,10 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     },
   );
   if (options.step === 'destroy') {
-    await runRecipeStep({
+    return await destroyTheMachinesOfTheRound({
       chosen,
-      step: 'destroy',
       backend,
     },);
-    console.error(`git-policy rented machine: '${chosen.name}' is destroyed and nothing of it is left`,);
-    return 0;
   }
   // The watch is kept from before the first step, because an interrupt can arrive while a create or a preparation is
   // the only thing running.

@@ -383,7 +383,7 @@ impl Watch {
     /// ```ts
     /// const ready = poll(fd, timeoutMs) > 0;
     /// ```
-    fn wait(
+    fn wait_for_an_event(
         &self,
         timeout: Duration,
     ) -> bool {
@@ -429,7 +429,7 @@ impl Watch {
         };
     }
 
-    fn wait(
+    fn wait_for_an_event(
         &self,
         _timeout: Duration,
     ) -> bool {
@@ -623,7 +623,9 @@ impl TheRecordsMoves {
             std::thread::sleep(timeout.min(Duration::from_millis(20)));
             return began.elapsed() < timeout;
         };
-        if watch.wait(timeout) {
+        // What: `wait_for_an_event` polls the queue with the caller's `timeout` as its bound.
+        // Why:  the name says this is no child wait, and the wait is already bounded by the `timeout` the caller passes.
+        if watch.wait_for_an_event(timeout) {
             return true;
         }
         // The queue answered no event within the bound, which is the bound itself and not a move.
