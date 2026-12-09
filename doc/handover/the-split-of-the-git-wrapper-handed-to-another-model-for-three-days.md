@@ -249,7 +249,9 @@ and a small round got a short read by one.
 and gate reviews of a release or of a design put to the owner to Claude Sonnet.
 The rounds' writers run on DeepSeek,
 so a reader of another vendor counts as independent.
-The owner has not named the trial's reader.
+The owner's answer for the trial,
+given on 2026-12-09 in the coordinating Claude Code session:
+Gemini 4 Neon reads each finished round itself and lands it with the lander.
 
 ### How a merge is made
 
