@@ -469,27 +469,30 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-09T16:20:00-05:00 (in progress)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-09T17:01:00-05:00 (in progress)
 
 Unapproved and non-final:
 only the project's owner declares the split finished.
 Scratch and read records stand under `~/temp/agent/gemini-coordinator-split-trial-2026-12-09/keep/`.
 
-### `split:left` at checkpoint (`44c655c97c`)
+### `split:left` at checkpoint (`eee2ab287a`)
 
-`thirteen rounds: 7 read done, 6 not done` (exit status 1).
+`thirteen rounds: 8 read done, 5 not done` (exit status 1).
 Changes since `c45ea5d3d7`:
 
 - Round 2:
   14 files to 13 files over the code-line budget.
 - Round 5:
-  41 program paths to **1** (`repair/package_repair_cargo.rs: self::hand_over::hand_the_filling_over`),
-  0 cannot be placed (down from 4).
+  **done** (41 program paths and 4 unplaced to 0 program,
+  0 below,
+  0 unplaced).
 - Round 7:
   248 target folders in `the-group-of-each-target-folder.json` (up from 130);
-  target-folder pairs fell from 38 to **1** (`hand_the_filling_over`),
-  file loops fell from 1 (4 files) to **0**,
-  and `native:move:every-source-folder --dry-run` exits 0 with 0 refused across 74 folders and 4515 placements.
+  `split:loops` exits **0** with **0** file loops,
+  **0** target-folder loops (down from 1 holding 83),
+  **0** group loops (down from 1 holding 30),
+  and **0** mutual target-folder pairs (down from 38);
+  `native:move:every-source-folder --dry-run` exits 0 with 0 refused across 74 folders and 4515 placements.
 - Round 11:
   3 of 5 libraries not lifted to 2 of 5
   (`parallel-work-within-a-budget`:
@@ -580,9 +583,14 @@ Changes since `c45ea5d3d7`:
 - `44c655c97c`:
   `refactor/git-policy-cli-the-lock-copy-names-come-from-the-caller-so-the-repair-names-no-hexadecimal-path-helper`
   (run 2,
-  log `80025`;
-  `split:loops` on `44c655c97c` now reads 1 mutual target-folder pair,
-  and `native:move:every-source-folder --dry-run` exits 0 with 0 refused across 74 folders and 4515 placements).
+  log `80025`).
+- `eee2ab287a`:
+  `refactor/git-policy-cli-the-cargo-hand-over-runs-through-the-programs-own-part-so-round-five-reads-done`
+  (run 1,
+  log `80026`;
+  Round 5 now reads `done` (`8 read done, 5 not done`),
+  `split:loops` exits 0 with 0 file/folder/group loops and 0 mutual pairs,
+  and `split-lift-fix-packages-after-copying-a-folder` now waits only on `split-lift-starting-and-watching-programs`).
 
 ### Rounds sent back and currently running or queued
 
@@ -621,20 +629,14 @@ Changes since `c45ea5d3d7`:
   update the package `README.md` to list eight folders without wrapper words,
   and run the standalone package checks and `cargo tree` with `cargo` on `PATH` plus all six program targets on the final tip.
 - `refactor/git-policy-cli-the-cargo-hand-over-runs-through-the-programs-own-part-so-round-five-reads-done`
-  (new Round 5 brief,
-  order 812,
-  prefix `li`,
-  `kept-survey-tables-2026-12-02/the-cargo-hand-over-runs-through-the-programs-own-part-2026-12-09.json`,
-  **running**):
-  routes `repair/package_repair_cargo.rs`'s `self::hand_over::hand_the_filling_over` through
-  `TheProgramsOwnPartOfARepair` so Round 5 reads `done` (8 of 13 done) and the sole remaining mutual target-folder pair ends;
-  added to `waits_for` of `split-lift-fix-packages-after-copying-a-folder`.
+  (order 812):
+  completed and merged as `eee2ab287a`.
 - `fix/git-policy-cli-the-movers-two-spelling-check-ignores-new-target-paths-and-cli-arg-arrays-and-the-two-docs-spell-folders-one-way`
   (new Round 7 brief,
   order 813,
   `driver-host`,
   `kept-survey-tables-2026-12-02/round-seven-unblock-two-spelling-and-four-guards-2026-12-09.json`,
-  **queued**):
+  **running**):
   fixes the false positives in `spellingsThatDisagree` (target paths under `<group>/<folder>/`,
   CLI argument arrays,
   child source folders under a parent source folder,
@@ -645,7 +647,7 @@ Changes since `c45ea5d3d7`:
   prefix `lj`,
   `wrapper-rented`,
   `kept-survey-tables-2026-12-02/round-seven-unblock-two-spelling-and-four-guards-2026-12-09.json`,
-  **queued**):
+  **running**):
   converts `private_storage_publish_tests.rs`,
   `hook_self_invocation_tests.rs`,
   `notice_stream_that_does_not_hold_its_writer_tests.rs` and `add_zfs_tests.rs` to find source files by module name

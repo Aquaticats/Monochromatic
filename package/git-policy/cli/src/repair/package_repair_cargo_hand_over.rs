@@ -2,10 +2,14 @@
 //!  The hand-over of the filling of a new worktree's build directories to the commit service,
 //! and the one line the add answers for it.
 //! Why:
-//!  `package_repair_cargo.rs` decides what each workspace's build state needs and stays under the
-//!  file-size limit;
-//! the hand-over reads only the entries that file produced,
-//! so it lives in a file of its own beside the repair.
+//!  The line and the record it names are what only the program can write,
+//!  because the record waits under the repository's common Git directory and the service's waking is the program's own,
+//!  so this file stands in the program
+//! and the library's repair asks for it through the value its caller hands it
+//!  (`package_repair_the_programs_own_part.rs`),
+//!  whose implementation delegates here.
+//! The entries it reads are the ones the library's Cargo repair decided,
+//! and it lives in a file of its own so neither file passes the file-size limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -69,7 +73,7 @@ fn moved_aside(entry: &PrewarmEntry) -> usize {
 /// ```ts
 /// const handedOver = async (request, entries) => { const told = await handOverWithinTheBudget(request.gitProgram, await commonDirectory(request.destination), request.destination, entries); return repaired(told); };
 /// ```
-pub(super) async fn hand_the_filling_over(
+pub(crate) async fn hand_the_filling_over(
     request: &RepairRequest<'_>,
     entries: &[PrewarmEntry],
     common_dir: Option<&Path>,

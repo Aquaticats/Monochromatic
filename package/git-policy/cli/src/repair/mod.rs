@@ -120,6 +120,11 @@
 //!   clean what is already here.
 //! - `package_repair_cargo_jobs.rs`:
 //!   the answers package repair cargo jobs holds.
+//! - `package_repair_the_programs_own_part.rs`:
+//!   the part of a repair that only the program can do:
+//!   the commit service's hand-over of a relink record,
+//!   its hand-over of the filling of a new worktree's build directories,
+//!   and the notice a given-up relink leaves.
 //! - `package_repair_cargo.rs`:
 //!   the Cargo repair of a new worktree:
 //!   clone external build state,
@@ -127,10 +132,6 @@
 //! - `package_repair_pnpm.rs`:
 //!   the pnpm repair of a new worktree:
 //!   relink the copied `node_modules` offline against the frozen lockfile.
-//! - `package_repair_the_programs_own_part.rs`:
-//!   the part of a repair that only the program can do:
-//!   the commit service's hand-over of a relink record,
-//!   and the notice a given-up relink leaves.
 //! - `package_repair_toolchain_copy_removal.rs`:
 //!   the removal of the launcher records,
 //!   and the launchers beside them,
@@ -278,6 +279,13 @@ pub mod package_repair_cargo_clean_arguments;
 #[cfg(target_os = "linux")]
 pub mod package_repair_cargo_one_workspace;
 
+/// The part of a repair that only the program can do:
+/// the commit service's hand-over of a relink record,
+/// its hand-over of the filling of a new worktree's build directories,
+/// and the notice a given-up relink leaves.
+#[cfg(target_os = "linux")]
+pub mod package_repair_the_programs_own_part;
+
 /// The Cargo repair of a new worktree:
 /// clone external build state,
 /// then clean the worktree's own crates.
@@ -293,6 +301,12 @@ pub mod package_repair_prewarm_entry;
 /// so the add does not wait for the clone that fills them.
 #[cfg(target_os = "linux")]
 pub mod package_repair_prewarm;
+
+/// The hand-over of the filling of a new worktree's build directories to the commit service,
+/// and the one line the add answers for it,
+/// which the program's own part of the repair delegates to.
+#[cfg(target_os = "linux")]
+pub(crate) mod package_repair_cargo_hand_over;
 
 /// The names one filling of a workspace works in,
 /// the two variables a clean is given,
@@ -315,12 +329,6 @@ pub mod package_repair_prewarm_job_filling;
 /// and whether the worktree is still one this repository registers.
 #[cfg(target_os = "linux")]
 pub mod package_repair_prewarm_job;
-
-/// The part of a repair that only the program can do:
-/// the commit service's hand-over of a relink record,
-/// and the notice a given-up relink leaves.
-#[cfg(target_os = "linux")]
-pub mod package_repair_the_programs_own_part;
 
 /// The relink of a worktree's copied package state as the add itself runs it:
 /// which tools it needs,
