@@ -5775,7 +5775,7 @@ a redirect (`cat < a-file`),
 a here-document,
 a command that prints after a wait,
 and a command that starts a program in the background and returns.
-Each of those is a named control in the test file above.
+Each of those is a named control in `src/a-shell-command-a-tool-starts-finds-its-input-at-its-end.unit.test.ts`.
 
 A program that finds that end and fails says so in its own words,
 and Pi keeps the standard error of a command with its standard output,

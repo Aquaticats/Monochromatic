@@ -21,7 +21,10 @@ import {
 } from 'node:fs/promises';
 import { delimiter, dirname, join, } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
-import { createBashToolDefinition, } from '@earendil-works/pi-coding-agent';
+import {
+  createBashToolDefinition,
+  type ExtensionToolContext,
+} from '@earendil-works/pi-coding-agent';
 import {
   describe,
   expect,
@@ -29,16 +32,12 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import type { PiRecord, } from '../dist/final/node/index.mjs';
+import { RUNS_A_SHELL_COMMAND_SCENARIO, } from './stand-in-pi-runs-a-shell-command-plays-fixture.ts';
 
 /**
  The stand-in Pi this package's tests start instead of a real one, which calls no model.
  */
 const STAND_IN = new URL('stand-in-pi-for-tests.ts', import.meta.url,).pathname;
-
-/**
- The scenario in which a run's Pi makes one `bash` call and ends (`stand-in-pi-runs-a-shell-command-plays-fixture.ts`).
- */
-const RUNS_A_SHELL_COMMAND_SCENARIO = 'runs-a-shell-command';
 
 /**
  Milliseconds a test waits for the play's end, which is the bound its red names: before this round's mend the play of a command
@@ -320,8 +319,15 @@ async function whatPisOwnToolAnswers({
   }
   /**
    Pi's bash tool, as Pi builds it for a session working in that folder.
+   The session's own environment is left off: a real call's context carries a session, its model and the tools it may call,
+   and none of those says anything about a command's standard input.
    */
-  const tool = createBashToolDefinition(folder,);
+  const tool = createBashToolDefinition(folder, { exposeSessionEnvironment: false, },);
+  /**
+   The context one call is answered with.
+   The one field Pi's bash tool reads of it with that environment off is the folder the command runs in, which is the folder above.
+   */
+  const context = { cwd: folder, } as unknown as ExtensionToolContext;
   /**
    What the tool answered the one call.
    */
@@ -330,7 +336,7 @@ async function whatPisOwnToolAnswers({
     { command, },
     undefined,
     undefined,
-    undefined,
+    context,
   );
   /**
    The first block of the answer, which is a text block for every call of the bash tool.
