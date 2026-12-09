@@ -888,10 +888,13 @@ function connectionWhosePiAnswersAtTheDeadline({ sent, }: { readonly sent: strin
 function connectionWhosePiExitsWithTheLine({ sent, }: { readonly sent: string[]; },): ConnectionToPi {
   /**
    Whether Pi has left, which the wait for the line marks and every later look reads.
+
+   The flag is an object's field rather than a binding the function body reassigns, which this package's lint refuses at a
+   function's own root: the same shape `clockOfTheTest` uses for the clock its reads move.
    */
-  let exited = false;
+  const piHasLeft: { exited: boolean } = { exited: false, };
   return {
-    hasExited: () => exited,
+    hasExited: () => piHasLeft.exited,
     exitDetails: () => ({ code: 0, }),
     write: function write() {
       throw new Error('the watch was not expected to write without waiting for an answer',);
@@ -899,7 +902,7 @@ function connectionWhosePiExitsWithTheLine({ sent, }: { readonly sent: string[];
     send: async function send({ command, }: CommandRequest,) {
       const { message } = command;
       sent.push((typeof message) === 'string' ? message : '',);
-      exited = true;
+      piHasLeft.exited = true;
       return {
         ending: 'pi-exited',
         problem: 'pi exited',
