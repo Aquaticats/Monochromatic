@@ -133,9 +133,9 @@
     },
     "uploading_large_files": {
       "kind": "group",
-      "purpose": "Git LFS keeps big files on a separate server; this finds the ones a push would send and uploads them before the push starts.",
+      "purpose": "Git LFS keeps big files on a separate server; this reads what a push would upload and runs the upload before the push starts.",
       "children": [
-        "uploading_large_files",
+        "reading_what_a_push_would_upload",
         "running_the_large_file_upload_before_a_push"
       ]
     },
@@ -1094,12 +1094,12 @@
       "why": "Holds the staging folder, its record and the unmount turn, the unmount half of the clone route this shelf is.",
       "what_it_holds": "The unmount half of the ZFS clone route: the staging folder, the record beside it, and the identity comparisons that guard it."
     },
-    "cli/uploading_large_files": {
+    "cli/reading_what_a_push_would_upload": {
       "crate": "cli",
-      "folder": "uploading_large_files",
+      "folder": "reading_what_a_push_would_upload",
       "stands_under": "uploading_large_files",
-      "why": "Holds the lfs pointer, object plan, refspec, settings and destination files, the finding of what a push would send, the rest of the one folder the map of 2026-11-07 had under this name.",
-      "what_it_holds": "Finds the large files a push would send: which blobs are pointers, which objects the commits introduce, the refs and destination refs behind them, and the settings an upload is planned from."
+      "why": "Holds the lfs pointer, object plan, refspec, settings and destination files, the reading of what a push would upload, the folder the map of 2026-11-07 called uploading_large_files, renamed when the run of the upload took a folder of its own.",
+      "what_it_holds": "Reads what a push would upload: which blobs are pointers, which objects the commits introduce, the refs and destination refs behind them, and the settings an upload is planned from."
     },
     "cli/waiting_for_the_index_lock_of_git": {
       "crate": "cli",

@@ -6841,12 +6841,12 @@
       ],
       "lfs_command_line_configuration": [
         "cli",
-        "uploading_large_files",
+        "reading_what_a_push_would_upload",
         "lfs_command_line_configuration"
       ],
       "lfs_destination_confirms_tracking_refs": [
         "cli",
-        "uploading_large_files",
+        "reading_what_a_push_would_upload",
         "lfs_destination_confirms_tracking_refs"
       ],
       "lfs_install_arguments": [
@@ -6861,12 +6861,12 @@
       ],
       "lfs_interactive": [
         "cli",
-        "uploading_large_files",
+        "reading_what_a_push_would_upload",
         "large_file_step_before_a_typed_push"
       ],
       "lfs_object_plan": [
         "cli",
-        "uploading_large_files",
+        "reading_what_a_push_would_upload",
         "exact_large_files_a_push_introduces"
       ],
       "lfs_output_mask": [
@@ -6876,12 +6876,12 @@
       ],
       "lfs_pointer": [
         "cli",
-        "uploading_large_files",
+        "reading_what_a_push_would_upload",
         "is_a_blob_a_large_file_pointer"
       ],
       "lfs_pointer_scan": [
         "cli",
-        "uploading_large_files",
+        "reading_what_a_push_would_upload",
         "large_files_found_in_the_commits_to_push"
       ],
       "lfs_pre_push": [
@@ -6931,12 +6931,12 @@
       ],
       "lfs_upload_refspecs": [
         "cli",
-        "uploading_large_files",
+        "reading_what_a_push_would_upload",
         "lfs_upload_refspecs"
       ],
       "lfs_upload_settings": [
         "cli",
-        "uploading_large_files",
+        "reading_what_a_push_would_upload",
         "settings_the_upload_plan_reads"
       ],
       "line_sink": [
@@ -12790,7 +12790,7 @@
       ],
       "native/lfs": [
         {
-          "target": "cli/uploading_large_files",
+          "target": "cli/reading_what_a_push_would_upload",
           "files": 17
         },
         {
