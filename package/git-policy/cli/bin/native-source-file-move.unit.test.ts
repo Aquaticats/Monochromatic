@@ -40,6 +40,7 @@ import {
   moveSourceFiles,
   readFilesLeaving,
   readPlacement,
+  rewriteText,
   stayingPlacement,
 } from './native-source-folder-move.ts';
 import { PlacementDataError, } from './native-source-folder-placement.ts';
@@ -1046,6 +1047,50 @@ await describe({
         expect(second.nothingToMove,).toBe(true,);
         expect(second.commit,).toBeUndefined();
         expect(await treeOf({ root: fixture.root, },),).toEqual(before,);
+      },
+    }),
+
+    it({
+      name: 'leaves the crate path of a file that stays as it stands when the folder stands under a shelf',
+      fn: async () => {
+        /**
+         The path a reader writes for a module the move does not carry: the shelf's segment stands once in it, and a
+         rewrite that matched the folder's own name inside that path would write the shelf twice.
+         */
+        const text: string = 'use crate::a_group_of_two_folders::the_folder::beta::Beta;\n';
+        const rewritten: string = rewriteText({
+          text,
+          folder: 'the_folder',
+          sourceFolder: 'native/the_folder',
+          placements: [
+            {
+              source: 'native/the_folder/beta.rs',
+              module: 'beta',
+              target: 'native/the_folder/beta.rs',
+              targetModule: 'beta',
+              targetFolder: 'the_folder',
+              modulePath: 'a_group_of_two_folders::the_folder',
+              shelf: 'a_group_of_two_folders',
+              crate: 'cli',
+              rule: 'the file stays in its folder',
+            },
+            {
+              source: 'native/the_folder/alpha.rs',
+              module: 'alpha',
+              target: 'native/second_folder/alpha.rs',
+              targetModule: 'alpha',
+              targetFolder: 'second_folder',
+              modulePath: 'second_folder',
+              shelf: undefined,
+              crate: 'cli',
+              rule: 'the planning data\'s row for this module',
+            },
+          ],
+          paths: [],
+          bareFolder: true,
+          theFolderGoes: false,
+        },);
+        expect(rewritten,).toBe(text,);
       },
     }),
 

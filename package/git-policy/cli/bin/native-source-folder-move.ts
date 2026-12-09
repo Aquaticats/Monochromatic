@@ -2529,7 +2529,15 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
         },)
         : crateRootDeclaring({
           text: next,
-          placements,
+          placements: placements.filter(function leaves(placement): boolean {
+            if (leaving === undefined) return false;
+            return leaving.sources.includes(placement.source,)
+              && !existsSync(join(
+                crateRoot,
+                'src',
+                dirname(placement.target,),
+              ),);
+          },),
           group,
         },);
     }
@@ -3392,28 +3400,45 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
   for (const [named, rewritten] of includes) {
     for (const macro of ['include_str!', 'include_bytes!', 'include!',]) next = next.replaceAll(`${macro}("${named}")`, `${macro}("${rewritten}")`);
   }
-  for (const path of [...bracedUses, ...pathAttributes, ...superRewrites, ...reexports, ...paths,]) next = next.split(path.from,).join(path.to,);
-  for (const placement of placements) {
+  /**
+   The folder-and-module pairs a path writes, which a move of some files rewrites before the paths that introduce new
+   `crate::` paths: a `super::` rewrite writes a sibling's own crate path, and a pair read again would rewrite the segment
+   it just wrote into the doubled path `crate::<shelf>::<shelf>::<folder>::<module>`.
+   */
+  const pairs = function pairsOf(text: string,): string {
+    let pairs = text;
     /**
-     The folders between the moved folder and the file, which a file of a nested folder carries in its crate path: a
-     module of `health/doctor_zfs_route` is named `health::doctor_zfs_route::<module>`, not `health::<module>`.
+     A move of some files rewrites the pairs of the files it carries: a file that stays stands where its own crate path
+     already names it, and rewriting that path against itself writes the shelf's segment twice.
      */
-    const nested: string = relative(
-      sourceFolder,
-      dirname(placement.source,),
-    );
-    const named: string = [
-      ...nested === '' ? [] : nested.split('/',),
-      placement.module,
-    ].join('::',);
-    next = next.replaceAll(
-      new RegExp(
-        `(?<![A-Za-z0-9_])${escapeForRegExp({ text: `${folder}::${named}`, },)}(?![A-Za-z0-9_])`,
-        'gu',
-      ),
-      modulePathOf({ placement, },),
-    );
-  }
+    for (const placement of theFolderGoes ? placements : placements.filter(function leaves(one): boolean {
+      return one.source !== one.target;
+    },)) {
+      /**
+       The folders between the moved folder and the file, which a file of a nested folder carries in its crate path: a
+       module of `health/doctor_zfs_route` is named `health::doctor_zfs_route::<module>`, not `health::<module>`.
+       */
+      const nested: string = relative(
+        sourceFolder,
+        dirname(placement.source,),
+      );
+      const named: string = [
+        ...nested === '' ? [] : nested.split('/',),
+        placement.module,
+      ].join('::',);
+      pairs = pairs.replaceAll(
+        new RegExp(
+          `(?<![A-Za-z0-9_])${escapeForRegExp({ text: `${folder}::${named}`, },)}(?![A-Za-z0-9_])`,
+          'gu',
+        ),
+        modulePathOf({ placement, },),
+      );
+    }
+    return pairs;
+  };
+  if (!theFolderGoes) next = pairs(next,);
+  for (const path of [...bracedUses, ...pathAttributes, ...superRewrites, ...reexports, ...paths,]) next = next.split(path.from,).join(path.to,);
+  if (theFolderGoes) next = pairs(next,);
   const first: FilePlacement | undefined = placements[0];
   if (theFolderGoes && first !== undefined && placements.every(function oneFolder(placement): boolean {
     return placement.targetFolder === first.targetFolder && placement.shelf === first.shelf;
