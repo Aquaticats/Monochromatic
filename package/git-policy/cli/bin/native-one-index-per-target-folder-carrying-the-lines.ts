@@ -85,7 +85,7 @@ export function reexportedItemsOf({ text, }: {
 
  @example
  ```ts
- absoluteUseRewritten({ line: 'pub use crate::a::b::c::D;', folderPath: 'a::b', placements }); // 'pub use crate::the_target::c::D;'
+ absoluteUseRewritten({ line: 'pub use crate::outer::inner::item::Thing;', folderPath: 'outer::inner', placements }); // 'pub use crate::the_target::item::Thing;'
  ```
  */
 function absoluteUseRewritten({ line, folderPath, placements }: {
