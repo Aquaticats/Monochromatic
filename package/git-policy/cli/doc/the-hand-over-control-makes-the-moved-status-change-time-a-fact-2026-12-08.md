@@ -233,25 +233,21 @@ and its control passes in the module run and in the whole library run named belo
 ## The six runs
 
 All six were made on the same commit,
-`e154323562`,
-which is the mend merged with `origin/main` `25b59a1a95`
-(and through the six merges before it with `644f3ac218`,
-`5098a88e07`,
-`5cc8c4b5e1`,
-`a04a59f34c` and `7b5ee81f0b`);
-each log's first line names that commit and its last line the run's exit status,
-and each is one run:
+`9ccb490e2f`,
+which is this branch's last merge of `origin/main` (`ec47f50271`),
+and each log's first line names that commit and its last line the run's exit status.
+Each is one run:
 no whole run and no control was repeated to look for a red that comes once in two hundred,
 which this package forbids as load.
 
 - check for every target (`native:rented:check`,
   `cargo check --locked --offline --all-targets` and the fuzz sidecar's own check):
   exit 0,
-  `Finished dev profile ... in 1m 03s`.
+  `Finished dev profile ... in 18.90s`.
 - clippy with warnings denied (`native:rented:clippy`,
   `cargo clippy --locked --offline --all-targets -- -D warnings`):
   exit 0,
-  `Finished dev profile ... in 2m 00s`,
+  `Finished dev profile ... in 1m 18s`,
   and no line of the log carries `warning`.
 - the format check (`mise run //package/git-policy/cli:format:rust -- --check`):
   exit 0 and no file named.
@@ -262,7 +258,7 @@ which this package forbids as load.
   exit 100 and
 
   ```text
-       Summary [ 297.432s] 12575 tests run: 12573 passed (1 slow), 2 failed, 61 skipped
+       Summary [ 299.651s] 12575 tests run: 12573 passed (1 slow), 2 failed, 61 skipped
   ```
 
   The two failures are
@@ -273,32 +269,34 @@ which this package forbids as load.
   which the index says is yanked,
   read offline.
   That is the rented machine's own index and not this branch's code:
-  another round's kept run shows the same two controls and the same line at commit `987716ce07`.
-  The control this round mends and its neighbours pass by name (36 `PASS` lines under
-  `worktree_remove_hand_over::tests::`):
+  another round's kept run shows the same two controls and the same line at commit `987716ce07`,
+  and the same file passed in this round's whole library run at `c61f4304ba` on the same machine.
+  The control this round mends and its neighbours pass by name,
+  and the module this file is holds 36 `PASS` lines:
 
   ```text
-        PASS [   0.162s] ( 9515/12575) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::a_record_named_by_another_computation_still_removes_its_worktree
-        PASS [   0.011s] ( 9519/12575) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::a_status_change_time_that_reads_the_same_has_not_moved_and_one_that_differs_has
-        PASS [   0.229s] ( 9529/12575) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::a_second_landing_after_a_git_command_in_the_worktree_is_a_second_removal
-        PASS [   0.088s] ( 9549/12575) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::two_landings_with_nothing_between_them_are_one_removal
+        PASS [   0.181s] ( 9517/12575) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::a_record_named_by_another_computation_still_removes_its_worktree
+        PASS [   0.012s] ( 9519/12575) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::a_status_change_time_that_reads_the_same_has_not_moved_and_one_that_differs_has
   ```
+
+  The two sibling controls PASS in the same run by name,
+  and the whole `worktree::` filter below gives all four.
 
 - the whole `source_guard` module (`native:rented:test -- source_guard::`):
   exit 0 and
 
   ```text
-       Summary [  31.234s] 315 tests run: 315 passed, 12321 skipped
+       Summary [  30.100s] 315 tests run: 315 passed, 12321 skipped
   ```
 
-  with `source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded` passing by name at 6.047 s
+  with `source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded` passing by name at 5.962 s
   and no line added to its ledger.
 - the executable's whole test target (`native:rented:test:binary`,
   no filter):
   exit 0 and
 
   ```text
-       Summary [ 392.995s] 1568 tests run: 1568 passed (4 slow), 4 skipped
+       Summary [ 395.198s] 1568 tests run: 1568 passed (6 slow), 4 skipped
   ```
 
 The module run this file's own module sits in,
@@ -307,17 +305,29 @@ is the whole `worktree::` filter:
 exit 0 and
 
 ```text
-     Summary [  34.129s] 1183 tests run: 1183 passed, 11453 skipped
+     Summary [  33.978s] 1183 tests run: 1183 passed, 11453 skipped
 ```
 
-with the mended control PASS at 0.166 s,
-the deterministic control PASS at 0.012 s,
-and both sibling controls PASS.
+with the mended control PASS at 0.139 s,
+the deterministic control PASS at 0.011 s,
+and both sibling controls PASS at 0.146 s and 0.107 s.
 
 One whole run cannot show a red that comes once in two hundred:
 the evidence for this mend is the measured cause (the 200 writes and the kernel's coarse clock) and the deterministic
 control,
 never a green whole run.
+
+### What `main` took after these runs
+
+The runs above are on `9ccb490e2f`.
+`origin/main` moved on while they ran,
+to `0ef24abe8e` at 2026-12-08T19:43:20-05:00 (clock read of the commit),
+which is 75 commits further and carries files of this crate that these six runs did not build.
+This round made no further merge:
+`main` takes Rust of this crate faster than one set of six runs takes,
+so a set merged into the newest `main` is stale on arrival,
+and the honest record is the commit each set was made on.
+The coordination that merges this branch decides what a later merge owes.
 
 ## The merges of `origin/main`, and what each brought into this round's places
 
@@ -339,9 +349,14 @@ and none of them changed a line of this round's file or of `removal_key`:
   `Cargo.toml` gains `tracing`,
   `src/main.rs` installs the output layer,
   and the library's own log lines go through `tracing`.
-  The six runs named above are on this last merge,
-  and the check and clippy of the earlier merges were made there too,
-  so no merge stands without a build of this crate on it.
+  The check,
+  the clippy and the whole library of this merge were built here;
+- `9ccb490e2f` brought `ec47f50271`,
+  the merge-group round (`src/merge`) and the list of published names,
+  which is 14 files of `src/`;
+  the six runs named above are on this last merge,
+  and every merge of this branch was built by a check and a clippy of this crate,
+  so no merge of it stands without a build.
 
 ## The files this round touched, and why
 
