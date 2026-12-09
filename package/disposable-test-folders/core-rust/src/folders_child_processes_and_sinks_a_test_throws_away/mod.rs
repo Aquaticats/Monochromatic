@@ -13,6 +13,7 @@
 //! each using only files listed before it:
 //! - `the_statements_of_the_run.rs`
 //! - `argument_limit.rs`
+//! - `the_ceiling_a_control_gives_a_child_or_a_command.rs`
 //! - `child_ended_with_its_whole_group.rs`
 //! - `fixture_inode.rs`
 //! - `fixture_repository_copy.rs`
@@ -26,6 +27,7 @@
 //! - `run_progress_one_look.rs`
 //! - `run_progress_watchdog.rs`
 //! - `run_progress.rs`
+//! - `the_bounds_a_controls_wait_gives_up_under.rs`
 //! - `test_process_owner.rs`
 //! - `child_test_process.rs`
 //! - `a_child_that_reports_itself.rs`
@@ -44,7 +46,6 @@
 //! - `helper_process_test_support.rs`
 //! - `strace_the_controls_run_under.rs`
 //! - `text_without_the_paths_a_fixture_chose.rs`
-//! - `the_bounds_a_controls_wait_gives_up_under.rs`
 //! - `ticker_beside_a_wait.rs`
 //! - `a_printed_command_and_its_words.rs`
 //!
@@ -62,6 +63,13 @@
 pub mod the_statements_of_the_run;
 
 pub mod argument_limit;
+
+/// The bounds one wait of a control is given,
+/// and the one wait for a child that ends it at its ceiling:
+/// how long a command a control builds may run,
+/// how long a child a test started may run,
+/// and the grace a killed child is given.
+pub mod the_ceiling_a_control_gives_a_child_or_a_command;
 
 /// The ending of every process in a helper's group,
 /// so nothing outlives the test that started it.
@@ -103,6 +111,10 @@ pub mod signal_disposition_of_the_process;
 /// and the judgment they share,
 /// with the seven files it declares in its own body.
 pub mod run_progress;
+
+/// The bounds a control's wait and its timed step give up under,
+/// which stands here because four files after it give their waits one of these.
+pub mod the_bounds_a_controls_wait_gives_up_under;
 
 /// The owner every helper process is started under,
 /// so it dies with the test thread and this process.
@@ -185,9 +197,6 @@ mod strace_the_controls_run_under_tests;
 
 /// A page of text with the paths the run chose taken out.
 pub mod text_without_the_paths_a_fixture_chose;
-
-/// The bounds a control's wait and its timed step give up under.
-pub mod the_bounds_a_controls_wait_gives_up_under;
 
 /// A future awaited on a current-thread runtime beside a task that counts every millisecond.
 pub mod ticker_beside_a_wait;

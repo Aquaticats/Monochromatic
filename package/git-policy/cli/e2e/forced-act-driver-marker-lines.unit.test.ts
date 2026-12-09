@@ -22,10 +22,14 @@
   own and their name is computed rather than written. A phase moved into a file this reading does not name turns the
   guard blind, which is why every file it reads must name a phase: a reading that reached nothing is refused and never
   passed over.
+
+  The box the arm's files stand in is found through the module `the_forced_act_guest_arms`, by that module's own name, so
+  the crate's source split moves them without turning this guard blind.
  */
 import { readFileSync, } from 'node:fs';
 import {
   basename,
+  dirname,
   resolve,
 } from 'node:path';
 
@@ -36,6 +40,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { sourceTreeFiles, } from '../bin/source-tree-files.ts';
+import { rustSourceFileOfModule, } from '../bin/rust-source-file-of-module.ts';
 
 /**
  The driver whose marker list this control reads.
@@ -49,14 +54,29 @@ const DRIVER_SOURCE = readFileSync(
 );
 
 /**
- The folder the arm's own sources live in.
+ This package's folder, found from this file so the crate is read wherever this file is started.
  */
-const THE_ARMS_FOLDER = resolve(
+const THE_CRATE_FOLDER = resolve(
   import.meta.dirname,
   '..',
-  'src',
-  'worktree_clone_forced_removal',
 );
+
+/**
+ What:
+  The arm's own test file, found through the module `the_forced_act_guest_arms` its `#[path]` attribute declares.
+ Why:
+  A test that named the box this file stands in went red on the tree the crate's source split makes, while the crate
+  builds; the module keeps its name wherever the split puts it (`bin/rust-source-file-of-module.ts`).
+ */
+const THE_ARMS_TEST_FILE = (await rustSourceFileOfModule({
+  crateDirectory: THE_CRATE_FOLDER,
+  module: 'the_forced_act_guest_arms',
+},)).file;
+
+/**
+ The box the arm's own sources stand in, which the module's file names, and which every file beside it shares.
+ */
+const THE_ARMS_FOLDER = dirname(THE_ARMS_TEST_FILE,);
 
 /**
  What every file of the arm's own phases is named by, which the release step's file is named by as well.
@@ -129,10 +149,6 @@ const THE_PHASES_FIELD_OPENS = '("phases", "';
  The words the arm's own last line closes that count with.
  */
 const THE_PHASES_FIELD_CLOSES = '")';
-/**
- The arm's own test file, which is where its last line and its own phases are written.
- */
-const THE_ARMS_TEST_FILE = 'the_forced_act_guest_arms_tests.rs';
 /**
  The phase names the arm writes that are no line of its log of their own: one of the taskless namespace's two words
  stands in the log, and its control's line is read by the phase and never printed.
@@ -597,10 +613,7 @@ await describe({
          How many phases the arm says it ran, which no control held before this one.
          */
         const stated = thePhasesTheArmStates(readFileSync(
-          resolve(
-            THE_ARMS_FOLDER,
-            THE_ARMS_TEST_FILE,
-          ),
+          THE_ARMS_TEST_FILE,
           'utf8',
         ),);
         /**
@@ -666,10 +679,7 @@ await describe({
          A source of the arm with that phase's call after everything it writes.
          */
         const source = `${readFileSync(
-          resolve(
-            THE_ARMS_FOLDER,
-            'the_forced_act_guest_arms_tests.rs',
-          ),
+          THE_ARMS_TEST_FILE,
           'utf8',
         )}\nfn f() { return phase_line("${added}", &[]); }\n`;
         expect(phaseNamesOf(source,),)

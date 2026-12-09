@@ -1,8 +1,0 @@
-# The child waits of the test-folders package that are test sources and are given no bound yet.
-# The guard reads every lifted package whose manifest stands at package/<job>/core-rust/Cargo.toml,
-# and a ledger line of a lifted package names its file from the repository top level.
-#
-# One line per site, four fields cut at the `|`: the file path from the top level, the function the
-# wait stands in, the call that waits, and why the site is not moved onto a bounded helper yet.
-package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/run_progress_tests.rs | the_started_process_verdict | .wait( | a fixture builder of this package waits on its child with no bound of its own; the round that widens the helper moves the site onto `wait_within`
-package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/run_progress_tests.rs | child_that_leaves_a_pipe_holder | .status( | a fixture builder of this package waits on its child with no bound of its own; the round that widens the helper moves the site onto `wait_within`
