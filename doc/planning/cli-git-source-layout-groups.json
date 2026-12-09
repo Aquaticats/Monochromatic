@@ -181,8 +181,6 @@
     "conflict_side_state": "merge_engine"
   },
   "items": {
-    "forwarding::ChildOutcome": "child_class",
-    "forwarding::outcome_of": "child_class",
     "stale_ref_lock_message::shell_quote": "pid_namespace",
     "service_route::remember_own_executable": "real_git",
     "rule_commit_sequencer::SequencerFacts": "repo_read_adapter",
