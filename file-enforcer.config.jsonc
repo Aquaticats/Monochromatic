@@ -16,6 +16,27 @@
         { "file": "AGENTS.md" },
       ],
     },
+    // Antigravity silently truncates each rule file at 24,000 bytes on a line boundary. Keep AGENTS.md whole
+    // for every harness and emit the overflow past 24,000 bytes as always_on rules under .agents/rules/.
+    {
+      "kind": "split-lines",
+      "id": "agents-md-antigravity-overflow",
+      "source": "AGENTS.md",
+      "directory": ".agents/rules",
+      "prefix": "agents-overflow-",
+      "suffix": ".md",
+      "skipBytes": 24000,
+      "maxBytes": 24000,
+      "header": {
+        "concat": [
+          "---\ntrigger: always_on\ndescription: \"AGENTS.md continuation past Antigravity's 24,000-byte per-file rule cap (part ",
+          { "var": "part" },
+          " of ",
+          { "var": "total" },
+          ").\"\n---\n\nGenerated from `AGENTS.md` by file-enforcer.\n\n",
+        ],
+      },
+    },
     // GitHub detects the project license from a root file; it is the canonical REUSE text.
     {
       "kind": "concat",

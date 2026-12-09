@@ -320,6 +320,72 @@
           "properties": {
             "kind": {
               "type": "string",
+              "const": "split-lines"
+            },
+            "id": {
+              "type": "string",
+              "description": "Unique rule id."
+            },
+            "source": {
+              "type": "string",
+              "description": "Repo-relative input UTF-8 file path."
+            },
+            "directory": {
+              "type": "string",
+              "description": "Repo-relative output directory."
+            },
+            "prefix": {
+              "type": "string",
+              "description": "Filename prefix for generated chunks inside `directory`; only files matching `<prefix><digits><suffix>` are pruned."
+            },
+            "suffix": {
+              "type": "string",
+              "description": "Filename suffix for generated chunks inside `directory`, such as `.md`."
+            },
+            "skipBytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint64",
+              "minimum": 0,
+              "description": "Leading bytes of `source` already covered elsewhere; absent or zero splits from the start of the file."
+            },
+            "maxBytes": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 1,
+              "description": "Maximum total byte size of each emitted file including its header."
+            },
+            "header": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ValueExpr"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Text prepended to each emitted file; binds `part` (1-based chunk index) and `total` (chunk count)."
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "source",
+            "directory",
+            "prefix",
+            "suffix",
+            "maxBytes"
+          ],
+          "description": "Split one UTF-8 text file on line boundaries into byte-bounded files under a directory, optionally skipping a leading byte prefix already covered elsewhere, and prune stale files matching the rule's prefix and suffix."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
               "const": "rust-catalog"
             },
             "id": {

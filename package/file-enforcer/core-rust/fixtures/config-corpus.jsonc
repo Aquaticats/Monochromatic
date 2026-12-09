@@ -89,6 +89,49 @@
     "mise-path-list with header": {
       "rules": [{ "kind": "mise-path-list", "id": "b", "output": "o.toml", "directories": [], "header": "# x\n" }],
     },
+    "split-lines minimal": {
+      "rules": [
+        {
+          "kind": "split-lines",
+          "id": "s",
+          "source": "AGENTS.md",
+          "directory": ".agents/rules",
+          "prefix": "agents-overflow-",
+          "suffix": ".md",
+          "maxBytes": 24000,
+        },
+      ],
+    },
+    "split-lines full": {
+      "rules": [
+        {
+          "kind": "split-lines",
+          "id": "s",
+          "source": "AGENTS.md",
+          "directory": ".agents/rules",
+          "prefix": "agents-overflow-",
+          "suffix": ".md",
+          "skipBytes": 24000,
+          "maxBytes": 24000,
+          "header": { "concat": ["---\ntrigger: always_on\n---\n# Part ", { "var": "part" }, "/", { "var": "total" }, "\n"] },
+        },
+      ],
+    },
+    "split-lines skipBytes null": {
+      "rules": [
+        {
+          "kind": "split-lines",
+          "id": "s",
+          "source": "AGENTS.md",
+          "directory": ".agents/rules",
+          "prefix": "agents-overflow-",
+          "suffix": ".md",
+          "skipBytes": null,
+          "maxBytes": 100,
+          "header": null,
+        },
+      ],
+    },
     "rust-catalog": {
       "rules": [{ "kind": "rust-catalog", "id": "c", "catalog": "rust-catalog.toml", "manifests": ["package/*/*/Cargo.toml"] }],
     },
@@ -172,6 +215,36 @@
       "rules": [{ "kind": "json-keys", "id": "j", "manifests": [], "edits": [], "blocks": [] }],
     },
     "mise-path-list directories missing": { "rules": [{ "kind": "mise-path-list", "id": "b", "output": "o" }] },
+    "split-lines maxBytes missing": {
+      "rules": [{ "kind": "split-lines", "id": "s", "source": "AGENTS.md", "directory": ".agents/rules", "prefix": "p-", "suffix": ".md" }],
+    },
+    "split-lines maxBytes zero": {
+      "rules": [
+        {
+          "kind": "split-lines",
+          "id": "s",
+          "source": "AGENTS.md",
+          "directory": ".agents/rules",
+          "prefix": "p-",
+          "suffix": ".md",
+          "maxBytes": 0,
+        },
+      ],
+    },
+    "split-lines skipBytes negative": {
+      "rules": [
+        {
+          "kind": "split-lines",
+          "id": "s",
+          "source": "AGENTS.md",
+          "directory": ".agents/rules",
+          "prefix": "p-",
+          "suffix": ".md",
+          "skipBytes": -1,
+          "maxBytes": 100,
+        },
+      ],
+    },
     "rust-catalog catalog missing": { "rules": [{ "kind": "rust-catalog", "id": "c", "manifests": [] }] },
     "browserslist source missing": { "rules": [{ "kind": "browserslist", "id": "b", "output": "o.json", "lock": "lock.json" }] },
     "browserslist lock missing": { "rules": [{ "kind": "browserslist", "id": "b", "source": "q", "output": "o.json" }] },
@@ -221,6 +294,38 @@
             "directory": "L",
             "texts": { "MIT": "LICENSES/MIT.txt" },
             "requires": [{ "contains": "GPL", "texts": ["GPL"] }],
+          },
+        ],
+      },
+    },
+    "split-lines prefix contains a path separator": {
+      "reason": "JSON Schema does not constrain prefix to a single filename component",
+      "config": {
+        "rules": [
+          {
+            "kind": "split-lines",
+            "id": "s",
+            "source": "AGENTS.md",
+            "directory": ".agents/rules",
+            "prefix": "nested/part-",
+            "suffix": ".md",
+            "maxBytes": 100,
+          },
+        ],
+      },
+    },
+    "split-lines empty prefix": {
+      "reason": "JSON Schema does not forbid an empty prefix string",
+      "config": {
+        "rules": [
+          {
+            "kind": "split-lines",
+            "id": "s",
+            "source": "AGENTS.md",
+            "directory": ".agents/rules",
+            "prefix": "",
+            "suffix": ".md",
+            "maxBytes": 100,
           },
         ],
       },

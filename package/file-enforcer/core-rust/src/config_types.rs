@@ -171,6 +171,32 @@ pub enum RuleConfig {
         /// Text written before the `[env]` table.
         header: Option<ValueExpr>,
     },
+    /// Split one UTF-8 text file on line boundaries into byte-bounded files under a directory,
+    /// optionally skipping a leading byte prefix already covered elsewhere,
+    /// and prune stale files matching the rule's prefix and suffix.
+    SplitLines {
+        /// Unique rule id.
+        id: String,
+        /// Repo-relative input UTF-8 file path.
+        source: String,
+        /// Repo-relative output directory.
+        directory: String,
+        /// Filename prefix for generated chunks inside `directory`;
+        /// only files matching `<prefix><digits><suffix>` are pruned.
+        prefix: String,
+        /// Filename suffix for generated chunks inside `directory`,
+        /// such as `.md`.
+        suffix: String,
+        /// Leading bytes of `source` already covered elsewhere;
+        /// absent or zero splits from the start of the file.
+        skip_bytes: Option<u64>,
+        /// Maximum total byte size of each emitted file including its header.
+        #[schemars(range(min = 1))]
+        max_bytes: u64,
+        /// Text prepended to each emitted file;
+        /// binds `part` (1-based chunk index) and `total` (chunk count).
+        header: Option<ValueExpr>,
+    },
     /// Render the Rust dependency catalog into every manifest;
     /// provided by the dependency-catalog library.
     RustCatalog {
@@ -269,6 +295,10 @@ impl RuleConfig {
                 id,
                 ..
             } => return id,
+            RuleConfig::SplitLines {
+                id,
+                ..
+            } => return id,
             RuleConfig::RustCatalog {
                 id,
                 ..
@@ -316,6 +346,9 @@ impl RuleConfig {
             RuleConfig::MisePathList {
                 ..
             } => return "mise-path-list",
+            RuleConfig::SplitLines {
+                ..
+            } => return "split-lines",
             RuleConfig::RustCatalog {
                 ..
             } => return "rust-catalog",
