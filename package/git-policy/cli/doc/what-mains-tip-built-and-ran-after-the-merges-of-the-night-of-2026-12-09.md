@@ -20,7 +20,7 @@ so the round merged it once more,
 to `2ec045c32c6f322953e5b47c5f694b6ab7684f60`,
 and made every run again on the merge it wrote,
 `e141490b0ebd4eb8df31d654eca9453b08106b35`.
-That merge brought 53 files,
+That merge brought 52 files,
 among them Rust of the test-folders package,
 test files of the crate,
 and files under `bin/`,
