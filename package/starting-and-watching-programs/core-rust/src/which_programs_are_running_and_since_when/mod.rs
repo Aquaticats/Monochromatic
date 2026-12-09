@@ -15,6 +15,11 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `a_process_and_the_programs_below_it.rs`:
+//!   The processes below one process,
+//!   found before it is stopped,
+//!   and signalled afterwards,
+//!   each only while it is still the process that was found.
 //! - `descriptor_of_a_process_that_may_hold_the_file.rs`:
 //!   Whether one descriptor of one process is the file a scan looks for,
 //!   asked of the descriptor's own record first,
@@ -39,6 +44,10 @@
 //!   Which account owns one process of this host's process table.
 //! - `open_file_of_a_descriptor.rs`:
 //!   The device number and the inode of the file an open descriptor of a process refers to.
+//! - `open_network_connections_and_bytes_sent.rs`:
+//!   The TCP sockets of this machine that are connected,
+//!   with the bytes each has sent and had acknowledged and the bytes it has received,
+//!   and the sockets a process holds.
 //! - `proc_fd_holder_scan.rs`:
 //!   The `/proc/<pid>/fd` scan,
 //!   every process of a proc root other than this one,
@@ -53,6 +62,20 @@
 //!   and what it answers with,
 //!   the processes found using one directory or one file,
 //!   and the reasons it could not see everything.
+//! - `programs_holding_a_file_open.rs`:
+//!   Processes holding a lock file open,
+//!   found by device and inode,
+//!   `/proc/<pid>/fd` on Linux,
+//!   `lsof` on macOS,
+//!   the Restart Manager on Windows.
+//! - `reading_the_output_of_a_holder_scan.rs`:
+//!   Parsers of the holder-scan output that is not `/proc`,
+//!   `lsof -F pcDi` records and the Restart Manager script lines,
+//!   both matched to a lock by device and inode.
+//! - `telling_one_process_from_a_reused_number.rs`:
+//!   Process-birth identities,
+//!   a string that names one process for its whole life and changes when its PID is reused,
+//!   in the incumbent's exact spelling.
 //! - `the_file_a_descriptor_holds_open.rs`:
 //!   The device number and the inode number of the file an open descriptor of a process refers to.
 //! - `what_a_reader_makes_of_a_holders_identity.rs`:
@@ -62,6 +85,14 @@
 //!   or unknown,
 //!   with the one check that decided an unknown,
 //!   and whether the holder may be on another machine at all.
+//! - `when_a_process_started.rs`:
+//!   The wall-clock start time of a process,
+//!   with its resolution,
+//!   for comparing a Git lock PID file's owner with the lock's change time.
+//! - `which_programs_use_a_file_or_folder.rs`:
+//!   The processes of this host that use a directory or a file,
+//!   a working directory or an open descriptor inside the directory,
+//!   or an open descriptor on the file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -69,6 +100,12 @@
 //! ```
 
 //region The files of this folder
+
+/// The processes below one process,
+/// found before it is stopped,
+/// and signalled afterwards,
+/// each only while it is still the process that was found.
+pub mod a_process_and_the_programs_below_it;
 
 /// Whether one descriptor of one process is the file a scan looks for,
 /// asked of the descriptor's own record first,
@@ -100,6 +137,11 @@ pub mod index_lock_holders_accounts;
 /// The device number and the inode of the file an open descriptor of a process refers to.
 pub mod open_file_of_a_descriptor;
 
+/// The TCP sockets of this machine that are connected,
+/// with the bytes each has sent and had acknowledged and the bytes it has received,
+/// and the sockets a process holds.
+pub mod open_network_connections_and_bytes_sent;
+
 /// The `/proc/<pid>/fd` scan,
 /// every process of a proc root other than this one,
 /// checked for an open descriptor on one file,
@@ -118,6 +160,23 @@ pub mod process_tree_thread_child_lists;
 /// and the reasons it could not see everything.
 pub mod process_use_targets_and_answers;
 
+/// Processes holding a lock file open,
+/// found by device and inode,
+/// `/proc/<pid>/fd` on Linux,
+/// `lsof` on macOS,
+/// the Restart Manager on Windows.
+pub mod programs_holding_a_file_open;
+
+/// Parsers of the holder-scan output that is not `/proc`,
+/// `lsof -F pcDi` records and the Restart Manager script lines,
+/// both matched to a lock by device and inode.
+pub mod reading_the_output_of_a_holder_scan;
+
+/// Process-birth identities,
+/// a string that names one process for its whole life and changes when its PID is reused,
+/// in the incumbent's exact spelling.
+pub mod telling_one_process_from_a_reused_number;
+
 /// The device number and the inode number of the file an open descriptor of a process refers to.
 pub mod the_file_a_descriptor_holds_open;
 
@@ -128,5 +187,15 @@ pub mod the_file_a_descriptor_holds_open;
 /// with the one check that decided an unknown,
 /// and whether the holder may be on another machine at all.
 pub mod what_a_reader_makes_of_a_holders_identity;
+
+/// The wall-clock start time of a process,
+/// with its resolution,
+/// for comparing a Git lock PID file's owner with the lock's change time.
+pub mod when_a_process_started;
+
+/// The processes of this host that use a directory or a file,
+/// a working directory or an open descriptor inside the directory,
+/// or an open descriptor on the file.
+pub mod which_programs_use_a_file_or_folder;
 
 //endregion The files of this folder

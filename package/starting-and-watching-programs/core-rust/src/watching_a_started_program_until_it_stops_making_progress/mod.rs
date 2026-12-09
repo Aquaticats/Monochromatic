@@ -41,6 +41,22 @@
 //!   wait for the next mark or the next look at the child's work,
 //!   print or end the child,
 //!   repeat.
+//! - `is_a_thread_at_work.rs`:
+//!   Whether one thread of this process is at work,
+//!   judged with the signs the push meter reads for a child process,
+//!   and the clock that says when the thread has shown none of them for a window.
+//! - `longest_quiet_gaps.rs`:
+//!   The longest quiet gap of every Git step and every tool this process ran,
+//!   kept until a timing record takes it. A quiet gap is a stretch in which the step showed no sign of work,
+//!   no bytes moved,
+//!   no processor time,
+//!   no task running or waiting for the disk (the signs of `push_progress.rs`).
+//! - `measuring_progress_of_a_program_and_what_it_started.rs`:
+//!   The progress of a push,
+//!   whether the push and everything it started are at work,
+//!   sampled at a small interval,
+//!   and the clock that stops it on a stall (no sign of work for the stall window,
+//!   and no open connection to a remote).
 //! - `member_signalled_through_its_pidfd.rs`:
 //!   Signalling one member of a process tree,
 //!   through a descriptor opened while the number still named it.
@@ -80,6 +96,27 @@
 //!   and while the kernel has not released it,
 //!   one line says so,
 //!   naming the process the kernel is holding.
+//! - `wait_notice_clock.rs`:
+//!   The shared clock of every wait notice,
+//!   when the first line of a wait is due,
+//!   how often it repeats,
+//!   and the place in line a queued commit holds.
+//! - `watch_clock_marks_and_stopping.rs`:
+//!   What a child watch is made of below its public face,
+//!   the terms a watch runs under,
+//!   the marks the waiting thread sends,
+//!   the shared flags,
+//!   and the stopping of a child and the processes it started.
+//! - `watch_step_limits_and_errors.rs`:
+//!   How a watched step may be ended and the errors that say it was,
+//!   the bound a step runs under,
+//!   the error of a step ended at its ceiling,
+//!   the error of a step left running,
+//!   and the text that names them.
+//! - `watching_a_child_program.rs`:
+//!   A watcher for a wait that blocks inside a read or a wait on a child process,
+//!   it prints a notice after the grace and at every interval while the wait lasts,
+//!   and ends the child when it has shown no sign of work for the quiet window.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -121,6 +158,25 @@ pub mod child_watch_signalling_only_the_child_that_was_started;
 /// print or end the child,
 /// repeat.
 pub mod child_watch_task_loop_and_notice;
+
+/// Whether one thread of this process is at work,
+/// judged with the signs the push meter reads for a child process,
+/// and the clock that says when the thread has shown none of them for a window.
+pub mod is_a_thread_at_work;
+
+/// The longest quiet gap of every Git step and every tool this process ran,
+/// kept until a timing record takes it. A quiet gap is a stretch in which the step showed no sign of work,
+/// no bytes moved,
+/// no processor time,
+/// no task running or waiting for the disk (the signs of `push_progress.rs`).
+pub mod longest_quiet_gaps;
+
+/// The progress of a push,
+/// whether the push and everything it started are at work,
+/// sampled at a small interval,
+/// and the clock that stops it on a stall (no sign of work for the stall window,
+/// and no open connection to a remote).
+pub mod measuring_progress_of_a_program_and_what_it_started;
 
 /// Signalling one member of a process tree,
 /// through a descriptor opened while the number still named it.
@@ -169,5 +225,30 @@ pub mod stuck_children_reaped_when_the_kernel_lets_go;
 /// one line says so,
 /// naming the process the kernel is holding.
 pub mod wait_after_the_stop_saying_the_kernel_holds_it;
+
+/// The shared clock of every wait notice,
+/// when the first line of a wait is due,
+/// how often it repeats,
+/// and the place in line a queued commit holds.
+pub mod wait_notice_clock;
+
+/// What a child watch is made of below its public face,
+/// the terms a watch runs under,
+/// the marks the waiting thread sends,
+/// the shared flags,
+/// and the stopping of a child and the processes it started.
+pub mod watch_clock_marks_and_stopping;
+
+/// How a watched step may be ended and the errors that say it was,
+/// the bound a step runs under,
+/// the error of a step ended at its ceiling,
+/// the error of a step left running,
+/// and the text that names them.
+pub mod watch_step_limits_and_errors;
+
+/// A watcher for a wait that blocks inside a read or a wait on a child process,
+/// it prints a notice after the grace and at every interval while the wait lasts,
+/// and ends the child when it has shown no sign of work for the quiet window.
+pub mod watching_a_child_program;
 
 //endregion The files of this folder

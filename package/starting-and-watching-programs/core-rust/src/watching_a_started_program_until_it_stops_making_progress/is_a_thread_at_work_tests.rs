@@ -111,7 +111,9 @@ fn a_measured_job_leaves_its_gap_in_the_ledger() {
     let measurement: QuietMeasurement = QuietMeasurement::begin("measured fixture");
     std::thread::sleep(pause);
     measurement.finish();
-    let figures = crate::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::drain();
+    let figures =
+        crate::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::drain(
+        );
     let kept = figures
         .iter()
         .find(|(step, _)| {

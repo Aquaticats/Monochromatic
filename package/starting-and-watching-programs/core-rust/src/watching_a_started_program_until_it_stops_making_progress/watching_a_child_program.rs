@@ -331,7 +331,7 @@ impl ChildWatch {
     /// while one that can prove nothing ends nothing and leaves the ceiling to that wait.
     pub fn what_watches_the_step(
         &self
-    ) -> crate::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep {
+    ) -> crate::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep{
         return match self.unwatched {
             Some(_) => crate::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::NotWatched,
             None if self.could_end_the_step => {

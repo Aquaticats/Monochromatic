@@ -45,6 +45,9 @@
 //!   and,
 //!   when the caller asks for one,
 //!   the descriptor that names it for good.
+//! - `child_output_kept_in_files.rs`:
+//!   Output of a child process captured into two anonymous files instead of two pipes,
+//!   and read back from the start whenever the caller asks.
 //! - `child_waited_for_within_a_ceiling.rs`:
 //!   A child waited for by the thread that owns it,
 //!   with a ceiling,
@@ -56,6 +59,12 @@
 //! - `open_file_of_a_descriptor_in_a_child.rs`:
 //!   The device and the inode of the file an open descriptor of another process refers to,
 //!   read in a child of this process that the reader stops waiting for at a ceiling.
+//! - `passing_signals_to_the_child.rs`:
+//!   Catching `SIGINT`,
+//!   `SIGTERM`,
+//!   `SIGHUP` and `SIGQUIT` while the wrapper waits for a Git child,
+//!   relaying a signal to that child only when a process sent it,
+//!   and reporting how the child ended. `SignalGuard` owns the handlers for its lifetime and restores the previous dispositions on drop.
 //! - `shown_so_it_cannot_rewrite_the_line.rs`:
 //!   Text another program chose,
 //!   shown inside one line a person reads on a terminal,
@@ -91,6 +100,8 @@
 //!   What the kernel's own report of a signal says,
 //!   whether a process sent it,
 //!   and which process that was.
+//! - `starting_a_program_again_when_processes_run_out.rs`:
+//!   Starting a child process again when the operating system refuses it for lack of processes.
 //! - `step_output_ceiling_carried_by_the_wait.rs`:
 //!   The ceiling a wait for a step's output carries,
 //!   why that wait and not a watch ends the step at it,
@@ -160,6 +171,10 @@ pub mod child_awaited_until_it_exits_the_stop_or_the_ceiling;
 /// the descriptor that names it for good.
 pub mod child_number_told_at_start;
 
+/// Output of a child process captured into two anonymous files instead of two pipes,
+/// and read back from the start whenever the caller asks.
+pub mod child_output_kept_in_files;
+
 /// A child waited for by the thread that owns it,
 /// with a ceiling,
 /// so a query that never answers is ended by its owner.
@@ -173,6 +188,13 @@ pub mod how_a_child_program_ended;
 /// The device and the inode of the file an open descriptor of another process refers to,
 /// read in a child of this process that the reader stops waiting for at a ceiling.
 pub mod open_file_of_a_descriptor_in_a_child;
+
+/// Catching `SIGINT`,
+/// `SIGTERM`,
+/// `SIGHUP` and `SIGQUIT` while the wrapper waits for a Git child,
+/// relaying a signal to that child only when a process sent it,
+/// and reporting how the child ended. `SignalGuard` owns the handlers for its lifetime and restores the previous dispositions on drop.
+pub mod passing_signals_to_the_child;
 
 /// Text another program chose,
 /// shown inside one line a person reads on a terminal,
@@ -216,6 +238,9 @@ pub mod signal_relay_without_relay;
 /// whether a process sent it,
 /// and which process that was.
 pub mod signal_report;
+
+/// Starting a child process again when the operating system refuses it for lack of processes.
+pub mod starting_a_program_again_when_processes_run_out;
 
 /// The ceiling a wait for a step's output carries,
 /// why that wait and not a watch ends the step at it,

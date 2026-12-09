@@ -58,9 +58,7 @@ pub fn positive_count(
     return match parsed {
         Some(count) if count > 0 => Some(count),
         Some(_) | None => {
-            tracing::debug!(
-                "{name} is not a positive whole number; ignoring it",
-            );
+            tracing::debug!("{name} is not a positive whole number; ignoring it",);
             None
         }
     };
@@ -83,7 +81,6 @@ pub fn positive_seconds(
 ) -> Option<Duration> {
     return positive_count(name, value).map(Duration::from_secs);
 }
-
 
 /// How often a waiting command repeats its notice when the variable is absent or unusable.
 ///  Exempt from a citation under `LQM` (class:

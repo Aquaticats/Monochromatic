@@ -487,8 +487,11 @@ fn a_record_past_the_bound_is_a_file_that_may_be_held() {
     std::os::unix::fs::symlink(&lock, table.join("fd").join("3"))
         .expect("a descriptor of the control's own");
     let head: String = format!("pos:\t0\nmnt_id:\t7\nino:\t{}\n", metadata.ino());
-    let filler: String =
-        "x".repeat(crate::which_programs_are_running_and_since_when::descriptor_record::RECORD_BYTES_AT_MOST - head.len() + 1);
+    let filler: String = "x".repeat(
+        crate::which_programs_are_running_and_since_when::descriptor_record::RECORD_BYTES_AT_MOST
+            - head.len()
+            + 1,
+    );
     std::fs::write(table.join("fdinfo").join("3"), format!("{head}{filler}\n"))
         .expect("a record past the bound");
     match descriptor_is_file_with(
@@ -513,7 +516,9 @@ fn a_record_past_the_bound_is_a_file_that_may_be_held() {
 fn read_the_link(
     process: &Path,
     fd: &std::ffi::OsStr,
-) -> std::io::Result<crate::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile> {
+) -> std::io::Result<
+    crate::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile,
+> {
     use std::os::unix::fs::MetadataExt as _;
     let opened: std::fs::Metadata = std::fs::metadata(process.join("fd").join(fd))?;
     return Ok(
