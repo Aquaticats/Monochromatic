@@ -376,7 +376,11 @@ function plantedRecord({ fault, }: { readonly fault: string; },): Record<string,
      */
     record.shelves.the_second_folder = record.shelves.a_group_of_two_folders;
     delete record.shelves.a_group_of_two_folders;
-    for (const row of Object.values(record.target_folders,)) {
+    /**
+     The rows as the fixture writes them, which the fault leaves everywhere but the shelf each one stands under.
+     */
+    const rows = record.target_folders as Record<string, { stands_under: string }>;
+    for (const row of Object.values(rows,)) {
       if (row.stands_under === 'a_group_of_two_folders')
         row.stands_under = 'the_second_folder';
     }
