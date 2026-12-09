@@ -632,6 +632,32 @@ await describe({
         }
       },
     },),
+
+    it({
+      name: 'finds nothing for a size a person typed in words, which is no printer\'s shape',
+      fn: async () => {
+        // The hand-typed sizes the session ruled stay let through on 2026-12-08: a
+        // size without its parenthesis, a singular `1 vCPU`, a space inside the
+        // parenthesis and a thin space inside the size. None is a printer's shape, so
+        // none is a listing's size. Every one of them is a line the rule on main
+        // refuses, which is what makes each a case of the second net and not of
+        // nothing. These are boundary inputs a person typed, not rows a printer
+        // printed, which is why this file writes them out; the shapes are the ones
+        // the merge owner of lane G wrote as rows 27 and 36 of one probe and 37, 40
+        // and 44 of the other.
+        for (const line of [
+          'zz-lv-01 active 2 vCPUs, 8 GiB',
+          'zz-ov-01                 active  (1 vCPU, 1 GiB)',
+          'zz-ov-01                 active  ( 2 vCPUs, 8 GiB )',
+          'zz-ov-01                 active  (2\u2009vCPUs, 8 GiB)',
+        ]) {
+          expect(isAListingLineAsMainReadsIt(line,),)
+            .toBe(true,);
+          expect(isAListingLine(line,),)
+            .toBe(false,);
+        }
+      },
+    },),
   ],
 },);
 
