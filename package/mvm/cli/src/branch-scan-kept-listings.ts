@@ -860,7 +860,10 @@ function holdsAPrinterSizeClause(text: string,): boolean {
        */
       const behindWhitespace = (at > 0) && isAWhitespaceCharacter(text.charAt(at - 1,),);
       if (behindWhitespace && isASizeClauseBeginning(text.slice(at + 1,),)) return true;
-      at = text.indexOf('(', at + 1,);
+      at = text.indexOf(
+        '(',
+        at + 1,
+      );
     }
     return false;
   })();
@@ -898,13 +901,27 @@ function aPlaceClauseAt({
   readonly text: string;
 },): boolean {
   if ((at === 0) || (!isAWhitespaceCharacter(text.charAt(at - 1,),))) return false;
-  if (!text.startsWith(`${PLACE_WORD} `, at,)) return false;
+  if (!text.startsWith(
+    `${PLACE_WORD} `,
+    at,
+  )) return false;
   /**
    Offset the region's name stands at.
    */
-  const nameStart = at + PLACE_WORD.length + 1;
+  const nameStart = at + PLACE_WORD.length
+    + 1;
   if (placeWordLengthAtStartOf(text.slice(nameStart,),) > 0) return true;
-  return text.slice(Math.max(at - 2, 0,), at,) === CLAUSE_SEPARATOR;
+  /**
+   The two characters before the word, which a lowercase name needs to be one.
+   */
+  const twoBefore = Math.max(
+    at - 2,
+    0,
+  );
+  return text.slice(
+    twoBefore,
+    at,
+  ) === CLAUSE_SEPARATOR;
 }
 
 /**
@@ -937,7 +954,10 @@ function holdsAPrinterPlaceClause(text: string,): boolean {
         at,
         text,
       },)) return true;
-      at = text.indexOf(marker, at + 1,);
+      at = text.indexOf(
+        marker,
+        at + 1,
+      );
     }
     return false;
   })();
