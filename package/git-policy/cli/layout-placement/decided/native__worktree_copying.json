@@ -11,6 +11,12 @@
     "file": "a_worktrees_cleanliness_sentence",
     "why": "It is the sentence a remove of a bound slot prints when the worktree there is not proven clean, which that command's own file reads."
   },
+  "native/worktree_copying/one_mended_command_of_each_program_tests.rs": {
+    "crate": "cli",
+    "folder": "copying_ignored_files_around_one_git_command",
+    "file": "one_mended_command_of_each_program_tests",
+    "why": "The control of one mended command of each program the copying path rewrites, which stands beside the two of the five program files it names."
+  },
   "native/worktree_copying/the_slots_cleanliness.rs": {
     "crate": "cli",
     "folder": "is_the_worktree_clean",
@@ -31,7 +37,7 @@
   },
   "native/worktree_copying/one_mended_command_of_each_program_tests.rs": {
     "crate": "cli",
-    "folder": "extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command",
+    "folder": "copying_ignored_files_around_one_git_command",
     "file": "one_mended_command_of_each_program_tests",
     "why": "The control of one mended command of each program the copying path rewrites, which stands beside the two of the five program files it names."
   }

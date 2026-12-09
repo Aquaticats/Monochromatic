@@ -29,7 +29,6 @@ use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree;
 use crate::service::service_instance::{
     SOCKET_DIRECTORY,
-    instance_of,
     socket_path,
 };
 use crate::service::service_instance_fixture_test_support::{
@@ -55,6 +54,7 @@ use crate::service::service_journal_intent_text_and_parse::{
 use crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::stop_own_socket_of_a_gone_worktree;
 use crate::service::service_unit_manager_recorder_test_support::Recorder;
 use crate::service::service_units_of_removed_worktrees::stop_units_of_gone_worktrees;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

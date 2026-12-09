@@ -25,8 +25,11 @@
 //!   the detail that says what the write does,
 //!   and the step file that tells waiting clients what the service is stuck in.
 //! - `a_finished_command.rs`:
-//!   what a command that only finishes hands back:
-//!   the exit status and the bytes of each stream.
+//!   what a command hands back when it runs:
+//!   the status and the streams of one that only finishes,
+//!   how a forwarded run ended,
+//!   the facts a forward that stays alive around Git carries,
+//!   and how it ended.
 //! - `a_command_to_run_next.rs`:
 //!   the command a step hands the top level to run next:
 //!   its arguments and the environment it runs with.
@@ -585,8 +588,11 @@ pub mod side_by_side_on_the_current_task;
 /// and the step file that tells waiting clients what the service is stuck in.
 pub mod current_step_record;
 
-/// What a command that only finishes hands back:
-/// the exit status and the bytes of each stream.
+/// What a command hands back when it runs:
+/// the status and the streams of one that only finishes,
+/// how a forwarded run ended,
+/// the facts a forward that stays alive around Git carries,
+/// and how it ended.
 pub mod a_finished_command;
 
 /// The command a step hands the top level to run next:

@@ -5,8 +5,7 @@
 //!  the move of the clone onto it,
 //!  the descriptor unmount,
 //!  the file-handle pair a later sweep reopens the folder with,
-//!  the reads that decide whether any of them may run,
-//!  and the two kernel files those reads name.
+//!  and the reads that decide whether any of them may run.
 //! Why:
 //!  The design forbids a path-based mount or unmount on the account's tree,
 //!  so every call here takes a descriptor or a `/proc/self/fd/<n>` string
@@ -15,6 +14,8 @@
 //!  the two `/proc` readings were accepted without veto).
 //!  The kernel's own calls sit apart from the trait they keep and the words
 //!  they refuse with,
+//!  and the handles and the two `/proc` files they name stand in
+//!  `staging_calls_the_handles`,
 //!  so the `unsafe` of the route is read in one file.
 //!
 //! In TS you'd write (pseudocode):
@@ -38,7 +39,6 @@ use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use std::ffi::{
     CString,
     OsStr,
-    OsString,
 };
 use std::os::fd::{
     AsRawFd,
@@ -48,39 +48,11 @@ use std::os::fd::{
 use std::path::PathBuf;
 
 use super::staging_call_words::refused;
-
-/// The kernel file that names this boot.
-pub const BOOT_ID_PATH: &str = "/proc/sys/kernel/random/boot_id";
-
-/// This process's own mount namespace.
-pub const MOUNT_NAMESPACE_PATH: &str = "/proc/self/ns/mnt";
-
-/// What:
-///  The kernel's `file_handle` with the bytes the kernel actually writes.
-/// Why:
-///  The `libc` crate declares `f_handle` as a zero-length array,
-///  so the struct it declares is eight bytes and a call writing a 12-byte handle
-///  writes past its end (undefined behaviour),
-///  while the reopen then copies zero bytes.
-///  This declaration carries the kernel's own 128-byte field and is cast to the
-///  libc type only at the two calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ours: FileHandle = { handleBytes: 128, handleType: 0, fHandle: new Uint8Array(128) };
-/// ```
-#[repr(C)]
-struct FileHandle {
-    /// The bytes the handle holds,
-    /// and the buffer's size on entry.
-    handle_bytes: libc::c_uint,
-    /// The handle's type,
-    /// which the kernel reports.
-    handle_type: libc::c_int,
-    /// The handle's bytes.
-    f_handle: [libc::c_uchar;
-        crate::worktree_clone_unmount::staged_folder_record_text::MAXIMUM_HANDLE_BYTES],
-}
+use super::staging_calls_the_handles::{
+    BOOT_ID_PATH,
+    FileHandle,
+    MOUNT_NAMESPACE_PATH,
+};
 
 /// What:
 ///  The release calls:
@@ -382,10 +354,6 @@ impl StagingCalls for LiveStagingCalls {
     }
 }
 
-/// The folder's name as the descriptor path a bind takes.
-pub fn descriptor_path(file: &std::fs::File) -> OsString {
-    return OsString::from(format!("/proc/self/fd/{}", file.as_raw_fd()));
-}
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "staging_calls_tests.rs"]

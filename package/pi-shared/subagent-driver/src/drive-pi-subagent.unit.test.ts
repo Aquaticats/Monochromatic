@@ -43,7 +43,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  CALL_WRITTEN_AS_TEXT_LINE_KIND,
   CLOSED_POOL_EXIT_STATUS,
+  CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,
   continuationPromptOf,
   FEED_PREVIEW_CHARACTERS,
   NESTED_RUN_VARIABLE,
@@ -2397,6 +2399,40 @@ await describe({
         const answered = await runDriver({ scenario: 'normal', },);
         expect(answered.summary.endReason,).toBe('idle',);
         expect(answered.status,).toBe(CLEAN_STATUS,);
+      },
+    },),
+    it({
+      name: 'sends a run whose last answer is only a call written as text one line, and ends it idle when the answer to that line is a report',
+      fn: async () => {
+        const run = await runDriver({ scenario: 'call-written-as-text', },);
+        // The first answer was read as it came, and the line that asked for the call again is on the feed beside what Pi did with it.
+        expect(run.feed.filter(function isAnAnswer(entry,) {
+          return entry.kind === 'assistant';
+        },).map(function textOf(entry,) {
+          return entry.text;
+        },).at(-1,),).toBe('the report',);
+        /**
+         The lines the feed holds for the line that asks for the call again.
+         */
+        const lines = run.feed.filter(function isTheLine(entry,) {
+          return entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND;
+        },);
+        expect(lines.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
+        expect(lines[0]?.success,).toBe(true,);
+        expect(run.summary.endReason,).toBe('idle',);
+        expect(run.status,).toBe(CLEAN_STATUS,);
+      },
+    },),
+    it({
+      name: 'ends a run whose agent writes its call as text again after the line as empty-answer, and sends the line once',
+      fn: async () => {
+        const run = await runDriver({ scenario: 'call-written-as-text-every-time', },);
+        expect(run.feed.filter(function isTheLine(entry,) {
+          return entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND;
+        },).length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
+        expect(run.summary.endReason,).toBe('empty-answer',);
+        // Nothing in the run says its task was done, so it is no run that came back clean.
+        expect(run.status,).toBe(FAILED_STATUS,);
       },
     },),
     it({

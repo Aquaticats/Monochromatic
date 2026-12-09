@@ -69,12 +69,10 @@ use git_policy_cli::landing::service_index_prestage::MARKERS_MADE_AHEAD;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_client_listen_and_ask_to_retire::START_WAIT;
 use git_policy_cli::service::service_client_listen_and_ask_to_retire::ask_to_retire;
-use git_policy_cli::service::service_instance::{
-    instance_of,
-    socket_for,
-};
+use git_policy_cli::service::service_instance::socket_for;
 use git_policy_cli::service::service_protocol_messages_and_name_checks::RELEASE;
 use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use git_policy_cli::service::wait_ceilings::WARM_REQUEST_CONNECT_CEILING;
 use std::ffi::OsStr;
 use std::io::BufRead as _;

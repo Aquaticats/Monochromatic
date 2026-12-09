@@ -114,7 +114,7 @@ pub fn in_a_root_namespace(
 /// ```ts
 /// function thisHostMakesUserNamespaces(test: string, switches = NAMESPACE_SWITCHES): boolean; // throws unless CLI_GIT_TEST_NO_USER_NAMESPACES is set
 /// ```
-pub fn this_host_makes_user_namespaces(
+pub(crate) fn this_host_makes_user_namespaces(
     test: &str,
     switches: &[&str],
 ) -> bool {

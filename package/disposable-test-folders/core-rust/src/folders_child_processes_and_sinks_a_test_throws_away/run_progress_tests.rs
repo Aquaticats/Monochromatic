@@ -13,7 +13,15 @@
 //! because a look adds up every task of this process and a threaded run shares it (issue 6486).
 
 use super::one_look::look;
-use super::*;
+use super::look_figures::TaskFigures;
+use super::look_figures::Look;
+use super::look_figures::task_number;
+use super::readers::Reading;
+use super::readers::reading_threads;
+use super::ending::Ending;
+use super::judge::Judge;
+use super::watchdog::look_now;
+use super::watchdog::watch;
 use super::readers::current_thread_id;
 use super::watchdog::SAMPLE_INTERVAL;
 /// What:

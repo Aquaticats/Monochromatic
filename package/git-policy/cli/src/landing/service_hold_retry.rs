@@ -24,6 +24,7 @@
 //! for (let attempt = 0; attempt < ATTEMPTS; attempt++) { const run = await runCapturingStderr(git); if (!lostToService(run)) return show(run); await waitForServiceHold(); }
 //! ```
 
+use crate::foundation::a_finished_command::ForwardedRun;
 use crate::foundation::scratch_location::scratch_file;
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
@@ -46,7 +47,6 @@ use crate::landing::service_index_wait::{
 use crate::push::start_retry::RetryStart;
 use crate::push::wait_progress::Cadence;
 use crate::service::wait_ceilings::SERVICE_HOLD_CEILING;
-use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 use std::ffi::OsString;
 use std::io::{
     Read,

@@ -38,7 +38,7 @@
 /// ```ts
 /// const HOSTILE_VALUES: readonly string[] = ['a path with a space', "it's", ...];
 /// ```
-pub const HOSTILE_VALUES: &[&str] = &[
+pub(crate) const HOSTILE_VALUES: &[&str] = &[
     "a path with a space",
     "it's",
     "a \"double\" quote",
@@ -64,7 +64,8 @@ pub const HOSTILE_VALUES: &[&str] = &[
 /// ```ts
 /// const HOSTILE_BYTES: readonly Buffer[] = [Buffer.from([0x77, 0x6f, 0x72, 0x6b, 0x2d, 0xff])];
 /// ```
-pub const HOSTILE_BYTES: &[&[u8]] = &[b"work-\xff", b"it's \xff", b"a space \xc3\x28 not utf8"];
+pub(crate) const HOSTILE_BYTES: &[&[u8]] =
+    &[b"work-\xff", b"it's \xff", b"a space \xc3\x28 not utf8"];
 
 /// What:
 ///  One value a control prints.

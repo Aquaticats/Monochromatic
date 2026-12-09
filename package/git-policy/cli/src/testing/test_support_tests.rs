@@ -4,6 +4,8 @@
 use super::*;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::QUIET_WINDOW;
 use crate::testing::test_support::fixture;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
 use crate::testing::test_support::fixture_root;
@@ -17,24 +19,6 @@ use crate::testing::runtime_directory_folders::runtime_directory_under;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::STILL_WORKING_WINDOW;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::WAIT_LOOK_EVERY;
-/// What:
-///  The library's own bound for work a control runs on its own thread,
-///  the one wait it gives a child,
-///  the grace it gives a child it has just killed,
-///  and the span it gives one command a control builds.
-/// Why:
-///  The three waits of this file would otherwise wait with no end,
-///  and the library holds one answer for each of them,
-///  so this file takes them from there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { finishedWithinAt, waitWithin, A_KILLED_CHILD_IS_GIVEN, FIXTURE_GIT_BOUND } from 'monochromatic-disposable-test-folders';
-/// ```
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::A_KILLED_CHILD_IS_GIVEN;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::FIXTURE_GIT_BOUND;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::wait_within;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::WaitingFor;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until_for;
@@ -140,28 +124,9 @@ fn the_fixture_root_is_not_the_system_temporary_directory() {
 #[test]
 fn a_process_a_test_starts_may_not_write_a_core_dump() {
     let _root: PathBuf = fixture("core-limit");
-    // What: a `Command` names the shell and the words it is started with, and a `mut` binding lets the wait below take it
-    //       by value.
-    // Why:  the two limits are read through this library's bound so a shell that never answers ends at a deadline.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const command = new Command('sh'); command.args(['-c', 'ulimit -c; ulimit -H -c']);
-    // ```
     let mut command: std::process::Command = std::process::Command::new("sh");
     command.args(["-c", "ulimit -c; ulimit -H -c"]);
-    // What: `finished_within_at(FIXTURE_GIT_BOUND, move || return command.output())` runs the shell on a thread of its own
-    //       under the span this library gives one command a control builds.
-    // Why:  a bare `.output()` waits with no end, and a shell that never answers would hold the whole run.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const output = finishedWithinAt(FIXTURE_GIT_BOUND, () => command.output()).unwrap().unwrap();
-    // ```
-    let output: std::process::Output =
-        finished_within_at(FIXTURE_GIT_BOUND, move || return command.output())
-            .expect("the shell answers within the span one command a control builds")
-            .expect("sh starts");
+    let output = output_of_within_bound(&mut command, PARENT_DEATH_PATIENCE).expect("sh runs");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout)
             .split_whitespace()
@@ -600,7 +565,10 @@ fn a_runtime_directory_is_named_for_its_tag_or_for_a_digest_of_it() {
                 "a room of {room} bytes holds the tag, so the name is the tag's own bytes"
             );
         } else {
-            let digest: String = crate::service::service_instance::digest_of_bytes(tag.as_bytes());
+            let digest: String =
+                crate::service::the_name_a_worktrees_service_instance_answers_to::digest_of_bytes(
+                    tag.as_bytes(),
+                );
             assert_eq!(
                 name.to_string_lossy().into_owned(),
                 String::from(
@@ -915,16 +883,8 @@ fn a_child_dies_with_the_test_process_that_started_it() {
         )
     };
     assert_eq!(killed, 0, "the middle is killed");
-    // What: `wait_within(middle, A_KILLED_CHILD_IS_GIVEN)` reaps the middle within the grace this library gives a child
-    //       it has just killed.
-    // Why:  a bare `wait()` on a process the kernel holds would hold the control for ever.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const status = waitWithin(middle, A_KILLED_CHILD_IS_GIVEN);
-    // ```
     let _status: std::io::Result<std::process::ExitStatus> =
-        wait_within(middle, A_KILLED_CHILD_IS_GIVEN);
+        wait_within(middle, PARENT_DEATH_PATIENCE);
     let watched_from: std::time::Instant = std::time::Instant::now();
     while running(number) {
         assert!(
@@ -1679,15 +1639,8 @@ fn take_one_pdeath_arm(
         killed, 0,
         "the middle {middle_number} of the arm {arm_name} is killed"
     );
-    // What: the same reap, within the grace this library gives a child it has just killed.
-    // Why:  the arm's middle was killed a line above, and its reap may not wait with no end.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const status = waitWithin(middle, A_KILLED_CHILD_IS_GIVEN);
-    // ```
     let _status: std::io::Result<std::process::ExitStatus> =
-        wait_within(middle, A_KILLED_CHILD_IS_GIVEN);
+        wait_within(middle, PARENT_DEATH_PATIENCE);
     let watched: Instant = Instant::now();
     while running(i32::try_from(number).expect("a child's number fits"))
         && watched.elapsed() < PDEATH_WATCH
