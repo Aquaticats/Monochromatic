@@ -2251,6 +2251,170 @@ under the section named.
   and signals that by a file each merge owner looks for right before its merge.
   The recorded failure this prevents is the lift's seven runs lost to `main` moving under it.
   The file has not been written yet.
+- Recorded at 2026-12-08T22:14:23-05:00:
+  these merged between 21:47 and 22:02:
+  `3f20c8ca18`,
+  `9fef42c6b3`,
+  `fef3c5715c`,
+  and `681bd6041e`.
+  The split's command on `main` at `fef3c5715c` reads 5 of 13 rounds done.
+  It reads 16 files over the budget of code lines where it read 17.
+- A second correction of what the session recorded about the tool call that stood for 7 hours and 36 minutes.
+  The record of 21:46 was wrong as well.
+  It said the editor was started with pipes of its own.
+  A merge owner measured the cause with the agent program's own shell tool.
+  The command's input is the null device already.
+  The editor read that input to its end,
+  put its standard error in the place of its input,
+  and waited on a socket that nothing writes to.
+  Vim does this by design,
+  in `fill_input_buf` of its `src/ui.c`.
+  The session read that source itself.
+  The driver's README and two doc comments had landed with the wrong cause,
+  and the session corrected them in `6350b246a3`.
+  A round for the state itself is queued.
+  A bound inside the driver still waits as a question for the owner until the split's command exits 0.
+- The session ruled that the driver round on a command's input merges with five places of false words named.
+  Its code and its tests were clear.
+  It makes the test stand-in give a command what the real tool gives it.
+  It does not end the state that held the call.
+  The merge message says so in its first lines.
+- A unit test now runs the mover's data checks on the repository's own planning data.
+  It merged as `3f20c8ca18`.
+  Every merge owner of a round that moves an item now runs it once on the merged tree before the merge.
+  No step before a merge had started it.
+- The real sweep of every source folder closed on a clone for the first time.
+  It moved 66 folders and placed 4427 files with no refusal.
+  The mended tool stands on a branch,
+  and its merge owner makes one real sweep of its own before the merge.
+  The moved tree does not compile yet,
+  and nobody has built one.
+  A second command that moves single files after a row changes ended on the same branch.
+- One control of `main` was red in 3 of 68 kept whole runs,
+  on trees that hold both of the day's changes to it.
+  A round is queued that makes its failure say what explains it and mends the cause.
+- Two rulings for merge owners lower a gate,
+  so the session names what the gate prevented.
+  The sentence of 13:58 made a round run its whole tests again when any Rust file differed from its tip.
+  It followed the hour in which the clippy of `main` was red after a merge.
+  `main` gains a merge every quarter of an hour,
+  and one round was brought up to it seven times in a day.
+  The first ruling keeps one whole run on an older commit,
+  when the only files that differ belong to the other test target.
+  The second keeps both whole test runs after a later merge of `main` under five conditions.
+  The round's own files are unchanged since.
+  On the tip itself these pass:
+  the compile check,
+  clippy,
+  the format check,
+  and the whole module of source guards.
+  The tests of the round's own modules pass on the tip.
+  Nothing the merges brought names an item the round changed.
+  No test outside those modules asserts a behaviour the round changed.
+  What no run then covers is the round's tests under a whole run on the newer `main`.
+  The first wording listed clippy and the source guards among the runs that stand,
+  and the session corrected it at 22:12 before a merge owner applied it.
+- The round on the line of a worktree kept for a hidden process ended with a control and no change of the program.
+  It found why its control was red:
+  the program names the first hidden process it meets,
+  and on a rented machine that was a login session.
+  The session decided what the line says when several processes hide their folder,
+  for a round after the split:
+  it names every one of them.
+  A person has to end all of them,
+  and a line that names one makes them run the command once for each.
+- The same round read from the code that a worktree kept for a hidden process is never looked at again.
+  The person is told once and removes it by hand.
+  With the folder a removal leaves,
+  that is one question for the owner after the split:
+  whether a later command looks again and removes what holds no Git work.
+  It goes to the owner with the measured count of such folders.
+- Two rounds were sent back for a short run under the rulings on whole runs:
+  the round on the kept line,
+  and the round that gives the notice clock a function of its own.
+  Each compiles its merged tip and runs its own modules,
+  and changes nothing.
+- The measurement of the real move against the placement ended.
+  A real sweep with the placement's data moved the same 50 folders in the same order as one without it.
+  It met no stop of a new kind.
+  That sweep ran before the tool's last stop was mended,
+  and after 46 files of the data were reconciled by hand.
+  So the session decided that the placement's rows land before the move.
+  The round that assembles them owes a closed real sweep with the placement applied.
+  It deletes each decided row that a placement row supersedes.
+  Three folders that an earlier move already wrote are split after the move by the second command.
+- The same measurement found three defects of the move.
+  One re-export of 335 still runs between two target folders after it.
+  Two lines of an index stay in a folder their module left.
+  Nineteen lines of one split index are written nowhere.
+  The session passed all three to the running round that builds the moved tree.
+  The measurement's own two briefs are not queued,
+  because they are that round's ground.
+- The second split of a file over the budget merged as `fef3c5715c`.
+  It added one small type,
+  because the move with the old signature would have made two files use each other.
+  Its merge owner showed by a script that both bodies make the same ten checks in the same order.
+  No test asserts the order of lines inside one clone's group.
+  That is stated here and gets no round.
+- The driver's answer to a last message that ends in a call written as text merged as `681bd6041e`.
+  It holds from the first batch started after 22:01:38.
+  Its merge owner ran what the writer had not controlled:
+  silence,
+  the deadline,
+  and the agent program's exit each end the run as unfinished.
+  The line it sends gives a finished run no way to say so in words.
+  A round is queued that adds that way out and holds the three ends by controls.
+  Nobody had run the driver's whole unit suite with both of the evening's driver merges.
+  The session runs it once on `main`.
+- The fix of the split command's reader for round 13 was held by its merge owner and is not merged.
+  The change is right,
+  and no line of the command differs on the real tree.
+  Two of its four searches are pinned by no control.
+  The round runs again for those two controls,
+  and for one paragraph on what the reader does not see.
+- Recorded at 2026-12-08T22:29:54-05:00:
+  the third split of a file over the budget merged as `38adc3c7a5` at 22:20.
+  Its merge owner reads 15 files over the budget on the merged tree.
+- The rehearsal of one shelf of the placement ended.
+  Of its four new folders it named one and declined three.
+  Each decline came with a small move of items that would end the need for the folder.
+  At that rate round 9 of the split would wait for dozens of rounds of code.
+  So the session decided how a new folder is named,
+  with the owner's veto open:
+  every new folder gets a name and a sentence.
+  A folder of one file is named for what that file does.
+  A folder whose files share no job gets the best name they allow,
+  and its round marks the name as forced and says why.
+  The move of items that would end the need for such a folder is written as a brief.
+  Those briefs are not on the split's path,
+  and none is queued before the names are in.
+- The placement was solved again on `main` at `38adc3c7a5` and did not change.
+  It gives 122 new folders for 441 files,
+  and every key of the accepted result stands.
+  Twenty-two rounds that only read have been naming 118 of the folders since 22:27.
+  Each row belongs to exactly one round,
+  and every piece of one folder is named by the same round.
+  The rehearsal's round names its own four rows again under the same decision.
+  Each round runs one check on its names before it ends.
+  The session showed that check clean on the rehearsal's result and red on seven planted faults.
+  A later round writes the shelves' sentences,
+  and one more writes everything into the data.
+- The rehearsal met ten things its hand-over lacked.
+  Three are in every naming round's brief.
+  One round is queued and a second waits behind it for three more,
+  which the round that writes the data rests on:
+  the check of the group data accepts a placeholder as a sentence,
+  two readers of that data disagree when a group's child keeps the shelf's name,
+  and some unit test files of the tools print no line when they pass.
+  One is a message of the wrapper that waits until after the split:
+  a push printed the remote's rejection and then said that it succeeded,
+  while the remote already held the commit.
+- The session ran the driver's whole unit suite once on `main` with both of the evening's driver merges.
+  It printed 532 lines of passing tests and none of a failing one.
+- The mover widens an item's reach when another file only holds the same word in a comment.
+  A merge owner met it for one function of the service's start.
+  It makes one item wider than it needs and loses nothing.
+  It is stated here and gets no round of its own.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

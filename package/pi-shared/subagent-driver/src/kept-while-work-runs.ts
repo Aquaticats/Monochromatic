@@ -508,7 +508,7 @@ function theReadsHaveFailedForTooLong({
  const refused = refusedByIt({ answer: { ending: 'answered', record: { success: false } }, },);
  ```
  */
-function refusedByIt({ answer, }: { readonly answer: CommandAnswer },): boolean {
+export function refusedByIt({ answer, }: { readonly answer: CommandAnswer },): boolean {
   if (answer.ending !== 'answered') {
     return false;
   }
@@ -531,7 +531,7 @@ function refusedByIt({ answer, }: { readonly answer: CommandAnswer },): boolean 
  const disposition = dispositionOf({ ending: 'answered', record: { data: { disposition: 'handled' } }, },);
  ```
  */
-function dispositionOf(answer: CommandAnswer,): unknown {
+export function dispositionOf(answer: CommandAnswer,): unknown {
   if (answer.ending !== 'answered') {
     return undefined;
   }
@@ -558,7 +558,7 @@ function dispositionOf(answer: CommandAnswer,): unknown {
  const taken = takenByPi({ ending: 'answered', record: { success: true }, },);
  ```
  */
-function takenByPi(answer: CommandAnswer,): boolean {
+export function takenByPi(answer: CommandAnswer,): boolean {
   if (answer.ending !== 'answered') {
     return false;
   }
@@ -581,7 +581,7 @@ function takenByPi(answer: CommandAnswer,): boolean {
  const said = outcomeTextOf({ ending: 'silence', problem: 'no answer' },);
  ```
  */
-function outcomeTextOf(answer: CommandAnswer,): unknown {
+export function outcomeTextOf(answer: CommandAnswer,): unknown {
   if (answer.ending !== 'answered') {
     return answer.problem;
   }
