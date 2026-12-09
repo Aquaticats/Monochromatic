@@ -1508,11 +1508,11 @@ export function stayingPlacement({ file, sourceRoot, programCrate, }: {
   /**
    The folder's path without the source root's own level, which is what a `crate::` path spells.
    */
-  const belowTheRoot: string = folderPath === sourceRoot || sourceRoot === ''
+  const belowTheRoot: string = folderPath === sourceRoot
     ? ''
-    : folderPath.startsWith(`${sourceRoot}/`,)
-      ? folderPath.slice(sourceRoot.length + 1,)
-      : folderPath;
+    : sourceRoot === '' || !folderPath.startsWith(`${sourceRoot}/`,)
+      ? folderPath
+      : folderPath.slice(sourceRoot.length + 1,);
   return {
     source: file.path,
     module: file.module,

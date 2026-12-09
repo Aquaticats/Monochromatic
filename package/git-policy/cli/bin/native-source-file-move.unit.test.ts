@@ -40,6 +40,7 @@ import {
   moveSourceFiles,
   readFilesLeaving,
   readPlacement,
+  stayingPlacement,
 } from './native-source-folder-move.ts';
 import { PlacementDataError, } from './native-source-folder-placement.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
@@ -1045,6 +1046,31 @@ await describe({
         expect(second.nothingToMove,).toBe(true,);
         expect(second.commit,).toBeUndefined();
         expect(await treeOf({ root: fixture.root, },),).toEqual(before,);
+      },
+    }),
+
+    it({
+      name: 'gives a file that stays its own folder path, in a crate whose source root is src itself',
+      fn: async () => {
+        /**
+         The crate this round met: its source root is `src/` itself, so the folder's path is the crate path and no level
+         stands in front of it. A file placed at an empty module path rewrites every sibling path to `crate::::module`.
+         */
+        const staying = stayingPlacement({
+          file: {
+            path: 'making_a_clone_of_a_worktree_with_zfs/companion_buffers_tests.rs',
+            module: 'companion_buffers_tests',
+            text: '',
+            sidecar: true,
+            testTarget: false,
+            declaredBy: [],
+          },
+          sourceRoot: '',
+          programCrate: 'cli',
+        },);
+        expect(staying.modulePath,).toBe('making_a_clone_of_a_worktree_with_zfs',);
+        expect(staying.targetFolder,).toBe('making_a_clone_of_a_worktree_with_zfs',);
+        expect(staying.target,).toBe('making_a_clone_of_a_worktree_with_zfs/companion_buffers_tests.rs',);
       },
     }),
 
