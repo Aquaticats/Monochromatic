@@ -439,6 +439,18 @@ pub(crate) fn write_marker(
     marker: &Path,
     write: ExclusiveWrite,
 ) -> Result<TheMarkersAnswer, String> {
+    // A control's own writer, at the one instruction this run's claim waits for: whatever it writes at the name is
+    //  another command's file, and the publish below must leave it whole. Taken out, so it runs once; only a control
+    //  build has it.
+    #[cfg(test)]
+    if let Some(plant) = WHEN_THE_MARKER_IS_CLAIMED.with(|slot| return slot.borrow_mut().take()) {
+        if let Err(error) = plant() {
+            return Err(format!(
+                "{} could not be claimed, because the file a control planted there could not be written ({error})",
+                marker.display()
+            ));
+        }
+    }
     return match write(marker, MARKER_TEXT) {
         Ok(()) => Ok(TheMarkersAnswer::WrittenByThisRun),
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {

@@ -1336,11 +1336,22 @@ impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfAR
     /// because no control of this file reads them.
     fn record_a_notice(
         &self,
-        _worktree: &std::path::Path,
-        _id: &str,
-        _text: &str,
+        worktree: &std::path::Path,
+        id: &str,
+        text: &str,
     ) -> Result<bool, String> {
-        return Ok(true);
+        // What the program's own part writes: the words under the worktree's Git directory, where the next command in
+        //  that worktree shows them once.
+        let directory: std::path::PathBuf = worktree
+            .join(".git")
+            .join(crate::repair::package_repair_relink_words::NOTICE_DIRECTORY);
+        std::fs::create_dir_all(directory.as_path()).map_err(|error| {
+            return format!("{} could not be made ({error})", directory.display());
+        })?;
+        return match std::fs::write(directory.join(id), text.as_bytes()) {
+            Ok(()) => Ok(true),
+            Err(error) => Err(format!("the notice {id} could not be written ({error})")),
+        };
     }
 }
 

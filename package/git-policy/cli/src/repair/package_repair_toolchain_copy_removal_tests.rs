@@ -468,7 +468,11 @@ fn the_line_about_a_kept_record_with_no_git_directory_is_an_error_event_of_the_r
     let destination: PathBuf =
         a_record_a_dead_pass_left_aside("toolchain-kept-record-with-no-git-directory", false);
     let said: WhatOneEventSaid = the_one_event_of(|| {
-        remove_what_no_install_rewrites(destination.as_path(), &[], &the_program());
+        remove_what_no_install_rewrites(
+            destination.as_path(),
+            &[],
+            &the_program_with_no_git_directory(),
+        );
     });
     assert_eq!(
         said.level,
@@ -499,7 +503,11 @@ fn the_line_about_a_kept_record_whose_notice_cannot_be_written_is_an_error_event
         true,
     );
     let said: WhatOneEventSaid = the_one_event_of(|| {
-        remove_what_no_install_rewrites(destination.as_path(), &[], &the_program());
+        remove_what_no_install_rewrites(
+            destination.as_path(),
+            &[],
+            &the_program_that_refuses_the_write(),
+        );
     });
     assert_eq!(
         said.level,
@@ -534,8 +542,25 @@ fn the_line_about_a_kept_record_whose_notice_cannot_be_written_is_an_error_event
 /// ```ts
 /// class AStandInForTheProgramsPart { recordANotice() { return { written: true }; } carryTheRelinkRecord() { return { kind: 'not-held', reason: 'a stand-in takes no record' }; } }
 /// ```
+/// What a stand-in answers when it is asked for a notice.
+/// Why:
+///  The two lines of the route are the answers `Ok(false)` and `Err`, so a control picks the one its subject is about.
 #[derive(Default)]
-struct AStandInForTheProgramsPart;
+enum AnAnswerAboutTheNotice {
+    /// The words were written.
+    #[default]
+    Written,
+    /// The worktree holds no Git directory this release can read.
+    NoGitDirectory,
+    /// The write was refused.
+    Refused,
+}
+
+#[derive(Default)]
+struct AStandInForTheProgramsPart {
+    /// The answer this value gives when it is asked for a notice.
+    notice: AnAnswerAboutTheNotice,
+}
 
 impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair
     for AStandInForTheProgramsPart
@@ -571,8 +596,48 @@ impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfAR
         _id: &str,
         _text: &str,
     ) -> Result<bool, String> {
-        return Ok(true);
+        return match self.notice {
+            AnAnswerAboutTheNotice::Written => Ok(true),
+            AnAnswerAboutTheNotice::NoGitDirectory => Ok(false),
+            AnAnswerAboutTheNotice::Refused => Err(String::from("the disk refused it")),
+        };
     }
+}
+
+/// What:
+///  The program's part of one repair, as the control that reads the service-log line for a worktree with no readable Git
+///  directory hands it: the notice is not written and no reason is given.
+/// Why:
+///  That line is the library's answer to `Ok(false)`, so the control's value is what puts the library in that state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theProgramWithNoGitDirectory = () => ({ recordANotice: () => ({ written: false }) });
+/// ```
+fn the_program_with_no_git_directory() -> std::sync::Arc<
+    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+> {
+    return std::sync::Arc::new(AStandInForTheProgramsPart {
+        notice: AnAnswerAboutTheNotice::NoGitDirectory,
+    });
+}
+
+/// What:
+///  The program's part of one repair, as the control that reads the service-log line for a notice that could not be
+///  written hands it: the write is refused with a reason.
+/// Why:
+///  That line is the library's answer to `Err`, so the control's value is what puts the library in that state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theProgramThatRefusesTheWrite = () => ({ recordANotice: () => { throw new Error('the disk refused it') } });
+/// ```
+fn the_program_that_refuses_the_write() -> std::sync::Arc<
+    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+> {
+    return std::sync::Arc::new(AStandInForTheProgramsPart {
+        notice: AnAnswerAboutTheNotice::Refused,
+    });
 }
 
 /// What:
@@ -588,5 +653,5 @@ impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfAR
 fn the_program() -> std::sync::Arc<
     dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
 > {
-    return std::sync::Arc::new(AStandInForTheProgramsPart);
+    return std::sync::Arc::new(AStandInForTheProgramsPart::default());
 }
