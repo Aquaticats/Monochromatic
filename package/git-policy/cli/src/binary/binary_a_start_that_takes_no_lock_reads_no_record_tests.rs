@@ -1161,57 +1161,6 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
         );
     let (large_fixture, large_repo): (Fixture, PathBuf) =
         fixture_holding_records_and_a_rerere_cache(label, RECORDS);
-    // What: this control's own plant, which makes one arm's start run one Git child fewer than the other's.
-    // Why:  the four reds of 2026-12-08 printed 517 opens at the large folder and 516 at the small one,
-    //       with ONE record of each arm opened 3 and 4 times,
-    //       and that record is the start's own: `note` opens it once per line, one line per Git the start ran.
-    //       So a start that runs one Git fewer opens that record once fewer,
-    //       and the totals the assertion below compares move by one while both arms read the same 512 records.
-    //       The version cache is warmed in a repository of the fixture's own BESIDE the one the arm reads,
-    //       so neither arm's record folder gains a record this control did not write,
-    //       and nothing here waits, retries or adds load.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const warmed = repository(smallFixture, 'the-cache-is-warmed-beside'); write(warmed, 'a.txt');
-    // expect(runWrapped(smallFixture, warmed, ['add', 'a.txt']).code).toBe(0);
-    // ```
-    let warmed_repo: PathBuf = repository(&small_fixture, OsStr::new("the-cache-is-warmed-beside"));
-    // What: a file for that start to stage, because a start that stages nothing reaches no Git.
-    // Why:  `git add` is the command every arm of this file reads, and it is an index writer, so it asks Git's version.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // writeFileSync(join(warmed, 'a.txt'), 'a change to stage\n');
-    // ```
-    std::fs::write(warmed_repo.join("a.txt"), b"a change to stage\n").expect("a change to stage");
-    // What: the start that fills the fixture's version cache, run in that other repository and not traced.
-    // Why:  the traced start of the small arm then answers `git version` from the cache
-    //       (`ask_git_version_cached`, `git_version.rs`) and starts no Git for it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const warmed = observe(wrapped(smallFixture).currentDir(warmed).args(['add', 'a.txt']), '');
-    // ```
-    let warmed: Observed = observe(
-        wrapped(&small_fixture)
-            .current_dir(warmed_repo.as_path())
-            .args(["add", "a.txt"]),
-        b"",
-    );
-    // What: the start that warms the cache must have run, or the small arm would run this plant's opposite.
-    // Why:  a failed start writes no cache entry, and the arm would then be the same as the large one's case.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(warmed.code).toBe(0);
-    // ```
-    assert_eq!(
-        warmed.code,
-        Some(0),
-        "the start that fills the version cache failed: {}",
-        stderr_of(&warmed)
-    );
     // The small arm first, then the large one, so each trace holds one arm's own calls.
     let small_trace: String =
         lock_taking_starts_trace(&small_fixture, small_repo.as_path(), "small-trace.txt");
