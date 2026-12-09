@@ -37,6 +37,7 @@ import {
   recordsIn,
   textOf,
 } from './read-pi-fields.ts';
+import { noteTheSessionFileRecorded, } from './the-record-a-start-writes-of-its-session-file.ts';
 import type { WatchRequest, } from './watch-request.ts';
 import { watchUntilEnded, } from './watch-pi-run.ts';
 
@@ -405,7 +406,6 @@ function notePromptAnswer({
   return { disposition, };
 }
 
-
 /**
  Why the run is over, and what a start that ended without a run has to say about it.
  */
@@ -452,6 +452,10 @@ export async function endReasonOfRun(watch: WatchRequest,): Promise<Ending> {
      The session file Pi named, which is what the run masks once it is over.
      */
     const namedSession = starting.sessionFile;
+    await noteTheSessionFileRecorded({
+      watch,
+      ...(namedSession === undefined ? {} : { sessionFile: namedSession, }),
+    },);
     /**
      How many values the driver handed Pi, when this run handed any.
      */

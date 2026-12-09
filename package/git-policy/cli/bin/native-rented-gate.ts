@@ -17,12 +17,13 @@
  containers ran on.
 
  ```sh
- # package/git-policy/cli: the round's prefix, the size the question is measured at, and the machine's name
- mise run //package/git-policy/cli:native:rented:gate -- --prefix xb- --backend ovh --flavor c3-16-flex xb-r1
+ # package/git-policy/cli: the round's two letters, the size the question is measured at, and the machine's name; the
+ # sample name and the sample prefix word are refused on purpose, so a pasted example reaches no provider
+ mise run //package/git-policy/cli:native:rented:gate -- --prefix sample --backend ovh --flavor c3-16-flex sample-r1
  # package/git-policy/cli: the same machine, checks only, while a check is mended
- mise run //package/git-policy/cli:native:rented:gate -- --prefix xb- checks xb-r1
+ mise run //package/git-policy/cli:native:rented:gate -- --prefix sample checks sample-r1
  # package/git-policy/cli: and this ends every machine of the round's prefix, the machine named among them
- mise run //package/git-policy/cli:native:rented:gate -- --prefix xb- destroy xb-r1
+ mise run //package/git-policy/cli:native:rented:gate -- --prefix sample destroy sample-r1
  ```
 
  A call that is interrupted says which machine stands and prints the line that deletes it, and so does every call that
@@ -129,7 +130,8 @@ const WORKTREE_ROOT: string = resolve(
 
  @example
  ```ts
- const status = await main({ argv: ['gate', 'xb-r1'] });
+ // The sample machine name is refused before any call reaches a provider, so a pasted example rents nothing.
+ const status = await main({ argv: ['gate', 'sample-r1'] });
  ```
  */
 export async function main({ argv, }: { readonly argv: readonly string[]; },): Promise<number> {

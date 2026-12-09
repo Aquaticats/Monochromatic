@@ -29,6 +29,9 @@ use crate::foundation::rename_that_never_replaces::{
     TheAnswerOfARename,
     rename_noreplace_on_the_blocking_pool,
 };
+/// The proof that no program can write into a file,
+/// which the lock folder gathers.
+use crate::lock::abandoned_lock_proving::ProofNothingCanWrite;
 /// The copies a merge kept,
 /// and the record of each.
 use crate::merge::merge_isolation_kept_copies::{
@@ -37,8 +40,6 @@ use crate::merge::merge_isolation_kept_copies::{
 };
 /// The lines a kept copy earns.
 use crate::merge::merge_isolation_kept_copies_words::say_the_copy_stays;
-/// The proof that no program can write into a file whose last name is about to go.
-use crate::merge::merge_isolation_take_asides_proof::ProofNothingCanWrite;
 /// Writing the lines a person reads.
 use std::io::Write;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

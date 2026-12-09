@@ -126,6 +126,22 @@ reads one failure line per machine,
 ends nonzero,
 and then names both machines as what the listing still holds.
 
+A round after that merge changed one thing this section records,
+on 2026-12-08:
+the failure line gives no command of its own
+(`bin/native-rented-machine-machines-of-a-round.ts`,
+`lineOfAMachineThatFailedToEnd`),
+because a step can fail on a machine the listing read after it no longer names,
+and a command that ends that machine would then be advice to run a command for a machine that is gone.
+The one line a round acts on is the call's last,
+and it is the answer of the listing read after the steps:
+the machines that still stand,
+each with the command that ends it,
+or nothing of the prefix,
+with the failed step named as a machine that is gone and no reason to run the call again
+(`bin/native-rented-machine-destroy-of-the-round.ts`,
+`lineOfNothingLeftAfterAStepThatFailed`).
+
 ### 5. A destroy whose own name is not listed runs no `mvm destroy`
 
 The call lists the prefix and ends the names that listing holds,
@@ -214,6 +230,13 @@ that a round makes one machine one call at a time,
 and why the tool cannot refuse that race.
 
 ## The lines a round reads now
+
+The two-letter word in these lines,
+`zh-`,
+and the machine names beside it are the samples of that day,
+not names a later round may type:
+a two-letter word can be a running round's prefix,
+and a destroy ends every machine of the prefix it reads from the machine's own name.
 
 A machine of the prefix still standing after the destroys:
 

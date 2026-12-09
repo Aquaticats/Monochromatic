@@ -210,6 +210,17 @@ pub async fn output_watched_within_for_a_stop_awaiting(
     after_the_stop: Option<
         std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
     >,
+    // What:     the note of the started child this run writes, or nothing, beside the after-stop value.
+    // Why:      the run writes it between the child's start and its own wait, and only its caller knows where a note is
+    //           written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteTheChildStarted: ((pid: number) => void) | undefined
+    // ```
+    note_the_child_started: Option<
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
+    >,
 ) -> std::io::Result<Output> {
     // The words of a quiet ending are the caller's variable's, and the terms are moved into the watch below.
     let window_variable: &'static str = terms.window_variable;
@@ -249,8 +260,8 @@ pub async fn output_watched_within_for_a_stop_awaiting(
         release_write_ends(command);
     }
     let child: Child = spawned?;
-    // The repository's record names this Git, so a lock it takes is explainable after the command that started it is gone.
-    crate::lock::lock_holder_records::note_child_started(child.id());
+    // The caller's note names this Git, so a lock it takes is explainable after the command that started it is gone.
+    note_the_child_started.inspect(|note| note.note_the_child_started(child.id()));
     // A step that a stop lets finish keeps its count and takes no arm, so nothing ends it when the stop is told.
     let arm: Option<StopArm> = if a_stop_lets_it_finish {
         None

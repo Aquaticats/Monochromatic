@@ -1824,17 +1824,21 @@ Every machine whose name begins those two letters and the hyphen is this round's
 which is the rule `package/mvm/cli/src/machines-of-round.ts` states,
 and `bin/native-rented-machine.ts` reads the prefix from the machine's own name,
 so every command line below keeps the shape it has.
+The machine these pages show is `sample-r1`:
+the tool refuses a name that does not begin with two lowercase Latin letters and a hyphen,
+so the sample reaches no provider and rents nothing,
+and a round types its own two letters where the sample has four letters and no hyphen.
 
 ```sh
 # package/git-policy/cli: the backend and the size the decision fixes, for every call below
 export MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex
 # package/git-policy/cli: the first call makes the machine, prepares it and builds
-mise run //package/git-policy/cli:native:rented:check -- zh-r1
-mise run //package/git-policy/cli:native:rented:clippy -- zh-r1
-mise run //package/git-policy/cli:native:rented:test -- zh-r1 '<test name filter>'
-mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 '<test name filter>'
+mise run //package/git-policy/cli:native:rented:check -- sample-r1
+mise run //package/git-policy/cli:native:rented:clippy -- sample-r1
+mise run //package/git-policy/cli:native:rented:test -- sample-r1 '<test name filter>'
+mise run //package/git-policy/cli:native:rented:test:binary -- sample-r1 '<test name filter>'
 # package/git-policy/cli: and this ends every machine of the prefix
-mise run //package/git-policy/cli:native:rented:destroy -- zh-r1
+mise run //package/git-policy/cli:native:rented:destroy -- sample-r1
 ```
 
 The backend is named the way every guest task of this package names it:
@@ -1993,7 +1997,7 @@ and so does every call that ends,
 so a person never has to remember a name:
 
 ```text
-git-policy rented machine: SIGTERM ended this call, so 'zh-r1' stands; delete it with: mvm --backend ovh destroy zh-r1
+git-policy rented machine: SIGTERM ended this call, so 'sample-r1' stands; delete it with: mvm --backend ovh destroy sample-r1
 ```
 
 The machine keeps its build folder until it is destroyed,
@@ -2070,7 +2074,7 @@ A call prints both names as it starts,
 so a failure's log is found without a second command:
 
 ```text
-git-policy rented machine: running clippy on 'zh-r1', whose log of this call is /mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log
+git-policy rented machine: running clippy on 'sample-r1', whose log of this call is /mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log
 ```
 
 The step file and the launcher are named from the same word:
@@ -2655,7 +2659,7 @@ A round names no word and gets every failure:
 
 ```sh
 # package/git-policy/cli: every control of the executable's target, and every refusal
-mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1
+mise run //package/git-policy/cli:native:rented:test:binary -- sample-r1
 ```
 
 A person who wants the stop gives the word for it after the machine's name,
@@ -2663,7 +2667,7 @@ and it stands where the default stood rather than beside it:
 
 ```sh
 # package/git-policy/cli: stop at the first failure, as nextest does when told nothing
-mise run //package/git-policy/cli:native:rented:test -- zh-r1 --fail-fast
+mise run //package/git-policy/cli:native:rented:test -- sample-r1 --fail-fast
 ```
 
 `cargoWordsOf` (`bin/native-rented-machine-command.ts`) swaps the one word for the other,
@@ -2759,11 +2763,12 @@ and runs the gate's own steps there
 which `package/git-policy/cli/README.md` lists under "The gate on a rented machine").
 
 ```sh
-# package/git-policy/cli: one command per run, from the repository top level
+# package/git-policy/cli: one command per run, from the repository top level; the sample name and the sample prefix
+# word are refused on purpose, so a pasted example reaches no provider
 export MVM_BACKEND=ovh
-mise run //package/git-policy/cli:native:rented:gate -- --prefix zh- --flavor c3-16-flex zh-r1
-mise run //package/git-policy/cli:native:rented:gate -- --prefix zh- checks zh-r1
-mise run //package/git-policy/cli:native:rented:gate -- --prefix zh- destroy zh-r1
+mise run //package/git-policy/cli:native:rented:gate -- --prefix sample --flavor c3-16-flex sample-r1
+mise run //package/git-policy/cli:native:rented:gate -- --prefix sample checks sample-r1
+mise run //package/git-policy/cli:native:rented:gate -- --prefix sample destroy sample-r1
 ```
 
 A whole gate's call ends with the status of three parts,
@@ -2787,23 +2792,31 @@ because one command's standard output is captured with a bound on it,
 and a gate's log is the largest of the four;
 the whole reason is in `doc/a-rented-gates-exit-status-counts-its-run-and-its-checks-2026-12-06.md`.
 
-Every step gives the round's own prefix with `--prefix <word>`,
-and the machine's name begins with it.
+Every step gives the round's own two lowercase Latin letters with `--prefix`,
+and the machine's name begins those two letters and the hyphen after them.
 The prefix is a word of the call and never a constant of a source file,
 so no round edits this package to name its machines,
 and two rounds never disagree about which prefix `main` holds.
 A call that gives no prefix is refused before any machine is made,
 with a sentence that says what to give,
-and a name outside the prefix the call gave is refused the same way.
+a word that is not those two letters,
+with the hyphen after them if the call gives one,
+is refused the same way,
+because a longer word bounds no machine while the destroy ends every machine of the two letters and the hyphen,
+and a name outside the prefix the call gave is refused too.
 The word is `mvm`'s own for a listing,
 so a round reads one word for one thing on both command lines:
-`mise exec -- mvm --backend ovh list --prefix zh-`.
+`mise exec -- mvm --backend ovh list --prefix <the round's two letters>`.
 
 The gate's `destroy <machine>` is the four everyday actions' own destroy:
 it ends every machine of the round's prefix,
 names each one it left with the command that ends it,
 and reads the listing again before it says nothing of the prefix is left,
 so a gate round that typed two names leaves neither behind.
+Its last line is the one a round acts on,
+and a step that failed on a machine the listing read after it no longer names is said as what it is:
+the machine is gone,
+and its failure is no reason to run the call again.
 
 `checks <machine>` is a round's first call on a fresh machine as well as a call on a machine a gate has run on:
 the checks' script lays the pushed tree down itself,
@@ -2881,7 +2894,7 @@ and the machine's kernel is what it measures.
 Every call prints one line for each:
 
 ```text
-git-policy rented gate: 'zh-r1' is made from the catalogue's Ubuntu 26.04, the image whose kernel answers NS_GET_ID and statmount(2)'s source; its procfs rule still refuses a procfs of a namespace's own (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)
+git-policy rented gate: 'sample-r1' is made from the catalogue's Ubuntu 26.04, the image whose kernel answers NS_GET_ID and statmount(2)'s source; its procfs rule still refuses a procfs of a namespace's own (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)
 git-policy rented gate: the machine boots kernel <release>, which is the kernel its containers run on and the one the gate's controls ask
 ```
 
