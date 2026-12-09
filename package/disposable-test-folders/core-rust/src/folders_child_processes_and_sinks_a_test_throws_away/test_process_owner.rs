@@ -71,7 +71,7 @@ use std::process::{
 /// ```ts
 /// const ownedGroups: number[] = []; // a FinalizationRegistry or a try/finally kills them at the thread's end
 /// ```
-pub struct OwnedGroups {
+pub(crate) struct OwnedGroups {
     /// What:
     ///  The group numbers,
     ///  which are the numbers of the group leaders;

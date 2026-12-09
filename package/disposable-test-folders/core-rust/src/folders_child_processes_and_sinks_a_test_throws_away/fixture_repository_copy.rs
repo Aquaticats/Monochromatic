@@ -157,7 +157,7 @@ use std::path::{
 /// ```ts
 /// type AfterAListing = (listed: string) => void;
 /// ```
-pub type AfterAListing<'a> = &'a mut dyn FnMut(&Path);
+pub(crate) type AfterAListing<'a> = &'a mut dyn FnMut(&Path);
 
 /// What:
 ///  Copy the repository at `from` to `to`,

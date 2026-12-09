@@ -96,3 +96,34 @@ pub(crate) fn the_run_states_this() {
 fn the_run_states_this_once(statements: TheStatementsOfTheRun) {
     hand_the_statements_to_the_library(statements);
 }
+
+/// The four control names, one constant each,
+/// so a control passes its own name without copying the sentence.
+pub(crate) const THE_SIGNAL_CONTROL: &str = THE_FOUR_PID_NAMESPACE_CONTROLS[0];
+/// The pin control's name.
+pub(crate) const THE_PIN_CONTROL: &str = THE_FOUR_PID_NAMESPACE_CONTROLS[1];
+/// The nested-namespace writer's name.
+pub(crate) const THE_WRITER_CONTROL: &str = THE_FOUR_PID_NAMESPACE_CONTROLS[2];
+/// The commit-from-a-namespace control's name.
+pub(crate) const THE_COMMIT_CONTROL: &str = THE_FOUR_PID_NAMESPACE_CONTROLS[3];
+
+/// What:
+///  Whether this run states that `control` ran elsewhere,
+///  with this run's statements handed to the library first.
+/// Why:
+///  A control asks this before it makes any fixture,
+///  so nothing has installed the statements yet;
+///  the library fixes its first reading,
+///  and an ask answered before the install would say "nothing stated" for a run that states the place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theRunStatesThisControlRanElsewhere(control: string): boolean {
+///   theRunStatesThis();
+///   return theLibrary.theRunStatesThisControlRanElsewhere(control);
+/// }
+/// ```
+pub(crate) fn the_run_states_this_control_ran_elsewhere(control: &str) -> bool {
+    the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::the_run_states_this_control_ran_elsewhere(control);
+}

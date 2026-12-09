@@ -52,7 +52,7 @@ use super::disposable_test_folders::{
 /// The file a helper writes the sentences it failed with to,
 /// one per line.
 ///  An empty file is a helper that passed.
-pub const HELPER_VERDICT: &str = "verdict";
+pub(crate) const HELPER_VERDICT: &str = "verdict";
 
 /// How long a control waits on its helper before it fails,
 /// so a helper that hangs fails the control within a minute instead of holding the whole run.
