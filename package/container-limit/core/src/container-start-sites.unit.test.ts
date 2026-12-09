@@ -148,15 +148,16 @@ const trackedFiles: readonly string[] = execFileSync(
   .filter((path,) => path !== '',);
 
 /**
- The tracked file the wrapper's crate carries a module in, found by the module's own name rather than by the folder the
+ The tracked file of the wrapper's crate a module stands in, found by the file's own name rather than by the folder the
  file stands in.
 
- A Rust module is one `.rs` file, and the compiler names the module after that file unless a `#[path]` attribute renames
- it. The crate's split moves every source folder, and a move keeps a file's own name: the folder is what changes, so this
- reader names a file by its name and never by its folder. A name that matches no tracked file of the crate, or more than
- one, is refused rather than guessed, because either answer would read nothing or read another file's text.
+ The compiler names a module after the `.rs` file that holds it, unless a `#[path]` attribute gives that file another
+ name. The crate's split moves every source folder and keeps every file's own name, so the folder is what changes. This
+ reader therefore names the file a module stands in by that name, never by its folder, and refuses a name that no tracked
+ file of the crate carries or that several carry, because either answer would read nothing or read another file's text.
 
- @param module - the file's own name without `.rs`, inside the wrapper's crate
+ @param module - the file's own name without `.rs`, inside the wrapper's crate; the module's name too, unless a `#[path]`
+   attribute renames the module
 
  @returns the file's path from the repository root
 
@@ -395,8 +396,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/cargo-shadow/cli/src/lean_run_steps.rs',
     'package/cargo-shadow/cli/src/lean_run/mechanisms_and_options.rs',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
-  // The wrapper crate's three test files, each named by the module its own file carries: the crate's split moves the
-  // folder of every source file, and a file keeps its name through that move.
+  // The wrapper crate's three test files, each named by its own file's name rather than by its folder: the crate's split
+  // moves the folder of every source file and a file keeps its name through that move.
   ...[
     'earlier_service_process_look_tests',
     'the_never_end_set_tests',

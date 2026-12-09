@@ -11,8 +11,8 @@ import { markdownPlants } from './planted-markdown.ts';
 const WRAPPER_CRATE = 'package/git-policy/cli';
 
 /**
- One defect: its name, the crate that declares the file it edits and the module that file's own name carries, and the
- edits, each of which must match exactly once in that file.
+ One defect: its name, the crate that declares the file it edits and that file's own name, and the edits, each of which
+ must match exactly once in that file.
 
  The file is named by its crate and by its own name rather than by the folder it stands in: the wrapper's split moves the
  folder of every source file it names and keeps each file's name, and this table is read outside the crate it edits.
@@ -24,7 +24,8 @@ export type Plant = {
    */
   readonly crate: string;
   /**
-   The file's own name without `.rs`, which the crate's source folder carries once.
+   The file's own name without `.rs`, which the crate's source folder carries once: the module's name too, unless a
+   `#[path]` attribute renames the module.
    */
   readonly module: string;
   readonly edits: readonly {

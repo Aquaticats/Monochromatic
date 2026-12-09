@@ -1,11 +1,10 @@
 /**
- The file a crate declares a module in, found by the module's own name rather than by the folder the file stands in.
+ The file of a crate a module stands in, found by the file's own name rather than by the folder the file stands in.
 
- A Rust module is one `.rs` file, and the compiler names the module after that file unless a `#[path]` attribute renames
- it. The wrapper's split moves every source folder of its crate, and a move keeps each file's own name: the folder is
- what changes. This package reads the sources of the crates it plants defects in from outside those crates, so its
- planted table names a file by its crate and by the module's own name, and this finder answers the path the file stands
- at.
+ The compiler names a module after the `.rs` file that holds it, unless a `#[path]` attribute gives that file another
+ name. The wrapper's split moves every source folder of its crate and keeps every file's own name, so the folder is what
+ changes. This package reads the sources of the crates it plants defects in from outside those crates, so its planted
+ table names a file by its crate and by that file's own name, and this finder answers the path the file stands at.
 
  A name that matches no source file of the crate, or more than one, is refused rather than guessed: either answer would
  edit nothing or edit another file's text.
@@ -100,7 +99,8 @@ async function sourceFilesOf({
 
  @param crate - the crate's package folder
 
- @param module - the file's own name without `.rs`
+ @param module - the file's own name without `.rs`; the module's name too, unless a `#[path]` attribute renames the
+   module
 
  @returns the file's path from the tree's root
 
