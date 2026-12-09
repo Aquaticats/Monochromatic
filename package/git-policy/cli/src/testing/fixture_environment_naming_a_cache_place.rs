@@ -95,7 +95,7 @@ pub(crate) fn cache_home() -> PathBuf {
         let mut place = cell.borrow_mut();
         return place
             .get_or_insert_with(|| {
-                return crate::testing::disposable_test_folders::fixture("cache-home");
+                return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("cache-home");
             })
             .clone();
     });

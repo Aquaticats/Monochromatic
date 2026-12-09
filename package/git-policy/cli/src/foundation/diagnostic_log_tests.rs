@@ -17,9 +17,10 @@
 //! as `end_after_the_log` of `main.rs` does.
 //! A body written without that wait is no theory:
 //! whole library runs of 2026-12-08 lost a line that way three times,
-//! once in each of the two shapes the two loss controls below now make happen on purpose.
-//! The fall-back's body is the third one to carry it,
-//! and its own line went missing the same way before it did.
+//! once in each of the two bodies `44c763b158` mended,
+//! and three times in the fall-back's own body, which that commit did not touch.
+//! No whole run lost many lines at once,
+//! which is why the loss control below makes that loss happen on purpose.
 
 use super::*;
 /// The program's own ceiling for one diagnostic line,
@@ -172,11 +173,11 @@ fn child_stderr(verbose: bool) -> String {
     }
     // The child's pass is this control's assertion; what this reads is its standard error.
     let output: std::process::Output =
-        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: path.as_str(),
             environment: environment.as_slice(),
             cleared_environment: cleared.as_slice(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         });
     return String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
 }
@@ -244,22 +245,22 @@ fn every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program
     // The child's pass is this control's assertion, so this control waits for it itself rather than through `passed`:
     //  `passed` reads both streams once the child is gone, and a child that says more than a stream holds blocks at
     //  its own last line until a reader makes room.
-    let mut child: std::process::Child = crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: path.as_str(),
             environment: &[(MANY_LINES_CHILD_VARIABLE, std::ffi::OsStr::new("1"))],
             cleared_environment: &["MONOCHROMATIC_WARN", "MONOCHROMATIC_VERBOSE"],
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
     let mut reports: std::process::ChildStdout =
         child.stdout.take().expect("the child's report pipe");
     let reported: Option<String> =
-        crate::testing::a_child_that_reports_itself::wait_until_a_child_reports(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_child_that_reports_itself::wait_until_a_child_reports(
             &mut child,
             &mut reports,
             |line| return line.contains(MANY_LINES_REPORT_TAG),
-            crate::testing::child_test_process::CHILD_TEST_DEADLINE,
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE,
             std::time::Instant::now(),
         );
     assert!(
@@ -279,7 +280,7 @@ fn every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program
     let status: std::process::ExitStatus =
         crate::process::child_waited_for_within_a_ceiling::wait_within(
             child,
-            crate::testing::child_test_process::CHILD_TEST_DEADLINE,
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE,
         )
         .expect("the child ends within its deadline");
     let lines: String = draining
@@ -287,10 +288,10 @@ fn every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program
         .expect("the reader of the child's lines ends with them");
     let output: std::process::Output = std::process::Output {
         status,
-        stdout: crate::testing::child_test_process::what_the_pipe_holds(Some(reports)),
+        stdout: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(Some(reports)),
         stderr: lines.clone().into_bytes(),
     };
-    crate::testing::child_test_process::the_one_test_it_ran_passed(path.as_str(), &output);
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::the_one_test_it_ran_passed(path.as_str(), &output);
     let read: usize = lines
         .lines()
         .filter(|line| return line.starts_with("[warn]"))
@@ -342,20 +343,46 @@ const ROUTE_WITHOUT_AN_ENTRY_CHILD: &str = "CLI_GIT_ROUTE_WITHOUT_AN_ENTRY_CHILD
 ///  which the parent reads in the child's standard error.
 const ROUTE_WITHOUT_AN_ENTRY_MESSAGE: &str = "a kept record could not be named for the person";
 
+/// The variable that marks the child of the loss control,
+///  which makes the fall-back's body say `MANY_LINES` lines instead of one.
+///  Its sibling is `ROUTE_WITHOUT_AN_ENTRY_CHILD`,
+///  the variable without which that body returns at once.
+const MANY_ROUTED_LINES_CHILD_VARIABLE: &str = "CLI_GIT_MANY_ROUTED_LINES_CHILD";
+
 /// What:
-///  The body the fall-back control's parent starts:
-///  it installs the layer and says one error event that asks for the service log's route,
-///  in a process that states no function for that route.
+///  What the loss control's child prints on its standard output once it has said every line of its own:
+///  the report its control waits for before it reads that child's standard error.
+/// Why:
+///  The control can start reading the child's stream only after the child has handed every line over,
+///  or the reader would let the writing thread keep up and the loss the control exists for would not be on purpose.
+/// Gotcha:
+///  libtest writes the line naming the test it runs on standard output before it runs it,
+///  and that line carries no newline of its own,
+///  so the report is found in a line and never at its start.
+const MANY_ROUTED_LINES_REPORT_TAG: &str = "manyRoutedLinesSaid";
+
+/// What:
+///  The body both controls of the fall-back start:
+///  it installs the layer and says error events that ask for the service log's route,
+///  in a process that states no function for that route,
+///  and then ends as the program ends, by writing what waits.
+///  With `MANY_ROUTED_LINES_CHILD_VARIABLE` set it says `MANY_LINES` of them and reports on its standard output
+///  when it has said them all;
+///  without it, it says one.
 /// Why:
 ///  The stated function is the program's,
 ///  and this child's start is no `main`;
 ///  a routed line must not be lost there,
 ///  it must be said as the plain diagnostic line.
+///  The many-line arm is the same loss made common:
+///  one short line fits a pipe whole, so only a body that says more than a stream holds can be shown to lose
+///  what its thread had not written when it returned,
+///  and that is why the wait at the end of this body is guarded by a control at all.
 /// Run without the child's variable it returns at once and checks nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// if (!env.CLI_GIT_ROUTE_WITHOUT_AN_ENTRY_CHILD) return; installTheOutputLayer(); tracing.error({ tag: LAYER_TAG, message: ROUTE_WITHOUT_AN_ENTRY_MESSAGE, route: THE_SERVICE_LOG_ROUTE }); writeWhatWaits(WARNING_WRITE_CEILING);
+/// if (!env.CLI_GIT_ROUTE_WITHOUT_AN_ENTRY_CHILD) return; installTheOutputLayer(); if (env.CLI_GIT_MANY_ROUTED_LINES_CHILD) { for (let line = 0; line < MANY_LINES; line++) tracing.error({ tag: LAYER_TAG, message: filler, route: THE_SERVICE_LOG_ROUTE }); println(`${MANY_ROUTED_LINES_REPORT_TAG} ${MANY_LINES}`); } else { tracing.error({ tag: LAYER_TAG, message: ROUTE_WITHOUT_AN_ENTRY_MESSAGE, route: THE_SERVICE_LOG_ROUTE }); } writeWhatWaits(WARNING_WRITE_CEILING);
 /// ```
 #[test]
 fn child_says_a_routed_line_in_a_process_that_states_no_entry() {
@@ -365,20 +392,40 @@ fn child_says_a_routed_line_in_a_process_that_states_no_entry() {
     // The layer, and no function for the route: this process states none, as a fuzz target's or a library child's
     //  start states none.
     install_the_output_layer();
-    tracing::error!(
-        tag = LAYER_TAG,
-        message = ROUTE_WITHOUT_AN_ENTRY_MESSAGE,
-        route = THE_SERVICE_LOG_ROUTE
-    );
+    // What: whether this run is the loss control's, which says more lines than a stream holds.
+    // Why:  the control reads a count, and this body is the one that must lose lines without its wait for that count
+    //       to mean anything.
+    let many: bool = std::env::var_os(MANY_ROUTED_LINES_CHILD_VARIABLE).is_some();
+    if many {
+        let filler: String = "x".repeat(MANY_LINE_FILLER_BYTES);
+        // Each event asks for the service log's route and states no function for it, so each becomes the plain
+        //  diagnostic line.
+        for _line in 0..MANY_LINES {
+            tracing::error!(
+                tag = LAYER_TAG,
+                message = filler.as_str(),
+                route = THE_SERVICE_LOG_ROUTE
+            );
+        }
+        // The report comes before this body ends, and the control reads the child's standard error only after it.
+        println!("{MANY_ROUTED_LINES_REPORT_TAG} {MANY_LINES}");
+    } else {
+        // The one line the fall-back's own control reads in this child's standard error.
+        tracing::error!(
+            tag = LAYER_TAG,
+            message = ROUTE_WITHOUT_AN_ENTRY_MESSAGE,
+            route = THE_SERVICE_LOG_ROUTE
+        );
+    }
     // What: the end of this body is the end of the program's process, which waits once for what it handed over.
-    // Why:  the fall-back's line is the plain diagnostic line, and that line is written by a thread of its own, so a
-    //       body that returns ends that thread where it stands: three whole library runs of 2026-12-08 read this
-    //       child's whole standard error as nothing, which is the red the control below now states in full.
+    // Why:  the fall-back's lines are plain diagnostic lines, and they are written by a thread of theirs, so a body
+    //       that returns ends that thread where it stands: three whole library runs of 2026-12-08 read this child's
+    //       standard error as nothing, and the many-line arm is that same loss made to happen on purpose.
     assert!(
         crate::foundation::diagnostic_lines_off_the_calling_thread::write_what_waits(
             WARNING_WRITE_CEILING
         ),
-        "the line this body said is in the stream before it returns"
+        "every line this body said is in the stream before it returns"
     );
 }
 
@@ -416,7 +463,7 @@ fn what_the_child_run_says(
     // Why:  the child's pass is this control's assertion, so a red that does not say whether it held says nothing about
     //       which of the two processes lost the line.
     let its_own_test_passed: bool =
-        said.contains(crate::testing::child_test_process::ONE_TEST_PASSED);
+        said.contains(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ONE_TEST_PASSED);
     return format!(
         "the child {name} ended with {} (exit code {:?}) after {ran:?}; its own one passing test: \
 {its_own_test_passed}; {} bytes of standard output and {} bytes of standard error, which held:\n\
@@ -452,12 +499,12 @@ fn a_routed_line_in_a_process_that_states_no_entry_says_the_plain_diagnostic_lin
     // What: the moment this control starts the child, which its failure reports as how long the child ran.
     // Why:  a child that spent its whole deadline and one that ended at once are two different reds.
     let began: std::time::Instant = std::time::Instant::now();
-    let mut child: std::process::Child = crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: path.as_str(),
             environment: environment.as_slice(),
             cleared_environment: &["MONOCHROMATIC_WARN", "MONOCHROMATIC_VERBOSE"],
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
     // What: the child's two pipes, taken before the wait so both are read from the descriptors this control holds.
@@ -468,14 +515,14 @@ fn a_routed_line_in_a_process_that_states_no_entry_says_the_plain_diagnostic_lin
     let status: std::process::ExitStatus =
         crate::process::child_waited_for_within_a_ceiling::wait_within(
             child,
-            crate::testing::child_test_process::CHILD_TEST_DEADLINE,
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE,
         )
         .expect("the child ends within its deadline");
     let ran: std::time::Duration = began.elapsed();
     let output: std::process::Output = std::process::Output {
         status,
-        stdout: crate::testing::child_test_process::what_the_pipe_holds(reports),
-        stderr: crate::testing::child_test_process::what_the_pipe_holds(lines),
+        stdout: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(reports),
+        stderr: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(lines),
     };
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     // What the control looks for: the line the builder builds for this very event.
@@ -490,74 +537,7 @@ fn a_routed_line_in_a_process_that_states_no_entry_says_the_plain_diagnostic_lin
         what_the_child_run_says(&output, ran, path.as_str())
     );
     // The rule every child of this crate answers to, which this control reaches once its own assertion held.
-    crate::testing::child_test_process::the_one_test_it_ran_passed(path.as_str(), &output);
-}
-
-/// The variable that marks the child of the many-routed-lines control.
-///  Its sibling above,
-///  `ROUTE_WITHOUT_AN_ENTRY_CHILD`,
-///  marks the body that says one such line.
-const MANY_ROUTED_LINES_CHILD_VARIABLE: &str = "CLI_GIT_MANY_ROUTED_LINES_CHILD";
-
-/// What:
-///  What the many-routed-lines child prints on its standard output once it has said every line of its own:
-///  the report its control waits for before it reads that child's standard error.
-/// Why:
-///  The control can start reading the child's stream only after the child has handed every line over,
-///  or the reader would let the writing thread keep up and the loss the control exists for would not be on purpose.
-/// Gotcha:
-///  libtest writes the line naming the test it runs on standard output before it runs it,
-///  and that line carries no newline of its own,
-///  so the report is found in a line and never at its start.
-const MANY_ROUTED_LINES_REPORT_TAG: &str = "manyRoutedLinesSaid";
-
-/// What:
-///  The body the many-routed-lines control starts:
-///  it installs the layer and says `MANY_LINES` error events that ask for the service log's route,
-///  in a process that states no function for that route,
-///  reports on its standard output when it has said them all,
-///  and ends as the program ends,
-///  by writing what waits.
-/// Why:
-///  A routed line that states no entry falls back to the plain diagnostic line,
-///  and that line is written by a thread of its own:
-///  a body that says more lines than its stream holds and then returns loses the ones that thread had not reached,
-///  which is the loss the fall-back's control met by luck three times in whole library runs of 2026-12-08,
-///  and this body makes that loss a state of its own.
-/// Run without the child's variable it returns at once and checks nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (!env.CLI_GIT_MANY_ROUTED_LINES_CHILD) return; installTheOutputLayer(); for (let line = 0; line < MANY_LINES; line++) tracing.error({ tag: LAYER_TAG, message: filler, route: THE_SERVICE_LOG_ROUTE }); println(`${MANY_ROUTED_LINES_REPORT_TAG} ${MANY_LINES}`); writeWhatWaits(WARNING_WRITE_CEILING);
-/// ```
-#[test]
-fn child_says_many_routed_lines_and_reports_when_it_has_said_them() {
-    if std::env::var_os(MANY_ROUTED_LINES_CHILD_VARIABLE).is_none() {
-        return;
-    }
-    let filler: String = "x".repeat(MANY_LINE_FILLER_BYTES);
-    // The layer, which this process states once: an event said before it reaches no output at all, and the queue this
-    //  body waits on at its end is started by the first line that reaches it.
-    install_the_output_layer();
-    // Each event asks for the service log's route and states no function for it, so each becomes the plain
-    //  diagnostic line.
-    for _line in 0..MANY_LINES {
-        tracing::error!(
-            tag = LAYER_TAG,
-            message = filler.as_str(),
-            route = THE_SERVICE_LOG_ROUTE
-        );
-    }
-    // The report comes before this body ends, and the control reads the child's standard error only after it.
-    println!("{MANY_ROUTED_LINES_REPORT_TAG} {MANY_LINES}");
-    // What: the end of this body is the end of the program's process, which waits once for what it handed over.
-    // Why:  without it most of the lines this body said are lost, which is what the control below counts.
-    assert!(
-        crate::foundation::diagnostic_lines_off_the_calling_thread::write_what_waits(
-            WARNING_WRITE_CEILING
-        ),
-        "every line this body said is in the stream before it returns"
-    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::the_one_test_it_ran_passed(path.as_str(), &output);
 }
 
 /// What:
@@ -580,7 +560,7 @@ fn child_says_many_routed_lines_and_reports_when_it_has_said_them() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const child = startChild('child_says_many_routed_lines_and_reports_when_it_has_said_them');
+/// const child = startChild('child_says_a_routed_line_in_a_process_that_states_no_entry', { CLI_GIT_ROUTE_WITHOUT_AN_ENTRY_CHILD: '1', CLI_GIT_MANY_ROUTED_LINES_CHILD: '1' });
 /// expect(await waitForReport(child.stdout, MANY_ROUTED_LINES_REPORT_TAG)).toBeDefined();
 /// const drain = readToEnd(child.stderr);
 /// expect(await waitWithin(child, CHILD_TEST_DEADLINE).status).toSucceed();
@@ -588,27 +568,29 @@ fn child_says_many_routed_lines_and_reports_when_it_has_said_them() {
 /// ```
 #[test]
 fn every_routed_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program_does() {
-    let path: String =
-        a_child_runs("child_says_many_routed_lines_and_reports_when_it_has_said_them");
+    let path: String = a_child_runs("child_says_a_routed_line_in_a_process_that_states_no_entry");
     // The child's pass is this control's assertion, so this control waits for it itself rather than through `passed`:
     //  `passed` reads both streams once the child is gone, and a child that says more than a stream holds blocks at
     //  its own last line until a reader makes room.
-    let mut child: std::process::Child = crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: path.as_str(),
-            environment: &[(MANY_ROUTED_LINES_CHILD_VARIABLE, std::ffi::OsStr::new("1"))],
+            environment: &[
+                (ROUTE_WITHOUT_AN_ENTRY_CHILD, std::ffi::OsStr::new("1")),
+                (MANY_ROUTED_LINES_CHILD_VARIABLE, std::ffi::OsStr::new("1")),
+            ],
             cleared_environment: &["MONOCHROMATIC_WARN", "MONOCHROMATIC_VERBOSE"],
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
     let mut reports: std::process::ChildStdout =
         child.stdout.take().expect("the child's report pipe");
     let reported: Option<String> =
-        crate::testing::a_child_that_reports_itself::wait_until_a_child_reports(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_child_that_reports_itself::wait_until_a_child_reports(
             &mut child,
             &mut reports,
             |line| return line.contains(MANY_ROUTED_LINES_REPORT_TAG),
-            crate::testing::child_test_process::CHILD_TEST_DEADLINE,
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE,
             std::time::Instant::now(),
         );
     assert!(
@@ -628,7 +610,7 @@ fn every_routed_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_
     let status: std::process::ExitStatus =
         crate::process::child_waited_for_within_a_ceiling::wait_within(
             child,
-            crate::testing::child_test_process::CHILD_TEST_DEADLINE,
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE,
         )
         .expect("the child ends within its deadline");
     let lines: String = draining
@@ -636,10 +618,10 @@ fn every_routed_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_
         .expect("the reader of the child's lines ends with them");
     let output: std::process::Output = std::process::Output {
         status,
-        stdout: crate::testing::child_test_process::what_the_pipe_holds(Some(reports)),
+        stdout: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(Some(reports)),
         stderr: lines.clone().into_bytes(),
     };
-    crate::testing::child_test_process::the_one_test_it_ran_passed(path.as_str(), &output);
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::the_one_test_it_ran_passed(path.as_str(), &output);
     let read: usize = lines
         .lines()
         .filter(|line| return line.starts_with("[error] "))

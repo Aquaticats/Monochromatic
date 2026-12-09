@@ -42,9 +42,9 @@ use crate::subvolume::fs_beneath_open::open_root;
 /// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
 /// ```
 #[cfg(target_os = "linux")]
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::standing_slot_mounts::MountedSlot;
@@ -312,10 +312,10 @@ fn the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own() {
         // The inner half is this test binary in a mount namespace of its own, and its pass is this control's assertion.
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(MOUNT_SIDE_VARIABLE, std::ffi::OsStr::new("1"))];
-        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "subvolume::fs_beneath_walk_chain::tests::the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own",
             environment: environment.as_slice(),
-            running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
+            running_program: Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
                 program: "unshare",
                 arguments_before_the_test_binary: &[
                     "--user",
@@ -325,7 +325,7 @@ fn the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own() {
                     "private",
                 ],
             }),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         });
         return;
     }
