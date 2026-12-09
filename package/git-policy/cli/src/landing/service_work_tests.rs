@@ -4527,8 +4527,8 @@ fn a_repository_proved_gone_gives_up_the_values_of_its_push_records() {
         kept_item.id().as_str(),
         kept_programs.clone(),
     );
-    let unreachable: crate::service::service_instance::GitDirUnreachable =
-        crate::service::service_instance::GitDirUnreachable {
+    let unreachable: crate::service::the_name_a_worktrees_service_instance_answers_to::GitDirUnreachable =
+        crate::service::the_name_a_worktrees_service_instance_answers_to::GitDirUnreachable {
             path: gone.common.clone(),
             reason: String::from("No such file or directory (os error 2)"),
         };

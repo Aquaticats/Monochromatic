@@ -40,42 +40,13 @@
 //! note(id, tree); release(id); isHeld(tree);
 //! ```
 
-/// One name of a tree,
-/// and the paths a request and a collection give it.
-use std::ffi::OsString;
+/// The record of the trees the service holds,
+/// and the paths a request and a collection give them.
+use crate::landing::service_scratch_abandonment::{
+    HELD,
+    HeldSends,
+};
 use std::path::Path;
-/// What keeps the record of one process's requests to itself.
-use std::sync::Mutex;
-
-/// What:
-///  One identity this service has not finished with.
-/// Why:
-///  The record needs the name of the tree the identity's newest send named,
-///  and how many of its sends are still noted:
-///  a release is one send's end,
-///  so the last release is the one that gives the tree back to the age rule.
-struct HeldSends {
-    /// The request identity,
-    /// as the client sends it.
-    id: String,
-    /// The name of the tree the newest send of this identity named,
-    /// which is the name a collection sees the tree by.
-    tree: OsString,
-    /// How many sends of this identity the service has noted and not finished with.
-    sends: usize,
-}
-
-/// Lock kept:
-///  the trees of this service's queued and in-flight requests,
-///  each as the identity of the request that named it,
-///  the name of the tree its newest send named,
-///  and how many of its sends are still noted:
-/// the sections are one removal and one addition of an entry,
-/// or one count,
-/// and nothing is read from or written to the device under the lock,
-/// so a connection that queues a request and a landing that answers one never wait on storage,
-/// and a collection reads the record while both keep serving.
-static HELD: Mutex<Vec<HeldSends>> = Mutex::new(Vec::new());
 
 /// What:
 ///  Records the tree the request `id` named,
@@ -152,33 +123,6 @@ pub fn release(id: &str) {
         return;
     }
     let _released = held.remove(entry);
-}
-
-/// What:
-///  Whether a request this service holds named the tree at `path`.
-/// Why:
-///   A collection asks this of every entry of a scratch place,
-///  so the answer is one comparison against the requests in flight,
-///  never a question to the device.
-///  The name of a tree carries the identity of the command that made it and the number of its attempt,
-///  so no two trees of one host share it,
-///  and a tree is spared by its name alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// isHeld(path); // whether a request this service holds still lands on the tree
-/// ```
-pub fn is_held(path: &Path) -> bool {
-    let Some(name) = path.file_name() else {
-        return false;
-    };
-    let held = HELD.lock().expect("the trees the queued requests hold");
-    for entry in held.iter() {
-        if entry.tree.as_os_str() == name {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// The entry of the record that the request `id` holds,
