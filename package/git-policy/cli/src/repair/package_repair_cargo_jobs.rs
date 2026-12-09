@@ -20,8 +20,10 @@
 use crate::repair::package_repair_cargo_clean_arguments::PROGRAM;
 use crate::repair::package_repair_cargo_concurrent::ConcurrentAwaitingWork;
 /// Import the type of the one exclusive,
-/// synced write the program handed the repair.
+/// synced write the program handed the repair,
+/// and the type of its encoder of a path into a directory's name.
 use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
+use crate::repair::package_repair_cargo_lock_names::EncodedNameOfAPath;
 use crate::repair::package_repair_cargo_one_workspace::{
     CargoTool,
     Done,
@@ -110,6 +112,8 @@ pub(super) struct RepairWorkspaceJob {
     /// The one exclusive,
     /// synced write the program handed the repair.
     pub(super) write: ExclusiveWrite,
+    /// The program's own encoder, which names each workspace's own copies directory.
+    pub(super) encoded_name_of_a_path: EncodedNameOfAPath,
 }
 
 impl ConcurrentAwaitingWork<Workspace, Done> for RepairWorkspaceJob {
@@ -125,6 +129,7 @@ impl ConcurrentAwaitingWork<Workspace, Done> for RepairWorkspaceJob {
                 self.destination_root.as_path(),
                 self.source.as_path(),
                 self.kept_in.as_deref(),
+                self.encoded_name_of_a_path,
                 &self.steps,
                 self.write,
             )

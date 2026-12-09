@@ -16,7 +16,7 @@
 //! ```ts
 //! type CargoTool = { program: string; limits: { windowMs: number; ceilingMs: number } };
 //! type Done = { kind: 'skipped' } | { kind: 'cleaned'; said?: string } | { kind: 'handed-over'; entry: PrewarmEntry } | { kind: 'failed'; finding: Finding };
-//! async function repairWorkspaceAwaiting(tool: CargoTool, workspace: Workspace, destinationRoot: string, source: string, keptIn: string | undefined, steps: StepTimesMeasured): Promise<Done>;
+//! async function repairWorkspaceAwaiting(tool: CargoTool, workspace: Workspace, destinationRoot: string, source: string, keptIn: string | undefined, encode: EncodedNameOfAPath, steps: StepTimesMeasured, write: ExclusiveWrite): Promise<Done>;
 //! ```
 
 /// Import the plan of what a workspace's build state needs and the facts it is made from.
@@ -31,13 +31,19 @@ use crate::repair::package_repair_cargo_clean_arguments::{
     manual_command,
 };
 /// Import the reading of `Cargo.lock` and the restore of its checked-out bytes,
-/// and the write the program handed the repair,
-/// which that restore makes its copies with.
+/// the write the program handed the repair,
+/// which that restore makes its copies with,
+/// and the directory those copies stand in.
 use crate::repair::package_repair_cargo_lock::{
     read_lock,
     restore_lock,
 };
 use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
+use crate::repair::package_repair_cargo_lock_names::{
+    EncodedNameOfAPath,
+    LOCK_FILE,
+    copies_directory,
+};
 /// Import a Cargo workspace and the reading of one.
 use crate::repair::package_repair_cargo_workspaces::{
     MANIFEST,
@@ -141,7 +147,7 @@ pub(super) enum Done {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function repairWorkspace(tool: CargoTool, workspace: Workspace, destinationRoot: string, source: string, keptIn: string | undefined, write: ExclusiveWrite): Promise<Done>;
+/// async function repairWorkspace(tool: CargoTool, workspace: Workspace, destinationRoot: string, source: string, keptIn: string | undefined, encode: EncodedNameOfAPath, write: ExclusiveWrite): Promise<Done>;
 /// ```
 pub(super) async fn repair_workspace_awaiting(
     tool: &CargoTool,
@@ -149,6 +155,7 @@ pub(super) async fn repair_workspace_awaiting(
     destination_root: &Path,
     source: &Path,
     kept_in: Option<&Path>,
+    encode: EncodedNameOfAPath,
     steps: &StepTimesMeasured,
     write: ExclusiveWrite,
 ) -> Done {
@@ -288,11 +295,16 @@ pub(super) async fn repair_workspace_awaiting(
     let lock_before: Option<Vec<u8>> = read_lock(workspace.root.as_path());
     let run: ToolRun = timed_clean_awaiting(tool, &command, steps).await;
     // The bytes the clean displaced are kept before the checked-out lock comes back, and the line says where they are
-    //  (`package_repair_cargo_lock.rs`).
+    //  (`package_repair_cargo_lock.rs`). The copies directory is this workspace's own lock named by the program's encoder,
+    //  so the library builds no such name itself.
+    let lock: PathBuf = workspace.root.join(LOCK_FILE);
+    let copies: Option<PathBuf> = kept_in.map(|git_directory| {
+        return copies_directory(git_directory, encode(lock.as_path()).as_str());
+    });
     let displaced: Option<String> = restore_lock(
         workspace.root.as_path(),
         lock_before.as_deref(),
-        kept_in,
+        copies.as_deref(),
         write,
     );
     return match run.end {

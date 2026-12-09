@@ -116,6 +116,9 @@
 #       (`RepairRequest::exclusive_write`), which the program writes when it builds a request and the repair reads
 #       when it keeps a copy of a worktree's lock. Both are published because those two functions are, and every
 #       other name this round added takes `pub(crate)`, `pub(super)` or no line at all.
+# What changed on 2026-12-09, in the round that takes a lock's copies directory from its caller: `EncodedNameOfAPath`
+#       (`repair::package_repair_cargo_lock_names`) and `RepairRequest::encoded_name_of_a_path` joined the list, because the
+#       published restore faces take the name the caller builds and the library builds no hexadecimal text of a path itself.
 #
 candidate::candidate_error enum CandidateFailure
 candidate::candidate_stage struct ChangedPath
@@ -6633,6 +6636,7 @@ repair::package_repair_cargo_lock fn restore_lock
 repair::package_repair_cargo_lock fn restore_only_the_cleans_own
 repair::package_repair_cargo_lock_names const DISPLACED_DIRECTORY
 repair::package_repair_cargo_lock_names const LOCK_FILE
+repair::package_repair_cargo_lock_names type EncodedNameOfAPath
 repair::package_repair_cargo_lock_keeping_the_bytes type ExclusiveWrite
 repair::package_repair_cargo_workspaces const MANIFEST
 repair::package_repair_cargo_workspaces field Workspace::build_directory
@@ -6725,6 +6729,7 @@ repair::package_repair_request field RepairEnvironment::start_ceiling
 repair::package_repair_request field RepairEnvironment::start_directory
 repair::package_repair_request field RepairEnvironment::workers
 repair::package_repair_request field RepairRequest::common_directory
+repair::package_repair_request field RepairRequest::encoded_name_of_a_path
 repair::package_repair_request field RepairRequest::exclusive_write
 repair::package_repair_request field RepairRequest::destination
 repair::package_repair_request field RepairRequest::environment

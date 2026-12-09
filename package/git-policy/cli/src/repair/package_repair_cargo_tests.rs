@@ -450,6 +450,7 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         worktree.as_path(),
         source.as_path(),
         None,
+        crate::foundation::path_bytes_in_records::hex_of_path,
         &steps,
         crate::foundation::private_storage::write_exclusive_synced,
     ))
@@ -542,6 +543,7 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
         worktree.as_path(),
         source.as_path(),
         Some(git_directory.as_path()),
+        crate::foundation::path_bytes_in_records::hex_of_path,
         &steps,
         crate::foundation::private_storage::write_exclusive_synced,
     ))
