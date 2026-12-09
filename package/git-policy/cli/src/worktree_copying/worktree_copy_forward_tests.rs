@@ -8,9 +8,9 @@ use super::*;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for a `bash` this control starts.
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
@@ -305,7 +305,9 @@ fn a_forwarded_removal_asks_for_the_removed_worktrees_units_to_be_stopped() {
     assert_eq!(stops[0].git_dir, registered);
     assert_eq!(
         stops[0].instance,
-        crate::service::service_instance::instance_of(registered.as_path())
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            registered.as_path()
+        )
     );
     remove(root.as_path());
 }
@@ -551,7 +553,7 @@ fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
     // start the filter.
     let filters: PathBuf = root.join("filters");
     std::fs::create_dir_all(filters.as_path()).expect("filter directory");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         filters.join("git-lfs").as_path(),
         b"#!/bin/sh\nsleep 5\n",
     );
@@ -1180,7 +1182,7 @@ fn a_git_that_records_its_start(root: &Path) -> (PathBuf, PathBuf) {
         "#!/bin/sh\nprintf '%s\\n' \"$*\" > '{}'\nprintf 'fatal: the stand-in Git was started\\n' >&2\nexit 128\n",
         marker.display()
     );
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         stand_in.as_path(),
         script.as_bytes(),
     );

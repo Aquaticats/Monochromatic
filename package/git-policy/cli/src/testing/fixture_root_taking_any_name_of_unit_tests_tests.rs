@@ -30,7 +30,8 @@ use std::time::Duration;
 
 use super::in_a_fixture_root_taking_any_name;
 use crate::foundation::call_catching_panics::call_catching_panics;
-use crate::testing::root_namespace_test_support::in_a_root_namespace_within;
+#[cfg(target_os = "linux")]
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace_within;
 
 /// The variable that says which half of the deadline control a run is,
 /// set in that control's child alone.
@@ -76,7 +77,7 @@ const NAMESPACE_ROOT_UID: libc::uid_t = 0;
 #[test]
 fn a_program_started_from_the_any_name_root_holds_no_capability() {
     if !in_a_fixture_root_taking_any_name(
-        "testing::fixture_root_taking_any_name_of_unit_tests::tests::a_program_started_from_the_any_name_root_holds_no_capability",
+        "crate::testing::fixture_root_taking_any_name_of_unit_tests::tests::a_program_started_from_the_any_name_root_holds_no_capability",
     ) {
         return;
     }

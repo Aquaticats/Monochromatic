@@ -9329,7 +9329,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   an image or a machine that loses the tracer is red rather than green with every traced control unchecked.
   One function serves every site
   (`strace_available_or_acknowledged` of
-  `src/testing/strace_the_controls_run_under.rs`),
+  `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/strace_the_controls_run_under.rs`),
   so no list of control names has to stay current.
 - The controls that prove the upload against the real `git-lfs` run in the gate,
   which is why the image installs the program
@@ -9367,13 +9367,13 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   and a run that states no variable fails naming the one to set.
   The gate image sets neither,
   because this host allows both
-  (`src/testing/root_namespace_test_support.rs`,
-  `src/subvolume/fs_beneath_walk_chain_tests.rs`).
+  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/root_namespace_test_support.rs`,
+  `src/native/subvolume/fs_beneath_walk_chain_tests.rs`).
 - A control that makes a file or folder whose name is not valid UTF-8 asks its own fixture root
   whether the name can be made there,
   and where it cannot it runs inside the same kind of namespace,
   with a tmpfs mounted at that root
-  (`src/testing/fixture_root_taking_any_name.rs`,
+  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_root_taking_any_name.rs`,
   entered by `in_a_fixture_root_taking_any_name` in
   `src/testing/fixture_root_taking_any_name_of_unit_tests.rs` for the unit controls,
   and in `src/binary/binary_support_fixture_directories.rs` for the binary ones).
@@ -12540,6 +12540,10 @@ the 8 unmapped instances have neither a note nor a journal record that hashes to
 or whose repository was deleted whole),
 so they stay.
 An instance is a one-way 128-bit FNV-1a hash of the worktree's real Git directory (`service_instance.rs`),
+(note added 2026-12-08:
+the instance-name items of that file,
+which this round moved,
+now stand in `service/the_name_a_worktrees_service_instance_answers_to.rs`),
 and neither the unit file nor the running process names that directory,
 so nothing can map one of them back;
 the three answers open to the owner,

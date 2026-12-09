@@ -45,7 +45,7 @@ fn outcome() -> FirstAttachOutcome {
 /// and the outcome replaces the started one.
 #[test]
 fn the_release_recorder_claims_writes_the_boot_and_publishes_one_outcome() {
-    let directory: PathBuf = crate::testing::disposable_test_folders::fixture("sweep-first-attach");
+    let directory: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("sweep-first-attach");
     let place: FirstAttachPlace = FirstAttachPlace::at(directory.clone());
     let recorder: LiveFirstAttach = LiveFirstAttach::at(place.clone());
     let claim = recorder
@@ -87,7 +87,7 @@ fn the_release_recorder_claims_writes_the_boot_and_publishes_one_outcome() {
 #[test]
 fn a_second_recorder_claims_nothing() {
     let directory: PathBuf =
-        crate::testing::disposable_test_folders::fixture("sweep-first-attach-taken");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("sweep-first-attach-taken");
     let place: FirstAttachPlace = FirstAttachPlace::at(directory);
     let first: LiveFirstAttach = LiveFirstAttach::at(place.clone());
     let second: LiveFirstAttach = LiveFirstAttach::at(place.clone());

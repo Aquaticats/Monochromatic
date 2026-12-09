@@ -21,7 +21,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_client_send_and_wait::submit;
@@ -30,16 +30,14 @@ use git_policy_cli::service::service_client_settings_and_watches::{
     ClientConfig,
 };
 use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
-use git_policy_cli::service::service_instance::{
-    instance_of,
-    socket_for,
-};
+use git_policy_cli::service::service_instance::socket_for;
 use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     CommitRequest,
 };
 use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::ffi::OsStr;
 use std::io::Write;
 use std::path::{

@@ -27,7 +27,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::OsStr;
@@ -101,7 +101,7 @@ fn a_service_commit_warns_that_configured_hooks_never_run() {
     let repo: PathBuf = edited_repository(&fixture);
     let marker: PathBuf = fixture.root.join("marker");
     let script: PathBuf = fixture.root.join("hook-program");
-    crate::support_fixture_directories::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         script.as_path(),
         format!("#!/bin/sh\necho ran >> '{}'\nexit 9\n", marker.display()).as_bytes(),
     );
@@ -456,9 +456,11 @@ fn service_with_git_and_variables_and_stderr(
         .arg("--path")
         .arg(&socket)
         .arg("--instance")
-        .arg(git_policy_cli::service::service_instance::instance_of(
-            git_dir,
-        ))
+        .arg(
+            git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+                git_dir,
+            ),
+        )
         .arg("--git")
         .arg(git_program)
         .env_clear()
@@ -542,13 +544,13 @@ fn stalling_git(fixture: &Fixture) -> (PathBuf, PathBuf, PathBuf) {
     let entered: PathBuf = fixture.root.join("landing-entered");
     let release: PathBuf = fixture.root.join("landing-release");
     let program: PathBuf = fixture.root.join("stalling-git");
-    crate::support_fixture_directories::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         program.as_path(),
         format!(
             "#!/bin/sh\nfor argument in \"$@\"; do\n  if [ \"$argument\" = update-ref ]; then\n    : > '{}'\n    while [ ! -e '{}' ] && {}; do sleep 0.02; done\n    break\n  fi\ndone\nexec /usr/bin/git \"$@\"\n",
             entered.display(),
             release.display(),
-            crate::support_fixture_service::test_alive::while_test_lives(fixture.root.as_path())
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives(fixture.root.as_path())
         )
         .as_bytes(),
     );

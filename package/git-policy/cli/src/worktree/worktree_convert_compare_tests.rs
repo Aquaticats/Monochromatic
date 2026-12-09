@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
@@ -144,7 +144,7 @@ fn a_file_that_keeps_growing_does_not_hold_the_comparison_open() {
     let (extended, first_extension) = std::sync::mpsc::channel::<()>();
     // The callback is installed on the thread that compares, because `finished_within` runs the work on a thread of its own.
     let comparison =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             watch_contents_opened(Some(Box::new(move |_path: &Path| {
                 if once.swap(true, Ordering::SeqCst) {
                     return;
@@ -449,7 +449,7 @@ fn a_named_pipe_planted_before_the_contents_are_read_does_not_block_the_comparis
     let installed_tree: PathBuf = installed.clone();
     // The callback is installed on the thread that compares, because `finished_within` runs the work on a thread of its own.
     let comparison =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             watch_contents_open(Some(Box::new(move |path: &Path| {
                 if path != planted {
                     return;

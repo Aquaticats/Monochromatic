@@ -16,7 +16,7 @@ use std::path::{
 
 /// The cleanup a folder made here is handed to,
 /// which runs when the test thread ends however its test ended.
-use crate::testing::disposable_test_folders::track_for_this_thread;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::track_for_this_thread;
 
 /// The bytes a digest of a tag takes in a runtime directory's name.
 const DIGEST_NAME_BYTES: usize = 8;
@@ -276,7 +276,10 @@ pub(crate) fn runtime_directory_under(
     let name: String = if room >= tag.len() {
         format!("{tag}{}", "x".repeat(room - tag.len()))
     } else {
-        let mut digest: String = crate::service::service_instance::digest_of_bytes(tag.as_bytes());
+        let mut digest: String =
+            crate::service::the_name_a_worktrees_service_instance_answers_to::digest_of_bytes(
+                tag.as_bytes(),
+            );
         digest.truncate(room);
         digest
     };

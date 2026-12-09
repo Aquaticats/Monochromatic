@@ -45,8 +45,8 @@ use crate::service::service_instance::{
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::REAL_GIT;
-use crate::testing::test_support::fixture_executable::executable;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::fixture_repository_makers::repository;
@@ -933,12 +933,11 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         "{quiet_stderr}"
     );
     let git_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("git directory");
-    let journal: PathBuf =
-        state
-            .join("cli-git/service")
-            .join(crate::service::service_instance::instance_of(
-                git_dir.as_path(),
-            ));
+    let journal: PathBuf = state.join("cli-git/service").join(
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            git_dir.as_path(),
+        ),
+    );
     std::fs::create_dir_all(&journal).expect("the earlier journal");
     let intent = crate::service::service_journal_intent_text_and_parse::Intent {
         seq: 1,

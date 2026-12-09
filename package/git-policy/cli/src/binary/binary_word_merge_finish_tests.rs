@@ -40,7 +40,7 @@ use super::word_merge::{
     tracked,
     unmerged,
 };
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,
     remove,
@@ -241,7 +241,9 @@ fn a_finish_that_cannot_reach_the_commit_service_names_what_changed() {
     let runtime: PathBuf = super::service_commit::runtime_for("finish-no-service");
     std::fs::create_dir_all(&runtime).expect("runtime directory");
     let instance: String =
-        git_policy_cli::service::service_instance::instance_of(repo.join(".git").as_path());
+        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            repo.join(".git").as_path(),
+        );
     std::fs::create_dir_all(
         git_policy_cli::service::service_instance::socket_path(
             runtime.as_path(),

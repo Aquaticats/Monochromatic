@@ -755,7 +755,7 @@
 //! - `service_work.rs`:
 //!   the service's consumer of after-commit push and upkeep work.
 //! - `service_claim_watch_watched_repositories.rs`:
-//!   what the notes of one claim watch say about the repositories they name,
+//!   which repositories the notes of one claim watch name,
 //!   read without keeping anything.
 //! - `service_claim_watch_reading_the_store.rs`:
 //!   the reading of the claim watch's store:

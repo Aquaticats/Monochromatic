@@ -36,7 +36,7 @@ use super::super::names_and_bounds::{
 /// which the fixture reaches through the module they stand in.
 use super::remove_what_no_install_rewrites;
 /// A throwaway folder for one control.
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

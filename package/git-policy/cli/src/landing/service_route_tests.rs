@@ -18,12 +18,10 @@ use crate::service::service_address_of_a_worktree::{
 /// What one command knows about a worktree's service,
 /// which a route names where the wrapper starts the server itself.
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_instance::{
-    instance_of,
-    socket_for,
-};
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::service::service_instance::socket_for;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
@@ -82,7 +80,7 @@ fn session_runtime_directory() -> PathBuf {
         runtime.display(),
         runtime.as_os_str().len()
     );
-    crate::testing::disposable_test_folders::track_for_this_thread(runtime.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::track_for_this_thread(runtime.as_path());
     return runtime;
 }
 
@@ -153,7 +151,7 @@ fn a_runtime_directory_too_long_for_a_socket_path_is_routed_at_its_abstract_name
         "x".repeat(40)
     ));
     std::fs::create_dir_all(&runtime).expect("a runtime directory no socket path can name");
-    crate::testing::disposable_test_folders::track_for_this_thread(runtime.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::track_for_this_thread(runtime.as_path());
     let mut machine: Machine = machine("route-abstract");
     machine.runtime = runtime;
     let instance: String = instance_of(machine.git_dir.as_path());
@@ -558,7 +556,9 @@ fn a_session_with_nothing_listening_starts_the_server_itself() {
     assert_eq!(host.service_binary, program, "the start runs this program");
     assert_eq!(
         host.instance,
-        crate::service::service_instance::instance_of(machine.git_dir.as_path()),
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            machine.git_dir.as_path()
+        ),
         "and serves the instance of this worktree"
     );
     assert_eq!(
@@ -627,7 +627,7 @@ fn a_runtime_directory_too_long_for_a_path(tag: &str) -> PathBuf {
     std::fs::create_dir_all(&base).expect("the scratch directory");
     let holder: PathBuf = base.join(format!("{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&holder).expect("the holder of the runtime directory");
-    crate::testing::disposable_test_folders::track_for_this_thread(holder.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::track_for_this_thread(holder.as_path());
     let longest: usize = crate::service::service_instance::longest_runtime_directory(&instance_of(
         Path::new("/nonexistent/instance-vector"),
     ));

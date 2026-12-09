@@ -37,7 +37,7 @@ use super::support_a_full_standard_error::{
     wait_bounded,
 };
 use super::support_fixture_service_log::service_log;
-use crate::support_fixture_directories::text_without_the_paths_a_fixture_chose::without_the_paths;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::text_without_the_paths_a_fixture_chose::without_the_paths;
 use crate::support_fixture_directories::{
     fixture,
     paths_the_fixture_chose,

@@ -71,12 +71,12 @@ use crate::testing::mounted_dataset_table::{
     row,
 };
 use crate::testing::test_support::REAL_GIT;
-use crate::testing::test_support::fixture_executable::executable;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::fixture_repository_makers::repository;
 /// The control that runs one body in a child started under a chosen file creation mask.
-use crate::testing::umask_child_test_support::run_the_body_under_umask;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask;
 use crate::worktree::worktree_command_facts::CopyFacts;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 /// The record's own name for a slot,

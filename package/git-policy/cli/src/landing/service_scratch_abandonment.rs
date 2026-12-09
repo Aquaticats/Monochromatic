@@ -14,7 +14,8 @@
 //!  a landing that is reading a tree has it fresh for its own span,
 //!  so a tree goes when it has not been written for `SCRATCH_TREE_ABANDONED_AFTER`
 //!  and no request this service holds still names it
-//!  (`service_scratch_trees_of_queued_requests.rs`),
+//!  (the record `HeldSends` below,
+//!  which the service writes through `note` and `release`),
 //!  and the same decision removes the other entries a scratch place holds.
 //!  Reading the process that made a tree instead asked `/proc` a question that cannot answer this:
 //!  a killed client's tree was collected at once,
@@ -31,9 +32,13 @@ use crate::foundation::wrapper_names_old_and_new::{
     SERVICE_SCRATCH_PREFIX,
     is_identity_byte,
 };
+/// The name of a tree,
+/// and what keeps the record of one process's requests to itself.
+use std::ffi::OsString;
 /// A path,
 /// a moment and a span of time.
 use std::path::Path;
+use std::sync::Mutex;
 use std::time::{
     Duration,
     SystemTime,
@@ -52,7 +57,6 @@ use std::time::{
 ///  (`service_scratch_trees_of_queued_requests.rs`).
 ///  Two hours is six times that ceiling.
 pub const SCRATCH_TREE_ABANDONED_AFTER: Duration = Duration::from_secs(2 * 60 * 60);
-
 /// The most entries one sweep removes,
 /// so collecting what earlier commands left never becomes the work this command is doing.
 ///  Measured:
@@ -60,6 +64,63 @@ pub const SCRATCH_TREE_ABANDONED_AFTER: Duration = Duration::from_secs(2 * 60 * 
 ///  so eight of them are about 73 MiB,
 ///  and the next command removes the next eight.
 pub const SCRATCH_TREES_REMOVED_PER_COMMAND: usize = 8;
+
+/// What:
+///  One identity this service has not finished with.
+/// Why:
+///  The record needs the name of the tree the identity's newest send named,
+///  and how many of its sends are still noted:
+///  a release is one send's end,
+///  so the last release is the one that gives the tree back to the age rule.
+pub(crate) struct HeldSends {
+    /// The request identity,
+    /// as the client sends it.
+    pub(crate) id: String,
+    /// The name of the tree the newest send of this identity named,
+    /// which is the name a collection sees the tree by.
+    pub(crate) tree: OsString,
+    /// How many sends of this identity the service has noted and not finished with.
+    pub(crate) sends: usize,
+}
+
+/// Lock kept:
+///  the trees of this service's queued and in-flight requests,
+///  each as the identity of the request that named it,
+///  the name of the tree its newest send named,
+///  and how many of its sends are still noted:
+/// the sections are one removal and one addition of an entry,
+/// or one count,
+/// and nothing is read from or written to the device under the lock,
+/// so a connection that queues a request and a landing that answers one never wait on storage,
+/// and a collection reads the record while both keep serving.
+pub(crate) static HELD: Mutex<Vec<HeldSends>> = Mutex::new(Vec::new());
+
+/// What:
+///  Whether a request this service holds named the tree at `path`.
+/// Why:
+///   A collection asks this of every entry of a scratch place,
+///  so the answer is one comparison against the requests in flight,
+///  never a question to the device.
+///  The name of a tree carries the identity of the command that made it and the number of its attempt,
+///  so no two trees of one host share it,
+///  and a tree is spared by its name alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// isHeld(path); // whether a request this service holds still lands on the tree
+/// ```
+pub fn is_held(path: &Path) -> bool {
+    let Some(name) = path.file_name() else {
+        return false;
+    };
+    let held = HELD.lock().expect("the trees the queued requests hold");
+    for entry in held.iter() {
+        if entry.tree.as_os_str() == name {
+            return true;
+        }
+    }
+    return false;
+}
 
 /// What:
 ///  Whether the entry at `path`,
@@ -95,7 +156,7 @@ pub fn may_go(
     let age: Option<Duration> = age_before(metadata, now);
     let tree: bool = names_a_trees_file(path) && metadata.is_dir();
     // A tree one of this service's requests still lands on is nobody's but that request's, however long its queue.
-    if tree && crate::service::service_scratch_trees_of_queued_requests::is_held(path) {
+    if tree && is_held(path) {
         return false;
     }
     let allowed: Duration = if tree {

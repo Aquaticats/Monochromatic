@@ -10,12 +10,12 @@ use crate::landing::service_claim_watch_note_format::WATCH_EXTENSION;
 use crate::landing::service_claim_watch_note_format::encode;
 #[cfg(test)]
 use crate::landing::service_claim_watch_note_format::watch_name;
-use crate::landing::service_claim_watch_watched_repositories::WatchedRepositories;
 use crate::landing::service_claim_watch_watched_repositories::named_repositories;
-use crate::landing::service_claim_watch_watched_repositories::watched_repositories;
 use crate::landing::service_claim_watch_writing_a_note::note_for_the_next_service;
-use crate::service::service_instance::instance_of;
+use crate::service::service_files_of_a_stopped_instance_journal_entries::WatchedRepositories;
+use crate::service::service_files_of_a_stopped_instance_journal_entries::watched_repositories;
 use crate::service::service_timing_log_entry::capture::Captured;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::OsString;
 use std::os::unix::fs::FileTypeExt;
@@ -113,10 +113,9 @@ fn warnings_about(
 ///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
 ///  cause A2).
 fn scratch(name: &str) -> PathBuf {
-    let directory: PathBuf =
-        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
-            .join("claim-watch-tests")
-            .join(name);
+    let directory: PathBuf = crate::testing::test_support::fixture_root()
+        .join("claim-watch-tests")
+        .join(name);
     let _cleared = std::fs::remove_dir_all(&directory);
     std::fs::create_dir_all(&directory).expect("the scratch directory");
     return directory;

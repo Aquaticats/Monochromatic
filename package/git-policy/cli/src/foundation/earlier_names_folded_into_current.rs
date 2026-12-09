@@ -79,7 +79,7 @@ use crate::landing::earlier_service_process_look_answers::{
     ServiceLook,
 };
 /// The instance a Git directory belongs to.
-use crate::service::service_instance::instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 /// The ceiling on a look at the process table.
 use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
 /// Writing a line to standard error.

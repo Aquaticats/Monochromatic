@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::service::service_protocol_decode_service_answers::decode_service;
-use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside;
 use tokio::io::{
     AsyncBufReadExt,
     BufReader,

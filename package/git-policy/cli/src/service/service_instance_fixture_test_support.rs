@@ -34,8 +34,8 @@ use crate::service::service_journal_folder_of_an_instance::journal_of;
 use crate::service::service_server_socket_binding::Bind;
 use crate::service::service_unit_folders_and_the_worktree_of_an_instance::UnitFolders;
 use crate::service::wait_ceilings::A_FINISHED_RECORD_IS_READ;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     track_for_this_thread,
 };
 use std::path::PathBuf;
@@ -188,7 +188,7 @@ pub fn a_short_runtime_directory() -> PathBuf {
     assert!(
         runtime.as_os_str().len()
             <= crate::service::service_instance::longest_runtime_directory(
-                "0".repeat(crate::service::service_instance::INSTANCE_LENGTH)
+                "0".repeat(crate::service::the_name_a_worktrees_service_instance_answers_to::INSTANCE_LENGTH)
                     .as_str()
             ),
         "the runtime directory {} is too long for a path address, so this machine would test an abstract name",

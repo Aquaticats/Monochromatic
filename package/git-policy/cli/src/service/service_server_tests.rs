@@ -254,7 +254,7 @@ fn a_restart_says_each_batch_it_settled() {
     use crate::service::service_journal::write_intent;
     use crate::service::service_journal_intent_text_and_parse::Intent;
     use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-    let root = crate::testing::disposable_test_folders::fixture("server-settled");
+    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("server-settled");
     let journal = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");
     // A real repository whose branch is still at the intent's old value: the batch never landed and Git says so. (A repository
@@ -348,7 +348,7 @@ fn a_restart_says_each_batch_it_settled() {
         "{:?}",
         entries[1].fields
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// The batch cap is the size the measured landing cost had not yet doubled at,
@@ -436,7 +436,7 @@ fn a_queued_tree_is_held_until_the_group_that_request_is_in_is_over() {
     let trees: Vec<(String, std::path::PathBuf)> = vec![(String::from("a-request"), tree.clone())];
     crate::service::service_scratch_trees_of_queued_requests::note("a-request", tree.as_path());
     assert!(
-        crate::service::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
+        crate::landing::service_scratch_abandonment::is_held(tree.as_path()),
         "the landing of the queued request has still to read the tree"
     );
     crate::service::service_server_scratch_trees_of_a_group::remove_the_trees(
@@ -444,7 +444,7 @@ fn a_queued_tree_is_held_until_the_group_that_request_is_in_is_over() {
         &std::collections::HashSet::new(),
     );
     assert!(
-        !crate::service::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
+        !crate::landing::service_scratch_abandonment::is_held(tree.as_path()),
         "the tree goes back to the age rule with the request that named it"
     );
     // A tree handed back to its client is the client's to remove, so the service holds it no longer either.
@@ -458,7 +458,7 @@ fn a_queued_tree_is_held_until_the_group_that_request_is_in_is_over() {
         &handed_back,
     );
     assert!(
-        !crate::service::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
+        !crate::landing::service_scratch_abandonment::is_held(tree.as_path()),
         "a tree the service handed back is its client's"
     );
     remove_short(root.as_path());
@@ -508,7 +508,7 @@ fn a_group_that_is_over_leaves_the_tree_of_the_next_attempt_held() {
         &handed_back,
     );
     assert!(
-        crate::service::service_scratch_trees_of_queued_requests::is_held(retried.as_path()),
+        crate::landing::service_scratch_abandonment::is_held(retried.as_path()),
         "the attempt that is still queued keeps the tree its landing reads"
     );
     crate::service::service_scratch_trees_of_queued_requests::release(request.as_str());

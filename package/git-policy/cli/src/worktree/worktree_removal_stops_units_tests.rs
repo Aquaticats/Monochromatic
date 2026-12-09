@@ -10,12 +10,10 @@ use crate::service::service_files_of_a_stopped_instance_note_beside_socket::{
     note_path,
     record_worktree,
 };
-use crate::service::service_instance::{
-    instance_of,
-    socket_path,
-};
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::service::service_instance::socket_path;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;

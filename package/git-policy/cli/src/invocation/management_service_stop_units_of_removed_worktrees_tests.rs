@@ -18,15 +18,15 @@ use crate::service::service_files_of_a_stopped_instance_note_beside_socket::{
 };
 use crate::service::service_instance::{
     SOCKET_DIRECTORY,
-    instance_of,
     socket_path,
 };
 use crate::service::service_instance_fixture_test_support::{
     Machine,
     machine,
 };
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;

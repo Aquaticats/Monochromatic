@@ -22,9 +22,10 @@
 
  The state directory holds `world.json`, which the case writes before the run:
 
- - `instances`: the OVHcloud instances the project holds, each `{ id, name }`; a
-   `GET .../flavor?region=...` answers an empty list, so a listing prints no size
-   and a case reads the row without one.
+ - `instances`: the OVHcloud instances the project holds, each `{ id, name }`, and
+   optionally the `region` the project says it stands in, which `bhs5` stands for
+   when a case names none; a `GET .../flavor?region=...` answers an empty list, so
+   a listing prints no size and a case reads the row without one.
  - `servers`: the Hetzner servers the project holds, each `{ id, name }`, and
    optionally the `deleteActionId` its delete answers.
  - `deleteActions`: the statuses one action answers, keyed by action id, each a
@@ -97,6 +98,12 @@ const finishedPath = join(
 type Standing = {
   readonly id: string | number;
   readonly name: string;
+  /**
+   Region the project says this machine stands in, read only for an OVHcloud
+   instance, which prints it as the place the machine stands in. A case that names
+   none gets the one region every case has answered since the stand-in was written.
+   */
+  readonly region?: string;
   readonly status?: string;
   /**
    Identifier of the action a delete of this machine answers, read only for a
@@ -275,7 +282,7 @@ function ovhInstance(instance: Standing,): Record<string, unknown> {
     id: instance.id,
     imageId: 'ubuntu-24.04',
     name: instance.name,
-    region: 'bhs5',
+    region: instance.region ?? 'bhs5',
     sshKeyId: 'key-1',
     status: instance.status ?? 'ACTIVE',
   };

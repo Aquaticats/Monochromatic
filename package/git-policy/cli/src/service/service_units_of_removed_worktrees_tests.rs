@@ -12,8 +12,6 @@ use crate::service::service_files_of_a_stopped_instance_note_beside_socket::NOTE
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_path;
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree;
 use crate::service::service_instance::{
-    digest_of_bytes,
-    instance_of,
     socket_path,
     socket_unit_instance,
 };
@@ -38,7 +36,11 @@ use crate::service::the_earlier_releases_unit_files_and_their_markers::{
     LOADED_TEXTS_ENDING,
     runtime_unit_dir,
 };
-use crate::testing::disposable_test_folders::remove;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::{
+    digest_of_bytes,
+    instance_of,
+};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
@@ -986,7 +988,7 @@ fn a_note_that_is_a_named_pipe_names_nobody_at_once() {
     std::fs::create_dir_all(note.parent().expect("the note's folder")).expect("the notes folder");
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(note.as_path(), 0o600)
         .expect("a named pipe where a note goes");
-    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within({
+    let answered = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within({
         let runtime: PathBuf = machine.runtime.clone();
         let state: PathBuf = machine.state.clone();
         let named: String = String::from(instance);
@@ -1081,7 +1083,7 @@ fn the_stand_in_service_binds_its_address_and_says_nothing() {
 /// and the address is what says whether it ended.
 #[test]
 fn the_sweep_ends_a_service_that_takes_connections_and_greets_nothing() {
-    use crate::testing::child_test_process::{
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
         ChildTest,
         started,
     };
