@@ -8,7 +8,39 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     every_value,
     the_words,
 };
+/// What:
+///  `finished_within_at` runs work of a control on a thread of its own under a deadline it states,
+///  and `FIXTURE_GIT_BOUND` is the span the test-folders library gives one command a control builds.
+/// Why:
+///  A shell this control starts would otherwise hold the run when it never answers;
+///  the placement data gives this file to the test-folders library,
+///  so both names come from that library and neither from the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { finishedWithinAt, FIXTURE_GIT_BOUND } from 'monochromatic-disposable-test-folders';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::FIXTURE_GIT_BOUND;
 use std::process::Command;
+/// `Duration` is a span of time,
+/// which is the type of the bound below.
+use std::time::Duration;
+
+/// What:
+///  How long the `bash` of this file may take to print one quoted word before the crate's own wait ends it.
+/// Why:
+///  The shell of a `printf` answers in milliseconds,
+///  and a shell that never answers would hold the whole run;
+///  the value is the span this crate gives one command a control builds (`FIXTURE_GIT_BOUND`),
+///  which its own file sizes on the longest disk stall a trivial command showed on this host,
+///  4.74 s.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const THE_SHELL_ANSWERS_WITHIN = FIXTURE_GIT_BOUND;
+/// ```
+const THE_SHELL_ANSWERS_WITHIN: Duration = FIXTURE_GIT_BOUND;
 
 /// What:
 ///  The bytes a real `bash` hands a program for one quoted word,
@@ -24,11 +56,30 @@ use std::process::Command;
 /// ```
 fn from_bash(quoted: &str) -> Vec<u8> {
     let script: String = format!("printf '%s\\0' {quoted}");
-    let ran = Command::new("bash")
-        .arg("-c")
-        .arg(script.as_str())
-        .output()
-        .expect("bash runs");
+    // What: a `Command` names the program and the words it is started with, and a `mut` binding lets the bound below
+    //       fill its streams in before it runs.
+    // Why:  the shell is started through the crate's own wait so a shell that never answers ends at a bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('bash');
+    // command.arg('-c').arg(script);
+    // ```
+    let mut command: Command = Command::new("bash");
+    command.arg("-c").arg(script.as_str());
+    // What: `finished_within_at(THE_SHELL_ANSWERS_WITHIN, move || return command.output())` runs the shell on a thread
+    //       of its own under this test-folders library's span for one command a control builds, and answers its ending
+    //       and both of its streams.
+    // Why:  a bare `.output()` waits with no end, and a shell that never answers would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ran = finishedWithinAt(THE_SHELL_ANSWERS_WITHIN, () => command.output());
+    // ```
+    let ran: std::process::Output =
+        finished_within_at(THE_SHELL_ANSWERS_WITHIN, move || return command.output())
+            .expect("bash answers within the span one command a control builds")
+            .expect("bash starts");
     assert!(
         ran.status.success(),
         "{script}: {}",

@@ -55,7 +55,7 @@ export const plants: readonly Plant[] = [
     crate: WRAPPER_CRATE,
     module: 'process_start',
     edits: [{
-      from: 'if ticks > crate::foundation::json_record::MAX_SAFE_INTEGER {',
+      from: 'if ticks > SAFE_INTEGER_LIMIT {',
       to: 'if ticks > i64::MAX {'
     }],
   },
