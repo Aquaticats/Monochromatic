@@ -132,10 +132,11 @@
       ]
     },
     "uploading_large_files": {
-      "kind": "entry",
-      "purpose": "Git LFS keeps big files on a separate server; this uploads them before a push.",
+      "kind": "group",
+      "purpose": "Git LFS keeps big files on a separate server; this finds the ones a push would send and uploads them before the push starts.",
       "children": [
-        "uploading_large_files"
+        "uploading_large_files",
+        "running_the_large_file_upload_before_a_push"
       ]
     },
     "waiting_your_turn_to_change_git_files": {
@@ -820,6 +821,13 @@
       "why": "Holds the policy engine, events and transforms and the repository facts, running the policies and settling their corrections, as the map of 2026-11-07 had it.",
       "what_it_holds": "Runs the configured policies in order for one point in a commit or push, and settles their corrections."
     },
+    "cli/running_the_large_file_upload_before_a_push": {
+      "crate": "cli",
+      "folder": "running_the_large_file_upload_before_a_push",
+      "stands_under": "uploading_large_files",
+      "why": "Holds the lfs upload, plan, precheck, program and explanation files, the run of the upload before a push, split from cli/uploading_large_files so that the files which use what lfs_pre_push decides can stand above the files that only find what a push would send.",
+      "what_it_holds": "Runs the Git LFS upload a push needs before the push itself starts: checks that git-lfs can start, works out what it sends, runs it as one child it owns, says why an upload failed or was refused, and pushes once the upload is done."
+    },
     "cli/saving_copies_of_what_a_command_would_throw_away": {
       "crate": "cli",
       "folder": "saving_copies_of_what_a_command_would_throw_away",
@@ -1090,8 +1098,8 @@
       "crate": "cli",
       "folder": "uploading_large_files",
       "stands_under": "uploading_large_files",
-      "why": "Holds the lfs upload, plan and precheck files, the uploading of large files before a push, an entry of one folder in the map of 2026-11-07.",
-      "what_it_holds": "Uploads Git LFS files (large pictures and videos) before a push."
+      "why": "Holds the lfs pointer, object plan, refspec, settings and destination files, the finding of what a push would send, the rest of the one folder the map of 2026-11-07 had under this name.",
+      "what_it_holds": "Finds the large files a push would send: which blobs are pointers, which objects the commits introduce, the refs and destination refs behind them, and the settings an upload is planned from."
     },
     "cli/waiting_for_the_index_lock_of_git": {
       "crate": "cli",

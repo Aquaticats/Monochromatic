@@ -6836,7 +6836,7 @@
       ],
       "lfs_bounded_push": [
         "cli",
-        "uploading_large_files",
+        "running_the_large_file_upload_before_a_push",
         "push_preceded_by_large_file_upload"
       ],
       "lfs_command_line_configuration": [
@@ -6891,12 +6891,12 @@
       ],
       "lfs_program_search": [
         "cli",
-        "uploading_large_files",
+        "running_the_large_file_upload_before_a_push",
         "lfs_program_search"
       ],
       "lfs_push_precheck": [
         "cli",
-        "uploading_large_files",
+        "running_the_large_file_upload_before_a_push",
         "can_the_large_file_upload_start"
       ],
       "lfs_shims": [
@@ -6906,27 +6906,27 @@
       ],
       "lfs_upload": [
         "cli",
-        "uploading_large_files",
+        "running_the_large_file_upload_before_a_push",
         "running_the_large_file_upload"
       ],
       "lfs_upload_explanations": [
         "cli",
-        "uploading_large_files",
+        "running_the_large_file_upload_before_a_push",
         "lfs_upload_explanations"
       ],
       "lfs_upload_plan": [
         "cli",
-        "uploading_large_files",
+        "running_the_large_file_upload_before_a_push",
         "what_the_large_file_upload_sends"
       ],
       "lfs_upload_plan_arguments": [
         "cli",
-        "uploading_large_files",
+        "running_the_large_file_upload_before_a_push",
         "lfs_upload_plan_arguments"
       ],
       "lfs_upload_plan_awaiting": [
         "cli",
-        "uploading_large_files",
+        "running_the_large_file_upload_before_a_push",
         "lfs_upload_plan_awaiting"
       ],
       "lfs_upload_refspecs": [
