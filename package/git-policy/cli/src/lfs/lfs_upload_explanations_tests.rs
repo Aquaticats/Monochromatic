@@ -15,17 +15,16 @@
 #![cfg(unix)]
 
 /// What:
-///  The patience a push's clock keeps,
-///  which the program's settings state.
+///  The clock of a push's progress and the patience it keeps,
+///  which are the library's.
 /// Why:
 ///  A library file may name no program file,
 ///  and this file is the program's,
 ///  so the direction of the use is the one the plan allows.
-use crate::push::push_deadline_and_patience_settings::Patience;
-/// What:
-///  The clock of a push's progress,
-///  which is the library's.
-use crate::push::push_progress::Clock;
+use crate::push::push_progress::{
+    Clock,
+    Patience,
+};
 /// What:
 ///  What ended a push and which window did it,
 ///  which the clock answers and the words describe.

@@ -53,15 +53,15 @@ use crate::push::child_watch_step_bounds_and_errors::{
 };
 /// The failure type of the auto-push coordination.
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
-/// The patience a wait runs under,
-/// as the progress window or one fixed limit.
-use crate::push::push_deadline_and_patience_settings::Patience;
 /// The window a run whose connection to a remote is open may show no sign of work for,
 ///  which the program reads from the environment a command was started with.
 use crate::push::push_deadline_and_patience_settings::connected_window;
 /// The clock a wait is judged by,
 /// and its reading of the signs of work.
 use crate::push::push_progress::Clock;
+/// The patience a wait runs under,
+/// as the progress window or one fixed limit.
+use crate::push::push_progress::Patience;
 /// The look that sees a flood,
 /// and the wait that ends a run.
 use crate::push::push_wait_until_done::{

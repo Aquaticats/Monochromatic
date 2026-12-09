@@ -13444,10 +13444,10 @@ push::child_watch_clock_marks_and_stopping const STOP_GRACE
 #   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
 #   publishes what ends a push's wait, which the program's push wait and its bounded query read
 #       (`3bb1d77071` published it at `push::push_deadline_and_patience_settings`)
+push::push_progress enum Patience
 #   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
 #   publishes the patience the environment asks for, which the program's push wait and the LFS upload read
 #       (`3bb1d77071` published it at `push::push_deadline_and_patience_settings`)
-push::push_deadline_and_patience_settings enum Patience
 #   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
 #   publishes the ceiling a repair tool is ended at, which the program's wait-ceiling control compares a repair
 #       notice bound against (`95c46239e7` published it at `service::wait_ceilings`)
