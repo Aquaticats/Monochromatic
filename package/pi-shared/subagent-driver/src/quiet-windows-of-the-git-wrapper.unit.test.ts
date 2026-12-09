@@ -10,13 +10,20 @@
 
  These controls read the wrapper's own source and its README in this checkout and fail when any of the four would differ from what
  the driver holds. Reading the source is what a control can do without building the wrapper, and it fails loudly on a release that
- rewords or renumbers either window.
+ rewords or renumbers either window. It finds that source file by walking the wrapper's `src` folder for the one file that declares
+ both windows, so it names no folder of its own and a move of the file breaks nothing.
 
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  readFile,
+  readdir,
+} from 'node:fs/promises';
+import {
+  join,
+  relative,
+} from 'node:path';
 import { fileURLToPath, } from 'node:url';
 import {
   describe,
@@ -42,20 +49,162 @@ import {
 const WRAPPER_FOLDER = fileURLToPath(new URL('../../../git-policy/cli/', import.meta.url,),);
 
 /**
- The file of the wrapper that defines the two windows, the variable and the subcommands that separate the two kinds of step.
+ The folder of the wrapper's Rust sources, which holds the file that declares the two quiet windows wherever a move of the crate puts
+ it.
  */
-const CHILD_CLASS_FILE = join(
+const WRAPPER_SOURCE_FOLDER = join(
   WRAPPER_FOLDER,
-  'src/push/child_class.rs',
+  'src',
 );
 
 /**
- The wrapper's README, which states the two windows in the words a person reads.
+ The wrapper's README, which states the two windows in the words a person reads and stays a page of this repository rather than a
+ source file a move can rename.
  */
 const WRAPPER_README = join(
   WRAPPER_FOLDER,
   'README.md',
 );
+
+/**
+ The name the wrapper's own code gives the constant that declares the window of a quick query step.
+ */
+const QUICK_STEP_WINDOW_DECLARATION = 'PLUMBING_QUIET_WINDOW';
+
+/**
+ The name the wrapper's own code gives the constant that declares the window of a bulk step.
+ */
+const BULK_STEP_WINDOW_DECLARATION = 'OBJECT_QUIET_WINDOW';
+
+/**
+ The opening of the declaration of one `Duration` constant of the wrapper: the constant's name, its type, and the call that gives it
+ a whole number of seconds.
+
+ A file is the one this control reads only when it opens both windows' declarations in these words, so the walk below finds it by
+ what it declares and by no folder it stands in.
+
+ @param name - the constant's name, which the wrapper's own code uses
+
+ @returns the words the declaration opens with
+
+ @example
+ ```ts
+ const opening = declarationOf({ name: 'PLUMBING_QUIET_WINDOW' });
+ ```
+ */
+function declarationOf({ name, }: { readonly name: string },): string {
+  return `pub const ${name}: Duration = Duration::from_secs(`;
+}
+
+/**
+ Every Rust file below one folder of the wrapper, each one reached once and never read through a link.
+
+ The wrapper's source folders hold `uses/` folders of links to the folders their code uses (`AGENTS.md` rules `LYD` and `LYL`), so a
+ walk that followed a link would read one file again under every chain of them, and the sentence this control writes on a tree it
+ cannot read would name files the tree does not hold. The wrapper's own walk, `sourceTreeFiles`, keeps the same rule for the same
+ reason (`package/git-policy/cli/bin/source-tree-files.ts`).
+
+ @param folder - absolute path of the folder to walk
+
+ @returns absolute paths of the Rust files under it, in the order the folders were read
+
+ @throws Error when a folder of the tree cannot be read
+
+ @example
+ ```ts
+ const files = await rustFilesOf({ folder: WRAPPER_SOURCE_FOLDER });
+ ```
+ */
+async function rustFilesOf({ folder, }: { readonly folder: string },): Promise<readonly string[]> {
+  /**
+   The entries of that folder.
+   */
+  const entries = await readdir(
+    folder,
+    { withFileTypes: true, },
+  );
+  /**
+   The files each entry holds: a file gives itself, and a real folder gives every file below it.
+   */
+  const below = await Promise.all(entries.map(async function filesOfOneEntry(entry,): Promise<readonly string[]> {
+    /**
+     The path of that entry.
+     */
+    const path = join(
+      folder,
+      entry.name,
+    );
+    if (entry.isDirectory()) {
+      return await rustFilesOf({ folder: path, },);
+    }
+    return ((entry.isFile()) && (entry.name.endsWith('.rs',))) ? [path,] : [];
+  },),);
+  return below.flat();
+}
+
+/**
+ The one file of the wrapper that declares both quiet windows, found by what it declares rather than by the folder it stands in.
+
+ A move of the wrapper's sources puts that file in another folder and can give it another name, so this control names no folder path
+ of its own and reads the file by the declarations it holds.
+
+ @returns the absolute path of that file
+
+ @throws Error when the wrapper's source folder holds no file declaring both windows or more than one, in a sentence naming the
+ declarations searched for, the folder searched and every file found
+
+ @example
+ ```ts
+ const file = await theFileDeclaringBothWindows();
+ ```
+ */
+async function theFileDeclaringBothWindows(): Promise<string> {
+  /**
+   The two declarations a file must hold to be the one this control reads.
+   */
+  const declarations = [
+    declarationOf({ name: QUICK_STEP_WINDOW_DECLARATION, },),
+    declarationOf({ name: BULK_STEP_WINDOW_DECLARATION, },),
+  ];
+  /**
+   Every Rust file of the wrapper's source folder, sorted so the sentence below reads the same on every run.
+   */
+  const files = (await rustFilesOf({ folder: WRAPPER_SOURCE_FOLDER, },)).toSorted();
+  /**
+   What each of those files says.
+   */
+  const sources = await Promise.all(files.map(async function sourceOf(file,) {
+    return {
+      file,
+      source: await readFile(file, 'utf8',),
+    };
+  },),);
+  /**
+   The files that declare both windows, named from the wrapper's own folder.
+   */
+  const declaring = sources
+    .filter(function declaresBoth(one,) {
+      return declarations.every(function isHeld(declaration,) {
+        return one.source.includes(declaration,);
+      },);
+    },)
+    .map(function pathInTheWrapper(one,) {
+      return relative(WRAPPER_FOLDER, one.file,);
+    },)
+    .toSorted();
+  /**
+   The one file this control reads, when the tree holds exactly one.
+   */
+  const [only] = declaring;
+  if ((only === undefined) || (declaring.length > 1)) {
+    throw new Error(
+      `the wrapper's folder ${relative(WRAPPER_FOLDER, WRAPPER_SOURCE_FOLDER,)} holds ${String(declaring.length,)} files`
+      + ` that declare both ${declarations.join(' and ',)}${(declaring.length === 0) ? '' : `: ${declaring.join(', ',)}`},`
+      + ' and this control reads the one file that declares them',
+    );
+  }
+  return join(WRAPPER_FOLDER, only,);
+}
 
 /**
  Reads the whole of one of the wrapper's files.
@@ -66,7 +215,8 @@ const WRAPPER_README = join(
 
  @example
  ```ts
- const source = await fromTheWrapper(CHILD_CLASS_FILE);
+ const file = await theFileDeclaringBothWindows();
+ const source = await fromTheWrapper(file);
  ```
  */
 async function fromTheWrapper(path: string,): Promise<string> {
@@ -103,7 +253,7 @@ function secondsOf({
   /**
    The words before the figure of that constant's own declaration.
    */
-  const head = `pub const ${name}: Duration = Duration::from_secs(`;
+  const head = declarationOf({ name, },);
   /**
    Where that declaration begins.
    */
@@ -234,12 +384,31 @@ await describe({
       concurrency: 1,
       children: [
         it({
+          name: 'finds the one file of the wrapper\'s source folder that declares both quiet windows',
+          fn: async () => {
+            /**
+             The file the walk found.
+             */
+            const file = await theFileDeclaringBothWindows();
+            /**
+             What that file says.
+             */
+            const source = await fromTheWrapper(file,);
+            expect(source,).toContain(declarationOf({ name: QUICK_STEP_WINDOW_DECLARATION, },),);
+            expect(source,).toContain(declarationOf({ name: BULK_STEP_WINDOW_DECLARATION, },),);
+          },
+        },),
+        it({
           name: 'still names the variable the launcher reads its windows from',
           fn: async () => {
             /**
              The wrapper's own definition file.
              */
-            const source = await fromTheWrapper(CHILD_CLASS_FILE,);
+            const file = await theFileDeclaringBothWindows();
+            /**
+             What that file says.
+             */
+            const source = await fromTheWrapper(file,);
             expect(source,).toContain(`pub const CHILD_WAIT_VARIABLE: &str = "${QUIET_WINDOW_VARIABLE}";`,);
           },
         },),
@@ -249,7 +418,11 @@ await describe({
             /**
              The wrapper's own definition file.
              */
-            const source = await fromTheWrapper(CHILD_CLASS_FILE,);
+            const file = await theFileDeclaringBothWindows();
+            /**
+             What that file says.
+             */
+            const source = await fromTheWrapper(file,);
             expect(secondsOf({
               source,
               name: 'PLUMBING_QUIET_WINDOW',
@@ -262,7 +435,11 @@ await describe({
             /**
              The wrapper's own definition file.
              */
-            const source = await fromTheWrapper(CHILD_CLASS_FILE,);
+            const file = await theFileDeclaringBothWindows();
+            /**
+             What that file says.
+             */
+            const source = await fromTheWrapper(file,);
             expect(secondsOf({
               source,
               name: 'OBJECT_QUIET_WINDOW',
@@ -275,7 +452,11 @@ await describe({
             /**
              The wrapper's own definition file.
              */
-            const source = await fromTheWrapper(CHILD_CLASS_FILE,);
+            const file = await theFileDeclaringBothWindows();
+            /**
+             What that file says.
+             */
+            const source = await fromTheWrapper(file,);
             expect([...namesOf({
               source,
               name: 'PLUMBING_SUBCOMMANDS',
