@@ -31,6 +31,8 @@
 //! const markAHeldTree = (tree) => { renew(tree); replaceFile(`${tree}.renewed`, ClaimTime.read().encode()); };
 //! ```
 
+/// The age a tree nothing renewed is removed at.
+use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_TREE_ABANDONED_AFTER;
 /// The one rename that publishes a record whole.
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// The call that sets an entry's modification time to now,
@@ -38,8 +40,6 @@ use crate::foundation::private_storage_replacing_a_record::replace_private_file_
 use crate::foundation::scratch_location_renewal::renew;
 /// The reading of the clocks a renewal writes.
 use crate::landing::claim_time::ClaimTime;
-/// The age a tree nothing renewed is removed at.
-use crate::landing::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER;
 /// Paths,
 /// and the span a tree is judged against.
 use std::path::{

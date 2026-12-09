@@ -290,9 +290,6 @@
 //! - `service_rules_precompile.rs`:
 //!   the service's warm of the compiled forbidden-strings rules,
 //!   off the commit's path.
-//! - `service_scratch_abandonment.rs`:
-//!   which commit scratch trees a later command takes for abandoned,
-//!   and which it leaves alone because their owner still runs.
 //! - `service_scratch_ref_names_and_values.rs`:
 //!   the names of a landing's side references,
 //!   how a reference's value is read,
@@ -1291,10 +1288,6 @@ pub mod service_prepare_unmerged_staging;
 
 /// The renewal that keeps a commit's scratch tree from aging out while the command that owns it lives.
 pub mod service_scratch_renewal;
-
-/// Which commit scratch trees a later command takes for abandoned,
-/// and which it leaves alone because their owner still runs.
-pub mod service_scratch_abandonment;
 
 /// The staging step of a preparation,
 /// for a control that asks it directly.

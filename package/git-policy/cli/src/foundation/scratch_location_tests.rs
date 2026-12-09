@@ -62,13 +62,14 @@ use std::sync::atomic::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const NAMES = { stateFolder: 'monochromatic-git-policy-cli', messagePrefix: 'monochromatic-git-policy-cli', repositoryFolder: 'monochromatic-git-policy-cli-scratch', earlierRepositoryFolder: 'cli-git-scratch' };
+/// const NAMES = { stateFolder: 'monochromatic-git-policy-cli', messagePrefix: 'monochromatic-git-policy-cli', repositoryFolder: 'monochromatic-git-policy-cli-scratch', earlierRepositoryFolder: 'cli-git-scratch', commitTreePrefix: 'monochromatic-git-policy-cli-service-' };
 /// ```
 const NAMES: ScratchPlaceNames<'static> = ScratchPlaceNames {
     state_folder: "monochromatic-git-policy-cli",
     message_prefix: "monochromatic-git-policy-cli",
     repository_folder: "monochromatic-git-policy-cli-scratch",
     earlier_repository_folder: "cli-git-scratch",
+    commit_tree_prefix: "monochromatic-git-policy-cli-service-",
 };
 
 /// What:
@@ -186,7 +187,13 @@ fn sweep_until(
     wanted: &[&str],
 ) -> usize {
     return sweep_until_with(directory, now, wanted, &|swept: &Path, at: SystemTime| {
-        return sweep_stale(swept, at, SCRATCH_STALE_AFTER, ceiling);
+        return sweep_stale(
+            swept,
+            at,
+            SCRATCH_STALE_AFTER,
+            ceiling,
+            NAMES.commit_tree_prefix,
+        );
     });
 }
 
@@ -266,7 +273,7 @@ fn age(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const names = { stateFolder: 'a-program-that-is-not-this-one', messagePrefix: 'another-program', repositoryFolder: 'its-scratch', earlierRepositoryFolder: 'its-old-scratch' };
+/// const names = { stateFolder: 'a-program-that-is-not-this-one', messagePrefix: 'another-program', repositoryFolder: 'its-scratch', earlierRepositoryFolder: 'its-old-scratch', commitTreePrefix: 'another-program-service-' };
 /// expect(stateDirectory(env, names)).toBe('/state/a-program-that-is-not-this-one');
 /// ```
 #[test]
@@ -276,6 +283,7 @@ fn a_caller_states_the_folders_and_the_sentences_name_them() {
         message_prefix: "another-program",
         repository_folder: "its-scratch",
         earlier_repository_folder: "its-old-scratch",
+        commit_tree_prefix: "another-program-service-",
     };
     let environment_given: Vec<(OsString, OsString)> = vec![
         (
@@ -548,7 +556,7 @@ fn a_sweep_keeps_a_tree_that_may_still_be_read_and_takes_one_that_is_abandoned()
     std::fs::create_dir_all(&abandoned).expect("a tree no command writes any more");
     age(
         abandoned.as_path(),
-        crate::landing::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER
+        crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_TREE_ABANDONED_AFTER
             + Duration::from_secs(60),
     );
     let removed: usize = sweep_until(
@@ -577,7 +585,8 @@ fn sweeping_a_missing_directory_removes_nothing() {
             root.join("missing").as_path(),
             SystemTime::now(),
             SCRATCH_STALE_AFTER,
-            SCRATCH_REMOVAL_CEILING
+            SCRATCH_REMOVAL_CEILING,
+            NAMES.commit_tree_prefix,
         ),
         0
     );
@@ -918,7 +927,8 @@ fn the_sweep_keeps_an_entry_exactly_at_the_bound_and_removes_one_past_it() {
             scratch.as_path(),
             at_bound,
             SCRATCH_STALE_AFTER,
-            SCRATCH_REMOVAL_CEILING
+            SCRATCH_REMOVAL_CEILING,
+            NAMES.commit_tree_prefix,
         ),
         0
     );
@@ -953,6 +963,7 @@ fn a_sweep_removes_within_its_ceiling_and_leaves_what_it_cannot() {
         SystemTime::now(),
         SCRATCH_STALE_AFTER,
         Duration::from_micros(1),
+        NAMES.commit_tree_prefix,
     );
     assert_eq!(
         removed, 0,

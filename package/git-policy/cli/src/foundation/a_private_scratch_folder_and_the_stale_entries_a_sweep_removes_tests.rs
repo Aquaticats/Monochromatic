@@ -14,15 +14,21 @@
 //! ```
 
 /// The rule under control,
-/// and the record of the trees this service's requests hold.
+/// and the two ages it judges an entry by.
 use super::{
+    SCRATCH_STALE_AFTER,
     SCRATCH_TREE_ABANDONED_AFTER,
     may_go,
 };
+/// The prefix a commit's tree is named with,
+/// which the program states and the rule takes as one value.
+use crate::foundation::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
 use crate::landing::service_index_marker::{
     LOCK_MARKER,
     MARKER_VERSION,
 };
+/// The record of the trees this service's requests hold,
+/// and its two ends.
 use crate::service::service_scratch_trees_of_queued_requests::{
     note,
     release,
@@ -70,7 +76,8 @@ fn may_go_by_the_day(path: &Path) -> bool {
         path,
         &metadata,
         SystemTime::now(),
-        crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER,
+        SCRATCH_STALE_AFTER,
+        SERVICE_SCRATCH_PREFIX,
     );
 }
 
@@ -162,7 +169,7 @@ fn a_tree_goes_when_nothing_that_named_it_can_still_read_it() {
     );
     age(
         other.as_path(),
-        crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER + Duration::from_secs(60),
+        SCRATCH_STALE_AFTER + Duration::from_secs(60),
     );
     assert!(may_go_by_the_day(other.as_path()), "and goes at that age");
     remove(root.as_path());

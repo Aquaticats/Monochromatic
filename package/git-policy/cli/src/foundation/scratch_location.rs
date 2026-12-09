@@ -76,7 +76,8 @@ pub const SCRATCH_FOLDER: &str = "scratch";
 ///  which the program that keeps scratch passes in:
 ///  the folder inside the user's state directory,
 ///  the word the program's own sentences about it begin with,
-///  and the folder of repository scratch together with the name an earlier release gave it.
+///  the folder of repository scratch together with the name an earlier release gave it,
+///  and the prefix a commit's scratch tree inside that folder is named with.
 /// Why:
 ///  Every one of those names is the program's,
 ///  and a library that wrote one itself could not stand beside another program,
@@ -84,7 +85,7 @@ pub const SCRATCH_FOLDER: &str = "scratch";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ScratchPlaceNames = { stateFolder: string; messagePrefix: string; repositoryFolder: string; earlierRepositoryFolder: string };
+/// type ScratchPlaceNames = { stateFolder: string; messagePrefix: string; repositoryFolder: string; earlierRepositoryFolder: string; commitTreePrefix: string };
 /// ```
 #[derive(Clone, Copy, Debug)]
 pub struct ScratchPlaceNames<'a> {
@@ -98,6 +99,9 @@ pub struct ScratchPlaceNames<'a> {
     /// The name an earlier release gave that folder,
     ///  whose entries a sweep still collects.
     pub earlier_repository_folder: &'a str,
+    /// The prefix a commit's scratch tree is named with,
+    ///  which a sweep reads to tell such a tree from the place's other entries.
+    pub commit_tree_prefix: &'a str,
 }
 
 /// What:
@@ -208,6 +212,7 @@ pub fn prepare_user_scratch(
         SystemTime::now(),
         SCRATCH_STALE_AFTER,
         SCRATCH_REMOVAL_CEILING,
+        names.commit_tree_prefix,
     );
     return Ok(directory);
 }
@@ -532,6 +537,7 @@ pub fn sweep_repository_scratch(
         SystemTime::now(),
         SCRATCH_STALE_AFTER,
         SCRATCH_REMOVAL_CEILING,
+        names.commit_tree_prefix,
     );
     sweep_earlier_repository_scratch(common_dir, names);
     return removed;
@@ -594,6 +600,7 @@ fn sweep_earlier_repository_scratch(
         SystemTime::now(),
         SCRATCH_STALE_AFTER,
         SCRATCH_REMOVAL_CEILING,
+        names.commit_tree_prefix,
     );
 }
 

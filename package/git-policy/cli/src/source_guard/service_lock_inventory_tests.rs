@@ -134,7 +134,7 @@ const INVENTORY: &[&str] = &[
     //  a connection notes one and a landing releases one while the collection asks of every entry of a scratch place
     //  whether a request still lands on it, so under the lock one entry is added, counted or removed and nothing of it
     //  touches a disk.
-    "landing/service_scratch_abandonment.rs",
+    "service/service_scratch_trees_of_queued_requests.rs",
     // The drawn shadows this service holds ready, in memory only:
     //  the draw's own thread records one and every connection's answer takes one,
     //  so two threads reach the list, and under it the list is changed and nothing else.
