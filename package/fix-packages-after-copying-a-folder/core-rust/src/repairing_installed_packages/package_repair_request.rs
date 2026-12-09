@@ -344,7 +344,7 @@ pub fn with_the_persons_path(environment: &RepairEnvironment) -> Vec<(OsString, 
 /// Why:
 ///  The program reads the person's path out of this variable where the repair begins,
 ///  so the name is spelled once here and the repair names it.
-pub(crate) const PATH_VARIABLE: &str = "PATH";
+pub const PATH_VARIABLE: &str = "PATH";
 
 /// What:
 ///  Everything one repair needs.
@@ -490,7 +490,7 @@ impl CommonDirectoryAskedAtMostOnce {
     /// ```ts
     /// async named(): Promise<string> { return (this.#asked ??= await this.ask()); }
     /// ```
-    pub(crate) async fn named(&self) -> Result<PathBuf, String> {
+    pub async fn named(&self) -> Result<PathBuf, String> {
         // What: `get_or_init` runs the caller's ask only while the cell holds no answer, and hands every caller a
         //       borrow of the one answer the cell keeps; `return async { ... }` gives it the wait that ask makes.
         // Why:  the two lanes of one repair meet here, and one Git process answers both.

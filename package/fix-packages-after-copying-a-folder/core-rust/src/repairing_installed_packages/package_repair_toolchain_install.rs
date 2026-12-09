@@ -340,7 +340,7 @@ fn prepare_install_on_a_caller_thread(
 /// ```ts
 /// type ToolchainNeed = 'nothing' | 'needed' | { missing: Finding };
 /// ```
-pub(crate) enum ToolchainNeed {
+pub enum ToolchainNeed {
     /// Every launcher record names this worktree,
     /// so no install is needed.
     Nothing,
@@ -383,7 +383,7 @@ fn need_of_prepared(prepared: ToolchainRepair) -> ToolchainNeed {
 /// ```ts
 /// const needWithinTheBudget = async (destination, environment) => needOfPrepared(await prepareInstallWithinTheBudget(destination, environment));
 /// ```
-pub(crate) async fn need_within_the_budget(
+pub async fn need_within_the_budget(
     destination: &Path,
     environment: &RepairEnvironment,
     the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,

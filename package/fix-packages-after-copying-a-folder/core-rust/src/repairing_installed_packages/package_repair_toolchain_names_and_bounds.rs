@@ -61,23 +61,23 @@ pub(super) const LONGEST_LOCK: u64 = READING_BYTES_AT_MOST;
 /// a file past it is refused rather than read into memory,
 /// and a refusal leaves the record alone,
 /// which is what a record this release cannot read already gets.
-pub(crate) const LONGEST_RECORD: u64 = READING_BYTES_AT_MOST;
+pub const LONGEST_RECORD: u64 = READING_BYTES_AT_MOST;
 
 /// Tag used for diagnostics from this module.
 pub(super) const TAG: &str = "packageRepairToolchain";
 
 // What a control writes inside the removal pass, taken out when it runs so it runs once, and absent in a release build;
 // and a control's own kill at the one instruction a record is out of its place.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 thread_local! {
     /// The writer a control stands in the classification-to-removal window with.
-    pub(crate) static WHEN_THE_REMOVAL_BEGINS: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
+    pub static WHEN_THE_REMOVAL_BEGINS: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
     /// Whether this thread's removal stops once a record is aside,
     /// which no release build can do.
-    pub(crate) static KILLED_AFTER_THE_RECORD_IS_ASIDE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub static KILLED_AFTER_THE_RECORD_IS_ASIDE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The replacement a control makes in the window between a record's name being looked at and its open,
     /// which no release build has.
-    pub(crate) static WHEN_THE_RECORD_IS_OPENED: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
+    pub static WHEN_THE_RECORD_IS_OPENED: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Where mpm-shadow keeps the launchers and their records,
@@ -90,7 +90,7 @@ pub(super) const RECORD_EXTENSION: &str = "launch";
 
 /// The lock file a launcher record names,
 /// relative to a worktree.
-pub(crate) const LOCK_FILE: &str = "toolchain.lock.json";
+pub const LOCK_FILE: &str = "toolchain.lock.json";
 
 /// The key of a launcher record that names the lock file.
 pub(super) const LOCK_KEY: &str = "lockFile";

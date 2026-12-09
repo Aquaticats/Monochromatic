@@ -65,7 +65,7 @@ impl StepTimesMeasured {
     /// ```ts
     /// note(name: string, spent: number): void { this.held.push([name, spent]); }
     /// ```
-    pub(super) fn note(
+    pub fn note(
         &self,
         name: &str,
         spent: Duration,
