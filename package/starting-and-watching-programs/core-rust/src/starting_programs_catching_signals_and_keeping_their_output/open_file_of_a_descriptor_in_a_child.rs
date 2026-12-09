@@ -31,7 +31,7 @@
 //! const opened = openedFileInAChild({ process: '/proc/1234', fd: '3' }); // { device, inode }, or a refusal at the ceiling
 //! ```
 
-use super::the_file_a_descriptor_holds_open::OpenedFile;
+use crate::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile;
 use crate::watching_a_started_program_until_it_stops_making_progress::stuck_children_reaped_when_the_kernel_lets_go::reap_soon_pid;
 /// `CString` and `CStr` are the names a system call takes.
 use std::ffi::{
