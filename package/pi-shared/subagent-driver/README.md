@@ -5810,72 +5810,33 @@ once its input has ended,
 was given a stream it can read and nothing will ever write to,
 and it waits there for good.
 That is the state the tool call of 2026-12-08 was in,
-and the pipe this package's extension now puts at every command's standard error ends it:
-the cause, the measurement and what it costs are in
-"A command cannot read its own standard error" below.
+and the pipe this package's extension now puts at every command's standard error ends it.
+The cause,
+the measurement and what it costs are on
+[the page about this state](../../../doc/troubleshooting/a-program-that-reads-its-standard-error-once-its-input-has-ended-waits-for-ever.md).
 
 ## A command cannot read its own standard error
 
-On 2026-12-08 one tool call of a round stood for seven hours and thirty-six minutes.
-The command had started an editor,
+On 2026-12-08 one tool call of a round stood for seven hours and thirty-six minutes:
+the command had started an editor,
 the editor reached the end of its input,
 put its standard error where its input had been and read,
-and nothing in the driver, the tool or this repository's plugins ended the call.
-The state is the tool's, and the shape of it is in `/proc`:
-the editor's descriptor 0 and descriptor 2 were one `socket:[...]`,
-and the program slept until the call was aborted.
-
-### Why the standard error can be read at all
-
-Pi spawns its shell with
-`stdio: [commandFromStdin ? "pipe" : "ignore", "pipe", "pipe"]`
-(`dist/core/tools/bash.js:82` of `@earendil-works/pi-coding-agent` 1.8.0),
-so a command's standard input is the null device and its two output streams are pipes.
-On Linux those pipes are not pipes:
-libuv makes a `pipe` stdio entry a socket pair
-(`uv__process_init_stdio` in its `src/unix/process.c` calls `uv_socketpair(SOCK_STREAM, 0, fds, 0, 0)`),
-which Node's own manual says in the same words
-("These are not actual Unix pipes and therefore the child process can not use them by their descriptor files,
-e.g. `/dev/fd/2` or `/dev/stdout`",
-`options.stdio` of the `child_process` manual, Node 24).
-A socket pair is readable from both ends,
-so a command's descriptor 2 is a stream the command itself may read,
-and the tool's end of it is only ever read, never written.
-
-A probe of 2026-12-08 shows the three descriptors such a program finds,
-and that a socket pair can be read from the child's side:
-
-```text
-a program of a call:            0 -> /dev/null   1 -> socket:[...]   2 -> socket:[...]
-fd0 equals fd2 after a duplicate: true
-a child of three `pipe` entries: 0 -> socket:[...]   1 -> socket:[...]   2 -> socket:[...]
-the parent's own handle of the child's standard error: a net.Socket over socket:[...]
-what the child read from its own descriptor 2: the parent's line, unchanged
-```
-
-Vim's `fill_input_buf` (`src/ui.c:1037-1052`) is what does the read:
-
-```c
-	/*
-	 * If reading stdin results in an error, continue reading stderr.
-	 * This helps when using "foo | xargs vim".
-	 */
-	if (!did_read_something && !isatty(read_cmd_fd) && read_cmd_fd == 0)
-	{
-...
-	    close(0);
-	    vim_ignored = dup(2);
-```
-
-### What ends it
+and nothing in the driver,
+the tool or this repository's plugins ended the call.
+The cause,
+the measurement in `/proc`,
+what works and what does not are in
+[`doc/troubleshooting/a-program-that-reads-its-standard-error-once-its-input-has-ended-waits-for-ever.md`](../../../doc/troubleshooting/a-program-that-reads-its-standard-error-once-its-input-has-ended-waits-for-ever.md).
+This section says only what this package does about it.
 
 A third extension is loaded with `--extension` in every Pi the driver starts,
 beside the one masking secret values and the one refusing a change of the main checkout
-(`src/a-shell-commands-standard-error-is-a-write-only-pipe-extension.ts` to
+(`src/a-shell-commands-standard-error-is-a-write-only-pipe-extension.ts`,
 `src/a-shell-commands-standard-error-is-a-write-only-pipe-in-pi.ts`).
 It registers one `tool_call` handler,
 which Pi runs with the arguments the tool is then run with
-("To modify arguments, mutate `event.input` in place instead",
+("To modify arguments,
+mutate `event.input` in place instead",
 `dist/core/extensions/types.d.ts:1117-1119`),
 and that handler puts one shell line in front of every `bash` call's command:
 
@@ -5888,33 +5849,35 @@ The shell's descriptor 2 becomes the write end of a pipe the shell makes with `p
 so a read of it fails at once with a bad file descriptor,
 and the `cat` of the process substitution copies every byte onto the descriptor the tool gave the shell,
 unchanged and in the order the command wrote it.
-Measured through Pi's own tool on this branch:
+Measured through Pi's own tool on the branch of 2026-12-08:
 the command ended in 51 ms,
 its result carried `dd: error reading 'standard input': Bad file descriptor` and the program's own words,
 and the status the call reported was the program's own 7.
-The same command through the same tool, with no extension loaded, runs until something else ends it:
-a probe's own 4 s bound passed with the program still waiting,
-and a real Pi session that loaded no extension ended only when the command's own 2 s `timeout` passed,
-reporting `Command exited with code 124` and no output.
 
-### What it costs every command of every round
+What it costs every command of every round:
 
-- One `cat` process and one pipe per call, for as long as the call's shell lives.
+- One `cat` process and one pipe per call,
+  for as long as the call's shell lives.
   Read from `/proc` during a call of `sleep 1` in each state:
-  four processes without the pipe and five behind it, the fifth being the `cat`.
-- A median of 12 calls of `true`, the two states alternating in one round:
+  four processes without the pipe and five behind it,
+  the fifth being the `cat`.
+- A median of 12 calls of `true`,
+  the two states alternating in one round:
   3.1 ms without the pipe (2.4 to 5.7) and 3.8 ms behind it (3.0 to 24.7).
-  The ranges overlap, so what this adds is one process, not a measurable delay.
-- A command's line numbers shift by one, and the order between the two streams is the one the tool always had:
-  each stream keeps its own order,
-  which a control of 800 lines on each shows in both states,
-  and the merged order of a command that writes to both was `out-1 out-2 err-1 err-2` in both.
+  The ranges overlap,
+  so what this adds is one process,
+  not a measurable delay.
+- A command's line numbers shift by one,
+  and each stream keeps its own order.
 - The command's own exit status stays the command's,
   and a signal the tool sends still reaches the command's whole process tree:
-  the `cat` is in the shell's process group, which the tool kills.
-- It needs the bash Pi already runs, because `>(...)` is bash's process substitution.
+  the `cat` is in the shell's process group,
+  which the tool kills.
+- It needs the bash Pi already runs,
+  because `>(...)` is bash's process substitution.
 
-It is a workaround at this package's boundary, never a mend in the tool that owns the state,
+It is a workaround at this package's boundary,
+never a mend in the tool that owns the state,
 and the condition that removes it is that state itself:
 the agent program's `bash` tool giving a command a standard error that cannot be read.
 Nothing here is a bound on a tool call:
