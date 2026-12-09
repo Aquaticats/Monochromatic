@@ -6929,6 +6929,16 @@
         "running_the_large_file_upload_before_a_push",
         "lfs_upload_plan_awaiting"
       ],
+      "lfs_upload_plan_destination": [
+        "cli",
+        "reading_what_a_push_would_upload",
+        "lfs_upload_plan_destination"
+      ],
+      "lfs_upload_plan_itself": [
+        "cli",
+        "reading_what_a_push_would_upload",
+        "lfs_upload_plan_itself"
+      ],
       "lfs_upload_refspecs": [
         "cli",
         "reading_what_a_push_would_upload",
