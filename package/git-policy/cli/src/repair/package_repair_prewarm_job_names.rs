@@ -35,14 +35,6 @@ use std::path::{
 /// Tag used for diagnostics from this module.
 pub(super) const TAG: &str = "packageRepairPrewarmJob";
 
-// What a control writes at the marker's name between this run's look at it and this run's own claim of it,
-// taken out when it runs so it runs once, and absent in a release build.
-#[cfg(test)]
-thread_local! {
-    /// The writer a control stands in the window between the look at the marker's name and the claim of it.
-    pub(crate) static WHEN_THE_MARKER_IS_CLAIMED: std::cell::RefCell<Option<Box<dyn FnOnce() -> std::io::Result<()>>>> = const { std::cell::RefCell::new(None) };
-}
-
 /// The suffix the service clones into beside a workspace's build directory,
 /// which the add's own move of the copied state uses too.
 pub const STAGING_SUFFIX: &str = ".monochromatic-prewarm";
@@ -439,18 +431,6 @@ pub(crate) fn write_marker(
     marker: &Path,
     write: ExclusiveWrite,
 ) -> Result<TheMarkersAnswer, String> {
-    // A control's own writer, at the one instruction this run's claim waits for: whatever it writes at the name is
-    //  another command's file, and the publish below must leave it whole. Taken out, so it runs once; only a control
-    //  build has it.
-    #[cfg(test)]
-    if let Some(plant) = WHEN_THE_MARKER_IS_CLAIMED.with(|slot| return slot.borrow_mut().take())
-        && let Err(error) = plant()
-    {
-        return Err(format!(
-            "{} could not be claimed, because the file a control planted there could not be written ({error})",
-            marker.display()
-        ));
-    }
     return match write(marker, MARKER_TEXT) {
         Ok(()) => Ok(TheMarkersAnswer::WrittenByThisRun),
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {

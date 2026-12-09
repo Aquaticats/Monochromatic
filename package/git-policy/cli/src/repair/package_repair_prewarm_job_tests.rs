@@ -1949,7 +1949,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
     let marker: PathBuf =
         crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path());
     let planted: PathBuf = marker.clone();
-    crate::repair::package_repair_prewarm_job_names::WHEN_THE_MARKER_IS_CLAIMED.with(|hook| {
+    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(move || {
             std::fs::write(planted.as_path(), ANOTHER_COMMANDS_FILE)?;
             return Ok(());
@@ -1971,7 +1971,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
         write: the_programs_write(),
     };
     let filled: Result<Filled, String> = fill_one_in_a_control(&fill, &entry);
-    crate::repair::package_repair_prewarm_job_names::WHEN_THE_MARKER_IS_CLAIMED.with(|hook| {
+    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
     assert_eq!(
