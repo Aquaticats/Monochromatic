@@ -469,13 +469,13 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-09T15:18:00-05:00 (in progress)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-09T16:20:00-05:00 (in progress)
 
 Unapproved and non-final:
 only the project's owner declares the split finished.
 Scratch and read records stand under `~/temp/agent/gemini-coordinator-split-trial-2026-12-09/keep/`.
 
-### `split:left` at checkpoint (`5497b055f0`)
+### `split:left` at checkpoint (`44c655c97c`)
 
 `thirteen rounds: 7 read done, 6 not done` (exit status 1).
 Changes since `c45ea5d3d7`:
@@ -487,8 +487,9 @@ Changes since `c45ea5d3d7`:
   0 cannot be placed (down from 4).
 - Round 7:
   248 target folders in `the-group-of-each-target-folder.json` (up from 130);
-  target-folder pairs fell from 38 to **11**,
-  and file loops fell from 1 (4 files) to **0**.
+  target-folder pairs fell from 38 to **1** (`hand_the_filling_over`),
+  file loops fell from 1 (4 files) to **0**,
+  and `native:move:every-source-folder --dry-run` exits 0 with 0 refused across 74 folders and 4515 placements.
 - Round 11:
   3 of 5 libraries not lifted to 2 of 5
   (`parallel-work-within-a-budget`:
@@ -574,9 +575,14 @@ Changes since `c45ea5d3d7`:
   `refactor/git-policy-cli-the-scratch-sweep-items-join-the-sweep-and-the-four-file-loop-and-one-pair-end`
   (run 3,
   log `80024`;
-  pairs 12 to 11,
   file loops 1 to 0,
   largest folder loop 83 to 73).
+- `44c655c97c`:
+  `refactor/git-policy-cli-the-lock-copy-names-come-from-the-caller-so-the-repair-names-no-hexadecimal-path-helper`
+  (run 2,
+  log `80025`;
+  `split:loops` on `44c655c97c` now reads 1 mutual target-folder pair,
+  and `native:move:every-source-folder --dry-run` exits 0 with 0 refused across 74 folders and 4515 placements).
 
 ### Rounds sent back and currently running or queued
 
@@ -596,29 +602,54 @@ Changes since `c45ea5d3d7`:
   (run 3,
   order 44):
   completed and merged as `5497b055f0`.
-- `refactor/git-policy-cli-split-lift-starting-and-watching-programs`
-  (run 3,
-  order 47,
-  note `note-starting-and-watching-run-3.md`,
-  **running**):
-  merges `origin/main` (both bases now landed),
-  fixes remaining 5 library and 2 `source_guard` reds,
-  runs all six targets plus standalone package checks.
 - `refactor/git-policy-cli-the-lock-copy-names-come-from-the-caller-so-the-repair-names-no-hexadecimal-path-helper`
   (run 2,
-  order 45,
-  note `note-lock-copy-run-2.md`,
+  order 45):
+  completed and merged as `44c655c97c`.
+- `refactor/git-policy-cli-split-lift-starting-and-watching-programs`
+  (run 4,
+  order 42,
+  note `note-starting-and-watching-run-4.md`,
   **running**):
-  merges `origin/main` and adds the omitted whole library and whole executable target runs.
+  run 3 (`ab7affabb7`) was held for six concrete items:
+  restore `rustdoc-owed-parallel-work-within-a-budget` in `monochromatic-lint.config.jsonc`,
+  drop the crate-name prefix from `PROGRAM_PROBE_NAME` in `push_patience_tests.rs` so the two disk-wait tests pass,
+  fix the standalone package's `include_str!` paths,
+  `read_proc_text_at` visibility,
+  two `clippy::duplicate_mod` mounts,
+  and `pub unsafe fn sender_in_report`,
+  update the package `README.md` to list eight folders without wrapper words,
+  and run the standalone package checks and `cargo tree` with `cargo` on `PATH` plus all six program targets on the final tip.
 - `refactor/git-policy-cli-the-cargo-hand-over-runs-through-the-programs-own-part-so-round-five-reads-done`
   (new Round 5 brief,
   order 812,
   prefix `li`,
   `kept-survey-tables-2026-12-02/the-cargo-hand-over-runs-through-the-programs-own-part-2026-12-09.json`,
-  **queued/starting**):
+  **running**):
   routes `repair/package_repair_cargo.rs`'s `self::hand_over::hand_the_filling_over` through
-  `TheProgramsOwnPartOfARepair` so Round 5 reads `done` (8 of 13 done) and target-folder pair #12 ends (11 to 10);
+  `TheProgramsOwnPartOfARepair` so Round 5 reads `done` (8 of 13 done) and the sole remaining mutual target-folder pair ends;
   added to `waits_for` of `split-lift-fix-packages-after-copying-a-folder`.
+- `fix/git-policy-cli-the-movers-two-spelling-check-ignores-new-target-paths-and-cli-arg-arrays-and-the-two-docs-spell-folders-one-way`
+  (new Round 7 brief,
+  order 813,
+  `driver-host`,
+  `kept-survey-tables-2026-12-02/round-seven-unblock-two-spelling-and-four-guards-2026-12-09.json`,
+  **queued**):
+  fixes the false positives in `spellingsThatDisagree` (target paths under `<group>/<folder>/`,
+  CLI argument arrays,
+  child source folders under a parent source folder,
+  and `filesToRewrite` rewriting the mover itself) and aligns bare `<folder>/` spellings in `README.md` and `SPEC.md`.
+- `refactor/git-policy-cli-the-four-remaining-folder-prefix-source-guard-tests-find-files-by-module-name`
+  (new Round 7 brief,
+  order 814,
+  prefix `lj`,
+  `wrapper-rented`,
+  `kept-survey-tables-2026-12-02/round-seven-unblock-two-spelling-and-four-guards-2026-12-09.json`,
+  **queued**):
+  converts `private_storage_publish_tests.rs`,
+  `hook_self_invocation_tests.rs`,
+  `notice_stream_that_does_not_hold_its_writer_tests.rs` and `add_zfs_tests.rs` to find source files by module name
+  so the real Round 7 sweep completes with zero two-spelling refusals.
 
 ### Decisions taken and departures from this page
 
