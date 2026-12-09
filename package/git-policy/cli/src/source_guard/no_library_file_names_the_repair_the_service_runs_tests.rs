@@ -42,9 +42,16 @@
 //!  a name a glob import brings into scope,
 //!  and a use a macro expands to.
 //! Excuses:
-//!  none.
-//!  A file of the library that names the program is a use the lift cannot carry,
-//!  so the guard has no list to grow and none to shrink.
+//!  one line,
+//!  the `use self::hand_over::hand_the_filling_over;` of `repair/package_repair_cargo.rs`.
+//!  The crate declares `package_repair_cargo_hand_over.rs` a `#[path]` submodule of that library file,
+//!  and the placement data places it in the program:
+//!  the row and the crate disagree,
+//!  the decision of 2026-12-07 does not mend the row,
+//!  and a plan that mended it would move one file the crate compiles inside this library.
+//!  `the_excused_line_is_still_the_one_the_crate_declares` fails when the excuse matches no finding,
+//!  so the list can only shrink.
+//!  Every other use of the program by a file of this library is a finding.
 //! Anchor:
 //!  `the_files_this_round_moved_are_still_placed_in_the_library` fails when the reading stops placing those files
 //!  in the library,
@@ -273,6 +280,24 @@ enum Beginning {
 }
 
 /// What:
+///  `EXCUSED` is the one line this guard does not count:
+///  the file that writes it, and the chain its finding names.
+/// Why:
+///  The plan places `package_repair_cargo_hand_over.rs` in the program while the crate declares it a `#[path]`
+///  submodule of the library file `package_repair_cargo.rs`,
+///  so the line that uses it is a use of a program file the crate itself puts in the library.
+///  The row is not this round's to mend, and the excuse is one line so a second cannot hide behind it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EXCUSED = [{ file: 'repair/package_repair_cargo.rs', chain: 'repair::package_repair_cargo::hand_over' }];
+/// ```
+pub(crate) const EXCUSED: &[(&str, &str)] = &[(
+    "repair/package_repair_cargo.rs",
+    "repair::package_repair_cargo::hand_over",
+)];
+
+/// What:
 ///  `findings_in` is each code line of one file that writes a path reaching a file the plan places in the program,
 ///  as `<file>:<line> names `<chain>``.
 /// Why:
@@ -318,11 +343,14 @@ pub(crate) fn findings_in(
                 if !is_a_program_file(plan.place(file.as_str()).as_deref()) {
                     continue;
                 }
-                found.push(format!(
-                    "{relative}:{} names `{}`",
-                    index + 1,
-                    base.join("::")
-                ));
+                let chain: String = base.join("::");
+                if EXCUSED
+                    .iter()
+                    .any(|(file, excused)| return *file == relative && *excused == chain)
+                {
+                    continue;
+                }
+                found.push(format!("{relative}:{} names `{chain}`", index + 1));
             }
         }
     }
@@ -553,6 +581,31 @@ fn the_module_tree_reads_the_program_files_this_round_kept() {
             ),
             "{kept} reaches {:?}, which the placement data does not put in the program",
             file
+        );
+    }
+}
+
+/// The one excused line still names the file the crate declares it to be,
+///  so an excuse that outlived its row fails here instead of hiding a use.
+#[test]
+fn the_excused_line_is_still_the_one_the_crate_declares() {
+    let root: std::path::PathBuf = super::source_scan_tests::source_root();
+    let (_sources, plan): (
+        Vec<(String, String)>,
+        super::no_lifted_library_file_names_a_program_text_helper_tests::ThePlan,
+    ) = the_placed_release_sources();
+    let tree: TheTree = TheTree::read(root.as_path()).expect("the module tree of this crate");
+    for (file, chain) in EXCUSED {
+        let segments: Vec<String> = chain
+            .split("::")
+            .map(|segment| return segment.to_owned())
+            .collect();
+        let reached: Option<&String> = tree.file_of(segments.as_slice());
+        assert!(
+            reached
+                .is_some_and(|path| return is_a_program_file(plan.place(path.as_str()).as_deref())),
+            "{chain} in {file} no longer reaches a file the plan places in the program, so the excuse hides nothing \
+             and goes"
         );
     }
 }
