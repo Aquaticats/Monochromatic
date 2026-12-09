@@ -6279,6 +6279,30 @@ function countByFirstWord({ lines, }: {
 }
 
 /**
+ Whether a line the move reads may stand as the text the move would write for it.
+
+ A line whose text does not change records the use it recorded where it stood, so it stands without a pair to prove it:
+ a move of the folder that holds the line's ends carries no file of them, and the line as it is says what it said. A line
+ whose text changes is written only where a file pair of the tree proves the use the new line records.
+
+ @param options - the line as it stood, the line the move would write, and the pair's proof
+
+ @returns whether the move writes the line
+
+ @example
+ ```ts
+ lineMayStand({ stood: 'missing-link a -> b', next: 'missing-link a -> b', proof: { usedBy: [], stoodBefore: [] } }); // true
+ ```
+ */
+function lineMayStand({ stood, next, proof }: {
+  readonly stood: string;
+  readonly next: string;
+  readonly proof: { readonly usedBy: readonly string[]; };
+},): boolean {
+  return next === stood || proof.usedBy.length > 0;
+}
+
+/**
  The lines one allow-list line becomes, or nothing when the line does not name the moved folder.
 
  A line names the folder only as a whole path segment of its own words, so `link
@@ -6768,6 +6792,7 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       const added: AddedAllowLine[] = [];
       for (const target of targetsOf({ placements: nestedPlacements, },)) {
         const named: string = `src/${folderPaths.get(target,) ?? target}`;
+        const next: string = movedEnd === 'right' ? `${words[0]} ${other} -> ${named}` : `${words[0]} ${named} -> ${other}`;
         const proof: { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; } = useProof({
           placements: nestedPlacements,
           oldSourceText,
@@ -6778,8 +6803,7 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
           splitIndexes,
           sourceRoot,
         },);
-        if (proof.usedBy.length === 0) continue;
-        const next: string = movedEnd === 'right' ? `${words[0]} ${other} -> ${named}` : `${words[0]} ${named} -> ${other}`;
+        if (!lineMayStand({ stood: line, next, proof, },)) continue;
         if (written.length === 0) {
           written.push(next,);
           continue;
@@ -6800,7 +6824,7 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
     }
   }
   throw new SourceFolderMoveRefusal(
-    `'layout-allow-list/folder-rule.txt' holds the line '${line}', which names '${oldPath}' in a shape this tool does not rewrite`,
+    `'layout-allow-list/folder-rule.txt' holds the line '${line}', which names '${oldPath}' in a shape this tool does not rewrite: the folder inside '${oldPath}' that the line names takes no file of this move, and no file pair of the tree proves the use the line records, so write the line by hand for the folder its use lands in, or move that folder as a folder of its own`,
   );
 }
 
