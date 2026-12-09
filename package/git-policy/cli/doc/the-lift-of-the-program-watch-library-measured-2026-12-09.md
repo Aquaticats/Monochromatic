@@ -805,3 +805,9 @@ runs, settled one conflict in `worktree/shell_quote_tests.rs` the same way.
    `mvm --backend ovh list --prefix it-` answers "no VM begins this round's
    prefix". `scan:branch --base origin/main --head HEAD --backend ovh` reads
    **EXIT 0**, "nothing of a refusing class" (`97-scan-r3.log`).
+
+### The tip the logs name, and the one commit after it
+
+Every log above names `0c6d0a35ca`, the last commit that changes code. The
+branch's tip is one commit after it, which this page's own edit makes; no
+target reads a page.
