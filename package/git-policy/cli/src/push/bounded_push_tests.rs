@@ -9,7 +9,7 @@ use super::*;
 /// The push that clears a stale reference lock before it runs,
 /// which this module's own run no longer reaches.
 use crate::lock::push_lock_clearing::run_bounded_push;
-use crate::process::process_tree::{
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::{
     TreeMember,
     member_of,
 };
@@ -17,13 +17,13 @@ use crate::push::push_deadline_and_patience_settings::DEFAULT_PUSH_DEADLINE;
 use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
 use crate::push::push_deadline_and_patience_settings::push_deadline;
 use crate::push::push_deadline_and_patience_settings::strip_one_line_break;
-use crate::push::push_progress::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
 use crate::push::push_wait_until_done::MAX_PUSH_OUTPUT;
 use crate::push::push_wait_until_done::WAIT_NOTE_PHRASE;
-use crate::push::stop_cause_and_words::PUSH_QUEUED_LINE;
-use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
-use crate::push::stop_cause_and_words::StopReport;
-use crate::push::stop_cause_and_words::StopWindow;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::PUSH_QUEUED_LINE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopReport;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopWindow;
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::grace_remains;
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::settle_locks;
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::sweep_after_exit;
@@ -33,7 +33,7 @@ use crate::push::push_wait_until_done::is_flood;
 use crate::testing::test_support::scratch_environment;
 // The floor a connected stop is judged on, and the window a connected run is stopped by, which the wait line names.
 use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
-use crate::push::stop_cause_and_words::PushStopWords;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::PushStopWords;
 use crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
 
 /// An environment holding the given pairs.
@@ -458,7 +458,7 @@ const HELD_UP_TEST_THREAD: Duration = Duration::from_millis(1500);
 /// const SWEEP_CONTROL_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
 /// ```
 const SWEEP_CONTROL_CHILD_DEADLINE: Duration = Duration::from_secs(
-    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
 );
 
 /// A tree that has not ended when the grace is over is not swept then,
@@ -516,7 +516,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     // ```ts
     // const collected = waitWithin(ended, SWEEP_CONTROL_CHILD_DEADLINE);
     // ```
-    crate::process::child_waited_for_within_a_ceiling::wait_within(
+    monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         ended,
         SWEEP_CONTROL_CHILD_DEADLINE,
     )
@@ -540,7 +540,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     // ```ts
     // const memberEnding = waitWithin(lingering, SWEEP_CONTROL_CHILD_DEADLINE);
     // ```
-    crate::process::child_waited_for_within_a_ceiling::wait_within(
+    monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         lingering,
         SWEEP_CONTROL_CHILD_DEADLINE,
     )

@@ -25,7 +25,7 @@
 
 /// Why a step's ceiling stood aside for it,
 /// which the words say when it did.
-use crate::push::child_watch_step_bounds_and_errors::WhyTheStepWasWaitedFor;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::WhyTheStepWasWaitedFor;
 /// Time spans,
 /// for the two figures the words name.
 use std::time::Duration;

@@ -51,17 +51,17 @@ use crate::lfs::lfs_upload_explanations::MAX_RELAYED_BYTES;
 use crate::lfs::lfs_upload_plan_itself::UploadPlan;
 /// The child held until it is reaped,
 /// awaited on its pidfd.
-use crate::process::child_awaited_through_a_pidfd::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
 /// The library's own stop of a child its caller owns,
 /// which ends the whole tree the child started.
-use crate::process::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
 /// Relays signals to the child,
 /// which starts it and hands it over still published.
-use crate::process::signal_relay::SignalGuard;
-use crate::process::signal_relay_relayed_child::RelayedChild;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::SignalGuard;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_child::RelayedChild;
 /// The coordinator's Git the commands are made for.
 use crate::push::auto_push_single_flight::PushGit;
 use crate::push::bounded_push::command_label;
@@ -73,7 +73,7 @@ use crate::push::push_deadline_and_patience_settings::connected_window;
 use crate::push::push_deadline_and_patience_settings::push_patience;
 use crate::push::push_minimum_rate::push_minimum_rate_bytes;
 use crate::push::push_wait_until_done::wait_until_done_noting;
-use crate::push::stop_cause_and_words::StopCause;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;
 /// Owned OS text for arguments.
 use std::ffi::OsString;
 /// Reading the captured standard error back.
@@ -361,7 +361,7 @@ async fn await_upload(
         .expect("the child was handed over once");
     let mut child: OwnedChild = adopt(started);
     let label: String = command_label(command);
-    let mut waits: Vec<crate::push::push_progress_meter::WaitReport> = Vec::new();
+    let mut waits: Vec<monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::push_progress_meter::WaitReport> = Vec::new();
     let patience = push_patience(environment);
     let ended: Result<ExitStatus, StopCause> = match wait_until_done_noting(
         &mut child,

@@ -17,7 +17,7 @@
 /// // import { waitWithin } from '../process/child-waited-for-within-a-ceiling';
 /// // import { CHILD_TEST_DEADLINE } from 'monochromatic-disposable-test-folders';
 /// ```
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::repair::package_repair_report::{
     Finding,
     Outcome,

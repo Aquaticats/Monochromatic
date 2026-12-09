@@ -54,7 +54,7 @@ use crate::merge::merge_isolation_open_merge_words::{
 use crate::merge::merge_isolation_run_types::TAG;
 /// When a wait's notices are due,
 /// and the ticker that decides it from elapsed time alone.
-use crate::push::wait_progress::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::{
     Cadence,
     Ticker,
 };

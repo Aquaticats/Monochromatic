@@ -22,25 +22,25 @@ use crate::lock::stale_ref_lock_names::{
     LOCK_SUFFIX,
     PID_LOCK_SUFFIX,
 };
-use crate::process::process_tree::TreeMember;
-use crate::process::stop_waits_while_a_member_cannot_be_interrupted::{
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_waits_while_a_member_cannot_be_interrupted::{
     ControlRules,
     RulesGuard,
     STOP_CEILING,
     rules_for_this_thread,
 };
-use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
-use crate::push::child_watch_one_shot_run::output_watched;
-use crate::push::child_watch_step_bounds_and_errors::StepBound;
-use crate::push::push_progress::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::child_watch_one_shot_run::output_watched;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
 /// The hold a control puts on a run's limit until the ordering it needs has happened,
 ///  which the clock's own file now holds.
-use crate::push::push_progress::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::{
     LimitHeldForAnOrdering,
     LimitHoldGuard,
     hold_limit_for_an_ordering,
 };
-use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::{
     strace_available_or_acknowledged,
@@ -602,7 +602,7 @@ fn holder(
         }
         Holder::HeldPastTheStopGrace => held_before_the_pid_file_goes(
             the_tracer().as_path(),
-            2 * crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE,
+            2 * monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE,
         ),
         Holder::Responsive | Holder::Unresponsive => String::from("/usr/bin/git"),
     };
@@ -830,7 +830,7 @@ fn assert_after_stop(
     // ```ts
     // const fetched = outputOfWithinBound(command, FOLLOWING_FETCH_BOUND);
     // ```
-    let fetched = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    let fetched = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         FOLLOWING_FETCH_BOUND,
     )
@@ -961,7 +961,7 @@ fn watched_step(
     let mut command: Command = holder(&stage, kind);
     let terms: WatchTerms = WatchTerms {
         limit: HOLD_DEADLINE,
-        cadence: crate::push::wait_progress::Cadence {
+        cadence: monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence {
             grace: HOLD_DEADLINE,
             interval: HOLD_DEADLINE,
         },
@@ -1212,7 +1212,7 @@ fn a_watched_stop_gives_a_catchable_signal_first() {
         .env("MARKER", marker.as_os_str());
     let terms: WatchTerms = WatchTerms {
         limit: Duration::from_millis(500),
-        cadence: crate::push::wait_progress::Cadence {
+        cadence: monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence {
             grace: Duration::from_millis(500),
             interval: Duration::from_millis(500),
         },

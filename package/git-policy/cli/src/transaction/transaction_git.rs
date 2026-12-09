@@ -28,22 +28,22 @@ use crate::push::child_class::{
     CHILD_WAIT_VARIABLE,
     ChildClass,
 };
-use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
-use crate::push::child_watch_clock_marks_and_stopping::grace_for;
-use crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::grace_for;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::child_watch_one_shot_run::output_watched_within_for_a_stop;
 /// The bound of a step,
 /// which the controls of the steps' bounds still ask.
 #[cfg(test)]
 #[cfg(test)]
-use crate::push::child_watch_step_bounds_and_errors::StepBound;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
 use crate::push::push_deadline_and_patience_settings::connected_window;
 /// Starts that ride out a short shortage of processes.
-use crate::push::start_retry::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::{
     RefusableStart,
     START_RETRY_BUDGET,
     retry_refused_start_with,
 };
-use crate::push::wait_progress::Cadence;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use crate::repo_read::repo_read_hook::try_request;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
@@ -405,7 +405,7 @@ fn run_git_once_with(
         Err(error)
             if error.kind() == std::io::ErrorKind::TimedOut
                 && may_be_rerun(request)
-                && !crate::push::child_watch_step_bounds_and_errors::is_ceiling(&error) =>
+                && !monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::is_ceiling(&error) =>
         {
             step_is_run_again(request);
             run_git_watched(context, request, terms.terms())
@@ -452,7 +452,7 @@ fn run_git_watched(
     //           sweep inside its own task once a stop has ended the child.
     // Why:      This face is on no runtime worker, and the value is built here so the caller names no lock folder.
     let after: Option<
-        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
+        std::sync::Arc<dyn monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::AfterTheStop>,
     > = Some(std::sync::Arc::new(
         crate::push::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
             &step.command,
@@ -468,7 +468,7 @@ fn run_git_watched(
     // const note = new TheNoteOfAStartedChild();
     // ```
     let note: Option<
-        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
+        std::sync::Arc<dyn monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::NoteTheChildStarted>,
     > = Some(std::sync::Arc::new(
         crate::push::bounded_push::TheNoteOfAStartedChild,
     ));
@@ -491,7 +491,7 @@ fn run_git_watched(
         // request.startedChild ? { cell: request.startedChild, abandoned: ABANDONED_CHILD } : undefined
         // ```
         request.started_child.as_ref().map(|cell: &std::sync::Arc<std::sync::atomic::AtomicI32>| {
-            return crate::push::child_watch_one_shot_run::TheChildACallerWatches {
+            return monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::child_watch_one_shot_run::TheChildACallerWatches {
                 cell,
                 abandoned: crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD,
             };

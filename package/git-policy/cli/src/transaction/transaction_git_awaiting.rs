@@ -37,10 +37,10 @@
 //! ```
 
 /// The watched run for a caller that is a task of the runtime.
-use crate::push::child_watch_output_watched_on_the_runtime::output_watched_within_for_a_stop_awaiting;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::child_watch_output_watched_on_the_runtime::output_watched_within_for_a_stop_awaiting;
 /// Starts that ride out a short shortage of processes,
 /// awaited on the runtime's timer.
-use crate::push::start_retry::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::{
     RefusableAwaitingStart,
     START_RETRY_BUDGET,
     retry_refused_awaiting_start,
@@ -247,7 +247,7 @@ async fn run_git_once_with_awaiting<Terms: WatchTermsSource + Sync>(
         Err(error)
             if error.kind() == std::io::ErrorKind::TimedOut
                 && may_be_rerun(request)
-                && !crate::push::child_watch_step_bounds_and_errors::is_ceiling(&error) =>
+                && !monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::is_ceiling(&error) =>
         {
             step_is_run_again(request);
             run_git_watched_awaiting(context, request, terms.terms()).await
@@ -273,7 +273,7 @@ async fn run_git_once_with_awaiting<Terms: WatchTermsSource + Sync>(
 async fn run_git_watched_awaiting(
     context: &GitContext,
     request: &GitRequest,
-    terms: crate::push::child_watch_clock_marks_and_stopping::WatchTerms,
+    terms: monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms,
 ) -> std::io::Result<GitOutput> {
     // What:     `step_about_to_start(...)` makes the command, the words, the terms, the bound and the record of the step,
     //           exactly as the synchronous face does.
@@ -296,7 +296,7 @@ async fn run_git_watched_awaiting(
     //           sweep inside its own task once a stop has ended the child.
     // Why:      The sweep stays in the watch's task, so this face awaits the step and never the sweep.
     let after: Option<
-        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
+        std::sync::Arc<dyn monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::AfterTheStop>,
     > = Some(std::sync::Arc::new(
         crate::push::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
             &step.command,
@@ -312,7 +312,7 @@ async fn run_git_watched_awaiting(
     // const note = new TheNoteOfAStartedChild();
     // ```
     let note: Option<
-        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
+        std::sync::Arc<dyn monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::NoteTheChildStarted>,
     > = Some(std::sync::Arc::new(
         crate::push::bounded_push::TheNoteOfAStartedChild,
     ));

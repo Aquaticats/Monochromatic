@@ -10,10 +10,10 @@ use crate::foundation::json_record::quote;
 use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a shell that never answers fails this control instead of holding the run.
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `bash` this file starts.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;

@@ -27,7 +27,7 @@ use super::{
     the_gap_before,
     the_gaps,
 };
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;

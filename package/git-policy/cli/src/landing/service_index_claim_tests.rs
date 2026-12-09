@@ -31,7 +31,7 @@ use crate::landing::service_index_reclaim::unjudged_words;
 use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use crate::landing::the_names_of_the_index_lock::notice_every;
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_fault::hooks;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -872,7 +872,7 @@ fn the_claim_name_of_a_marker_without_a_holder_does_not_depend_on_the_file() {
 ///  claim's name is a fixed-length digest and not the lock's name with the whole identity appended.
 #[test]
 fn a_claim_is_placed_beside_a_lock_with_a_very_long_name() {
-    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
         "0123456789abcdef0123456789abcdef",
     );
     let root: PathBuf = fixture("claim-very-long-name");
@@ -881,7 +881,7 @@ fn a_claim_is_placed_beside_a_lock_with_a_very_long_name() {
     let scope: &str =
         crate::landing::service_index_identity::current_pid_scope().expect("a PID namespace");
     let boot: &str =
-        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id();
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id();
     let text: String = gone_marker(5).replacen(
         "gone",
         &format!("gone#{boot}#{scope}#0123456789abcdef0123456789abcdef"),
@@ -924,7 +924,7 @@ const LONG_LOCK_NAME: usize = 150;
 /// and it is not another machine's.
 fn claim_text_of_an_unjudgeable_maker() -> String {
     let boot: &str =
-        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id();
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id();
     return format!(
         "{LOCK_MARKER}{}0 4242 linux:1#{boot}#1\n",
         crate::landing::service_index_marker::MARKER_VERSION

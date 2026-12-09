@@ -50,7 +50,7 @@ use std::time::Duration;
 /// const HOLDER_LOOK_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
 /// ```
 const HOLDER_LOOK_CHILD_DEADLINE: Duration = Duration::from_secs(
-    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
 );
 
 /// A cadence with no grace,
@@ -483,7 +483,7 @@ fn gone_process_id() -> u32 {
     // ```ts
     // const reaped = waitWithin(child, HOLDER_LOOK_CHILD_DEADLINE);
     // ```
-    crate::process::child_waited_for_within_a_ceiling::wait_within(
+    monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         child,
         HOLDER_LOOK_CHILD_DEADLINE,
     )

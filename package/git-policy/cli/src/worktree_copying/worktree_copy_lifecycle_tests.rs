@@ -11,7 +11,7 @@ use super::*;
 use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `sleep` this file starts.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
@@ -2230,7 +2230,7 @@ fn owner_named_by(child: &LiveProcess) -> crate::worktree_copying::worktree_copy
     let pid: i64 = i64::from(child.0.as_ref().expect("the owner still runs").id());
     return crate::worktree_copying::worktree_copy_owner::CopyOwner {
         pid,
-        birth_identity: crate::process::process_identity::process_birth_identity(pid)
+        birth_identity: monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(pid)
             .expect("identity")
             .expect("running"),
         pid_namespace: crate::process::pid_namespace::current_pid_namespace(),

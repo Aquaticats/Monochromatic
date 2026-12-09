@@ -32,7 +32,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
 };
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a Git that never answers fails this control instead of holding the run.
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::shadow::shadow_pool::pool_root_for;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_ioctl::{

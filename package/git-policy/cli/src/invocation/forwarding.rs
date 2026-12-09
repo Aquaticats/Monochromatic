@@ -22,10 +22,16 @@ use crate::invocation::hooks_off::StartOwner;
 use crate::invocation::start_marker::StartMode;
 use crate::invocation::started_as_git::mark_real_git_start;
 /// Starts that ride out a short shortage of processes.
-use crate::push::start_retry::RetryStart;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart;
+/// How a started child ended, and the reading of a finished child's status,
+/// which round 11 moved into the program watch library so that a library file names no file of the program.
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::{
+    ChildOutcome,
+    outcome_of,
+};
 /// Starts that ride out a short shortage of processes.
 #[cfg(unix)]
-use crate::push::start_retry::exec_retrying;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::exec_retrying;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).
@@ -43,30 +49,6 @@ use std::path::Path;
 /// `Command` builds a child process from a program and an argument list,
 ///  with no shell.
 use std::process::Command;
-
-/// What:
-///  How a Git child ended.
-///       `i32` is a signed 32-bit integer,
-///  the type of exit codes and signal numbers
-///       (siblings `u8`,
-///  `i64`).
-/// Why:
-///   A child killed by a signal has no exit code;
-///  callers need both cases to
-///       report Git's result faithfully.
-///  `i32` is what the operating system returns.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ChildOutcome = { exited: number } | { signaled: number };
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ChildOutcome {
-    /// The child called `exit` with this code.
-    Exited(i32),
-    /// The child was terminated by this signal number.
-    Signaled(i32),
-}
 
 /// What:
 ///  Build the child command:
@@ -154,40 +136,6 @@ pub fn exit_code(outcome: ChildOutcome) -> i32 {
         ChildOutcome::Exited(code) => return code,
         ChildOutcome::Signaled(signal) => return SIGNAL_EXIT_BASE + signal,
     }
-}
-
-/// What:
-///  Read a finished child's status into a `ChildOutcome`.
-///       `#[cfg(unix)]` on the inner block compiles it only on Unix-like systems.
-/// Why:
-///   Unix reports either an exit code or a terminating signal,
-///  never both.
-///  Other
-///       systems report only an exit code.
-///  One function serves both,
-///  so the part every
-///       system shares is the part every test run exercises;
-///  a status that is neither
-///       cannot be reported faithfully and counts as a general failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function outcomeOf(status: { code: number | null; signal: number | null }): ChildOutcome;
-/// ```
-pub(crate) fn outcome_of(status: std::process::ExitStatus) -> ChildOutcome {
-    // `if let Some(code) = ...` runs only when the child exited normally.
-    if let Some(code) = status.code() {
-        return ChildOutcome::Exited(code);
-    }
-    #[cfg(unix)]
-    {
-        // The trait adds `.signal()` to exit statuses on Unix.
-        use std::os::unix::process::ExitStatusExt;
-        if let Some(signal) = status.signal() {
-            return ChildOutcome::Signaled(signal);
-        }
-    }
-    return ChildOutcome::Exited(1);
 }
 
 /// What:

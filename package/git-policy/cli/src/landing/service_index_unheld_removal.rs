@@ -67,7 +67,7 @@ use crate::landing::service_index_reclaim::{
     same_file,
 };
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
-use crate::lock::holder_scan_evidence::HolderEvidence;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
 use crate::lock::index_lock_evidence::{
     LockMetadata,
     PidFile,
@@ -148,7 +148,7 @@ pub(crate) fn own_descriptors_of(
         let Ok(number) = entry.file_name().to_string_lossy().parse::<i32>() else {
             continue;
         };
-        match crate::process::open_file_of_a_descriptor::opened_file_of_our_own(number) {
+        match monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::open_file_of_a_descriptor::opened_file_of_our_own(number) {
             Ok(opened) if opened.device == device && opened.inode == inode => count += 1,
             Ok(_) => {}
             // A descriptor that ended while it was being counted names nothing any more.

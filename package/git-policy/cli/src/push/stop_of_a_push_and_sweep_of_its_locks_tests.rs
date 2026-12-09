@@ -163,8 +163,8 @@ fn a_child_that_ignores_the_polite_signal() -> (std::process::Child, i32) {
 /// Whether a process number names no process any more,
 /// which a process that ended and one that was never there both look like.
 fn is_gone(number: i32) -> bool {
-    return crate::process::process_tree::member_read(number)
-        == crate::process::process_tree::MemberRead::Gone;
+    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_read(number)
+        == monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::MemberRead::Gone;
 }
 
 /// What:
@@ -202,7 +202,7 @@ fn both_stops_of_a_child_s_tree_end_the_same_processes_within_the_same_grace() {
     // ```ts
     // const grace = STOP_GRACE;
     // ```
-    let grace: Duration = crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+    let grace: Duration = monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
     // What: Each arm's name, so a failure says which of the two stops left a process behind.
     // Why:  A red that named only the shape would leave a reader guessing which stop moved.
     //
@@ -221,7 +221,7 @@ fn both_stops_of_a_child_s_tree_end_the_same_processes_within_the_same_grace() {
             if arm == "the program stop" {
                 stop_push(adopt(leader), grace, LockLedger::none()).await;
             } else {
-                crate::process::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child(
+                monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child(
                     adopt(leader),
                     None,
                 )

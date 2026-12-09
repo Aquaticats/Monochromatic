@@ -35,7 +35,7 @@ use crate::push::bounded_query::{
 /// and the answer it gives.
 use crate::push::bounded_query_run_of_one_command::QueryOutput;
 /// The grace a stopped query gets.
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 /// Owned OS strings of the child environment.
 use std::ffi::{
     OsStr,

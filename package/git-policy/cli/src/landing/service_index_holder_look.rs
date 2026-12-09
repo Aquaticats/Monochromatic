@@ -20,7 +20,7 @@
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the parentheses that line puts around it.
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
@@ -144,7 +144,7 @@ pub(crate) struct Looked {
 /// so no removal ever rests on a walk of an earlier instant than its own,
 /// and a walk of another file's identity is never used for this lock's line.
 pub(crate) fn look_at_holder(
-    scan: fn(&Path, u64, u64) -> crate::lock::holder_scan_evidence::HolderEvidence,
+    scan: fn(&Path, u64, u64) -> monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence,
     walked: Option<&HoldersWalk>,
     index: &Path,
     lock: &Path,

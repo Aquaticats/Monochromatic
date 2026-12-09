@@ -47,9 +47,9 @@
 //! ```
 #![cfg(unix)]
 
-use crate::push::push_progress::Clock;
-use crate::push::push_progress::Patience;
-use crate::push::stop_cause_and_words::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Clock;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::{
     StopCause,
     StopWindow,
 };
@@ -90,7 +90,7 @@ const CONNECTED_WINDOW: Duration = Duration::from_secs(2);
 /// const HOLDER_DEADLINE = STOP_GRACE.multipliedBy(6);
 /// ```
 const HOLDER_DEADLINE: Duration = Duration::from_secs(
-    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
 );
 
 /// The window a run with no connection may show nothing for,
@@ -271,7 +271,7 @@ impl Drop for Held {
         // const reaped = waitWithin(child, HOLDER_DEADLINE);
         // ```
         let _reaped =
-            crate::process::child_waited_for_within_a_ceiling::wait_within(child, HOLDER_DEADLINE);
+            monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(child, HOLDER_DEADLINE);
     }
 }
 

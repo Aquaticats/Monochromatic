@@ -50,7 +50,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_protocol_programs_of_a_request::{
     PushPrograms,
     of,
@@ -251,7 +251,7 @@ fn a_record_whose_command_ended_is_claimed() {
     let mut child: std::process::Child =
         spawn_owned(std::process::Command::new("sleep").arg("30")).expect("a child starts");
     let birth: String =
-        crate::process::process_identity::process_birth_identity(i64::from(child.id()))
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(child.id()))
             .expect("the table is readable")
             .expect("the child runs");
     // The number is read before the child is reaped, because reaping it takes the handle the number comes from.
@@ -260,7 +260,7 @@ fn a_record_whose_command_ended_is_claimed() {
     let _waited = wait_within(child, A_CHILD_ENDS_WITHIN);
     let gone: String = format!(
         "{}/{}/{birth}",
-        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
         gone_number
     );
     let item: WorkItem = item(

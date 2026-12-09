@@ -13,9 +13,9 @@ use crate::push::bounded_query_input::feed_standard_input;
 use crate::push::bounded_query_run_of_one_command::QueryOutput;
 use crate::push::bounded_query_run_of_one_command::query_clock;
 #[cfg(test)]
-use crate::push::push_progress::Clock;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Clock;
 #[cfg(test)]
-use crate::push::stop_cause_and_words::StopCause;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;
 use crate::testing::test_support::scratch_environment;
 #[cfg(test)]
 use std::process::Child;
@@ -38,7 +38,7 @@ use std::process::Stdio;
 /// const QUERY_CONTROL_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
 /// ```
 const QUERY_CONTROL_CHILD_DEADLINE: Duration = Duration::from_secs(
-    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
 );
 
 /// A shell command running `script`.
@@ -389,7 +389,7 @@ fn an_input_writer_gives_up_when_the_command_takes_nothing() {
     // ```ts
     // const reaped = waitWithin(child, QUERY_CONTROL_CHILD_DEADLINE);
     // ```
-    let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+    let _reaped = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         child,
         QUERY_CONTROL_CHILD_DEADLINE,
     );
@@ -713,7 +713,7 @@ fn where_no_thread_can_start_the_input_writer_names_the_limit() {
             // ```ts
             // const waited = waitWithin(reading, QUERY_CONTROL_CHILD_DEADLINE);
             // ```
-            let _waited = crate::process::child_waited_for_within_a_ceiling::wait_within(
+            let _waited = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
                 reading,
                 QUERY_CONTROL_CHILD_DEADLINE,
             );

@@ -680,8 +680,8 @@ fn btrfs_the_destroy_by_id_removes_the_subvolume_whose_id_it_is_given() {
 /// ```ts
 /// // a program control: btrfsSubvolume(create) then the library's processesUsing
 /// ```
-use crate::process::process_use::processes_using;
-use crate::process::process_use_targets_and_answers::{
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::processes_using;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::{
     UseScan,
     UseTarget,
 };
@@ -762,9 +762,9 @@ impl Drop for Sleeper {
         // held.kill(); waitWithin(held, STOP_GRACE);
         // ```
         let _ = child.kill();
-        let _ = crate::process::child_waited_for_within_a_ceiling::wait_within(
+        let _ = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
             child,
-            crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE,
+            monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE,
         );
     }
 }

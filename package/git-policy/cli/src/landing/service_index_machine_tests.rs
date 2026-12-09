@@ -25,8 +25,8 @@ use crate::landing::service_index_reclaim::Reclaimed;
 use crate::landing::service_index_reclaim::foreign_words;
 use crate::landing::service_index_reclaim::reclaim;
 use crate::landing::the_names_of_the_index_lock::Announce;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id;
-use crate::process::process_identity::ProcessIdentityError;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_machine_id;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::ProcessIdentityError;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 
 /// A machine ID that is no host's here.
@@ -39,7 +39,7 @@ const SCOPE: &str = "4026532000";
 /// Gives this thread's reader the machine ID `machine` (none for a host with no valid one),
 /// whatever the host has.
 fn on_machine(machine: Option<&'static str>) {
-    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
         machine.unwrap_or(""),
     );
 }
@@ -447,7 +447,7 @@ fn a_lock_of_another_machine_is_left_and_named() {
     let (root, _index, lock) = index_in("machine-lock");
     let text: String = lock_text_on(
         MACHINE_B,
-        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
     );
     std::fs::write(&lock, &text).expect("a lock of another machine");
     let outcome: Reclaimed = reclaim(&SYSTEM, &lock);
@@ -558,7 +558,7 @@ fn a_claim_of_another_machine_is_left_and_named() {
     let claim: PathBuf = claim_at(&lock, 0);
     let text: String = lock_text_on(
         MACHINE_B,
-        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
     );
     std::fs::write(&claim, &text).expect("a claim of another machine");
     let outcome: Reclaimed = reclaim(&SYSTEM, &lock);
@@ -609,7 +609,7 @@ fn a_landing_names_the_lock_of_another_machine() {
         &lock,
         lock_text_on(
             MACHINE_B,
-            crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
+            monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
         ),
     )
     .expect("a lock of another machine");

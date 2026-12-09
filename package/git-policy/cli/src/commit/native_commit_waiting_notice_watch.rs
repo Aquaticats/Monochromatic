@@ -40,21 +40,21 @@ use crate::commit::scratch_step_programs_below::{
     seen_below,
 };
 use crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce;
-use crate::process::child_number_told_at_start::ChildNumber;
-use crate::process::process_tree::ProcessUse;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_number_told_at_start::ChildNumber;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::ProcessUse;
 /// What is decided about one step's ceiling,
 /// what a stand-aside is made of,
 /// why a step was waited for,
 /// the process the kernel is holding,
 /// and the three calls both enforcers make on that one decision.
-use crate::push::child_watch_step_bounds_and_errors::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::{
     TheOneDecisionTwoEnforcersMake,
     TheProgramTheKernelHolds,
     TheStall,
     TheStallItWaitsThrough,
     WhyTheStepWasWaitedFor,
 };
-use crate::push::wait_progress::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::{
     Cadence,
     Ticker,
 };

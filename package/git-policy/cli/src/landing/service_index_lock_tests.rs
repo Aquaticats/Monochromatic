@@ -63,9 +63,9 @@ use crate::landing::service_index_identity::{
 };
 use crate::landing::service_index_placement::place_marked;
 use crate::landing::service_index_staging::stage_marker;
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::process::process_identity::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::{
     ProcessIdentityError,
     process_birth_identity,
 };
@@ -1288,7 +1288,7 @@ fn a_marker_cut_at_any_point_reads_as_no_marker() {
 /// so a host with many processes does not hold its queue.
 #[test]
 fn the_scan_for_open_holders_stops_at_its_deadline_and_says_so() {
-    use crate::lock::proc_fd_holder_scan::scan_proc_fd_holders_until;
+    use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::proc_fd_holder_scan::scan_proc_fd_holders_until;
     use std::os::unix::fs::MetadataExt;
     let (root, index) = index_in("index-lock-scan-bound");
     let lock_path: PathBuf = lock_path_of(&index);
@@ -1995,7 +1995,7 @@ fn the_identity_in_a_marker_names_the_boot_and_the_namespace() {
     let parts: Vec<&str> = identity.split('#').collect();
     // The machine ID of the host comes fourth when the host has a valid one.
     let machine: &str =
-        crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id();
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_machine_id();
     assert_eq!(
         parts.len(),
         if machine.is_empty() { 3 } else { 4 },
@@ -3042,8 +3042,8 @@ fn a_holder_proven_alive_is_named_with_its_program_start_time_and_the_way_out() 
         .trim()
         .to_string();
     let started_at_ms: f64 =
-        match crate::process::process_start::resolve_process_start(i64::from(pid)) {
-            crate::process::process_start::ProcessStart::Running {
+        match monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::resolve_process_start(i64::from(pid)) {
+            monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::ProcessStart::Running {
                 started_at_ms,
                 ..
             } => started_at_ms,

@@ -15,8 +15,8 @@
 
 use super::*;
 use crate::foundation::plain_file::open_plain_file;
-use crate::lock::holder_scan_evidence::Holder;
-use crate::lock::proc_fd_holder_scan::scan_proc_fd_holders_until;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::Holder;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::proc_fd_holder_scan::scan_proc_fd_holders_until;
 use crate::merge::merge_isolation_kept_copies::KeptCopy;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::{
     helper_directory,
@@ -96,7 +96,7 @@ fn the_holder_of_this_process(
     // const deadline = Date.now() + 2_000;
     // ```
     let deadline: Instant =
-        Instant::now() + crate::lock::index_lock_holders::HOLDER_SCAN_TIME_BUDGET;
+        Instant::now() + monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::HOLDER_SCAN_TIME_BUDGET;
     // What: how the walk is told which process to leave out, which is none here.
     // Why:  the holder this control proves is this very process, so a walk that skipped it would name nobody holding the copy.
     //

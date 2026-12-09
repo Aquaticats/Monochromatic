@@ -28,9 +28,9 @@ use super::{
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::with_holding;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
-use crate::process::process_identity::current_birth_identity;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::path::PathBuf;
@@ -147,7 +147,7 @@ fn a_command_that_ended_is_proven_gone() {
     let mut child: std::process::Child =
         spawn_owned(std::process::Command::new("sleep").arg("30")).expect("a child starts");
     let pid: u32 = child.id();
-    let birth: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
+    let birth: String = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(pid))
         .expect("the table is readable")
         .expect("the child runs");
     let _ended = child.kill();

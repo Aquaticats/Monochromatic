@@ -118,6 +118,12 @@ monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.
 # program's release files ask it for the runtime and for a place of the bound, so it is a dependency of the program and
 # not a test-only one.
 monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1" }
+# The program watch library: a started child awaited through a pidfd, the signals relayed to it, the output kept in
+# files, the watcher that ends a program showing no sign of work, and the process facts a lock scan reads. Round 11
+# lifted it out of this crate (`doc/planning/cli-git-source-layout-target-tree.md`, "Which libraries are lifted"), and
+# the program's release files start children and read their end, so it is a dependency of the program and not a
+# test-only one.
+monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 # The dependent-version planner the `mono/dependent-version-bump` check reads: the policy-bound lifecycle, decision
 # and commit path stay in this crate, and the planning of a dependent's bump is round 11's third lift
 # (`doc/planning/cli-git-source-layout-target-tree.md`, "Which libraries are lifted"). The program's own test modules

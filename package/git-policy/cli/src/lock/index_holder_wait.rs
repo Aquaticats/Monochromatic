@@ -75,7 +75,7 @@ use crate::lock::index_lock_looks::gather_here;
 use crate::lock::index_lock_looks::look_at;
 use crate::lock::index_lock_looks::write_then_flush;
 use crate::lock::index_wait_outcome::IndexWait;
-use crate::push::wait_progress::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::{
     Cadence,
     Ticker,
 };

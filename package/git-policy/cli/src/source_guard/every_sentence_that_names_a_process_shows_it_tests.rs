@@ -630,7 +630,7 @@ fn no_release_sentence_interpolates_a_name_another_program_chose_without_the_esc
         found.is_empty(),
         "a name another program chose is read through a `format!` without `{THE_ESCAPE}..)`, so the \
          program that chose it writes part of the line (finding M2 of the 2026-11-27 review); \
-         take the name through `crate::foundation::shown_so_it_cannot_rewrite_the_line`, or add the sentence to \
+         take the name through `monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line`, or add the sentence to \
          `THE_SENTENCES` in this file:\n{}",
         found.join("\n")
     );
@@ -657,13 +657,13 @@ fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
             ("lib.rs", "mod reader;\nmod words;\n"),
             (
                 "reader.rs",
-                "pub fn raw(user: &crate::process::process_use::ProcessUser) -> String {\n\
+                "pub fn raw(user: &monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::ProcessUser) -> String {\n\
                  \x20   format!(\"process {} ({}) has it\", user.pid, user.command.as_deref().unwrap_or(\"\"))\n\
                  }\n",
             ),
             (
                 "words.rs",
-                "use crate::foundation::shown_so_it_cannot_rewrite_the_line::{TheWrappingAroundTheName, shown_so_it_cannot_rewrite_the_line};\n\
+                "use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{TheWrappingAroundTheName, shown_so_it_cannot_rewrite_the_line};\n\
                  pub fn shown(command: &str) -> String {\n\
                  \x20   format!(\"({})\", shown_so_it_cannot_rewrite_the_line(command, TheWrappingAroundTheName::Parentheses))\n\
                  }\n",
@@ -708,7 +708,7 @@ fn a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen() {
             ("lib.rs", "mod raw;\nmod reader;\n"),
             (
                 "reader.rs",
-                "pub fn through_a_local(user: &crate::process::process_use::ProcessUser) -> String {\n\
+                "pub fn through_a_local(user: &monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::ProcessUser) -> String {\n\
                  \x20   let Some(ref seen) = user.command else {\n\
                  \x20       return String::new();\n\
                  \x20   };\n\
@@ -717,7 +717,7 @@ fn a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen() {
             ),
             (
                 "raw.rs",
-                "pub fn raw(user: &crate::process::process_use::ProcessUser) -> String {\n\
+                "pub fn raw(user: &monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::ProcessUser) -> String {\n\
                  \x20   format!(\"process {} ({}) has it\", user.pid, user.command.as_deref().unwrap_or(\"\"))\n\
                  }\n",
             ),

@@ -7,7 +7,7 @@
 use super::*;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::subvolume::subvolume_lock::acquire;
 use crate::subvolume::subvolume_test_support_fixtures::{
     backdate,
@@ -355,7 +355,7 @@ fn a_dead_owners_claim_is_replaced_and_a_live_owners_claim_stops_the_conversion(
         plant_claim_for_tests,
         unused_pid_for_tests,
     };
-    use crate::process::process_identity::process_birth_identity;
+    use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
     let (parent, _root, worktree) = quiet_worktree("ownership-claims");
     let platform: PlainPlatform = PlainPlatform::new();
     let admin: PathBuf = admin_of(worktree.as_path());
@@ -483,7 +483,7 @@ fn a_resumed_conversion_takes_the_index_lock_before_the_rewrite() {
 #[test]
 fn a_conversion_is_refused_while_the_main_checkout_is_being_migrated() {
     use crate::lock::single_owner_claim::plant_claim_for_tests;
-    use crate::process::process_identity::process_birth_identity;
+    use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
     use crate::subvolume::subvolume_preflight_paths::layout_of;
     let (parent, root, worktree) = quiet_worktree("ownership-migration-running");
     let platform: PlainPlatform = PlainPlatform::new();

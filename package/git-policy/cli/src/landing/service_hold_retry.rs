@@ -44,8 +44,8 @@ use crate::landing::service_index_wait::{
     foreign_holds,
     wait_for_service_hold_within,
 };
-use crate::push::start_retry::RetryStart;
-use crate::push::wait_progress::Cadence;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use crate::service::wait_ceilings::SERVICE_HOLD_CEILING;
 use std::ffi::OsString;
 use std::io::{

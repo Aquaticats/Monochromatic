@@ -22,12 +22,12 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 /// Import a child owned until it is reaped,
 /// and awaiting it on the runtime through its pidfd.
-use crate::process::child_awaited_through_a_pidfd::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
 /// Import the captured output a stopped leader's reaper is handed.
-use crate::process::output_capture::Capture;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Capture;
 /// Import the owned filesystem path a control's seam is named by.
 #[cfg(test)]
 use std::path::PathBuf;
@@ -53,7 +53,7 @@ pub(super) async fn reap_within_stop_grace(
 ) -> bool {
     return reap_within(
         leader,
-        crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE,
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE,
     )
     .await;
 }

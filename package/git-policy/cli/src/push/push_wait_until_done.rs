@@ -23,20 +23,20 @@
 /// The diagnostic log of the wrapper.
 use crate::foundation::diagnostic_log::warn;
 /// The child a wait awaits through its pidfd.
-use crate::process::child_awaited_through_a_pidfd::OwnedChild;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::OwnedChild;
 /// The arm that says the service's shutdown told the stop.
-use crate::process::stop_of_the_service_noticed_by_its_children::StopArm;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::StopArm;
 /// The error a run that cannot be started or read reports.
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// The clock that stops a run on a stall,
 /// and the wait it lets pass instead.
-use crate::push::push_progress::Clock;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Clock;
 /// How long a run may show nothing before it is stopped,
 /// and the window a connected one gets.
-use crate::push::push_progress::Patience;
-use crate::push::push_progress_meter::WaitReport;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::push_progress_meter::WaitReport;
 /// The causes and reports of a stop.
-use crate::push::stop_cause_and_words::StopCause;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;
 /// The pause between two looks at a running push.
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::POLL_PAUSE;
 /// `File` is the shared anonymous output file of the run.

@@ -37,7 +37,7 @@
 //! spawnDetached({ program, arguments, log }); // fork, fork, setsid, dup2, execv
 //! ```
 
-use crate::push::start_retry::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::{
     put_the_action_back,
     the_action_in_place,
 };

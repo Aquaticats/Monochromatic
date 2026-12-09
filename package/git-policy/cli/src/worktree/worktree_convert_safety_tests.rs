@@ -12,7 +12,7 @@
 use super::*;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::subvolume::fs_beneath_identity::identity_at;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::subvolume_test_support_fixtures::{

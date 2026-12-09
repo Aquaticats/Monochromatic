@@ -511,7 +511,7 @@ fn probe_with(
     // ```ts
     // let child; try { child = spawnRetrying(command); } catch { return false; }
     // ```
-    let Ok(mut child) = crate::push::start_retry::RetryStart::spawn_retrying(&mut command) else {
+    let Ok(mut child) = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart::spawn_retrying(&mut command) else {
         return false;
     };
     // What: `Instant::now() + PROBE_WAIT` is the moment the probe is over.

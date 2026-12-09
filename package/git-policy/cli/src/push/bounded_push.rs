@@ -54,13 +54,13 @@ use crate::foundation::scratch_location::scratch_file;
 use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::lock::lock_holder_records::note_child_started;
 use crate::lock::stopped_git_locks::LockLedger;
-use crate::process::child_awaited_through_a_pidfd::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
 /// The lock files a stopped push leaves,
 /// and the ledger that finds them.
-use crate::process::stop_of_the_service_noticed_by_its_children::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     StopArm,
     Unfinished,
     begin_unfinished_work,
@@ -77,13 +77,13 @@ use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
 use crate::push::push_deadline_and_patience_settings::connected_window;
 use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 use crate::push::push_minimum_rate::push_minimum_rate_bytes;
-use crate::push::push_progress::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
 /// The clock that stops a push on a stall,
 /// and the wait it lets pass instead.
-use crate::push::push_progress_meter::WaitReport;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::push_progress_meter::WaitReport;
 use crate::push::push_server_naming::ServerNaming;
 use crate::push::push_server_naming::first_word;
-use crate::push::start_retry::spawn_retrying_without_blocking;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::spawn_retrying_without_blocking;
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
 /// Owned OS strings of the child environment.
 use std::ffi::OsString;
@@ -106,10 +106,10 @@ const TAG: &str = "monochromatic-git-policy-cli";
 /// The words this program's own notices begin with,
 ///  which the library that builds them takes from here.
 use crate::foundation::wrapper_names_old_and_new::MESSAGE_PREFIX;
-use crate::push::stop_cause_and_words::PUSH_QUEUED_LINE;
-use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
-use crate::push::stop_cause_and_words::StopCause;
-use crate::push::stop_cause_and_words::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::PUSH_QUEUED_LINE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::{
     PushStopWords,
     stalled_reason,
 };
@@ -137,7 +137,7 @@ pub(crate) struct TheNoteOfAStartedChild;
 /// Why:
 ///   The record explains a lock a killed Git left behind,
 ///  and the run alone knows the number that record names.
-impl crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted
+impl monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::NoteTheChildStarted
     for TheNoteOfAStartedChild
 {
     /// Add the line for `pid` to the remembered repository's record of what this process started.
@@ -213,13 +213,13 @@ fn ended_attempt(
     status: ExitStatus,
     kept: String,
 ) -> PushAttempt {
-    let outcome: crate::invocation::forwarding::ChildOutcome =
-        crate::invocation::forwarding::outcome_of(status);
+    let outcome: monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome =
+        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::outcome_of(status);
     return PushAttempt {
         exit_code: i64::from(crate::invocation::forwarding::exit_code(outcome)),
         signal: match outcome {
-            crate::invocation::forwarding::ChildOutcome::Signaled(signal) => Some(signal),
-            crate::invocation::forwarding::ChildOutcome::Exited(_) => None,
+            monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome::Signaled(signal) => Some(signal),
+            monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome::Exited(_) => None,
         },
         output: kept,
     };

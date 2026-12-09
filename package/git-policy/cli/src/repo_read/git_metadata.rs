@@ -19,12 +19,12 @@ use crate::invocation::forwarding::git_command;
 use crate::invocation::hooks_off::StartOwner;
 /// The read of a step's output through pipes,
 /// which carries a step's ceiling when nothing else ends it.
-use crate::process::step_output_ceiling_carried_by_the_wait::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::{
     CarriedCeiling,
     CeilingWhy,
     carried_by,
 };
-use crate::process::step_output_pipes_attached_before_the_child_starts::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_pipes_attached_before_the_child_starts::{
     StepPipes,
     attach_pipes,
     release_write_ends,
@@ -32,11 +32,11 @@ use crate::process::step_output_pipes_attached_before_the_child_starts::{
 /// The ceiling every read carries,
 ///  and the watch that ends a read which reaches it.
 use crate::push::child_class::ChildClass;
-use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
-use crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop;
-use crate::push::child_watch_step_bounds_and_errors::StepBound;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::child_watch_one_shot_run::output_watched_within_for_a_stop;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
 /// A start that rides out a short shortage of processes.
-use crate::push::start_retry::RetryStart;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart;
 use crate::repo_read::repo_read_hook::try_metadata;
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// The longest a read of a check runs.
@@ -441,7 +441,7 @@ fn run_a_metadata_read(
             // What:     The ledger of this read, taken before its child exists, and the watch's own sweep once a stop ends it.
             // Why:      This read was the one caller that passed no ledger; a stopped read leaves the same lock files a step does.
             let after: Option<
-                std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
+                std::sync::Arc<dyn monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::AfterTheStop>,
             > = Some(std::sync::Arc::new(
                 crate::push::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
                     &command,
@@ -458,7 +458,7 @@ fn run_a_metadata_read(
             // ```
             let note: Option<
                 std::sync::Arc<
-                    dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted,
+                    dyn monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::NoteTheChildStarted,
                 >,
             > = Some(std::sync::Arc::new(
                 crate::push::bounded_push::TheNoteOfAStartedChild,

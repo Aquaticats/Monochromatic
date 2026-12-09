@@ -503,7 +503,7 @@ fn a_signal_the_caller_ignored_stays_ignored_and_is_never_a_stop() {
 fn the_ignored_signal_verdict() -> Vec<String> {
     let mut failures: Vec<String> = Vec::new();
     // A stop another control of this process relayed is no stop of this one.
-    let _stale = crate::process::signal_relay_relayed_stop::take();
+    let _stale = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::take();
     let ignored: libc::sigaction = action_of(libc::SIGHUP);
     let quit: libc::sigaction = action_of(libc::SIGQUIT);
     // SAFETY: `signal` takes a number and a disposition that outlives this statement; both are the caller's own choice of
@@ -572,16 +572,16 @@ fn the_ignored_signal_verdict() -> Vec<String> {
 #[test]
 fn a_stop_relayed_during_the_preparation_keeps_the_sender_the_kernel_named() {
     let _stop_word: std::sync::MutexGuard<'_, ()> = hold_the_stop_word();
-    let _stale = crate::process::signal_relay_relayed_stop::take();
+    let _stale = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::take();
     stop_requested_for_test(0, None);
-    crate::process::signal_relay_relayed_stop::note(libc::SIGTERM, Some(4_242));
+    monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::note(libc::SIGTERM, Some(4_242));
     assert_eq!(
         stop(),
         Some((libc::SIGTERM, Some(4_242))),
         "the wait learns the signal the relay kept, with the process the kernel named"
     );
     // A relayed stop with no sender is no sender, and never the one the last stop named.
-    crate::process::signal_relay_relayed_stop::note(libc::SIGTERM, None);
+    monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::note(libc::SIGTERM, None);
     assert_eq!(
         stop(),
         Some((libc::SIGTERM, None)),
@@ -615,12 +615,12 @@ fn a_stop_relayed_during_the_preparation_keeps_the_sender_the_kernel_named() {
 #[test]
 fn a_stop_that_arrives_while_the_first_is_answered_never_renames_its_sender() {
     let _stop_word: std::sync::MutexGuard<'_, ()> = hold_the_stop_word();
-    let _stale = crate::process::signal_relay_relayed_stop::take();
+    let _stale = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::take();
     stop_requested_for_test(0, None);
     const FIRST_SENDER: i32 = 4_242;
     const SECOND_SENDER: i32 = 9_191;
     // A stop from the first process arrives during the preparation, as a relayed one.
-    crate::process::signal_relay_relayed_stop::note(libc::SIGTERM, Some(FIRST_SENDER));
+    monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::note(libc::SIGTERM, Some(FIRST_SENDER));
     // The wait takes that stop, and the second process's interrupt arrives at the moment the sender used to be read.
     let taken: Option<(i32, Option<i32>)> = what_the_wait_took(|| {
         // The second process's interrupt, noted the way the handler notes one: the same words, in the same atomics.
@@ -682,8 +682,8 @@ fn what_the_wait_took(between: impl FnOnce()) -> Option<(i32, Option<i32>)> {
 /// ```ts
 /// // the parent starts this test binary on one mode and reads its verdict file
 /// ```
-use crate::invocation::forwarding::ChildOutcome;
-use crate::process::signal_relay::SignalGuard;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::SignalGuard;
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_repository_makers::repository;
@@ -744,7 +744,7 @@ fn the_body_of_a_control_that_needs_a_process_of_its_own() {
     let helper_mode: String = mode.to_string_lossy().into_owned();
     let mut failures: Vec<String> = Vec::new();
     if helper_mode == "relayed-stop" {
-        let _cleared = crate::process::signal_relay_relayed_stop::take();
+        let _cleared = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::take();
         let guard: SignalGuard = SignalGuard::install().expect("the relay's handler installs");
         // SAFETY: `raise` sends one signal to this thread, whose handler notes the stop and returns; no child is published.
         let raised: libc::c_int = unsafe { libc::raise(libc::SIGTERM) };
@@ -759,7 +759,7 @@ fn the_body_of_a_control_that_needs_a_process_of_its_own() {
             ));
         }
         drop(guard);
-        if crate::process::signal_relay_relayed_stop::take().is_some() {
+        if monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::take().is_some() {
             failures.push(String::from("one stop is applied once"));
         }
     } else {

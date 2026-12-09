@@ -21,7 +21,7 @@
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the parentheses that line puts around it.
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
@@ -30,7 +30,7 @@ use crate::landing::service_index_identity::{
     holder_state,
     marker_of,
 };
-use crate::lock::holder_scan_evidence::{
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::{
     Holder,
     HolderEvidence,
 };

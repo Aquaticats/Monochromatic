@@ -16,7 +16,7 @@ use super::*;
 use crate::lock::stale_ref_lock_killed_git as killed;
 use crate::lock::stale_ref_lock_killed_git::Held;
 use crate::lock::stale_ref_lock_stage::Stage;
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::testing::test_support::scratch_environment;
 use std::time::Duration;
 

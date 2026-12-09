@@ -2,9 +2,9 @@
 //!  a task beside the wait keeps running while the child runs and while a stop ends it.
 
 use super::*;
-use crate::push::push_progress::Patience;
-use crate::push::stop_cause_and_words::PUSH_QUEUED_LINE;
-use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::PUSH_QUEUED_LINE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
 use crate::testing::test_support::scratch_environment;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside;
@@ -29,8 +29,8 @@ fn shell(script: &str) -> Command {
 #[cfg(unix)]
 async fn the_stop_told_after(
     delay: Duration
-) -> crate::process::stop_of_the_service_noticed_by_its_children::Settled {
-    use crate::process::stop_of_the_service_noticed_by_its_children::{
+) -> monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::Settled{
+    use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
         record_from_a_signal_handler,
         tell_the_stop_and_wait_for_the_work,
         wake_the_shutdown_from_a_signal_handler,
@@ -129,7 +129,7 @@ fn a_push_running_when_the_service_is_stopped_is_ended_and_queued() {
         module_path!(),
         "a_push_running_when_the_service_is_stopped_is_ended_and_queued",
         || {
-            use crate::process::stop_of_the_service_noticed_by_its_children::{
+            use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
                 Settled,
                 prepare_to_notice,
             };
@@ -181,7 +181,7 @@ fn a_push_that_would_begin_after_the_stop_is_not_started_and_is_queued() {
         module_path!(),
         "a_push_that_would_begin_after_the_stop_is_not_started_and_is_queued",
         || {
-            use crate::process::stop_of_the_service_noticed_by_its_children::{
+            use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
                 prepare_to_notice,
                 record_from_a_signal_handler,
             };
@@ -222,7 +222,7 @@ fn a_query_running_when_the_service_is_stopped_is_ended_and_says_the_stop_did_it
         module_path!(),
         "a_query_running_when_the_service_is_stopped_is_ended_and_says_the_stop_did_it",
         || {
-            use crate::process::stop_of_the_service_noticed_by_its_children::prepare_to_notice;
+            use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::prepare_to_notice;
             prepare_to_notice().expect("the wake pipe");
             let environment = scratch_environment();
             let (output, _settled) = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
@@ -242,7 +242,7 @@ fn a_query_running_when_the_service_is_stopped_is_ended_and_says_the_stop_did_it
             match error {
                 SingleFlightError::Start(cause) => {
                     assert!(
-                        crate::push::child_watch_step_bounds_and_errors::is_ended_by_stop(&cause),
+                        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::is_ended_by_stop(&cause),
                         "{cause}"
                     )
                 }

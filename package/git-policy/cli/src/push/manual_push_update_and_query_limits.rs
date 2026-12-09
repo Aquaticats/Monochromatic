@@ -28,7 +28,7 @@ use crate::push::auto_push_single_flight::{
     git_command,
 };
 use crate::push::manual_push_cause::ManualPushCause;
-use crate::push::start_retry::RetryStart;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart;
 /// Owned OS strings for Git arguments and the stdin of batch queries.
 use std::ffi::OsString;
 /// The child a query starts,
@@ -238,8 +238,8 @@ fn run_git_bytes_starting_with(
     //  nothing, and both streams are read by the runtime in one place that holds the cap-free read and the post-exit drain.
     // This is the reader `process/step_output_read_whole_through_pipes.rs` already uses for a step's streams
     // (the fourth review's findings about reader threads, their unbounded queues and their blocked reads).
-    let pipes: crate::process::step_output_pipes_attached_before_the_child_starts::StepPipes =
-        match crate::process::step_output_pipes_attached_before_the_child_starts::attach_pipes(
+    let pipes: monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_pipes_attached_before_the_child_starts::StepPipes =
+        match monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_pipes_attached_before_the_child_starts::attach_pipes(
             &mut command,
         ) {
             Ok(opened) => opened,
@@ -304,7 +304,7 @@ fn run_git_bytes_starting_with(
     let spawned = command.spawn_retrying();
     // The write ends of the answers are this process's until the command lets them go, and a pipe whose write end this process
     //  holds never reaches its end: the readers are given them back whether or not the start worked.
-    crate::process::step_output_pipes_attached_before_the_child_starts::release_write_ends(
+    monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_pipes_attached_before_the_child_starts::release_write_ends(
         &mut command,
     );
     let child: Child = match spawned {
@@ -319,10 +319,10 @@ fn run_git_bytes_starting_with(
     // The runtime reads both streams and waits for the child, and this wait carries the ceiling: one place holds the read, the
     //  post-exit drain and the end of the wait, so no reader thread and no queue stands between the query and its answer.
     let shown: String = words_of(arguments);
-    let carried: crate::process::step_output_ceiling_carried_by_the_wait::CarriedCeiling =
-        crate::process::step_output_ceiling_carried_by_the_wait::carried_by(
+    let carried: monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::CarriedCeiling =
+        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::carried_by(
             RANGE_QUERY_CEILING,
-            crate::process::step_output_ceiling_carried_by_the_wait::CeilingWhy::TheQueryIsBounded,
+            monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::CeilingWhy::TheQueryIsBounded,
         );
     let answered: std::process::Output = match pipes.read_until_the_child_ends(
         child,
@@ -333,7 +333,7 @@ fn run_git_bytes_starting_with(
         Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
             // A query the kernel would not release is reported as left running, not as ended (the fourth review's finding 9).
             let left_running: bool =
-                crate::process::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
+                monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
                     &error,
                 );
             let ending: &str = if left_running {

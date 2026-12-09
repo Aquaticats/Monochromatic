@@ -40,7 +40,7 @@ use crate::foundation::json_record::{
     quote,
     string_array,
 };
-use crate::process::quiet_ledger::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::{
     longest_healthy,
     object_json,
 };

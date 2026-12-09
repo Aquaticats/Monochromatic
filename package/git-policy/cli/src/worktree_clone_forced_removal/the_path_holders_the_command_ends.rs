@@ -63,7 +63,7 @@
 //! made.lines; // [ 'two forces were given, so this removal ended process 4242 (...) …', "forced-removal blocker-ended …" ]
 //! ```
 
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };

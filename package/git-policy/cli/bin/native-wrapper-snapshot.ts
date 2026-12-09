@@ -45,6 +45,9 @@ export const pathCrates = [
   // Round 11 lifted the job budget library out of the subject's own crate, so the subject links it as a path crate
   // like the others and the control below reads its manifest too.
   'parallel-work-within-a-budget/core-rust',
+  // Round 11 lifted the program watch library out of the subject's own crate, so the subject links it as a path crate
+  // like the others and the control below reads its manifest too.
+  'starting-and-watching-programs/core-rust',
   'forbidden-strings/cli',
   'forbidden-strings/core',
   'linter/monochromatic-lint',
@@ -113,6 +116,11 @@ const crateEntryNames = {
     'src',
   ],
   'parallel-work-within-a-budget/core-rust': [
+    'Cargo.toml',
+    'Cargo.lock',
+    'src',
+  ],
+  'starting-and-watching-programs/core-rust': [
     'Cargo.toml',
     'Cargo.lock',
     'src',

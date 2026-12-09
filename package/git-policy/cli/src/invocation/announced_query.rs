@@ -23,7 +23,7 @@
 ///  which decides whether the wrapper adds text.
 /// Why:
 ///   Only a child that ended with exit code 0 answered the question.
-use crate::invocation::forwarding::ChildOutcome;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 /// The result of the global-option scan that says where the query token sits.
 use crate::invocation::global_arguments::{
     GlobalLayout,

@@ -52,18 +52,18 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Import a child owned until it is reaped,
 /// and awaiting it on the runtime through its pidfd.
-use crate::process::child_awaited_through_a_pidfd::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
 /// Import the anonymous files a run's output goes to.
-use crate::process::output_capture::Capture;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Capture;
 /// Import the ledger one tool's longest quiet gap is kept in.
-use crate::process::quiet_ledger;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps;
 /// Import the clock that reads the signs of work of a process tree.
-use crate::push::push_progress::Clock;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Clock;
 /// Import the patience of a run that ends on a stall.
-use crate::push::push_progress::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
 use crate::repair::package_repair_command_answers::ToolCommand;
 use crate::repair::package_repair_command_answers::ToolEnd;
 use crate::repair::package_repair_command_answers::ToolLimits;
@@ -381,8 +381,8 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
             notes: Vec::new(),
         };
     };
-    let shown: crate::process::output_capture::Captured =
-        captured.snapshot(crate::process::output_capture::STEP_OUTPUT_LIMIT);
+    let shown: monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Captured =
+        captured.snapshot(monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::STEP_OUTPUT_LIMIT);
     // Nothing reads the files again, and a helper that still holds them would keep what they hold in memory.
     captured.discard();
     let (stdout, errors): (Vec<u8>, Vec<u8>) = (shown.stdout, shown.stderr);
