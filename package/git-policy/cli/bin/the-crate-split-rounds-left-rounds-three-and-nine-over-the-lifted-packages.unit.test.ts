@@ -490,7 +490,7 @@ const UNUSABLE_LIFTED_LISTS: readonly UnusableLiftedList[] = [
 ];
 
 await describe({
-  name: '',
+  name: 'the planted controls of rounds 3 and 9 over the lifted packages',
   timeout: CASE_TIMEOUT_MS,
   children: [
     //region The program's lists beside the lifted package's

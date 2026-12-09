@@ -2418,7 +2418,7 @@ function findingsStillTolerated({ reason, }: { readonly reason: string },): numb
 }
 
 await describe({
-  name: '',
+  name: 'the planted controls of the split\'s thirteen round predicates',
   concurrency: ONE_AT_A_TIME,
   timeout: CASE_TIMEOUT_MS,
   children: [
