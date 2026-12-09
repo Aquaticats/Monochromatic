@@ -1,15 +1,19 @@
 //! What:
-//!  How one forwarded run ended,
+//!  The facts the runs of this folder share, and the one start they all report:
 //!  the words a stopped step is named with,
 //!  the repository directories every query of this route reads,
-//!  and the plain start of real Git that reports that ending.
+//!  and the plain start of real Git that reports how the run ended.
 //! Why:
 //!  Each of these is a fact the runs of this folder share,
-//!  so every one of them is written once at the bottom of the route.
+//!  so every one of them is written once at the bottom of the route,
+//!  and no two files of it say the same thing twice.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type ForwardedRun = { kind: 'ran'; code: number } | { kind: 'killed'; signal: number } | { kind: 'failed'; stderr: string; code: number };
+//! function commonDirectory(identity: WorktreeIdentity): string | undefined
+//! function queryDirectory(identity: WorktreeIdentity): string
+//! function wordsOf(arguments: string[]): string
+//! function runPlainOf(owner: StartOwner, realGit: string, arguments: string[], overlay: [string, string][]): ForwardedRun
 //! ```
 
 use crate::foundation::a_finished_command::ForwardedRun;
