@@ -3,7 +3,7 @@
  line that sends its agent back to a call it wrote out as text.
 
  A last answer that ends in a tool call written out as the characters of the model's own call markup, with words before it or none,
- made no call, so nothing ran and the run's work stopped in the middle (`an-answer-that-is-only-a-call-written-as-text.ts`). Ending that
+ made no call, so nothing ran and the run's work stopped in the middle (`an-answer-that-ends-in-a-call-written-as-text.ts`). Ending that
  run as `idle` told a coordinator the agent's work was done and readable, and four runs of 2026-12-08 lost the rest of their work to it
  (`doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md`). So the run is sent one line that says no call was made and
  asks for the call again as a call, and stays up for the reply the way a run woken for work it left running does: the settle count

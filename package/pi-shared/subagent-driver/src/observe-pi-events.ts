@@ -20,7 +20,7 @@ import type {
   PiRetryGaveUp,
   RunFailure,
 } from './driver-types.ts';
-import { endsInACallWrittenAsText, } from './an-answer-that-is-only-a-call-written-as-text.ts';
+import { endsInACallWrittenAsText, } from './an-answer-that-ends-in-a-call-written-as-text.ts';
 import type { ObservedPiRun, } from './observed-pi-run.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import {

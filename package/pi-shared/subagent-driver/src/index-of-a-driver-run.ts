@@ -21,7 +21,7 @@ export {
 export {
   endsInACallWrittenAsText,
   endsInCallMarkup,
-} from './an-answer-that-is-only-a-call-written-as-text.ts';
+} from './an-answer-that-ends-in-a-call-written-as-text.ts';
 export {
   CALL_WRITTEN_AS_TEXT_LINE_KIND,
   LINE_THAT_ASKS_FOR_THE_CALL_AGAIN,

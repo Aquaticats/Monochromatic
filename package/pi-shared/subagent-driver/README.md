@@ -6012,7 +6012,7 @@ and each cost one resume by hand
 and `src/a-call-written-as-text-fixture.ts` copies their four messages for the tests;
 the second of the four runs of the round that mended this ended after one sentence of prose and then the call).
 The driver now reads every assistant message for this,
-with `endsInACallWrittenAsText` in `src/an-answer-that-is-only-a-call-written-as-text.ts`,
+with `endsInACallWrittenAsText` in `src/an-answer-that-ends-in-a-call-written-as-text.ts`,
 and keeps the reading of the last message beside `lastAnswerWasEmpty`.
 The reading is true when the message holds no tool call of its own
 and its text,

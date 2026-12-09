@@ -181,7 +181,7 @@ The driver reads each assistant message for this shape,
 and a run whose last message ends in a call written as text is sent one line that says no call was made and asks for it again as a call,
 instead of ending `idle`.
 The package's README says it in its section "How a run ends",
-and `src/an-answer-that-is-only-a-call-written-as-text.ts` holds the reading,
+and `src/an-answer-that-ends-in-a-call-written-as-text.ts` holds the reading,
 which is true for all four texts above,
 and for the same texts with words in front of them,
 and false for a report that quotes the same markup and goes on with words after it.
