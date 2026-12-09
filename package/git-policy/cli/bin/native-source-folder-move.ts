@@ -6851,11 +6851,11 @@ async function planIndexes({
         const one: SplitIndexPlacement | undefined = split.indexes.find(function isHere(here): boolean {
           return here.targetFolder === target;
         },);
-        if (one === undefined) {
-          throw new SourceFolderMoveRefusal(
-            `the index of '${dirname(each.source,)}' lands in the target folder '${target}', and the splitting module placed no index there`,
-          );
-        }
+        /**
+         An index whose every line belongs to a folder of the target folder itself contributes no line here: the folder's
+         own index is the target's, and a group folder's index is merged into it with nothing added.
+         */
+        if (one === undefined) continue;
         carried.push(one,);
       }
       /**
