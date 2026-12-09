@@ -641,7 +641,7 @@ await describe({
           root: REPOSITORY_ROOT,
           library: THE_LIBRARY,
         },);
-        expect([...reading.names,].sort(),).toEqual([...THE_LIBRARYS_TEST_FILES,].sort(),);
+        expect([...reading.names,].toSorted(),).toEqual([...THE_LIBRARYS_TEST_FILES,].toSorted(),);
       },
     },),
 

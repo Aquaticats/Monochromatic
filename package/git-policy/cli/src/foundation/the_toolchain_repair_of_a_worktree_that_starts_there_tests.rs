@@ -90,7 +90,7 @@ const A_START_NO_CONTROL_REACHES: Duration = Duration::from_secs(60);
 /// Why:
 ///  No control here stops draining a descriptor,
 ///  so a write a reader could hold is a state only the notice's own control in
-///  `package_repair_command_tests.rs` builds.
+///  `testing/the_tool_a_repair_runs_tests.rs` builds.
 const A_NOTICE_WRITE_NO_CONTROL_REACHES: Duration = Duration::from_millis(250);
 
 /// The launcher directory of a worktree,

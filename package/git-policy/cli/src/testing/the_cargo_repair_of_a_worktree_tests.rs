@@ -56,7 +56,7 @@ pub(crate) const A_START_NO_CONTROL_REACHES: std::time::Duration =
 /// Why:
 ///  No control here stops draining a descriptor,
 ///  so a write a reader could hold is a state only the notice's own control in
-///  `package_repair_command_tests.rs` builds.
+///  `testing/the_tool_a_repair_runs_tests.rs` builds.
 pub(crate) const A_NOTICE_WRITE_NO_CONTROL_REACHES: std::time::Duration =
     std::time::Duration::from_millis(250);
 

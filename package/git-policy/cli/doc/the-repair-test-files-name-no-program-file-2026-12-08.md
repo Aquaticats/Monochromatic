@@ -10,9 +10,7 @@ on branch `refactor/git-policy-cli-the-repair-test-files-name-no-program-file`,
 whose base is `main` at `3ebca85667` plus the test-folders library's branch,
 merged first as the coordinating session's note of 2026-12-08 ordered.
 Three things come first because they decide how every number below reads.
-1.
-**The base branch's tip did not parse,
-  and this round mended part of that.
+1. The base branch's tip did not parse, and this round mended part of that.
 `e595100333` is called "the doubled brace the fixture import rewrite left in 482 files" and 31 of them still hold `use ...::disposable_test_folders::{{fixture, remove};` followed by a stray `};`;
   the crate's own test target then stops with `error: expected one of , or }, found ;` 31 times (`keep/rented-check-4-at-d13c8798f6.log`,
   exit 101).
@@ -22,8 +20,7 @@ Three things come first because they decide how every number below reads.
   This round stopped after three passes,
   because the rest is the base round's own file-by-file repair;
   the base branch's report is where it belongs.
-2.
-**`origin/main` was not merged into this branch**,
+2. **`origin/main` was not merged into this branch**,
   and the merge was attempted and abandoned.
   `main` at `3d70c55d60` still holds the program's own `crate::testing::disposable_test_folders` module,
   where this branch holds the lifted package;
@@ -37,9 +34,7 @@ Three things come first because they decide how every number below reads.
   The coordinating session's note of 2026-12-08 provides for this:
   a stacked round is run once more when its base has merged,
   for the merge of `main` and the runs only.
-3.
-**Because of (1) and (2),
-  the whole-run controls could not all be made on one tree that builds.
+3. Because of (1) and (2), the whole-run controls could not all be made on one tree that builds.
 The runs that prove this round's work are on `728e6aca1e`,
   whose tree built (`keep/rented-check-3-at-576d00f2e6-plus-uncommitted.log`,
   exit 0);
@@ -92,9 +87,7 @@ On the base that is:
 - the whole library:
   **77 program uses in 49 placed files**,
   26 files naming one;
-- the library's **test files:
-  35 program uses in 9 files**.
-The 59 and the 35 are two counts of two things:
+- the library's **test files: 35 program uses in 9 files**. The 59 and the 35 are two counts of two things:
 the JSON's rows are `(file, module, path)` triples of a scanner of its own,
 and the 35 are the split command's own written paths.
 Shell_quote's six rows are part of both counts.
@@ -268,9 +261,7 @@ and every log is under `keep/`.
     `src/binary/binary_support_fixture_service.rs:96` (unused import `spawn_owned`) and `src/binary/binary_support_fixture_directories.rs:48` and `:241` (the same lint).
     Every one of those files differs from `origin/main` only by the base branch's work (`git diff --stat origin/main...HEAD` names all five),
     so they are the base round's to mend and not this round's.
-- **`native:rented:test`,
-  filtered by the top folder of every file this round changed** (`foundation::start_directory::`,
-  `foundation::hexadecimal_of_bytes::`,
+- **`native:rented:test`, filtered by the top folder of every file this round changed** (`foundation::start_directory::`, `foundation::hexadecimal_of_bytes::`,
   `transaction::the_git_facts_a_package_repair_is_given::`,
   `repair::package_repair`,
   `worktree::add_timing::`,
@@ -419,9 +410,7 @@ most of that is the merge of that branch's own tip `e595100333` and the 48-file 
 and the rest is the base branch's `testing/test_support.rs` and the format commit.
 
 ## What this brief left to me, and what each choice costs
-1.
-**A new test file in a target folder that holds no subject gets no placement,
-  and a test-only file that is not a `_tests.rs` sidecar is a linter error.
+1. A new test file in a target folder that holds no subject gets no placement, and a test-only file that is not a `_tests.rs` sidecar is a linter error.
 The brief asks for "a test file of its own named for what it controls,
   declared by a `#[path]` line from the program file it exercises",
   standing in the program folder the placement data gives.
@@ -441,9 +430,7 @@ a new top-level target folder with a `mod.rs`,
   a `uses/` folder of links and a `pub mod` line in a group index that does not stand yet,
   all of which is round 7's mover's work,
   and one reading of round 7 turns red for each sidecar whose subject is not in its folder.
-2.
-**Whole test files moved rather than split.
-`package_repair_pnpm_tests.rs`,
+2. Whole test files moved rather than split. `package_repair_pnpm_tests.rs`,
   `package_repair_tests.rs` and `package_repair_toolchain_tests.rs` each build one `Scene` that every one of their controls reads,
   and that `Scene` hands the repair a `RepairEnvironment`,
   whose `start_directory` is the program's own `StartDirectory` and has no default.
@@ -453,9 +440,7 @@ the split.
   *Its cost:
 a helper file in one program folder that the other program folders' controls name,
   and three files of the library shrinking instead of being deleted.
-3.
-**One control moved to the file that prints the sentence it proves.
-The brief names `clearing_leftover_reference_locks/` for shell_quote's Git-needing control.
+3. One control moved to the file that prints the sentence it proves. The brief names `clearing_leftover_reference_locks/` for shell_quote's Git-needing control.
   That folder's files are the stale-ref-lock files of `lock/`,
   and the sentence the control proves is printed by `worktree/worktree_finish_commands.rs`.
   *Way not taken:
@@ -543,8 +528,7 @@ each mended in `ed2e5772e6`:
   and handed `repair_workspace_awaiting` its seventh argument,
   `crate::foundation::private_storage::write_exclusive_synced`,
   which is what `main`'s own `package_repair_cargo_tests.rs:443` hands it.
-**The seven re-exports (point 2).
-`run_progress.rs` on the lift's branch holds no `pub use` line at all,
+The seven re-exports (point 2). `run_progress.rs` on the lift's branch holds no `pub use` line at all,
 and no file this round changed or wrote names `run_progress`.
 Nothing to move:
 the fifth run's take-them-out leaves this round untouched.
@@ -553,14 +537,10 @@ the fifth run's take-them-out leaves this round untouched.
 Each is `mise run //package/git-policy/cli:<task> -- gl-r1` with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex`,
 in a `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax=14G CPUQuota=300% TasksMax=2048 IOWeight=100 RuntimeMaxSec=3480`;
 every log is in `keep/`.
-- **check,
-  every target**:
-  exit 0,
+- **check, every target**: exit 0,
   `Finished dev profile ... in 53.55s` (`keep/resume-check-3-...log`).
-- **clippy,
-  every target,
-  warnings denied**:
-  **exit 0**,
+- clippy, every target,
+  warnings denied: exit 0,
   no finding (`keep/resume-clippy-1-at-ed2e5772e6.log`).
 - **format check**:
   exit 1 with three diffs in `foundation/a_program_is_found_where_the_start_directory_points_tests.rs` (`keep/resume-format-check-1-at-ed2e5772e6.log`),
@@ -605,9 +585,7 @@ every log is in `keep/`.
   `git merge-tree --write-tree origin/main origin/refactor/git-policy-cli-split-test-folders-library` does not print a tree today:
   it exits 1 with a conflict in `package/git-policy/cli/src/binary/binary_service_program_link_of_a_leftover_unit_tests.rs`,
   which is why the merge was made in a worktree and its tree exported.
-**`split:left`,
-line by line** (`keep/split-left-arm1-lift-and-main-4b556da993.log`,
-`keep/split-left-arm2-my-tip-a21cc55274.log`):
+**`split:left`, line by line** (`keep/split-left-arm1-lift-and-main-4b556da993.log`, `keep/split-left-arm2-my-tip-a21cc55274.log`):
 `thirteen rounds: 6 read done, 7 not done` on both.
 Round 5's own line:
 - arm 1:
@@ -657,9 +635,7 @@ The merge is `a18a153be8`.
 No `origin/main` of its own was merged:
 the lift's tip holds it,
 as the session's note orders.
-**The files that met:
-one.**
-- `package/git-policy/cli/src/transaction/the_repairs_a_new_worktree_gets_tests.rs`:
+**The files that met: one.** - `package/git-policy/cli/src/transaction/the_repairs_a_new_worktree_gets_tests.rs`:
   the lift moved two items and the wrapper's own word-level pass took the lift's lines:
   `landing::service_work_acceptable_records_and_claims::work_directory` became `landing::work_item_record::work_directory`,
   and `landing::service_work_handlers_and_verdicts::Verdict` became `landing::work_item_kinds_and_their_names::Verdict`.
@@ -676,14 +652,10 @@ and the one test-name string that lost a `crate::`.
 ### The runs, each once, on the tip `a18a153be8`
 Each is `mise run //package/git-policy/cli:<task> -- gl-r2` with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex` in a `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax=14G CPUQuota=300% TasksMax=2048 IOWeight=100 RuntimeMaxSec=3480`;
 every log is in `keep/`.
-- **check,
-  every target**:
-  **exit 0**,
+- **check, every target**: **exit 0**,
   `Finished dev profile ... in 50.30s` (`keep/lift-check-1-at-a18a153be8.log`).
-- **clippy,
-  every target,
-  warnings denied**:
-  **exit 0**,
+- clippy, every target,
+  warnings denied: exit 0,
   no finding (`keep/lift-clippy-1-at-a18a153be8.log`).
 - **format check**:
   **exit 0**,
@@ -726,8 +698,7 @@ worktree::shell_quote::tests::
 repair::package_repair_command::tests::
 31
 ```
-**Which ruling covers the two whole test targets.
-The paragraph `A WHOLE RUN ON AN OLDER COMMIT OF THE ROUND'S OWN BRANCH IS READ, NOT MADE AGAIN, FOR A ROUND THAT CHANGED TEST FILES OF ONE TEST TARGET ONLY` does **not** govern this round:
+Which ruling covers the two whole test targets. The paragraph `A WHOLE RUN ON AN OLDER COMMIT OF THE ROUND'S OWN BRANCH IS READ, NOT MADE AGAIN, FOR A ROUND THAT CHANGED TEST FILES OF ONE TEST TARGET ONLY` does not govern this round:
 its release files changed,
 so point (1) of that paragraph fails.
 The paragraph `WHOLE RUNS MADE BEFORE A ROUND'S LAST MERGE OF main, FOR A ROUND THAT CHANGED RELEASE CODE` governs,
@@ -737,29 +708,22 @@ so the two whole runs made on `a21cc55274` (`keep/resume-whole-library-at-a21cc5
 and `keep/resume-whole-executable-at-a21cc55274.log`,
 `1568 tests run: 1568 passed, 4 skipped`,
 exit 0) stand:
-1.
-**This round's own files are unchanged since**,
+1. **This round's own files are unchanged since**,
   but what the lift's merge of `main` brought to two of them:
   `git diff a21cc55274 HEAD` over every file this round changed lists only this report's page and two import lines,
   both the lift's own moves (`work_directory` to `landing::work_item_record`,
   `Verdict` to `landing::work_item_kinds_and_their_names`),
   whose commit is the lift's,
   not this round's.
-2.
-**The tip compiles,
-  lints and keeps its guards**:
-  check,
+2. **The tip compiles, lints and keeps its guards**: check,
   clippy,
   the format check and the whole `source_guard` module,
   each exit 0 on `a18a153be8`,
   above.
-3.
-**This round's own modules pass on the tip**:
+3. **This round's own modules pass on the tip**:
   the filtered run above,
   243 of 243.
-4.
-**Nothing the merges brought leans on what this round changed.
-The items whose reach this round widened are `read_at_most`,
+4. Nothing the merges brought leans on what this round changed. The items whose reach this round widened are `read_at_most`,
   `read_text_at_most`,
   `LONGEST_RECORD`,
   `LOCK_FILE`,
@@ -774,8 +738,7 @@ The items whose reach this round widened are `read_at_most`,
   and `source_guard/items_nameable_from_outside_release.txt` is the published-names list,
   whose control (`source_guard`) is green in point 2.
   A widening of a reach and a `mod` line add no name another file can now break.
-5.
-**This round changed no behaviour a test outside its modules asserts**:
+5. **This round changed no behaviour a test outside its modules asserts**:
   every line its release files changed is a `mod` declaration,
   a `#[cfg(test)] #[path]` line,
   or `pub(super)` becoming `pub(crate)`.
@@ -809,10 +772,8 @@ and nothing else does:
   **`116 name the program`**.
   So round 5's count is lower by **33 paths that name the program** and 83 in all,
   and no other part of the line changes.
-- **rounds 1,
-  4,
-  6 and 8**:
-  `read 4530 source files` becomes `read 4536`,
+- rounds 1, 4,
+  6 and 8: `read 4530 source files` becomes `read 4536`,
   the six test files this round adds.
   No other part of those lines changes.
 - **round 12** `split-test-waits-<folder>`:
@@ -878,7 +839,14 @@ and the sentences they correct are kept as they were written (`AGENTS.md` rule `
     `names_and_bounds` and `object_identity`:
     the toolchain repair's controls read them,
     and they moved from `repair/` to `foundation/`.
+  - `NO_NOTICE_INSIDE_A_CONTROL`,
+    `A_START_NO_CONTROL_REACHES` and
+    `A_NOTICE_WRITE_NO_CONTROL_REACHES`:
+    the three constants the staged-workspace control names,
+    each private to the file `main` states them in and now `pub(crate)`
+    because that control stands in another folder.
   - `keep_the_bytes`,
+    `reap_within`,
     `reap_within_stop_grace`,
     `patience_of`,
     `OUTPUT_TAIL_BYTES`,
