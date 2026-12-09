@@ -2638,6 +2638,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
     sourceFolder,
     placements,
     links,
+    removed,
     oldSourceText,
     newSourceText,
     folderPaths,
@@ -4763,12 +4764,13 @@ async function linksOfTheFilesLeaving({ crateRoot, sourceFolder, oldFolder, plac
  const allowList = await planAllowList({ crateRoot, oldFolder, answer, links, oldSourceText, newSourceText });
  ```
  */
-async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, links, oldSourceText, newSourceText, folderPaths, modulePaths, levelTake, sourceRoot, group, splitIndexes, }: {
+async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, links, removed, oldSourceText, newSourceText, folderPaths, modulePaths, levelTake, sourceRoot, group, splitIndexes, }: {
   readonly crateRoot: string;
   readonly oldFolder: string;
   readonly sourceFolder: string;
   readonly placements: readonly FilePlacement[];
   readonly links: readonly MovedPath[];
+  readonly removed: readonly string[];
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly newSourceText: ReadonlyMap<string, string>;
   readonly folderPaths: ReadonlyMap<string, string>;
@@ -4885,6 +4887,7 @@ async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, l
       newSourceText,
       levelTake,
       sourceRoot,
+      unlinked: new Set(removed,),
     },),
     targetPaths,
     linkPaths,
@@ -4905,7 +4908,7 @@ async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, l
     lines: usedLines,
     stoodOn,
     placements,
-    splitIndexes,
+    removed,
     oldSourceText,
     oldPath: folderAfterTheMove({
       path: `src/${sourceFolder}`,
@@ -4986,20 +4989,22 @@ async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, l
  dependency at all. A move needs the same graph to know which of its lines a use still needs: a `uses` line tolerates a
  use only inside a loop, and a pair with a use and no `uses/` link needs a `missing-link` line.
 
- @param options - the crate's root, the placements, every source file's text after the move and the source root's level
+ @param options - the crate's root, the placements, every source file's text after the move, the source root's level
+ and the paths the move removes
 
  @returns the folder of each file, each folder's uses, and the file that makes each use
 
  @example
  ```ts
- const graph = postMoveFolderGraph({ crateRoot, placements, newSourceText, levelTake, sourceRoot });
+ const graph = postMoveFolderGraph({ crateRoot, placements, newSourceText, levelTake, sourceRoot, unlinked });
  ```
  */
-function postMoveFolderGraph({ placements, newSourceText, levelTake, sourceRoot, }: {
+function postMoveFolderGraph({ placements, newSourceText, levelTake, sourceRoot, unlinked, }: {
   readonly placements: readonly FilePlacement[];
   readonly newSourceText: ReadonlyMap<string, string>;
   readonly levelTake: boolean;
   readonly sourceRoot: string;
+  readonly unlinked: ReadonlySet<string>;
 }): {
   readonly folderOfFile: ReadonlyMap<string, string>;
   readonly edges: ReadonlyMap<string, ReadonlySet<string>>;
@@ -5017,6 +5022,11 @@ function postMoveFolderGraph({ placements, newSourceText, levelTake, sourceRoot,
    */
   const folderOfFile: Map<string, string> = new Map();
   for (const path of newSourceText.keys()) {
+    /**
+     A file the move removes stands nowhere after it, so it makes no folder and no use: an index a split reads away would
+     otherwise keep the folder the move empties in the graph.
+     */
+    if (unlinked.has(path,)) continue;
     const here: string | undefined = placed.get(path,);
     if (here !== undefined) {
       folderOfFile.set(path, here,);
@@ -5378,9 +5388,9 @@ function filesNamingTheFolderAfterTheMove({ placements, target, folder, newSourc
  names the folder the move empties is a line whose finding no longer stands, and a shape the tool cannot write. The move
  refuses it with the line's own text before its first write, so a later sweep stops on it rather than leaving it.
 
- @param options - the lines the list would hold, the line of the list each of them stands on, the move's placement and
- the indexes its split reads away, both readings of the sources, the folder the move carries away and whether it takes
- the source root's own level
+ @param options - the lines the list would hold, the line of the list each of them stands on, the move's placement, the
+ paths it removes, both readings of the sources, the folder the move carries away and whether it takes the source root's
+ own level
 
  @returns nothing
 
@@ -5388,21 +5398,21 @@ function filesNamingTheFolderAfterTheMove({ placements, target, folder, newSourc
 
  @example
  ```ts
- refuseLinesNamingAFolderTheMoveTookAway({ lines, stoodOn, placements, splitIndexes, oldSourceText, oldPath: 'src/native/parent_folder', levelTake: false, sourceRoot: 'native' });
+ refuseLinesNamingAFolderTheMoveTookAway({ lines, stoodOn, placements, removed, oldSourceText, oldPath: 'src/native/parent_folder', levelTake: false, sourceRoot: 'native' });
  ```
  */
-function refuseLinesNamingAFolderTheMoveTookAway({ lines, stoodOn, placements, splitIndexes, oldSourceText, oldPath, levelTake, sourceRoot, }: {
+function refuseLinesNamingAFolderTheMoveTookAway({ lines, stoodOn, placements, removed, oldSourceText, oldPath, levelTake, sourceRoot, }: {
   readonly lines: readonly string[];
   readonly stoodOn: ReadonlyMap<string, string>;
   readonly placements: readonly FilePlacement[];
-  readonly splitIndexes: readonly SplitIndexPlacement[];
+  readonly removed: readonly string[];
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly oldPath: string;
   readonly levelTake: boolean;
   readonly sourceRoot: string;
 },): void {
   /**
-   The files this move carries to another path or reads away, each by the path it stands at now.
+   The files this move carries to another path or removes, each by the path it stands at now.
    */
   const carried: ReadonlySet<string> = new Set([
     ...placements.filter(function anotherPath(placement): boolean {
@@ -5410,9 +5420,7 @@ function refuseLinesNamingAFolderTheMoveTookAway({ lines, stoodOn, placements, s
     },).map(function underCrate(placement): string {
       return `src/${placement.source}`;
     },),
-    ...splitIndexes.map(function readAway(split): string {
-      return `src/${split.source}`;
-    },),
+    ...removed,
   ],);
   /**
    Every path a file of the crate stands at after the move: a placed file at its target, and every other file where the
