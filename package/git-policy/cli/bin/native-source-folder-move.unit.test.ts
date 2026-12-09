@@ -3725,6 +3725,46 @@ mod tests {
     },),
 
     it({
+      name: 'renames a module whose name ends the folder\'s own name, and writes the folder\'s path in front of it once',
+      fn: async () => {
+        /**
+         The module of the moved folder whose own name ends the folder's: rewriting the folder's path where it stands at
+         the end of the module's name renames the module instead, and the path takes the folder's segments twice.
+         */
+        const placements: readonly FilePlacement[] = [
+          {
+            source: 'markdown/policy_markdown.rs',
+            module: 'policy_markdown',
+            target: 'running_every_check_in_order/fixing_markdown_in_process/policy_running_every_check_in_order.rs',
+            targetModule: 'policy_running_every_check_in_order',
+            targetFolder: 'fixing_markdown_in_process',
+            modulePath: 'running_every_check_in_order::fixing_markdown_in_process',
+            shelf: 'running_every_check_in_order',
+            crate: 'cli',
+            rule: 'the planning data\'s row for this module',
+          },
+        ];
+        expect(rewriteText({
+          text: 'use crate::markdown::policy_markdown::{A};\n',
+          folder: 'markdown',
+          placements,
+          paths: [],
+          reexports: [
+            {
+              from: 'crate::markdown::',
+              to: 'crate::running_every_check_in_order::fixing_markdown_in_process::',
+            },
+            {
+              from: 'markdown::',
+              to: 'running_every_check_in_order::fixing_markdown_in_process::',
+            },
+          ],
+          bareFolder: true,
+        },),).toBe('use crate::running_every_check_in_order::fixing_markdown_in_process::policy_running_every_check_in_order::{A};\n',);
+      },
+    },),
+
+    it({
       name: 'writes the path of a module that lands under a shelf once, and never prefixes the target folder a second time',
       fn: async () => {
         /**
