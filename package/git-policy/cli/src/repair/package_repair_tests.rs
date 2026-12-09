@@ -192,18 +192,18 @@ fn reads_no_switch_after_end_of_options() {
 pub(crate) struct Scene {
     /// The fixture root,
     /// removed at the end.
-    root: PathBuf,
+    pub(crate) root: PathBuf,
     /// The source checkout.
-    source: PathBuf,
+    pub(crate) source: PathBuf,
     /// The new worktree.
-    destination: PathBuf,
+    pub(crate) destination: PathBuf,
     /// The directory of fixture tools.
-    bin: PathBuf,
+    pub(crate) bin: PathBuf,
     /// Where fixture tools append one line per start.
-    record: PathBuf,
+    pub(crate) record: PathBuf,
     /// The repair environment,
     /// searching only the fixture directory.
-    environment: RepairEnvironment,
+    pub(crate) environment: RepairEnvironment,
 }
 
 /// Build a scene whose destination has pnpm state and no Cargo manifest.
