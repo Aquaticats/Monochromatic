@@ -11,6 +11,7 @@ import type {
   CarriedUse,
   DeclaredModulePlacement,
   LineFinding,
+  OldUseItem,
   ParsedOldIndex,
   UnsplitLine,
   UnsplitReason,
@@ -160,6 +161,41 @@ function pathOfBlock({ block, }: {
 }
 
 /**
+ The module one `use` item's path names, when the item's first identifier is no module of the crate's path.
+
+ A `use` item may spell the whole path, `pub use crate::<folder>::<module>::Item;`, and the reading that takes the first
+ identifier after `use` names `crate`: this reading walks the path's segments instead, past `crate`, `self` and `super`, and
+ answers the first segment a placement names.
+
+ @param options - the item and the placement of every module the index may name
+
+ @returns the module the path names, and undefined when no segment is a placed module
+
+ @example
+ ```ts
+ placedModuleOf({ item, placements }); // 'handler_mode_argument_refusals'
+ ```
+ */
+function placedModuleOf({ item, placements, }: {
+  readonly item: OldUseItem;
+  readonly placements: ReadonlyMap<string, DeclaredModulePlacement>;
+},): string | undefined {
+  for (const line of item.lines) {
+    /**
+     The path the line's `use` names, when the line opens one.
+     */
+    const found: RegExpExecArray | null = /\buse\s+(?<path>[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*)/u.exec(line.trim(),);
+    const path: string | undefined = found?.groups?.['path'];
+    if (path === undefined) continue;
+    for (const segment of path.split('::',)) {
+      if (segment === 'crate' || segment === 'self' || segment === 'super') continue;
+      if (placements.has(segment,)) return segment;
+    }
+  }
+  return undefined;
+}
+
+/**
  One old index's `mod` lines and `use` items, each carried to its target folder or refused by name.
 
  @param parsed - the old index, as the reading answered it
@@ -176,9 +212,11 @@ function pathOfBlock({ block, }: {
 export function carriedItemsOf({
   parsed,
   placements,
+  everyTargetFolder = [],
 }: {
   readonly parsed: ParsedOldIndex;
   readonly placements: ReadonlyMap<string, DeclaredModulePlacement>;
+  readonly everyTargetFolder?: readonly string[];
 },): {
   readonly mods: readonly CarriedMod[];
   readonly uses: readonly CarriedUse[];
@@ -253,9 +291,13 @@ export function carriedItemsOf({
       continue;
     }
     /**
-     The placement of the module this item names first, or nothing when nothing places it.
+     The module the item's path names, which a path that spells the crate and the folder first names after them, and the
+     placement of that module, or nothing when nothing places it.
      */
-    const placement = placements.get(item.module,);
+    const named: string = placements.has(item.module,)
+      ? item.module
+      : placedModuleOf({ item, placements, },) ?? item.module;
+    const placement = placements.get(named,);
     /**
      The item's own lines.
      */
@@ -265,6 +307,25 @@ export function carriedItemsOf({
      */
     const itemText = itemLines.join('\n',);
     if (placement === undefined) {
+      /**
+       A `use` item whose whole path is written and names no module of this move re-exports something of a folder this move
+       does not carry: its path needs no renaming, and the item stays in each index so no public name is lost.
+       */
+      const absoluteUse: boolean = itemText.trimStart().replace(/^(?:pub\s+)?use\s+/u, '',).startsWith('crate::',);
+      if (absoluteUse && everyTargetFolder.length > 0) {
+        for (const every of everyTargetFolder) {
+          uses.push({
+            targetFolder: every,
+            order: at,
+            lines: [
+              ...item.block,
+              ...item.lines,
+            ],
+            reexportedNames: [],
+          },);
+        }
+        continue;
+      }
       findings.push({
         line: item.line,
         text: itemText,
@@ -278,7 +339,7 @@ export function carriedItemsOf({
      */
     const renamed = useRenamed({
       lines: itemLines,
-      module: item.module,
+      module: named,
       targetModule: placement.targetModule,
     },);
     uses.push({
@@ -404,6 +465,11 @@ export function carriedEntriesOf({
       },);
       continue;
     }
+    /**
+     An entry whose name ends with `/` names a folder of the index's own folder, which lists its files in its own index:
+     the list holds files, so the entry is left out and nothing is refused.
+     */
+    if (file.endsWith('/',)) continue;
     /**
      The module the file is declared by in this index, and empty when no `mod` line declares it.
      */
