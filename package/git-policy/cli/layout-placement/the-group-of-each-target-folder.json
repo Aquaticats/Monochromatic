@@ -1133,7 +1133,7 @@
       "folder": "work_left_for_the_service_to_finish_later",
       "stands_under": "what_the_wrapper_and_the_commit_helper_say_to_each_other",
       "why": "Holds the work item, its queue and its claim names, the still-to-do note this shelf passes to the helper, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Keeps small files that say \"this landed commit still needs a push\" so a crash loses nothing, the work directory one queue of those items lives in, what a handler of one work item came to, and the lease a claim of it is held for."
+      "what_it_holds": "Keeps the small files that say a landed commit still needs a push, the field each of them carries while the programs its push must run with are still on their way, the work directory one queue of those items lives in, what a handler of one work item came to, and the lease a claim of it is held for, so a crash loses nothing."
     },
     "cli/working_out_what_a_typed_push_would_send": {
       "crate": "cli",
