@@ -107,7 +107,7 @@ fn words(values: &[&str]) -> Vec<OsString> {
 /// ```ts
 /// const namedRecords = (text: string): string[] => text.split(/[^0-9a-f]+/).filter((run) => run.length === 40);
 /// ```
-fn named_records(text: &str) -> Vec<String> {
+pub(crate) fn named_records(text: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let mut run: String = String::new();
     for character in text.chars() {
@@ -219,16 +219,16 @@ pub(crate) struct Scene {
     /// removed at the end.
     pub(crate) root: PathBuf,
     /// The source checkout.
-    source: PathBuf,
+    pub(crate) source: PathBuf,
     /// The new worktree.
     pub(crate) destination: PathBuf,
     /// The directory of fixture tools.
-    bin: PathBuf,
+    pub(crate) bin: PathBuf,
     /// Where fixture tools append one line per start.
-    record: PathBuf,
+    pub(crate) record: PathBuf,
     /// The repair environment,
     /// searching only the fixture directory.
-    environment: RepairEnvironment,
+    pub(crate) environment: RepairEnvironment,
 }
 
 /// Build a scene whose destination has pnpm state and no Cargo manifest.
@@ -337,6 +337,28 @@ pub(crate) fn the_repair_of(
     switch: RepairSwitch,
     sink: &mut SharedSink,
 ) -> WhatTheRepairDid {
+    return the_repair_of_with(scene, switch, sink, &the_program());
+}
+
+/// What:
+///  `the_repair_of` with the program's own part handed in,
+///  so a control can refuse the service's hand-over and watch what the add does then.
+/// Why:
+///  The value is the seam the library takes from its caller,
+///  and one control hands it a value that takes no record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theRepairOfWith = (scene, switch, sink, theProgram) => repairCopiedFolder(requestOf(scene, switch), sink, theProgram);
+/// ```
+pub(crate) fn the_repair_of_with(
+    scene: &Scene,
+    switch: RepairSwitch,
+    sink: &mut SharedSink,
+    the_program: &std::sync::Arc<
+        dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+    >,
+) -> WhatTheRepairDid {
     let context = git_context();
     let manifest_directories: Option<Result<Vec<PathBuf>, String>> = Some(
         crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories(
@@ -359,7 +381,7 @@ pub(crate) fn the_repair_of(
         environment: &scene.environment,
         exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
     };
-    return repair_copied_folder(&request, sink);
+    return repair_copied_folder(&request, sink, the_program);
 }
 
 /// Run a repair of the scene with the switches and collect what it printed.
@@ -639,61 +661,6 @@ fn the_workers_are_what_the_host_offers() {
     );
 }
 
-/// The pnpm and the toolchain repairs a session no service answers are the add's own,
-/// in the order the report has always named them,
-/// and the record that hand-over wrote is taken back.
-///
-/// A worktree whose copy was never relinked would hold the source's links for the person's next command,
-/// so the add does that work itself;
-/// a record left queued names only a path,
-/// and a service draining it later would start the install in whatever directory holds that path by then.
-#[test]
-fn a_repair_no_service_took_runs_here_and_leaves_no_record() {
-    let scene: Scene = scene("repair-relink-record");
-    a_repository_at(&scene);
-    with_a_recording_stale_launcher(&scene);
-    fake_pnpm(&scene, 0);
-    let (findings, printed) = repair(&scene, RepairSwitch::default());
-    assert_eq!(findings.len(), 2, "{findings:?} {printed}");
-    for finding in &findings {
-        assert!(
-            matches!(finding.outcome, Outcome::Repaired { .. }),
-            "{finding:?} {printed}"
-        );
-    }
-    let started: String =
-        std::fs::read_to_string(scene.record.as_path()).expect("the tools the add started");
-    assert!(
-        started.contains("pnpm") && started.contains("mpm-shadow"),
-        "{started}"
-    );
-    let common: PathBuf = scene.destination.join(".git");
-    let pending: PathBuf = state_directory(work_directory(common.as_path()).as_path(), PENDING);
-    let mut queued: Vec<String> = std::fs::read_dir(pending.as_path())
-        .expect("the queue the hand-over wrote")
-        .flatten()
-        .map(|item| return item.file_name().to_string_lossy().into_owned())
-        .collect();
-    queued.sort();
-    assert_eq!(
-        queued,
-        Vec::<String>::new(),
-        "the record the add did the work for is still queued: {findings:?} {printed}"
-    );
-    // The line names the add's own work and nothing of a record, because the record it wrote was taken back.
-    let work: PathBuf = work_directory(common.as_path());
-    assert!(
-        !printed.contains(work.to_str().expect("utf8")),
-        "a line of a hand-over that left no record names the queue: {printed}"
-    );
-    assert_eq!(
-        named_records(printed.as_str()),
-        Vec::<String>::new(),
-        "a line of a hand-over that left no record names one: {printed}"
-    );
-    remove(&scene.root);
-}
-
 /// Make the scene's destination a Git repository,
 /// so the add can name the common directory a record lives in.
 pub(crate) fn a_repository_at(scene: &Scene) {
@@ -733,7 +700,7 @@ pub(crate) fn a_repository_at(scene: &Scene) {
 /// Give the scene's destination a launcher record that names another checkout's lock,
 /// which is what a copy leaves behind,
 /// and a fixture mpm-shadow that names every start in the scene's record and then rewrites the record as an install does.
-fn with_a_recording_stale_launcher(scene: &Scene) {
+pub(crate) fn with_a_recording_stale_launcher(scene: &Scene) {
     let launchers: PathBuf = scene.destination.join(".cache/toolchain-launchers");
     std::fs::create_dir_all(&launchers).expect("launchers");
     std::fs::write(

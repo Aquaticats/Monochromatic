@@ -55,10 +55,10 @@ use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
 /// Import the pnpm repair,
 /// both faces of it.
 use crate::repair::package_repair_pnpm::repair_pnpm;
-/// Import the hand-over of the relink,
+/// Import the relink of the other two tools,
 /// what it came to,
 /// and the tag every line of this repair's diagnostic log carries.
-use crate::repair::package_repair_relink_hand_over::{
+use crate::repair::package_repair_relink_here::{
     LinksHandedOver,
     TAG,
     hand_the_links_over,
@@ -77,6 +77,11 @@ use crate::repair::package_repair_request::RepairSwitch;
 /// Import the steps one repair measures,
 /// which travel back in the report the repair answers with.
 use crate::repair::package_repair_step_times::StepTimesMeasured;
+/// Import the program's own part of the repair,
+/// which its caller hands it:
+/// the commit service's hand-over,
+/// and the notice a given-up relink leaves.
+use crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 /// Import the toolchain repair,
 /// both faces of it.
 use crate::repair::package_repair_toolchain::install::repair_toolchain;
@@ -260,6 +265,9 @@ fn report(
 /// because every suspension is an await.
 /// The worktree's relink is the commit service's work when a service answers,
 /// and the add's own when none does.
+/// The service's hand-over and the notice a given-up relink leaves are the program's work,
+/// so the repair takes the program's own part as the value its caller hands it,
+/// and both waits still overlap on this one task.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -268,6 +276,7 @@ fn report(
 pub(crate) async fn repair_copied_folder_awaiting(
     request: &RepairRequest<'_>,
     notices: &mut dyn Write,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> WhatTheRepairDid {
     if request.switch.no_checkout {
         tracing::debug!(
@@ -291,7 +300,7 @@ pub(crate) async fn repair_copied_folder_awaiting(
     let links_request: RepairRequest<'_> = owned.lent();
     let cargo_request: RepairRequest<'_> = owned.lent();
     let (links, cargo): (LinksHandedOver, Vec<Finding>) = tokio::join!(
-        hand_the_links_over(&links_request, &steps),
+        hand_the_links_over(&links_request, &steps, the_program),
         repair_cargo_one(cargo_request, &steps)
     );
     // The report's order has always been pnpm's findings, then Cargo's, then the toolchain's.
@@ -331,11 +340,13 @@ pub(crate) async fn repair_copied_folder_awaiting(
 fn repair_without_the_runtime(
     request: &RepairRequest<'_>,
     notices: &mut dyn Write,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> WhatTheRepairDid {
     let started: Instant = Instant::now();
     let steps: StepTimesMeasured = StepTimesMeasured::default();
     let pnpm: Option<Finding> = repair_pnpm(request.destination, request.environment);
-    let toolchain: Option<Finding> = repair_toolchain(request.destination, request.environment);
+    let toolchain: Option<Finding> =
+        repair_toolchain(request.destination, request.environment, the_program);
     let cargo: Vec<Finding> = repair_cargo(request, &steps);
     let findings: Vec<Finding> = pnpm.into_iter().chain(cargo).chain(toolchain).collect();
     let reported: Vec<Finding> = report(
@@ -370,6 +381,7 @@ fn repair_without_the_runtime(
 pub fn repair_copied_folder(
     request: &RepairRequest<'_>,
     notices: &mut dyn Write,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> WhatTheRepairDid {
     if request.switch.no_checkout {
         tracing::debug!(
@@ -385,7 +397,7 @@ pub fn repair_copied_folder(
             steps: Vec::new(),
         };
     }
-    return match run_on_runtime(repair_copied_folder_awaiting(request, notices)) {
+    return match run_on_runtime(repair_copied_folder_awaiting(request, notices, the_program)) {
         Ok(did) => did,
         // No runtime could be built, so the tools run in turn and each says in its own words that it could not run.
         Err(refusal) => {
@@ -397,7 +409,7 @@ pub fn repair_copied_folder(
                 )
                 .as_str(),
             );
-            repair_without_the_runtime(request, notices)
+            repair_without_the_runtime(request, notices, the_program)
         }
     };
 }

@@ -372,3 +372,77 @@ fn a_clone_takes_the_places_slow_work_may_take_and_leaves_one_free_for_a_person(
         },
     );
 }
+
+/// How long one copy of a source file is given to answer,
+/// on a fixture whose source name holds a named pipe,
+/// which is the one object a plain open waits for a writer on.
+/// Why this figure: the answer is one `open` of a name this control made,
+/// so a copy that answers at all answers in milliseconds;
+/// a copy that waits for a writer never answers,
+/// and this ceiling is what turns that wait into a failed assertion rather than a held suite.
+const A_COPY_ANSWERS_WITHIN: Duration = Duration::from_secs(20);
+
+/// What:
+///  Make a named pipe at `path`,
+///  the one foreign object whose plain open waits for a writer that never comes.
+/// Why:
+///  The clone meets files a walk named a moment ago,
+///  and a name a dev server swapped for a pipe between the walk and the copy must be refused at once:
+///  a copy that waits for a writer would hold the filling's job for a writer nobody will open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// mkfifo(name, 0o600)
+/// ```
+fn named_pipe_at(path: &Path) {
+    /// The bytes of a pathname, for the C interface.
+    use std::os::unix::ffi::OsStrExt as _;
+    let named: std::ffi::CString = std::ffi::CString::new(path.as_os_str().as_bytes())
+        .expect("a fixture path holds no NUL byte");
+    // SAFETY: the string is NUL-terminated and outlives the call, and the name is a fresh path in the fixture.
+    let made: libc::c_int = unsafe { libc::mkfifo(named.as_ptr(), 0o600) };
+    assert_eq!(made, 0, "make a named pipe at {}", path.display());
+}
+
+/// What:
+///  A source name that holds a named pipe is refused at once,
+///  never waited on.
+/// Why:
+///  The program's own copy opened its source through `foundation/plain_file.rs`,
+///  which takes the open without following a link and without waiting (`O_NOFOLLOW | O_NONBLOCK`)
+///  and refuses a name that is no regular file,
+///  and this library's copy keeps that arm.
+///  A copy that answered no error within the ceiling above is a copy that waited.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answered = within(A_COPY_ANSWERS_WITHIN, () => copy(pipe, destination)); assert(answered instanceof Error);
+/// ```
+#[test]
+fn a_named_pipe_at_the_source_is_refused_without_waiting() {
+    let root: PathBuf = fixture("prewarm-copy-pipe");
+    let source: PathBuf = root.join("a-pipe");
+    let destination: PathBuf = root.join("a-copy");
+    named_pipe_at(source.as_path());
+    let (said, heard) = std::sync::mpsc::channel();
+    let from: PathBuf = source.clone();
+    let to: PathBuf = destination.clone();
+    let reader = std::thread::spawn(move || {
+        let answer: std::io::Result<()> =
+            crate::repair::package_repair_tree_clone_placing::copy_a_file_exclusively(
+                from.as_path(),
+                to.as_path(),
+            );
+        let _sent = said.send(answer.is_err());
+    });
+    let answered_eagerly: bool = heard
+        .recv_timeout(A_COPY_ANSWERS_WITHIN)
+        .expect("the copy answers at once rather than waiting for a writer");
+    assert!(
+        answered_eagerly,
+        "a named pipe at the source is no regular file, so the copy refuses it"
+    );
+    reader.join().expect("the copying thread ends");
+    assert!(!destination.exists(), "nothing was written for the pipe");
+    remove(root.as_path());
+}

@@ -19,9 +19,6 @@
 //! async function repairWorkspaceAwaiting(tool: CargoTool, workspace: Workspace, destinationRoot: string, source: string, keptIn: string | undefined, steps: StepTimesMeasured): Promise<Done>;
 //! ```
 
-/// Import what the commit service is asked to fill,
-/// and the entry one workspace hands it.
-use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
 /// Import the plan of what a workspace's build state needs and the facts it is made from.
 use crate::repair::package_repair_cargo_build_state_plan::{
     BuildStatePlan,
@@ -56,8 +53,12 @@ use crate::repair::package_repair_command_answers::{
     ToolLimits,
     ToolRun,
 };
+/// Import what the commit service is asked to fill,
+/// and the entry one workspace hands it,
+/// which the library the split gives the repair owns.
+use crate::repair::package_repair_prewarm_entry::PrewarmEntry;
 /// Import the add's own move of the worktree's copied build state.
-use crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state;
+use crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state;
 /// Import what a repair reports and the words of a ceiling it reached.
 use crate::repair::package_repair_report::{
     Finding,
@@ -244,16 +245,18 @@ pub(crate) async fn repair_workspace_awaiting(
             to,
         } => {
             let staged: Result<
-                crate::repair::package_repair_prewarm_job::staged_state::Staged,
+                crate::repair::package_repair_prewarm_job_staged_state::Staged,
                 String,
             > = match staging_root.as_ref() {
-                Some(root) => stage_the_worktrees_own_state(to.as_path(), Some(root.as_path())),
+                Some(root) => {
+                    stage_the_worktrees_own_state(to.as_path(), Some(root.as_path()), write)
+                }
                 None => Err(String::from(
                     "the repair was handed no Git directory to stage the copied build state in",
                 )),
             };
             match staged {
-                Ok(crate::repair::package_repair_prewarm_job::staged_state::Staged::Staged(
+                Ok(crate::repair::package_repair_prewarm_job_staged_state::Staged::Staged(
                     staged_in,
                 )) => {
                     return Done::HandedOver(PrewarmEntry {
@@ -264,7 +267,7 @@ pub(crate) async fn repair_workspace_awaiting(
                         staged_in: Some(staged_in),
                     });
                 }
-                Ok(crate::repair::package_repair_prewarm_job::staged_state::Staged::Nothing) => {
+                Ok(crate::repair::package_repair_prewarm_job_staged_state::Staged::Nothing) => {
                     return Done::Skipped;
                 }
                 // The state could not be moved aside, and a build would reuse it where it stands, so this add cleans it here

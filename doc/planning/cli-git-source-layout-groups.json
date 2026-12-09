@@ -7779,20 +7779,35 @@
         "repairs_the_service_runs_for_a_new_worktree",
         "package_repair_prewarm_job"
       ],
+      "package_repair_prewarm_entry": [
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
+        "package_repair_prewarm_entry"
+      ],
       "package_repair_prewarm_job_filling": [
-        "cli",
-        "repairs_the_service_runs_for_a_new_worktree",
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
         "package_repair_prewarm_job_filling"
       ],
       "package_repair_prewarm_job_names": [
-        "cli",
-        "repairs_the_service_runs_for_a_new_worktree",
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
         "package_repair_prewarm_job_names"
       ],
       "package_repair_prewarm_job_staged_state": [
-        "cli",
-        "repairs_the_service_runs_for_a_new_worktree",
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
         "package_repair_prewarm_job_staged_state"
+      ],
+      "package_repair_relink_here": [
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
+        "package_repair_relink_here"
+      ],
+      "package_repair_relink_words": [
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
+        "package_repair_relink_words"
       ],
       "package_repair_relink": [
         "cli",
@@ -12934,11 +12949,11 @@
       "native/repair": [
         {
           "target": "fix-packages-after-copying-a-folder/repairing_installed_packages",
-          "files": 19
+          "files": 26
         },
         {
           "target": "cli/repairs_the_service_runs_for_a_new_worktree",
-          "files": 11
+          "files": 8
         }
       ],
       "native/repo_read": [

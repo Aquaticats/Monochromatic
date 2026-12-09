@@ -44,6 +44,9 @@ use super::object_identity::{
     identity_of,
     lock_named_by_record,
 };
+/// Import the program's own part of the repair,
+/// which the notice about a record a killed pass kept aside is asked of.
+use crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 /// Import the set of launcher names a lock declares.
 use std::collections::HashSet;
 /// Import native paths.
@@ -51,6 +54,8 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Import the shared pointer the program's own part of the repair travels as.
+use std::sync::Arc;
 
 /// What:
 ///  `SERVICE_LOG_ROUTE` is the route the two error lines of this file state,
@@ -103,6 +108,7 @@ pub(super) const SERVICE_LOG_ROUTE: &str = "service-log";
 pub(super) fn remove_what_no_install_rewrites(
     destination: &Path,
     copies: &[CopyOfAnEarlierLayout],
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) {
     // A control's own concurrent `toolchain:update` and install, run once as the removal begins: the window a
     //  classification cannot see lies between its read and the removal, and a control has to stand in it to show what
@@ -113,7 +119,7 @@ pub(super) fn remove_what_no_install_rewrites(
     }
     // What a killed pass left aside is read and put back before this pass decides anything, whether or not it has a copy
     //  of its own to remove: a record an install wrote is not discarded with the pass that took it.
-    restore_what_a_kill_left_aside(destination);
+    restore_what_a_kill_left_aside(destination, the_program);
     if copies.is_empty() {
         return;
     }
@@ -358,7 +364,10 @@ fn still_a_copy_of_an_earlier_layout(
 /// ```ts
 /// for (const entry of readdir(launchers)) if (isAnAsideOfADeadPass(entry)) { if (!readableRecord(entry)) continue; if (link(entry, nameOf(entry))) unlink(entry); else nameForThePerson(entry, nameOf(entry)); }
 /// ```
-fn restore_what_a_kill_left_aside(destination: &Path) {
+fn restore_what_a_kill_left_aside(
+    destination: &Path,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
+) {
     let launchers: PathBuf = destination.join(LAUNCHERS);
     let Ok(listing) = std::fs::read_dir(launchers.as_path()) else {
         return;
@@ -405,6 +414,7 @@ fn restore_what_a_kill_left_aside(destination: &Path) {
                     aside.as_path(),
                     record.as_path(),
                     &error,
+                    the_program,
                 );
             }
         }
@@ -431,6 +441,7 @@ fn name_what_a_killed_pass_kept(
     aside: &Path,
     record: &Path,
     why: &std::io::Error,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) {
     let words: String = format!(
         "monochromatic-git-policy-cli: a relink of {} was stopped with a launcher record set aside, and the wrapper could not put it back at {} ({why}), so it kept it at {} instead of discarding it. If it is the record this worktree needs, run `mv -- {} {}`; otherwise remove it.",
@@ -440,30 +451,6 @@ fn name_what_a_killed_pass_kept(
         crate::worktree::shell_quote::shell_quote(aside.as_os_str().as_encoded_bytes()),
         crate::worktree::shell_quote::shell_quote(record.as_os_str().as_encoded_bytes())
     );
-    let Some(git_dir) =
-        crate::repair::package_repair_relink_notice::git_dir_of_a_worktree(destination)
-    else {
-        // What: the line as the service log holds it: the level is its priority, and the route makes it an entry of
-        //       that log rather than a diagnostic line of the program.
-        // Why:  this file may name no file of the program, and the line is one a person finds with
-        //       `journalctl --priority=err`; `foundation/diagnostic_log.rs` answers the route.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // tracing.error({ tag: TAG, message: words, route: 'service-log' });
-        // ```
-        tracing::error!(
-            tag = TAG,
-            message = format!(
-                "the record kept at {} could not be named for the person, because {} has no Git directory this release can read: {words}",
-                aside.display(),
-                destination.display()
-            )
-            .as_str(),
-            route = SERVICE_LOG_ROUTE
-        );
-        return;
-    };
     let id: String = format!(
         "toolchain-kept-{}",
         aside
@@ -472,12 +459,31 @@ fn name_what_a_killed_pass_kept(
                 .to_string_lossy()
                 .into_owned())
     );
-    if let Err(problem) = crate::repair::package_repair_relink_notice::record_notice(
-        git_dir.as_path(),
-        id.as_str(),
-        words.as_str(),
-    ) {
-        tracing::error!(
+    match the_program.record_a_notice(destination, id.as_str(), words.as_str()) {
+        Ok(true) => {}
+        Ok(false) => {
+            // What: the line as the service log holds it: the level is its priority, and the route makes it an entry of
+            //       that log rather than a diagnostic line of the program.
+            // Why:  the worktree holds no Git directory this release can read, so no command there would show the
+            //       words, and the line is one a person finds with `journalctl --priority=err`;
+            //       `foundation/diagnostic_log.rs` answers the route.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // tracing.error({ tag: TAG, message: words, route: 'service-log' });
+            // ```
+            tracing::error!(
+                tag = TAG,
+                message = format!(
+                    "the record kept at {} could not be named for the person, because {} has no Git directory this release can read: {words}",
+                    aside.display(),
+                    destination.display()
+                )
+                .as_str(),
+                route = SERVICE_LOG_ROUTE
+            );
+        }
+        Err(problem) => tracing::error!(
             tag = TAG,
             message = format!(
                 "the record kept at {} could not be named for the person: {problem}",
@@ -485,7 +491,7 @@ fn name_what_a_killed_pass_kept(
             )
             .as_str(),
             route = SERVICE_LOG_ROUTE
-        );
+        ),
     }
 }
 

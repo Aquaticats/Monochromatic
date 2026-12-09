@@ -108,7 +108,7 @@ fn a_relink_s_record_names_no_path_and_answers_nothing() {
         crate::repair::package_repair_relink_record::RelinkEntry {
             root: root.join("wt"),
             search_path: crate::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::repair::package_repair_relink_record::RelinkTool::Pnpm],
+            tools: vec![crate::repair::package_repair_relink_here::RelinkTool::Pnpm],
         };
     let item: WorkItem = crate::repair::package_repair_relink_work_item::item_of(
         repo.join(".git").as_path(),
