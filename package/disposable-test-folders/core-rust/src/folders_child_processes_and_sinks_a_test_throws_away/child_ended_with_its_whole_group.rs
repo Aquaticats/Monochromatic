@@ -17,6 +17,23 @@
 const GROUP_GONE_PATIENCE: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// What:
+///  The crate's own wait for a child,
+///  and the grace it gives a child it has just killed to be reaped in.
+/// Why:
+///  This file ends the child's whole group and then reaps the child,
+///  so the grace the crate's wait allows a killed child is the span that reap owes,
+///  and a child the kernel never lets go fails the control instead of holding the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin, A_KILLED_CHILD_IS_GIVEN } from './the_ceiling_a_control_gives_a_child_or_a_command';
+/// ```
+use super::the_ceiling_a_control_gives_a_child_or_a_command::{
+    A_KILLED_CHILD_IS_GIVEN,
+    wait_within,
+};
+
+/// What:
 ///  Kill a child that `spawn_owned` started together with every process of its group,
 /// reap the child,
 /// and look until the group has
@@ -29,11 +46,20 @@ const GROUP_GONE_PATIENCE: std::time::Duration = std::time::Duration::from_secs(
 /// after the removal.
 ///  A killed process ends asynchronously,
 /// so the group is looked at until `kill(-group, 0)` says it is empty.
-pub fn end_with_its_group(mut child: std::process::Child) {
+pub fn end_with_its_group(child: std::process::Child) {
     let group: libc::pid_t = libc::pid_t::try_from(child.id()).expect("a pid fits the pid type");
     // SAFETY: `killpg` takes two integers and reads no memory; the group is the one `spawn_owned` made for this child.
     let _signalled: libc::c_int = unsafe { libc::killpg(group, libc::SIGKILL) };
-    child.wait().expect("reap the child");
+    // What: `wait_within(child, A_KILLED_CHILD_IS_GIVEN)` reaps the killed child within the grace this library gives a
+    //       child it has just killed.
+    // Why:  a bare `wait()` on a child the kernel holds would hold the control for ever;
+    //       the reap failing at the grace is the control's own failure and names the child it could not reap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(child, A_KILLED_CHILD_IS_GIVEN); // throws when the child could not be reaped
+    // ```
+    wait_within(child, A_KILLED_CHILD_IS_GIVEN).expect("reap the child");
     let began: std::time::Instant = std::time::Instant::now();
     // SAFETY: as above; signal 0 only asks whether a process of the group exists.
     while unsafe { libc::kill(-group, 0) } == 0 && began.elapsed() < GROUP_GONE_PATIENCE {
