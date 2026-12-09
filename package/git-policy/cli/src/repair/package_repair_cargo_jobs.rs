@@ -112,7 +112,8 @@ pub(super) struct RepairWorkspaceJob {
     /// The one exclusive,
     /// synced write the program handed the repair.
     pub(super) write: ExclusiveWrite,
-    /// The program's own encoder, which names each workspace's own copies directory.
+    /// The program's own encoder,
+    /// which names each workspace's own copies directory.
     pub(super) encoded_name_of_a_path: EncodedNameOfAPath,
 }
 

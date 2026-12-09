@@ -29,7 +29,9 @@ use crate::repair::package_repair_cargo_lock::restore_only_the_cleans_own;
 /// synced write the program handed the repair,
 /// and the type of its encoder of a path into a directory's name.
 use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
-/// Import the lock file's name, the read of it, and the directory its copies stand in.
+/// Import the lock file's name,
+/// the read of it,
+/// and the directory its copies stand in.
 use crate::repair::package_repair_cargo_lock_names::{
     EncodedNameOfAPath,
     LOCK_FILE,
@@ -107,7 +109,8 @@ pub(crate) struct Fill {
     /// synced write the program handed this repair,
     /// which the lock's copies are made with.
     pub(crate) write: ExclusiveWrite,
-    /// The program's own encoder, which names the copies directory of each entry's own lock.
+    /// The program's own encoder,
+    /// which names the copies directory of each entry's own lock.
     pub(crate) encode: EncodedNameOfAPath,
 }
 

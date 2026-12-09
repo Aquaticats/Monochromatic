@@ -40,13 +40,17 @@ use std::path::{
 ///  One path turned into the name a directory is made from:
 ///  the encoded name of a lock's path,
 ///  which the caller builds and this library splits into names the file system accepts.
-///  `&Path` lends the path and `String` owns the answer, whose siblings are `&str` (the caller's own text) and `PathBuf`
-///  (a name that is a path); the answer here is text, because only the encoded bytes spell a path that is not text.
+///  `&Path` lends the path and `String` owns the answer,
+///  whose siblings are `&str` (the caller's own text) and `PathBuf`
+///  (a name that is a path);
+///  the answer here is text,
+///  because only the encoded bytes spell a path that is not text.
 /// Why:
 ///  This library may build no hexadecimal text of a path,
 ///  so a repair is handed its caller's encoder as a value and takes the name from it,
 ///  the way it is handed the write its caller publishes private files with.
-///  A function pointer is not a closure: the caller hands one program's own function and no state of its own.
+///  A function pointer is not a closure:
+///  the caller hands one program's own function and no state of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,7 +84,8 @@ pub(super) const NAME_BYTES: usize = 200;
 /// so two workspaces of one worktree never write over each other,
 ///  and the path survives as bytes whatever the text encoding of a name,
 ///  split into names the file system accepts because its encoded form is longer than one name may be.
-///  The encoded name is the caller's, so this file writes no path's bytes itself.
+///  The encoded name is the caller's,
+///  so this file writes no path's bytes itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,7 +110,8 @@ pub(super) fn copies_directory(
 /// `Cargo.lock.1`,
 /// ... belong to the copies a reading displaced,
 /// and a step that staged its bytes under one of them would hide a copy a person is told about.
-///  The directory is the one the caller named, so this file needs no lock's path to find it.
+///  The directory is the one the caller named,
+///  so this file needs no lock's path to find it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

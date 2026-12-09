@@ -133,15 +133,17 @@ fn paths_written_here() -> Vec<PathBuf> {
 ///  which is the name this control builds of a lock's path —
 ///  the value the release's caller builds with the program's own encoder,
 ///  whose answer is the same text.
-///  `&Path` lends the path and `String` owns the answer, whose sibling `&str` would be borrowed from a value this
-///  control would have to keep alive; the name is text because only the encoded bytes spell a path that is not text.
+///  `&Path` lends the path and `String` owns the answer,
+///  whose sibling `&str` would be borrowed from a value this control would have to keep alive;
+///  the name is text because only the encoded bytes spell a path that is not text.
 /// Why:
 ///  The repair takes the encoded name of a lock from its caller,
 ///  so a control has to build one before it can read where the copies went.
 ///  It is a copy of the program's own spelling rather than a call to it,
 ///  because a library test file names no file of the program;
 ///  the executable's own control walks the copies under the Git directory and pins the real spelling end to end.
-///  The repair's other library controls hand it in too, so the same stand-in serves them from here.
+///  The repair's other library controls hand it in too,
+///  so the same stand-in serves them from here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
