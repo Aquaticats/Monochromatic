@@ -653,11 +653,11 @@ fn a_record_of_this_process_is_read_even_when_an_older_marker_sits_above() {
     //       so it runs in a child of its own.
     // Why:  closing the record of a test process that shares it with the run's other tests leaves them writing into a
     //       closed descriptor; a child of its own makes the record this body holds its own.
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_record_of_this_process_is_read_even_when_an_older_marker_sits_above",
         || {
-            crate::testing::process_wide_state_child_test_support::refuse_outside_the_child(
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::refuse_outside_the_child(
                 "the chain record this process holds",
             );
             // What: every record this process inherited is closed before the control makes its own.

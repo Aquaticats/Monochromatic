@@ -6,7 +6,7 @@
 //! never reported as a failed start.
 
 use super::*;
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// What:
 ///  `wait_within` waits for a child this control started and owns,
 ///  under a ceiling,

@@ -186,6 +186,9 @@ index.meta
 # last matching pattern wins.
 !doc/research/optique-typo-suggestion-overhead-upstream-record.evidence/ctx/meta.json
 
+# KDE Plasma KPackage manifest for the System Tray two-row helper plasmoid, not a generated search index.
+!package/plasma/systemtray-two-rows/plasmoid/metadata.json
+
 # Local agent and editor-tool state
 .aider*
 .crush/

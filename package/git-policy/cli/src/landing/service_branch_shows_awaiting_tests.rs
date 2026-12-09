@@ -32,7 +32,7 @@ fn both_answers(
     prepared: &str,
 ) -> (WhatTheBranchShows, WhatTheBranchShows) {
     let synchronous: WhatTheBranchShows = what_the_branch_shows(context, repo, reference, prepared);
-    let awaited: WhatTheBranchShows = crate::foundation::lazy_runtime::run_on_runtime(
+    let awaited: WhatTheBranchShows = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         what_the_branch_shows_awaiting(context, repo, reference, prepared),
     )
     .expect("the runtime");
@@ -162,7 +162,7 @@ fn the_awaited_silence_reports_what_the_synchronous_one_reports() {
     for (label, prepared, expected) in cases {
         let synchronous: Option<ClientFailure> =
             the_silent_service_after_a_prepare(&context, repo.as_path(), &main, prepared);
-        let awaited: Option<ClientFailure> = crate::foundation::lazy_runtime::run_on_runtime(
+        let awaited: Option<ClientFailure> = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             the_silent_service_after_a_prepare_awaiting(&context, repo.as_path(), &main, prepared),
         )
         .expect("the runtime");

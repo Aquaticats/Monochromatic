@@ -27,7 +27,7 @@ use crate::config::config_snapshot::ConfigSnapshot;
 use crate::foundation::diagnostic_log::debug;
 /// The line given to the stream on a thread of its own,
 /// awaited no longer than that ceiling.
-use crate::foundation::work_awaited_within_a_ceiling::write_within;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within;
 /// The answer whether a value of the key is one of the wrapper's own,
 /// which the listing beside the warning reads.
 use crate::health::hooks_path_values::is_wrapper_hooks_path;

@@ -22,7 +22,7 @@
 // The answer is the shared one: `is_nul_byte`.
 use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::merge::merge_isolation_carry_objects::git_cwd;
 use crate::merge::merge_isolation_changes::{
     Change,

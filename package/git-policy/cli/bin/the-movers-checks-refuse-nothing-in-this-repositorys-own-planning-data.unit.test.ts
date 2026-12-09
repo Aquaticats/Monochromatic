@@ -192,6 +192,7 @@ async function readTheRepository({ repository, }: {
     data,
     group,
     sourceRoot: layout.sourceFolder,
+    decided,
   },);
   const standing: readonly string[] = await foldersStanding({
     crateRoot,

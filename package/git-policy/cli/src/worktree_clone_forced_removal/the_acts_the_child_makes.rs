@@ -571,7 +571,9 @@ where
     // ```ts
     // const writing = handed.progress.answering(handed.command.nonce.clone()).begin();
     // ```
-    let writing: Option<crate::worktree_clone_forced_removal::ProgressWriting> = match handed
+    let writing: Option<
+        crate::worktree_clone_forced_removal::the_progress_file_writes::ProgressWriting,
+    > = match handed
         .progress
         .answering(handed.command.nonce.clone())
         .begin()

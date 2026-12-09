@@ -185,8 +185,8 @@ fn only_one_of_many_simultaneous_claimants_holds_the_item() {
     // ```ts
     // const gate = new Rendezvous(claimants);
     // ```
-    let gate: std::sync::Arc<crate::testing::parallel_test_support::Rendezvous> =
-        std::sync::Arc::new(crate::testing::parallel_test_support::Rendezvous::new(
+    let gate: std::sync::Arc<monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::Rendezvous> =
+        std::sync::Arc::new(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::Rendezvous::new(
             claimants,
         ));
     let handles: Vec<std::thread::JoinHandle<Option<OwnerClaim>>> = (0..claimants)
@@ -527,7 +527,7 @@ fn syncs_of(
 /// issue 6496).
 #[test]
 fn a_claim_kept_in_memory_flushes_nothing_and_asks_the_shared_step_twice() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_claim_kept_in_memory_flushes_nothing_and_asks_the_shared_step_twice",
         || {
@@ -552,7 +552,7 @@ fn a_claim_kept_in_memory_flushes_nothing_and_asks_the_shared_step_twice() {
 /// so the count above is a measurement and not a constant.
 #[test]
 fn a_claim_on_a_flushing_thread_flushes_its_record_and_its_directory() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_claim_on_a_flushing_thread_flushes_its_record_and_its_directory",
         || {

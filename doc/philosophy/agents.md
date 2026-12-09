@@ -1214,3 +1214,26 @@ These rules do not lower the bar the sizing rules set for a state a real run met
  that still gets its fix and its control.
 They say that everything around the fix is paid for,
  and is bought only when it can find something.
+
+#### Package completeness: why a hash in a living doc is a magic number (MGH)
+
+On 2026-12-09 the coordinating session's handover page named the commit of its own writing.
+Each rewrite of the page made that hash stale,
+and the session spent turns updating it,
+until the incoming coordinator's read found it stale once more.
+The owner's words:
+"You should expand the no magic number rule in AGENTS.md to also classify hex/base64 "numbers" as magic numbers,
+so you won't get stuck updating commit hashes."
+A hash,
+an id or a digest is a number written in another base:
+a living doc that holds one breaks when the thing it names moves,
+as a typed count does.
+The doc names what finds it instead:
+a ref,
+a commit subject,
+or the command that prints it,
+such as `git log --format='%h %cI %s' -- <path>`.
+A record of a past moment,
+such as a status line saying which commit a command ran on,
+quotes the hash,
+since nothing it names can move.

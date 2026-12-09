@@ -96,7 +96,7 @@ fn main() {
     // ```ts
     // stateThePause(thePauseAControlStates());
     // ```
-    git_policy_cli::foundation::the_build_of_the_process_runtime::state_the_pause(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::state_the_pause(
         git_policy_cli::invocation::entry::the_pause_a_control_states(),
     );
     // The one argument-vector read the owner's answer needs; `clippy.toml` bans the call in every
@@ -160,8 +160,8 @@ fn main() {
     // const forcedArm = new TheForcedArmThisBuildHas();
     // const code = runProcess(argv, env, startDirectory, forcedArm);
     // ```
-    let forced_arm: git_policy_cli::worktree_clone_forced_removal::TheForcedArmThisBuildHas =
-        git_policy_cli::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
+    let forced_arm: git_policy_cli::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas =
+        git_policy_cli::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
     let code: i32 = git_policy_cli::invocation::entry::run_process(
         handed,
         environment.as_slice(),

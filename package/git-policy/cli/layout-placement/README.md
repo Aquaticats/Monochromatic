@@ -27,6 +27,36 @@ Its `placement_rules` place a file that has no row of its own:
 
 A file neither the rows nor these rules place has a row in `decided/`.
 
+## Which tree a path key names
+
+A planning row is keyed by the module a file came from,
+and both kinds of path key name the tree the data was written for:
+a decided row's key and a `folder_placement` key are paths under `src/`
+of the tree whose sources stood under `native/`,
+before the move took that level out of the crate
+and before a later move regrouped a folder.
+No key of either kind names the tree that stands after a move,
+and the move rewrites no such key.
+
+So a reader finds a row at either end of it.
+A decided row is found by its key,
+the file's path under `src/` with the data's level in front of it,
+and by the place the row sends the file to:
+the target folder's own name and the file name the row gives.
+Both readings are in `bin/the-crate-split-rounds-left-placement-rules.ts`,
+the one order the split's rounds and the move share.
+A row whose file a lift took out of the program crate keeps the path the file came from,
+which no tree of the program holds,
+and the reading names it as a row at neither end rather than deleting it.
+
+The rule of a source folder with one target is read from the moved tree too.
+That folder sends every file of it to its one target,
+so a file no row places and standing in a folder some source folder's one target names
+is placed in the folder it stands in.
+`bin/native-source-folder-placement.ts` reads the same rule for the move,
+which is what makes a second sweep of a moved tree find such a folder's files at their target
+instead of refusing each one.
+
 ## The files of `decided/`
 
 One JSON file for each source folder,
@@ -216,13 +246,15 @@ and the rows under `decided/` beside this page.
 The package's check refuses the file when one of them has none,
 when a row or a child names a folder none of them holds,
 when a group holds one folder only,
+when a group's children include the group's own name,
 when a name is no Rust module name,
 when a row holds no sentence of what its folder holds,
 and when that sentence is more than one sentence of one line,
+begins `To be named`,
 or only repeats the folder's name in other words.
 The check is `bin/the-group-of-each-target-folder.ts`,
 and its cases are in `bin/the-group-of-each-target-folder.unit.test.ts`,
-whose nine planted faults show each refusal by name.
+whose eleven planted faults show each refusal by name.
 The command is:
 `mise run //package/git-policy/cli:test:unit --`
 followed by `package/git-policy/cli/bin/the-group-of-each-target-folder.unit.test.ts`.
@@ -259,12 +291,41 @@ and a link no file of the folder uses any more goes with it.
 Every run makes one commit per folder,
 and a second run over the same rows moves nothing and says so.
 
+What the two forms refuse,
+and where they differ:
+
+- both refuse a path the move will write that holds an uncommitted change,
+  a file whose own row places it nowhere,
+  a row naming a target folder the group file holds no row for,
+  a braced `use` list whose leaves land in two folders,
+  a folder whose every file leaves it and whose own index the data splits across target folders,
+  and a line of `layout-allow-list/folder-rule.txt` the move cancels but cannot prove;
+  the refusal names the file,
+  the folder or the line's whole text,
+  and the refusal of a line the move cannot prove says the two ways to write it;
+- `--file` moves the files a person names,
+  in one commit,
+  and moves no other file of the folder,
+  and refuses two folders named in one run;
+- `--every-file` walks every folder under the source root that holds a Rust file,
+  in code unit order,
+  and moves each folder's files in one commit of its own,
+  so a folder's pass is keyed to the folder above the file a changed row names;
+  the first folder whose move refuses stops the run with the refusal's own words,
+  the commits the folders before it made stay,
+  and the folders after it are left where they stand;
+- a line of the allow list whose ends the move does not carry is kept as it stands by both forms:
+  the folders it names land where they landed,
+  and `bin/native-source-folder-move.ts`'s `lineMayStand` is that rule once for both.
+
 ## What reads these files
 
 The tool that moves the files reads the planning data,
 the rules and these rows,
 refuses a file that none of them places,
 and writes each target folder's new index with that folder's `what_it_holds` as the first line of its top doc.
+Every target folder a decided row names is a folder of that walk like any target the planning data names,
+so a sweep of a moved tree does not print a folder only such a row names as a folder nothing visits.
 It reads `the-group-of-each-target-folder.json` for the shelf a target folder stands under,
 and `the-libraries-the-split-lifts.json` for the crate names it may place a file under,
 and it writes the path each file takes from those two files:

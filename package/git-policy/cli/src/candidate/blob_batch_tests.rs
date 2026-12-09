@@ -243,9 +243,9 @@ fn preparing_a_batch_looks_at_each_object_name_once() {
     // Every name once, and then every name a second time: a repeated request is one line either way.
     let mut twice: Vec<String> = asked.clone();
     twice.extend(asked.iter().cloned());
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let once: Vec<String> = requested_object_names(&twice);
-    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert_eq!(once, asked, "first-seen order, each name once");
     assert_eq!(
         looked,

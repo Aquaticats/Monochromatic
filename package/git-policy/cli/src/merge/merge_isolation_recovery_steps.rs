@@ -21,7 +21,7 @@
 
 /// The process's one runtime,
 /// entered by the synchronous face of a read.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The paths the merge changes and the raw reading of them.
 use crate::merge::merge_isolation_changes::{
     Change,

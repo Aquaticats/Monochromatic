@@ -6,7 +6,7 @@
 //! where the synchronous read cannot start Git at all.
 
 use super::*;
-use crate::foundation::blocking_jobs_within_the_budget::a_controls_answer::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::a_controls_answer::{
     AStatesAnswer,
     state_the_answer,
 };
@@ -41,7 +41,7 @@ fn both_answers(
     directory: &Path,
 ) -> (Option<PathBuf>, Option<PathBuf>) {
     let synchronous: Option<PathBuf> = worktree_git_dir(context, directory);
-    let awaited: Option<PathBuf> = crate::foundation::lazy_runtime::run_on_runtime(
+    let awaited: Option<PathBuf> = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         worktree_git_dir_awaiting(context, directory),
     )
     .expect("the runtime");
@@ -152,7 +152,7 @@ fn a_layout_reading_that_gives_no_answer_asks_git() {
     let (root, repo, _named) = a_repository_named_by_a_global_option("route-awaiting-no-answer");
     let plain: GitContext = crate::testing::test_support::git_context();
     let _stated = state_the_answer(AStatesAnswer::NoAnswer);
-    let awaited: Option<PathBuf> = crate::foundation::lazy_runtime::run_on_runtime(
+    let awaited: Option<PathBuf> = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         worktree_git_dir_awaiting(&plain, repo.as_path()),
     )
     .expect("the runtime");

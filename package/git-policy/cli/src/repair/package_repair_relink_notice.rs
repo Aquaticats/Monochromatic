@@ -24,6 +24,8 @@
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::plain_file::GIT_FILE_LIMIT;
 use crate::foundation::plain_file::read_plain_file;
+/// Import the one test of the staging name the notice's writer fills beside it.
+use crate::foundation::private_storage::is_a_staging_name;
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::repair::package_repair_relink_record::{
     RelinkEntry,
@@ -214,15 +216,22 @@ pub fn record_notice(
 /// What:
 ///  The notices this worktree's Git directory holds,
 ///  each removed after it was read,
-///  so the person is told once.
+///  so the person is told once,
+///  and never a staging file a writer is still filling beside one.
 /// Why:
 ///   A notice is worded already,
 ///   so showing it is one read of each file;
 ///   a file that cannot be read is left for the next command rather than lost.
+///  `record_notice` stages a notice's bytes in a file beside it,
+/// through `replace_private_file_unsynced`,
+/// so a name the maker's own test accepts is a file another command has not published yet:
+/// reading it would show half a notice,
+/// and removing it would lose the notice whole.
+/// A file of any other shape is read and removed exactly as before.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const take = (gitDir) => readdir(join(gitDir, NOTICE_DIRECTORY)).flatMap((name) => { const text = readFile(...); unlink(...); return [text] });
+/// const take = (gitDir) => readdir(join(gitDir, NOTICE_DIRECTORY)).filter((name) => !isStagingName(name)).flatMap((name) => { const text = readFile(...); unlink(...); return [text] });
 /// ```
 pub fn take_notices(git_dir: &Path) -> Vec<String> {
     let directory: PathBuf = git_dir.join(NOTICE_DIRECTORY);
@@ -231,6 +240,15 @@ pub fn take_notices(git_dir: &Path) -> Vec<String> {
     };
     let mut lines: Vec<String> = Vec::new();
     for name in names.flatten() {
+        // A name that is not text is no staging name this crate makes,
+        // and a staging name is another command's file.
+        let is_staging: bool = name
+            .file_name()
+            .to_str()
+            .is_some_and(|text| return is_a_staging_name(text));
+        if is_staging {
+            continue;
+        }
         let path: PathBuf = name.path();
         // A notice that is a named pipe answers as unreadable at once, where a plain read would wait for a writer.
         let Ok(text) = crate::foundation::plain_file::read_plain_text(path.as_path()) else {

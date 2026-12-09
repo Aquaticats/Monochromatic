@@ -2,7 +2,7 @@
 //! what the private stage holds and how it is cleaned up.
 
 use super::*;
-use crate::foundation::parallel_budget::HostResources;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a `mkfifo` that never answers fails this control instead of holding the run.
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
@@ -723,7 +723,7 @@ fn the_copy_workers_follow_the_hosts_budget_up_to_the_ceiling() {
     assert_eq!(
         copy_worker_count_on(&small_host, PARALLEL_COPY_MIN_ENTRIES),
         PARALLEL_COPY_MAX_WORKERS
-            - crate::foundation::parallel_budget::cpu_margin(PARALLEL_COPY_MAX_WORKERS)
+            - monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::cpu_margin(PARALLEL_COPY_MAX_WORKERS)
     );
 }
 
@@ -732,7 +732,7 @@ fn the_copy_workers_follow_the_hosts_budget_up_to_the_ceiling() {
 fn the_copy_threshold_is_the_measured_break_even() {
     assert_eq!(
         PARALLEL_COPY_MIN_ENTRIES,
-        crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES
     );
 }
 
@@ -746,7 +746,7 @@ fn the_copy_threshold_is_the_measured_break_even() {
 /// issue 6477).
 #[test]
 fn the_copy_slices_take_places_of_the_processs_bound() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_copy_slices_take_places_of_the_processs_bound",
         || {
@@ -758,7 +758,7 @@ fn the_copy_slices_take_places_of_the_processs_bound() {
             let (given_back, wanted): (
                 std::sync::Arc<AtomicBool>,
                 std::sync::mpsc::Receiver<bool>,
-            ) = crate::testing::parallel_test_support::hold_the_only_place();
+            ) = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::hold_the_only_place();
             let root: PathBuf = fixture("stage-copy-the-bound");
             let source: PathBuf = root.join("source");
             let stage: PathBuf = root.join("stage");
@@ -783,7 +783,7 @@ fn the_copy_slices_take_places_of_the_processs_bound() {
             assert_eq!(copied.stamps.len(), entries.len());
             // The holder gives its place back when a job of the work asks for one, so this answer is the proof that the
             //  copy's slices reached the process's bound instead of starting at once.
-            match wanted.recv_timeout(crate::testing::parallel_test_support::PATIENCE) {
+            match wanted.recv_timeout(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE) {
                 Ok(true) => {}
                 Ok(false) => panic!(
                     "the job that holds the only place saw no ask, so no slice of the copy took a place of the process's bound"

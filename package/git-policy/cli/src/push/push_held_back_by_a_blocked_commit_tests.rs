@@ -304,7 +304,7 @@ fn await_push(
     let result: Result<
         AutoPushResult,
         crate::push::one_push_attempt_and_its_failure::SingleFlightError,
-    > = crate::foundation::lazy_runtime::run_on_runtime(
+    > = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         crate::push::auto_push_awaiting::push_once_awaiting(
             &queue_git(world.repo.as_path()),
             BRANCH,

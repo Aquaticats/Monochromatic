@@ -342,7 +342,7 @@ fn a_read_that_never_returns_is_ended_at_its_ceiling() {
 /// so the preparation's record holds the child a slow commit waited on instead of the phase alone.
 #[test]
 fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_read_the_in_process_readers_decline_is_noted_as_a_step",
         || {

@@ -406,7 +406,7 @@ fn a_child_released_late_is_swept_and_its_lock_stays_named() {
     let member: TreeMember =
         member_of(i32::try_from(child.id()).expect("pid")).expect("a running child");
     let sweeper = sweep_after_exit(child, vec![member], locks).expect("the sweeping task starts");
-    crate::foundation::lazy_runtime::run_on_runtime(sweeper)
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(sweeper)
         .expect("the runtime runs the wait")
         .expect("the sweeping task ends");
     assert!(
@@ -522,7 +522,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     )
     .expect("the child is collected");
     std::thread::sleep(HELD_UP_TEST_THREAD);
-    let started = crate::foundation::lazy_runtime::run_on_runtime(settle_locks(
+    let started = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(settle_locks(
         None,
         vec![member],
         locks,
@@ -545,7 +545,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
         SWEEP_CONTROL_CHILD_DEADLINE,
     )
     .expect("the member ends");
-    crate::foundation::lazy_runtime::run_on_runtime(sweeper)
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(sweeper)
         .expect("the runtime runs the wait")
         .expect("the sweeping task ends");
     assert!(

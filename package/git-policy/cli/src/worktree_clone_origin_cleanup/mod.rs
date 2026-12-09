@@ -113,7 +113,6 @@ pub use origin_cleanup_reading::{
     check_the_private_folder,
     common_directory_owner,
     is_a_record_name,
-    is_a_staging_name,
     list_the_origin_cleanups,
     origin_cleanups_folder,
     read_the_cleanup_record,

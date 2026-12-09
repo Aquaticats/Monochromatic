@@ -172,7 +172,7 @@ fn requested_object_names(oids: &[String]) -> Vec<String> {
     let mut requested: Vec<String> = Vec::with_capacity(oids.len());
     let mut seen: HashSet<&str> = HashSet::with_capacity(oids.len());
     for oid in oids {
-        crate::foundation::collected_elements_looked_at::note_looked_at(1);
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
         if seen.insert(oid.as_str()) {
             requested.push(oid.clone());
         }

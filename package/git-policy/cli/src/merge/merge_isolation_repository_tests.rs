@@ -981,8 +981,8 @@ fn a_named_pipe_where_the_merge_changes_a_path_stops_the_merge_without_waiting()
         let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
         let wanted: PathBuf = repo.clone();
         let answered: Option<IsolatedMerge> =
-            crate::testing::parallel_test_support::finished_within_at(
-                crate::testing::parallel_test_support::PATIENCE,
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::finished_within_at(
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE,
                 move || {
                     return attempted(
                         wanted.as_path(),
@@ -1256,8 +1256,8 @@ fn a_special_file_at_a_marked_path_where_the_merge_changes_a_path_stops_the_merg
                 let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
                 let wanted: PathBuf = repo.clone();
                 let answered: Option<IsolatedMerge> =
-                    crate::testing::parallel_test_support::finished_within_at(
-                        crate::testing::parallel_test_support::PATIENCE,
+                    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::finished_within_at(
+                        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE,
                         move || {
                             return attempted(
                                 wanted.as_path(),

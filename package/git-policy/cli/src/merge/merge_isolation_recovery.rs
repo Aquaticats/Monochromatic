@@ -1,6 +1,6 @@
 /// Running Git for the settle,
 /// on the runtime the caller runs on.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Whether a merge another command left open stands in this checkout,
 /// which no saved merge may be installed under.
 use crate::merge::merge_isolation_a_merge_that_is_open::a_merge_is_open_in;

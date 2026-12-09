@@ -27,7 +27,7 @@ use super::*;
 /// ```ts
 /// import { chmodSync } from 'node:fs'; import { runTheBodyWithAnEnvironmentOfItsOwn } from '../testing/process_wide_state_child_test_support.js';
 /// ```
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::os::unix::fs::PermissionsExt;
 
 /// What:

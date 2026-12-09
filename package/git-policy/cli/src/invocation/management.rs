@@ -18,7 +18,7 @@ use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::foundation::current_step_record::CurrentStepRecord;
 /// The process's one runtime,
 /// which the doctor's report is built on.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The traditional-hook listing of `git monochromatic-git-policy-cli doctor`,
 /// and the words of a report that could not be started.
 use crate::health::doctor::{

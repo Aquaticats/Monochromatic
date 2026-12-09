@@ -17,7 +17,7 @@ use crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 /// The renewal of a folder's modification time,
 ///  which the places' own file no longer holds.
 use crate::foundation::scratch_location_renewal::renew;
-use crate::foundation::time_spent_outside_the_phases::outside_the_phases;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::outside_the_phases;
 /// What:
 ///  The program's own wait for a child,
 ///  and the library's own deadline for a child of a test.

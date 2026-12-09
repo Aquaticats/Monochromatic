@@ -13,7 +13,7 @@
 //! const output = tryInProcess(args, overlay) ?? (await spawnGit(args, overlay));
 //! ```
 
-use crate::foundation::call_catching_panics::call_catching_panics;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::call_catching_panics::call_catching_panics;
 #[cfg(unix)]
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 #[cfg(unix)]
